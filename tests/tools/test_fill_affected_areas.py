@@ -228,6 +228,68 @@ def test_insert_changes_only_affected_areas(repo: Path) -> None:
     assert tail_before.split("## Design")[1] == tail_after.split("## Design")[1]
 
 
+def test_blast_option_sets_the_value_for_a_target_row(repo: Path) -> None:
+    _commit(repo, "a.py", "Alice", 2)
+    _commit(repo, "b.py", "Bob", 2)
+    plan = _plan(repo, [("a.py", "Edit"), ("b.py", "Edit")])
+    assert (
+        fa.main(
+            [
+                str(plan),
+                "--root",
+                str(repo),
+                "--insert",
+                "--blast",
+                "a.py=Low: only a test helper",
+            ]
+        )
+        == 0
+    )
+    after = plan.read_text(encoding="utf-8")
+    assert "| `a.py` | Modify | Low: only a test helper | 1 |" in after
+    assert "| `b.py` | Modify | TODO: author judgment | 1 |" in after
+
+
+def test_blast_option_refuses_an_unknown_file(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _commit(repo, "a.py", "Alice", 2)
+    plan = _plan(repo, [("a.py", "Edit")])
+    before = plan.read_text(encoding="utf-8")
+    assert (
+        fa.main([str(plan), "--root", str(repo), "--insert", "--blast", "x.py=Low"])
+        == 1
+    )
+    assert plan.read_text(encoding="utf-8") == before
+    assert "refused:" in capsys.readouterr().err
+
+
+def test_blast_option_refuses_an_unknown_level(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _commit(repo, "a.py", "Alice", 2)
+    plan = _plan(repo, [("a.py", "Edit")])
+    before = plan.read_text(encoding="utf-8")
+    assert (
+        fa.main(
+            [str(plan), "--root", str(repo), "--insert", "--blast", "a.py=Critical"]
+        )
+        == 1
+    )
+    assert plan.read_text(encoding="utf-8") == before
+    assert "refused:" in capsys.readouterr().err
+
+
+def test_without_blast_the_rows_are_unchanged(repo: Path) -> None:
+    _commit(repo, "a.py", "Alice", 2)
+    _commit(repo, "b.py", "Bob", 2)
+    plan = _plan(repo, [("a.py", "Edit"), ("b.py", "Edit")])
+    assert fa.main([str(plan), "--root", str(repo), "--insert"]) == 0
+    after = plan.read_text(encoding="utf-8")
+    assert "| `a.py` | Modify | TODO: author judgment | 1 |" in after
+    assert "| `b.py` | Modify | TODO: author judgment | 1 |" in after
+
+
 def test_insert_dry_run_writes_nothing(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

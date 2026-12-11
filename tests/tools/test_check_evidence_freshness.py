@@ -3,7 +3,7 @@
 Tests for tools/check_evidence_freshness.py on temporary git repositories: unchanged,
 committed, staged, unstaged, untracked, deleted, and created-after files, `--also`
 (unrecorded) paths, the derived cited-path set, a procedure resolved through its
-`Source plan`, the input errors (exit 2), and `record`.
+`Source plan`, the input errors (exit 2), `record`, and `record --write`.
 """
 
 from __future__ import annotations
@@ -263,3 +263,60 @@ def test_the_tool_writes_nothing(repo: tuple[Path, str]) -> None:
 
     assert plan.read_text(encoding="utf-8") == text
     assert _git(root, "status", "--porcelain") == before
+
+
+def test_record_write_replaces_only_the_revision_value(
+    repo: tuple[Path, str],
+) -> None:
+    root, first = repo
+    plan = _plan(root, first)
+    _write(root, "tools/a.py", "a = 2\n")
+    second = _commit(root)
+    text = plan.read_text(encoding="utf-8")
+
+    assert cef.main(["record", str(plan), "--root", str(root), "--write"]) == 0
+
+    after = plan.read_text(encoding="utf-8")
+    assert f"- **Evidence revision**: {second}\n" in after
+    assert after == text.replace(first, second)
+
+
+def test_record_write_refuses_without_the_revision_line(
+    repo: tuple[Path, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, _ = repo
+    plan = _plan(root, None)
+    text = plan.read_text(encoding="utf-8")
+
+    assert cef.main(["record", str(plan), "--root", str(root), "--write"]) == 1
+
+    assert "refused: no Evidence revision line" in capsys.readouterr().err
+    assert plan.read_text(encoding="utf-8") == text
+
+
+def test_record_write_refuses_uncommitted_cited_files(
+    repo: tuple[Path, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, sha = repo
+    plan = _plan(root, sha)
+    text = plan.read_text(encoding="utf-8")
+    _write(root, "tools/a.py", "a = 4\n")
+
+    assert cef.main(["record", str(plan), "--root", str(root), "--write"]) == 1
+
+    out = capsys.readouterr().out
+    assert "uncommitted: tools/a.py" in out
+    assert plan.read_text(encoding="utf-8") == text
+
+
+def test_record_without_write_does_not_touch_the_file(
+    repo: tuple[Path, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, sha = repo
+    plan = _plan(root, sha)
+    text = plan.read_text(encoding="utf-8")
+
+    assert cef.main(["record", str(plan), "--root", str(root)]) == 0
+
+    assert capsys.readouterr().out.strip() == f"- **Evidence revision**: {sha}"
+    assert plan.read_text(encoding="utf-8") == text

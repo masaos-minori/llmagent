@@ -1,10 +1,11 @@
 """tests/tools/test_generate_requirement_traceability.py
-Tests for tools/generate_requirement_traceability.py: the mechanical columns, the range forms,
-the unmapped reports, and the read-only default.
+Tests for tools/generate_requirement_traceability.py: the mechanical columns, the range
+forms, the unmapped reports, the read-only default, table skeletons, and `--columns`.
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -159,3 +160,95 @@ def test_a_usage_error_exits_2() -> None:
         tool.main([])
 
     assert exc_info.value.code == 2
+
+
+def test_insert_generates_the_table_when_only_the_heading_exists(
+    tmp_path: Path,
+) -> None:
+    text = PLAN.split("### Requirement Traceability")[0] + (
+        "### Requirement Traceability\n\nOne row per Requirement ID and target file.\n"
+    )
+    plan = _plan(tmp_path, text)
+
+    assert tool.main([str(plan), "--insert"]) == 0
+
+    after = plan.read_text(encoding="utf-8")
+    header = (
+        "| Requirement ID | Source Issue section or evidence | Target file | "
+        "Implementation step | Acceptance criterion | "
+        "Test or validation item | Status |"
+    )
+    assert header in after
+    assert "|---|---|---|---|---|---|---|" in after
+    assert "| REQ-002 |  | `skills/b.md` | 2 | AC-2 | N/A |  |" in after
+
+
+def test_columns_fill_only_empty_cells(tmp_path: Path) -> None:
+    plan = _plan(tmp_path)
+    columns = tmp_path / "columns.json"
+    columns.write_text(
+        json.dumps(
+            {
+                "REQ-001": {
+                    "source": "## Why",
+                    "status": "Explicit in issue",
+                    "test": "`tests/other.py`",
+                },
+                "REQ-002": {"test": "`tests/tools/test_b.py`"},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert tool.main([str(plan), "--insert", "--columns", str(columns)]) == 0
+
+    text = plan.read_text(encoding="utf-8")
+    assert (
+        "| REQ-001 | ## Why | `tools/a.py` | 1, 2 | AC-1 | "
+        "`tests/tools/test_a.py` | Explicit in issue |" in text
+    )
+    assert (
+        "| REQ-002 |  | `skills/b.md` | 2 | AC-2 | `tests/tools/test_b.py` |  |" in text
+    )
+
+
+def test_columns_never_overwrite_a_filled_cell(tmp_path: Path) -> None:
+    plan = _plan(tmp_path)
+    columns = tmp_path / "columns.json"
+    columns.write_text(
+        json.dumps({"REQ-001": {"test": "N/A: replaced"}}), encoding="utf-8"
+    )
+
+    assert tool.main([str(plan), "--insert", "--columns", str(columns)]) == 0
+
+    assert (
+        "| REQ-001 |  | `tools/a.py` | 1, 2 | AC-1 | `tests/tools/test_a.py` |  |"
+        in plan.read_text(encoding="utf-8")
+    )
+
+
+def test_id_missing_from_the_map_keeps_empty_cells(tmp_path: Path) -> None:
+    plan = _plan(tmp_path)
+    columns = tmp_path / "columns.json"
+    columns.write_text(
+        json.dumps({"REQ-003": {"source": "## Other"}}), encoding="utf-8"
+    )
+
+    assert tool.main([str(plan), "--insert", "--columns", str(columns)]) == 0
+
+    text = plan.read_text(encoding="utf-8")
+    assert "| REQ-002 |  | `skills/b.md` | 2 | AC-2 | N/A |  |" in text
+    assert "## Other" not in text
+
+
+def test_invalid_columns_file_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan(tmp_path)
+    columns = tmp_path / "columns.json"
+    columns.write_text(json.dumps(["REQ-001"]), encoding="utf-8")
+
+    assert tool.main([str(plan), "--insert", "--columns", str(columns)]) == 1
+
+    assert "refused:" in capsys.readouterr().err
+    assert plan.read_text(encoding="utf-8") == PLAN
