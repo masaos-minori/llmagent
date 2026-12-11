@@ -184,10 +184,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Record the approval in ADR-013 | Pending | — | — | |
-| 2 | Phase 2: Align the health endpoint page | Pending | — | — | |
-| 3 | Phase 3: Pin the TTL failure and recovery contract with tests | Pending | — | — | |
-| 4 | Phase 4: Pin the health tier assertions | Pending | — | — | |
+| 1 | Phase 1: Record the approval in ADR-013 | In Progress | — | — |  |
+| 2 | Phase 2: Align the health endpoint page | In Progress | — | — |  |
+| 3 | Phase 3: Pin the TTL failure and recovery contract with tests | In Progress | — | — |  |
+| 4 | Phase 4: Pin the health tier assertions | In Progress | — | — |  |
 | 5 | Phase 5: Verification and close-out | Pending | — | — | |
 
 ### Blocker Log
@@ -198,7 +198,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-091833_01_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-091833_02_docs_24_eventbus_eventbus_10_health_endpoint.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-091833_03_tests_eventbus_test_authz_generation_ttl.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-091833_04_tests_eventbus_test_eventbus_health.py.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -207,7 +210,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261211-080147
-- **Evidence revision**: e0993f03d6b0dd8488dc510afa5ba502f96147c3 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: e0993f03d6b0dd8488dc510afa5ba502f96147c3
 - **Related target files**: docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md, docs/24_eventbus/eventbus_10_health_endpoint.md, tests/eventbus/test_authz_generation_ttl.py, tests/eventbus/test_eventbus_health.py
 
 ### Requirement Traceability
@@ -218,3 +221,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-003 | Required Changes ("inject a sweep failure after a grant expires ..."); gap at `tests/eventbus/test_eventbus_health.py:887-903`, `tests/eventbus/test_authz_generation_ttl.py:217-251` | `tests/eventbus/test_authz_generation_ttl.py` | 3 | AC-1, AC-3 | New failure-window/recovery tests in `tests/eventbus/test_authz_generation_ttl.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes; tier gap in health tests | `tests/eventbus/test_eventbus_health.py` | 4 | AC-2, AC-3 | Extended tier assertions in `tests/eventbus/test_eventbus_health.py` | Confirmed by repository evidence |
 | REQ-004 | Constraints ("No runtime authorization behavior may change before the approval is recorded") | `tests/eventbus/test_authz_generation_ttl.py` | 3 | AC-2 | `git diff scripts/` empty check in Phase 5 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-091833 -->

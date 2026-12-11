@@ -214,11 +214,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Checkpoint before backup | Pending | — | — | |
-| 2 | Phase 2: Archive, fault-injection, and protection tests | Pending | — | — | |
-| 3 | Phase 3: Shutdown checkpoint test | Pending | — | — | |
-| 4 | Phase 4: Replay offset immutability test | Pending | — | — | |
-| 5 | Phase 5: Documentation alignment | Pending | — | — | |
+| 1 | Phase 1: Checkpoint before backup | In Progress | — | — |  |
+| 2 | Phase 2: Archive, fault-injection, and protection tests | In Progress | — | — |  |
+| 3 | Phase 3: Shutdown checkpoint test | In Progress | — | — |  |
+| 4 | Phase 4: Replay offset immutability test | In Progress | — | — |  |
+| 5 | Phase 5: Documentation alignment | In Progress | — | — |  |
 | 6 | Phase 6: Verification and close-out | Pending | — | — | |
 
 ### Blocker Log
@@ -229,7 +229,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-093324_01_scripts_eventbus_db_tools.py.md | 1,6 | Procedure | Pending | — | — |
+| implementations/20261211-093324_02_tests_eventbus_test_eventbus_db_tools.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-093324_03_tests_eventbus_test_eventbus_shutdown.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-093324_04_tests_eventbus_test_eventbus_replay_floor.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-093324_05_docs_24_eventbus_eventbus_06_persistence_schema_and_replay.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-093324_06_docs_24_eventbus_eventbus_11_replay_endpoint.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -238,7 +243,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261211-081924
-- **Evidence revision**: e0993f03d6b0dd8488dc510afa5ba502f96147c3 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: e0993f03d6b0dd8488dc510afa5ba502f96147c3
 - **Related target files**: scripts/eventbus/db_tools.py, tests/eventbus/test_eventbus_db_tools.py, tests/eventbus/test_eventbus_shutdown.py, tests/eventbus/test_eventbus_replay_floor.py, docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md, docs/24_eventbus/eventbus_11_replay_endpoint.md
 
 ### Requirement Traceability
@@ -251,3 +256,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-005 | Documentation Impact; duplicate sentence `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md:77` vs canonical `docs/24_eventbus/eventbus_11_replay_endpoint.md:71` | `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md` | 5 | AC-5 | `tools/check_docs_consistency.py --domain eventbus` | Confirmed by repository evidence |
 | REQ-005 | Documentation Impact; missing archive-recovery pointer at `docs/24_eventbus/eventbus_11_replay_endpoint.md:67-97` | `docs/24_eventbus/eventbus_11_replay_endpoint.md` | 5 | AC-5 | `tools/check_docs_consistency.py --domain eventbus` | Explicit in issue |
 | REQ-006 | Unresolved Questions and Constraints ("thresholds come from approved decisions only"); stated gaps `docs/24_eventbus/eventbus_07_configuration-and-operations.md:199-201`, `docs/24_eventbus/eventbus_05_dlq_offsets_and_delivery_semantics.md:195-203`, `docs/24_eventbus/eventbus_10_health_endpoint.md:98` | `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md` | 5 | AC-5 | Pending decisions section review in the implementation report | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-093324 -->

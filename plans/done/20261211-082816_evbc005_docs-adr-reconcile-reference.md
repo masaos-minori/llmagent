@@ -195,9 +195,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: ADR-006 facade removal | Pending | — | — | |
-| 2 | Phase 2: README change-history removal | Pending | — | — | |
-| 3 | Phase 3: Operations-page reconciliation | Pending | — | — | Precondition: evbc004 implementation landed |
+| 1 | Phase 1: ADR-006 facade removal | In Progress | — | — |  |
+| 2 | Phase 2: README change-history removal | In Progress | — | — |  |
+| 3 | Phase 3: Operations-page reconciliation | In Progress | — | — | Precondition: evbc004 implementation landed |
 | 4 | Phase 4: Generated-surface verification and gates | Pending | — | — | Precondition: evbc001 implementation landed |
 
 ### Blocker Log
@@ -208,7 +208,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-094048_01_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-094048_02_scripts_eventbus_README.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-094048_03_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -217,7 +219,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261211-082816
-- **Evidence revision**: e0993f03d6b0dd8488dc510afa5ba502f96147c3 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: e0993f03d6b0dd8488dc510afa5ba502f96147c3
 - **Related target files**: docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md, scripts/eventbus/README.md, docs/24_eventbus/eventbus_07_configuration-and-operations.md
 
 ### Requirement Traceability
@@ -228,3 +230,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-003 | Problem ("incomplete capacity and TTL obligations"); `docs/24_eventbus/eventbus_07_configuration-and-operations.md:203-205` WAL statement predates the approved checkpoint-before-backup row | `docs/24_eventbus/eventbus_07_configuration-and-operations.md` | 3 | AC-1, AC-3 | `tools/check_docs_consistency.py --domain eventbus` | Derived from confirmed evidence |
 | REQ-004 | Background (`registry/manifests/eventbus_api.yaml:319-321`); Required Changes item 3; regeneration owned by `plans/20261211-074655_evbc001_dlq-reconcile-ack-recovery.md` | N/A: verification of generated output; owned by `plans/20261211-074655_evbc001_dlq-reconcile-ack-recovery.md` | 4 | AC-3 | `tools/generate_reference_table.py --check` | Confirmed by repository evidence |
 | REQ-005 | Testing Expectations; Constraints (protected ADR evidence, no hand-editing generated output) | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | 4 | AC-1, AC-2, AC-3 | `tools/run_validation_gates.py`, `tools/check_adr_invariant_matrix.py`, `tools/check_docs_quality.py`, `tools/check_docs_content_policy.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-094048 -->

@@ -180,9 +180,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Strict numeric validation in the config module | Pending | — | — | |
-| 2 | Phase 2: Negative and positive regression tests | Pending | — | — | |
-| 3 | Phase 3: Documentation of guarantees | Pending | — | — | |
+| 1 | Phase 1: Strict numeric validation in the config module | In Progress | — | — |  |
+| 2 | Phase 2: Negative and positive regression tests | In Progress | — | — |  |
+| 3 | Phase 3: Documentation of guarantees | In Progress | — | — |  |
 | 4 | Phase 4: Verification and close-out | Pending | — | — | |
 
 ### Blocker Log
@@ -193,7 +193,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-092313_01_scripts_eventbus_config.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261211-092313_02_tests_eventbus_test_eventbus_config.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-092313_03_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -202,7 +204,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261211-080816
-- **Evidence revision**: e0993f03d6b0dd8488dc510afa5ba502f96147c3 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: e0993f03d6b0dd8488dc510afa5ba502f96147c3
 - **Related target files**: scripts/eventbus/config.py, tests/eventbus/test_eventbus_config.py, docs/24_eventbus/eventbus_07_configuration-and-operations.md
 
 ### Requirement Traceability
@@ -213,3 +215,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-003 | Required Changes and Unresolved Question; validation present at `scripts/eventbus/config.py:186-198`, positive-only tests at `tests/eventbus/test_eventbus_config.py:697,714` | `tests/eventbus/test_eventbus_config.py` | 2 | AC-2 | New malformed-mapping negative tests in `tests/eventbus/test_eventbus_config.py` | Derived from confirmed evidence |
 | REQ-004 | Required Changes ("parameterized invalid-input tests plus positive tests") and Constraints | `tests/eventbus/test_eventbus_config.py` | 2 | AC-3 | Positive boundary/token/deny-all tests in `tests/eventbus/test_eventbus_config.py` | Explicit in issue |
 | REQ-005 | Documentation Impact ("document ... on the configuration page if ... not already stated"); gap at `docs/24_eventbus/eventbus_07_configuration-and-operations.md:52` | `docs/24_eventbus/eventbus_07_configuration-and-operations.md` | 3 | AC-5 | `tools/check_docs_consistency.py --domain eventbus` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-092313 -->

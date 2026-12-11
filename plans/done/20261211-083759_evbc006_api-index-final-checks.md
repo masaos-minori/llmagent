@@ -183,7 +183,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Index navigation fix | Pending | — | — | |
+| 1 | Phase 1: Index navigation fix | In Progress | — | — |  |
 | 2 | Phase 2: Closing verification and report | Pending | — | — | Drift-check precondition: evbc001 implementation landed |
 
 ### Blocker Log
@@ -194,7 +194,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-094848_01_docs_24_eventbus_eventbus_02_api-reference-index.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -203,7 +203,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261211-083759
-- **Evidence revision**: e0993f03d6b0dd8488dc510afa5ba502f96147c3 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: e0993f03d6b0dd8488dc510afa5ba502f96147c3
 - **Related target files**: docs/24_eventbus/eventbus_02_api-reference-index.md
 
 ### Requirement Traceability
@@ -212,3 +212,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-001 | Required Changes EVB-L01; route-by-route verification against `scripts/eventbus/*.py` declarations (this cycle); defect at `docs/24_eventbus/eventbus_02_api-reference-index.md:26` vs `docs/24_eventbus/eventbus_00_document-guide.md:36,51` | `docs/24_eventbus/eventbus_02_api-reference-index.md` | 1 | AC-1 | `tools/check_docs_quality.py`, `tools/check_docs_content_policy.py` | Confirmed by repository evidence |
 | REQ-002 | Testing Expectations | `docs/24_eventbus/eventbus_02_api-reference-index.md` | 2 | AC-2 | `tools/run_validation_gates.py`, `tools/check_adr_invariant_matrix.py`, `tools/generate_reference_table.py --check` | Explicit in issue |
 | REQ-003 | Required Changes EVB-L03; Constraints (owner pages read-only); search evidence that owned pages carry no catalogs | `docs/24_eventbus/eventbus_02_api-reference-index.md` | 2 | AC-3 | Implementation-report review of the registered follow-ups (`docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md:31-52`, `docs/24_eventbus/eventbus_07_configuration-and-operations.md:50-103`) | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-094848 -->
