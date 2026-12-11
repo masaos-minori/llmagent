@@ -47,7 +47,7 @@ authority, store identity, lifecycle, operator runbook) are owned by
 ADR-008. The maintainer approved these decisions on 2026-12-03; the Audit Writer process, its IPC
 surface, and the client call sites are implemented in `scripts/audit_store/` (see db_10), so the process
 boundary described here is current behavior, including the launch by Agent startup (Decision 3,
-approved 2026-12-09); the audit query interface is not implemented.
+approved 2026-12-09); the read path of the audit query interface is current behavior (see db_10).
 
 ## Context
 
@@ -370,9 +370,9 @@ launch by Agent startup.
 
 ## Implementation References
 
-The store-level module `scripts/audit_store/` exists (see db_10); the Writer process, the IPC surface,
-and the client call sites are not implemented. The later implementation issues own the Writer process,
-the IPC server and client, the configuration entries, and the service unit.
+The store module, the Writer process, the IPC surface, the client call sites, and the audit query
+interface are implemented in `scripts/audit_store/` (see db_10). Only the `registry/component_mandatoriness.yaml`
+row for the Writer is later work (Decision 10).
 
 ## Completion Checklist
 

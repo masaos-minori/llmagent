@@ -193,10 +193,11 @@ _CONFIG_CREATE_TABLE_RE = re.compile(
 # without being captured as part of the path.
 _SCOPED_PATH_RE = re.compile(r"`([\w./-]+\.(?:py|md))(?:::[^`]*)?`")
 
-# Directories to skip when resolving a bare filename citation to a unique
-# source file — build artifacts and vendored/virtualenv trees routinely
-# contain same-named files that would otherwise make the match ambiguous.
-_NOISE_DIR_NAMES = frozenset({".venv", ".tox", ".git", "__pycache__", "node_modules"})
+# Directories skipped when resolving a bare filename citation: build,
+# vendored, and mutation-testing trees hold same-named copies.
+_NOISE_DIR_NAMES = frozenset(
+    {".venv", ".tox", ".git", "__pycache__", "node_modules", "mutants"}
+)
 
 # Start-of-line marker for a numbered ("1. ") or bulleted ("- "/"* ") list item.
 # A citation's scoping is bounded by these in addition to blank lines: adjacent

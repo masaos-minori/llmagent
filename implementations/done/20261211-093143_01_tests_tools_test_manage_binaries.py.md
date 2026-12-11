@@ -62,10 +62,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the injection helper | Pending | — | — | |
-| 2 | Add the three tests | Pending | — | — | |
-| 3 | Run against the unchanged tool and confirm the mixed-set tests fail | Pending | — | — | |
-| 4 | Run ruff format and ruff check | Pending | — | — | |
+| 1 | Add the injection helper | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 2 | Add the three tests | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 3 | Run against the unchanged tool and confirm the mixed-set tests fail | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 4 | Run ruff format and ruff check | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -647,6 +647,25 @@ class TestLoadScopedSourceBasenameFallback:
         (noise / "thing.py").write_text("vendored")
         assert _load_scoped_source(tmp_path, "thing.py", {}) == "real"
 
+    def test_mutants_tree_copy_is_not_resolved(self, tmp_path: Path) -> None:
+        # A stale copy that exists only under the gitignored mutation-testing tree
+        # must give the same result as a fresh checkout without that tree.
+        stale = tmp_path / "mutants" / "x"
+        stale.mkdir(parents=True)
+        (stale / "ghost.py").write_text("one\ntwo\n")
+        assert _load_scoped_source(tmp_path, "ghost.py", {}) is None
+
+    def test_real_file_resolves_when_a_mutants_copy_exists(
+        self, tmp_path: Path
+    ) -> None:
+        real = tmp_path / "scripts"
+        real.mkdir()
+        (real / "thing.py").write_text("real")
+        copy = tmp_path / "mutants" / "scripts"
+        copy.mkdir(parents=True)
+        (copy / "thing.py").write_text("stale")
+        assert _load_scoped_source(tmp_path, "thing.py", {}) == "real"
+
     def test_missing_file_returns_none_and_caches(self, tmp_path: Path) -> None:
         cache: dict[str, str | None] = {}
         assert _load_scoped_source(tmp_path, "nonexistent.py", cache) is None
@@ -735,6 +754,20 @@ class TestCheckSymbolRefsRepoWideFallback:
         (noise / "vendored.py").write_text("NOISE_ONLY_SYMBOL = 1\n")
         result = StaleResult.clean()
         proc_text = "See `NOISE_ONLY_SYMBOL`."
+        _check_symbol_refs(result, proc_text, "# nothing", tmp_path, "target.py", {})
+        assert result.is_stale is True
+        assert any(m["type"] == "symbol_missing" for m in result.mismatches)
+
+    def test_presence_search_skips_mutants_tree(self, tmp_path: Path) -> None:
+        # A symbol present only in the gitignored mutation-testing copy must not
+        # count as "present somewhere".
+        (tmp_path / "scripts").mkdir(parents=True)
+        ((tmp_path / "scripts") / "a.py").write_text("x = 1\n")
+        copy = tmp_path / "mutants" / "scripts"
+        copy.mkdir(parents=True)
+        (copy / "copy.py").write_text("MUTANTS_ONLY_SYMBOL = 1\n")
+        result = StaleResult.clean()
+        proc_text = "See `MUTANTS_ONLY_SYMBOL`."
         _check_symbol_refs(result, proc_text, "# nothing", tmp_path, "target.py", {})
         assert result.is_stale is True
         assert any(m["type"] == "symbol_missing" for m in result.mismatches)

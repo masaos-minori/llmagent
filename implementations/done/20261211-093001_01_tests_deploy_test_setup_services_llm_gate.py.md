@@ -70,10 +70,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the helpers and sandbox builder | Pending | — | — | |
-| 2 | Add the six tests | Pending | — | — | |
-| 3 | Run them against the unchanged script and confirm the precedence tests fail | Pending | — | — | |
-| 4 | Run ruff format and ruff check on the file | Pending | — | — | |
+| 1 | Create the helpers and sandbox builder | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 2 | Add the six tests | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 3 | Run them against the unchanged script and confirm the precedence tests fail | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 4 | Run ruff format and ruff check on the file | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

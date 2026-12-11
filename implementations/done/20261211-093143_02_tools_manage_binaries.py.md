@@ -63,10 +63,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Guard the restore in `swap` and print the mixed-set report | Pending | — | — | |
-| 2 | Guard the replacement in `rollback` and print the report | Pending | — | — | |
-| 3 | Correct the `swap` docstring | Pending | — | — | |
-| 4 | Run the tests, lint, type, bandit, size gate, and the mutation check | Pending | — | — | |
+| 1 | Guard the restore in `swap` and print the mixed-set report | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 2 | Guard the replacement in `rollback` and print the report | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 3 | Correct the `swap` docstring | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 4 | Run the tests, lint, type, bandit, size gate, and the mutation check | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

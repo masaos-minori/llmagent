@@ -90,7 +90,7 @@ echo "=== setup_services.sh: サービス設定開始 ==="
 
 # ── LLM サービスのヘルスチェック（リモート）─────────────────────────────────────
 # embed-llm / agent-llm はリモートサービス（本リポジトリは起動せず、ヘルスを検証するだけ）。
-# config/agent.toml の memory_embed_url / llm_url から base を読み取り、/health が HTTP 200 かを確認する。
+# 解決した agent.toml（下記 LLM_GATE_CONFIG）の memory_embed_url / llm_url から base を読み取り、/health が HTTP 200 かを確認する。
 # The embedding endpoint is owned by the Memory section, so the gate reads that key;
 # there is no top-level embed_url in the canonical config.
 echo "--- LLM サービスのヘルスチェック ---"
@@ -103,8 +103,18 @@ LLM_HEALTH_INTERVAL="${LLM_HEALTH_INTERVAL:-5}"
 # LLM_GATE_STRICT=1 で embed-llm も必須にする（どちらか未達で abort）。
 LLM_GATE_STRICT="${LLM_GATE_STRICT:-0}"
 
+# Agent が読む設定（デプロイ済み agent.toml）を優先し、無ければチェックアウトの設定を使う。
+# LLMAGENT_CONFIG_DIR は start_agent.sh が export する設定ディレクトリと同じ変数（テストでも上書きする）。
+LLM_CONFIG_DIR="${LLMAGENT_CONFIG_DIR:-/opt/llm/config}"
+if [[ -f "${LLM_CONFIG_DIR}/agent.toml" ]]; then
+    LLM_GATE_CONFIG="${LLM_CONFIG_DIR}/agent.toml"
+else
+    LLM_GATE_CONFIG="${REPO_ROOT}/config/agent.toml"
+fi
+echo "LLM 設定ファイル: ${LLM_GATE_CONFIG}"
+
 read_llm_base() {
-    # config/agent.toml から指定キー(base URL)を uv run python で読み取る。
+    # ${LLM_GATE_CONFIG} から指定キー(base URL)を uv run python で読み取る。
     # 既存のスキーマ読み取りパターンと同様。キー欠落・エラー時は空文字を返す。
     PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run "${UV_PROD_FLAGS[@]}" python -c \
         "import tomllib,sys
@@ -112,14 +122,14 @@ try:
     print(tomllib.load(open(sys.argv[1],'rb')).get('${1}','').rstrip('/'))
 except Exception:
     pass" \
-        "${REPO_ROOT}/config/agent.toml" || true
+        "${LLM_GATE_CONFIG}" || true
 }
 
 EMBED_URL=$(read_llm_base memory_embed_url)
 LLM_URL=$(read_llm_base llm_url)
 
 if [ -z "${EMBED_URL}" ] || [ -z "${LLM_URL}" ]; then
-    echo "[FATAL] LLM base URL(s) not configured in config/agent.toml (memory_embed_url/llm_url)." >&2
+    echo "[FATAL] LLM base URL(s) not configured in ${LLM_GATE_CONFIG} (memory_embed_url/llm_url)." >&2
     exit 1
 fi
 

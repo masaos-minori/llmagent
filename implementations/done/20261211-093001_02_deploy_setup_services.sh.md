@@ -64,10 +64,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the path resolution and the printed path | Pending | — | — | |
-| 2 | Pass the resolved path to `read_llm_base` and the `[FATAL]` message; update comments | Pending | — | — | |
-| 3 | Run `bash -n` and the `tests/deploy` tests | Pending | — | — | |
-| 4 | Mutation check and handoff note for the deploy skill (user decision) | Pending | — | — | |
+| 1 | Add the path resolution and the printed path | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 2 | Pass the resolved path to `read_llm_base` and the `[FATAL]` message; update comments | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 3 | Run `bash -n` and the `tests/deploy` tests | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 4 | Mutation check and handoff note for the deploy skill (user decision) | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

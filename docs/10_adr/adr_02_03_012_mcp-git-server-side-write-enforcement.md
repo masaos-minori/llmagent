@@ -156,7 +156,7 @@ Not applicable — a rejected write MUST be reported as rejected, not silently d
 
 ## Data Ownership and Persistence
 
-Not applicable in the DB sense — this ADR governs a control-flow/validation boundary, not persisted state. The audit record is the relevant persisted artifact, and Decision Details #7 and #10 govern its content (repository identity and the pre- and post-condition snapshots). In the current implementation each call produces one JSON-lines record through the shared MCP audit helper (`scripts/mcp_servers/audit.py`). Where audit evidence is stored beyond that is owned by ADR-018, which is `Accepted` but not implemented; it does not change the content rules of this ADR.
+Not applicable in the DB sense — this ADR governs a control-flow/validation boundary, not persisted state. The audit record is the relevant persisted artifact, and Decision Details #7 and #10 govern its content (repository identity and the pre- and post-condition snapshots). The shared MCP audit helper (`scripts/mcp_servers/audit.py`) appends each call's record through the audit client. Where audit evidence is stored is owned by ADR-018, which is `Accepted` and implemented; it does not change the content rules of this ADR.
 
 ## Verification
 
@@ -210,7 +210,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 ## Related ADRs
 
 - ADR-007: Adoption of HTTP MCP and Non-Support of stdio
-- ADR-018: Audit Writer Process Boundary (audit evidence storage; `Accepted`, not implemented)
+- ADR-018: Audit Writer Process Boundary (audit evidence storage; `Accepted`, implemented)
 
 ## Implementation References
 

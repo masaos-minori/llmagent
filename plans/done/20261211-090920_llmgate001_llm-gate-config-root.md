@@ -158,9 +158,9 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the gate tests in `tests/deploy/test_setup_services_llm_gate.py` | In Progress | — | — |  |
-| 2 | Resolve and print the `agent.toml` path in `deploy/setup_services.sh` | In Progress | — | — |  |
-| 3 | Update the guide sentence in `docs/90_deployment/deployment_01_deployment.md` | In Progress | — | — |  |
+| 1 | Add the gate tests in `tests/deploy/test_setup_services_llm_gate.py` | Completed | — | — |  |
+| 2 | Resolve and print the `agent.toml` path in `deploy/setup_services.sh` | Completed | — | 20261211-095429 |  |
+| 3 | Update the guide sentence in `docs/90_deployment/deployment_01_deployment.md` | Completed | — | 20261211-095429 |  |
 | 4 | Mutation check, deploy tests, `bash -n`, validation gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -171,9 +171,9 @@ glob patterns, components, file groups, or vague phrases.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-093001_01_tests_deploy_test_setup_services_llm_gate.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-093001_02_deploy_setup_services.sh.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261211-093001_03_docs_90_deployment_deployment_01_deployment.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-093001_01_tests_deploy_test_setup_services_llm_gate.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-093001_02_deploy_setup_services.sh.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261211-093001_03_docs_90_deployment_deployment_01_deployment.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

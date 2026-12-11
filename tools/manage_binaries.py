@@ -318,7 +318,12 @@ def swap(
     names: list[str],
     consume: bool,
 ) -> int:
-    """Replace ``names`` in ``bin_dir`` from ``stage_dir`` all-or-nothing."""
+    """Replace ``names`` in ``bin_dir`` from ``stage_dir``, one file at a time.
+
+    Each file is replaced atomically. A failed swap restores the previous set; if
+    that restore also fails the set may be mixed, which is reported with the
+    previous set kept in ``prev_dir``. The set as a whole is not swapped atomically.
+    """
     problems = _verify_binaries(stage_dir, names) + _dir_problems(bin_dir)
     if problems:
         for problem in problems:
@@ -333,11 +338,20 @@ def swap(
         _replace_files(stage_dir, bin_dir, names)
     except OSError as exc:
         print(f"swap failed ({exc}); restoring the previous set", file=sys.stderr)
-        _replace_files(prev_dir, bin_dir, existing)
-        for name in names:
-            if name not in existing:
-                (bin_dir / name).unlink(missing_ok=True)
-                _info_path(bin_dir / name).unlink(missing_ok=True)
+        try:
+            _replace_files(prev_dir, bin_dir, existing)
+            for name in names:
+                if name not in existing:
+                    (bin_dir / name).unlink(missing_ok=True)
+                    _info_path(bin_dir / name).unlink(missing_ok=True)
+        except OSError as restore_exc:
+            print(
+                f"swap failed and the restore also failed ({restore_exc}); {bin_dir} "
+                f"may hold a mixed set of new and old binaries. The previous set is "
+                f"kept in {prev_dir}; restore it with: "
+                "bash deploy/build_binaries.sh --rollback",
+                file=sys.stderr,
+            )
         return EXIT_FAIL
     if consume and stage_dir.resolve() != bin_dir.resolve():
         for name in names:
@@ -361,7 +375,16 @@ def rollback(bin_dir: Path, prev_dir: Path, names: list[str]) -> int:
         for problem in problems:
             print(f"rollback refused: {problem}", file=sys.stderr)
         return EXIT_FAIL
-    _replace_files(prev_dir, bin_dir, selected)
+    try:
+        _replace_files(prev_dir, bin_dir, selected)
+    except OSError as exc:
+        print(
+            f"rollback failed ({exc}); {bin_dir} may hold a mixed set of new and old "
+            f"binaries. The previous set is unchanged in {prev_dir}; run the rollback "
+            "again: bash deploy/build_binaries.sh --rollback",
+            file=sys.stderr,
+        )
+        return EXIT_FAIL
     print(f"restored {len(selected)} binary(ies) from {prev_dir}")
     return EXIT_OK
 

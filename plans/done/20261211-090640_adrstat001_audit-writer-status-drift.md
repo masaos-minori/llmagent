@@ -154,10 +154,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Correct ADR-018 opening paragraph and Implementation References | In Progress | — | — |  |
-| 2 | Correct ADR-001 Implementation Notes bullet and Related ADRs item | In Progress | — | — |  |
-| 3 | Correct ADR-012 Data Ownership paragraph and Related ADRs item | In Progress | — | — |  |
-| 4 | Verification: ADR checkers, preservation check, policy check, validation gates, one `docs/` search | Pending | — | — | |
+| 1 | Correct ADR-018 opening paragraph and Implementation References | Completed | — | 20261211-095425 |  |
+| 2 | Correct ADR-001 Implementation Notes bullet and Related ADRs item | Completed | — | 20261211-095425 |  |
+| 3 | Correct ADR-012 Data Ownership paragraph and Related ADRs item | Completed | — | 20261211-095425 |  |
+| 4 | Verification: ADR checkers, preservation check, policy check, validation gates, one `docs/` search | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -167,9 +167,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-092912_01_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-092912_02_docs_10_adr_adr_02_02_001_agent-workflow-engine-mandatory.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-092912_03_docs_10_adr_adr_02_03_012_mcp-git-server-side-write-enforcement.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-092912_01_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-092912_02_docs_10_adr_adr_02_02_001_agent-workflow-engine-mandatory.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-092912_03_docs_10_adr_adr_02_03_012_mcp-git-server-side-write-enforcement.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

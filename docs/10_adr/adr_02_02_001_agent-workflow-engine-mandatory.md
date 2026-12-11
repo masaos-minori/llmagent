@@ -222,7 +222,7 @@ An approval stage placed after the `execute` stage cannot prevent anything: when
 - `Orchestrator` construction raises when the workflow definition fails to load, so no fallback mode exists; turns are routed only through the `WorkflowEngine` built from that definition (Explicit in code — `scripts/agent/orchestrator.py`; verified by `tests/agent/test_orchestrator.py::TestWorkflowLoadFailureIsFatal`).
 - The workflow has no approval stage and `workflow.sqlite` has no `approvals` table. A task is complete only after its `verify` stage runs (Explicit in code — `scripts/db/schema_sql.py` workflow schema DDL).
 - The `tool_approval` audit event is written only inside a workflow context, which guarantees INV-11's workflow linkage (Explicit in code — `scripts/agent/tool_audit.py`).
-- "The audit log" in Decision Detail 10 and INV-11 is the current audit logging path. ADR-018 (`Accepted`, not implemented) defines a future Audit Writer boundary for audit evidence; until it is implemented it does not change where these events are written, and the content rule of INV-11 stays as stated here.
+- "The audit log" in Decision Detail 10 and INV-11 is written through the Audit Writer boundary of ADR-018 (implemented; see `docs/41_db/db_10_audit_store.md`), and the content rule of INV-11 stays as stated here.
 - Invariant IDs are not contiguous: `INV-04`, `INV-09`, and `INV-12` are absent from the list. The present IDs are stable and referenced by the invariant verification matrix in `adr_01_index.md`; do not renumber them.
 
 See Implementation References for the file/symbol list.
@@ -270,7 +270,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 - ADR-004: Failure Handling Policy Across Environments
 - ADR-014: Responsibility Boundaries of the Agent Control Plane
-- ADR-018: Audit Writer Process Boundary (audit evidence storage; `Accepted`, not implemented)
+- ADR-018: Audit Writer Process Boundary (audit evidence storage; `Accepted`, implemented)
 
 ## Implementation References
 

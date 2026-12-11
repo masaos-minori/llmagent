@@ -62,9 +62,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `mutants` to `_NOISE_DIR_NAMES` and shorten its comment (size-neutral) | Pending | — | — | |
-| 2 | Confirm the seq 01 fixtures pass and the mutation check fails them when the name is removed | Pending | — | — | |
-| 3 | Run ruff, mypy, bandit, the tools size gate, a smoke run, and the validation gates | Pending | — | — | |
+| 1 | Add `mutants` to `_NOISE_DIR_NAMES` and shorten its comment (size-neutral) | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 2 | Confirm the seq 01 fixtures pass and the mutation check fails them when the name is removed | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
+| 3 | Run ruff, mypy, bandit, the tools size gate, a smoke run, and the validation gates | Completed | 20261211-095409 | 20261211-095409 | Validated 2026-12-11; full suite: 2 failures unrelated to this change (audit_store restore test fails on HEAD too; mdq test passes alone) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

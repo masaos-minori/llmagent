@@ -674,12 +674,13 @@ if (( failed != 0 )); then
 fi
 wall_seconds=$(( SECONDS - wall_start ))
 
-# 要求した全バイナリが成功した後にだけ BIN_DIR へ入れ替える (途中失敗では BIN_DIR は不変)。
+# 要求した全バイナリのビルドが成功した後にだけ BIN_DIR へ入れ替える (ビルド途中の失敗では BIN_DIR は不変)。
+# 入れ替えは 1 ファイルずつで、失敗時は前の一式へ戻す。戻しも失敗した場合は混在し得るため、.prev から --rollback で戻す。
 echo "--- swap: ${STAGE_DIR} -> ${BIN_DIR} ---"
 if ! python3 "${REPO_ROOT}/tools/manage_binaries.py" swap \
         --stage-dir "${STAGE_DIR}" --bin-dir "${BIN_DIR}" \
         --names "${BUILT_NAMES[*]}" --consume; then
-    echo "[FATAL] swap failed; ${BIN_DIR} was left unchanged or restored." >&2
+    echo "[FATAL] swap failed; ${BIN_DIR} may hold a mixed set if the tool reported one above; the previous set is in ${BIN_DIR}.prev (bash deploy/build_binaries.sh --rollback)." >&2
     exit 1
 fi
 

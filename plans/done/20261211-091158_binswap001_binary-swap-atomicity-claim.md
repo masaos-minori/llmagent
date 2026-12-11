@@ -159,11 +159,11 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the injected-failure tests in `tests/tools/test_manage_binaries.py` | In Progress | — | — |  |
-| 2 | Report the mixed set in `swap` and `rollback` of `tools/manage_binaries.py` | In Progress | — | — |  |
-| 3 | Reword the swap failure message and comment in `deploy/build_binaries.sh` | In Progress | — | — |  |
-| 4 | Correct the guide in `docs/90_deployment/deployment_01_deployment.md` | In Progress | — | — |  |
-| 5 | Verification: lint, type, bandit, size gate, mutation check, validation gates, deploy hand-off | Pending | — | — | |
+| 1 | Add the injected-failure tests in `tests/tools/test_manage_binaries.py` | Completed | — | 20261211-095433 |  |
+| 2 | Report the mixed set in `swap` and `rollback` of `tools/manage_binaries.py` | Completed | — | 20261211-095433 |  |
+| 3 | Reword the swap failure message and comment in `deploy/build_binaries.sh` | Completed | — | 20261211-095433 |  |
+| 4 | Correct the guide in `docs/90_deployment/deployment_01_deployment.md` | Completed | — | 20261211-095433 |  |
+| 5 | Verification: lint, type, bandit, size gate, mutation check, validation gates, deploy hand-off | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -173,10 +173,10 @@ glob patterns, components, file groups, or vague phrases.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-093143_01_tests_tools_test_manage_binaries.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-093143_02_tools_manage_binaries.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261211-093143_03_deploy_build_binaries.sh.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261211-093143_04_docs_90_deployment_deployment_01_deployment.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-093143_01_tests_tools_test_manage_binaries.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-093143_02_tools_manage_binaries.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261211-093143_03_deploy_build_binaries.sh.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261211-093143_04_docs_90_deployment_deployment_01_deployment.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

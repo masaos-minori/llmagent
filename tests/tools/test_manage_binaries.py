@@ -412,6 +412,82 @@ def test_rollback_restores_previous_set(tmp_path: Path) -> None:
     assert (bin_dir / "agent").read_bytes().endswith(b"old")
 
 
+def _fail_replacements(
+    monkeypatch: pytest.MonkeyPatch, bin_dir: Path, fail_on: set[int]
+) -> None:
+    """Make the Nth ``os.replace`` into ``bin_dir`` raise ``OSError``."""
+    real_replace = os.replace
+    calls = {"n": 0}
+
+    def fake(src: str | Path, dst: str | Path) -> None:
+        if Path(dst).parent == bin_dir:
+            calls["n"] += 1
+            if calls["n"] in fail_on:
+                raise OSError("injected failure")
+        real_replace(src, dst)
+
+    monkeypatch.setattr(mod.os, "replace", fake)
+
+
+def _two_binary_dirs(tmp_path: Path) -> tuple[Path, Path, Path]:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    bin_dir.chmod(0o755)
+    for name in ("agent", "mcp_shell"):
+        _make_binary(bin_dir / name, b"old")
+    stage = _stage(tmp_path, {"agent": b"new", "mcp_shell": b"new"})
+    return bin_dir, stage, tmp_path / "bin.prev"
+
+
+def test_swap_restore_succeeds_after_a_later_replacement_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bin_dir, stage, prev_dir = _two_binary_dirs(tmp_path)
+    _fail_replacements(monkeypatch, bin_dir, {2})
+    code = mod.swap(stage, bin_dir, prev_dir, ["agent", "mcp_shell"], False)
+    assert code == 1
+    for name in ("agent", "mcp_shell"):
+        assert (bin_dir / name).read_bytes().endswith(b"old")
+        assert (prev_dir / name).read_bytes().endswith(b"old")
+
+
+def test_swap_reports_a_mixed_set_when_the_restore_also_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    bin_dir, stage, prev_dir = _two_binary_dirs(tmp_path)
+    _fail_replacements(monkeypatch, bin_dir, {2, 3})
+    code = mod.swap(stage, bin_dir, prev_dir, ["agent", "mcp_shell"], False)
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "mixed" in err
+    assert str(prev_dir) in err
+    assert (bin_dir / "agent").read_bytes().endswith(b"new")
+    assert (bin_dir / "mcp_shell").read_bytes().endswith(b"old")
+    for name in ("agent", "mcp_shell"):
+        assert (prev_dir / name).read_bytes().endswith(b"old")
+
+
+def test_rollback_reports_a_mixed_set_when_a_replacement_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    bin_dir, stage, prev_dir = _two_binary_dirs(tmp_path)
+    names = ["agent", "mcp_shell"]
+    assert mod.swap(stage, bin_dir, prev_dir, names, False) == 0
+    capsys.readouterr()
+    _fail_replacements(monkeypatch, bin_dir, {2})
+    code = mod.rollback(bin_dir, prev_dir, names)
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "mixed" in err
+    assert str(prev_dir) in err
+    for name in names:
+        assert (prev_dir / name).read_bytes().endswith(b"old")
+
+
 def test_record_revision_writes_file(
     built: tuple[Path, Path, str], tmp_path: Path
 ) -> None:

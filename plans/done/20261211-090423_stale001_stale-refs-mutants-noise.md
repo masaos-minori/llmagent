@@ -138,9 +138,9 @@ N/A: no `docs/*.md` change. `tools/TOOL_DESCRIPTIONS.md` does not name the exclu
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reproduce with fixtures in `tests/tools/test_detect_stale_references.py` | In Progress | — | — |  |
-| 2 | Add `mutants` to the excluded set in `tools/detect_stale_references.py`, size-neutral | In Progress | — | — |  |
-| 3 | Verification: lint, type, bandit, size gate, mutation check, smoke run, validation gates | Pending | — | — | |
+| 1 | Reproduce with fixtures in `tests/tools/test_detect_stale_references.py` | Completed | — | 20261211-095416 |  |
+| 2 | Add `mutants` to the excluded set in `tools/detect_stale_references.py`, size-neutral | Completed | — | 20261211-095416 |  |
+| 3 | Verification: lint, type, bandit, size gate, mutation check, smoke run, validation gates | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -150,8 +150,8 @@ N/A: no `docs/*.md` change. `tools/TOOL_DESCRIPTIONS.md` does not name the exclu
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-092752_01_tests_tools_test_detect_stale_references.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261211-092752_02_tools_detect_stale_references.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261211-092752_01_tests_tools_test_detect_stale_references.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261211-092752_02_tools_detect_stale_references.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
