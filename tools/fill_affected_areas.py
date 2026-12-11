@@ -10,9 +10,13 @@ For every row of the Plan's `Implementation Target Files` table the tool compute
   than 70 percent of the file's commits, otherwise `Low (N% top author)`;
 - `deploy.sh Impact`: from the rsync and `cp` facts of `deploy/deploy.sh`.
 
-`Blast Radius` is a judgment and is always the placeholder `TODO: author judgment`.
-For a `scripts/**/*.py` target a module size note (bytes and headroom against the
-32768 B gate) is printed after the rows.
+`Blast Radius` is a judgment: without `--blast` it is always the placeholder
+`TODO: author judgment`. `--blast FILE=LEVEL[: reason]` (repeatable) supplies that
+cell for one target row, where `LEVEL` is `Low`, `Medium`, or `High`; a file that is
+not an `Implementation Target Files` row, or a level outside the three, is refused.
+A supplied value fills the placeholder only and never overwrites a `Blast Radius`
+the author already wrote. For a `scripts/**/*.py` target a module size note (bytes
+and headroom against the 32768 B gate) is printed after the rows.
 
 The tool is read-only unless `--insert` is given. `--insert` rewrites only the rows
 of the `## Affected areas` table (a row that already names a target keeps its
@@ -23,10 +27,10 @@ terminal.
 
 Usage:
     python tools/fill_affected_areas.py plans/<plan>.md [--insert] [--dry-run]
-        [--root DIR] [--since 30.days]
+        [--root DIR] [--since 30.days] [--blast FILE=LEVEL[: reason]]
 
-Exit codes: 0 success; 1 refusal (missing section, no target rows, git failure);
-2 usage error.
+Exit codes: 0 success; 1 refusal (missing section, no target rows, git failure, a bad
+`--blast` value); 2 usage error.
 """
 
 from __future__ import annotations
@@ -52,6 +56,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 CHURN_SINCE = "30.days"
 HIGH_SHARE = 0.70
 PLACEHOLDER = "TODO: author judgment"
+BLAST_LEVELS = ("Low", "Medium", "High")
 NEW = "N/A (new)"
 NO_HISTORY = "N/A: no history"
 RSYNCED_DIRS = ("scripts/", "tests/", "docs/", "registry/")
@@ -203,14 +208,39 @@ def compute(root: Path, target: Target, since: str, deploy_text: str) -> Compute
     )
 
 
+def parse_blast(values: list[str], targets: list[Target]) -> dict[str, str]:
+    """Validate each `--blast FILE=LEVEL[: reason]` value: path to the cell text."""
+    known = {target.path for target in targets}
+    cells: dict[str, str] = {}
+    for value in values:
+        path, separator, rest = value.partition("=")
+        path = path.strip()
+        if not separator or not rest.strip():
+            raise Refusal(f"--blast {value}: expected FILE=LEVEL[: reason]")
+        level, _, reason = rest.partition(":")
+        level = level.strip()
+        reason = reason.strip()
+        if level not in BLAST_LEVELS:
+            raise Refusal(f"--blast {value}: unknown level: {level or 'empty'}")
+        if path not in known:
+            raise Refusal(
+                f"--blast {value}: {path} is not an Implementation Target Files row"
+            )
+        cells[path] = f"{level}: {reason}" if reason else level
+    return cells
+
+
 def render_row(item: Computed, blast: str = PLACEHOLDER) -> str:
     return _row(f"`{item.path}`", item.change, blast, item.churn, item.bus, item.deploy)
 
 
-def insert_rows(lines: list[str], items: list[Computed]) -> list[str]:
+def insert_rows(
+    lines: list[str], items: list[Computed], blast_map: dict[str, str] | None = None
+) -> list[str]:
     """Return the Plan lines with the `Affected areas` rows replaced or appended."""
     start, end = _section(lines, "## Affected areas")
     first, last = _table(lines, start, end, "Affected areas")
+    supplied = blast_map or {}
     by_path = {item.path: item for item in items}
     body: list[str] = []
     seen: set[str] = set()
@@ -224,23 +254,37 @@ def insert_rows(lines: list[str], items: list[Computed]) -> list[str]:
             continue
         cells = split_cells(lines[idx])
         blast = cells[2] if len(cells) > 2 else PLACEHOLDER
+        if blast == PLACEHOLDER:
+            blast = supplied.get(key, PLACEHOLDER)
         body.append(render_row(item, blast))
         seen.add(key)
-    body.extend(render_row(i) for i in items if i.path not in seen)
+    body.extend(
+        render_row(item, supplied.get(item.path, PLACEHOLDER))
+        for item in items
+        if item.path not in seen
+    )
     return lines[: first + 2] + body + lines[last + 1 :]
 
 
-def run(plan: Path, root: Path, since: str, insert: bool, dry_run: bool) -> int:
+def run(
+    plan: Path,
+    root: Path,
+    since: str,
+    insert: bool,
+    dry_run: bool,
+    blast: list[str] | None = None,
+) -> int:
     text = plan.read_text(encoding="utf-8")
     lines = text.split("\n")
     targets = parse_targets(lines)
+    blast_map = parse_blast(blast or [], targets)
     deploy_file = root / "deploy" / "deploy.sh"
     if not deploy_file.is_file():
         raise Refusal(f"missing {deploy_file}")
     deploy_text = deploy_file.read_text(encoding="utf-8")
     items = [compute(root, t, since, deploy_text) for t in targets]
     for item in items:
-        print(render_row(item))
+        print(render_row(item, blast_map.get(item.path, PLACEHOLDER)))
     notes = [n for t in targets if (n := size_note(root, t.path))]
     if notes:
         print("\nModule size notes:")
@@ -248,7 +292,7 @@ def run(plan: Path, root: Path, since: str, insert: bool, dry_run: bool) -> int:
             print(f"- {note}")
     if not insert:
         return 0
-    new_text = "\n".join(insert_rows(lines, items))
+    new_text = "\n".join(insert_rows(lines, items, blast_map))
     if dry_run:
         print_dry_run(plan, text, new_text)
     elif new_text != text:
@@ -268,6 +312,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--root", type=Path, default=ROOT_DIR, help="Repository root")
     parser.add_argument("--since", default=CHURN_SINCE, help="Churn window")
+    parser.add_argument(
+        "--blast",
+        action="append",
+        default=[],
+        metavar="FILE=LEVEL[: reason]",
+        help="Supply the Blast Radius cell of one target row (repeatable)",
+    )
     add_dry_run_argument(parser)
     return parser
 
@@ -278,7 +329,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: not a file: {args.plan}", file=sys.stderr)
         return 2
     try:
-        return run(args.plan, args.root, args.since, args.insert, args.dry_run)
+        return run(
+            args.plan, args.root, args.since, args.insert, args.dry_run, args.blast
+        )
     except Refusal as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 1

@@ -16,13 +16,18 @@ unchanged (`rules/ai-execution.md` Adversarial Verification (Base)).
               which uses the revision of its `Source plan`.
   record DOC  print the `Evidence revision` line for the current HEAD; refuse while a cited
               file is uncommitted, so the revision never covers unverified text.
+  record --write DOC
+              patch that value into DOC in place instead of printing it; refuse when the
+              line is absent. `--dry-run` prints the intended diff and writes nothing.
 
-Nothing is written. Usage:
+Nothing is written unless `record --write` is given. Usage:
     python tools/check_evidence_freshness.py check DOC [--also PATH ...] [--root DIR]
     python tools/check_evidence_freshness.py record DOC [--root DIR]
+    python tools/check_evidence_freshness.py record --write DOC [--dry-run] [--root DIR]
 
-Exit codes: 0 every cited file unchanged (check) or the line printed (record); 1 at least
-one file reported; 2 no revision, an unknown SHA, an unreadable document, or no git.
+Exit codes: 0 every cited file unchanged (check) or the line printed or written
+(record); 1 at least one file reported, or a write refused; 2 no revision, an unknown SHA,
+an unreadable document, no git, or `--write` with `check`.
 """
 
 from __future__ import annotations
@@ -37,6 +42,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
 from tools._workitem_fields import source_plan
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -45,6 +51,7 @@ _BACKTICKED_RE = re.compile(r"`([^`]+)`")
 _LINE_SUFFIX_RE = re.compile(r":\d+(?:-\d+)?$")
 _PATH_RE = re.compile(r"^[\w.][\w.-]*(?:/[\w.-]+)+$")
 _REVISION_RE = re.compile(r"(?m)^- \*\*Evidence revision\*\*:\s*`?([0-9a-f]{40})`?\s*$")
+_REVISION_LINE_RE = re.compile(r"(?m)^- \*\*Evidence revision\*\*:.*$")
 
 
 class InputError(Exception):
@@ -90,6 +97,20 @@ def _read(path: Path) -> str:
         return path.read_text(encoding="utf-8")
     except OSError as exc:
         raise InputError(f"{path}: cannot read ({exc})") from exc
+
+
+def _write_revision(doc: Path, sha: str, dry_run: bool) -> int:
+    """Replace the Evidence revision value in `doc`; refuse when the line is absent."""
+    text = _read(doc)
+    if not _REVISION_LINE_RE.search(text):
+        print(f"refused: no Evidence revision line in {doc}", file=sys.stderr)
+        return 1
+    new = _REVISION_LINE_RE.sub(f"- **Evidence revision**: {sha}", text, count=1)
+    if dry_run:
+        print_dry_run(doc, text, new)
+        return 0
+    atomic_write_text(doc, new)
+    return 0
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -177,7 +198,15 @@ def main(argv: list[str] | None = None) -> int:
         default=ROOT_DIR,
         help="repository root (default: this repository)",
     )
+    parser.add_argument(
+        "--write",
+        action="store_true",
+        help="with record: patch the revision line into DOC instead of printing it",
+    )
+    add_dry_run_argument(parser)
     args = parser.parse_args(argv)
+    if args.write and args.command == "check":
+        parser.error("--write is valid only with record")
     try:
         paths = cited_paths(_read(args.doc), _own_path(args.doc, args.root))
         if args.command == "record":
@@ -188,6 +217,8 @@ def main(argv: list[str] | None = None) -> int:
             head = _git(args.root, "rev-parse", "HEAD")
             if head.returncode != 0:
                 raise InputError("cannot read HEAD")
+            if args.write:
+                return _write_revision(args.doc, head.stdout.strip(), args.dry_run)
             print(f"- **Evidence revision**: {head.stdout.strip()}")
             return 0
         sha = read_revision(args.doc, args.root)

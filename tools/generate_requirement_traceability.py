@@ -12,22 +12,29 @@ and `Status` columns stay empty: they are the author's judgment.
 
 A cell with no `REQ` id, a file no phase cites, and a requirement no acceptance criterion
 names are reported as `unmapped:` lines on standard error, never guessed. The default run
-writes nothing; `--insert` replaces the placeholder-only table of the Plan, and refuses a
-table that already holds another row. `--dry-run` prints the diff instead of writing.
+writes nothing; `--insert` replaces the placeholder-only table of the Plan or, when the
+section holds no table, writes the template header and separator followed by the rows, and
+refuses a table that already holds another row. `--columns FILE` reads a JSON map of
+Requirement ID to `source`, `status`, or `test` and fills only a generated empty cell or
+a test cell equal to `N/A`; a filled cell is never overwritten. `--dry-run` prints the
+diff instead of writing.
 
 Usage:
     uv run python tools/generate_requirement_traceability.py plans/x.md
     uv run python tools/generate_requirement_traceability.py plans/x.md --insert [--dry-run]
+    uv run python tools/generate_requirement_traceability.py plans/x.md \
+        --insert --columns map.json
 
 Exit codes:
     0  Rows printed (unmapped lines included), or inserted
-    1  Refused: a missing section, or a table that already has rows
+    1  Refused: a missing section, a table with rows, or a bad --columns file
     2  Usage error
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -40,6 +47,13 @@ from tools._workitem_markdown import section_bounds as _md_section_bounds
 from tools._workitem_markdown import target_rows
 
 TRACE_HEADING = "### Requirement Traceability"
+TRACE_HEADER = (
+    "| Requirement ID | Source Issue section or evidence | Target file | "
+    "Implementation step | Acceptance criterion | Test or validation item | Status |"
+)
+TRACE_SEPARATOR = "|---|---|---|---|---|---|---|"
+_AUTHOR_CELLS = ((1, "source"), (5, "test"), (6, "status"))
+_COLUMN_KEYS = frozenset({"source", "status", "test"})
 _RANGE_RE = re.compile(
     r"(?P<p>REQ|AC)-(?P<a>\d+)\s*(?:\.\.|–|—|\s+to\s+)\s*(?:(?P=p)-)?(?P<b>\d+)"
 )
@@ -151,13 +165,65 @@ def build_rows(lines: list[str]) -> tuple[list[str], list[str]]:
     return rows, unmapped
 
 
+def load_columns(path: Path) -> dict[str, dict[str, str]]:
+    """Read the `--columns` map: Requirement ID to the author cells to fill."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise Refusal(f"cannot read --columns {path} ({exc})") from exc
+    if not isinstance(data, dict):
+        raise Refusal(f"--columns {path} is not a JSON object keyed by Requirement ID")
+    columns: dict[str, dict[str, str]] = {}
+    for req, cells in data.items():
+        values_are_strings = isinstance(cells, dict) and all(
+            isinstance(value, str) for value in cells.values()
+        )
+        if not values_are_strings:
+            raise Refusal(f"--columns {path}: {req} is not an object of strings")
+        unknown = sorted(key for key in cells if key not in _COLUMN_KEYS)
+        if unknown:
+            raise Refusal(
+                f"--columns {path}: {req} has unknown keys: {', '.join(unknown)}"
+            )
+        columns[str(req)] = dict(cells)
+    return columns
+
+
+def apply_columns(rows: list[str], columns: dict[str, dict[str, str]]) -> list[str]:
+    """Fill an empty generated author cell, or a test cell equal to `N/A`, from the map."""
+    filled: list[str] = []
+    for row in rows:
+        cells = row.strip().strip("|").split("|")
+        patch = columns.get(cells[0].strip())
+        if not patch:
+            filled.append(row)
+            continue
+        changed = False
+        for index, key in _AUTHOR_CELLS:
+            value = patch.get(key, "")
+            current = cells[index].strip()
+            if value and (not current or current == "N/A"):
+                cells[index] = f" {value} "
+                changed = True
+        filled.append("|" + "|".join(cells) + "|" if changed else row)
+    return filled
+
+
 def insert_rows(text: str, rows: list[str]) -> str:
-    """Replace the placeholder-only table of `### Requirement Traceability` with the rows."""
+    """Replace the placeholder table, or write the skeleton when there is no table."""
     lines = text.split("\n")
     start, end = section_bounds(lines, TRACE_HEADING)
     placeholder: int | None = None
+    has_table = False
+    after = start
     for index in range(start + 1, end):
         line = lines[index]
+        if not line.strip():
+            continue
+        if not line.startswith("|"):
+            after = index
+            continue
+        has_table = True
         if not line.startswith("| ") or line.startswith("|---"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -169,9 +235,12 @@ def insert_rows(text: str, rows: list[str]) -> str:
         raise Refusal(
             "the table already has a row; --insert replaces only the placeholder"
         )
-    if placeholder is None:
+    if placeholder is not None:
+        return "\n".join(lines[:placeholder] + rows + lines[placeholder + 1 :])
+    if has_table:
         raise Refusal("no placeholder row to replace")
-    return "\n".join(lines[:placeholder] + rows + lines[placeholder + 1 :])
+    skeleton = [TRACE_HEADER, TRACE_SEPARATOR, *rows]
+    return "\n".join(lines[: after + 1] + [""] + skeleton + lines[after + 1 :])
 
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -180,6 +249,12 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     )
     parser.add_argument("plan", type=Path)
     parser.add_argument("--insert", action="store_true")
+    parser.add_argument(
+        "--columns",
+        type=Path,
+        metavar="FILE",
+        help="JSON map of Requirement ID to source, status, or test",
+    )
     add_dry_run_argument(parser)
     return parser.parse_args(argv)
 
@@ -189,6 +264,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         text = args.plan.read_text(encoding="utf-8")
         rows, unmapped = build_rows(text.split("\n"))
+        if args.columns is not None:
+            rows = apply_columns(rows, load_columns(args.columns))
         new_text = insert_rows(text, rows) if args.insert else None
     except (Refusal, OSError) as exc:
         print(f"refused: {exc}", file=sys.stderr)
