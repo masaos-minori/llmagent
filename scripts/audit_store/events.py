@@ -134,6 +134,9 @@ DETAILS_ALLOW_LIST: dict[str, frozenset[str]] = {
         # The `commit` identifier the github writer carries for a write operation; the repo,
         # branch, and path identifiers are contract `target_id` components instead.
         "commit",
+        # Plan 20261211-080921_gitreview003, REQ-004: the recorded step of the bounded
+        # termination sequence, carried as a string value at the git call boundary.
+        "termination_result",
     },
     "privileged_action": _PREVIEW_KEYS | {"generation"},
     # `retention_purged` is not part of the 2026-12-03 enumeration: its keys are the

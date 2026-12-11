@@ -43,6 +43,13 @@ protected_branches = ["main", "master", "release"]
 # dirty-worktree/protected-branch checks above). Default false (fail-closed).
 allow_detached_head = false
 
+# termination_grace_seconds / final_wait_seconds: the two bounded windows of the write
+# termination sequence: SIGTERM to the process group, wait the grace window, SIGKILL
+# escalation, then the bounded final wait. A negative value is refused at config load, and
+# an absent key resolves to the documented default of 3.0.
+termination_grace_seconds = 3.0
+final_wait_seconds = 3.0
+
 # [dedup]: shared dedup store settings owned by this process (mcpdl003). Values
 # must stay identical across all ten *_mcp_server.toml files: the store identity
 # fingerprint gate refuses a reopen with drifted values.

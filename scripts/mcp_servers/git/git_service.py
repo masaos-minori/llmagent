@@ -20,7 +20,12 @@ import git
 import git.exc
 from shared.tool_constants import GIT_READ_TOOLS
 
-from mcp_servers.git.errors import GitServiceError, Rejection, WriteOutcomeError
+from mcp_servers.git.errors import (
+    OK_REJECTION,
+    GitServiceError,
+    Rejection,
+    WriteOutcomeError,
+)
 from mcp_servers.git.git_models import (
     GitAddRequest,
     GitBranchRequest,
@@ -96,14 +101,17 @@ class GitService:
 
     async def _validate_repo(
         self, req_repo_path: str, tool_name: str
-    ) -> tuple[bool, str | Rejection]:
-        """Check repo_path and write guard; return (ok, error) (empty error on success)."""
+    ) -> tuple[bool, Rejection]:
+        """Check repo_path and write guard; return (ok, rejection) (OK on success)."""
         ok, err = self._is_within_allowed_paths(req_repo_path)
         if not ok:
             return False, err
         if tool_name in _WRITE_TOOLS and self._read_only:
-            return False, "[DENIED] git-mcp is configured with read_only=true"
-        return True, ""
+            return False, Rejection(
+                "read_only_denied",
+                "git-mcp is configured with read_only=true",
+            )
+        return True, OK_REJECTION
 
     # ── Shared execution helpers ──────────────────────────────────────────────
 
@@ -133,16 +141,22 @@ class GitService:
         dry_run: bool = False,
         requested_branch: str | None = None,
         protected_branches: list[str] | None = None,
+        requested_remote: str = "",
+        query_timeout: float | None = None,
     ) -> str:
         """Validate repo/write guards, open the repo, and run op with error wrapping.
 
         Shared by every git_* handler below: build the request model, then
         delegate validation + repo opening + error wrapping to this helper.
+        The handler's validated remote and the HEAD captured by the snapshot are
+        forwarded to the pipeline as the reconciliation context, so the write
+        decision has the tuple it needs without re-deriving it here.
         Raises ValueError for a policy/validation rejection (read by dispatch_tool()
         to set is_error=True) rather than returning the rejection message as a
         plain string, which dispatch_tool() cannot distinguish from a successful
         result. When the pipeline classified a write outcome, raises
-        WriteOutcomeError instead so the outcome reaches the audit record.
+        WriteOutcomeError instead so the outcome, the condition, and the recorded
+        termination result reach the audit record as data. Message text is detail.
         The snapshot is held through the context-manager form, so the handle is
         released on the read path, the write path, a policy rejection, and a timeout.
         """
@@ -173,6 +187,9 @@ class GitService:
                 self._allow_detached_head,
                 requested_branch=requested_branch,
                 protected_branches=self._protected_branches,
+                requested_remote=requested_remote,
+                expected_sha=state.head_commit_hexsha,
+                query_timeout=query_timeout,
             )
             if pipeline_result.ok:
                 return pipeline_result.output
@@ -181,6 +198,7 @@ class GitService:
                     pipeline_result.rejection_message,
                     pipeline_result.outcome,
                     pipeline_result.condition,
+                    pipeline_result.termination_result,
                 )
             raise ValueError(pipeline_result.rejection_message)
 
@@ -335,6 +353,8 @@ class GitService:
                 timeout=self._write_timeout("git_pull"),
             )
 
+        cfg = self._config
+        timeout = self._write_timeout("git_pull")
         return await self._run_tool(
             "git_pull",
             req.repo_path,
@@ -342,6 +362,11 @@ class GitService:
             active_ref=req.branch,
             dry_run=req.dry_run,
             requested_branch=req.branch,
+            requested_remote=req.remote,
+            # The bound the reconciliation query runs under. A service without a config
+            # cannot run this tool at all, so the window stays None there and the
+            # config check inside the operation still reports the missing config.
+            query_timeout=cfg.query_window(timeout) if cfg is not None else None,
         )
 
     async def git_push(self, args: ToolArgs) -> str:
@@ -363,6 +388,8 @@ class GitService:
                 timeout=self._write_timeout("git_push"),
             )
 
+        cfg = self._config
+        timeout = self._write_timeout("git_push")
         return await self._run_tool(
             "git_push",
             req.repo_path,
@@ -370,6 +397,10 @@ class GitService:
             active_ref=req.branch,
             dry_run=req.dry_run,
             requested_branch=req.branch,
+            requested_remote=req.remote,
+            # Same bound as the pull path: the reconciliation query is bounded by the
+            # write window plus the two configured termination windows (REQ-003).
+            query_timeout=cfg.query_window(timeout) if cfg is not None else None,
         )
 
     # ── Dispatch table ────────────────────────────────────────────────────────

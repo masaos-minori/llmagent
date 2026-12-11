@@ -18,10 +18,15 @@ from dataclasses import dataclass
 
 import git
 import git.exc
-from shared.write_outcome import OUTCOME_UNKNOWN, WriteOutcome
+from shared.write_outcome import OUTCOME_UNKNOWN, TERMINATION_UNCONFIRMED, WriteOutcome
 
-from mcp_servers.git.errors import GitServiceError, Rejection
-from mcp_servers.git.repository_state import RepositoryState
+from mcp_servers.git.errors import (
+    STOP_UNCONFIRMED,
+    GitServiceError,
+    Rejection,
+    TerminationResult,
+)
+from mcp_servers.git.repository_state import RepositoryState, reconcile_write
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +92,10 @@ class PipelineResult:
     # one. Stage 7 fills it from the postcondition verdict; other stages leave it
     # empty because their rejection is a policy decision, not an attribution.
     condition: str = ""
+    # The bounded step that confirmed a timed-out write's stop, carried as the data
+    # the formatter recorded rather than re-derived here (REQ-004). None on every
+    # path that never reached the deadline.
+    termination_result: TerminationResult | None = None
 
     @classmethod
     def reject(
@@ -97,6 +106,7 @@ class PipelineResult:
         post_state: RepositoryState | None = None,
         outcome: WriteOutcome | None = None,
         condition: str = "",
+        termination_result: TerminationResult | None = None,
     ) -> PipelineResult:
         return cls(
             ok=False,
@@ -107,6 +117,7 @@ class PipelineResult:
             audit_record=state.audit(),
             outcome=outcome,
             condition=condition,
+            termination_result=termination_result,
         )
 
     @classmethod
@@ -179,8 +190,16 @@ class WriteProtectionPipeline:
         allow_detached_head: bool = False,
         requested_branch: str | None = None,
         protected_branches: list[str] | None = None,
+        requested_remote: str = "",
+        expected_sha: str | None = None,
+        query_timeout: float | None = None,
     ) -> PipelineResult:
-        """Execute the pipeline: precondition check → operation → postcondition check."""
+        """Execute the pipeline: precondition check → operation → postcondition check.
+
+        `expected_sha` defaults to the HEAD captured by the pre-operation snapshot, the
+        fact the earlier plan established as the expectation; the dispatch layer passes
+        the same value explicitly.
+        """
         # Stage 3: Common authorization check (protected branch / ref validity)
         # Destination-aware: pass the operation context so the
         # protected-branch decision targets the branch the op actually changes.
@@ -226,21 +245,55 @@ class WriteProtectionPipeline:
             # Stage 6: Execute the operation
             try:
                 output = self._execute(tool_name, op)
-            except subprocess.TimeoutExpired:
-                # The write may or may not have landed: the outcome cannot be
-                # confirmed, so it is reported as unknown. Stage 6 is not recorded
-                # because `stages` holds only stages that ran.
+            except subprocess.TimeoutExpired as exc:
+                # Reconciled inside the lock, before release (AC-5): the decision
+                # reads only captured facts plus one bounded query, so a racing
+                # writer cannot change the evidence after the fact. Stage 6 is not
+                # recorded because `stages` holds only stages that ran.
+                termination_result = getattr(
+                    exc, "termination_result", STOP_UNCONFIRMED
+                )
                 with RepositoryState.snapshot(
                     self._state.path,
                     protected_branches=protected_branches,
                     active_ref=requested_branch or "",
                 ) as post_state:
+                    postcondition = reconcile_write(
+                        self._state,
+                        post_state,
+                        tool_name,
+                        remote_name=requested_remote,
+                        branch=requested_branch or "",
+                        expected_sha=(
+                            self._state.head_commit_hexsha
+                            if expected_sha is None
+                            else expected_sha
+                        ),
+                        query_timeout=query_timeout,
+                        interrupted=True,
+                    )
+                    # The recorded step is read as data, not inferred from the
+                    # message. An unconfirmed stop means the child may still be
+                    # running, so the captured facts and the query answer are not
+                    # trustworthy evidence: the step itself is the decision, the
+                    # outcome is the mapped unconfirmed member, and the condition is
+                    # the evidence gap. A confirmed stop reports the verdict the
+                    # component attributed, with the unknown member when the verdict
+                    # passed and nothing was attributed.
+                    if termination_result == STOP_UNCONFIRMED:
+                        outcome: WriteOutcome | None = TERMINATION_UNCONFIRMED
+                        condition = "postcondition_unverifiable"
+                    else:
+                        outcome = postcondition.outcome or OUTCOME_UNKNOWN
+                        condition = postcondition.condition
                     return PipelineResult.reject(
                         self._state,
                         "Stage 6",
                         f"{tool_name} timed out before the write could be confirmed",
                         post_state=post_state,
-                        outcome=OUTCOME_UNKNOWN,
+                        outcome=outcome,
+                        condition=condition,
+                        termination_result=termination_result,
                     )
 
             # A dry run performs no write, so there is no postcondition to verify:
@@ -259,7 +312,11 @@ class WriteProtectionPipeline:
                 active_ref=requested_branch or "",
             ) as post_state:
                 postcondition = self._state.verify_postcondition(
-                    post_state, tool_name, requested_branch or ""
+                    post_state,
+                    tool_name,
+                    requested_branch or "",
+                    requested_remote,
+                    query_timeout,
                 )
                 rejected = self._record_or_reject(
                     "Stage 7",
@@ -330,8 +387,9 @@ class WriteProtectionPipeline:
 
         A `GitServiceError` raised by the operation already carries its own
         rejection message and propagates unchanged, as does
-        `subprocess.TimeoutExpired`: the caller classifies a timeout as an unknown
-        outcome, so it must not be translated into a generic rejection message. Any
+        `subprocess.TimeoutExpired`: the caller reconciles the timed-out write and
+        reports the outcome the recorded step and the component's verdict support,
+        so it must not be translated into a generic rejection message. Any
         other failure is logged and re-raised as `GitServiceError`.
         """
         try:

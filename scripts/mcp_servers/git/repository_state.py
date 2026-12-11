@@ -10,20 +10,21 @@ The 9-stage pipeline that runs these checks lives in write_protection_pipeline.p
 This module owns the package's single path form, `normalize_path()` (REQ-002), and calls the
 single branch form that `git_ref_validation.py` owns (REQ-006). Rejections carry the registered
 condition code as data and the message stays redacted detail (REQ-005).
+It also owns the package's one write-reconciliation component, `reconcile_write()` (REQ-001),
+which the formatter, the Stage 7 branches, and the Stage 6 timeout branch all call.
 """
 
 from __future__ import annotations
 
 import os
 import re
+import subprocess  # nosec B404 — the reconciliation component queries one authorized remote through the git CLI
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
 import git
-from git.refs.remote import RemoteReference
-from git.remote import Remote
 from pydantic import GetCoreSchemaHandler
 from pydantic_core.core_schema import is_instance_schema
 from shared.write_outcome import (
@@ -71,10 +72,12 @@ class RepositoryState:
     head_commit_author: str | None = None
     staged_entry_count: int | None = None
     unmerged_entry_count: int | None = None
-    # Normalized remote-tracking ref name to commit hexsha, across every configured
-    # remote. None when the ref list was unreadable; an empty dict means the remotes
-    # were readable but held no tracking refs.
-    remote_ref_shas: dict[str, str] | None = None
+    # Merge and rebase facts captured at snapshot time (REQ-005): a timed-out pull can
+    # leave a merge or a rebase in progress, and that is the evidence the reconciliation
+    # component reads. `False` is the captured "not in progress" value; `None` is the
+    # unreadable marker the other captured facts use.
+    merge_in_progress: bool | None = False
+    rebase_in_progress: bool | None = False
     _repo: git.Repo | None = field(default=None, repr=False, compare=False)
 
     @classmethod
@@ -135,7 +138,8 @@ class RepositoryState:
             unmerged_entry_count=_query_or_default(
                 lambda: len(repo.index.unmerged_blobs()), None
             ),
-            remote_ref_shas=_capture_remote_ref_shas(repo),
+            merge_in_progress=_capture_merge_in_progress(repo),
+            rebase_in_progress=_capture_rebase_in_progress(repo),
             _repo=repo,
         )
 
@@ -240,26 +244,34 @@ class RepositoryState:
         post_state: RepositoryState,
         tool_name: str,
         requested_branch: str = "",
+        requested_remote: str = "",
+        query_timeout: float | None = None,
     ) -> PostconditionResult:
         """Stage 7: Postcondition verification — operation-specific checks.
 
         *post_state* is the fresh snapshot captured after the mutating Git call,
         so every branch compares the pre-operation snapshot (``self``) with the
-        post-operation one. Request-model fields (message, path list, remote name)
-        are not available here, so each branch verifies the state effect only.
+        post-operation one. Request-model fields (message, path list) are not
+        available here, so each branch verifies the state effect only.
 
         Every branch reads the fields captured at snapshot time
         (``head_commit_hexsha``, ``head_commit_author``, ``staged_entry_count``,
-        ``unmerged_entry_count``, ``remote_ref_shas``, ``active_branch``) and never
-        the ``_repo`` handle, so a closed or absent handle cannot change a verdict.
-        A missing or unreadable captured fact is an evidence gap: it fails closed
-        with the unverifiable condition and the unknown outcome, because no fact
-        proves non-application. A captured fact that contradicts the expectation is
+        ``unmerged_entry_count``, ``merge_in_progress``, ``rebase_in_progress``,
+        ``active_branch``) and never the ``_repo`` handle, so a closed or absent handle
+        cannot change a verdict. A missing or unreadable captured fact is an evidence gap:
+        it fails closed with the unverifiable condition and the unknown outcome, because no
+        fact proves non-application. A captured fact that contradicts the expectation is
         a mismatch, and the outcome is the one that same evidence supports: the
         unchanged-HEAD and nothing-staged rules prove the write did not land, while
         a contradiction whose own evidence shows a change (a wrong-author commit, a
         conflicted pull, a moved HEAD) reports an outcome that automatic replay must
         not treat as safe.
+
+        The pull and push branches delegate to `reconcile_write`, the package's one
+        reconciliation decision, so no second copy of the rule exists here. The push branch
+        is the only branch that can read the request, so ``requested_remote`` is the remote
+        the caller was authorized for and `query_timeout` bounds the single remote query the
+        component runs; a tracking ref captured under another remote is never evidence.
 
         The ``git_commit`` branch compares HEAD with ``self.head_commit_hexsha``,
         the value frozen at the pre-operation snapshot: reading HEAD through
@@ -272,17 +284,15 @@ class RepositoryState:
         rejected here: ``allow_detached_head`` is not available at this stage, and a
         no-op checkout onto the branch already checked out is legitimate.
         """
-        if tool_name == "git_pull":
-            if post_state.unmerged_entry_count is None:
-                return _evidence_gap(
-                    "pull postcondition failed: merge-conflict state is unreadable"
-                )
-            if post_state.unmerged_entry_count > 0:
-                return _evidence_contradiction(
-                    "pull postcondition failed: unresolved merge conflicts remain",
-                    OUTCOME_UNKNOWN,
-                )
-            return _postcondition_passed()
+        if tool_name in ("git_pull", "git_push"):
+            return reconcile_write(
+                self,
+                post_state,
+                tool_name,
+                remote_name=requested_remote,
+                branch=requested_branch,
+                query_timeout=query_timeout,
+            )
 
         if tool_name == "git_add":
             if post_state.staged_entry_count is None:
@@ -356,33 +366,6 @@ class RepositoryState:
                     )
             return _postcondition_passed()
 
-        if tool_name == "git_push":
-            branch = requested_branch or post_state.active_branch
-            if not branch:
-                return _evidence_gap(
-                    "git_push postcondition failed: the pushed branch is unreadable"
-                )
-            post_commit_hexsha = post_state.head_commit_hexsha
-            if post_commit_hexsha is None:
-                return _evidence_gap(
-                    "git_push postcondition failed: HEAD commit is unreadable"
-                )
-            if post_state.remote_ref_shas is None:
-                return _evidence_gap(
-                    "git_push postcondition failed: remote-tracking refs are unreadable"
-                )
-            target = _normalize_branch_name(branch)
-            suffix = target[len("refs/heads/") :]
-            for name, sha in post_state.remote_ref_shas.items():
-                normalized = _normalize_branch_name(name)
-                if normalized == target or normalized.endswith(f"/{suffix}"):
-                    if sha == post_commit_hexsha:
-                        return _postcondition_passed()
-            return _evidence_contradiction(
-                f"git_push postcondition failed: no remote-tracking ref for {branch!r} matches HEAD",
-                CONFIRMED_NOT_APPLIED,
-            )
-
         return _postcondition_passed()
 
     def audit(self) -> dict[str, object]:
@@ -426,7 +409,13 @@ class PostconditionResult:
         return Rejection(self.condition, self.message)
 
 
-__all__ = ["PostconditionResult", "RepositoryState", "normalize_path"]
+__all__ = [
+    "PostconditionResult",
+    "RepositoryState",
+    "normalize_path",
+    "query_remote_ref_shas",
+    "reconcile_write",
+]
 
 # ── Module-level helpers ────────────────────────────────────────────────────────
 
@@ -475,23 +464,185 @@ def _evidence_contradiction(message: str, outcome: WriteOutcome) -> Postconditio
     )
 
 
-def _capture_remote_ref_shas(repo: git.Repo) -> dict[str, str] | None:
-    """Capture every remote-tracking ref name to commit hexsha, or None when unreadable.
+def _capture_merge_in_progress(repo: git.Repo) -> bool | None:
+    """Return True when MERGE_HEAD exists in *repo*, None when the fact is unreadable.
 
-    An unreadable remote list yields None (the gap marker); a remote whose individual
-    refs cannot be read contributes no entry, so the result stays the readable shape.
+    The fact is read from the repository's own git directory, so it is a captured fact the
+    reconciliation component can read after the write ended, not a live query.
     """
-    remotes: list[Remote] | None = _query_or_default(lambda: list(repo.remotes), None)
-    if remotes is None:
+    return _query_or_default(lambda: (Path(repo.git_dir) / "MERGE_HEAD").exists(), None)
+
+
+def _capture_rebase_in_progress(repo: git.Repo) -> bool | None:
+    """Return True when a rebase directory exists in *repo*, None when unreadable.
+
+    Both the patch (`rebase-apply`) and the merge (`rebase-merge`) form are the same fact
+    for the reconciliation: a rebase a timeout left half-finished.
+    """
+    return _query_or_default(
+        lambda: any(
+            (Path(repo.git_dir) / stage).exists()
+            for stage in ("rebase-apply", "rebase-merge")
+        ),
+        None,
+    )
+
+
+def query_remote_ref_shas(
+    url: str, ref_pattern: str, timeout: float | None
+) -> dict[str, str] | None:
+    """Ask the remote for refs matching *ref_pattern*; None when the query fails (REQ-001).
+
+    The package's only remote query: it runs against the already authorized remote, with a
+    fixed argv list and `shell=False`, bounded by *timeout* so a remote that does not answer
+    cannot hold the per-repository lock. An empty dict is the confirmed absence the component
+    can decide from; None is the gap marker the captured facts use.
+    """
+    try:
+        proc = subprocess.run(  # nosec B404, B603, B607 — the argv list is fixed
+            ["git", "ls-remote", url, ref_pattern],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            shell=False,
+            timeout=timeout,
+        )
+    except (OSError, subprocess.TimeoutExpired):
         return None
-    captured: dict[str, str] = {}
-    for remote in remotes:
-        refs: list[RemoteReference] = _query_or_default(lambda: list(remote.refs), [])
-        for ref in refs:
-            sha = _query_or_default(lambda: ref.commit.hexsha, None)
-            if sha is not None:
-                captured[ref.name] = sha
-    return captured
+    if proc.returncode != 0:
+        return None
+    refs: dict[str, str] = {}
+    for line in proc.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 2:
+            refs[parts[1]] = parts[0]
+    return refs
+
+
+def reconcile_write(
+    pre_state: RepositoryState,
+    post_state: RepositoryState,
+    tool_name: str,
+    *,
+    remote_name: str = "",
+    branch: str = "",
+    expected_sha: str | None = None,
+    query_timeout: float | None = None,
+    interrupted: bool = False,
+) -> PostconditionResult:
+    """The package's one write-reconciliation decision (REQ-001, REQ-002, REQ-005).
+
+    The formatter, the pull and push branches of `verify_postcondition`, and the Stage 6
+    timeout branch call this component, so no second copy of the rule exists. It reads only
+    facts captured at snapshot time plus one bounded query against the requested remote, so a
+    tracking ref captured under another remote is never evidence.
+
+    *interrupted* is the value the timeout branch sets: a write stopped by the deadline that
+    left HEAD where it was proves nothing landed, while a pull that ran to completion and found
+    nothing to apply is a legitimate no-op, so the caller decides that case.
+    """
+    if tool_name == "git_pull":
+        return _reconcile_pull(pre_state, post_state, interrupted=interrupted)
+    if tool_name == "git_push":
+        return _reconcile_push(
+            post_state,
+            remote_name=remote_name,
+            branch=branch,
+            expected_sha=expected_sha,
+            query_timeout=query_timeout,
+        )
+    return _postcondition_passed()
+
+
+def _reconcile_pull(
+    pre_state: RepositoryState, post_state: RepositoryState, *, interrupted: bool
+) -> PostconditionResult:
+    """Return the pull verdict from the captured conflict, merge, and rebase facts."""
+    if post_state.unmerged_entry_count is None:
+        return _evidence_gap(
+            "pull postcondition failed: merge-conflict state is unreadable"
+        )
+    if post_state.unmerged_entry_count > 0:
+        return _evidence_contradiction(
+            "pull postcondition failed: unresolved merge conflicts remain",
+            OUTCOME_UNKNOWN,
+        )
+    if post_state.merge_in_progress is None or post_state.rebase_in_progress is None:
+        return _evidence_gap("pull postcondition failed: merge state is unreadable")
+    if post_state.merge_in_progress or post_state.rebase_in_progress:
+        return _evidence_contradiction(
+            "pull postcondition failed: a merge or rebase is still in progress",
+            OUTCOME_UNKNOWN,
+        )
+    if interrupted:
+        if (
+            post_state.head_commit_hexsha is None
+            or pre_state.head_commit_hexsha is None
+        ):
+            return _evidence_gap("pull postcondition failed: HEAD commit is unreadable")
+        if post_state.head_commit_hexsha == pre_state.head_commit_hexsha:
+            return _evidence_contradiction(
+                "pull postcondition failed: HEAD still points at the commit made before the call",
+                CONFIRMED_NOT_APPLIED,
+            )
+    return _postcondition_passed()
+
+
+def _reconcile_push(
+    post_state: RepositoryState,
+    *,
+    remote_name: str,
+    branch: str,
+    expected_sha: str | None,
+    query_timeout: float | None,
+) -> PostconditionResult:
+    """Return the push verdict for the requested (remote, branch, expected SHA) tuple."""
+    if not remote_name:
+        return _evidence_gap(
+            "push postcondition failed: the requested remote is missing"
+        )
+    target = _normalize_branch_name(branch or post_state.active_branch or "")
+    if not target:
+        return _evidence_gap(
+            "push postcondition failed: the pushed branch is unreadable"
+        )
+    expected = (
+        expected_sha if expected_sha is not None else post_state.head_commit_hexsha
+    )
+    if expected is None:
+        return _evidence_gap("push postcondition failed: HEAD commit is unreadable")
+    if post_state._repo is None:
+        return _evidence_gap(
+            "push postcondition failed: the requested remote configuration is unreadable"
+        )
+    # The remote URL is repository configuration, read live the way the git_commit branch reads
+    # the configured author; the name is the one the caller was authorized for, so the query
+    # cannot widen the authorized set. The canonical identity comparison lives in
+    # `format_output.py`, above this module in the import layer, so the component reads the
+    # configured name rather than re-checking the form.
+    url = _resolve_remote_url(post_state.repo, remote_name)
+    if url is None:
+        return _evidence_gap(
+            f"push postcondition failed: remote {remote_name!r} resolves to no URL"
+        )
+    remote_shas = query_remote_ref_shas(url, target, query_timeout)
+    if remote_shas is None:
+        return _evidence_gap(
+            f"push postcondition failed: remote {remote_name!r} could not be queried"
+        )
+    remote_sha = remote_shas.get(target)
+    if remote_sha is None:
+        return _evidence_contradiction(
+            f"push postcondition failed: remote {remote_name!r} has no ref for {target!r}",
+            CONFIRMED_NOT_APPLIED,
+        )
+    if remote_sha == expected:
+        return _postcondition_passed()
+    return _evidence_contradiction(
+        f"push postcondition failed: remote {remote_name!r} reports {remote_sha!r} for "
+        f"{target!r}, not the expected {expected!r}",
+        OUTCOME_UNKNOWN,
+    )
 
 
 def _normalize_branch_name(branch: str) -> str:

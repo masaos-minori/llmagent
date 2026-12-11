@@ -16,12 +16,18 @@ from urllib.parse import urlsplit
 
 import git
 import git.exc
-from shared.write_outcome import (
-    CONFIRMED_NOT_APPLIED,
-    OUTCOME_UNKNOWN,
-)
+from shared.write_outcome import OUTCOME_UNKNOWN
 
-from mcp_servers.git.errors import GitPolicyError, GitServiceError, WriteOutcomeError
+from mcp_servers.git.errors import (
+    EXITED_AFTER_KILL,
+    EXITED_AFTER_TERM,
+    STOP_UNCONFIRMED,
+    GitPolicyError,
+    GitServiceError,
+    GitWriteTimeout,
+    TerminationResult,
+    WriteOutcomeError,
+)
 from mcp_servers.git.git_models import (
     GitAddRequest,
     GitCheckoutRequest,
@@ -34,14 +40,10 @@ from mcp_servers.git.git_models import (
     GitShowRequest,
 )
 from mcp_servers.git.repository_state import (
-    PostconditionResult,
     RepositoryState,
-    _evidence_contradiction,
-    _evidence_gap,
-    _normalize_branch_name,
-    _postcondition_passed,
     _redact_remote_url,
     _resolve_remote_url,
+    reconcile_write,
 )
 
 GIT_SHOW_OUTPUT_MAX_CHARS = 8000
@@ -51,6 +53,40 @@ GIT_SHOW_OUTPUT_MAX_CHARS = 8000
 # and a local path, is refused at authorization, so a new form needs an owner decision.
 _ACCEPTED_REMOTE_SCHEMES: frozenset[str] = frozenset({"https", "ssh"})
 _REMOTE_DEFAULT_PORTS: dict[str, int] = {"https": 443, "ssh": 22}
+
+
+def _terminate_group(
+    proc: subprocess.Popen[str], grace: float, final_wait: float
+) -> TerminationResult:
+    """Stop the process group with the bounded sequence and record the confirming step (REQ-003).
+
+    The child is the group leader (`start_new_session=True`), so its pid is the group id. Every
+    wait here has a bound: the grace window after SIGTERM, then SIGKILL escalation, then the
+    bounded final wait. The recorded value names which step confirmed the stop; the signal
+    forms the plan names are returncode -15 for the term step and -9 for the kill step.
+    """
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except OSError:
+        # A group that is already gone cannot be terminated, so the recorded value comes
+        # from what the waits can confirm.
+        pass
+    try:
+        proc.wait(timeout=grace)
+    except subprocess.TimeoutExpired:
+        pass
+    else:
+        return EXITED_AFTER_TERM
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except OSError:
+        pass
+    try:
+        proc.wait(timeout=final_wait)
+    except subprocess.TimeoutExpired:
+        return STOP_UNCONFIRMED
+    else:
+        return EXITED_AFTER_KILL
 
 
 def remote_identity(url: str) -> str | None:
@@ -272,6 +308,7 @@ def _run_git_write(
     tool: str,
     argv: list[str],
     timeout: float | None,
+    cfg: GitConfig,
 ) -> str:
     """Run one mutating `git` CLI call in its own process group and return stdout.
 
@@ -281,8 +318,9 @@ def _run_git_write(
     `communicate()` is used rather than `subprocess.run` because `run()` kills only
     the child on timeout, not the group.
 
-    `subprocess.TimeoutExpired` propagates to the pipeline, which classifies the
-    outcome as unknown; the formatter does not encode an outcome in its result text,
+    The deadline raises `GitWriteTimeout`, the `subprocess.TimeoutExpired` form that carries
+    which bounded step confirmed the stop, so the pipeline reconciles the write without
+    re-deriving the result; the formatter does not encode an outcome in its result text,
     because message text is not a contract.
     """
     # `git` is resolved from PATH and argv is a fixed list built from the validated
@@ -301,50 +339,16 @@ def _run_git_write(
     try:
         stdout, stderr = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
-        # The child is the group leader (start_new_session), so its pid is the group id.
-        try:
-            os.killpg(proc.pid, signal.SIGTERM)
-        except OSError:
-            pass
-        proc.wait()
-        raise
+        raise GitWriteTimeout(
+            " ".join(argv),
+            timeout if timeout is not None else 0.0,
+            _terminate_group(
+                proc, cfg.termination_grace_seconds, cfg.final_wait_seconds
+            ),
+        ) from None
     if proc.returncode != 0:
         raise GitServiceError(f"{tool} failed: {(stderr or '').strip()}")
     return stdout
-
-
-def _remote_ref_matches(
-    post: RepositoryState, remote_name: str, branch: str
-) -> PostconditionResult:
-    """Return the verdict for *remote_name*'s tracking ref for *branch* against the post-state HEAD.
-
-    A missing remote, a missing tracking ref, or a ref whose hexsha differs from HEAD
-    is a captured fact that contradicts the expectation: the push did not land. An
-    unreadable captured fact (no HEAD hexsha, no readable remote-ref map) is an
-    evidence gap and reports the unverifiable condition, because no fact proves
-    non-application. The verdict reads only the fields captured at snapshot time, so
-    a snapshot with no repository handle can no longer pass by default.
-    """
-    head = post.head_commit_hexsha
-    if head is None:
-        return _evidence_gap("push postcondition failed: HEAD commit is unreadable")
-    if post.remote_ref_shas is None:
-        return _evidence_gap(
-            f"push postcondition failed: remote {remote_name!r} tracking refs are unreadable"
-        )
-    prefix = f"{remote_name}/"
-    target = _normalize_branch_name(branch)
-    for name, sha in post.remote_ref_shas.items():
-        if not name.startswith(prefix):
-            continue
-        tail = name.split("/", 1)[1] if "/" in name else name
-        if _normalize_branch_name(tail) == target and sha == head:
-            return _postcondition_passed()
-    return _evidence_contradiction(
-        f"push postcondition failed: remote {remote_name!r} does not have "
-        f"{branch!r} at the local HEAD commit",
-        CONFIRMED_NOT_APPLIED,
-    )
 
 
 def format_pull(
@@ -370,23 +374,18 @@ def format_pull(
     pull_args = ["pull", req.remote]
     if req.branch:
         pull_args.extend(["--", req.branch])
-    output = _run_git_write(state, "pull", pull_args, timeout)
+    output = _run_git_write(state, "pull", pull_args, timeout, cfg)
     # Re-snapshot the state for the postcondition: the subprocess changed the
     # repository, so the pre-operation snapshot cannot show what the write did. The
-    # captured conflict count is always evaluated: a snapshot whose fact is missing
-    # is an evidence gap, not a pass.
+    # verdict is the reconciliation component's decision, so this function holds no copy of
+    # the rule, and the call ran to completion, so this is not the interrupted case.
     with RepositoryState.snapshot(state.path) as post:
-        if post.unmerged_entry_count is None:
+        verdict = reconcile_write(state, post, "git_pull")
+        if not verdict.ok:
             raise WriteOutcomeError(
-                "pull postcondition failed: merge-conflict state is unreadable",
-                OUTCOME_UNKNOWN,
-                "postcondition_unverifiable",
-            )
-        if post.unmerged_entry_count > 0:
-            raise WriteOutcomeError(
-                "pull postcondition failed: unresolved merge conflicts remain",
-                OUTCOME_UNKNOWN,
-                "postcondition_mismatch",
+                verdict.message,
+                verdict.outcome if verdict.outcome is not None else OUTCOME_UNKNOWN,
+                verdict.condition,
             )
     return output or "Already up to date."
 
@@ -408,12 +407,22 @@ def format_push(
     branch = req.branch
     if req.dry_run:
         return f"[DRY RUN] Would push branch '{branch}' to '{req.remote}'"
-    output = _run_git_write(state, "push", ["push", req.remote, "--", branch], timeout)
-    # The remote name is in scope here but not at Stage 7, so the remote-ref part of
-    # the postcondition is checked against the requested remote; Stage 7 makes the
-    # same comparison from the snapshot side.
+    output = _run_git_write(
+        state, "push", ["push", req.remote, "--", branch], timeout, cfg
+    )
+    # The verdict is the reconciliation component's decision for the requested
+    # (remote, branch, expected SHA) tuple; the expected SHA is the local HEAD captured at
+    # the pre-operation snapshot, and the query is bounded by the configured windows.
     with RepositoryState.snapshot(state.path) as post:
-        verdict = _remote_ref_matches(post, req.remote, branch)
+        verdict = reconcile_write(
+            state,
+            post,
+            "git_push",
+            remote_name=req.remote,
+            branch=branch,
+            expected_sha=state.head_commit_hexsha,
+            query_timeout=cfg.query_window(timeout),
+        )
         if not verdict.ok:
             raise WriteOutcomeError(
                 verdict.message,

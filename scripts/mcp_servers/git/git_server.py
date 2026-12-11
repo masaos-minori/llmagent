@@ -57,6 +57,7 @@ from mcp_servers.git.errors import (
     GitPolicyError,
     GitServiceError,
     Rejection,
+    TerminationResult,
     WriteOutcomeError,
 )
 from mcp_servers.git.git_models import (
@@ -283,18 +284,20 @@ async def _on_write_outcome_error(
 ) -> JSONResponse:
     """Handle an attributed write rejection by reporting the values the record carries.
 
-    The response reports the same condition and write-outcome values the audit record
-    holds, so a caller cannot see a code the record does not have. The message text is
-    detail, not the contract (`REQ-005`).
+    The response reports the same condition, write-outcome, and termination values the
+    audit record holds, so a caller cannot see a code the record does not have. The
+    message text is detail, not the contract (`REQ-005`); the recorded termination step
+    is reported only when the exception instance carries one, the same condition the
+    record's details hold (`REQ-004`).
     """
-    return JSONResponse(
-        {
-            "detail": str(exc),
-            "error_code": exc.condition,
-            "write_outcome": exc.outcome,
-        },
-        status_code=500,
-    )
+    payload: dict[str, str] = {
+        "detail": str(exc),
+        "error_code": exc.condition,
+        "write_outcome": exc.outcome,
+    }
+    if exc.termination_result is not None:
+        payload["termination_result"] = exc.termination_result
+    return JSONResponse(payload, status_code=500)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -458,6 +461,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     policy_exc: GitPolicyError | None = None
     outcome_exc: WriteOutcomeError | None = None
     service_exc: GitServiceError | None = None
+    termination: TerminationResult | None = None
     # Both snapshots this file opens are released through the context-manager form.
     with RepositoryState.snapshot(
         resolved, protected_branches=_cfg.protected_branches, active_ref=active_ref
@@ -476,6 +480,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             # name the attribution point decided is the record's `error_code` and the response's
             # `error_code`, so the two views show the same value (`REQ-005`).
             outcome, write_outcome, error_code = "error", exc.outcome, exc.condition
+            termination = exc.termination_result
         except GitPolicyError as exc:
             policy_exc = exc
             outcome, write_outcome = "rejected", ""
@@ -493,6 +498,17 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
             # The record is appended before an exception is re-raised, so a write whose outcome
             # cannot be confirmed still produces a record (AC-4).
+            details: dict[str, object] = {
+                "pre_condition": _serialize_state(pre_state),
+                "post_condition": _serialize_state(post_state),
+                "requested_target": requested,
+                "canonical_target": path_identifier(resolved, _cfg.allowed_repo_paths),
+            }
+            if termination is not None:
+                # The recorded step enters as the registered detail key, not a record
+                # field, and the response handler reads the same value from the same
+                # exception instance (REQ-004).
+                details["termination_result"] = termination
             _emit_audit_event(
                 session_id=session_id,
                 request_id=request_id,
@@ -502,14 +518,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
                 outcome=outcome,
                 write_outcome=write_outcome,
                 error_code=error_code,
-                details={
-                    "pre_condition": _serialize_state(pre_state),
-                    "post_condition": _serialize_state(post_state),
-                    "requested_target": requested,
-                    "canonical_target": path_identifier(
-                        resolved, _cfg.allowed_repo_paths
-                    ),
-                },
+                details=details,
             )
     if service_exc is not None:
         raise service_exc

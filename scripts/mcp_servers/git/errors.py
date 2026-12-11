@@ -12,6 +12,8 @@ module policy-only: no I/O, no state).
 from __future__ import annotations
 
 import dataclasses
+import subprocess  # nosec B404 — base class only; this module runs no subprocess
+from typing import Literal
 
 # Git subset of the closed vocabulary, following the shape of
 # scripts/mcp_servers/mdq/mdq_error_codes.py:34. The codes plan gitreview006 row 1 registers
@@ -84,10 +86,18 @@ class WriteOutcomeError(GitServiceError):
     A stage rejection is the `Rejection` shape, so `condition` falls back to the rejection's
     code when the caller has no separate attribution, and the rendered message is the same
     `<code>: <detail>` form `GitPolicyError` reports.
+
+    `termination_result` is the step of the bounded termination sequence the formatter recorded,
+    carried here as data so the call boundary reads the recorded value instead of re-deriving it
+    (REQ-004). It is None on every path that never reached the deadline.
     """
 
     def __init__(
-        self, message: str | Rejection, outcome: str, condition: str = ""
+        self,
+        message: str | Rejection,
+        outcome: str,
+        condition: str = "",
+        termination_result: TerminationResult | None = None,
     ) -> None:
         if isinstance(message, Rejection):
             super().__init__(f"{message.code}: {message.detail}")
@@ -96,3 +106,30 @@ class WriteOutcomeError(GitServiceError):
             super().__init__(message)
             self.condition = condition
         self.outcome = outcome
+        self.termination_result = termination_result
+
+
+# The step of the bounded termination sequence that confirmed the stop (REQ-003). These are
+# recorded data, not message text, so the pipeline carries them as values. The unconfirmed
+# value maps to the `termination_unconfirmed` member of the shared write-outcome vocabulary.
+TerminationResult = Literal["exited_after_term", "exited_after_kill", "unconfirmed"]
+
+EXITED_AFTER_TERM: TerminationResult = "exited_after_term"
+EXITED_AFTER_KILL: TerminationResult = "exited_after_kill"
+STOP_UNCONFIRMED: TerminationResult = "unconfirmed"
+
+
+class GitWriteTimeout(subprocess.TimeoutExpired):
+    """The deadline the write reached, with the step that confirmed the stop (REQ-004).
+
+    `termination_result` is recorded data, so the pipeline reads the value rather than
+    inferring it from the message. The class subclasses `subprocess.TimeoutExpired` so
+    callers that catch the deadline keep working while the formatter still propagates the
+    deadline rather than deciding an outcome itself.
+    """
+
+    def __init__(
+        self, cmd: str, timeout: float, termination_result: TerminationResult
+    ) -> None:
+        super().__init__(cmd, timeout)
+        self.termination_result = termination_result

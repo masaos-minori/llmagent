@@ -41,6 +41,11 @@ RULE_DUPLICATE_ROOT = FieldRule(
 RULE_EXISTING_ROOT = FieldRule(
     name="existing_root", type_label="a path that exists at config load"
 )
+# Content rule for a bounded termination window: the value must be a positive number,
+# because a window that is zero or negative is not a bound (REQ-006).
+RULE_POSITIVE_WINDOW = FieldRule(
+    name="positive_window", type_label="a positive number of seconds"
+)
 
 
 def _canonical_roots(allowed: list[str]) -> list[str]:
@@ -108,6 +113,29 @@ def _optional_real(d: dict[str, Any], key: str) -> float | None:
     return float(value)
 
 
+def _positive_window(d: dict[str, Any], key: str, default: float) -> float:
+    """Return ``d[key]`` as a positive ``float``, or ``default`` when the key is absent.
+
+    The type check is the same one `_optional_real` applies, so int and float are
+    accepted and ``bool`` is rejected. A non-positive window is refused at config load,
+    because a bound of zero is no wait at all and a negative bound is not a bound: the
+    termination sequence must never resolve to an unbounded wait. The raised error names
+    the field path and the rule, never the configured value (REQ-005).
+    """
+    if key not in d:
+        return default
+    value = _optional_real(d, key)
+    if value is None:
+        return default
+    if value <= 0:
+        raise ConfigFieldTypeError(
+            key,
+            RULE_POSITIVE_WINDOW.name,
+            f"config key {key!r} must be {RULE_POSITIVE_WINDOW.type_label}",
+        )
+    return value
+
+
 @dataclasses.dataclass
 class GitConfig:
     """Typed configuration for the Git MCP server."""
@@ -125,6 +153,13 @@ class GitConfig:
     # plans/20261008-160546_plan.md.
     push_timeout: float | None = None
     pull_timeout: float | None = None
+    # Bounded termination windows (seconds) for the write path: the grace window after
+    # SIGTERM to the process group, and the bounded final wait after SIGKILL escalation.
+    # Both are refused at load when not positive, so no timeout path resolves to an
+    # unbounded wait. See Plan
+    # plans/done/20261211-080921_gitreview003_git-push-timeout-reconcile.md (UNK-01).
+    termination_grace_seconds: float = 3.0
+    final_wait_seconds: float = 3.0
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> GitConfig:
@@ -152,6 +187,10 @@ class GitConfig:
         )
         push_timeout = _optional_real(d, "push_timeout")
         pull_timeout = _optional_real(d, "pull_timeout")
+        termination_grace_seconds = _positive_window(
+            d, "termination_grace_seconds", 3.0
+        )
+        final_wait_seconds = _positive_window(d, "final_wait_seconds", 3.0)
         return cls(
             allowed_repo_paths=_canonical_roots(allowed),
             read_only=read_only,
@@ -162,6 +201,8 @@ class GitConfig:
             allowed_remote_urls=list(allowed_remote_urls),
             push_timeout=push_timeout,
             pull_timeout=pull_timeout,
+            termination_grace_seconds=termination_grace_seconds,
+            final_wait_seconds=final_wait_seconds,
         )
 
     @classmethod
@@ -179,6 +220,20 @@ class GitConfig:
                 "git_mcp_server.toml: protected_branches must not be empty"
             )
         return cfg
+
+    def query_window(self, timeout: float | None) -> float | None:
+        """Return the bound the reconciliation query runs under, or None when no deadline exists.
+
+        The reconciliation component's one network read is bounded by the per-call write window
+        plus the two configured termination windows, so a remote that does not answer cannot hold
+        the per-repository lock past the envelope the caller was given (REQ-003). A write with no
+        configured deadline has no timeout path to reconcile, so None stays None. The windows are
+        configuration, so the bound is computed here from them; the component takes the bound as
+        an argument and reads no configuration itself.
+        """
+        if timeout is None:
+            return None
+        return timeout + self.termination_grace_seconds + self.final_wait_seconds
 
 
 # ──────────────────────────────────────────────────────────────────────────────
