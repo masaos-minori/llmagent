@@ -22,9 +22,12 @@ Low
   - Judging semantic staleness: a citation that points at the wrong line but stays inside the file
     is printed, not judged (Issue Out of Scope). `tools/check_procedure_line_citations.py` already
     reports that class as `drift`; this Plan does not change it.
-  - Citations written without a directory component (`start_agent.sh:309`): the current regex
-    requires a `.` in the path segment, so a bare file name is not a citation for either tool. It is
-    recorded as Unknown `UNK-01`, not implemented.
+  - Citations written without a directory component, such as the Source Issue's bare `start_agent.sh`
+    line 309: the regex requires an extension but not a directory, and a bare name resolves against
+    `--root`, so it is already a finding when its extension is whitelisted (the Source Issue's bare
+    `manage_binaries.py` lines 274-343 print `MISSING FILE`, exit 1). This Plan adds no tree search for a
+    bare name: widening the whitelist turns the two `.sh` bare names in the same document into
+    `MISSING FILE` findings too. Recorded as Unknown `UNK-01`, not implemented.
   - Archived documents under `issues/done/`, `plans/done/`, and `implementations/done/`: no
     document is rewritten, and no re-baselining of their existing findings is performed.
   - `docs/*.md`: no file under `docs/` names this tool (see Documentation Impact).
@@ -45,10 +48,11 @@ Low
   to "add an exit code" are stale against the current code; this Plan implements the two real gaps
   described in Design: the extension whitelist and the end-of-range line.
 - The citation regex whitelists six extensions: `` `([A-Za-z0-9_./-]+\.(?:py|json|toml|md|yaml|sql)):(\d+)(?:-(\d+))?` ``
-  (`tools/check_plan_citations.py:31-33`) (Explicit in code). Measured at `8adc2362d`, 182 `.sh`,
-  59 `.yml` and 24 `.txt` line citations exist under `issues/`, `plans/` and `implementations/`
-  (recursive, deduplicated), so those citations are invisible to this tool today (Operationally
-  observed).
+  (`tools/check_plan_citations.py:31-33`) (Explicit in code). Measured over `issues/done/`,
+  `plans/done/`, `implementations/done/`, `issues/`, `plans/` and `implementations/` with that grammar
+  extended to `sh|yml|txt`, counting distinct `path:LINE` citations per document: 324 archived citations
+  (194 `.sh`, 98 `.yml`, 32 `.txt`) and 10 in active documents (7 `.sh`, 3 `.txt`) are invisible to the
+  tool today (Operationally observed).
 - `skills/issue-creator/workflow.md` Step 9c Final checklist has no citation item
   (`skills/issue-creator/workflow.md:309-321`) (Explicit in docs).
 
@@ -165,9 +169,10 @@ components, file groups, or vague phrases.
 - `T-5` (REQ-004): `uv run python tools/check_skill_size.py --headroom skills/issue-creator/workflow.md`
   reports size, ceiling and headroom, and `uv run python tools/check_skill_size.py` exits 0.
 - `T-6` (smoke, all REQs): live runs — `uv run python tools/check_plan_citations.py
-  issues/20261211-104231_issuecite001_check-issue-citations.md` (exits 1 today on a bare-name path,
-  must keep exiting 1 without newly matching the bare names) and one archived Plan with citations
-  (exit 0, output byte-identical to the pre-change run).
+  issues/done/20261211-104231_issuecite001_check-issue-citations.md` (before the change it exits 1 naming
+  `manage_binaries.py`; after it exits 1 naming `build_binaries.sh`, `manage_binaries.py` and
+  `start_agent.sh`, all `MISSING FILE`, with no `OUT OF RANGE` or end-of-range finding for them) and one
+  archived Plan with citations (exit 0, output byte-identical to the pre-change run).
 - `T-7` (regression): `uv run pytest tests/tools/test_check_plan_citations.py -q`, then the full
   suite and the `diff-cover` gate of `rules/toolchain.md` section 7.
 
@@ -188,19 +193,27 @@ inventory (`tools/TOOL_DESCRIPTIONS.md`, row 401 and row 158) and the instructio
   `.pre-commit-config.yaml`, `.github/`, and `tools/run_validation_gates.py` for its name returned no
   match), so newly visible citations in archived documents produce findings only when the tool is run
   on them explicitly (verified at `8adc2362d`).
-- A citation written as a bare file name without a directory component stays invisible to both
-  citation tools; the three in the Source Issue (`start_agent.sh:309`, `manage_binaries.py:274-343`,
-  `build_binaries.sh:676`) are therefore not made findings by this Plan (verified: the regexes require
-  a `.` in the path segment). Recorded as `UNK-01`.
-- `.sh` and `.txt` citations in active documents are few (7 line citations across the 5 active Plans
-  and 1 active Issue, all currently matching only with the extended pattern), so the blast radius of
-  REQ-001 is confined to documents an operator chooses to check (Operationally observed).
+- A bare file name without a directory component is invisible only while its extension is outside the
+  whitelist: the Source Issue's bare `manage_binaries.py` lines 274-343 are already a finding (measured:
+  `MISSING FILE: manage_binaries.py`, exit 1), and with the extended whitelist the same run names three
+  paths (`build_binaries.sh`, `manage_binaries.py`, `start_agent.sh`), all `MISSING FILE`, all resolved
+  against `--root`. The cited files exist elsewhere in the tree (`deploy/start_agent.sh`,
+  `deploy/build_binaries.sh`, `tools/manage_binaries.py`) and neither citation tool searches the tree for a
+  bare name, so REQ-001 makes three findings visible in one archived Issue and rewrites no document.
+  Recorded as `UNK-01`.
+- Active documents hold 8 citations whose extension lies outside today's whitelist (5 `.sh`, 3 `.txt`), in
+  four documents: this Plan (4) and three of the procedures it generates. Of the 40 active documents that
+  contain a line citation, 38 report no finding under either grammar; the two that do are
+  `implementations/20261211-124040_1_scripts_mcp_servers_git_git_tools.py.md` (2 `OUT OF RANGE`, `.py`, so
+  reported today) and the row 1 procedure written by this Plan (3 `MISSING FILE` under the extended grammar,
+  1 under today's). The blast radius of REQ-001 is therefore confined to documents an operator chooses to
+  check (Operationally observed).
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Should a citation written as a bare file name (`start_agent.sh:309`) be resolved against the repository root and reported as `MISSING FILE`, as `tools/check_procedure_line_citations.py` already does? | No owner decision recorded; no current tool states the rule for bare names | Owner decision; if adopted, a separate Plan changes both citation regexes together, because two grammars must not diverge | False |
-| UNK-02 | Which tool the Phase 9c checklist should name: `check_plan_citations.py` (prints cited lines, the Issue's request) or `check_procedure_line_citations.py` (already reports `missing_file`, `out_of_range` and semantic `drift` for any document, and on the Source Issue itself exits 1 with three `missing_file` findings today) | No measured false-positive rate for `check_procedure_line_citations.py` on Issue documents | During Phase 3 of this Plan, run `check_procedure_line_citations.py` on the active Issues and record the finding counts in the procedure's Verification Findings; if `drift` findings are too noisy for a filing gate, keep `check_plan_citations.py` in the checklist line as REQ-004 states | False |
+| UNK-01 | A bare file name already resolves against `--root` and reports `MISSING FILE` when its extension is whitelisted (measured: the Source Issue's bare `manage_binaries.py` lines 274-343 make the run exit 1 today). Should the checker instead locate a unique match in the tree, so a bare `start_agent.sh` line 309 resolves to `deploy/start_agent.sh` line 309? Widening the whitelist makes the question visible: the Source Issue's bare `start_agent.sh` and `build_binaries.sh` citations become `MISSING FILE` findings although `deploy/start_agent.sh` and `deploy/build_binaries.sh` exist. | No owner decision recorded; no citation tool searches the tree for a bare name today | Owner decision; if adopted, a separate Plan changes both citation grammars together, because two grammars must not diverge | False |
+| UNK-02 | Which tool the Phase 9c checklist should name: `check_plan_citations.py` (prints cited lines, the Issue's request) or `check_procedure_line_citations.py` (reports `missing_file`, `out_of_range` and semantic `drift` for any document) | Measured over the 12 documents then in `issues/`: exits 0 on 11 and 1 on `issues/20261211-103016_mcpdocs001_stale-mcp-audit-statements.md`, whose single `not_in_cited_range` finding is a pairing artifact rather than a defect in the Issue — the checker searches the cited docs line for the backticked identifier in the same sentence (`tools/check_procedure_line_citations.py:34`), which there names a `scripts/` source file with the prose form "line 92"; its grammar also reports a `http://host` URL as `missing_file` on its `//host` fragment | Resolved by that measurement, recorded in `implementations/20261211-213915_03_skills_issue-creator_workflow.md.md`: a filing gate must not fire on a well-formed Issue, so the checklist names `check_plan_citations.py`, as REQ-004 states | False |
 
 ## Affected areas
 `rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor` columns.
@@ -235,8 +248,12 @@ Design decisions (`skills/python-design/SKILL.md` Step 4 entries, applied narrow
   sibling regex, and a bare `.` wildcard would turn such text into findings); (b) extract a shared
   extension list into a new `tools/_citation_grammar.py` used by both `check_plan_citations.py` and
   `check_procedure_line_citations.py` — rejected for this Plan: the two tools' regexes differ in
-  shape (the sibling makes the extension optional and takes unbackticked paths), so merging them is a
-  larger change than REQ-001 and would move the blast radius onto a pre-commit-hooked checker.
+  shape (the sibling's grammar is
+  `` ([A-Za-z0-9_./\-]+(?:\.(?:py|md|toml|yaml|txt))?):(\d+)(?:-(\d+))? ``, extension optional and paths
+  unbackticked, `tools/check_procedure_line_citations.py:31-33`), so merging them is a larger change than
+  REQ-001 and would move the blast radius onto the checker `tools/run_procedure_cycle_checks.py` runs as
+  its `citations` check over procedure documents (`tools/run_procedure_cycle_checks.py:36-38`), while
+  neither tool is a pre-commit hook.
   Compatibility impact: only documents the operator chooses to check; no hook or gate runs this tool.
 - **D2 — report end-of-range instead of clamping** (REQ-002). The current code clamps the end line
   with `stop = min(int(end) if end else start, len(lines))`, so a citation that runs past EOF is
@@ -333,9 +350,11 @@ Each step description cites the exact file path(s) it touches by referencing row
      `uv run python tools/check_procedure_line_citations.py` over `issues/*.md` and report the finding
      counts in the Verification Findings of the procedure for row 3.
 4. **Phase 4: Smoke runs and full validation**
-   - [ ] Run `uv run python tools/check_plan_citations.py issues/20261211-104231_issuecite001_check-issue-citations.md`
-     and one archived Plan with citations, comparing the archived Plan's output byte-for-byte with the
-     pre-change run (REQ-001..REQ-003; `T-6`, row 1).
+   - [ ] Run `uv run python tools/check_plan_citations.py` on
+     `issues/done/20261211-104231_issuecite001_check-issue-citations.md` and on one archived Plan with
+     citations: the Issue run must exit 1 naming three paths, all `MISSING FILE` (`T-6`), and the archived
+     Plan run must exit 0 with output byte-for-byte identical to the pre-change run (REQ-001..REQ-003,
+     row 1).
    - [ ] Run the mutation check `T-3`: revert the whitelist extension and confirm the `.sh` test fails;
      revert the end-of-range check and confirm its test fails; restore both.
    - [ ] Run the deployment/validation-script check for this Plan: `tools/` and `skills/` files are not
@@ -351,7 +370,7 @@ N/A: no release unit.
 |---|---|---|---|
 | `tools/check_plan_citations.py` | Unit (via its test module) | `uv run pytest tests/tools/test_check_plan_citations.py -q` | All tests pass; the new cases fail before Phase 2 and pass after it |
 | `tools/check_plan_citations.py` | Static | `uv run ruff format --check`, `uv run ruff check`, `uv run mypy`, `uv run bandit -r tools/check_plan_citations.py -c pyproject.toml` | Clean, no findings |
-| `tools/check_plan_citations.py` | Smoke on live data | `uv run python tools/check_plan_citations.py issues/20261211-104231_issuecite001_check-issue-citations.md`; the same command on one archived Plan with citations | Issue run exits 1 naming the three bare-name paths it already names (no new class of finding, `UNK-01`); archived Plan run exits 0 with unchanged output |
+| `tools/check_plan_citations.py` | Smoke on live data | `uv run python tools/check_plan_citations.py issues/done/20261211-104231_issuecite001_check-issue-citations.md`; the same command on one archived Plan with citations | Issue run exits 1 naming `build_binaries.sh`, `manage_binaries.py` and `start_agent.sh`, all `MISSING FILE` (today it names only `manage_binaries.py`; no `OUT OF RANGE` or end-of-range finding appears, `UNK-01`); archived Plan run exits 0 with unchanged output |
 | `tests/tools/test_check_plan_citations.py` | Mutation | Revert each Phase 2 change and re-run `uv run pytest tests/tools/test_check_plan_citations.py -q` | The matching test fails, then passes after restore |
 | `tools/TOOL_DESCRIPTIONS.md` | Documentation consistency | `uv run python tools/check_tool_descriptions_sync.py` | Exit 0 |
 | `skills/issue-creator/workflow.md` | Size gate | `uv run python tools/check_skill_size.py --headroom skills/issue-creator/workflow.md`; `uv run python tools/check_skill_size.py` | Headroom reported; checker exits 0 with the new ceiling recorded |
@@ -360,28 +379,37 @@ N/A: no release unit.
 
 ## Risks
 - **Risk**: the extended whitelist makes previously invisible citations checkable, so a document that
-  was clean before can report findings the first time it is checked (305 start-out-of-range and 47
-  end-out-of-range citations exist across archived documents, and 182 `.sh` citations become visible).
-  Likelihood: high for archived documents, low for active ones. **Mitigation**: the tool is not a
+  was clean before can report findings the first time it is checked. Measured over `issues/done/`,
+  `plans/done/`, `implementations/done/`: 4011 archived documents contain a line citation, 324 of them
+  (194 `.sh`, 98 `.yml`, 32 `.txt`) are invisible to the tool today, and 18 of the 1595 documents that
+  report no finding today start reporting. Likelihood: high for archived documents, low for active ones
+  (of the 40 active documents with a line citation, 8 citations become visible and no document starts
+  reporting). **Mitigation**: the tool is not a
   pre-commit hook or a validation gate, so nothing fails automatically; the Plan rewrites no document,
-  and the smoke step compares only one archived Plan's in-range output. If an active document starts
-  failing, its citation is corrected in that document's own re-validation cycle, not in this Plan.
+  and the smoke step compares only one archived Plan's in-range output. Archived runs are already
+  dominated by 7228 `MISSING FILE` findings from paths moved out of the repository root before the current
+  layout, which is why the `Out-of-Scope` excludes re-baselining archived documents. If an active document
+  starts failing, its citation is corrected in that document's own re-validation cycle, not in this Plan.
 - **Risk**: `skills/issue-creator/workflow.md` grows past its 22807 B ceiling and `check_skill_size.py`
   is a CI `lint` step, so an undocumented growth would break CI. Likelihood: high (55 B headroom, the
   line is longer). **Mitigation**: `D3` records the new ceiling in the same commit as the line, with a
   justification comment following the precedent at `tools/check_skill_size_baseline.txt:21-26`, and
   Phase 3 runs `check_skill_size.py` before committing.
 - **Risk**: the new end-of-range finding could make a currently passing invocation of
-  `check_plan_citations.py` exit 1 at `plan-to-implementation-procedure` Step 3a. Likelihood: low for
-  the 5 active Plans (they hold no line citations). **Mitigation**: the change is exactly the behavior
+  `check_plan_citations.py` exit 1 at `plan-to-implementation-procedure` Step 3a. Likelihood: low: the 5
+  active Plans other than this one hold no line citation, and of the 43 active procedures written before
+  this cycle, 32 hold 65 citations and already report 2 `OUT OF RANGE` findings today under today's grammar.
+  **Mitigation**: the change is exactly the behavior
   the Plan's own claims rely on; Phase 4 runs the tool on an archived Plan and compares output, so a
   regression in Plan handling is caught before commit, and any newly reported end-of-range citation in
   a downstream Plan is corrected by that Plan's evidence re-validation rather than suppressed.
 - **Risk**: REQ-004's checklist line names a tool that catches only mechanical drift, while
   `check_procedure_line_citations.py` catches the semantic class that motivated the Issue. Likelihood:
-  medium. **Mitigation**: `UNK-02` records the measured comparison, produced in Phase 3 from a run over
-  the active Issues; if the semantic tool is acceptable as a filing gate, a follow-up Plan amends the
-  checklist line rather than this Plan growing the skill twice.
+  medium. **Mitigation**: `UNK-02` is resolved by a measured comparison over the active Issues: the
+  semantic tool reports a finding on a well-formed Issue, so it is unsuitable as a filing gate and the
+  checklist names `check_plan_citations.py`. If the owner later wants the semantic class gated at filing
+  time, a follow-up Plan amends the checklist line and the tool's pairing rule together, rather than this
+  Plan growing the skill twice.
 
 ## Execution Status
 
@@ -403,7 +431,11 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-213915_01_tools_check_plan_citations.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-213915_02_tests_tools_test_check_plan_citations.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-213915_03_skills_issue-creator_workflow.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-213915_04_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-213915_05_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -413,6 +445,11 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261211-212410
 - **Evidence revision**: 8adc2362d71ca34df52f4b9fb8eefed8d8815ffe
+- **Evidence revision note**: re-verified during the `plan-to-implementation-procedure` Step 3a pass of
+  2026-12-11 (`20261211-213915`). The census figures in `Assumptions` and Design `D1`, the bare-name claim
+  in `Out-of-Scope` and `Assumptions`, the `UNK-01` and `UNK-02` entries, and the `T-6` smoke expectations
+  were measured against `cf5cffb6c`; `tools/check_evidence_freshness.py check` then reports
+  `unchanged: 10; changed: 0` against the recorded revision.
 - **Related target files**: `tools/check_plan_citations.py`, `tests/tools/test_check_plan_citations.py`,
   `skills/issue-creator/workflow.md`, `tools/TOOL_DESCRIPTIONS.md`, `tools/check_skill_size_baseline.txt`
   — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
@@ -430,3 +467,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue AI Implementation Instruction ("Report commands and exit codes"); `tools/TOOL_DESCRIPTIONS.md:158`, `:401` | `tools/TOOL_DESCRIPTIONS.md` | Phase 3 | AC-3 | T-4 | Confirmed by repository evidence |
 | REQ-004 | Issue Required Changes ("Add one line to the Phase 9 checklist, keeping the skill within its size ceiling") and Acceptance Criteria | `skills/issue-creator/workflow.md` | Phase 3 | AC-4 | T-5 | Explicit in issue |
 | REQ-004 | Issue Acceptance Criteria ("`check_skill_size.py` passes"); `tools/check_skill_size_baseline.txt:13`, `:21-26` | `tools/check_skill_size_baseline.txt` | Phase 3 | AC-4 | T-5 | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-213915 -->
