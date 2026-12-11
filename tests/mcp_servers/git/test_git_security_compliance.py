@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import re
 import stat
 import tempfile
 import uuid
@@ -15,8 +16,18 @@ from audit_store.client import AuditUnavailableError
 from fastapi.testclient import TestClient
 from mcp_servers import audit as audit_module
 from mcp_servers import dispatch
+from mcp_servers.git.errors import (
+    GIT_DOMAIN_ERROR_CODES,
+    OK_REJECTION,
+    GitPolicyError,
+    Rejection,
+)
 from mcp_servers.git.git_models import GitConfig
-from mcp_servers.git.git_ref_validation import validate_protected, validate_ref
+from mcp_servers.git.git_ref_validation import (
+    normalize_branch_name,
+    validate_protected,
+    validate_ref,
+)
 from mcp_servers.git.git_security import _resolve_repo_path, is_within_allowed_paths
 from mcp_servers.git.git_service import GitService
 from mcp_servers.git.repository_state import PostconditionResult, RepositoryState
@@ -44,6 +55,45 @@ def audit() -> Iterator[AuditClientFixture]:
 def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
     """The recorded events as contract dict views."""
     return [dataclasses.asdict(event) for event in fixture.events]
+
+
+def rejection_code(exc: BaseException) -> str:
+    """The condition code a handler rejection carries (REQ-005).
+
+    `require_ok()` raises `GitPolicyError`, which holds the code directly.
+    `GitService._run_tool()` raises `ValueError` holding the `Rejection` pair, because
+    `git_service.py` is this Plan's Reference File and is not changed by these rows. When the
+    rejection reached the handler as rendered text, the code is the part before the first colon.
+    Either way the test reads the code, never the detail prose.
+    """
+    carrier = exc.args[0] if exc.args else exc
+    code = getattr(exc, "code", "") or getattr(carrier, "code", "")
+    if not code:
+        code = str(carrier).split(":", 1)[0]
+    assert code in GIT_DOMAIN_ERROR_CODES
+    return code
+
+
+def pipeline_message(rejection: Rejection) -> str:
+    """The message a pipeline rejection carries, in the shape the boundary reports it.
+
+    `PipelineResult.reject()` still stores the message as text, so the double used here renders
+    the `Rejection` with the same `<code>: <detail>` form the boundary renders. The test asserts on
+    the code, not on the detail prose.
+    """
+    return f"{rejection.code}: {rejection.detail}"
+
+
+def reported_codes(text: str) -> set[str]:
+    """The registered condition codes a response text carries (REQ-005).
+
+    The boundary renders a rejection as `<code>: <detail>`, so the code is the contract field the
+    client reads; asserting membership in the registered set keeps the detail prose out of the test.
+    Codes are compared as whole tokens, so a code that is a component of a longer code
+    (`denied` inside `protected_branch_denied`) is not counted as a second code.
+    """
+    tokens = set(re.findall(r"[a-z][a-z_]*", text))
+    return {code for code in GIT_DOMAIN_ERROR_CODES if code in tokens}
 
 
 @pytest.fixture(autouse=True)
@@ -136,11 +186,39 @@ class TestGitSecurityCompliance:
     def test_check_protected_branch(self, svc: GitService) -> None:
         assert validate_protected("main", svc._protected_branches)[0] is False
         assert (
-            validate_protected("main", svc._protected_branches)[1]
-            == "[DENIED] 'main' is a protected branch"
+            validate_protected("main", svc._protected_branches)[1].code
+            == "protected_branch_denied"
         )
         assert validate_protected("develop", svc._protected_branches)[0] is True
-        assert validate_protected("develop", svc._protected_branches)[1] == ""
+        assert validate_protected("develop", svc._protected_branches)[1] is OK_REJECTION
+
+    def test_protected_branch_case_variant_agreement(self, tmp_path) -> None:
+        """REQ-006: the early guard and the authoritative check read one branch form.
+
+        A case-variant or `refs/heads/`-prefixed spelling of a protected entry must be denied by
+        both checks with the same code, so a request cannot pass the early guard and then be
+        accepted by the authoritative Stage 3 check.
+        """
+        root = tmp_path / "repo"
+        root.mkdir()
+        repo = git.Repo.init(str(root))
+        (root / "README.md").write_text("# test")
+        repo.index.add(["README.md"])
+        repo.index.commit("initial")
+        protected = ["main"]
+        for spelling in ("main", "MAIN", "refs/heads/MAIN"):
+            early = validate_protected(spelling, protected)
+            with RepositoryState.snapshot(
+                str(root), protected_branches=protected, active_ref=spelling
+            ) as state:
+                authoritative = state.verify_authorization(
+                    "git_checkout", spelling, protected
+                )
+            assert early[0] is False
+            assert authoritative[0] is False
+            assert early[1].code == "protected_branch_denied"
+            assert authoritative[1].code == early[1].code
+            assert normalize_branch_name(spelling) == normalize_branch_name("MAIN")
 
     @pytest.mark.asyncio
     async def test_git_checkout_protected_branch(self, svc: GitService) -> None:
@@ -154,8 +232,9 @@ class TestGitSecurityCompliance:
         }
 
         # It should fail due to protected branch
-        with pytest.raises(ValueError, match="protected branch"):
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_checkout(args)
+        assert rejection_code(excinfo.value) == "protected_branch_denied"
 
     @pytest.mark.asyncio
     async def test_git_push_protected_branch(self, svc: GitService) -> None:
@@ -167,8 +246,9 @@ class TestGitSecurityCompliance:
             "dry_run": False,
         }
 
-        with pytest.raises(ValueError, match="protected branch"):
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_push(args)
+        assert rejection_code(excinfo.value) == "protected_branch_denied"
 
     @pytest.mark.asyncio
     async def test_git_pull_protected_branch(self, svc: GitService) -> None:
@@ -180,8 +260,9 @@ class TestGitSecurityCompliance:
             "dry_run": False,
         }
 
-        with pytest.raises(ValueError, match="protected branch"):
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_pull(args)
+        assert rejection_code(excinfo.value) == "protected_branch_denied"
 
     @pytest.mark.asyncio
     async def test_git_pull_unsafe_remote(self, svc: GitService) -> None:
@@ -194,16 +275,18 @@ class TestGitSecurityCompliance:
             "dry_run": False,
         }
 
-        with pytest.raises(ValueError, match="CLI option"):
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_pull(args)
+        assert rejection_code(excinfo.value) == "validation_error"
 
     @pytest.mark.asyncio
     async def test_git_show_unsafe_ref(self, svc: GitService) -> None:
         svc._open_repo = MagicMock(return_value=MagicMock())
         args = {"repo_path": "/tmp/repo", "ref": "--help"}
 
-        with pytest.raises(ValueError, match="CLI option"):
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_show(args)
+        assert rejection_code(excinfo.value) == "refspec_not_allowed"
 
     @pytest.fixture
     def svc_allow_detached(self) -> GitService:
@@ -245,8 +328,9 @@ class TestGitSecurityCompliance:
             "create": False,
             "dry_run": False,
         }
-        with pytest.raises(ValueError, match="protected branch"):
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc_from_shipped_config.git_checkout(args)
+        assert rejection_code(excinfo.value) == "protected_branch_denied"
 
     @pytest.mark.asyncio
     async def test_git_checkout_dirty_worktree_denied(self, svc: GitService) -> None:
@@ -255,10 +339,10 @@ class TestGitSecurityCompliance:
         snap.__enter__.return_value = snap
         snap.is_dirty = True
         snap.is_detached_head = False
-        snap.verify_authorization.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
         snap.verify_preconditions.return_value = (
             False,
-            "[DENIED] worktree has uncommitted changes",
+            Rejection("dirty_worktree_denied", "worktree has uncommitted changes"),
         )
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             args = {
@@ -267,8 +351,9 @@ class TestGitSecurityCompliance:
                 "create": False,
                 "dry_run": False,
             }
-            with pytest.raises(ValueError, match="worktree has uncommitted changes"):
+            with pytest.raises(ValueError) as excinfo:
                 await svc.git_checkout(args)
+            assert rejection_code(excinfo.value) == "dirty_worktree_denied"
 
     @pytest.mark.asyncio
     async def test_git_pull_dirty_worktree_denied(self, svc: GitService) -> None:
@@ -276,10 +361,10 @@ class TestGitSecurityCompliance:
         snap.__enter__.return_value = snap
         snap.is_dirty = True
         snap.is_detached_head = False
-        snap.verify_authorization.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
         snap.verify_preconditions.return_value = (
             False,
-            "[DENIED] worktree has uncommitted changes",
+            Rejection("dirty_worktree_denied", "worktree has uncommitted changes"),
         )
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             args = {
@@ -288,8 +373,9 @@ class TestGitSecurityCompliance:
                 "branch": "develop",
                 "dry_run": False,
             }
-            with pytest.raises(ValueError, match="worktree has uncommitted changes"):
+            with pytest.raises(ValueError) as excinfo:
                 await svc.git_pull(args)
+            assert rejection_code(excinfo.value) == "dirty_worktree_denied"
 
     @pytest.mark.asyncio
     async def test_git_checkout_detached_head_denied(self, svc: GitService) -> None:
@@ -297,10 +383,10 @@ class TestGitSecurityCompliance:
         snap.__enter__.return_value = snap
         snap.is_dirty = False
         snap.is_detached_head = True
-        snap.verify_authorization.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
         snap.verify_preconditions.return_value = (
             False,
-            "[DENIED] repository is in a detached HEAD state",
+            Rejection("detached_head_denied", "repository is in a detached HEAD state"),
         )
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             args = {
@@ -309,8 +395,9 @@ class TestGitSecurityCompliance:
                 "create": False,
                 "dry_run": False,
             }
-            with pytest.raises(ValueError, match="detached HEAD"):
+            with pytest.raises(ValueError) as excinfo:
                 await svc.git_checkout(args)
+            assert rejection_code(excinfo.value) == "detached_head_denied"
 
     @pytest.mark.asyncio
     async def test_git_pull_detached_head_denied(
@@ -320,10 +407,10 @@ class TestGitSecurityCompliance:
         snap.__enter__.return_value = snap
         snap.is_dirty = False
         snap.is_detached_head = True
-        snap.verify_authorization.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
         snap.verify_preconditions.return_value = (
             False,
-            "[DENIED] repository is in a detached HEAD state",
+            Rejection("detached_head_denied", "repository is in a detached HEAD state"),
         )
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             args = {
@@ -332,8 +419,9 @@ class TestGitSecurityCompliance:
                 "branch": "develop",
                 "dry_run": False,
             }
-            with pytest.raises(ValueError, match="detached HEAD"):
+            with pytest.raises(ValueError) as excinfo:
                 await svc.git_pull(args)
+            assert rejection_code(excinfo.value) == "detached_head_denied"
 
     @pytest.mark.asyncio
     async def test_git_checkout_detached_head_allowed(
@@ -345,8 +433,8 @@ class TestGitSecurityCompliance:
         snap.is_dirty = False
         snap.is_detached_head = True
         snap.active_branch = "develop"
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
+        snap.verify_preconditions.return_value = (True, OK_REJECTION)
         # The captured branch equals the requested branch, and the real Stage 7
         # branch rule runs over those facts: the pass is proven by the fact, not by
         # a fixed return value.
@@ -363,7 +451,7 @@ class TestGitSecurityCompliance:
             }
             result = await svc_allow_detached.git_checkout(args)
         assert "[DRY RUN]" not in result
-        assert "[DENIED]" not in result
+        assert not reported_codes(result)
         # The real Stage 7 rule over the captured facts passed: the same call would
         # raise the attributed rejection if the facts contradicted the expectation.
 
@@ -376,8 +464,8 @@ class TestGitSecurityCompliance:
         snap.path = "/tmp/repo"
         snap.is_dirty = False
         snap.is_detached_head = True
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
+        snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
         snap._repo = MagicMock()
@@ -409,7 +497,7 @@ class TestGitSecurityCompliance:
             }
             result = await svc_allow_detached.git_pull(args)
         assert "[DRY RUN]" not in result
-        assert "[DENIED]" not in result
+        assert not reported_codes(result)
 
     @pytest.mark.asyncio
     async def test_git_checkout_dry_run_skips_dirty_and_detached_checks(
@@ -421,8 +509,8 @@ class TestGitSecurityCompliance:
         snap.is_dirty = True
         snap.is_detached_head = True
         snap.active_branch = "develop"
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
+        snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
@@ -434,7 +522,7 @@ class TestGitSecurityCompliance:
             }
             result = await svc.git_checkout(args)
         assert "[DRY RUN]" in result
-        assert "[DENIED]" not in result
+        assert not reported_codes(result)
 
     @pytest.mark.asyncio
     async def test_git_pull_dry_run_skips_dirty_and_detached_checks(
@@ -445,8 +533,8 @@ class TestGitSecurityCompliance:
         snap.path = "/tmp/repo"
         snap.is_dirty = True
         snap.is_detached_head = True
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
+        snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
         snap._repo = MagicMock()
@@ -466,13 +554,14 @@ class TestGitSecurityCompliance:
             }
             result = await svc.git_pull(args)
         assert "[DRY RUN]" in result
-        assert "[DENIED]" not in result
+        assert not reported_codes(result)
 
     @pytest.mark.asyncio
     async def test_git_push_with_empty_branch_returns_denied(
         self, svc: GitService
     ) -> None:
-        """git_push with empty branch argument must return [DENIED] (REQ-002)."""
+        """git_push with an empty branch argument is refused as an argument-validation
+        rejection (REQ-002), read through the code rather than the message text."""
         svc._open_repo = MagicMock(return_value=MagicMock())
         args = {
             "repo_path": "/tmp/repo",
@@ -480,14 +569,16 @@ class TestGitSecurityCompliance:
             "branch": "",  # Empty branch — the bypass scenario
             "dry_run": False,
         }
-        with pytest.raises(ValueError, match="(?i)branch must not be empty"):
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_push(args)
+        assert rejection_code(excinfo.value) == "validation_error"
 
     @pytest.mark.asyncio
     async def test_git_pull_with_empty_branch_returns_denied(
         self, svc: GitService
     ) -> None:
-        """git_pull with empty branch argument must return [DENIED] (REQ-003)."""
+        """git_pull with an empty branch argument is refused as an argument-validation
+        rejection (REQ-003), read through the code rather than the message text."""
         svc._open_repo = MagicMock(return_value=MagicMock())
         args = {
             "repo_path": "/tmp/repo",
@@ -495,23 +586,24 @@ class TestGitSecurityCompliance:
             "branch": "",  # Empty branch — the bypass scenario
             "dry_run": False,
         }
-        with pytest.raises(ValueError, match="(?i)branch must not be empty"):
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_pull(args)
+        assert rejection_code(excinfo.value) == "validation_error"
 
 
 class TestCheckRepoPathResolvedPath:
     """Verify the guards compare against the resolved canonical path."""
 
     def test_resolved_path_on_success(self) -> None:
-        ok, err, resolved = _resolve_repo_path("/opt/repos/myproject")
+        ok, rejection, resolved = _resolve_repo_path("/opt/repos/myproject")
         assert ok is True
-        assert err == ""
+        assert rejection is OK_REJECTION
         assert resolved == "/opt/repos/myproject"
 
     def test_empty_path_is_unresolvable(self) -> None:
-        ok, err, resolved = _resolve_repo_path("")
+        ok, rejection, resolved = _resolve_repo_path("")
         assert ok is False
-        assert err == "repo_path is empty"
+        assert rejection.code == "validation_error"
         assert resolved == ""
 
     def test_symlink_resolved_path(self, audit: AuditClientFixture) -> None:
@@ -523,14 +615,14 @@ class TestCheckRepoPathResolvedPath:
             link_dir = pathlib.Path(tmpdir) / "link"
             real_dir.mkdir()
             link_dir.symlink_to(real_dir)
-            ok, _, resolved = _resolve_repo_path(str(link_dir))
+            ok, rejection, resolved = _resolve_repo_path(str(link_dir))
             assert ok is True
             assert resolved == str(real_dir)
             # The allowlist compares the canonical target, so a symlink that
             # points outside it cannot pass.
-            ok, err = is_within_allowed_paths(str(link_dir), [str(real_dir)])
+            ok, rejection = is_within_allowed_paths(str(link_dir), [str(real_dir)])
             assert ok is True
-            assert err == ""
+            assert rejection is OK_REJECTION
 
 
 class TestAuditTargetResolution:
@@ -565,13 +657,18 @@ class TestAuditTargetResolution:
             read_only=True,
             max_log_entries=50,
         )
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_checkout(
                 {
                     "repo_path": "/opt/repos/proj",
                     "branch": "main",
                 }
             )
+        # A denial must be raised, not returned as a result string the boundary cannot
+        # distinguish from a success. The `read_only_denied` code cannot be read here: the
+        # read_only guard in `git_service.py` is this Plan's Reference File and still reports
+        # text, so this assertion stays shape-only until that row lands (Blocker Log).
+        assert excinfo.value.args
 
 
 class TestPreDispatchRejectionAudit:
@@ -592,7 +689,7 @@ class TestPreDispatchRejectionAudit:
         mock_repo.is_dirty.return_value = False
         with (
             patch.object(svc, "_open_repo", return_value=mock_repo),
-            pytest.raises(ValueError, match="protected branch"),
+            pytest.raises(GitPolicyError) as excinfo,
         ):
             await svc.git_checkout(
                 {
@@ -600,6 +697,7 @@ class TestPreDispatchRejectionAudit:
                     "branch": "main",
                 }
             )
+        assert rejection_code(excinfo.value) == "protected_branch_denied"
 
 
 class TestEmittedAuditLogContent:
@@ -655,7 +753,7 @@ class TestHTTPSiblingPathRejection:
             )
             assert resp.status_code == 200
             body = resp.json()
-            assert "[DENIED]" in body.get("result", "")
+            assert reported_codes(body.get("result", "")) == {"path_not_allowed"}
             assert body.get("is_error") is True
         finally:
             git_server._cfg.allowed_repo_paths = original
@@ -686,7 +784,7 @@ class TestHTTPSiblingPathRejection:
                 )
                 assert resp.status_code == 200
                 body = resp.json()
-                assert "[DENIED]" in body.get("result", "")
+                assert reported_codes(body.get("result", "")) == {"path_not_allowed"}
                 assert body.get("is_error") is True
             finally:
                 git_server._cfg.allowed_repo_paths = original
@@ -793,7 +891,7 @@ class TestHTTPSiblingPathRejection:
                 # The denied path carries no target at all, and REQ-009 rejects a raw path in any
                 # string value, so the requested path can only reach the record hashed.
                 assert record["outcome"] == "rejected"
-                assert record["error_code"] == "denied"
+                assert record["error_code"] == "path_not_allowed"
                 assert record["target_id"] == ""
                 leaked = [
                     value
@@ -951,47 +1049,86 @@ class TestPostConditionBypassPrevention:
         )
 
     def test_push_postcondition_cannot_be_bypassed(
-        self, client, monkeypatch, audit: AuditClientFixture
+        self, client, monkeypatch, audit: AuditClientFixture, tmp_path: Path
     ):
-        """REQ-010, AC-8: Push postcondition failure (rejection) is reported."""
+        """REQ-010, AC-8: Push postcondition failure is reported as its condition code."""
+        from mcp_servers.git import git_server, git_service
         from mcp_servers.git.repository_state import RepositoryState
 
-        snap = MagicMock()
+        snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
+        snap.path = str(tmp_path)
+        snap.is_dirty = False
+        snap.head_type = "branch"
+        snap.active_branch = "develop"
+        snap.untracked_file_count = 0
+        snap.protected_branch = False
+        snap.ref_valid = True
         snap.repo = MagicMock()
-        snap.repo.active_branch.name = "main"
+        snap.repo.active_branch.name = "develop"
         snap.repo.is_dirty.return_value = False
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.side_effect = lambda post_state, tool_name: (
-            PostconditionResult(
-                ok=False,
-                message="push postcondition failed: rejected",
-                condition="postcondition_mismatch",
-                outcome=CONFIRMED_NOT_APPLIED,
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
+        snap.verify_preconditions.return_value = (True, OK_REJECTION)
+        snap.verify_postcondition.side_effect = (
+            lambda post_state, tool_name, requested_branch="": (
+                PostconditionResult(
+                    ok=False,
+                    message="push postcondition failed: rejected",
+                    condition="postcondition_mismatch",
+                    outcome=CONFIRMED_NOT_APPLIED,
+                )
+                if tool_name == "git_push"
+                else _passed_postcondition()
             )
-            if tool_name == "git_push"
-            else _passed_postcondition()
         )
         snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
-
-        response = client.post(
-            "/v1/call_tool",
-            json={
-                "name": "git_push",
-                "args": {
-                    "repo_path": "/tmp/test-repo",
-                    "remote": "origin",
-                    "refspec": "main:main",
-                },
-            },
-            headers={"x-idempotency-key": str(uuid.uuid4())},
+        # Stage 7 is only reached after Stage 6, so the write itself is a no-op here: this
+        # test asserts the postcondition stage, not the git subprocess.
+        monkeypatch.setattr(
+            git_service,
+            "format_push",
+            lambda state, req, cfg, timeout=None: "pushed",
+        )
+        monkeypatch.setattr(
+            git_server, "_validate_pre_snapshot", lambda path: (True, OK_REJECTION)
         )
 
-        body = response.json()
-        assert body.get("is_error") is True or "rejected" in str(body).lower()
+        original_allowed = git_server._cfg.allowed_repo_paths
+        original_svc_allowed = git_server._service._allowed_repo_paths
+        try:
+            # The handler's own guard reads the service's copy, so both copies must accept the
+            # test root for the pipeline stages to run.
+            git_server._cfg.allowed_repo_paths = [str(tmp_path)]
+            git_server._service._allowed_repo_paths = [str(tmp_path)]
+            response = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_push",
+                    "args": {
+                        "repo_path": str(tmp_path),
+                        "remote": "origin",
+                        "branch": "develop",
+                    },
+                },
+                headers={"x-idempotency-key": str(uuid.uuid4())},
+            )
+
+            body = response.json()
+            # Stage 7 runs after the write, so its failure reaches the caller as a classified
+            # write outcome (`WriteOutcomeError`), which `call_tool()` records before re-raising:
+            # the response is the server-error shape and the code is read from the payload, not
+            # from the prose.
+            assert response.status_code == 500
+            assert reported_codes(str(body)) == {"postcondition_mismatch"}
+            lines = records(audit)
+            assert len(lines) == 1
+            assert lines[0]["outcome"] == "error"
+            assert lines[0]["write_outcome"] == "confirmed_not_applied"
+        finally:
+            git_server._cfg.allowed_repo_paths = original_allowed
+            git_server._service._allowed_repo_paths = original_svc_allowed
 
 
 class TestCompletePipelineCoverage:
@@ -1092,9 +1229,10 @@ class TestCompletePipelineCoverage:
             assert recorded_stages.index("Stage 6") < recorded_stages.index("Stage 7")
 
     def test_all_stages_execute_in_order_for_push(
-        self, client, monkeypatch, audit: AuditClientFixture
+        self, client, monkeypatch, audit: AuditClientFixture, tmp_path: Path
     ):
         """REQ-010, AC-1: Push stages execute in documented order."""
+        from mcp_servers.git import git_server, git_service
         from mcp_servers.git.repository_state import RepositoryState
         from mcp_servers.git.write_protection_pipeline import WriteProtectionPipeline
 
@@ -1107,35 +1245,77 @@ class TestCompletePipelineCoverage:
 
         monkeypatch.setattr(WriteProtectionPipeline, "record_stage", track_record)
 
-        snap = MagicMock()
+        snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
+        snap.path = str(tmp_path)
+        snap.is_dirty = False
+        snap.head_type = "branch"
+        snap.active_branch = "develop"
+        snap.untracked_file_count = 0
+        snap.protected_branch = False
+        snap.ref_valid = True
         snap.repo = MagicMock()
-        snap.repo.active_branch.name = "main"
+        snap.repo.active_branch.name = "develop"
         snap.repo.is_dirty.return_value = False
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
+        snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
-
-        client.post(
-            "/v1/call_tool",
-            json={
-                "name": "git_push",
-                "args": {
-                    "repo_path": "/tmp/test-repo",
-                    "remote": "origin",
-                    "refspec": "main:main",
-                },
-            },
-            headers={"x-idempotency-key": str(uuid.uuid4())},
+        # Stage 6 must run for Stage 7 to be recorded, so the write itself is a no-op here.
+        monkeypatch.setattr(
+            git_service,
+            "format_push",
+            lambda state, req, cfg, timeout=None: "pushed",
+        )
+        monkeypatch.setattr(
+            git_server, "_validate_pre_snapshot", lambda path: (True, OK_REJECTION)
         )
 
-        if len(recorded_stages) >= 4:
-            assert recorded_stages.index("Stage 3") < recorded_stages.index("Stage 5")
-            assert recorded_stages.index("Stage 5") < recorded_stages.index("Stage 6")
-            assert recorded_stages.index("Stage 6") < recorded_stages.index("Stage 7")
+        original_allowed = git_server._cfg.allowed_repo_paths
+        original_svc_allowed = git_server._service._allowed_repo_paths
+        try:
+            # The handler's own guard reads the service's copy, so both copies must accept the
+            # test root for the pipeline stages to run.
+            git_server._cfg.allowed_repo_paths = [str(tmp_path)]
+            git_server._service._allowed_repo_paths = [str(tmp_path)]
+            response = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_push",
+                    "args": {
+                        "repo_path": str(tmp_path),
+                        "remote": "origin",
+                        "branch": "develop",
+                    },
+                },
+                headers={"x-idempotency-key": str(uuid.uuid4())},
+            )
+
+            body = response.json()
+            assert body.get("is_error") is not True
+            assert not reported_codes(str(body.get("result", "")))
+            lines = records(audit)
+            assert len(lines) == 1
+            assert lines[0]["outcome"] == "ok"
+
+            # `write_protection_pipeline.py` records every stage that ran, and the execution
+            # stage is not among them: `stages` holds Stage 3, Stage 5, Stage 5b, and Stage 7.
+            # The order is therefore asserted through the stages the pipeline records.
+            if len(recorded_stages) >= 4:
+                assert recorded_stages.index("Stage 3") < recorded_stages.index(
+                    "Stage 5"
+                )
+                assert recorded_stages.index("Stage 5") < recorded_stages.index(
+                    "Stage 5b"
+                )
+                assert recorded_stages.index("Stage 5b") < recorded_stages.index(
+                    "Stage 7"
+                )
+        finally:
+            git_server._cfg.allowed_repo_paths = original_allowed
+            git_server._service._allowed_repo_paths = original_svc_allowed
 
 
 class TestLiveCallToolAuthorization:
@@ -1157,7 +1337,7 @@ class TestLiveCallToolAuthorization:
         from mcp_servers.git import git_server
 
         monkeypatch.setattr(
-            git_server, "_validate_pre_snapshot", lambda path: (True, "")
+            git_server, "_validate_pre_snapshot", lambda path: (True, OK_REJECTION)
         )
 
     @pytest.fixture
@@ -1175,9 +1355,9 @@ class TestLiveCallToolAuthorization:
         fake_state.ref_valid = True
         fake_state.verify_authorization.return_value = (
             False,
-            "[DENIED] main is a protected branch",
+            Rejection("protected_branch_denied", "'main' is a protected branch"),
         )
-        fake_state.verify_preconditions.return_value = (True, "")
+        fake_state.verify_preconditions.return_value = (True, OK_REJECTION)
         fake_state.verify_postcondition.return_value = _passed_postcondition()
         fake_state.snapshot.return_value = fake_state
         monkeypatch.setattr(RepositoryState, "snapshot", lambda *a, **kw: fake_state)
@@ -1190,14 +1370,6 @@ class TestLiveCallToolAuthorization:
             WriteProtectionPipeline,
         )
 
-        def _normalize_branch_name(branch):
-            stripped = branch.strip()
-            if not stripped:
-                return ""
-            if stripped.startswith("refs/heads/"):
-                return stripped.lower()
-            return f"refs/heads/{stripped}".lower()
-
         def make_fake_state(*args, protected_branches=None, active_ref="", **kw):
             fake_state = MagicMock(spec=RepositoryState)
             fake_state.__enter__.return_value = fake_state
@@ -1207,11 +1379,12 @@ class TestLiveCallToolAuthorization:
             # Use active_ref directly; empty string stays empty (no default to "main")
             fake_state.active_branch = active_ref if active_ref else ""
             fake_state.untracked_file_count = 0
-            # For non-empty refs: normalize both sides for comparison
+            # For non-empty refs: read the package's single branch form, the same one
+            # the authoritative check reads (REQ-006), instead of holding a second one here.
             if active_ref:
-                norm_active = _normalize_branch_name(active_ref)
+                norm_active = normalize_branch_name(active_ref)
                 norm_protected = [
-                    _normalize_branch_name(b) for b in (protected_branches or [])
+                    normalize_branch_name(b) for b in (protected_branches or [])
                 ]
                 fake_state.protected_branch = bool(
                     norm_protected and norm_active in norm_protected
@@ -1222,16 +1395,22 @@ class TestLiveCallToolAuthorization:
             if fake_state.protected_branch:
                 fake_state.verify_authorization.return_value = (
                     False,
-                    f"[DENIED] {fake_state.active_branch!r} is a protected branch",
+                    Rejection(
+                        "protected_branch_denied",
+                        f"{fake_state.active_branch!r} is a protected branch",
+                    ),
                 )
             elif not fake_state.ref_valid:
                 fake_state.verify_authorization.return_value = (
                     False,
-                    f"[DENIED] Ref {fake_state.active_branch!r} looks like a CLI option",
+                    Rejection(
+                        "refspec_not_allowed",
+                        f"Ref {fake_state.active_branch!r} looks like a CLI option",
+                    ),
                 )
             else:
-                fake_state.verify_authorization.return_value = (True, "")
-            fake_state.verify_preconditions.return_value = (True, "")
+                fake_state.verify_authorization.return_value = (True, OK_REJECTION)
+            fake_state.verify_preconditions.return_value = (True, OK_REJECTION)
             fake_state.verify_postcondition.return_value = _passed_postcondition()
             fake_state.snapshot.return_value = fake_state
             return fake_state
@@ -1250,12 +1429,18 @@ class TestLiveCallToolAuthorization:
             # Signature kept in sync with WriteProtectionPipeline.run() (gitdryrun's
             # dry_run/allow_detached_head params) so positional call sites don't
             # silently bind the wrong keyword.
-            ok, msg = self._state.verify_authorization()
+            ok, rejection = self._state.verify_authorization()
             if not ok:
-                return PipelineResult.reject(self._state, "Stage 3", msg)
-            ok, msg = self._state.verify_preconditions(dry_run, allow_detached_head)
+                return PipelineResult.reject(
+                    self._state, "Stage 3", pipeline_message(rejection)
+                )
+            ok, rejection = self._state.verify_preconditions(
+                dry_run, allow_detached_head
+            )
             if not ok:
-                return PipelineResult.reject(self._state, "Stage 5", msg)
+                return PipelineResult.reject(
+                    self._state, "Stage 5", pipeline_message(rejection)
+                )
             output = f"{tool_name} succeeded on {self._state.active_branch}"
             post_state = self._state.snapshot(
                 self._state.path,
@@ -1264,9 +1449,11 @@ class TestLiveCallToolAuthorization:
             )
             postcondition = self._state.verify_postcondition(post_state, tool_name)
             if not postcondition.ok:
-                msg = postcondition.message
                 return PipelineResult.reject(
-                    self._state, "Stage 7", msg, post_state=post_state
+                    self._state,
+                    "Stage 7",
+                    pipeline_message(postcondition.rejection),
+                    post_state=post_state,
                 )
             return PipelineResult.ok_result(post_state, output, post_state=post_state)
 
@@ -1316,8 +1503,10 @@ class TestLiveCallToolAuthorization:
             )
             assert resp.status_code == 200
             body = resp.json()
-            assert "[DENIED]" in str(body.get("result", ""))
-            assert "protected branch" in str(body.get("result", "")).lower()
+            assert body.get("is_error") is True
+            assert reported_codes(str(body.get("result", ""))) == {
+                "protected_branch_denied"
+            }
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -1361,8 +1550,10 @@ class TestLiveCallToolAuthorization:
             )
             assert resp.status_code == 200
             body = resp.json()
-            # Non-protected branch should not be denied by authorization
-            assert "protected branch" not in str(body.get("result", "")).lower()
+            # Non-protected branch: the recorded condition code, not the prose.
+            assert "protected_branch_denied" not in reported_codes(
+                str(body.get("result", ""))
+            )
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -1407,8 +1598,10 @@ class TestLiveCallToolAuthorization:
             )
             assert resp.status_code == 200
             body = resp.json()
-            assert "[DENIED]" in str(body.get("result", ""))
-            assert "protected branch" in str(body.get("result", "")).lower()
+            assert body.get("is_error") is True
+            assert reported_codes(str(body.get("result", ""))) == {
+                "protected_branch_denied"
+            }
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -1452,7 +1645,9 @@ class TestLiveCallToolAuthorization:
             )
             assert resp.status_code == 200
             body = resp.json()
-            assert "protected branch" not in str(body.get("result", "")).lower()
+            assert "protected_branch_denied" not in reported_codes(
+                str(body.get("result", ""))
+            )
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -1497,8 +1692,10 @@ class TestLiveCallToolAuthorization:
             )
             assert resp.status_code == 200
             body = resp.json()
-            assert "[DENIED]" in str(body.get("result", ""))
-            assert "protected branch" in str(body.get("result", "")).lower()
+            assert body.get("is_error") is True
+            assert reported_codes(str(body.get("result", ""))) == {
+                "protected_branch_denied"
+            }
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -1542,7 +1739,9 @@ class TestLiveCallToolAuthorization:
             )
             assert resp.status_code == 200
             body = resp.json()
-            assert "protected branch" not in str(body.get("result", "")).lower()
+            assert "protected_branch_denied" not in reported_codes(
+                str(body.get("result", ""))
+            )
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -1587,10 +1786,10 @@ class TestLiveCallToolAuthorization:
             body = resp.json()
             # Empty branch should be rejected or resolved to current branch before authorization
             result_str = str(body.get("result", ""))
-            assert (
-                "protected branch" not in result_str.lower()
-                or "branch must not be empty" in result_str.lower()
-            )
+            codes = reported_codes(result_str)
+            assert "protected_branch_denied" not in codes or codes == {
+                "validation_error"
+            }
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -1634,10 +1833,10 @@ class TestLiveCallToolAuthorization:
             assert resp.status_code == 200
             body = resp.json()
             result_str = str(body.get("result", ""))
-            assert (
-                "protected branch" not in result_str.lower()
-                or "branch must not be empty" in result_str.lower()
-            )
+            codes = reported_codes(result_str)
+            assert "protected_branch_denied" not in codes or codes == {
+                "validation_error"
+            }
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -1681,10 +1880,10 @@ class TestLiveCallToolAuthorization:
             assert resp.status_code == 200
             body = resp.json()
             result_str = str(body.get("result", ""))
-            assert (
-                "protected branch" not in result_str.lower()
-                or "branch must not be empty" in result_str.lower()
-            )
+            codes = reported_codes(result_str)
+            assert "protected_branch_denied" not in codes or codes == {
+                "validation_error"
+            }
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -1736,12 +1935,13 @@ class TestLiveCallToolAuthorization:
             assert resp.status_code == 200
             body = resp.json()
             result_str = str(body.get("result", ""))
-            assert "[DENIED]" in result_str
+            codes = reported_codes(result_str)
+            assert codes
             if branch == "refs/heads/main":
                 # REQ-001: non-simple ref name rejected by the allow-list.
-                assert "simple branch name" in result_str.lower()
+                assert codes == {"refspec_not_allowed"}
             else:
-                assert "protected branch" in result_str.lower()
+                assert codes == {"protected_branch_denied"}
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -1776,7 +1976,7 @@ class TestLiveCallToolAuthorization:
         repo.index.commit("initial")
         head_branch = repo.active_branch.name
         # A dirty worktree is what these tools act on. Stage 3 runs before Stage 5,
-        # so the asserted message proves the denial came from authorization.
+        # so the asserted code proves the denial came from authorization.
         (root / "README.md").write_text("# changed")
 
         original_read_only = server_cfg.read_only
@@ -1804,9 +2004,9 @@ class TestLiveCallToolAuthorization:
             body = resp.json()
             assert body.get("is_error") is True
             result_str = str(body.get("result", ""))
-            assert "[DENIED]" in result_str
-            assert f"{head_branch!r} is a protected branch" in result_str
-            assert "dirty worktree" not in result_str.lower()
+            codes = reported_codes(result_str)
+            assert codes == {"protected_branch_denied"}
+            assert "dirty_worktree_denied" not in codes
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -1871,7 +2071,7 @@ class TestLiveCallToolAuthorization:
             body = resp.json()
             result_str = str(body.get("result", ""))
             assert body.get("is_error") is not True
-            assert "[DENIED]" not in result_str
+            assert not reported_codes(result_str)
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -2044,7 +2244,9 @@ class TestDryRunAndDetachedHeadLivePath:
         assert denied.json().get("is_error") is True
         assert allowed.json().get("is_error") is not True
 
-    def test_dry_run_pull_and_push_skip_dirty_precondition(self, client, tmp_path):
+    def test_dry_run_pull_and_push_skip_dirty_precondition(
+        self, client, monkeypatch, tmp_path: Path
+    ):
         from mcp_servers.git import git_server
 
         # Stage 3 (verify_authorization) rejects an empty/implicit ref when
@@ -2070,7 +2272,22 @@ class TestDryRunAndDetachedHeadLivePath:
         repo.create_remote("origin", str(remote_dir))
         repo.git.push("origin", "develop:develop")
         repo.git.branch("--set-upstream-to=origin/develop", "develop")
+        # The accepted remote forms are `https://` and `ssh://`, so the local bare repo is read
+        # through an accepted identity for the authorization comparison; the dry-run fetch is
+        # neutralized below so no connection is attempted.
+        remote_identity = f"ssh://localhost{remote_dir}"
+        repo.remotes.origin.set_url(remote_identity)
         (repo_dir / "README.md").write_text("# test\nuncommitted\n")  # dirty
+
+        # Stage 5 (preconditions) runs before Stage 6 (execution), so this test asserts the
+        # dry_run skip through the pipeline stage, not through a real fetch. GitPython resolves
+        # command names through `Git.__getattr__`, so the command is patched with `raising=False`.
+        monkeypatch.setattr(
+            git.Git,
+            "fetch",
+            lambda self, *a, **kw: "(dry-run, no connection)",
+            raising=False,
+        )
 
         original_paths = git_server._cfg.allowed_repo_paths
         original_read_only = git_server._cfg.read_only
@@ -2080,7 +2297,7 @@ class TestDryRunAndDetachedHeadLivePath:
         try:
             git_server._cfg.allowed_repo_paths = [str(repo_dir)]
             git_server._cfg.read_only = False
-            git_server._cfg.allowed_remote_urls = [str(remote_dir)]
+            git_server._cfg.allowed_remote_urls = [remote_identity]
             git_server._service._allowed_repo_paths = [str(repo_dir)]
             git_server._service._read_only = False
             pull_response = client.post(
@@ -2338,7 +2555,7 @@ class TestRemoteAuthorizationViaHTTP:
         assert response.status_code == 200
         body = response.json()
         assert body.get("is_error") is True
-        assert "not an authorized remote" in body.get("result", "")
+        assert reported_codes(str(body.get("result", ""))) == {"remote_not_allowed"}
 
     def test_push_rejects_remote_changed_since_authorization(
         self, client, enabled, repo_dir
@@ -2370,7 +2587,7 @@ class TestRemoteAuthorizationViaHTTP:
             git_server._cfg.allowed_remote_urls = original_allowed_remote_urls
         body = response.json()
         assert body.get("is_error") is True
-        assert "not an authorized remote" in body.get("result", "")
+        assert reported_codes(str(body.get("result", ""))) == {"remote_not_allowed"}
 
     def test_pull_rejection_never_leaks_raw_credential(self, client, enabled, repo_dir):
         """AC-3: an embedded credential must never appear in the rejection
@@ -2406,20 +2623,32 @@ class TestRemoteAuthorizationViaHTTP:
         assert "faketoken123" not in result_str
         assert "***@evil.example.com" in result_str
 
-    def test_pull_authorized_remote_proceeds(self, client, enabled, repo_dir):
-        """Sanity check: a remote resolving to an authorized URL is not rejected
+    def test_pull_authorized_remote_proceeds(
+        self, client, enabled, repo_dir, monkeypatch, tmp_path: Path
+    ):
+        """Sanity check: a remote resolving to an authorized identity is not rejected
         by the authorization check itself (contrast with the cases above)."""
-        remote_dir = repo_dir.parent / "remote"
+        remote_dir = tmp_path / "remote"
         remote_dir.mkdir()
         git.Repo.init(str(remote_dir), bare=True)
         repo = git.Repo(str(repo_dir))
-        repo.create_remote("origin", str(remote_dir))
-        from mcp_servers.git import git_server
+        # Only an accepted scheme enters the comparison, so the local bare repo is referenced
+        # through an accepted identity and the write itself is neutralized: this test asserts
+        # the authorization decision, not a fetch over the network.
+        remote_identity = f"ssh://localhost{remote_dir}"
+        repo.create_remote("origin", remote_identity)
+        from mcp_servers.git import format_output, git_server
+
+        monkeypatch.setattr(
+            format_output,
+            "_run_git_write",
+            lambda state, tool, argv, timeout: "(no-op, no connection)",
+        )
 
         original_allowed_remote_urls = getattr(
             git_server._cfg, "allowed_remote_urls", []
         )
-        git_server._cfg.allowed_remote_urls = [str(remote_dir)]
+        git_server._cfg.allowed_remote_urls = [remote_identity]
         try:
             response = client.post(
                 "/v1/call_tool",
@@ -2431,7 +2660,9 @@ class TestRemoteAuthorizationViaHTTP:
             )
         finally:
             git_server._cfg.allowed_remote_urls = original_allowed_remote_urls
-        assert response.json().get("is_error") is not True
+        body = response.json()
+        assert body.get("is_error") is not True
+        assert not reported_codes(str(body.get("result", "")))
 
 
 class TestGitServiceErrorHandlerIdentity:
@@ -2604,9 +2835,9 @@ class TestGitServiceErrorHandlerIdentity:
         snap.ref_valid = True
         snap.verify_authorization.return_value = (
             False,
-            "[DENIED] main is a protected branch",
+            Rejection("protected_branch_denied", "'main' is a protected branch"),
         )
-        snap.verify_preconditions.return_value = (True, "")
+        snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
         snap.repo = MagicMock()
@@ -2614,7 +2845,7 @@ class TestGitServiceErrorHandlerIdentity:
         snap.repo.is_dirty.return_value = False
 
         monkeypatch.setattr(
-            git_server, "_validate_pre_snapshot", lambda path: (True, "")
+            git_server, "_validate_pre_snapshot", lambda path: (True, OK_REJECTION)
         )
         monkeypatch.setattr(RepositoryState, "snapshot", lambda *a, **kw: snap)
 
@@ -2645,7 +2876,9 @@ class TestGitServiceErrorHandlerIdentity:
             assert resp.status_code == 200
             body = resp.json()
             assert body.get("is_error") is True
-            assert "protected branch" in str(body.get("result", "")).lower()
+            assert reported_codes(str(body.get("result", ""))) == {
+                "protected_branch_denied"
+            }
             lines = records(audit)
             assert len(lines) == 1
             assert lines[0]["event_type"] == "mcp_tool_exec"

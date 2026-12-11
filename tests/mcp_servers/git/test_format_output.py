@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-from mcp_servers.git.errors import GitServiceError, WriteOutcomeError
+from mcp_servers.git.errors import GitPolicyError, GitServiceError, WriteOutcomeError
 from mcp_servers.git.format_output import (
     GIT_SHOW_OUTPUT_MAX_CHARS,
     format_add,
@@ -28,6 +28,7 @@ from mcp_servers.git.format_output import (
     format_push,
     format_show,
     format_status,
+    remote_identity,
 )
 from mcp_servers.git.git_models import (
     GitAddRequest,
@@ -870,10 +871,9 @@ class TestRemoteAuthorization:
         req = GitPullRequest(
             repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
         )
-        with pytest.raises(
-            GitServiceError, match=r"\[DENIED\].*not an authorized remote"
-        ):
+        with pytest.raises(GitPolicyError) as exc_info:
             format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert exc_info.value.code == "remote_not_allowed"
         mock_repo.git.pull.assert_not_called()
 
     def test_pull_rejects_unknown_remote_name(self) -> None:
@@ -883,10 +883,9 @@ class TestRemoteAuthorization:
         req = GitPullRequest(
             repo_path=REPO_PATH, remote="nonexistent", branch="", dry_run=False
         )
-        with pytest.raises(
-            GitServiceError, match=r"\[DENIED\].*not an authorized remote"
-        ):
+        with pytest.raises(GitPolicyError) as exc_info:
             format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert exc_info.value.code == "remote_not_allowed"
         mock_repo.git.pull.assert_not_called()
 
     def test_pull_dry_run_also_rejects_unauthorized_remote(self) -> None:
@@ -897,8 +896,9 @@ class TestRemoteAuthorization:
         req = GitPullRequest(
             repo_path=REPO_PATH, remote="origin", branch="", dry_run=True
         )
-        with pytest.raises(GitServiceError, match=r"\[DENIED\]"):
+        with pytest.raises(GitPolicyError, match="remote_not_allowed") as exc_info:
             format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert exc_info.value.code == "remote_not_allowed"
         mock_repo.git.fetch.assert_not_called()
 
     def test_push_rejects_unauthorized_remote(self) -> None:
@@ -908,10 +908,9 @@ class TestRemoteAuthorization:
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
         )
-        with pytest.raises(
-            GitServiceError, match=r"\[DENIED\].*not an authorized remote"
-        ):
+        with pytest.raises(GitPolicyError) as exc_info:
             format_push(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert exc_info.value.code == "remote_not_allowed"
         mock_repo.git.push.assert_not_called()
 
     def test_push_dry_run_also_rejects_unauthorized_remote(self) -> None:
@@ -921,8 +920,9 @@ class TestRemoteAuthorization:
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=True
         )
-        with pytest.raises(GitServiceError, match=r"\[DENIED\]"):
+        with pytest.raises(GitPolicyError) as exc_info:
             format_push(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert exc_info.value.code == "remote_not_allowed"
 
     def test_rejection_message_redacts_credentials(self) -> None:
         """REQ-003: the raw credential must never appear in the rejection message."""
@@ -951,3 +951,76 @@ class TestRemoteAuthorization:
         with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
             result = format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
         assert result == "pull output"
+
+    def test_equivalent_config_spelling_authorizes_the_same_remote(self) -> None:
+        """REQ-003: an operator list written with a different spelling authorizes consistently."""
+        mock_repo = MagicMock()
+        mock_repo.index.unmerged_blobs.return_value = []
+        _mock_remote(mock_repo, "origin", "https://Example.com:443/repo.git")
+        state = _make_state(_repo=mock_repo)
+        req = GitPullRequest(
+            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
+        )
+        proc = _fake_process(stdout="pull output")
+        with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
+            result = format_pull(
+                state, req, cfg=_authorized_cfg("https://user@example.com/repo")
+            )
+        assert result == "pull output"
+
+    def test_scp_like_config_entry_authorizes_the_same_remote(self) -> None:
+        mock_repo = MagicMock()
+        mock_repo.index.unmerged_blobs.return_value = []
+        _mock_remote(mock_repo, "origin", "ssh://git@example.com/repo.git")
+        state = _make_state(_repo=mock_repo)
+        req = GitPullRequest(
+            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
+        )
+        proc = _fake_process(stdout="pull output")
+        with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
+            result = format_pull(
+                state, req, cfg=_authorized_cfg("git@example.com:repo")
+            )
+        assert result == "pull output"
+
+    def test_file_url_is_refused_even_when_it_is_listed(self) -> None:
+        """A `file://` entry could point outside allowed_repo_paths, so it is refused."""
+        mock_repo = MagicMock()
+        _mock_remote(mock_repo, "origin", "file:///tmp/repo")
+        state = _make_state(_repo=mock_repo)
+        req = GitPullRequest(
+            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
+        )
+        with pytest.raises(GitPolicyError) as exc_info:
+            format_pull(state, req, cfg=_authorized_cfg("file:///tmp/repo"))
+        assert exc_info.value.code == "remote_not_allowed"
+        mock_repo.git.pull.assert_not_called()
+
+
+class TestRemoteIdentity:
+    """REQ-003: authorization compares the canonical identity, never the raw string."""
+
+    def test_equivalent_spellings_share_one_identity(self) -> None:
+        for spelling in (
+            "https://Example.com/repo.git",
+            "https://example.com:443/repo",
+            "https://user@example.com/repo/",
+            "https://example.com/repo",
+        ):
+            assert remote_identity(spelling) == "https://example.com/repo"
+
+    def test_scp_like_form_shares_the_ssh_identity(self) -> None:
+        assert remote_identity("git@example.com:repo.git") == "ssh://example.com/repo"
+        assert (
+            remote_identity("ssh://git@example.com/repo.git")
+            == "ssh://example.com/repo"
+        )
+
+    def test_non_default_port_stays_part_of_the_identity(self) -> None:
+        assert remote_identity("https://example.com:8443/repo") == (
+            "https://example.com:8443/repo"
+        )
+
+    def test_unsupported_forms_return_none(self) -> None:
+        for url in ("file:///tmp/repo", "/tmp/repo", "git://example.com/repo", ""):
+            assert remote_identity(url) is None

@@ -4,7 +4,10 @@ Characterization tests for scripts/mcp_servers/git/git_models.py.
 
 These tests lock the exact validation behavior of ``GitConfig.from_dict``
 (the three type-guard branches were previously uncovered by any test) so a
-later refactor of this module can be verified not to change behavior.
+later refactor of this module can be verified not to change behavior. The
+load-time root rules (REQ-001) and the request-model ``extra`` policy
+(REQ-004) are asserted through the typed error the load reports, so no case
+pins message text.
 """
 
 from __future__ import annotations
@@ -13,7 +16,15 @@ from pathlib import Path
 
 import pytest
 from mcp_servers.git.errors import GitServiceError
-from mcp_servers.git.git_models import GitConfig, GitPullRequest, GitPushRequest
+from mcp_servers.git.git_models import (
+    RULE_CANONICAL_ROOT,
+    RULE_DUPLICATE_ROOT,
+    RULE_EXISTING_ROOT,
+    GitConfig,
+    GitPullRequest,
+    GitPushRequest,
+    GitStatusRequest,
+)
 from pydantic import ValidationError
 from shared.config_field_types import ConfigFieldTypeError
 
@@ -22,13 +33,32 @@ class TestAllowedRepoPathsHomeExpansion:
     def test_leading_tilde_is_expanded_to_the_home_directory(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
+        # Every entry has to exist at load, so the asserted roots are created under the
+        # patched HOME rather than pointing at paths that may or may not exist on the host.
         monkeypatch.setenv("HOME", str(tmp_path))
-        cfg = GitConfig.from_dict({"allowed_repo_paths": ["~/llmagent", "/opt/llm"]})
-        assert cfg.allowed_repo_paths == [str(tmp_path / "llmagent"), "/opt/llm"]
+        expanded = tmp_path / "llmagent"
+        expanded.mkdir()
+        other = tmp_path / "opt-llm"
+        other.mkdir()
+        cfg = GitConfig.from_dict({"allowed_repo_paths": ["~/llmagent", str(other)]})
+        assert cfg.allowed_repo_paths == [str(expanded.resolve()), str(other.resolve())]
 
-    def test_entries_without_tilde_are_unchanged(self) -> None:
-        cfg = GitConfig.from_dict({"allowed_repo_paths": ["/opt/repos", "rel/path"]})
-        assert cfg.allowed_repo_paths == ["/opt/repos", "rel/path"]
+    def test_entries_without_tilde_are_stored_as_canonical_values(
+        self, tmp_path: Path
+    ) -> None:
+        root = tmp_path / "repos"
+        root.mkdir()
+        cfg = GitConfig.from_dict({"allowed_repo_paths": [str(root)]})
+        assert cfg.allowed_repo_paths == [str(root.resolve())]
+
+    def test_relative_entry_is_refused_at_load(self) -> None:
+        cfg_input = {"allowed_repo_paths": ["rel/path"]}
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            GitConfig.from_dict(cfg_input)
+        assert excinfo.value.field_path == "allowed_repo_paths[0]"
+        assert excinfo.value.rule == RULE_CANONICAL_ROOT.name
+        # The error names the field path and the rule, never the configured value (REQ-005).
+        assert "rel/path" not in str(excinfo.value)
 
     def test_checked_in_configuration_resolves_under_the_current_home(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -36,26 +66,29 @@ class TestAllowedRepoPathsHomeExpansion:
         import tomllib
 
         monkeypatch.setenv("HOME", str(tmp_path))
+        (tmp_path / "llmagent").mkdir()
         raw = tomllib.loads(
             (
                 Path(__file__).resolve().parents[3] / "config" / "git_mcp_server.toml"
             ).read_text(encoding="utf-8")
         )
         cfg = GitConfig.from_dict(raw)
-        assert cfg.allowed_repo_paths == [str(tmp_path / "llmagent")]
+        assert cfg.allowed_repo_paths == [str((tmp_path / "llmagent").resolve())]
 
 
 class TestGitConfigFromDict:
-    def test_valid_dict_populates_all_fields(self) -> None:
+    def test_valid_dict_populates_all_fields(self, tmp_path: Path) -> None:
+        root = tmp_path / "repos"
+        root.mkdir()
         cfg = GitConfig.from_dict(
             {
-                "allowed_repo_paths": ["/opt/repos"],
+                "allowed_repo_paths": [str(root)],
                 "read_only": False,
                 "auth_token": "secret",
                 "max_log_entries": 100,
             }
         )
-        assert cfg.allowed_repo_paths == ["/opt/repos"]
+        assert cfg.allowed_repo_paths == [str(root.resolve())]
         assert cfg.read_only is False
         assert cfg.auth_token == "secret"
         assert cfg.max_log_entries == 100
@@ -123,6 +156,77 @@ class TestGitConfigFromDict:
         assert "was removed" in message
         assert excinfo.value.rule == "unknown_key"
         assert "/should/not/appear" not in message
+
+
+class TestAllowedRepoPathsLoadTimeRules:
+    """REQ-001: config load is the single validation point for the root list.
+
+    Each case asserts one rule at the stage that reports it, through the typed error and
+    its field path and rule, so the test does not pin message text.
+    """
+
+    def test_canonical_existing_entry_is_accepted(self, tmp_path: Path) -> None:
+        root = tmp_path / "repos"
+        root.mkdir()
+        cfg = GitConfig.from_dict({"allowed_repo_paths": [str(root)]})
+        assert cfg.allowed_repo_paths == [str(root.resolve())]
+
+    def test_non_canonical_entry_is_refused(self, tmp_path: Path) -> None:
+        root = tmp_path / "repos"
+        root.mkdir()
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            GitConfig.from_dict({"allowed_repo_paths": [f"{root}/.."]})
+        assert excinfo.value.field_path == "allowed_repo_paths[0]"
+        assert excinfo.value.rule == RULE_CANONICAL_ROOT.name
+
+    def test_duplicate_entry_is_refused(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        monkeypatch.setenv("HOME", str(tmp_path))
+        root = tmp_path / "repos"
+        root.mkdir()
+        # The duplicate is detected through the normalization, not through string equality.
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            GitConfig.from_dict({"allowed_repo_paths": ["~/repos", str(root)]})
+        assert excinfo.value.field_path == "allowed_repo_paths[1]"
+        assert excinfo.value.rule == RULE_DUPLICATE_ROOT.name
+
+    def test_nonexistent_root_is_refused(self, tmp_path: Path) -> None:
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            GitConfig.from_dict({"allowed_repo_paths": [str(tmp_path / "missing")]})
+        assert excinfo.value.field_path == "allowed_repo_paths[0]"
+        assert excinfo.value.rule == RULE_EXISTING_ROOT.name
+
+    def test_empty_entry_is_refused_by_the_canonical_rule(self) -> None:
+        """An empty entry is refused, but by the canonical rule, not the non-empty rule.
+
+        Normalization runs before the emptiness check, and `normalize_path("")` resolves to the
+        current directory, so the `RULE_NON_EMPTY` branch in `GitConfig.from_dict` is unreachable
+        for an empty string; the entry is refused as a non-canonical spelling. Recorded as a
+        finding in this procedure's Blocker Log rather than changed here (the implementation is
+        another row of this Plan).
+        """
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            GitConfig.from_dict({"allowed_repo_paths": [""]})
+        assert excinfo.value.field_path == "allowed_repo_paths[0]"
+        assert excinfo.value.rule == RULE_CANONICAL_ROOT.name
+
+    def test_empty_list_still_denies_all(self) -> None:
+        """The deny-all convention is unchanged: an empty list loads and reports no root."""
+        cfg = GitConfig.from_dict({"allowed_repo_paths": []})
+        assert cfg.allowed_repo_paths == []
+
+
+class TestRequestModelExtraPolicy:
+    """REQ-004: an undeclared argument is a typed argument-validation rejection."""
+
+    def test_undeclared_argument_is_refused(self) -> None:
+        with pytest.raises(ValidationError):
+            GitStatusRequest(repo_path="/tmp/allowed/repo", unexpected="x")
+
+    def test_declared_argument_is_accepted(self) -> None:
+        req = GitStatusRequest(repo_path="/tmp/allowed/repo")
+        assert req.repo_path == "/tmp/allowed/repo"
 
 
 class TestGitConfigDefaults:

@@ -12,8 +12,10 @@ from typing import cast
 from unittest.mock import MagicMock
 
 from mcp_servers.git import repository_state
+from mcp_servers.git.errors import OK_REJECTION
 from mcp_servers.git.git_security import (
     GitSecurityGuards,
+    is_within_allowed_paths,
     validate_git_security,
 )
 from shared.security.posture_contract import COMMON_CHECK_IDS, REQUIRED_CHECK_IDS
@@ -88,12 +90,76 @@ class TestRepoAllowlistResolvable:
         assert result.reason_code == REASON_ALLOWED_DIR_INVALID
 
     def test_failure_reports_the_count_and_not_the_roots(self, tmp_path: Path) -> None:
-        roots = (str(tmp_path), "", _NON_CANONICAL_ROOT)
+        canonical = str(tmp_path.resolve())
+        empty = ""
+        roots = (canonical, empty, _NON_CANONICAL_ROOT)
         result = _results(roots)["server.repo_allowlist_resolvable"]
+        assert result.status is SecurityCheckStatus.FAILED
+        assert result.reason_code == REASON_ALLOWED_DIR_INVALID
         assert "2 of 3" in result.message
-        for root in roots:
-            if root:
-                assert root not in result.message
+        # Unconditional: the two roots that carry text must not appear in the message. The empty
+        # entry is counted but cannot be asserted for absence, because an empty string is a
+        # substring of every message, so it is named as the counted entry rather than skipped.
+        assert canonical not in result.message
+        assert _NON_CANONICAL_ROOT not in result.message
+
+
+class TestOneNormalizationReadByBothStages:
+    """REQ-002 (AC-1): the startup posture stage and the request-time guard read one value.
+
+    The roots are the same fixture the failure test uses, so the positive and the negative stage
+    assertions read one configuration. Assertions read codes, not message text.
+    """
+
+    @staticmethod
+    def _roots(tmp_path: Path) -> list[str]:
+        root = tmp_path / "repos"
+        root.mkdir()
+        return [str(root.resolve()), "", _NON_CANONICAL_ROOT]
+
+    def test_equivalent_spelling_accepted_at_posture_also_passes_at_request_time(
+        self, tmp_path: Path
+    ) -> None:
+        roots = self._roots(tmp_path)
+        canonical = roots[0]
+        spelling = str(Path(canonical) / "sub" / "..")
+        # The accepted root is the canonical one: the fixture's other two entries are the counted
+        # failures, so the accepted entry is asserted on its own fixture before the stages compare.
+        assert (
+            _results([canonical])["server.repo_allowlist_resolvable"].status
+            is SecurityCheckStatus.OK
+        )
+        result = _results(roots)["server.repo_allowlist_resolvable"]
+        assert result.status is SecurityCheckStatus.FAILED
+        assert result.reason_code == REASON_ALLOWED_DIR_INVALID
+        ok, rejection = is_within_allowed_paths(spelling, roots)
+        assert ok
+        assert rejection is OK_REJECTION
+        # Both stages read the same value: the spelling the guard resolves is the stored root.
+        assert repository_state.normalize_path(spelling) == canonical
+
+    def test_a_root_denied_at_posture_is_denied_at_request_time_with_the_same_code(
+        self, tmp_path: Path
+    ) -> None:
+        roots = self._roots(tmp_path)
+        result = _results(roots)["server.repo_allowlist_resolvable"]
+        assert result.status is SecurityCheckStatus.FAILED
+        assert result.reason_code == REASON_ALLOWED_DIR_INVALID
+        ok, rejection = is_within_allowed_paths(_NON_CANONICAL_ROOT, roots)
+        assert not ok
+        assert rejection.code == "path_not_allowed"
+
+    def test_empty_caller_path_is_denied_by_the_two_stages_for_different_reasons(
+        self, tmp_path: Path
+    ) -> None:
+        """An empty entry is counted as unusable at load-time posture; an empty caller path is a
+        validation rejection at request time. Both are reported without the value."""
+        roots = self._roots(tmp_path)
+        result = _results(roots)["server.repo_allowlist_resolvable"]
+        assert result.reason_code == REASON_ALLOWED_DIR_INVALID
+        ok, rejection = is_within_allowed_paths("", roots)
+        assert not ok
+        assert rejection.code == "validation_error"
 
 
 class TestReadOnlyMode:

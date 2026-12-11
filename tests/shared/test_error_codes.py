@@ -4,13 +4,15 @@ subsets, the exception `code` field name, the reason-code table the boundary rea
 reference in the audit registry, and the audit-outcome rule for each stage.
 
 Requirement source: REQ-009, REQ-010, REQ-011, REQ-015, from
-plans/done/20261207-072139_shellmcp002_shell-typed-outcome-contract.md.
+plans/done/20261207-072139_shellmcp002_shell-typed-outcome-contract.md; REQ-005, from
+plans/done/20261211-072357_gitreview006_git-policy-config-contract.md.
 """
 
 from __future__ import annotations
 
 import pytest
 from audit_store import events as audit_events
+from mcp_servers.git import errors as git_errors
 from mcp_servers.shell import shell_models
 from shared import error_codes
 from shared.security.result_dto import REASON_SYMLINK_ESCAPE
@@ -32,6 +34,20 @@ SHELL_CODES = (
     "nonzero_exit",
     "audit_persist_failed",
 )
+# The ten codes plan gitreview006 row 1 adds to the closed set (REQ-005). The codes the Git
+# plans reuse are already members and are not restated here.
+GIT_CODES = (
+    "path_not_allowed",
+    "remote_not_allowed",
+    "refspec_not_allowed",
+    "protected_branch_denied",
+    "dirty_worktree_denied",
+    "detached_head_denied",
+    "read_only_denied",
+    "postcondition_unverifiable",
+    "postcondition_mismatch",
+    "non_fast_forward",
+)
 PRE_SPAWN_EXTRA = {"denied", "idempotency_key_required"}
 POST_SPAWN_EXTRA = {"timeout"}
 
@@ -45,6 +61,18 @@ def test_registry_derives_the_closed_set_instead_of_restating_it() -> None:
 def test_every_shell_code_is_a_closed_set_member() -> None:
     for code in SHELL_CODES:
         assert code in error_codes.ERROR_CODES, code
+
+
+def test_every_git_code_is_a_closed_set_member() -> None:
+    for code in GIT_CODES:
+        assert code in error_codes.ERROR_CODES, code
+
+
+def test_every_git_code_is_a_member_of_the_git_subset() -> None:
+    # The subset is declared by the gitreview006 row 2 in scripts/mcp_servers/git/errors.py;
+    # the membership test fails if a code is dropped from either the registry or the subset.
+    for code in GIT_CODES:
+        assert code in git_errors.GIT_DOMAIN_ERROR_CODES, code
 
 
 def test_stage_sets_are_subsets_of_the_closed_set() -> None:

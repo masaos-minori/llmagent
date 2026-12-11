@@ -4,6 +4,8 @@ Live /v1/tools endpoint validation for file-server and git-server MCP tools.
 
 Asserts every tool in GET /v1/tools responses carries enabled: bool and
 disabled_reason: str, and that the two correlate (enabled=True <=> disabled_reason == "").
+For the git server it also compares the published inputSchema with the request model the
+schema is generated from, so a hand-written dictionary cannot drift from the enforced fields.
 
 See also tests/test_mcp_tools_validation.py (requirement 15) for sibling tests
 validating exact disabled_reason string values and computation-level correctness;
@@ -16,6 +18,9 @@ import importlib
 
 import pytest
 from fastapi.testclient import TestClient
+from mcp_servers.git import git_models
+from mcp_servers.request_contract import build_input_schema
+from pydantic import BaseModel
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 
@@ -38,6 +43,21 @@ _FILE_SERVERS: list[tuple[str, str, str]] = [
 # all migrated) — the include_disabled/disabled_code-specific tests below can use
 # the full _FILE_SERVERS list.
 _FILE_SERVERS_REQ_005 = _FILE_SERVERS
+
+# Each published git tool mapped to the request model its inputSchema is generated from
+# (REQ-004). The ten names are the tool inventory the endpoint reports.
+_GIT_TOOL_MODELS: dict[str, type[BaseModel]] = {
+    "git_status": git_models.GitStatusRequest,
+    "git_log": git_models.GitLogRequest,
+    "git_diff": git_models.GitDiffRequest,
+    "git_branch": git_models.GitBranchRequest,
+    "git_show": git_models.GitShowRequest,
+    "git_add": git_models.GitAddRequest,
+    "git_commit": git_models.GitCommitRequest,
+    "git_checkout": git_models.GitCheckoutRequest,
+    "git_pull": git_models.GitPullRequest,
+    "git_push": git_models.GitPushRequest,
+}
 
 
 @pytest.mark.parametrize("server_mod_path, cfg_cls_name, cfg_mod_path", _FILE_SERVERS)
@@ -149,7 +169,9 @@ def test_git_tools_all_disabled_when_allowed_repo_paths_empty(
     )
     client = TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
     data = client.get("/v1/tools?include_disabled=true").json()
-    assert data["tools"]
+    assert {tool["name"] for tool in data["tools"]} == set(_GIT_TOOL_MODELS), (
+        "every git tool must be reported; a bare truthiness check passes on an empty list"
+    )
     for tool in data["tools"]:
         assert tool["enabled"] is False
         assert (
@@ -262,3 +284,61 @@ def test_enabled_and_disabled_reason_types_across_all_servers(
     for tool in data["tools"]:
         assert isinstance(tool["enabled"], bool)
         assert isinstance(tool["disabled_reason"], str)
+
+
+def test_git_published_schema_equals_the_request_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """REQ-004: the schema a client discovers is the constraint set the model enforces.
+
+    The comparison is against `build_input_schema(model)` for every git tool, so a
+    hand-written dictionary that omits a constraint fails here; the tool-name set is
+    asserted explicitly because a bare truthiness check passes on an empty response.
+    """
+    from mcp_servers.git import server as git_server
+    from mcp_servers.git.git_models import GitConfig
+
+    monkeypatch.setattr(
+        git_server, "_cfg", GitConfig(allowed_repo_paths=["/tmp"], read_only=False)
+    )
+    client = TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
+    data = client.get("/v1/tools").json()
+    published = {tool["name"]: tool["inputSchema"] for tool in data["tools"]}
+    assert set(published) == set(_GIT_TOOL_MODELS)
+
+    for name, model in _GIT_TOOL_MODELS.items():
+        schema = published[name]
+        assert schema == build_input_schema(model), f"{name}: schema is not the model's"
+        # Every model constraint is published, not only the property names.
+        required = [
+            field_name
+            for field_name, field in model.model_fields.items()
+            if field.is_required()
+        ]
+        assert sorted(schema.get("required", [])) == sorted(required), name
+        assert schema.get("additionalProperties") is False, name
+        properties = schema["properties"]
+        for field_name, field in model.model_fields.items():
+            property_schema = properties[field_name]
+            assert property_schema.get("description") == field.description, (
+                f"{name}.{field_name}: published description is not the model's"
+            )
+            constraints = field.metadata
+            for constraint in constraints:
+                if hasattr(constraint, "min_length"):
+                    key = (
+                        "minItems"
+                        if property_schema.get("type") == "array"
+                        else "minLength"
+                    )
+                    assert property_schema.get(key) == constraint.min_length, (
+                        f"{name}.{field_name}: {key} is not published"
+                    )
+                if hasattr(constraint, "ge"):
+                    assert property_schema.get("minimum") == constraint.ge, (
+                        f"{name}.{field_name}: minimum is not published"
+                    )
+                if hasattr(constraint, "le"):
+                    assert property_schema.get("maximum") == constraint.le, (
+                        f"{name}.{field_name}: maximum is not published"
+                    )

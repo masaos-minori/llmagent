@@ -1,5 +1,7 @@
 """tests/test_mcp_git.py
 Unit tests for mcp/git/service.py: GitService guards and dry_run.
+Guards report the condition code as a typed `Rejection`, so the assertions here read the
+code rather than matching `[DENIED]` message text (REQ-005).
 """
 
 from __future__ import annotations
@@ -8,6 +10,7 @@ import dataclasses
 import uuid
 from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
+from typing import cast
 from unittest.mock import MagicMock, patch
 
 import git
@@ -16,6 +19,7 @@ from fastapi.testclient import TestClient
 from hypothesis import given
 from hypothesis import strategies as st
 from mcp_servers import dispatch
+from mcp_servers.git.errors import OK_REJECTION, Rejection
 from mcp_servers.git.git_security import _resolve_repo_path
 from mcp_servers.git.git_service import GitService
 from mcp_servers.git.git_tools import TOOL_LIST
@@ -53,6 +57,15 @@ def _svc(
     )
 
 
+def _carried_rejection(exc: ValueError) -> Rejection:
+    """The typed rejection a service rejection carries (REQ-005).
+
+    `git_service._run_tool()` raises the guard's `Rejection` as the ValueError argument, so the
+    test reads the code from the pair instead of matching message text.
+    """
+    return cast(Rejection, exc.args[0])
+
+
 # ── repo path guard ───────────────────────────────────────────────────────────
 
 
@@ -83,15 +96,15 @@ def test_check_repo_path_equivalence(target: str, allowed_repos: list[str]) -> N
 class TestCheckRepoPath:
     def test_empty_allowed_denies_all(self) -> None:
         svc = _svc(allowed=[])
-        ok, err = svc._is_within_allowed_paths("/any/path")
+        ok, reason = svc._is_within_allowed_paths("/any/path")
         assert not ok
-        assert "[DENIED]" in err
+        assert reason.code == "path_not_allowed"
 
     def test_matching_prefix_allowed(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        ok, err = svc._is_within_allowed_paths("/opt/repos/myproject")
+        ok, reason = svc._is_within_allowed_paths("/opt/repos/myproject")
         assert ok
-        assert err == ""
+        assert reason is OK_REJECTION
 
     def test_exact_match_allowed(self) -> None:
         svc = _svc(allowed=["/opt/repos/myproject"])
@@ -100,9 +113,9 @@ class TestCheckRepoPath:
 
     def test_non_matching_path_denied(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        ok, err = svc._is_within_allowed_paths("/home/user/project")
+        ok, reason = svc._is_within_allowed_paths("/home/user/project")
         assert not ok
-        assert "[DENIED]" in err
+        assert reason.code == "path_not_allowed"
 
     def test_path_traversal_denied(self) -> None:
         # /opt/repos/../secret is resolved to /opt/secret — not under /opt/repos
@@ -113,15 +126,16 @@ class TestCheckRepoPath:
     # ── Resolved path assertions (NC-020 Row 5) ──────────────────────────────────
 
     def test_resolved_path_on_success(self) -> None:
-        ok, err, resolved = _resolve_repo_path("/opt/repos/myproject")
+        ok, reason, resolved = _resolve_repo_path("/opt/repos/myproject")
         assert ok is True
-        assert err == ""
+        assert reason is OK_REJECTION
         assert resolved == "/opt/repos/myproject"
 
     def test_unresolvable_path_has_no_resolved_value(self) -> None:
-        ok, err, resolved = _resolve_repo_path("")
+        ok, reason, resolved = _resolve_repo_path("")
         assert ok is False
-        assert err == "repo_path is empty"
+        assert reason.code == "validation_error"
+        assert reason.detail == "repo_path is empty"
         assert resolved == ""
 
 
@@ -155,13 +169,40 @@ class TestAuditTargetResolution:
     @pytest.mark.asyncio
     async def test_audit_target_empty_for_denied_call(self) -> None:
         svc = _svc(allowed=[], read_only=True)
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as exc_info:
             await svc.git_checkout(
                 {
                     "repo_path": "/opt/repos/proj",
                     "branch": "main",
                 }
             )
+        assert _carried_rejection(exc_info.value).code == "path_not_allowed"
+
+    def test_response_and_record_read_the_same_code(
+        self, audit: AuditClientFixture
+    ) -> None:
+        """REQ-005: the MCP result and the persisted record carry one code for one rejection.
+
+        The boundary reports the rejection through the code, so the assertion reads the code
+        from both; no `[DENIED]` text is compared.
+        """
+        from mcp_servers.git import git_server
+
+        original_paths = git_server._cfg.allowed_repo_paths
+        git_server._cfg.allowed_repo_paths = ["/opt/repos"]
+        try:
+            client = TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
+            response = client.post(
+                "/v1/call_tool",
+                json={"name": "git_status", "args": {"repo_path": "/home/user/proj"}},
+            ).json()
+        finally:
+            git_server._cfg.allowed_repo_paths = original_paths
+
+        record = audit.events[-1]
+        assert record.error_code == "path_not_allowed"
+        assert response["result"].startswith(f"{record.error_code}:")
+        assert "[DENIED]" not in response["result"]
 
 
 # ── write guard ───────────────────────────────────────────────────────────────
@@ -190,8 +231,9 @@ class TestGitStatus:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as exc_info:
             await svc.git_status({"repo_path": "/opt/repos/proj"})
+        assert _carried_rejection(exc_info.value).code == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_clean_working_tree(self) -> None:
@@ -251,8 +293,9 @@ class TestGitAdd:
     @pytest.mark.asyncio
     async def test_denied_path_not_in_allowed(self) -> None:
         svc = _svc(allowed=["/opt/repos"], read_only=False)
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as exc_info:
             await svc.git_add({"repo_path": "/home/user/proj", "paths": ["a.py"]})
+        assert _carried_rejection(exc_info.value).code == "path_not_allowed"
 
 
 # ── git_commit ────────────────────────────────────────────────────────────────
