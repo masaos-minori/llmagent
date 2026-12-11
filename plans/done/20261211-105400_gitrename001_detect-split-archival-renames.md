@@ -146,10 +146,10 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Add the porcelain fixtures in `tests/tools/test_classify_changes.py` | Pending | — | — |  |
-| 2 | Add the `split-rename` rule in `tools/classify_changes.py` | Pending | — | — |  |
-| 3 | Name the worktree approach in `skills/git-commit-and-sync/workflow.md`, size-neutrally | Pending | — | — |  |
-| 4 | Verification: tests, lint, type, bandit, skill size, validation gates | Pending | — | — |  |
+| 1 | Add the porcelain fixtures in `tests/tools/test_classify_changes.py` | In Progress | — | — |  |
+| 2 | Add the `split-rename` rule in `tools/classify_changes.py` | In Progress | — | — |  |
+| 3 | Name the worktree approach in `skills/git-commit-and-sync/workflow.md`, size-neutrally | In Progress | — | — |  |
+| 4 | Verification: tests, lint, type, bandit, skill size, validation gates | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -159,7 +159,10 @@ glob patterns, components, file groups, or vague phrases.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-110951_01_tests_tools_test_classify_changes.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-110951_02_tools_classify_changes.py.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261211-110951_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-110951_04_skills_git-commit-and-sync_workflow.md.md | 4,5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -184,3 +187,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes 1; Background (classify has no split-rename rule) | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-5 | Split fixtures; mutation check | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact; tool row found in Step 3 | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-5 | `check_tool_descriptions_sync.py` | Derived from confirmed evidence |
 | REQ-003 | Issue Required Changes 3; Constraints (skill size) | `skills/git-commit-and-sync/workflow.md` | 4, 5 | AC-4 | `check_skill_size.py --headroom` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-110951 -->

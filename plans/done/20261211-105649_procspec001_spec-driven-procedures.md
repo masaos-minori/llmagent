@@ -8,7 +8,7 @@ Medium
 - **In-Scope**: `tools/generate_procedures_from_spec.py` with whole-spec validation against the Plan's frozen rows, the shared pass timestamp, filled Traceability fields, `--dry-run`, and post-write checks; the printed `mark` command in `finalize_procedures.py`; the tool-description rows; two size-neutral pointer edits in the skill workflows.
 - **Out-of-Scope**: changing `templates/implementation-procedure.md`; generating procedure content from a Plan automatically; changing `generate_workitem.py`, `mark_procedure_new_symbols.py`, or the batch close tools; the other `finalize_procedures.py` change (the toolwf001 Plan).
 - **Dependencies**: Sequencing: the toolwf001 Plan also edits `tools/finalize_procedures.py` and `tests/tools/test_finalize_procedures.py` (a different function: the release-unit check); this Plan lands after it. The gitrename001 and planfin001 Plans edit other rows of `tools/TOOL_DESCRIPTIONS.md` (compatible).
-  - **Depends on**: plans/20261211-105248_toolwf001_close-plan-work-items.md | phase all | both Plans edit `tools/finalize_procedures.py` and its test, so the toolwf001 change lands first
+  - **Depends on**: plans/done/20261211-105248_toolwf001_close-plan-work-items.md | phase all | both Plans edit `tools/finalize_procedures.py` and its test, so the toolwf001 change lands first
 
 ## Background
 - Twelve procedures were written on 2026-12-11 with four scratch generator scripts around one shared section builder; `generate_workitem.py --kind implementation-procedure` (and its `--all-rows` mode) writes only the empty skeleton.
@@ -176,13 +176,13 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Add the generator fixtures in `tests/tools/test_generate_procedures_from_spec.py` | Pending | — | — |  |
-| 2 | Implement `tools/generate_procedures_from_spec.py` | Pending | — | — |  |
-| 3 | Add the marker-hint fixture in `tests/tools/test_finalize_procedures.py` | Pending | — | — |  |
-| 4 | Print the `mark` command in `tools/finalize_procedures.py` | Pending | — | — |  |
-| 5 | Update `tools/TOOL_DESCRIPTIONS.md` | Pending | — | — |  |
-| 6 | Add the pointer in `skills/plan-to-implementation-procedure/workflow.md`, size-neutrally | Pending | — | — |  |
-| 7 | Add the pointer in `skills/code-implementation/workflow.md`, size-neutrally | Pending | — | — |  |
+| 1 | Add the generator fixtures in `tests/tools/test_generate_procedures_from_spec.py` | In Progress | — | — |  |
+| 2 | Implement `tools/generate_procedures_from_spec.py` | In Progress | — | — |  |
+| 3 | Add the marker-hint fixture in `tests/tools/test_finalize_procedures.py` | In Progress | — | — |  |
+| 4 | Print the `mark` command in `tools/finalize_procedures.py` | In Progress | — | — |  |
+| 5 | Update `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
+| 6 | Add the pointer in `skills/plan-to-implementation-procedure/workflow.md`, size-neutrally | In Progress | — | — |  |
+| 7 | Add the pointer in `skills/code-implementation/workflow.md`, size-neutrally | In Progress | — | — |  |
 | 8 | Verification: tests, new-tool sequence, skill sizes, validation gates | Pending | — | — |  |
 
 ### Blocker Log
@@ -193,7 +193,13 @@ glob patterns, components, file groups, or vague phrases.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-111509_01_tests_tools_test_generate_procedures_from_spec.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-111509_02_tools_generate_procedures_from_spec.py.md | 2,8 | Procedure | Pending | — | — |
+| implementations/20261211-111509_03_tests_tools_test_finalize_procedures.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-111509_04_tools_finalize_procedures.py.md | 4,8 | Procedure | Pending | — | — |
+| implementations/20261211-111509_05_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-111509_06_skills_plan-to-implementation-procedure_workflow.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261211-111509_07_skills_code-implementation_workflow.md.md | 7 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -221,3 +227,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue Required Changes 3; Constraints (skill size) | `tools/TOOL_DESCRIPTIONS.md` | 5 | AC-5 | `check_tool_descriptions_sync.py`; `check_skill_size.py --headroom` | Confirmed by repository evidence |
 | REQ-005 | Issue Required Changes 3; Constraints (skill size) | `skills/plan-to-implementation-procedure/workflow.md` | 6 | AC-6 | `check_tool_descriptions_sync.py`; `check_skill_size.py --headroom` | Confirmed by repository evidence |
 | REQ-005 | Issue Required Changes 3; Constraints (skill size) | `skills/code-implementation/workflow.md` | 7 | AC-6 | `check_tool_descriptions_sync.py`; `check_skill_size.py --headroom` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-111509 -->

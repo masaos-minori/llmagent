@@ -167,13 +167,13 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Add the `record --write` fixtures in `tests/tools/test_check_evidence_freshness.py` | Pending | — | — |  |
-| 2 | Add `record --write` in `tools/check_evidence_freshness.py` | Pending | — | — |  |
-| 3 | Add the traceability fixtures in `tests/tools/test_generate_requirement_traceability.py` | Pending | — | — |  |
-| 4 | Add table creation and `--columns` in `tools/generate_requirement_traceability.py` | Pending | — | — |  |
-| 5 | Add the `--blast` fixtures in `tests/tools/test_fill_affected_areas.py` | Pending | — | — |  |
-| 6 | Add `--blast` in `tools/fill_affected_areas.py` | Pending | — | — |  |
-| 7 | Update the rows in `tools/TOOL_DESCRIPTIONS.md` | Pending | — | — |  |
+| 1 | Add the `record --write` fixtures in `tests/tools/test_check_evidence_freshness.py` | In Progress | — | — |  |
+| 2 | Add `record --write` in `tools/check_evidence_freshness.py` | In Progress | — | — |  |
+| 3 | Add the traceability fixtures in `tests/tools/test_generate_requirement_traceability.py` | In Progress | — | — |  |
+| 4 | Add table creation and `--columns` in `tools/generate_requirement_traceability.py` | In Progress | — | — |  |
+| 5 | Add the `--blast` fixtures in `tests/tools/test_fill_affected_areas.py` | In Progress | — | — |  |
+| 6 | Add `--blast` in `tools/fill_affected_areas.py` | In Progress | — | — |  |
+| 7 | Update the rows in `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
 | 8 | Verification: tests, lint, type, bandit, size gate, smoke run, validation gates | Pending | — | — |  |
 
 ### Blocker Log
@@ -184,7 +184,13 @@ glob patterns, components, file groups, or vague phrases.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-111215_01_tests_tools_test_check_evidence_freshness.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-111215_02_tools_check_evidence_freshness.py.md | 2,8 | Procedure | Pending | — | — |
+| implementations/20261211-111215_03_tests_tools_test_generate_requirement_traceability.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-111215_04_tools_generate_requirement_traceability.py.md | 4,8 | Procedure | Pending | — | — |
+| implementations/20261211-111215_05_tests_tools_test_fill_affected_areas.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-111215_06_tools_fill_affected_areas.py.md | 6,8 | Procedure | Pending | — | — |
+| implementations/20261211-111215_07_tools_TOOL_DESCRIPTIONS.md.md | 7 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -208,3 +214,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Required Changes 3; Background (Blast Radius is a placeholder) | `tests/tools/test_fill_affected_areas.py` | 5 | AC-3 | `--blast` fixtures; mutation check | Confirmed by repository evidence |
 | REQ-003 | Issue Required Changes 3; Background (Blast Radius is a placeholder) | `tools/fill_affected_areas.py` | 6, 8 | AC-3 | `--blast` fixtures; mutation check | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | 7 | AC-4 | `check_tool_descriptions_sync.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-111215 -->
