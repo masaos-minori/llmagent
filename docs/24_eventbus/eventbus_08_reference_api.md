@@ -106,7 +106,6 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `reconcile_missing_dlq_files` | `def reconcile_missing_dlq_files(db, deadletter_dir) -> dict[str, int]` | Detect and rebuild lost DLQ files, and classify outbox inconsistencies. |
 |  | `promote_single` | `def promote_single(db, event_id, consumer_failure_count) -> bool` | Promote one event to DLQ immediately (inline on nack threshold). |
 |  | `process_outbox` | `async def process_outbox(db, deadletter_dir, cfg, run_locked) -> dict[str, int]` | Consume due dlq_outbox rows and durably generate their DLQ artifacts. |
-|  | `archive_dlq_record` | `def archive_dlq_record(deadletter_dir, event_id) -> bool` | Move {deadletter_dir}/{event_id}.json to {deadletter_dir}/requeued/{event_id}_{timestamp}.json. |
 | `scripts/eventbus/dlq_repo.py` | `RequeueResult` | `class RequeueResult` | Typed result of a redeliver_event() call (replaces the (bool, str \| None) tuple). |
 |  | `redeliver_event` | `def redeliver_event(conn, event_id, now) -> RequeueResult` | Redeliver a dead-lettered event by inserting a new row with lineage. |
 |  | `insert_outbox_row` | `def insert_outbox_row(db, event_id, requested_at) -> None` | Insert a pending dlq_outbox row inside the caller's promotion transaction. |

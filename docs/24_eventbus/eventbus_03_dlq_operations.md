@@ -146,7 +146,7 @@ Normally self-healed by the sweep. Reconciliation counts DLQ files that have no 
 
 ### Missing Files (row has `dlq_at IS NOT NULL`, `{event_id}.json` absent)
 
-The background reconciliation rebuilds the lost file from the SQLite row, which is the authoritative DLQ source (see Authority model above). Rebuild reads the event row (`event_id`, `topic`, `payload`, `producer`, `published_at`) and writes the record as a derived artifact; it does not change the DLQ state, which is already committed. SQLite is the only rebuild source; if the SQLite row is itself absent, quarantine the event per policy. Reconciliation runs on a schedule and retries a transient write failure on the next pass.
+The background reconciliation rebuilds the lost file from the SQLite row, which is the authoritative DLQ source (see Authority model above). The selection is every event with `dlq_at IS NOT NULL`; a source event that was requeued (a `redelivered_from` child exists) stays in scope, so a `{event_id}.json` lost after the requeue is rebuilt from the SQLite row. Rebuild reads the event row (`event_id`, `topic`, `payload`, `producer`, `published_at`) and writes the record as a derived artifact; it does not change the DLQ state, which is already committed. SQLite is the only rebuild source; if the SQLite row is itself absent, quarantine the event per policy. Reconciliation runs on a schedule and retries a transient write failure on the next pass.
 
 ### Interrupted Temp Files (leftover `.dlq_tmp_*`)
 

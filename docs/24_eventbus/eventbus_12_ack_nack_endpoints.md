@@ -79,6 +79,8 @@ ACK state is per consumer; there is no event-level ACK column.
 
 DLQ promotion on NACK is a database transaction that stamps `dlq_at` and writes the `dlq_outbox` row; the dead-letter artifact is generated later by the outbox worker, so a NACK never fails on a DLQ file write. Outbox generation failures are recorded on the outbox row and reported through `/health` (see `eventbus_03_dlq_operations.md`).
 
+**NACK/promotion transaction boundary.** The NACK's delivery-state update (failure count and attempt key) commits in its own transaction, independently of promotion. If promotion fails after that commit, the route returns a server error (500) while the committed NACK state is kept; the background sweep and the outbox repair the promotion on their next pass (re-evaluating an event whose promotion did not complete, and re-driving an interrupted DLQ artifact generation). A repeated NACK with the same attempt key during that recovery window stays a no-op.
+
 **NACK idempotency key scope.** Deduplication keeps only the latest key: a single attempt key per `(consumer_id, event_id)` is stored and compared. A NACK whose key differs from that stored value counts as a new attempt and replaces it, so the key sequence A, B, A increments the failure count three times: the second A is no longer remembered. A client must therefore send the key of its current attempt on every retry of that attempt and must not resend an older key.
 
 ## Keywords

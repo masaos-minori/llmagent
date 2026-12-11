@@ -51,7 +51,7 @@ HTTP 200 with `event_id` (the original), `requeued: true`, `new_event_id` and `n
 
 - Database: one new `events` row is inserted (fresh `event_id`, copied `topic`, `payload`, and `producer`, a new `published_at`, `redelivered_from` set to the original `event_id`); the original row, including its `dlq_at`, is unchanged.
 - Broker: no notification. The requeued row reaches consumers through the replay path of `/subscribe`; see `eventbus_09_publish_durability.md`.
-- Files: the original DLQ JSON file is left in place. No requeue path moves or archives it, so `{deadletter_dir}/requeued/` is never written by the service.
+- Files: the original DLQ JSON file is left in place. No requeue path moves or archives it, so `{deadletter_dir}/requeued/` is never written by the service. If the original `{event_id}.json` is later lost, background reconciliation rebuilds it from the SQLite row like any other promoted event (see `eventbus_03_dlq_operations.md`).
 
 ### Error Responses
 

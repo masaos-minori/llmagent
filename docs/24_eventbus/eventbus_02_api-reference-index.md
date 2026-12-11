@@ -23,7 +23,7 @@ This index lists the endpoint documents of the EventBus HTTP service and states 
 |----------|-------------|
 | [Health Endpoint](eventbus_10_health_endpoint.md) | GET /health — service health, readiness, and liveness |
 | [Replay Endpoint](eventbus_11_replay_endpoint.md) | GET /replay — replay events via SSE or JSON; HTTP 410 `replay_position_expired` for an expired position |
-| [Publish and Subscribe](eventbus_03_dlq_operations.md) | POST /publish + GET /subscribe — publishing and SSE delivery; a below-floor resume returns HTTP 410 `replay_position_expired` |
+| [Publish and Subscribe](eventbus_03_dlq_operations.md) | POST /publish + GET /subscribe — publishing, SSE delivery, and DLQ promotion; a below-floor resume returns HTTP 410 `replay_position_expired` |
 | [DLQ Endpoint](eventbus_04_dlq_endpoint.md) | GET /dlq + POST /dlq/{event_id}/requeue — dead-letter queue management |
 | [ACK/NACK Endpoints](eventbus_12_ack_nack_endpoints.md) | POST /events/{event_id}/ack + POST /nack — consumer acknowledgments |
 | [Consumer Authorization](eventbus_07_configuration-and-operations.md) | POST /admin/topics/authorization — authorization updates, generations, TTL, restart baseline (decision: ADR-013) |

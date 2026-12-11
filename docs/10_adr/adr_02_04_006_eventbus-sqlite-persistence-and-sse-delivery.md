@@ -381,7 +381,6 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 - `scripts/eventbus/subscribe_route.py` — `subscribe()`
 - `scripts/eventbus/delivery_repo.py` — `ack_event_for_consumer()`, `nack_event()`, `get_consumer_offset()`
 - `scripts/eventbus/event_repo.py` — `insert_event()`
-- `scripts/eventbus/db.py` — facade that re-exports the functions above
 - `scripts/eventbus/dlq.py` — `promote_single()`, `sweep_orphans()`
 - `scripts/eventbus/config.py` — `EventBusConfig.__post_init__()`
 - `events` table — `seq`, `event_id`, `topic`, `payload`, `producer`, `published_at`, `redelivered_from`, `dlq_at` (no event-level `acked_at` column; ACK state is per-consumer in `consumer_delivery`)

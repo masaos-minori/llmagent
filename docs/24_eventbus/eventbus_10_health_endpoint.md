@@ -39,7 +39,7 @@ The background DLQ task runs one cycle per interval (orphan sweep, outbox genera
 
 `authz_sweep_task` (`running` or `stopped`) and `last_authz_sweep` (`result`, `time`, same shape as `last_dlq_sweep`) report the sweep that removes expired authorization grants. Both are kept in memory and read `not_run` until the first cycle after a start.
 
-Current behavior of expired grants: the sweep is the only mechanism that removes an expired grant, and a failed or stopped sweep leaves the previous authorization generation in force. An expired grant therefore stays effective until a later sweep cycle succeeds or, after a stop, until the service restarts. ADR-013 defines the sweep and the retention of the previous generation on a failed build; neither ADR-013 nor ADR-006 states whether a failing sweep must make the service not ready. The readiness rule for sweep failure below is the implemented behavior, not an approved fail-open or fail-closed rule.
+Current behavior of expired grants: the sweep is the only mechanism that removes an expired grant, and a failed or stopped sweep leaves the previous authorization generation in force. An expired grant therefore stays effective until a later sweep cycle succeeds or, after a stop, until the service restarts. ADR-013 Decision Detail 19 approves this rule: a failing cycle adds `authz_sweep_failing` (HTTP 503) without changing `liveness` or `readiness`, a stopped task (`authz_sweep_task_stopped`) fails `liveness` and the deployment gate, and sustained `authz_sweep_failing` is an actionable monitoring condition.
 
 ## Degraded Reasons
 

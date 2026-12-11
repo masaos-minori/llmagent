@@ -74,7 +74,7 @@ A bounded retention task purges at most one Event per cycle, oldest first by `se
 
 A stored offset is not acknowledgement evidence. Promotion writes `dlq_at` and the outbox row in one transaction, and a `done` outbox row is the durable generation record that leaves with its Event.
 
-The purge unit is one Event plus its dependent rows, deleted in one transaction with a single commit; a failure rolls the whole transaction back and records `failed` for the cycle. `consumer_offsets` rows are never deleted. A purge advances `earliest_available_seq` to the purged `seq + 1` only when nothing below it remains, so the floor never claims that a still-retained Event is gone.
+The purge unit is one Event plus its dependent rows, deleted in one transaction with a single commit; a failure rolls the whole transaction back and records `failed` for the cycle. `consumer_offsets` rows are never deleted. The floor-advance rule is defined once in `eventbus_11_replay_endpoint.md` (Retained History and Expired Positions).
 
 ## Replay Behavior
 
@@ -89,6 +89,7 @@ No event replica exists, so a lost or corrupt `eventbus.sqlite` loses events unl
 - Automatic restore of `eventbus.sqlite` is prohibited. Restoring an archive is a manual operator action.
 - A database whose shape does not match the canonical DDL is refused at startup (fail-closed). The operator archives the refused file, removes or renames it, and recreates it from the current schema; the old events and delivery state are not carried over.
 - Take a verified archive before any action that changes the database file; the archive can be taken while the service runs.
+- `db_tools rotate` checkpoints the WAL (`PRAGMA wal_checkpoint(TRUNCATE)` on the source) before taking the verified backup copy, so the archive includes data still in the `-wal` sidecar; a busy or partial checkpoint does not fail the rotation.
 - Before recreating, check the archive for an original event that has more than one redelivery descendant. Such duplicates predate the constraint and recreation would hide them, so stop and escalate instead of recreating.
 
 The step-by-step commands (archive, recreate, manual restore) are in the DB operations documents: [db_03 section 8b](../41_db/db_03_architecture_and_schema-migration-and-scaling.md#8b-startup-validation-for-eventbussqlite), [db_06 section 7.1](../41_db/db_06_api_and_operations-maintenance-and-rotation.md#71-manual-restoration-of-workflowsqlite-and-eventbussqlite-from-a-rotation-archive), and [db_07 section 11](../41_db/db_07_api_and_operations-recovery-and-reference.md#11-db-recreation-procedure). The checks below are read-only; act on them as follows:

@@ -60,6 +60,7 @@ The configuration is loaded from a TOML file. `EVENTBUS_CONFIG_PATH` selects the
 - `sse_idle_timeout` closes a `/subscribe` connection that receives no events within the period, and `sse_heartbeat_interval` controls the keep-alive comments. `publish_rate`, `subscriber_count`, and `replay_batch_size` bound capacity and replay batch size.
 - Retention is controlled by `retention_enabled` and `retention_interval_seconds`. The feature ships disabled: no purge runs until an operator enables it in a planned maintenance window. The capacity and retention thresholds come in warning and critical pairs for the database size, the WAL size, the free disk space, and the purge lag; each pair must be ordered so that the warning level is reached first (for the free disk space, the warning value is greater than the critical value because less free space is more severe), and every value must be positive. The signals these thresholds drive are described in [eventbus_10_health_endpoint.md](eventbus_10_health_endpoint.md).
 - Startup fails when the configuration file contains a key that the configuration does not define.
+- Startup rejects a malformed value in a numeric setting: a `true` or `false` where a number is required, or a NaN or Infinity, fails with an error naming the offending key or setting. A malformed `consumer_authorization` mapping (a value that is not a list of strings, or a non-string key) fails the same way. Valid configurations, boundary-valid values, and `"${ENV:VAR_NAME}"` token references load unchanged.
 
 ### Token Distribution
 
@@ -202,7 +203,9 @@ Required but not implemented: a bounded-growth rule for verified archives by gen
 
 ### WAL Checkpoint
 
-Required but not implemented: a WAL checkpoint around retention work and at shutdown, so that the WAL file does not hold purged data and the database size reflects the retained history (ADR-008 WAL requirement). No checkpoint ships with the retention task or the shutdown sequence; the only checkpoint in the documented procedures is the manual one of the controlled restart in `eventbus_06_persistence_schema_and_replay.md`.
+Implemented: `db_tools rotate` checkpoints the WAL on the source database (`PRAGMA wal_checkpoint(TRUNCATE)`) before it takes the verified backup copy, as approved by `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (Recovery Policy Matrix) and described in `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md` (Recovery Conditions). A busy or partial checkpoint does not fail the rotation.
+
+Required but not implemented: a WAL checkpoint around retention work and at shutdown, so that the WAL file does not hold purged data and the database size reflects the retained history (ADR-008 WAL requirement). No periodic checkpoint timing and no shutdown checkpoint are approved, and no such rule or values exist.
 
 ## Shutdown
 

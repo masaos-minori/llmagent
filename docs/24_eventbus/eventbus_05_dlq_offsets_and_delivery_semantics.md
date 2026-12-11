@@ -192,7 +192,7 @@ A consumer leaves the participant set only through explicit decommission.
 
 Implemented:
 
-- Active DLQ files in `{deadletter_dir}` are derived artifacts that can be reconstructed from SQLite. A requeue does not move or archive them. Orphan, mismatched, and temporary files are reported by reconciliation and never deleted automatically (see `eventbus_03_dlq_operations.md`).
+- Active DLQ files in `{deadletter_dir}` are derived artifacts that can be reconstructed from SQLite. A requeue does not move or archive them, and reconstruction covers every promoted event including a requeued source event: a `redelivered_from` child row does not remove the source event from the reconciliation selection. Orphan, mismatched, and temporary files are reported by reconciliation and never deleted automatically (see `eventbus_03_dlq_operations.md`).
 - `events.dlq_at` and `dlq_outbox` are the authoritative DLQ state. A `done` outbox row is the generation record and leaves with its event's purge unit; `pending` and `failed` rows are never deleted automatically.
 - The EventBus DB tool's `rotate` command writes a verified archive of `eventbus.sqlite` through the SQLite backup API; the operating procedure is in the DB operations documents (`docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md`, `docs/41_db/db_07_api_and_operations-recovery-and-reference.md`).
 - Archive and deletion outcomes of the retention task are reported as the last retention result in the health endpoint (`eventbus_10_health_endpoint.md`); reconciliation outcomes are reported as its counts.

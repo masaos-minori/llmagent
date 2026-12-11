@@ -94,7 +94,7 @@ Consequently the event at exactly the floor can be reached through `/subscribe` 
 
 The `/replay` behavior above is the approved contract (ADR-006, Replay Contract): once the floor is above `0`, `since_seq=0` is expired.
 
-A 410 is a retention condition, not a parameter error, so it is not part of the HTTP 422 cases above. The check runs before any fetch, count, delivery, or offset write, so a rejected request has no side effect and the whole response body is exactly `{"error": "replay_position_expired", "requested_seq": <n>, "earliest_available_seq": <floor>}`. Neither route advances a consumer offset to the floor. A consumer whose position is below the floor must re-establish it from the reported `earliest_available_seq`. A position above the current maximum `seq` on `/subscribe` through `Last-Event-ID` is HTTP 412, not 410.
+A 410 is a retention condition, not a parameter error, so it is not part of the HTTP 422 cases above. The check runs before any fetch, count, delivery, or offset write, so a rejected request has no side effect and the whole response body is exactly `{"error": "replay_position_expired", "requested_seq": <n>, "earliest_available_seq": <floor>}`. Neither route advances a consumer offset to the floor. A consumer whose position is below the floor must re-establish it from the reported `earliest_available_seq`. A below-floor position means the Events below the floor are gone from the live database; recovering them is possible only from a verified archive, and the recovery contract is in `eventbus_06_persistence_schema_and_replay.md` (Recovery Conditions). A position above the current maximum `seq` on `/subscribe` through `Last-Event-ID` is HTTP 412, not 410.
 
 ## Ordering and Consistency
 
