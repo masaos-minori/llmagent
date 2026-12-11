@@ -91,6 +91,13 @@ ERROR_CODES: frozenset[str] = frozenset(
         # when the Writer cannot be reached at append time. `audit_persist_failed` answers the
         # other question, whether the call's work landed while its record did not.
         "audit_unavailable",
+        # Registered by plan 20261211-075616_gitreview002 row 3 (REQ-002): the Git Stage 7
+        # attribution codes. The policy-config-contract plan (row 1 of
+        # plans/done/20261211-072357_gitreview006_git-policy-config-contract.md) registers the
+        # rest of the Git enumeration; these two land with the attribution batch that reads them
+        # because its batch runs first in the work order.
+        "postcondition_unverifiable",
+        "postcondition_mismatch",
     }
 )
 

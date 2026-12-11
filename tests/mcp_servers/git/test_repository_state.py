@@ -9,6 +9,7 @@ integration with GitService handlers.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
@@ -23,7 +24,10 @@ from mcp_servers.git.repository_state import (
     _validate_ref,
 )
 from mcp_servers.git.write_protection_pipeline import WriteProtectionPipeline
-from shared.write_outcome import CONFIRMED_NOT_APPLIED
+from shared.write_outcome import (
+    CONFIRMED_NOT_APPLIED,
+    OUTCOME_UNKNOWN,
+)
 
 # ── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -187,9 +191,11 @@ class TestGuardDelegation:
 
     def test_verify_postcondition_delegates_to_state(self, working_repo: str) -> None:
         state = RepositoryState.snapshot(working_repo)
-        ok, err = state.verify_postcondition(state, "git_checkout")
-        assert ok is True
-        assert err == ""
+        result = state.verify_postcondition(state, "git_checkout")
+        assert result.ok is True
+        assert result.message == ""
+        assert result.condition == ""
+        assert result.outcome is None
 
     def test_push_postcondition_passes_for_a_real_push(
         self, working_repo: str, push_remote: str
@@ -204,11 +210,11 @@ class TestGuardDelegation:
             requested_branch=branch,
         )
         assert result.ok is True
-        ok, err = result.repository_state.verify_postcondition(
+        verdict = result.repository_state.verify_postcondition(
             result.post_state, "git_push", branch
         )
-        assert ok is True
-        assert err == ""
+        assert verdict.ok is True
+        assert verdict.message == ""
 
     def test_push_postcondition_fails_when_remote_ref_differs(
         self, working_repo: str, push_remote: str
@@ -225,6 +231,7 @@ class TestGuardDelegation:
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 7"
         assert result.outcome == CONFIRMED_NOT_APPLIED
+        assert result.condition == "postcondition_mismatch"
 
     def test_push_postcondition_fails_when_the_branch_cannot_be_determined(
         self, working_repo: str, push_remote: str
@@ -239,9 +246,11 @@ class TestGuardDelegation:
         repo.git.checkout(repo.head.commit.hexsha)
         assert repo.head.is_detached is True
         post_state = RepositoryState.snapshot(working_repo)
-        ok, err = post_state.verify_postcondition(post_state, "git_push", "")
-        assert ok is False
-        assert "cannot determine the pushed branch" in err
+        verdict = post_state.verify_postcondition(post_state, "git_push", "")
+        assert verdict.ok is False
+        assert "pushed branch is unreadable" in verdict.message
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
 
     def test_audit_delegates_to_state(self, working_repo: str) -> None:
         state = RepositoryState.snapshot(working_repo)
@@ -275,8 +284,7 @@ class TestPipelineOrdering:
     def test_stage_6_before_stage_7(self, working_repo: str) -> None:
         """Verify Stage 6 (execution) runs before Stage 7 (postcondition verification)."""
         state = RepositoryState.snapshot(working_repo)
-        ok, _ = state.verify_postcondition(state, "git_checkout")
-        assert ok is True
+        assert state.verify_postcondition(state, "git_checkout").ok is True
 
 
 # ── verify_preconditions dry_run / allow_detached_head matrix ───────────────
@@ -414,28 +422,26 @@ class TestPostconditionChecks:
         "resulting branch matches requested target" check lives in
         test_format_output.py against format_checkout."""
         state = RepositoryState.snapshot(working_repo)
-        ok, msg = state.verify_postcondition(state, "git_checkout")
-        assert ok is True
-        assert msg == ""
+        verdict = state.verify_postcondition(state, "git_checkout")
+        assert verdict.ok is True
+        assert verdict.message == ""
 
     def test_checkout_postcondition_no_requested_branch(
         self, working_repo: str
     ) -> None:
         """When no requested_branch provided, checkout postcondition passes."""
         state = RepositoryState.snapshot(working_repo)
-        ok, msg = state.verify_postcondition(state, "git_checkout")
-        assert ok is True
-        assert msg == ""
+        verdict = state.verify_postcondition(state, "git_checkout")
+        assert verdict.ok is True
+        assert verdict.message == ""
 
     def test_pull_postcondition_with_unmerged_blobs(self, working_repo: str) -> None:
-        """REQ-005: detect unresolved conflicts after pull."""
+        """REQ-005: a clean post-operation index has no unmerged entries, and the
+        check reads only captured evidence (`unmerged_entry_count`)."""
         state = RepositoryState.snapshot(working_repo)
-        if state._repo is not None:
-            ok, msg = state.verify_postcondition(state, "git_pull")
-            assert ok is True
-        else:
-            ok, msg = state.verify_postcondition(state, "git_pull")
-            assert ok is True
+        verdict = state.verify_postcondition(state, "git_pull")
+        assert verdict.ok is True
+        assert verdict.message == ""
 
     def test_pipeline_result_ok_has_post_state(self, working_repo: str) -> None:
         """PipelineResult.ok_result stores post_state."""
@@ -1032,6 +1038,7 @@ class TestStage7RejectionCharacterization:
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 7"
         assert result.outcome == CONFIRMED_NOT_APPLIED
+        assert result.condition == "postcondition_mismatch"
         # Stage 7 reads the snapshot captured after the operation, not the caller's.
         assert result.post_state is not result.repository_state
         assert [stage.name for stage in pipeline.stages] == [
@@ -1076,6 +1083,7 @@ class TestPerOperationPostconditions:
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 7"
         assert result.outcome == CONFIRMED_NOT_APPLIED
+        assert result.condition == "postcondition_mismatch"
 
     def test_commit_postcondition_passes_when_head_advances(
         self, working_repo: str
@@ -1098,6 +1106,7 @@ class TestPerOperationPostconditions:
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 7"
         assert result.outcome == CONFIRMED_NOT_APPLIED
+        assert result.condition == "postcondition_mismatch"
 
     def test_commit_postcondition_fails_when_the_author_is_not_the_configured_one(
         self, working_repo: str
@@ -1122,7 +1131,11 @@ class TestPerOperationPostconditions:
         result = self._run(working_repo, "git_commit", _op)
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 7"
-        assert result.outcome == CONFIRMED_NOT_APPLIED
+        # HEAD advanced by a commit whose author is not the configured one: a change
+        # is visible but which part is the caller's is unknown, so the attributed
+        # outcome is not "confirmed not applied".
+        assert result.outcome == OUTCOME_UNKNOWN
+        assert result.condition == "postcondition_mismatch"
 
     def test_checkout_postcondition_passes_when_branch_switches(
         self, working_repo: str
@@ -1154,6 +1167,7 @@ class TestPerOperationPostconditions:
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 7"
         assert result.outcome == CONFIRMED_NOT_APPLIED
+        assert result.condition == "postcondition_mismatch"
 
     def test_pull_postcondition_passes_without_conflicts(
         self, working_repo: str
@@ -1196,7 +1210,146 @@ class TestPerOperationPostconditions:
         result = self._run(working_repo, "git_pull", _op)
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 7"
-        assert result.outcome == CONFIRMED_NOT_APPLIED
+        # Unmerged entries show a change contradicts the expectation, and the Plan
+        # attributes such a failure inside the two pre-decision members.
+        assert result.outcome == OUTCOME_UNKNOWN
+        assert result.condition == "postcondition_mismatch"
+
+
+class TestPostconditionEvidenceGaps:
+    """REQ-002/REQ-003: a missing or unreadable captured fact fails closed with the
+    unverifiable condition, and a closed handle cannot change a verdict."""
+
+    def _post(self, working_repo: str, **overrides: object) -> RepositoryState:
+        post = RepositoryState.snapshot(working_repo)
+        return dataclasses.replace(post, **overrides)
+
+    def test_pull_gap_when_merge_conflict_state_is_unreadable(
+        self, working_repo: str
+    ) -> None:
+        state = RepositoryState.snapshot(working_repo)
+        verdict = state.verify_postcondition(
+            self._post(working_repo, unmerged_entry_count=None), "git_pull"
+        )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_add_gap_when_staged_entry_count_is_unreadable(
+        self, working_repo: str
+    ) -> None:
+        state = RepositoryState.snapshot(working_repo)
+        verdict = state.verify_postcondition(
+            self._post(working_repo, staged_entry_count=None), "git_add"
+        )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_commit_gap_when_head_commit_is_unreadable(self, working_repo: str) -> None:
+        state = RepositoryState.snapshot(working_repo)
+        verdict = state.verify_postcondition(
+            self._post(working_repo, head_commit_hexsha=None), "git_commit"
+        )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_commit_gap_when_commit_author_is_unreadable(
+        self, working_repo: str
+    ) -> None:
+        """HEAD advanced, so the nothing-changed rule cannot decide; the author fact
+        is the only evidence left and it is missing."""
+        advanced = RepositoryState.snapshot(working_repo)
+        repo = git.Repo(working_repo)
+        (Path(working_repo) / "g.txt").write_text("x")
+        repo.index.add(["g.txt"])
+        repo.index.commit("advanced")
+        post = RepositoryState.snapshot(working_repo)
+        assert post.head_commit_hexsha != advanced.head_commit_hexsha
+        verdict = advanced.verify_postcondition(
+            dataclasses.replace(post, head_commit_author=None), "git_commit"
+        )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_checkout_gap_when_post_operation_branch_is_unreadable(
+        self, working_repo: str
+    ) -> None:
+        state = RepositoryState.snapshot(working_repo)
+        verdict = state.verify_postcondition(
+            self._post(working_repo, active_branch=None),
+            "git_checkout",
+            requested_branch="develop",
+        )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_checkout_moved_head_to_another_branch_reports_unknown(
+        self, working_repo: str
+    ) -> None:
+        """HEAD moved to a branch nobody asked for: the contradiction shows a change,
+        so the outcome cannot be "confirmed not applied"."""
+        repo = git.Repo(working_repo)
+        repo.git.branch("other")
+        state = RepositoryState.snapshot(working_repo)
+        repo.git.checkout("other")
+        post = RepositoryState.snapshot(working_repo)
+        verdict = state.verify_postcondition(post, "git_checkout", "develop")
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_mismatch"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_push_gap_when_remote_ref_map_is_unreadable(
+        self, working_repo: str
+    ) -> None:
+        state = RepositoryState.snapshot(working_repo)
+        verdict = state.verify_postcondition(
+            self._post(working_repo, remote_ref_shas=None),
+            "git_push",
+            requested_branch="main",
+        )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_push_gap_when_the_pushed_branch_is_unreadable(
+        self, working_repo: str
+    ) -> None:
+        """No requested branch and no captured post branch: the rule has no fact to
+        compare, so it fails as a gap rather than passing."""
+        state = RepositoryState.snapshot(working_repo)
+        verdict = state.verify_postcondition(
+            self._post(working_repo, active_branch=""), "git_push"
+        )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_push_gap_when_the_post_head_commit_is_unreadable(
+        self, working_repo: str
+    ) -> None:
+        """A branch to compare and no captured HEAD hexsha is still an evidence gap:
+        the rule has no post commit to match the tracking ref against."""
+        state = RepositoryState.snapshot(working_repo)
+        verdict = state.verify_postcondition(
+            self._post(working_repo, head_commit_hexsha=None), "git_push"
+        )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_closed_handle_cannot_change_a_verdict(self, working_repo: str) -> None:
+        """REQ-003: every branch reads captured fields, so closing the snapshot's
+        handle before the check leaves the verdict unchanged."""
+        state = RepositoryState.snapshot(working_repo)
+        post = RepositoryState.snapshot(working_repo)
+        post.close()
+        assert post._repo is None
+        verdict = state.verify_postcondition(post, "git_pull")
+        assert verdict.ok is True
 
 
 _HEAD_DESTINATION_TOOLS = ("git_add", "git_commit")

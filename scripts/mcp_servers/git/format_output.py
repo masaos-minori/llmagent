@@ -15,10 +15,12 @@ import subprocess  # nosec B404 — the write path runs the git CLI in its own p
 
 import git
 import git.exc
-from git.refs.remote import RemoteReference
-from git.remote import Remote
+from shared.write_outcome import (
+    CONFIRMED_NOT_APPLIED,
+    OUTCOME_UNKNOWN,
+)
 
-from mcp_servers.git.errors import GitPolicyError, GitServiceError
+from mcp_servers.git.errors import GitPolicyError, GitServiceError, WriteOutcomeError
 from mcp_servers.git.git_models import (
     GitAddRequest,
     GitCheckoutRequest,
@@ -31,9 +33,12 @@ from mcp_servers.git.git_models import (
     GitShowRequest,
 )
 from mcp_servers.git.repository_state import (
+    PostconditionResult,
     RepositoryState,
+    _evidence_contradiction,
+    _evidence_gap,
     _normalize_branch_name,
-    _query_or_default,
+    _postcondition_passed,
     _redact_remote_url,
     _resolve_remote_url,
 )
@@ -237,31 +242,38 @@ def _run_git_write(
     return stdout
 
 
-def _remote_ref_matches(post: RepositoryState, remote_name: str, branch: str) -> bool:
-    """Return True when *remote_name*'s tracking ref for *branch* equals the post-state HEAD commit.
+def _remote_ref_matches(
+    post: RepositoryState, remote_name: str, branch: str
+) -> PostconditionResult:
+    """Return the verdict for *remote_name*'s tracking ref for *branch* against the post-state HEAD.
 
-    A missing remote, a missing tracking ref, or an unreadable HEAD is a failure, not
-    a pass. A snapshot with no repository handle (a test double, or a closed handle)
-    cannot be checked and passes.
+    A missing remote, a missing tracking ref, or a ref whose hexsha differs from HEAD
+    is a captured fact that contradicts the expectation: the push did not land. An
+    unreadable captured fact (no HEAD hexsha, no readable remote-ref map) is an
+    evidence gap and reports the unverifiable condition, because no fact proves
+    non-application. The verdict reads only the fields captured at snapshot time, so
+    a snapshot with no repository handle can no longer pass by default.
     """
-    repo = post._repo
-    if repo is None:
-        return True
-    remotes: list[Remote] = _query_or_default(lambda: list(repo.remotes), [])
-    remote = next((r for r in remotes if r.name == remote_name), None)
-    if remote is None:
-        return False
-    head = _query_or_default(lambda: repo.head.commit.hexsha, None)
+    head = post.head_commit_hexsha
     if head is None:
-        return False
+        return _evidence_gap("push postcondition failed: HEAD commit is unreadable")
+    if post.remote_ref_shas is None:
+        return _evidence_gap(
+            f"push postcondition failed: remote {remote_name!r} tracking refs are unreadable"
+        )
+    prefix = f"{remote_name}/"
     target = _normalize_branch_name(branch)
-    refs: list[RemoteReference] = _query_or_default(lambda: list(remote.refs), [])
-    for ref in refs:
-        name = ref.name
+    for name, sha in post.remote_ref_shas.items():
+        if not name.startswith(prefix):
+            continue
         tail = name.split("/", 1)[1] if "/" in name else name
-        if _normalize_branch_name(tail) == target:
-            return _query_or_default(lambda: ref.commit.hexsha, None) == head
-    return False
+        if _normalize_branch_name(tail) == target and sha == head:
+            return _postcondition_passed()
+    return _evidence_contradiction(
+        f"push postcondition failed: remote {remote_name!r} does not have "
+        f"{branch!r} at the local HEAD commit",
+        CONFIRMED_NOT_APPLIED,
+    )
 
 
 def format_pull(
@@ -288,12 +300,22 @@ def format_pull(
     if req.branch:
         pull_args.extend(["--", req.branch])
     output = _run_git_write(state, "pull", pull_args, timeout)
-    # Re-read the state for the postcondition: the subprocess changed the repository,
-    # so the pre-operation snapshot cannot show what the write did.
+    # Re-snapshot the state for the postcondition: the subprocess changed the
+    # repository, so the pre-operation snapshot cannot show what the write did. The
+    # captured conflict count is always evaluated: a snapshot whose fact is missing
+    # is an evidence gap, not a pass.
     with RepositoryState.snapshot(state.path) as post:
-        if post._repo is not None and post._repo.index.unmerged_blobs():
-            raise GitServiceError(
-                "pull postcondition failed: unresolved merge conflicts remain"
+        if post.unmerged_entry_count is None:
+            raise WriteOutcomeError(
+                "pull postcondition failed: merge-conflict state is unreadable",
+                OUTCOME_UNKNOWN,
+                "postcondition_unverifiable",
+            )
+        if post.unmerged_entry_count > 0:
+            raise WriteOutcomeError(
+                "pull postcondition failed: unresolved merge conflicts remain",
+                OUTCOME_UNKNOWN,
+                "postcondition_mismatch",
             )
     return output or "Already up to date."
 
@@ -320,9 +342,11 @@ def format_push(
     # the postcondition is checked against the requested remote; Stage 7 makes the
     # same comparison from the snapshot side.
     with RepositoryState.snapshot(state.path) as post:
-        if not _remote_ref_matches(post, req.remote, branch):
-            raise GitServiceError(
-                f"push postcondition failed: remote {req.remote!r} does not have "
-                f"{branch!r} at the local HEAD commit"
+        verdict = _remote_ref_matches(post, req.remote, branch)
+        if not verdict.ok:
+            raise WriteOutcomeError(
+                verdict.message,
+                verdict.outcome if verdict.outcome is not None else OUTCOME_UNKNOWN,
+                verdict.condition,
             )
     return output or f"Pushed '{branch}' to '{req.remote}'"

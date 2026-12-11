@@ -19,7 +19,8 @@ from mcp_servers.git.git_models import GitConfig
 from mcp_servers.git.git_ref_validation import validate_protected, validate_ref
 from mcp_servers.git.git_security import _resolve_repo_path, is_within_allowed_paths
 from mcp_servers.git.git_service import GitService
-from mcp_servers.git.repository_state import RepositoryState
+from mcp_servers.git.repository_state import PostconditionResult, RepositoryState
+from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
@@ -79,6 +80,33 @@ def _snapshot_service_state(service):
         key: value if key == "_config" else copy.deepcopy(value)
         for key, value in service.__dict__.items()
     }
+
+
+def _passed_postcondition() -> PostconditionResult:
+    """The pass verdict a `verify_postcondition` double hands back."""
+    return PostconditionResult(ok=True)
+
+
+def _attach_captured_facts(
+    snap: MagicMock,
+    *,
+    staged_entry_count: int = 0,
+    unmerged_entry_count: int = 0,
+    head_commit_hexsha: str | None = None,
+    head_commit_author: str | None = None,
+    remote_ref_shas: dict[str, str] | None = None,
+) -> MagicMock:
+    """Give a snapshot double the same captured-fact fields a real snapshot carries.
+
+    Stage 7 reads only these fields, so a compliance case is proven by the facts it
+    names, never by a double defaulting to success.
+    """
+    snap.staged_entry_count = staged_entry_count
+    snap.unmerged_entry_count = unmerged_entry_count
+    snap.head_commit_hexsha = head_commit_hexsha
+    snap.head_commit_author = head_commit_author
+    snap.remote_ref_shas = remote_ref_shas if remote_ref_shas is not None else {}
+    return snap
 
 
 class TestGitSecurityCompliance:
@@ -319,7 +347,12 @@ class TestGitSecurityCompliance:
         snap.active_branch = "develop"
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = (True, "")
+        # The captured branch equals the requested branch, and the real Stage 7
+        # branch rule runs over those facts: the pass is proven by the fact, not by
+        # a fixed return value.
+        snap.active_branch = "develop"
+        _attach_captured_facts(snap, head_commit_hexsha="a" * 40)
+        snap.verify_postcondition.side_effect = RepositoryState.verify_postcondition
         snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             args = {
@@ -331,6 +364,8 @@ class TestGitSecurityCompliance:
             result = await svc_allow_detached.git_checkout(args)
         assert "[DRY RUN]" not in result
         assert "[DENIED]" not in result
+        # The real Stage 7 rule over the captured facts passed: the same call would
+        # raise the attributed rejection if the facts contradicted the expectation.
 
     @pytest.mark.asyncio
     async def test_git_pull_detached_head_allowed(
@@ -343,11 +378,15 @@ class TestGitSecurityCompliance:
         snap.is_detached_head = True
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = (True, "")
+        snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
         snap._repo = MagicMock()
         snap._repo.index.unmerged_blobs.return_value = []
         snap._repo.git.pull.return_value = "Already up to date."
+        # The captured conflict count is the fact the pull rule reads; the real
+        # Stage 7 branch runs over it instead of a fixed pass.
+        _attach_captured_facts(snap, unmerged_entry_count=0)
+        snap.verify_postcondition.side_effect = RepositoryState.verify_postcondition
         origin = MagicMock()
         origin.name = "origin"
         origin.url = "https://example.com/repo.git"
@@ -384,7 +423,7 @@ class TestGitSecurityCompliance:
         snap.active_branch = "develop"
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = (True, "")
+        snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             args = {
@@ -408,7 +447,7 @@ class TestGitSecurityCompliance:
         snap.is_detached_head = True
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = (True, "")
+        snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
         snap._repo = MagicMock()
         origin = MagicMock()
@@ -513,7 +552,7 @@ class TestAuditTargetResolution:
         snap.repo.is_dirty.return_value = False
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = (True, "")
+        snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_status({"repo_path": "/opt/repos/proj"})
@@ -582,7 +621,7 @@ class TestEmittedAuditLogContent:
         snap.repo.is_dirty.return_value = False
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = (True, "")
+        snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_status({"repo_path": "/opt/repos/proj"})
@@ -840,9 +879,14 @@ class TestPostConditionBypassPrevention:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.side_effect = lambda post_state, tool_name: (
-            (False, "checkout postcondition failed: expected branch 'dev'")
+            PostconditionResult(
+                ok=False,
+                message="checkout postcondition failed: expected branch 'dev'",
+                condition="postcondition_mismatch",
+                outcome=CONFIRMED_NOT_APPLIED,
+            )
             if tool_name == "git_checkout"
-            else (True, "")
+            else _passed_postcondition()
         )
         snap.audit.return_value = {}
 
@@ -874,9 +918,14 @@ class TestPostConditionBypassPrevention:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.side_effect = lambda post_state, tool_name: (
-            (False, "pull postcondition failed: unresolved merge conflicts remain")
+            PostconditionResult(
+                ok=False,
+                message="pull postcondition failed: unresolved merge conflicts remain",
+                condition="postcondition_mismatch",
+                outcome=OUTCOME_UNKNOWN,
+            )
             if tool_name == "git_pull"
-            else (True, "")
+            else _passed_postcondition()
         )
         snap.audit.return_value = {}
 
@@ -915,9 +964,14 @@ class TestPostConditionBypassPrevention:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.side_effect = lambda post_state, tool_name: (
-            (False, "push postcondition failed: rejected")
+            PostconditionResult(
+                ok=False,
+                message="push postcondition failed: rejected",
+                condition="postcondition_mismatch",
+                outcome=CONFIRMED_NOT_APPLIED,
+            )
             if tool_name == "git_push"
-            else (True, "")
+            else _passed_postcondition()
         )
         snap.audit.return_value = {}
 
@@ -972,7 +1026,7 @@ class TestCompletePipelineCoverage:
         snap.repo.is_dirty.return_value = False
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = (True, "")
+        snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
@@ -1014,7 +1068,7 @@ class TestCompletePipelineCoverage:
         snap.repo.is_dirty.return_value = False
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = (True, "")
+        snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
@@ -1060,7 +1114,7 @@ class TestCompletePipelineCoverage:
         snap.repo.is_dirty.return_value = False
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = (True, "")
+        snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
@@ -1124,7 +1178,7 @@ class TestLiveCallToolAuthorization:
             "[DENIED] main is a protected branch",
         )
         fake_state.verify_preconditions.return_value = (True, "")
-        fake_state.verify_postcondition.return_value = (True, "")
+        fake_state.verify_postcondition.return_value = _passed_postcondition()
         fake_state.snapshot.return_value = fake_state
         monkeypatch.setattr(RepositoryState, "snapshot", lambda *a, **kw: fake_state)
 
@@ -1178,7 +1232,7 @@ class TestLiveCallToolAuthorization:
             else:
                 fake_state.verify_authorization.return_value = (True, "")
             fake_state.verify_preconditions.return_value = (True, "")
-            fake_state.verify_postcondition.return_value = (True, "")
+            fake_state.verify_postcondition.return_value = _passed_postcondition()
             fake_state.snapshot.return_value = fake_state
             return fake_state
 
@@ -1208,8 +1262,9 @@ class TestLiveCallToolAuthorization:
                 protected_branches=protected_branches or [],
                 active_ref=self._state.active_branch or "",
             )
-            ok, msg = self._state.verify_postcondition(post_state, tool_name)
-            if not ok:
+            postcondition = self._state.verify_postcondition(post_state, tool_name)
+            if not postcondition.ok:
+                msg = postcondition.message
                 return PipelineResult.reject(
                     self._state, "Stage 7", msg, post_state=post_state
                 )
@@ -2489,7 +2544,7 @@ class TestGitServiceErrorHandlerIdentity:
         snap.ref_valid = True
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = (True, "")
+        snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
         snap.repo = MagicMock()
         snap.repo.active_branch.name = "develop"
@@ -2552,7 +2607,7 @@ class TestGitServiceErrorHandlerIdentity:
             "[DENIED] main is a protected branch",
         )
         snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = (True, "")
+        snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
         snap.repo = MagicMock()
         snap.repo.active_branch.name = "main"
@@ -2643,7 +2698,7 @@ class TestGitServiceErrorHandlerIdentity:
             snap.ref_valid = True
             snap.verify_authorization.return_value = (True, "")
             snap.verify_preconditions.return_value = (True, "")
-            snap.verify_postcondition.return_value = (True, "")
+            snap.verify_postcondition.return_value = _passed_postcondition()
             snap.audit.return_value = {}
             snap.repo = MagicMock()
             snap.repo.active_branch.name = "develop"

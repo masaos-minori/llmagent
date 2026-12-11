@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-from mcp_servers.git.errors import GitServiceError
+from mcp_servers.git.errors import GitServiceError, WriteOutcomeError
 from mcp_servers.git.format_output import (
     GIT_SHOW_OUTPUT_MAX_CHARS,
     format_add,
@@ -41,9 +41,11 @@ from mcp_servers.git.git_models import (
     GitShowRequest,
 )
 from mcp_servers.git.repository_state import RepositoryState
+from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN
 
 REPO_PATH = "/tmp/repo"
 REMOTE_URL = "https://example.com/repo.git"
+_HEAD_SHA = "a" * 40
 
 
 def _authorized_cfg(*urls: str) -> GitConfig:
@@ -93,7 +95,18 @@ def _make_state(
     untracked_file_count: int = 0,
     ref_valid: bool = True,
     _repo: MagicMock | None = None,
+    head_commit_hexsha: str | None = _HEAD_SHA,
+    head_commit_author: str | None = "Test Author",
+    staged_entry_count: int | None = 0,
+    unmerged_entry_count: int | None = 0,
+    remote_ref_shas: dict[str, str] | None = {"origin/main": _HEAD_SHA},
 ) -> RepositoryState:
+    """Build a state that carries the captured Stage 7 facts.
+
+    The defaults state facts a write landed cleanly (origin/main at HEAD, nothing
+    unmerged); a case that needs a different verdict overrides the fact it cares
+    about, so no guard passes because a double defaulted to success.
+    """
     if _repo is None:
         _repo = MagicMock()
         _repo.active_branch.name = active_branch or "main"
@@ -107,6 +120,11 @@ def _make_state(
         untracked_file_count=untracked_file_count,
         protected_branch=protected_branch,
         ref_valid=ref_valid,
+        head_commit_hexsha=head_commit_hexsha,
+        head_commit_author=head_commit_author,
+        staged_entry_count=staged_entry_count,
+        unmerged_entry_count=unmerged_entry_count,
+        remote_ref_shas=remote_ref_shas,
         _repo=_repo,
     )
 
@@ -578,28 +596,44 @@ class TestFormatPostconditionFailures:
             format_checkout(state, req)
 
     def test_pull_postcondition_failure_unresolved_conflicts(self) -> None:
+        """Captured unmerged entries are the fact: the pull partially applied."""
         mock_repo = MagicMock()
-        mock_repo.index.unmerged_blobs.return_value = ["conflicted_file.py"]
         _mock_remote(mock_repo, "origin")
-        state = _make_state(_repo=mock_repo)
+        state = _make_state(_repo=mock_repo, unmerged_entry_count=1)
         req = GitPullRequest(
             repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
         )
         proc = _fake_process(stdout="pull output")
         with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
             with pytest.raises(
-                GitServiceError,
+                WriteOutcomeError,
                 match=r"pull postcondition failed: unresolved merge conflicts remain",
-            ):
+            ) as raised:
                 format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert raised.value.outcome == OUTCOME_UNKNOWN
+        assert raised.value.condition == "postcondition_mismatch"
+
+    def test_pull_postcondition_gap_when_conflict_state_is_unreadable(self) -> None:
+        """A post-state whose captured conflict count is None fails closed: no fact
+        proves the pull landed cleanly."""
+        mock_repo = MagicMock()
+        _mock_remote(mock_repo, "origin")
+        state = _make_state(_repo=mock_repo, unmerged_entry_count=None)
+        req = GitPullRequest(
+            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
+        )
+        proc = _fake_process(stdout="pull output")
+        with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
+            with pytest.raises(WriteOutcomeError) as raised:
+                format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert raised.value.outcome == OUTCOME_UNKNOWN
+        assert raised.value.condition == "postcondition_unverifiable"
 
     def test_push_postcondition_failure_when_the_remote_is_missing(self) -> None:
-        """A post-state that no longer has the pushed remote is a failure, not a pass."""
+        """A post-state whose captured ref map no longer has the pushed remote is a
+        contradiction, not a pass."""
         pre_state = _make_state()
-        post_repo = MagicMock()
-        post_repo.remotes = []
-        post_repo.head.commit.hexsha = "abc123"
-        post_state = _make_state(_repo=post_repo)
+        post_state = _make_state(remote_ref_shas={})
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
         )
@@ -609,18 +643,17 @@ class TestFormatPostconditionFailures:
             _snapshot_returns(post_state),
         ):
             with pytest.raises(
-                GitServiceError,
+                WriteOutcomeError,
                 match=r"push postcondition failed",
-            ):
+            ) as raised:
                 format_push(pre_state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert raised.value.outcome == CONFIRMED_NOT_APPLIED
+        assert raised.value.condition == "postcondition_mismatch"
 
     def test_push_postcondition_failure_when_head_is_unreadable(self) -> None:
-        """An unreadable post-state HEAD is a failure, not a pass."""
+        """An unreadable captured HEAD is an evidence gap, not a pass."""
         pre_state = _make_state()
-        post_repo = MagicMock()
-        _mock_remote(post_repo, "origin")
-        post_repo.head.commit.hexsha = None
-        post_state = _make_state(_repo=post_repo)
+        post_state = _make_state(head_commit_hexsha=None)
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
         )
@@ -629,23 +662,21 @@ class TestFormatPostconditionFailures:
             patch("subprocess.Popen", return_value=proc),
             _snapshot_returns(post_state),
         ):
-            with pytest.raises(GitServiceError, match=r"push postcondition failed"):
+            with pytest.raises(
+                WriteOutcomeError, match=r"push postcondition failed"
+            ) as raised:
                 format_push(pre_state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert raised.value.outcome == OUTCOME_UNKNOWN
+        assert raised.value.condition == "postcondition_unverifiable"
 
     def test_push_postcondition_failure_when_no_ref_matches_the_branch(self) -> None:
-        """A remote whose refs do not include the pushed branch is a failure."""
+        """A captured ref map whose entries do not include the pushed branch is a
+        contradiction: the push did not land."""
         pre_state = _make_state()
-        post_repo = MagicMock()
-        remote = MagicMock()
-        remote.name = "origin"
-        remote.url = REMOTE_URL
-        ref = MagicMock()
-        ref.name = "origin/other"
-        ref.commit.hexsha = "abc123"
-        remote.refs = [ref]
-        post_repo.remotes = [remote]
-        post_repo.head.commit.hexsha = "abc123"
-        post_state = _make_state(_repo=post_repo)
+        post_state = _make_state(
+            head_commit_hexsha="b" * 40,
+            remote_ref_shas={"origin/other": "b" * 40},
+        )
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
         )
@@ -654,11 +685,48 @@ class TestFormatPostconditionFailures:
             patch("subprocess.Popen", return_value=proc),
             _snapshot_returns(post_state),
         ):
-            with pytest.raises(GitServiceError, match=r"push postcondition failed"):
+            with pytest.raises(WriteOutcomeError, match=r"push postcondition failed"):
                 format_push(pre_state, req, cfg=_authorized_cfg(REMOTE_URL))
 
-    def test_push_postcondition_passes_when_the_post_state_has_no_handle(self) -> None:
-        """A closed snapshot handle cannot be checked, so the branch passes."""
+    def test_push_postcondition_ignores_refs_from_other_remotes(self) -> None:
+        """A ref captured under a different remote does not satisfy the requested
+        remote's rule; the matching origin ref decides the pass."""
+        pre_state = _make_state()
+        post_state = _make_state(
+            remote_ref_shas={"upstream/main": "b" * 40, "origin/main": _HEAD_SHA}
+        )
+        req = GitPushRequest(
+            repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
+        )
+        proc = _fake_process(stdout="push output")
+        with (
+            patch("subprocess.Popen", return_value=proc),
+            _snapshot_returns(post_state),
+        ):
+            result = format_push(pre_state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert result == "push output"
+
+    def test_push_postcondition_gap_when_the_remote_ref_map_is_unreadable(self) -> None:
+        """`None` in the captured map is an unreadable fact, distinct from an empty
+        map that proves the ref is absent."""
+        pre_state = _make_state()
+        post_state = _make_state(remote_ref_shas=None)
+        req = GitPushRequest(
+            repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
+        )
+        proc = _fake_process(stdout="push output")
+        with (
+            patch("subprocess.Popen", return_value=proc),
+            _snapshot_returns(post_state),
+        ):
+            with pytest.raises(WriteOutcomeError) as raised:
+                format_push(pre_state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert raised.value.condition == "postcondition_unverifiable"
+        assert raised.value.outcome == OUTCOME_UNKNOWN
+
+    def test_push_postcondition_fails_when_the_post_state_has_no_handle(self) -> None:
+        """REQ-002: a closed snapshot handle has no captured facts, so the guard
+        fails closed with the unverifiable condition instead of passing."""
         pre_state = _make_state()
         post_state = RepositoryState(
             path=REPO_PATH,
@@ -678,9 +746,10 @@ class TestFormatPostconditionFailures:
             patch("subprocess.Popen", return_value=proc),
             _snapshot_returns(post_state),
         ):
-            assert format_push(pre_state, req, cfg=_authorized_cfg(REMOTE_URL)) == (
-                "push output"
-            )
+            with pytest.raises(WriteOutcomeError) as raised:
+                format_push(pre_state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert raised.value.outcome == OUTCOME_UNKNOWN
+        assert raised.value.condition == "postcondition_unverifiable"
 
 
 # ── format_push ────────────────────────────────────────────────────────────────
@@ -740,21 +809,24 @@ class TestFormatPush:
                 format_push(state, req, cfg=_authorized_cfg(REMOTE_URL))
 
     def test_push_postcondition_rejects_when_remote_ref_differs(self) -> None:
-        """AC-2: a successful exit is not enough; the remote ref must equal local HEAD."""
-        mock_repo = MagicMock()
-        _mock_remote_ref(mock_repo, "origin", "main", "different-commit")
-        mock_repo.head.commit.hexsha = "abc123"
-        state = _make_state(_repo=mock_repo)
+        """AC-2: a successful exit is not enough; the captured remote ref must equal
+        the captured HEAD."""
+        state = _make_state(
+            head_commit_hexsha="c" * 40,
+            remote_ref_shas={"origin/main": "d" * 40},
+        )
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
         )
         proc = _fake_process(stdout="push output")
         with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
             with pytest.raises(
-                GitServiceError,
+                WriteOutcomeError,
                 match=r"push postcondition failed: remote 'origin' does not have 'main'",
-            ):
+            ) as raised:
                 format_push(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert raised.value.outcome == CONFIRMED_NOT_APPLIED
+        assert raised.value.condition == "postcondition_mismatch"
 
 
 # ── Regression tests with real git.Repo ────────────────────────────────────────

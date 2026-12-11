@@ -52,7 +52,11 @@ from mcp_servers.execution_context import (
     ExecutionContext,
     ExecutionContextError,
 )
-from mcp_servers.git.errors import GitPolicyError, GitServiceError
+from mcp_servers.git.errors import (
+    GitPolicyError,
+    GitServiceError,
+    WriteOutcomeError,
+)
 from mcp_servers.git.git_models import (
     GitConfig,
 )
@@ -61,7 +65,7 @@ from mcp_servers.git.git_security import (
     is_within_allowed_paths,
     validate_git_security,
 )
-from mcp_servers.git.git_service import WriteOutcomeError, build_service
+from mcp_servers.git.git_service import build_service
 from mcp_servers.git.git_tools import TOOL_LIST
 from mcp_servers.git.repository_state import RepositoryState
 from mcp_servers.health_response import dedup_health_details, make_health_response
@@ -252,6 +256,26 @@ async def _on_git_service_error(_req: Request, exc: GitServiceError) -> JSONResp
     return JSONResponse({"detail": str(exc)}, status_code=500)
 
 
+@app.exception_handler(WriteOutcomeError)
+async def _on_write_outcome_error(
+    _req: Request, exc: WriteOutcomeError
+) -> JSONResponse:
+    """Handle an attributed write rejection by reporting the values the record carries.
+
+    The response reports the same condition and write-outcome values the audit record
+    holds, so a caller cannot see a code the record does not have. The message text is
+    detail, not the contract (`REQ-005`).
+    """
+    return JSONResponse(
+        {
+            "detail": str(exc),
+            "error_code": exc.condition,
+            "write_outcome": exc.outcome,
+        },
+        status_code=500,
+    )
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Tool dispatch
 # ──────────────────────────────────────────────────────────────────────────────
@@ -401,6 +425,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     result: DispatchResult | None = None
     outcome: str = ""
     write_outcome: str = ""
+    error_code: str = ""
     policy_exc: GitPolicyError | None = None
     outcome_exc: WriteOutcomeError | None = None
     service_exc: GitServiceError | None = None
@@ -418,8 +443,10 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         except WriteOutcomeError as exc:
             outcome_exc = exc
             # A write outcome is the separate closed vocabulary, not an `outcome` value, so the
-            # record keeps `error` here and the classified value in `write_outcome`.
-            outcome, write_outcome = "error", exc.outcome
+            # record keeps `error` here and the classified value in `write_outcome`. The condition
+            # name the attribution point decided is the record's `error_code` and the response's
+            # `error_code`, so the two views show the same value (`REQ-005`).
+            outcome, write_outcome, error_code = "error", exc.outcome, exc.condition
         except GitPolicyError as exc:
             policy_exc = exc
             outcome, write_outcome = "rejected", ""
@@ -445,6 +472,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
                 target=resolved,
                 outcome=outcome,
                 write_outcome=write_outcome,
+                error_code=error_code,
                 details={
                     "pre_condition": _serialize_state(pre_state),
                     "post_condition": _serialize_state(post_state),

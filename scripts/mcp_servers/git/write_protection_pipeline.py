@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 import git
 import git.exc
-from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN, WriteOutcome
+from shared.write_outcome import OUTCOME_UNKNOWN, WriteOutcome
 
 from mcp_servers.git.errors import GitServiceError
 from mcp_servers.git.repository_state import RepositoryState
@@ -79,6 +79,10 @@ class PipelineResult:
     post_state: RepositoryState | None = None
     audit_record: dict[str, object] | None = None
     outcome: WriteOutcome | None = None
+    # The closed error-code name the rejection is attributed to, when a stage decided
+    # one. Stage 7 fills it from the postcondition verdict; other stages leave it
+    # empty because their rejection is a policy decision, not an attribution.
+    condition: str = ""
 
     @classmethod
     def reject(
@@ -88,6 +92,7 @@ class PipelineResult:
         message: str,
         post_state: RepositoryState | None = None,
         outcome: WriteOutcome | None = None,
+        condition: str = "",
     ) -> PipelineResult:
         return cls(
             ok=False,
@@ -97,6 +102,7 @@ class PipelineResult:
             post_state=post_state,
             audit_record=state.audit(),
             outcome=outcome,
+            condition=condition,
         )
 
     @classmethod
@@ -248,14 +254,21 @@ class WriteProtectionPipeline:
                 protected_branches=protected_branches,
                 active_ref=requested_branch or "",
             ) as post_state:
+                postcondition = self._state.verify_postcondition(
+                    post_state, tool_name, requested_branch or ""
+                )
                 rejected = self._record_or_reject(
                     "Stage 7",
                     7,
-                    self._state.verify_postcondition(
-                        post_state, tool_name, requested_branch or ""
-                    ),
+                    (postcondition.ok, postcondition.message),
                     post_state=post_state,
-                    outcome=CONFIRMED_NOT_APPLIED,
+                    # The attribution comes from the verdict: Stage 7 is the only
+                    # stage whose outcome is the one its own evidence supports rather
+                    # than a constant, so a wrong-author commit, a conflicted pull,
+                    # and a moved-HEAD checkout no longer reach the audit record as a
+                    # replay-safe non-application.
+                    outcome=postcondition.outcome,
+                    condition=postcondition.condition,
                 )
                 if rejected is not None:
                     return rejected
@@ -271,12 +284,15 @@ class WriteProtectionPipeline:
         result: tuple[bool, str],
         post_state: RepositoryState | None = None,
         outcome: WriteOutcome | None = None,
+        condition: str = "",
     ) -> PipelineResult | None:
         """Record a passed stage, or return the rejection result when it failed.
 
         Returns None when the stage succeeded so the caller continues to the next
         stage. A failed stage is never recorded, matching the pipeline's rule that
-        `stages` holds only stages that ran.
+        `stages` holds only stages that ran. The Stage 7 caller passes the outcome and
+        condition the postcondition verdict attributed; every other caller leaves
+        *condition* empty and supplies a constant outcome, or none.
         """
         ok, message = result
         if not ok:
@@ -286,6 +302,7 @@ class WriteProtectionPipeline:
                 message,
                 post_state=post_state,
                 outcome=outcome,
+                condition=condition,
             )
         self.record_stage(
             PipelineStage(name=stage_name, index=index, result=(True, ""))

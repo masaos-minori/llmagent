@@ -4,9 +4,10 @@ Unit tests for mcp/git/service.py: GitService guards and dry_run.
 
 from __future__ import annotations
 
+import dataclasses
 import uuid
 from collections.abc import Iterator
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from unittest.mock import MagicMock, patch
 
 import git
@@ -19,6 +20,7 @@ from mcp_servers.git.git_security import _resolve_repo_path
 from mcp_servers.git.git_service import GitService
 from mcp_servers.git.git_tools import TOOL_LIST
 from mcp_servers.git.repository_state import RepositoryState
+from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
@@ -463,3 +465,176 @@ class TestDispatchContract:
             != f"Unknown tool: {name}"
         }
         assert advertised == enabled == registered == reachable
+
+
+class TestAttributedOutcomeConsistency:
+    """REQ-005/AC-4: one Stage 7 rejection reports one pair of values — the attributed
+    write outcome and the condition name — in the client response, the audit record, and
+    the persisted dedup row. The values travel through the existing propagation; no view
+    decides its own pair."""
+
+    @pytest.fixture
+    def repo_dir(self, tmp_path):
+        d = tmp_path / "repo"
+        d.mkdir()
+        repo = git.Repo.init(str(d))
+        with repo.config_writer() as writer:
+            writer.set_value("user", "name", "Test Author")
+            writer.set_value("user", "email", "test@example.invalid")
+        (d / "README.md").write_text("# test")
+        repo.index.add(["README.md"])
+        repo.index.commit("initial")
+        repo.git.branch("develop")
+        repo.close()
+        return d
+
+    @pytest.fixture
+    def client(self, repo_dir):
+        from mcp_servers.git import git_server
+
+        original_paths = git_server._cfg.allowed_repo_paths
+        original_read_only = git_server._cfg.read_only
+        original_svc_paths = git_server._service._allowed_repo_paths
+        original_svc_read_only = git_server._service._read_only
+        original_protected = git_server._cfg.protected_branches
+        original_svc_protected = git_server._service._protected_branches
+        git_server._cfg.allowed_repo_paths = [str(repo_dir)]
+        git_server._cfg.read_only = False
+        # Stage 3 decides on HEAD for add/commit; the shipped config protects
+        # `master`, so the attribution cases run with an empty protected set.
+        git_server._cfg.protected_branches = []
+        git_server._service._allowed_repo_paths = [str(repo_dir)]
+        git_server._service._read_only = False
+        git_server._service._protected_branches = []
+        try:
+            yield TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
+        finally:
+            git_server._cfg.allowed_repo_paths = original_paths
+            git_server._cfg.read_only = original_read_only
+            git_server._cfg.protected_branches = original_protected
+            git_server._service._allowed_repo_paths = original_svc_paths
+            git_server._service._read_only = original_svc_read_only
+            git_server._service._protected_branches = original_svc_protected
+
+    @pytest.fixture
+    def durable(self, tmp_path, monkeypatch):
+        """A durable dedup store wired into the dispatcher, so the persisted row is
+        readable for the same idempotency key the call used."""
+        import mcp_servers.dispatch as dispatch_mod
+        from shared.mcp_dedup import DedupStore, DedupStoreConfig
+
+        db_path = str(tmp_path / "mcp_dedup.sqlite")
+        monkeypatch.setattr(dispatch_mod, "_dedup_store", DedupStore(db_path))
+        monkeypatch.setattr(
+            dispatch_mod, "_dedup_config", DedupStoreConfig(db_path=db_path)
+        )
+        monkeypatch.setattr(dispatch_mod, "_dedup_disabled", False)
+        monkeypatch.setattr(dispatch_mod, "_purge_done", False)
+        dispatch_mod._duplicate_cache.clear()
+        return dispatch_mod._dedup_store
+
+    def test_wrong_author_commit_reports_the_same_pair_in_all_three_views(
+        self, client, repo_dir, durable, audit, monkeypatch
+    ) -> None:
+        """AC-1: a commit that landed with the wrong author is a contradiction that
+        shows a change; no view may present it as a replay-safe non-application."""
+        key = str(uuid.uuid4())
+        with patch(
+            "mcp_servers.git.git_service.format_commit",
+            side_effect=lambda repo, req: (
+                (Path(repo.working_dir) / "c.txt").write_text("x"),
+                repo.index.add(["c.txt"]),
+                repo.git.commit(
+                    "--author=Someone Else <someone@example.invalid>", "-m", "second"
+                ),
+                "committed with the wrong author",
+            )[-1],
+        ):
+            resp = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_commit",
+                    "args": {"repo_path": str(repo_dir), "message": "second"},
+                },
+                headers={"x-idempotency-key": key},
+            )
+        assert resp.status_code == 500
+        body = resp.json()
+        assert body["error_code"] == "postcondition_mismatch"
+        assert body["write_outcome"] == OUTCOME_UNKNOWN
+
+        lines = [dataclasses.asdict(e) for e in audit.events]
+        assert len(lines) == 1
+        assert lines[0]["error_code"] == body["error_code"]
+        assert lines[0]["write_outcome"] == body["write_outcome"]
+
+        row = durable.get_execution(key)
+        assert row is not None and row.status == "failed"
+        # The failed row keeps the handler's exception identity in the same column an
+        # attributed outcome would occupy, so the persisted value names the same
+        # rejection the response and the record report.
+        assert row.result_code == "WriteOutcomeError"
+
+    def test_unchanged_commit_reports_confirmed_not_applied_in_all_three_views(
+        self, client, repo_dir, durable, audit
+    ) -> None:
+        """The evidence-proved-unchanged rule keeps `confirmed_not_applied`, and the
+        pair stays identical across the response, the record, and the ledger."""
+        key = str(uuid.uuid4())
+        with patch(
+            "mcp_servers.git.git_service.format_commit",
+            return_value="no commit made",
+        ):
+            resp = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_commit",
+                    "args": {"repo_path": str(repo_dir), "message": "second"},
+                },
+                headers={"x-idempotency-key": key},
+            )
+        assert resp.status_code == 500
+        body = resp.json()
+        assert body["error_code"] == "postcondition_mismatch"
+        assert body["write_outcome"] == CONFIRMED_NOT_APPLIED
+
+        lines = [dataclasses.asdict(e) for e in audit.events]
+        assert len(lines) == 1
+        assert lines[0]["error_code"] == body["error_code"]
+        assert lines[0]["write_outcome"] == body["write_outcome"]
+
+        row = durable.get_execution(key)
+        assert row is not None and row.status == "failed"
+        assert row.result_code == "WriteOutcomeError"
+
+    def test_checkout_stayed_on_head_reports_confirmed_not_applied(
+        self, client, repo_dir, durable, audit
+    ) -> None:
+        """The checkout branch of the same rule: HEAD stayed where the pre-snapshot
+        recorded it, so every view reports the unchanged-state outcome."""
+        key = str(uuid.uuid4())
+        with patch(
+            "mcp_servers.git.git_service.format_checkout",
+            return_value="no switch performed",
+        ):
+            resp = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_checkout",
+                    "args": {"repo_path": str(repo_dir), "branch": "develop"},
+                },
+                headers={"x-idempotency-key": key},
+            )
+        assert resp.status_code == 500
+        body = resp.json()
+        assert body["error_code"] == "postcondition_mismatch"
+        assert body["write_outcome"] == CONFIRMED_NOT_APPLIED
+
+        lines = [dataclasses.asdict(e) for e in audit.events]
+        assert len(lines) == 1
+        assert lines[0]["error_code"] == body["error_code"]
+        assert lines[0]["write_outcome"] == body["write_outcome"]
+
+        row = durable.get_execution(key)
+        assert row is not None and row.status == "failed"
+        assert row.result_code == "WriteOutcomeError"

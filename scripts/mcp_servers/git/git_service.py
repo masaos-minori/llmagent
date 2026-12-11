@@ -19,9 +19,8 @@ from collections.abc import Awaitable, Callable
 import git
 import git.exc
 from shared.tool_constants import GIT_READ_TOOLS
-from shared.write_outcome import WriteOutcome
 
-from mcp_servers.git.errors import GitServiceError
+from mcp_servers.git.errors import GitServiceError, WriteOutcomeError
 from mcp_servers.git.git_models import (
     GitAddRequest,
     GitBranchRequest,
@@ -69,22 +68,6 @@ logger = logging.getLogger(__name__)
 _WRITE_TOOLS: frozenset[str] = frozenset(
     {"git_add", "git_commit", "git_checkout", "git_pull", "git_push"},
 )
-
-
-class WriteOutcomeError(GitServiceError):
-    """A dispatch rejection that carries the write outcome for the audit record.
-
-    `dispatch_tool()` classifies it as a dispatch error, and `git_server.py` catches
-    it before the generic `GitServiceError` handler to read `outcome`. It stays here
-    rather than in `errors.py`: `format_output.py` cannot import this module (the
-    dependency direction is `git_service -> format_output`), and `errors.py` is not a
-    row of the Plan's frozen Implementation Target Files table. The pipeline
-    classifies the outcome; this file raises it from `PipelineResult.outcome`.
-    """
-
-    def __init__(self, message: str, outcome: WriteOutcome) -> None:
-        super().__init__(message)
-        self.outcome = outcome
 
 
 class GitService:
@@ -195,7 +178,9 @@ class GitService:
                 return pipeline_result.output
             if pipeline_result.outcome is not None:
                 raise WriteOutcomeError(
-                    pipeline_result.rejection_message, pipeline_result.outcome
+                    pipeline_result.rejection_message,
+                    pipeline_result.outcome,
+                    pipeline_result.condition,
                 )
             raise ValueError(pipeline_result.rejection_message)
 

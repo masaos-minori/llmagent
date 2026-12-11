@@ -102,11 +102,21 @@ def _run(
     return result
 
 
-def _assert_rejected_at_stage_7(result: PipelineResult) -> None:
-    """Every designed postcondition failure rejects at Stage 7 with the vocabulary outcome."""
+_UNVERIFIABLE = "postcondition_unverifiable"
+_MISMATCH = "postcondition_mismatch"
+
+
+def _assert_rejected_at_stage_7(
+    result: PipelineResult,
+    outcome: str,
+    condition: str,
+) -> None:
+    """Every designed postcondition failure rejects at Stage 7 with the outcome the
+    case's captured evidence supports and the condition the attribution point chose."""
     assert result.ok is False
     assert result.rejected_at_stage == "Stage 7"
-    assert result.outcome == CONFIRMED_NOT_APPLIED
+    assert result.outcome == outcome
+    assert result.condition == condition
 
 
 # ── Per-tool postcondition cases (REQ-006, AC-1, AC-2) ────────────────────────
@@ -137,7 +147,8 @@ class TestAddPostcondition:
         result = _run(
             repo_dir, "git_add", lambda state: lambda: format_add(state.repo, req)
         )
-        _assert_rejected_at_stage_7(result)
+        # The captured staged-entry count proves nothing was staged: unchanged state.
+        _assert_rejected_at_stage_7(result, CONFIRMED_NOT_APPLIED, _MISMATCH)
 
 
 class TestCommitPostcondition:
@@ -163,7 +174,29 @@ class TestCommitPostcondition:
         the failing case is proven by an operation that leaves HEAD unchanged.
         """
         result = _run(repo_dir, "git_commit", lambda state: lambda: "no commit made")
-        _assert_rejected_at_stage_7(result)
+        # The captured HEAD hexsha equals the pre-operation one: the evidence proves
+        # no change.
+        _assert_rejected_at_stage_7(result, CONFIRMED_NOT_APPLIED, _MISMATCH)
+
+    def test_fails_with_unknown_outcome_when_the_author_is_wrong(
+        self, repo_dir: str
+    ) -> None:
+        """AC-1: a commit that landed with the wrong author shows a change, so Stage 7
+        must not report it as confirmed not applied."""
+
+        def make_op(state: RepositoryState) -> Callable[[], str]:
+            def op() -> str:
+                (Path(repo_dir) / "c.txt").write_text("x")
+                state.repo.index.add(["c.txt"])
+                state.repo.git.commit(
+                    "--author=Someone Else <someone@example.invalid>", "-m", "second"
+                )
+                return "committed with the wrong author"
+
+            return op
+
+        result = _run(repo_dir, "git_commit", make_op)
+        _assert_rejected_at_stage_7(result, OUTCOME_UNKNOWN, _MISMATCH)
 
 
 class TestCheckoutPostcondition:
@@ -191,7 +224,9 @@ class TestCheckoutPostcondition:
             lambda state: lambda: "no switch performed",
             requested_branch="develop",
         )
-        _assert_rejected_at_stage_7(result)
+        # The captured branch equals the pre-operation branch: the evidence proves
+        # the checkout did not land.
+        _assert_rejected_at_stage_7(result, CONFIRMED_NOT_APPLIED, _MISMATCH)
 
 
 class TestPullPostcondition:
@@ -253,7 +288,9 @@ class TestPullPostcondition:
             return op
 
         result = _run(repo_dir, "git_pull", make_op, requested_branch=branch)
-        _assert_rejected_at_stage_7(result)
+        # The captured unmerged-entry count shows the conflicted merge left a change
+        # behind: the failure cannot be proven a non-application.
+        _assert_rejected_at_stage_7(result, OUTCOME_UNKNOWN, _MISMATCH)
 
     def test_pull_raises_when_the_merge_conflicts(
         self, repo_dir: str, origin_remote: str
@@ -298,7 +335,29 @@ class TestPushPostcondition:
             lambda state: lambda: "no push performed",
             requested_branch=branch,
         )
-        _assert_rejected_at_stage_7(result)
+        # The captured remote-tracking ref still sits at the pre-operation commit:
+        # the evidence proves the push did not land.
+        _assert_rejected_at_stage_7(result, CONFIRMED_NOT_APPLIED, _MISMATCH)
+
+    def test_closed_handle_before_postcondition_still_rejects(
+        self, repo_dir: str
+    ) -> None:
+        """REQ-002/AC-2: a snapshot whose handle is closed before the pipeline runs
+        must not pass the postcondition by default; the captured facts decide."""
+        req = GitAddRequest(repo_path=repo_dir, paths=["README.md"])
+
+        def make_op(state: RepositoryState) -> Callable[[], str]:
+            def op() -> str:
+                return format_add(git.Repo(repo_dir), req)
+
+            return op
+
+        with RepositoryState.snapshot(repo_dir) as state:
+            state.close()
+            assert state._repo is None or state._repo.closed
+            result = WriteProtectionPipeline(state).run("git_add", make_op(state))
+
+        _assert_rejected_at_stage_7(result, CONFIRMED_NOT_APPLIED, _MISMATCH)
 
 
 # ── Handle release on the five execution paths (REQ-005, AC-5) ────────────────

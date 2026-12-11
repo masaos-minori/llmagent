@@ -21,6 +21,11 @@ from git.refs.remote import RemoteReference
 from git.remote import Remote
 from pydantic import GetCoreSchemaHandler
 from pydantic_core.core_schema import is_instance_schema
+from shared.write_outcome import (
+    CONFIRMED_NOT_APPLIED,
+    OUTCOME_UNKNOWN,
+    WriteOutcome,
+)
 
 # ── Data model ────────────────────────────────────────────────────────────────
 
@@ -51,6 +56,17 @@ class RepositoryState:
     # would return the live repository state, so a Stage 7 comparison against the
     # pre-operation snapshot needs the value frozen here.
     head_commit_hexsha: str | None = None
+    # Stage 7 attribution facts, captured once at snapshot time (REQ-003): reading
+    # them through ``_repo`` after the write would return the live repository, so
+    # every postcondition branch reads these fields instead. A None value is the gap
+    # marker and yields the unverifiable condition.
+    head_commit_author: str | None = None
+    staged_entry_count: int | None = None
+    unmerged_entry_count: int | None = None
+    # Normalized remote-tracking ref name to commit hexsha, across every configured
+    # remote. None when the ref list was unreadable; an empty dict means the remotes
+    # were readable but held no tracking refs.
+    remote_ref_shas: dict[str, str] | None = None
     _repo: git.Repo | None = field(default=None, repr=False, compare=False)
 
     @classmethod
@@ -86,6 +102,9 @@ class RepositoryState:
             if detached
             else _query_or_default(lambda: repo.active_branch.name, None)
         )
+        # One commit read fills both HEAD fields, so the hexsha and the author can
+        # never disagree about the same snapshot.
+        head_commit = _query_or_default(lambda: repo.head.commit, None)
         return cls(
             path=path_str,
             is_dirty=dirty,
@@ -94,7 +113,21 @@ class RepositoryState:
             untracked_file_count=untracked,
             protected_branch=_is_protected_branch(repo, protected_branches),
             ref_valid=_validate_ref(active_ref, branch_name),
-            head_commit_hexsha=_query_or_default(lambda: repo.head.commit.hexsha, None),
+            head_commit_hexsha=(
+                head_commit.hexsha if head_commit is not None else None
+            ),
+            head_commit_author=(
+                _query_or_default(lambda: head_commit.author.name, None)
+                if head_commit is not None
+                else None
+            ),
+            staged_entry_count=_query_or_default(
+                lambda: len(repo.index.diff("HEAD")), None
+            ),
+            unmerged_entry_count=_query_or_default(
+                lambda: len(repo.index.unmerged_blobs()), None
+            ),
+            remote_ref_shas=_capture_remote_ref_shas(repo),
             _repo=repo,
         )
 
@@ -186,7 +219,7 @@ class RepositoryState:
         post_state: RepositoryState,
         tool_name: str,
         requested_branch: str = "",
-    ) -> tuple[bool, str]:
+    ) -> PostconditionResult:
         """Stage 7: Postcondition verification — operation-specific checks.
 
         *post_state* is the fresh snapshot captured after the mutating Git call,
@@ -194,106 +227,142 @@ class RepositoryState:
         post-operation one. Request-model fields (message, path list, remote name)
         are not available here, so each branch verifies the state effect only.
 
-        The ``git_commit`` branch compares HEAD with ``self.head_commit_hexsha``, the
-        value frozen at snapshot time: reading HEAD through ``self._repo`` here would
-        return the live post-operation repository and could never detect an unchanged
-        HEAD.
+        Every branch reads the fields captured at snapshot time
+        (``head_commit_hexsha``, ``head_commit_author``, ``staged_entry_count``,
+        ``unmerged_entry_count``, ``remote_ref_shas``, ``active_branch``) and never
+        the ``_repo`` handle, so a closed or absent handle cannot change a verdict.
+        A missing or unreadable captured fact is an evidence gap: it fails closed
+        with the unverifiable condition and the unknown outcome, because no fact
+        proves non-application. A captured fact that contradicts the expectation is
+        a mismatch, and the outcome is the one that same evidence supports: the
+        unchanged-HEAD and nothing-staged rules prove the write did not land, while
+        a contradiction whose own evidence shows a change (a wrong-author commit, a
+        conflicted pull, a moved HEAD) reports an outcome that automatic replay must
+        not treat as safe.
+
+        The ``git_commit`` branch compares HEAD with ``self.head_commit_hexsha``,
+        the value frozen at the pre-operation snapshot: reading HEAD through
+        ``self._repo`` here would return the live post-operation repository and
+        could never detect an unchanged HEAD.
 
         git_checkout is checked against ``requested_branch``, the branch the
         operation targeted; the exact branch-name match is also enforced inside
         ``format_checkout``, which holds the request. A detached post-state is not
         rejected here: ``allow_detached_head`` is not available at this stage, and a
         no-op checkout onto the branch already checked out is legitimate.
-
-        Every branch reads through ``post_state._repo`` and passes when the snapshot
-        holds no repository reference (a test double, or a snapshot whose handle was
-        closed), as the ``git_pull`` branch has always done.
         """
-        repo = post_state._repo
-        if repo is None:
-            return True, ""
-
         if tool_name == "git_pull":
-            if repo.index.unmerged_blobs():
-                return (
-                    False,
-                    "pull postcondition failed: unresolved merge conflicts remain",
+            if post_state.unmerged_entry_count is None:
+                return _evidence_gap(
+                    "pull postcondition failed: merge-conflict state is unreadable"
                 )
-            return True, ""
+            if post_state.unmerged_entry_count > 0:
+                return _evidence_contradiction(
+                    "pull postcondition failed: unresolved merge conflicts remain",
+                    OUTCOME_UNKNOWN,
+                )
+            return _postcondition_passed()
 
         if tool_name == "git_add":
-            if not post_state.is_dirty and not self.is_dirty:
-                return False, "git_add postcondition failed: nothing was staged"
-            return True, ""
+            if post_state.staged_entry_count is None:
+                return _evidence_gap(
+                    "git_add postcondition failed: staged-entry count is unreadable"
+                )
+            if post_state.staged_entry_count == 0:
+                return _evidence_contradiction(
+                    "git_add postcondition failed: nothing was staged",
+                    CONFIRMED_NOT_APPLIED,
+                )
+            return _postcondition_passed()
 
         if tool_name == "git_commit":
-            post_commit = _query_or_default(lambda: repo.head.commit, None)
-            if post_commit is None:
-                return (
-                    False,
-                    "git_commit postcondition failed: HEAD commit is unreadable",
+            post_commit_hexsha = post_state.head_commit_hexsha
+            if post_commit_hexsha is None:
+                return _evidence_gap(
+                    "git_commit postcondition failed: HEAD commit is unreadable"
                 )
             if self.head_commit_hexsha is not None and (
-                post_commit.hexsha == self.head_commit_hexsha
+                post_commit_hexsha == self.head_commit_hexsha
             ):
-                return (
-                    False,
+                return _evidence_contradiction(
                     "git_commit postcondition failed: HEAD still points at the commit made before the call",
+                    CONFIRMED_NOT_APPLIED,
                 )
-            configured = _query_or_default(
-                lambda: str(repo.config_reader().get_value("user", "name")), None
+            post_author = post_state.head_commit_author
+            if post_author is None:
+                return _evidence_gap(
+                    "git_commit postcondition failed: commit author is unreadable"
+                )
+            # The configured author is repository configuration, not post-operation
+            # state, so it is read live; an unreadable or unset value cannot reject.
+            configured = (
+                _query_or_default(
+                    lambda: str(
+                        post_state.repo.config_reader().get_value("user", "name")
+                    ),
+                    None,
+                )
+                if post_state._repo is not None
+                else None
             )
-            if configured is not None:
-                author = _query_or_default(lambda: post_commit.author.name, None)
-                if author != configured:
-                    return (
-                        False,
-                        f"git_commit postcondition failed: commit author {author!r} is not the configured author {configured!r}",
-                    )
-            return True, ""
+            if configured is not None and post_author != configured:
+                return _evidence_contradiction(
+                    f"git_commit postcondition failed: commit author {post_author!r} is not the configured author {configured!r}",
+                    OUTCOME_UNKNOWN,
+                )
+            return _postcondition_passed()
 
         if tool_name == "git_checkout":
             if requested_branch:
-                target = _normalize_branch_name(requested_branch)
-                actual = _normalize_branch_name(post_state.active_branch or "")
-                if actual != target:
-                    return (
-                        False,
-                        f"git_checkout postcondition failed: HEAD is on {post_state.active_branch!r}, not {requested_branch!r}",
+                if post_state.active_branch is None:
+                    return _evidence_gap(
+                        "git_checkout postcondition failed: the post-operation branch is unreadable"
                     )
-            return True, ""
+                target = _normalize_branch_name(requested_branch)
+                actual = _normalize_branch_name(post_state.active_branch)
+                if actual != target:
+                    # The branch the pre-snapshot recorded decides which fact the
+                    # contradiction shows: HEAD stayed where it was, so the checkout
+                    # did not land, or HEAD moved to a branch nobody asked for, which
+                    # is a change replay must not treat as safe.
+                    stayed = (
+                        self.active_branch is not None
+                        and _normalize_branch_name(self.active_branch) == actual
+                    )
+                    return _evidence_contradiction(
+                        f"git_checkout postcondition failed: HEAD is on {post_state.active_branch!r}, not {requested_branch!r}",
+                        CONFIRMED_NOT_APPLIED if stayed else OUTCOME_UNKNOWN,
+                    )
+            return _postcondition_passed()
 
         if tool_name == "git_push":
             branch = requested_branch or post_state.active_branch
             if not branch:
-                return (
-                    False,
-                    "git_push postcondition failed: cannot determine the pushed branch",
+                return _evidence_gap(
+                    "git_push postcondition failed: the pushed branch is unreadable"
                 )
-            head_commit = _query_or_default(lambda: repo.head.commit.hexsha, None)
-            if head_commit is None:
-                return False, "git_push postcondition failed: HEAD commit is unreadable"
+            post_commit_hexsha = post_state.head_commit_hexsha
+            if post_commit_hexsha is None:
+                return _evidence_gap(
+                    "git_push postcondition failed: HEAD commit is unreadable"
+                )
+            if post_state.remote_ref_shas is None:
+                return _evidence_gap(
+                    "git_push postcondition failed: remote-tracking refs are unreadable"
+                )
             target = _normalize_branch_name(branch)
             suffix = target[len("refs/heads/") :]
-            remotes: list[Remote] = _query_or_default(lambda: list(repo.remotes), [])
-            for remote in remotes:
-                refs: list[RemoteReference] = _query_or_default(
-                    lambda: list(remote.refs), []
-                )
-                for ref in refs:
-                    name = _normalize_branch_name(ref.name)
-                    if name == target or name.endswith(f"/{suffix}"):
-                        if (
-                            _query_or_default(lambda: ref.commit.hexsha, None)
-                            == head_commit
-                        ):
-                            return True, ""
-            return (
-                False,
+            for name, sha in post_state.remote_ref_shas.items():
+                normalized = _normalize_branch_name(name)
+                if normalized == target or normalized.endswith(f"/{suffix}"):
+                    if sha == post_commit_hexsha:
+                        return _postcondition_passed()
+            return _evidence_contradiction(
                 f"git_push postcondition failed: no remote-tracking ref for {branch!r} matches HEAD",
+                CONFIRMED_NOT_APPLIED,
             )
 
-        return True, ""
+        return _postcondition_passed()
 
     def audit(self) -> dict[str, object]:
         """Stage 8: Audit record generation."""
@@ -308,9 +377,78 @@ class RepositoryState:
         }
 
 
-__all__ = ["RepositoryState"]
+@dataclass(frozen=True)
+class PostconditionResult:
+    """Stage 7 verdict: the decision, the condition it failed, and the attributed outcome.
+
+    ``ok`` is the verdict. ``condition`` is the code the failure is attributed to —
+    ``postcondition_unverifiable`` when a captured fact is missing or unreadable,
+    ``postcondition_mismatch`` when a captured fact contradicts the expectation, and
+    ``""`` when the postcondition passed. ``outcome`` is the write outcome the
+    captured evidence supports, or None when the postcondition passed and there is
+    nothing to attribute. Message text is detail for the operator, not a contract.
+    """
+
+    ok: bool
+    message: str = ""
+    condition: str = ""
+    outcome: WriteOutcome | None = None
+
+
+__all__ = ["PostconditionResult", "RepositoryState"]
 
 # ── Module-level helpers ────────────────────────────────────────────────────────
+
+
+def _postcondition_passed() -> PostconditionResult:
+    """Build the pass verdict: no condition, nothing to attribute."""
+    return PostconditionResult(ok=True)
+
+
+def _evidence_gap(message: str) -> PostconditionResult:
+    """Build the rejection for a missing or unreadable captured fact.
+
+    No captured fact proves non-application, so the outcome is the unknown one and
+    automatic replay must not treat the call as safe.
+    """
+    return PostconditionResult(
+        ok=False,
+        message=message,
+        condition="postcondition_unverifiable",
+        outcome=OUTCOME_UNKNOWN,
+    )
+
+
+def _evidence_contradiction(message: str, outcome: WriteOutcome) -> PostconditionResult:
+    """Build the rejection for a captured fact that contradicts the expectation.
+
+    *outcome* is the value the contradicting fact itself supports: the unchanged-HEAD
+    and nothing-staged facts prove the write did not land, while a wrong-author
+    commit, a conflicted pull, or a moved HEAD shows a change the replay rule must
+    not mark safe.
+    """
+    return PostconditionResult(
+        ok=False, message=message, condition="postcondition_mismatch", outcome=outcome
+    )
+
+
+def _capture_remote_ref_shas(repo: git.Repo) -> dict[str, str] | None:
+    """Capture every remote-tracking ref name to commit hexsha, or None when unreadable.
+
+    An unreadable remote list yields None (the gap marker); a remote whose individual
+    refs cannot be read contributes no entry, so the result stays the readable shape.
+    """
+    remotes: list[Remote] | None = _query_or_default(lambda: list(repo.remotes), None)
+    if remotes is None:
+        return None
+    captured: dict[str, str] = {}
+    for remote in remotes:
+        refs: list[RemoteReference] = _query_or_default(lambda: list(remote.refs), [])
+        for ref in refs:
+            sha = _query_or_default(lambda: ref.commit.hexsha, None)
+            if sha is not None:
+                captured[ref.name] = sha
+    return captured
 
 
 def _normalize_branch_name(branch: str) -> str:
