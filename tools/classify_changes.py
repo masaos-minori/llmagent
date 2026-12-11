@@ -23,9 +23,9 @@ Usage:
 `--status-file <path>` reads the porcelain bytes from a file (`-` means stdin)
 instead of running git.
 
-Exit code: 0 normal; 1 when a `partly-staged` or `unmerged` warning exists (or, with
-`--verify-pathspec`, when a candidate names only one name of a staged rename);
-2 for a usage error or a failed git call.
+Exit code: 0 normal; 1 when a `partly-staged`, `unmerged`, or `split-rename` warning
+exists (or, with `--verify-pathspec`, when a candidate names only one name of a staged
+rename); 2 for a usage error or a failed git call.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ import argparse
 import shlex
 import sys
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -118,7 +118,8 @@ class Classification:
     @property
     def blocking(self) -> bool:
         return any(
-            w.startswith(("WARN partly-staged", "WARN unmerged")) for w in self.warnings
+            w.startswith(("WARN partly-staged", "WARN unmerged", "WARN split-rename"))
+            for w in self.warnings
         )
 
 
@@ -182,7 +183,22 @@ def classify(changes: list[Change]) -> Classification:
                 result.warnings.append(f"WARN partly-staged: {change.path}")
         elif change.is_worktree_only:
             result.unstaged[group].append(change.path)
+    result.warnings.extend(_split_renames(changes))
     return result
+
+
+def _split_renames(changes: list[Change]) -> list[str]:
+    """Warn for each worktree-only deletion beside its added or untracked done/ twin."""
+    deleted = [c.path for c in changes if c.is_worktree_only and c.worktree == "D"]
+    added = {
+        c.path for c in changes if c.is_untracked or (c.is_staged and c.index == "A")
+    }
+    warnings: list[str] = []
+    for old in deleted:
+        twin = str(PurePosixPath(old).parent / "done" / PurePosixPath(old).name)
+        if twin in added:
+            warnings.append(f"WARN split-rename: {old} -> {twin}")
+    return warnings
 
 
 def _quote(paths: list[str]) -> str:
