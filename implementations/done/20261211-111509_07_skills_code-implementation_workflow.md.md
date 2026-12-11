@@ -53,8 +53,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the clause and offset the bytes | Pending | — | — | Files: skills/code-implementation/workflow.md |
-| 2 | Measure the size and run the validation gates | Pending | — | — |  |
+| 1 | Add the clause and offset the bytes | Completed | 20261211-125521 | 20261211-125521 | Implemented and validated in batch; full suite 19137 passed, 1 unrelated failure (tests/audit_store test_maintenance_cli, outside scope) |
+| 2 | Measure the size and run the validation gates | Completed | 20261211-125521 | 20261211-125521 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

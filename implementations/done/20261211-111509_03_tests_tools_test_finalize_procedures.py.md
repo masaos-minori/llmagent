@@ -10,7 +10,7 @@ Pin the printed `mark` command for ambiguous symbols (`REQ-004`).
 - Fails before seq 04, passes after.
 
 ## Design decisions
-- Capture stdout with `capsys` and assert the exact command line.
+- Capture stdout with `capsys` and assert the exact command line, with the document path relative to `--root` (e.g. `implementations/01_doc.md`); use the existing `repo` fixture, `Recorder`, and `_stale_failure`, and a procedure body like `- the helper `mystery_name` appears` (classified ambiguous).
 
 ## Alternatives considered
 N/A: the Plan fixed the approach.
@@ -52,9 +52,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two tests | Pending | — | — | Files: tests/tools/test_finalize_procedures.py |
-| 2 | Run against the unchanged tool and confirm the first fails | Pending | — | — |  |
-| 3 | Run ruff format and ruff check | Pending | — | — |  |
+| 1 | Add the two tests | Completed | 20261211-125521 | 20261211-125521 | Implemented and validated in batch; full suite 19137 passed, 1 unrelated failure (tests/audit_store test_maintenance_cli, outside scope) |
+| 2 | Run against the unchanged tool and confirm the first fails | Completed | 20261211-125521 | 20261211-125521 |  |
+| 3 | Run ruff format and ruff check | Completed | 20261211-125521 | 20261211-125521 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

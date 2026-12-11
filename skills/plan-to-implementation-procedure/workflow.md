@@ -18,22 +18,20 @@ skill produces the `implementations/` step.
 - Placeholders: `{plan_path}` = `plans/{filename}.md`; `{procedure_path}` = `implementations/{timestamp}_{seq}_{target_file_slug}.md`
 
 This phase produces the **implementation procedure**, not an architecture design
-document — there is no separate design phase in this pipeline.
+document — there is no separate design phase.
 
 ## Allowed file operations
 
 This is a document-only phase. Allowed operations:
 - Create implementation procedure documents in `implementations/`.
 - Move the processed plan file to `plans/done/` once Step 3's validation passes.
-- This workflow archives the Plan only (`plans/done/`) and never moves an
-  implementation procedure to `implementations/done/`; that move belongs to
-  `code-implementation` Step 7.
+- This workflow never moves an implementation procedure to
+  `implementations/done/`; `code-implementation` Step 7 does.
 - Correct the Plan file itself (`plans/{filename}.md`, via Edit) when Step 3's
   adversarial verification finds an unconfirmed item or an inconsistency (the
   document-only constraint covers source code and `docs/*.md`, not the Plan under revision).
-- `tools/generate_workitem.py --kind implementation-procedure` (Step 3) appends a timestamp-marker HTML comment to the Plan file (never
-  rewriting existing content) so invocations against one Plan share a
-  timestamp — an expected side effect.
+- `tools/generate_workitem.py --kind implementation-procedure` (Step 3) appends a timestamp-marker HTML comment to the Plan file (existing
+  content untouched) so invocations against one Plan share a timestamp (expected).
 - See `SKILL.md` Purpose and `rules/skill-runtime.md` "Analysis-only phase constraint".
 - MUST NOT modify files outside `implementations/` and the plan file being moved —
   `AGENTS.md` Global Rule 5 and `rules/workflow-lifecycle.md` Global Safety Restrictions.
@@ -49,6 +47,7 @@ Repository tools for this workflow (see `tools/TOOL_DESCRIPTIONS.md` for usage):
 - `tools/check_plan_target_overlaps.py` (Step 2, candidate overlaps between Frozen Plans).
 - `tools/finalize_procedures.py` (Step 3c and Step 4, the stale, structure, and coverage checks for a whole Plan).
 - `tools/generate_repeated_procedures.py` (Step 3c, one body template for rows with an identical `Change Responsibility`).
+- `tools/generate_procedures_from_spec.py` (Step 3c, every procedure of a Plan from one validated spec file).
 - `tools/compute_plan_dependency_order.py` (Step 2, ready or gated state of the Plan's dependencies; report-only).
 - `tools/amend_plan.py` (Step 3c, append an additional target file to the Frozen Plan and re-run its checks).
 - `tools/manage_workitem_stage.py close-plan` (Step 4, `git mv`-based archival move).
@@ -57,7 +56,7 @@ Per `rules/ai-execution.md` Repository Tool Usage, prefer these over the manual 
 is unavailable or refuses.
 
 Step 3's delegation to `skills/python-design/SKILL.md` (Design-decisions-family fields only) inspects `skills/python-design/workflow.md` Step 3 and Step 4 for its own tool needs
-(`lint-imports`, `ast-grep`); this workflow's Repository Tool Usage inspection obligation (Step 0) does not extend beyond the delegation itself.
+(`lint-imports`, `ast-grep`); this workflow's Repository Tool Usage inspection obligation (Step 0) stops at the delegation.
 
 ## Multi-file processing
 

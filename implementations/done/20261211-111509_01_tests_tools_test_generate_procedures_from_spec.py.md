@@ -7,7 +7,7 @@ Create the fixtures that pin the spec generator before it exists (`REQ-001`, `RE
 ## Assumptions
 - The precedent `tests/tools/test_generate_issue_batch.py` shows the style: build a spec string, call the module's `main`, and assert on written files and exit codes.
 - The generator is imported as `tools.generate_procedures_from_spec`; the fixtures fail (import error) before seq 02.
-- Fixtures build a throwaway repository root under `tmp_path` with a frozen Plan of two rows and the template; the tool is invoked with explicit `--plan` and a `--root` override (the tool accepts `--root`, default the repository).
+- Fixtures build a throwaway repository root under `tmp_path` with a frozen Plan of two rows and the template; the tool is invoked with explicit `--plan` and a `--root` override (the tool accepts `--root`, default the repository; the tool builds output paths under `<root>/implementations`, so the fixture needs no monkeypatch of `generate_workitem`; the Plan text carries a `Source issue` line).
 
 ## Design decisions
 - One fixture builds the Plan text with `## Implementation Target Files` (Frozen) and a Traceability section; helpers build a spec of N blocks.
@@ -57,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module with the helpers and the six tests | Pending | — | — | Files: tests/tools/test_generate_procedures_from_spec.py |
-| 2 | Run it before seq 02 and confirm the import failure | Pending | — | — |  |
-| 3 | Run ruff format and ruff check | Pending | — | — |  |
+| 1 | Create the module with the helpers and the six tests | Completed | 20261211-125521 | 20261211-125521 | Implemented and validated in batch; full suite 19137 passed, 1 unrelated failure (tests/audit_store test_maintenance_cli, outside scope) |
+| 2 | Run it before seq 02 and confirm the import failure | Completed | 20261211-125521 | 20261211-125521 |  |
+| 3 | Run ruff format and ruff check | Completed | 20261211-125521 | 20261211-125521 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

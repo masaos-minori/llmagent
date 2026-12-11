@@ -1,32 +1,34 @@
 ## Goal
-Add the generator's row and update the `finalize_procedures.py` row (`REQ-005`).
+Name the generator in the Toolchain list without growing the file (`REQ-005`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- `check_tool_descriptions_sync.py` requires a row per tool; edit only these two rows.
-- Compatible overlap with the toolwf001, gitrename001, and planfin001 procedures: they edit other rows; re-read the file before editing.
+- `check_skill_size.py --headroom` reports 33729 B against 33732 B (headroom 3 B, checked in Step 3a).
+- The Toolchain list has one bullet per tool at lines 44-51.
 
 ## Design decisions
-- The new row follows the neighbouring batch tools' wording and category (`Work item generation`).
+- Add a bullet for `tools/generate_procedures_from_spec.py` (Step 3c) and shorten other words of the same file by at least the added bytes.
 
 ## Alternatives considered
 N/A: the Plan fixed the approach.
 
 ## Implementation
 ### Target file
-`tools/TOOL_DESCRIPTIONS.md`
+`skills/plan-to-implementation-procedure/workflow.md`
 
 ### Procedure
-1. Add a row for `generate_procedures_from_spec.py` after `generate_issue_batch.py`, describing the spec format, whole-spec validation, the Plan's pass timestamp, the filled Traceability fields, `--dry-run`, and the post-write checks.
-2. In the `finalize_procedures.py` row, add that ambiguous symbols print the exact `mark_procedure_new_symbols.py` command.
+1. Measure the size.
+2. Add the bullet after the `generate_repeated_procedures.py` bullet.
+3. Offset the bytes by tightening wording in a sentence of the same file; remove no rule or stop condition.
+4. Re-measure and run the reference checkers.
 
 ### Method
-- Edit in place; keep each row on one line.
+- Net size at most 33732 bytes.
 
 ### Details
-- No symbols; claims must match seq 02 and 04.
+- No symbols.
 
 ## Compatibility considerations
 N/A: no change to existing behavior beyond the stated addition; defaults, flags, and exit codes of existing paths stay as they are.
@@ -38,21 +40,21 @@ N/A: no input from outside the repository or privilege change.
 N/A: revert the commit.
 
 ## Validation plan
-`uv run python tools/check_tool_descriptions_sync.py`; `uv run python tools/run_validation_gates.py`.
+`uv run python tools/check_skill_size.py --headroom skills/plan-to-implementation-procedure/workflow.md`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
-- The new row exists, the other row is updated, and the sync check passes (`REQ-005`).
+- The bullet exists and the file is at most 33732 bytes (`REQ-005`).
 
 ## Out of Scope
-- Other rows.
+- Other skill files.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the new row and update the `finalize_procedures.py` row | Pending | — | — | Files: tools/TOOL_DESCRIPTIONS.md |
-| 2 | Run the sync check and the validation gates | Pending | — | — |  |
+| 1 | Add the Toolchain bullet and offset the bytes | Completed | 20261211-125521 | 20261211-125521 | Implemented and validated in batch; full suite 19137 passed, 1 unrelated failure (tests/audit_store test_maintenance_cli, outside scope) |
+| 2 | Measure the size and run the validation gates | Completed | 20261211-125521 | 20261211-125521 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,4 +74,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261211-105649_procspec001_spec-driven-procedures.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261211-111509
-- **Related target files**: `tools/TOOL_DESCRIPTIONS.md`
+- **Related target files**: `skills/plan-to-implementation-procedure/workflow.md`

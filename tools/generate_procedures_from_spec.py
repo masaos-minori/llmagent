@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""tools/generate_procedures_from_spec.py
+Write the implementation procedures of one Plan from a single Markdown spec.
+
+Spec format: each block starts with `<!-- procedure: {seq} {target_file_path} -->` and
+holds one procedure document in the shape of `templates/implementation-procedure.md`
+up to the next delimiter. The tool validates the whole spec against the Plan's
+`Implementation Target Files` rows before any write:
+
+- a block's `seq` (1-indexed, zero-padded) and path must equal a row of the Plan;
+- no `seq` appears twice, and no text precedes the first delimiter or is empty;
+- every output path (and its `done/` counterpart) must be free;
+- the document holds exactly one line of each Traceability bullet it rewrites.
+
+Then it writes `<root>/implementations/{timestamp}_{seq}_{slug}.md` with the Plan's pass
+timestamp (`tools/generate_workitem.py find_or_record_pass_timestamp`), rewriting only
+the `Source plan`, `Source issue`, `Generated at`, and `Related target files` bullets;
+the body stays verbatim. Plan rows without a block (companion test rows have no
+document) are listed as a note; completeness is left to `tools/finalize_procedures.py`.
+After the writes `check_workitem_structure.py` and `detect_stale_references.py` run over
+the created files and their output is printed. `--dry-run` prints the paths and writes
+nothing, including the Plan's timestamp marker.
+
+Usage:
+    python tools/generate_procedures_from_spec.py SPEC --plan plans/<plan>.md
+        [--root DIR] [--dry-run]
+
+Exit codes: 0 success; 1 a checker reported findings; 2 usage, validation, collision,
+or write error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import tools.generate_workitem as gw
+from tools._atomic_write import add_dry_run_argument, atomic_write_text
+from tools._inprocess_checks import run_checker
+from tools._workitem_fields import source_issue
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+
+_DELIMITER_RE = re.compile(r"^<!-- procedure: (\d+) (\S+) -->\s*$")
+_CHECKERS = ("check_workitem_structure.py", "detect_stale_references.py")
+
+
+@dataclass(frozen=True)
+class Block:
+    seq: str
+    path: str
+    body: str
+
+
+def parse_spec(text: str) -> list[Block]:
+    """Split *text* into blocks; text before the first delimiter or an empty body fails."""
+    blocks: list[tuple[str, str, list[str]]] = []
+    for line in text.splitlines():
+        match = _DELIMITER_RE.match(line)
+        if match:
+            blocks.append((match.group(1), match.group(2), []))
+        elif blocks:
+            blocks[-1][2].append(line)
+        elif line.strip():
+            raise gw.GenerationError("text before the first procedure delimiter")
+    if not blocks:
+        raise gw.GenerationError("the spec holds no procedure block")
+    result = []
+    for seq, path, lines in blocks:
+        body = "\n".join(lines).strip("\n")
+        if not body.strip():
+            raise gw.GenerationError(f"block {seq} {path} has an empty body")
+        result.append(Block(f"{int(seq):02d}", path, body + "\n"))
+    return result
+
+
+def validate_blocks(blocks: list[Block], rows: list[str]) -> list[str]:
+    """Check each block against the Plan rows; return the paths of rows without a block."""
+    seen: set[str] = set()
+    for block in blocks:
+        if block.seq in seen:
+            raise gw.GenerationError(f"duplicate seq {block.seq}")
+        seen.add(block.seq)
+        index = int(block.seq)
+        if not 1 <= index <= len(rows):
+            raise gw.GenerationError(
+                f"unknown seq {block.seq}: the Plan has {len(rows)} rows"
+            )
+        if rows[index - 1] != block.path:
+            raise gw.GenerationError(
+                f"seq {block.seq} is {rows[index - 1]} in the Plan, not {block.path}"
+            )
+    return [path for i, path in enumerate(rows, 1) if f"{i:02d}" not in seen]
+
+
+def render_document(block: Block, plan_path: str, issue: str, timestamp: str) -> str:
+    """Rewrite the four Traceability bullets; the rest of the body is unchanged."""
+    values = {
+        "Source plan": plan_path,
+        "Source issue": issue,
+        "Generated at": timestamp,
+        "Related target files": f"`{block.path}`",
+    }
+    text = block.body
+    for label, value in values.items():
+        pattern = re.compile(rf"^- \*\*{re.escape(label)}\*\*:.*$", re.MULTILINE)
+        if len(pattern.findall(text)) != 1:
+            raise gw.GenerationError(
+                f"block {block.seq} must hold exactly one '- **{label}**:' line"
+            )
+        line = f"- **{label}**: {value}"
+        text = pattern.sub(lambda _m: line, text)
+    return text
+
+
+def _output_paths(blocks: list[Block], root: Path, timestamp: str) -> list[Path]:
+    return [
+        root
+        / "implementations"
+        / gw.implementation_procedure_output_path(timestamp, b.seq, b.path).name
+        for b in blocks
+    ]
+
+
+def _run_checks(root: Path, paths: list[Path]) -> int:
+    failed = 0
+    for path in paths:
+        rel = path.relative_to(root).as_posix()
+        for tool in _CHECKERS:
+            args = ("--file", rel) if tool == _CHECKERS[0] else (rel,)
+            code, out, err = run_checker(root, tool, *args)
+            print(f"{path.name} | {tool} | exit {code}: {(out + err).strip()}")
+            failed += code != 0
+    return 1 if failed else 0
+
+
+def _generate(spec: Path, plan: Path, root: Path, dry_run: bool) -> int:
+    plan_text = plan.read_text(encoding="utf-8")
+    blocks = parse_spec(spec.read_text(encoding="utf-8"))
+    missing = validate_blocks(blocks, gw.extract_target_file_rows(plan_text))
+    issue = source_issue(plan_text)
+    if issue is None:
+        raise gw.GenerationError(f"{plan} has no usable Source issue")
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    timestamp = gw.find_or_record_pass_timestamp(plan, stamp, True)
+    paths = _output_paths(blocks, root, timestamp)
+    for path in paths:
+        existing = gw.check_collision(path)
+        if existing is not None:
+            raise gw.GenerationError(f"output already exists: {existing}")
+    plan_rel = plan.resolve().relative_to(root.resolve()).as_posix()
+    documents = [render_document(b, plan_rel, issue, timestamp) for b in blocks]
+    for row_path in missing:
+        print(f"note: no block for {row_path} (a companion row has no document)")
+    if dry_run:
+        for path in paths:
+            print(f"would create {path}")
+        return 0
+    gw.find_or_record_pass_timestamp(plan, stamp, False)
+    for path, document in zip(paths, documents):
+        atomic_write_text(path, document)
+        print(f"created: {path}")
+    return _run_checks(root, paths)
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Write the procedures of a Plan from one spec file."
+    )
+    parser.add_argument("spec", type=Path, help="Markdown spec of procedure blocks")
+    parser.add_argument("--plan", type=Path, required=True, help="plans/<plan>.md")
+    parser.add_argument("--root", type=Path, default=ROOT_DIR, help="Repository root")
+    add_dry_run_argument(parser)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_arg_parser().parse_args(argv)
+    for label, path in (("spec", args.spec), ("plan", args.plan)):
+        if not path.is_file():
+            print(f"error: {label} is not a file: {path}", file=sys.stderr)
+            return 2
+    try:
+        return _generate(args.spec, args.plan, args.root, args.dry_run)
+    except (gw.GenerationError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

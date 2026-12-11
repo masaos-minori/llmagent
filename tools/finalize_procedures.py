@@ -20,7 +20,8 @@ Each `symbol_missing` stale finding is classified:
   function, constant, or field); suggested action: add `(new)`;
 - `not a code symbol`: every occurrence is attribute access, a quoted literal, or
   the value of `key=name`; suggested action: remove the backticks;
-- `ambiguous`: anything else; reported, never edited.
+- `ambiguous`: anything else; reported with the exact `mark_procedure_new_symbols.py mark
+  <doc> --symbols <names>` command for the document, never edited.
 
 The tool is read-only unless `--apply` is given. `--apply` performs only the
 unambiguous actions through `tools/_atomic_write.py`, then re-runs the checks for
@@ -213,12 +214,19 @@ def _print_failures(doc: str, results: list[CheckResult]) -> int:
     return len(failing)
 
 
-def _classify_document(doc: Path, stale: CheckResult) -> dict[str, str]:
+def _classify_document(doc: Path, stale: CheckResult, root: Path) -> dict[str, str]:
     names, _ = parse_missing_symbols(stale.output)
     text = doc.read_text(encoding="utf-8")
     classes = {name: classify_symbol(text, name) for name in names}
     for name, kind in classes.items():
         print(f"{doc.name}: {name} -> {kind}; suggested: {ACTIONS[kind]}")
+    ambiguous = [name for name, kind in classes.items() if kind == AMBIGUOUS]
+    if ambiguous:
+        rel = doc.relative_to(root).as_posix()
+        print(
+            "uv run python tools/mark_procedure_new_symbols.py mark "
+            f"{rel} --symbols {','.join(ambiguous)}"
+        )
     return classes
 
 
@@ -267,7 +275,7 @@ def run(plan: Path, root: Path, apply: bool, dry_run: bool, include_done: bool) 
     for doc in procedures:
         results = _checks_for(root, doc)
         if results[1].failed:
-            classes = _classify_document(doc, results[1])
+            classes = _classify_document(doc, results[1], root)
             if apply and classes and _apply_document(doc, classes, dry_run):
                 results = _checks_for(root, doc)
         failures += _print_failures(doc.name, results)

@@ -10,8 +10,7 @@ See `routing.md`, section 'Document workflow directories'.
 - Workflow phase: `code-implementation`
 - Placeholders: `{procedure_path}` = `implementations/{filename}.md`; `{plan_path}` = its `Source plan`
 
-Unlike the two upstream phases, this is not a document-only phase — see Allowed file
-operations below.
+Unlike the two upstream phases, this is not document-only (see Allowed file operations).
 
 ## Toolchain
 
@@ -23,6 +22,7 @@ below still requires the full inspection that rule describes):
 |---|---|---|
 | `tools/manage_workitem_stage.py close-implementation` | 1, 7 | `git mv`-based archival move (see below for its refusal condition) |
 | `tools/manage_workitem_stage.py set-step-status` (`set-status` for every row) | 3-6, 7 | Update the rows a step list (`--step 1,4`) or a description selects: Status, Started/Completed (`--date` fills an empty Started and sets Completed), Notes (`--notes` appends once, `--note STEP:TEXT` replaces). It refuses a malformed table row or an unknown step and writes nothing, and it overwrites the status of every selected row, so select only rows that were carried out; close the procedure afterwards with `close-implementation` (stages the rename, no commit) |
+| `tools/build_batch_close_records.py`, `tools/set_step_status_batch.py` | 7 | Batch close: build the records, then set every member's rows (`workflow-edge.md` Batch mode) |
 | `tools/close_procedures_batch.py` | 7 | Verified batch close: archive with renames staged, update the Plan's `Work Items Created` rows, mark named Plan steps `Completed` on verified evidence (Step 7 "Plan Execution Status update") |
 | `tools/compute_plan_dependency_order.py` | 1 | Report-only ready or gated state of the procedure's Source plan |
 | `tools/amend_plan.py` | Allowed file operations | Append a file outside the procedure scope to the Frozen Plan and re-run its checks |
@@ -103,9 +103,8 @@ Applies only when the procedures of one `Source plan` carry the same unit name o
 **Chat-report frequency**: report status only when a Step reports `Blocked`, an Attempt Limit retry occurred, a Rollback was
 applied, a Step's outcome is `N/A`/skipped, or work moves between artifact types (code → test → doc). Each report notes the current artifact, the status (In Progress / Blocked / Completed) per sub-task, and for a blocker whether it requires user intervention.
 
-A chat report is informational only — it never itself restarts, retries, or re-verifies
-a Step; only the Step's own defined trigger conditions (Attempt Limit, Adversarial
-Verification finding, etc.) do that.
+A chat report is informational only and never restarts, retries, or re-verifies a Step;
+only the Step's own trigger conditions (Attempt Limit, Adversarial Verification finding, etc.) do.
 
 **Execution Status file write** (unconditional, independent of the chat-report
 frequency gate): update the implementation procedure file's own
@@ -120,9 +119,7 @@ timestamps from
 `date +%Y%m%d-%H%M%S`, per `templates/execution-status.md` Notes) rather than editing
 the table's Markdown directly — a manual Edit risks corrupting the row/column
 structure `close-implementation`'s Pending-row check parses. Also update the final
-report's Execution Status table. This update is never itself a claim about current
-source that Step 3a's Adversarial Verification would need to re-check on a later
-cycle.
+report's Execution Status table. It is not a claim about current source that a later cycle's Step 3a would re-check.
 
 **Reduced cadence (short documentation-only procedure).** When the procedure's own table has at most two rows and the cycle is the documentation-only case of Step 4, write the Execution Status twice instead of at every transition: at the start of Step 3d, `set-step-status ... --step 1 "In Progress" --started {timestamp} --notes "Files: {every file the procedure changes}"`, and after Step 6 passes, `uv run python tools/manage_workitem_stage.py set-status implementation-procedure {procedure_path} Completed --date {timestamp}` with a `--note` for the outcome. The Notes file list is what a resumed run reads as this cycle's earlier edits (Step 3d). Every other procedure keeps the per-transition writes.
 
@@ -489,14 +486,13 @@ fixes, stop and report `Blocked: {checker} still failing after 3 attempts`.
 ## Step 7: Move the Completed Implementation Procedure File
 
 This step MUST NOT be skipped. In a plan batch or release unit this Step runs for all completed
-members after the end-of-batch or end-of-unit run passes (Batch mode (plan batch), Batch mode
-(release unit)).
+members after the end-of-batch or end-of-unit run passes.
 
 The move to `implementations/done/` needs no human approval — proceed once Step 2 (stale detection) and Steps 3, 4, 5, and 6 pass, without asking.
 `rules/workflow-lifecycle.md` applies here only through Target Validation (Step 1), Plan Amendment Approval Classes and the
 Correction-and-Recheck Cycle Bound (Step 3b); its Archival Move and Plan Freeze rules do not apply.
 
-Moving a procedure to `implementations/done/` before its Execution Status rows are `Completed` is the mistake this rule prevents.
+Moving a procedure before its Execution Status rows are `Completed` is the mistake this rule prevents.
 
 - Before attempting the move, check whether the destination
   `implementations/done/{filename}.md` already exists. If it does (e.g. Step 1's

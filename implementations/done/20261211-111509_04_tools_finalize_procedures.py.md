@@ -19,8 +19,8 @@ N/A: the Plan fixed the approach.
 `tools/finalize_procedures.py`
 
 ### Procedure
-1. In `_classify_document`, after the loop, collect `ambiguous = [n for n, k in classes.items() if k == AMBIGUOUS]`.
-2. When non-empty, print `uv run python tools/mark_procedure_new_symbols.py mark <doc path> --symbols <comma-separated names>`; the document path is `doc.as_posix()` relative form already used for the file name.
+1. Add `root: Path` to `_classify_document` (caller: `run`). After the loop, collect `ambiguous = [n for n, k in classes.items() if k == AMBIGUOUS]`.
+2. When non-empty, print `uv run python tools/mark_procedure_new_symbols.py mark <doc path> --symbols <comma-separated names>`; the document path is `doc.relative_to(root).as_posix()` (the form `_checks_for` passes to the checkers; `_classify_document` prints only `doc.name` today and has no `root`, so add a `root: Path` parameter and update its one caller in `run`).
 3. Leave classification and `--apply` unchanged.
 
 ### Method
@@ -52,9 +52,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Print the `mark` command after the classification loop | Pending | — | — | Files: tools/finalize_procedures.py |
-| 2 | Run the tests and the mutation check | Pending | — | — |  |
-| 3 | Run ruff, mypy, bandit, and the size gate | Pending | — | — |  |
+| 1 | Print the `mark` command after the classification loop | Completed | 20261211-125521 | 20261211-125521 | Implemented and validated in batch; full suite 19137 passed, 1 unrelated failure (tests/audit_store test_maintenance_cli, outside scope) |
+| 2 | Run the tests and the mutation check | Completed | 20261211-125521 | 20261211-125521 |  |
+| 3 | Run ruff, mypy, bandit, and the size gate | Completed | 20261211-125521 | 20261211-125521 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

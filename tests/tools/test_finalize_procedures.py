@@ -267,6 +267,37 @@ def test_apply_never_edits_an_ambiguous_name(
     assert doc.read_text(encoding="utf-8") == before
 
 
+def test_ambiguous_symbols_print_the_mark_command(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    doc = repo / "implementations" / "01_doc.md"
+    doc.write_text(_procedure("- the helper `mystery_name` appears"), encoding="utf-8")
+    key = ("detect_stale_references.py", "implementations/01_doc.md")
+    monkeypatch.setattr(
+        fp, "run_check", Recorder({key: _stale_failure("mystery_name")})
+    )
+    plan = repo / "plans" / PLAN_NAME
+    assert fp.main([str(plan), "--root", str(repo)]) == 1
+    assert (
+        "uv run python tools/mark_procedure_new_symbols.py mark "
+        "implementations/01_doc.md --symbols mystery_name"
+    ) in capsys.readouterr().out.splitlines()
+
+
+def test_no_mark_command_without_ambiguous_symbols(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    doc = repo / "implementations" / "01_doc.md"
+    doc.write_text(
+        _procedure("- constants: `MADE_HERE = 1` and `MADE_HERE`"), encoding="utf-8"
+    )
+    key = ("detect_stale_references.py", "implementations/01_doc.md")
+    monkeypatch.setattr(fp, "run_check", Recorder({key: _stale_failure("MADE_HERE")}))
+    plan = repo / "plans" / PLAN_NAME
+    assert fp.main([str(plan), "--root", str(repo)]) == 1
+    assert "mark_procedure_new_symbols.py" not in capsys.readouterr().out
+
+
 def test_missing_plan_is_a_usage_error(tmp_path: Path) -> None:
     assert fp.main([str(tmp_path / "absent.md")]) == 2
 
