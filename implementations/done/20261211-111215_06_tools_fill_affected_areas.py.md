@@ -53,10 +53,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the option and `parse_blast` (new) | Pending | — | — | Files: tools/fill_affected_areas.py |
-| 2 | Thread the map through `run` and `insert_rows` | Pending | — | — |  |
-| 3 | Run the tests and the mutation check | Pending | — | — |  |
-| 4 | Run ruff, mypy, bandit, and the size gate | Pending | — | — |  |
+| 1 | Add the option and `parse_blast` (new) | Completed | 20261211-130837 | 20261211-130837 | Files: tools/fill_affected_areas.py |
+| 2 | Thread the map through `run` and `insert_rows` | Completed | 20261211-130837 | 20261211-130837 |  |
+| 3 | Run the tests and the mutation check | Completed | 20261211-130837 | 20261211-130845 | 41 passed; mutation check: ignoring the blast map made test_blast_option_sets_the_value_for_a_target_row fail |
+| 4 | Run ruff, mypy, bandit, and the size gate | Completed | 20261211-131459 | 20261211-131459 | ruff, mypy, bandit and the size gate pass (12454 B, no new violations); coverage gap: no seq 05 fixture covers the rule that a supplied value never overwrites an author-written Blast cell; release-unit: row maps to the validation-sequence row and stayed In Progress until the end-of-unit full suite (blast-write): 19237 passed, 1 skipped; coverage xml and diff-cover --fail-under=90 exit 0 (N/A: no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -167,14 +167,14 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Add the `record --write` fixtures in `tests/tools/test_check_evidence_freshness.py` | In Progress | — | — |  |
-| 2 | Add `record --write` in `tools/check_evidence_freshness.py` | In Progress | — | — |  |
-| 3 | Add the traceability fixtures in `tests/tools/test_generate_requirement_traceability.py` | In Progress | — | — |  |
-| 4 | Add table creation and `--columns` in `tools/generate_requirement_traceability.py` | In Progress | — | — |  |
-| 5 | Add the `--blast` fixtures in `tests/tools/test_fill_affected_areas.py` | In Progress | — | — |  |
-| 6 | Add `--blast` in `tools/fill_affected_areas.py` | In Progress | — | — |  |
-| 7 | Update the rows in `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
-| 8 | Verification: tests, lint, type, bandit, size gate, smoke run, validation gates | Pending | — | — |  |
+| 1 | Add the `record --write` fixtures in `tests/tools/test_check_evidence_freshness.py` | Completed | — | 20261211-130207 |  |
+| 2 | Add `record --write` in `tools/check_evidence_freshness.py` | Completed | — | 20261211-130207 |  |
+| 3 | Add the traceability fixtures in `tests/tools/test_generate_requirement_traceability.py` | Completed | — | 20261211-130207 |  |
+| 4 | Add table creation and `--columns` in `tools/generate_requirement_traceability.py` | Completed | — | 20261211-130207 |  |
+| 5 | Add the `--blast` fixtures in `tests/tools/test_fill_affected_areas.py` | Completed | — | 20261211-131500 |  |
+| 6 | Add `--blast` in `tools/fill_affected_areas.py` | Completed | — | 20261211-131500 |  |
+| 7 | Update the rows in `tools/TOOL_DESCRIPTIONS.md` | Completed | — | 20261211-131754 |  |
+| 8 | Verification: tests, lint, type, bandit, size gate, smoke run, validation gates | Completed | 20261211-111215 | 20261211-132444 | 88 passed across tests/tools/test_check_evidence_freshness.py, tests/tools/test_generate_requirement_traceability.py, tests/tools/test_fill_affected_areas.py, tests/tools/test_finalize_plan.py; ruff format and check, mypy, bandit pass on the three changed tools; tools size gate: no new violations; smoke run on an in-repo copy of a live Plan: check_evidence_freshness check then record --write (revision replaced with HEAD), generate_requirement_traceability --insert --columns (skeleton plus authored cells), fill_affected_areas --insert --blast (wrote the level and reason; exit 1 on an unknown file and an unknown level), finalize_plan pre-freeze (3 checks) and post-freeze (report-only overlap from the copy's own duplicate target); run_validation_gates.py fast mode: every reported gate Pass; check_workitem_traceability.py --plan-coverage: No findings. Finding: finalize_plan pre-freeze aborts because check_workitem_structure.py raises ValueError in relative_to(ROOT_DIR) for a document outside the repository, so a smoke copy must live under the repo root |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -184,13 +184,13 @@ glob patterns, components, file groups, or vague phrases.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-111215_01_tests_tools_test_check_evidence_freshness.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-111215_02_tools_check_evidence_freshness.py.md | 2,8 | Procedure | Pending | — | — |
-| implementations/20261211-111215_03_tests_tools_test_generate_requirement_traceability.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-111215_04_tools_generate_requirement_traceability.py.md | 4,8 | Procedure | Pending | — | — |
-| implementations/20261211-111215_05_tests_tools_test_fill_affected_areas.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-111215_06_tools_fill_affected_areas.py.md | 6,8 | Procedure | Pending | — | — |
-| implementations/20261211-111215_07_tools_TOOL_DESCRIPTIONS.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261211-111215_01_tests_tools_test_check_evidence_freshness.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-111215_02_tools_check_evidence_freshness.py.md | 2,8 | Procedure | Completed | — | — |
+| implementations/20261211-111215_03_tests_tools_test_generate_requirement_traceability.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-111215_04_tools_generate_requirement_traceability.py.md | 4,8 | Procedure | Completed | — | — |
+| implementations/20261211-111215_05_tests_tools_test_fill_affected_areas.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-111215_06_tools_fill_affected_areas.py.md | 6,8 | Procedure | Completed | — | — |
+| implementations/20261211-111215_07_tools_TOOL_DESCRIPTIONS.md.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

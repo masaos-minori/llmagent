@@ -54,9 +54,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the four `record --write` tests | Pending | — | — | Files: tests/tools/test_check_evidence_freshness.py |
-| 2 | Run the module against the unchanged tool and confirm the first three fail | Pending | — | — |  |
-| 3 | Run ruff format and ruff check | Pending | — | — |  |
+| 1 | Add the four `record --write` tests | Completed | 20261211-123758 | 20261211-123758 | Files: tests/tools/test_check_evidence_freshness.py |
+| 2 | Run the module against the unchanged tool and confirm the first three fail | Completed | 20261211-123758 | 20261211-123758 | release-unit allowed red state: 3 new tests fail on the unchanged tool (argparse: unrecognized --write); 16 others pass including the no-write fixture |
+| 3 | Run ruff format and ruff check | Completed | 20261211-130158 | 20261211-130158 | release-unit: row maps to the validation-sequence row; ruff format and ruff check pass; end-of-unit full suite (evidence-write and traceability-write combined): 19233 passed, 1 skipped; coverage xml and diff-cover --fail-under=90 exit 0 (N/A: no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -54,10 +54,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `load_columns` (new) and `apply_columns` (new) | Pending | — | — | Files: tools/generate_requirement_traceability.py |
-| 2 | Extend `insert_rows` and the argument parser | Pending | — | — |  |
-| 3 | Run the tests and the mutation check | Pending | — | — |  |
-| 4 | Run ruff, mypy, bandit, and the size gate | Pending | — | — |  |
+| 1 | Add `load_columns` (new) and `apply_columns` (new) | Completed | 20261211-125237 | 20261211-125237 | Files: tools/generate_requirement_traceability.py |
+| 2 | Extend `insert_rows` and the argument parser | Completed | 20261211-125237 | 20261211-125237 |  |
+| 3 | Run the tests and the mutation check | Completed | 20261211-125237 | 20261211-125237 | 19 passed; mutation check: dropping apply_columns made test_columns_fill_only_empty_cells fail |
+| 4 | Run ruff, mypy, bandit, and the size gate | Completed | 20261211-130158 | 20261211-130158 | ruff, mypy, bandit and the size gate pass; release-unit: row maps to the validation-sequence row and stayed In Progress until the end-of-unit full suite (evidence-write and traceability-write combined): 19233 passed, 1 skipped; coverage xml and diff-cover --fail-under=90 exit 0 (N/A: no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

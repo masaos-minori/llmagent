@@ -52,8 +52,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the three rows | Pending | — | — | Files: tools/TOOL_DESCRIPTIONS.md |
-| 2 | Run the sync check and the validation gates | Pending | — | — |  |
+| 1 | Update the three rows | Completed | 20261211-131754 | 20261211-131754 | Files: tools/TOOL_DESCRIPTIONS.md Files: tools/TOOL_DESCRIPTIONS.md. Assumption mismatch: the file holds an index row and a description row per tool, so six rows were updated (index 134, 136, 169; description 370, 372, 390) instead of three, because the stale claims (Read-only, It writes nothing, Blast Radius is always the placeholder, --insert fills a placeholder-only table) appear in both tables. Freshness skip did not apply (changed: tools/TOOL_DESCRIPTIONS.md), so the three tools' rows were re-read against seq 02, 04, 06 before editing |
+| 2 | Run the sync check and the validation gates | Completed | 20261211-131754 | 20261211-131754 | check_tool_descriptions_sync.py: No issues found; run_validation_gates.py: all reported gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

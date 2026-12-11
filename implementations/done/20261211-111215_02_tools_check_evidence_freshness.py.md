@@ -56,10 +56,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the flag, the import, and `_write_revision` (new) | Pending | — | — | Files: tools/check_evidence_freshness.py |
-| 2 | Wire the `record` branch and reject `--write` with `check` | Pending | — | — |  |
-| 3 | Run the tests and the mutation check | Pending | — | — |  |
-| 4 | Run ruff, mypy, bandit, and the size gate | Pending | — | — |  |
+| 1 | Add the flag, the import, and `_write_revision` (new) | Completed | 20261211-124223 | 20261211-124223 | Files: tools/check_evidence_freshness.py |
+| 2 | Wire the `record` branch and reject `--write` with `check` | Completed | 20261211-124223 | 20261211-124223 |  |
+| 3 | Run the tests and the mutation check | Completed | 20261211-124223 | 20261211-124223 |  |
+| 4 | Run ruff, mypy, bandit, and the size gate | Completed | 20261211-130158 | 20261211-130158 | mutation check: removing the atomic_write_text call made test_record_write_replaces_only_the_revision_value fail; check --write exits 2; ruff, mypy, bandit and the size gate pass; release-unit: row maps to the validation-sequence row and stayed In Progress until the end-of-unit full suite (evidence-write and traceability-write combined): 19233 passed, 1 skipped; coverage xml and diff-cover --fail-under=90 exit 0 (N/A: no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

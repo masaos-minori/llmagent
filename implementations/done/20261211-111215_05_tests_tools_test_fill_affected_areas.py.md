@@ -55,9 +55,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the four tests | Pending | — | — | Files: tests/tools/test_fill_affected_areas.py |
-| 2 | Run against the unchanged tool and confirm they fail | Pending | — | — |  |
-| 3 | Run ruff format and ruff check | Pending | — | — |  |
+| 1 | Add the four tests | Completed | 20261211-130525 | 20261211-130525 | Files: tests/tools/test_fill_affected_areas.py |
+| 2 | Run against the unchanged tool and confirm they fail | Completed | 20261211-130837 | 20261211-130837 | release-unit allowed red state: 3 new tests failed on the unchanged tool (argparse: unrecognized --blast); test_without_blast_the_rows_are_unchanged passed before and after by design (behavior-preservation guard); 38 others passed |
+| 3 | Run ruff format and ruff check | Completed | 20261211-131459 | 20261211-131459 | release-unit: ruff format and ruff check pass; row maps to the validation-sequence row and stayed In Progress until the end-of-unit full suite (blast-write): 19237 passed, 1 skipped; coverage xml and diff-cover --fail-under=90 exit 0 (N/A: no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

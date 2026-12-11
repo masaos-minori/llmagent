@@ -55,9 +55,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the five tests | Pending | — | — | Files: tests/tools/test_generate_requirement_traceability.py |
-| 2 | Run against the unchanged tool and confirm they fail | Pending | — | — |  |
-| 3 | Run ruff format and ruff check | Pending | — | — |  |
+| 1 | Add the five tests | Completed | 20261211-124751 | 20261211-124751 | Files: tests/tools/test_generate_requirement_traceability.py |
+| 2 | Run against the unchanged tool and confirm they fail | Completed | 20261211-125237 | 20261211-125237 | release-unit allowed red state: 5 new tests failed on the unchanged tool (no placeholder row to replace, unrecognized --columns); 14 others passed |
+| 3 | Run ruff format and ruff check | Completed | 20261211-130158 | 20261211-130158 | release-unit: ruff format and ruff check pass; row maps to the validation-sequence row and stayed In Progress until the end-of-unit full suite (evidence-write and traceability-write combined): 19233 passed, 1 skipped; coverage xml and diff-cover --fail-under=90 exit 0 (N/A: no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
