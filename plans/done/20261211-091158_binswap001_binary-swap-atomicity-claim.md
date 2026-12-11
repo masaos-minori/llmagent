@@ -159,10 +159,10 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the injected-failure tests in `tests/tools/test_manage_binaries.py` | Pending | — | — | |
-| 2 | Report the mixed set in `swap` and `rollback` of `tools/manage_binaries.py` | Pending | — | — | |
-| 3 | Reword the swap failure message and comment in `deploy/build_binaries.sh` | Pending | — | — | |
-| 4 | Correct the guide in `docs/90_deployment/deployment_01_deployment.md` | Pending | — | — | |
+| 1 | Add the injected-failure tests in `tests/tools/test_manage_binaries.py` | In Progress | — | — |  |
+| 2 | Report the mixed set in `swap` and `rollback` of `tools/manage_binaries.py` | In Progress | — | — |  |
+| 3 | Reword the swap failure message and comment in `deploy/build_binaries.sh` | In Progress | — | — |  |
+| 4 | Correct the guide in `docs/90_deployment/deployment_01_deployment.md` | In Progress | — | — |  |
 | 5 | Verification: lint, type, bandit, size gate, mutation check, validation gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -173,7 +173,10 @@ glob patterns, components, file groups, or vague phrases.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-093143_01_tests_tools_test_manage_binaries.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-093143_02_tools_manage_binaries.py.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261211-093143_03_deploy_build_binaries.sh.md | 3,5 | Procedure | Pending | — | — |
+| implementations/20261211-093143_04_docs_90_deployment_deployment_01_deployment.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -200,3 +203,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue Required Changes 3-4; Documentation Impact (guide line 267) | `tools/manage_binaries.py` | 2, 5 | AC-4 | `test_shell_scripts_parse`; `uv run python tools/run_validation_gates.py --full` | Confirmed by repository evidence |
 | REQ-005 | Issue Required Changes 3-4; Documentation Impact (guide line 267) | `deploy/build_binaries.sh` | 3, 5 | AC-4 | `test_shell_scripts_parse`; `uv run python tools/run_validation_gates.py --full` | Confirmed by repository evidence |
 | REQ-005 | Issue Required Changes 3-4; Documentation Impact (guide line 267) | `docs/90_deployment/deployment_01_deployment.md` | 4 | AC-4 | `uv run python tools/run_validation_gates.py --full` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-093143 -->

@@ -158,9 +158,9 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the gate tests in `tests/deploy/test_setup_services_llm_gate.py` | Pending | — | — | |
-| 2 | Resolve and print the `agent.toml` path in `deploy/setup_services.sh` | Pending | — | — | |
-| 3 | Update the guide sentence in `docs/90_deployment/deployment_01_deployment.md` | Pending | — | — | |
+| 1 | Add the gate tests in `tests/deploy/test_setup_services_llm_gate.py` | In Progress | — | — |  |
+| 2 | Resolve and print the `agent.toml` path in `deploy/setup_services.sh` | In Progress | — | — |  |
+| 3 | Update the guide sentence in `docs/90_deployment/deployment_01_deployment.md` | In Progress | — | — |  |
 | 4 | Mutation check, deploy tests, `bash -n`, validation gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -171,7 +171,9 @@ glob patterns, components, file groups, or vague phrases.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-093001_01_tests_deploy_test_setup_services_llm_gate.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-093001_02_deploy_setup_services.sh.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261211-093001_03_docs_90_deployment_deployment_01_deployment.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -194,3 +196,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Required Changes 1 (print the path used) | `deploy/setup_services.sh` | 2, 4 | AC-1 | New tests assert the printed path; `bash -n deploy/setup_services.sh` | Explicit in issue |
 | REQ-003 | Issue Constraints 1 | `deploy/setup_services.sh` | 2, 4 | AC-3, AC-4 | New abort and warn tests; `tests/deploy/test_setup_services_eventbus.py` unchanged | Explicit in issue |
 | REQ-005 | Issue Required Changes 3; Documentation Impact (guide line 159) | `docs/90_deployment/deployment_01_deployment.md` | 3 | AC-5 | `uv run python tools/run_validation_gates.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-093001 -->

@@ -154,9 +154,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Correct ADR-018 opening paragraph and Implementation References | Pending | — | — | |
-| 2 | Correct ADR-001 Implementation Notes bullet and Related ADRs item | Pending | — | — | |
-| 3 | Correct ADR-012 Data Ownership paragraph and Related ADRs item | Pending | — | — | |
+| 1 | Correct ADR-018 opening paragraph and Implementation References | In Progress | — | — |  |
+| 2 | Correct ADR-001 Implementation Notes bullet and Related ADRs item | In Progress | — | — |  |
+| 3 | Correct ADR-012 Data Ownership paragraph and Related ADRs item | In Progress | — | — |  |
 | 4 | Verification: ADR checkers, preservation check, policy check, validation gates, one `docs/` search | Pending | — | — | |
 
 ### Blocker Log
@@ -167,7 +167,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-092912_01_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-092912_02_docs_10_adr_adr_02_02_001_agent-workflow-engine-mandatory.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-092912_03_docs_10_adr_adr_02_03_012_mcp-git-server-side-write-enforcement.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -192,3 +194,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Required Changes 3 (ADR-012 line 213); Data Ownership line 159 found in Step 2 | `docs/10_adr/adr_02_03_012_mcp-git-server-side-write-enforcement.md` | 3 | AC-2 | Manual read; `check_adr_preservation.py` (expected item ERROR and section WARNING) | Derived from confirmed evidence |
 | REQ-005 | Issue Constraints 1-2; Acceptance Criteria 3; conflict with Required Changes found in Step 2 | `docs/10_adr/adr_02_03_012_mcp-git-server-side-write-enforcement.md` | 3 | AC-3, AC-4 | `check_adr_preservation.py`; the four ADR checkers; `run_validation_gates.py` | Derived from confirmed evidence |
 | REQ-006 | Issue Required Changes 5 | `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | 4 | AC-5 | One `rg` search of `docs/`, hits recorded in the change report | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-092912 -->

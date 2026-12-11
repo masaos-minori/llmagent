@@ -138,8 +138,8 @@ N/A: no `docs/*.md` change. `tools/TOOL_DESCRIPTIONS.md` does not name the exclu
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reproduce with fixtures in `tests/tools/test_detect_stale_references.py` | Pending | — | — | |
-| 2 | Add `mutants` to the excluded set in `tools/detect_stale_references.py`, size-neutral | Pending | — | — | |
+| 1 | Reproduce with fixtures in `tests/tools/test_detect_stale_references.py` | In Progress | — | — |  |
+| 2 | Add `mutants` to the excluded set in `tools/detect_stale_references.py`, size-neutral | In Progress | — | — |  |
 | 3 | Verification: lint, type, bandit, size gate, mutation check, smoke run, validation gates | Pending | — | — | |
 
 ### Blocker Log
@@ -150,7 +150,8 @@ N/A: no `docs/*.md` change. `tools/TOOL_DESCRIPTIONS.md` does not name the exclu
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-092752_01_tests_tools_test_detect_stale_references.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261211-092752_02_tools_detect_stale_references.py.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -173,3 +174,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes 1; Background (cause at lines 199, 268-281) | `tools/detect_stale_references.py` | 2, 3 | AC-1, AC-5 | `tests/tools/test_detect_stale_references.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Constraints 1; Required Changes 2 | `tools/detect_stale_references.py` | 2, 3 | AC-2 | `tests/tools/test_detect_stale_references.py` | Explicit in issue |
 | REQ-003 | Issue Required Changes 3; Constraints 3 | `tools/detect_stale_references.py` | 2, 3 | AC-4 | `tests/tools/test_detect_stale_references.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-092752 -->
