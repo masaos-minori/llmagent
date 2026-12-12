@@ -2,11 +2,14 @@
 Unit tests for mcp/git/service.py: GitService guards and dry_run.
 Guards report the condition code as a typed `Rejection`, so the assertions here read the
 code rather than matching `[DENIED]` message text (REQ-005).
+`TestCallToolAuditBranches` reads the call boundary's single guard emission on every branch
+the handler can take, so exactly-once is asserted per branch, not per branch shape.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import logging
 import uuid
 from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
@@ -15,14 +18,18 @@ from unittest.mock import MagicMock, patch
 
 import git
 import pytest
+from audit_store.client import AuditUnavailableError
 from fastapi.testclient import TestClient
 from hypothesis import given
 from hypothesis import strategies as st
 from mcp_servers import dispatch
+from mcp_servers.audit import AuditEmission, audit_failure_count
 from mcp_servers.git.errors import (
     EXITED_AFTER_TERM,
     OK_REJECTION,
     STOP_UNCONFIRMED,
+    GitPolicyError,
+    GitServiceError,
     Rejection,
     WriteOutcomeError,
 )
@@ -30,7 +37,10 @@ from mcp_servers.git.git_security import _resolve_repo_path
 from mcp_servers.git.git_service import GitService
 from mcp_servers.git.git_tools import TOOL_LIST
 from mcp_servers.git.repository_state import RepositoryState
+from shared.error_codes import UNEXPECTED_ERROR
 from shared.write_outcome import (
+    APPLIED,
+    APPLIED_AUDIT_FAILED,
     CONFIRMED_NOT_APPLIED,
     OUTCOME_UNKNOWN,
     TERMINATION_UNCONFIRMED,
@@ -889,3 +899,345 @@ class TestAttributedOutcomeConsistency:
         row = durable.get_execution(key)
         assert row is not None and row.status == "failed"
         assert row.result_code == "WriteOutcomeError"
+
+
+class TestCallToolAuditBranches:
+    """REQ-001/REQ-002/REQ-003/AC-1/AC-3: one guard built at the call boundary appends exactly one
+    record for every authenticated call, so each branch the handler can take — the disabled tool,
+    argument validation, the execution-context cross-check, path resolution, containment, the
+    pre-snapshot check, the dispatch result, the three Git exception classes, and a failure no Git
+    class names — is read through the single emission path rather than through eight appends.
+    """
+
+    @pytest.fixture
+    def repo_dir(self, tmp_path):
+        d = tmp_path / "repo"
+        d.mkdir()
+        repo = git.Repo.init(str(d))
+        (d / "README.md").write_text("# test")
+        repo.index.add(["README.md"])
+        repo.index.commit("initial")
+        return d
+
+    @pytest.fixture
+    def client(self, repo_dir):
+        from mcp_servers.git import git_server
+
+        original_paths = git_server._cfg.allowed_repo_paths
+        original_read_only = git_server._cfg.read_only
+        original_svc_paths = git_server._service._allowed_repo_paths
+        original_svc_read_only = git_server._service._read_only
+        # Both views are patched: the boundary decides availability from `_cfg`, while the handler
+        # reads the service's own copy, so a call that only patched `_cfg` was refused by the guard.
+        git_server._cfg.allowed_repo_paths = [str(repo_dir)]
+        git_server._cfg.read_only = False
+        git_server._service._allowed_repo_paths = [str(repo_dir)]
+        git_server._service._read_only = False
+        try:
+            yield TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
+        finally:
+            git_server._cfg.allowed_repo_paths = original_paths
+            git_server._cfg.read_only = original_read_only
+            git_server._service._allowed_repo_paths = original_svc_paths
+            git_server._service._read_only = original_svc_read_only
+
+    @staticmethod
+    def _call(client, name, args, key="", extra_headers=None):
+        headers = {"x-session-id": "s-branch", "x-request-id": "r-branch"}
+        if key:
+            headers["x-idempotency-key"] = key
+        headers.update(extra_headers or {})
+        return client.post(
+            "/v1/call_tool", json={"name": name, "args": args}, headers=headers
+        )
+
+    @staticmethod
+    def _one_record(audit: AuditClientFixture) -> dict[str, object]:
+        """AC-1: the call appended one record and no branch returned before the emission."""
+        assert len(audit.events) == 1
+        return dataclasses.asdict(audit.events[0])
+
+    def test_the_success_path_appends_one_record_with_the_call_identity(
+        self, client, repo_dir, audit: AuditClientFixture
+    ) -> None:
+        resp = self._call(client, "git_status", {"repo_path": str(repo_dir)})
+        assert resp.status_code == 200
+        record = self._one_record(audit)
+        # The guard took the three request values from the request context at entry; `request.state`
+        # wins over the header fallback, so the record carries the generated request id.
+        assert record["session_id"] == "s-branch"
+        assert record["request_id"] == resp.headers["x-request-id"]
+        assert record["tool_name"] == "git_status"
+        assert record["outcome"] == "ok"
+
+    def test_the_disabled_tool_branch_appends_one_record(
+        self, client, repo_dir, audit: AuditClientFixture
+    ) -> None:
+        from mcp_servers.git import git_server
+
+        # The availability gate reads `_cfg`; the service's own copy stays as the fixture set it.
+        git_server._cfg.read_only = True
+        resp = self._call(
+            client,
+            "git_add",
+            {"repo_path": str(repo_dir), "paths": ["README.md"]},
+            key=str(uuid.uuid4()),
+        )
+        assert resp.json()["is_error"] is True
+        record = self._one_record(audit)
+        assert record["outcome"] == "rejected"
+        assert record["error_code"] == "tool_disabled"
+
+    def test_the_argument_validation_branch_appends_one_record(
+        self, client, repo_dir, audit: AuditClientFixture
+    ) -> None:
+        resp = self._call(
+            client,
+            "git_commit",
+            {"repo_path": str(repo_dir), "message": "   "},
+            key=str(uuid.uuid4()),
+        )
+        assert resp.json()["is_error"] is True
+        record = self._one_record(audit)
+        assert record["outcome"] == "rejected"
+        assert record["error_code"] == "validation_error"
+
+    def test_the_execution_context_branch_appends_one_record(
+        self, client, repo_dir, audit: AuditClientFixture
+    ) -> None:
+        """A claimed mode that disagrees with the resolver is a validation rejection, and it is
+        recorded before the handler runs, so the record is the only place the call is visible."""
+        resp = self._call(
+            client,
+            "git_commit",
+            {"repo_path": str(repo_dir), "message": "one"},
+            key=str(uuid.uuid4()),
+            extra_headers={"x-execution-mode": "preview"},
+        )
+        assert resp.json()["is_error"] is True
+        record = self._one_record(audit)
+        assert record["outcome"] == "rejected"
+        assert record["error_code"] == "validation_error"
+
+    def test_the_path_resolution_branch_appends_one_record(
+        self, client, audit: AuditClientFixture, monkeypatch
+    ) -> None:
+        """The resolver's OSError branch is reached through the pair the guard returns: `Path.resolve()`
+        reports an unresolvable path as a `ValueError` on the current Python, so the case injects the
+        rejection the OSError branch produces rather than a path that cannot trigger it."""
+        from mcp_servers.git import git_server
+
+        requested = "/opt/repos/proj"
+        monkeypatch.setattr(
+            git_server,
+            "_resolve_repo_path",
+            lambda path: (
+                False,
+                Rejection("path_not_allowed", "cannot resolve path: /opt/repos/proj"),
+                "",
+            ),
+        )
+        resp = self._call(client, "git_status", {"repo_path": requested})
+        assert resp.json()["is_error"] is True
+        record = self._one_record(audit)
+        assert record["outcome"] == "rejected"
+        assert record["error_code"] == "path_not_allowed"
+        assert record["details_json"]["requested_target"] == "***/repos/proj"
+
+    def test_the_containment_branch_appends_one_record(
+        self, client, repo_dir, audit: AuditClientFixture
+    ) -> None:
+        sibling = f"{repo_dir}-evil"
+        resp = self._call(client, "git_status", {"repo_path": str(sibling)})
+        assert resp.json()["is_error"] is True
+        record = self._one_record(audit)
+        assert record["outcome"] == "rejected"
+        assert record["error_code"] == "path_not_allowed"
+
+    def test_the_pre_snapshot_branch_appends_one_record(
+        self, client, tmp_path, audit: AuditClientFixture
+    ) -> None:
+        """A directory the resolver and the containment check accept, but that is not a repository, is
+        refused before the snapshot, so the record has no condition fields."""
+        from mcp_servers.git import git_server
+
+        plain = tmp_path / "plain"
+        plain.mkdir()
+        git_server._cfg.allowed_repo_paths = [str(plain)]
+        resp = self._call(client, "git_status", {"repo_path": str(plain)})
+        assert resp.json()["is_error"] is True
+        record = self._one_record(audit)
+        assert record["outcome"] == "rejected"
+        assert record["error_code"] == "validation_error"
+
+    def test_the_dispatch_write_outcome_branch_appends_one_record(
+        self, client, repo_dir, audit: AuditClientFixture
+    ) -> None:
+        from mcp_servers.git import git_server
+
+        async def handler(args: dict) -> str:
+            raise WriteOutcomeError(
+                "commit landed with the wrong author",
+                OUTCOME_UNKNOWN,
+                "postcondition_mismatch",
+            )
+
+        with patch.object(git_server._service, "git_commit", new=handler):
+            resp = self._call(
+                client,
+                "git_commit",
+                {"repo_path": str(repo_dir), "message": "one"},
+                key=str(uuid.uuid4()),
+            )
+        assert resp.status_code == 500
+        record = self._one_record(audit)
+        assert record["outcome"] == "error"
+        assert record["write_outcome"] == OUTCOME_UNKNOWN
+        assert record["error_code"] == "postcondition_mismatch"
+
+    def test_the_policy_error_branch_appends_one_record(
+        self, client, repo_dir, audit: AuditClientFixture
+    ) -> None:
+        from mcp_servers.git import git_server
+
+        async def handler(args: dict) -> str:
+            raise GitPolicyError("protected_branch_denied", "branch is protected")
+
+        with patch.object(git_server._service, "git_checkout", new=handler):
+            resp = self._call(
+                client,
+                "git_checkout",
+                {"repo_path": str(repo_dir), "branch": "main"},
+                key=str(uuid.uuid4()),
+            )
+        assert resp.status_code == 200
+        record = self._one_record(audit)
+        assert record["outcome"] == "rejected"
+        # The exception path keeps the record's structured `error_code` empty and puts the code in the
+        # response text, unlike the guard path, which reports the same code in both views
+        # (`test_response_and_record_read_the_same_code`). The response's own `error_code` field is
+        # empty here too, so the two structured views still agree.
+        assert record["error_code"] == ""
+        assert resp.json()["result"].startswith("protected_branch_denied:")
+
+    def test_the_service_error_branch_appends_one_record(
+        self, client, repo_dir, audit: AuditClientFixture
+    ) -> None:
+        from mcp_servers.git import git_server
+
+        async def handler(args: dict) -> str:
+            raise GitServiceError("push failed")
+
+        with patch.object(git_server._service, "git_push", new=handler):
+            resp = self._call(
+                client,
+                "git_push",
+                {"repo_path": str(repo_dir), "remote": "origin", "branch": "develop"},
+                key=str(uuid.uuid4()),
+            )
+        assert resp.status_code == 500
+        record = self._one_record(audit)
+        assert record["outcome"] == "error"
+        assert record["error_code"] == ""
+
+    def test_an_unexpected_exception_branch_appends_one_record(
+        self, client, repo_dir, audit: AuditClientFixture
+    ) -> None:
+        """AC-3: a failure no Git exception class names is recorded by the guard before the handler
+        leaves, so the caller still gets a record for a call that failed."""
+        from mcp_servers.git import git_server
+
+        async def handler(args: dict) -> str:
+            raise RuntimeError("unexpected failure")
+
+        with patch.object(git_server._service, "git_add", new=handler):
+            with pytest.raises(RuntimeError):
+                self._call(
+                    client,
+                    "git_add",
+                    {"repo_path": str(repo_dir), "paths": ["README.md"]},
+                    key=str(uuid.uuid4()),
+                )
+        record = self._one_record(audit)
+        assert record["outcome"] == "error"
+        assert record["error_code"] == UNEXPECTED_ERROR
+
+    def test_a_failing_post_snapshot_appends_one_record(
+        self, client, repo_dir, audit: AuditClientFixture, monkeypatch
+    ) -> None:
+        """The post-snapshot is inside the same `try`, so a snapshot that fails cannot leave the
+        handler before the guard emits."""
+
+        pre_state = MagicMock(spec=RepositoryState)
+        pre_state.path = str(repo_dir)
+        pre_state.is_dirty = False
+        pre_state.head_type = "branch"
+        pre_state.active_branch = "master"
+        pre_state.untracked_file_count = 0
+        pre_state.protected_branch = False
+        pre_state.ref_valid = True
+        calls: list[int] = []
+
+        def fake_snapshot(path, **kwargs):
+            calls.append(1)
+            if len(calls) == 1:
+                cm = MagicMock()
+                cm.__enter__.return_value = pre_state
+                return cm
+            raise RuntimeError("post-snapshot failed")
+
+        monkeypatch.setattr(RepositoryState, "snapshot", fake_snapshot)
+        with pytest.raises(RuntimeError):
+            self._call(client, "git_status", {"repo_path": str(repo_dir)})
+        record = self._one_record(audit)
+        assert record["outcome"] == "error"
+        assert record["error_code"] == UNEXPECTED_ERROR
+
+    def test_a_second_emission_for_the_same_call_is_refused_and_warns(
+        self, audit: AuditClientFixture, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """AC-1: the guard, not the branch shape, is what enforces exactly-once, so a second append
+        for the same call appends nothing and reports the refusal it cannot swallow (INV-04)."""
+        guard = AuditEmission(
+            audit.client,
+            session_id="s-branch",
+            request_id="r-second",
+            action="git_status",
+            target_type="repository",
+        )
+        assert guard.emit(target=".", outcome="ok") is True
+        with caplog.at_level(logging.WARNING, logger=AuditEmission.__module__):
+            assert guard.emit(target=".", outcome="error", error_code="denied") is False
+
+        assert len(audit.events) == 1
+        assert any("second audit emission" in row.message for row in caplog.records)
+
+    def test_a_refused_completion_append_reports_the_no_auto_retry_outcome(
+        self, client, repo_dir, audit: AuditClientFixture
+    ) -> None:
+        """REQ-004/AC-4: a landed write whose completion record was refused is never reported as a
+        plain success; the counter still receives the count the health endpoint publishes."""
+        from mcp_servers.git import git_server
+
+        async def handler(args: dict) -> dispatch.HandlerExecutionResult:
+            return dispatch.HandlerExecutionResult(
+                text="applied", outcome=APPLIED, side_effect_applied=True
+            )
+
+        audit.writer.set_append_error(
+            AuditUnavailableError("audit Writer is unavailable")
+        )
+        before = audit_failure_count()
+        with patch.object(git_server._service, "git_add", new=handler):
+            resp = self._call(
+                client,
+                "git_add",
+                {"repo_path": str(repo_dir), "paths": ["README.md"]},
+                key=str(uuid.uuid4()),
+            )
+        body = resp.json()
+        assert body["is_error"] is True
+        assert body["error_type"] == "audit_unavailable"
+        assert body["write_outcome"] == APPLIED_AUDIT_FAILED
+        assert len(audit.events) == 0
+        assert audit_failure_count() == before + 1

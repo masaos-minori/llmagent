@@ -6,7 +6,7 @@ import re
 import stat
 import tempfile
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -55,6 +55,17 @@ def audit() -> Iterator[AuditClientFixture]:
 def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
     """The recorded events as contract dict views."""
     return [dataclasses.asdict(event) for event in fixture.events]
+
+
+def record_strings(record: Mapping[str, object]) -> list[str]:
+    """Every string value one record holds, including the `details_json` entries."""
+    values: list[str] = []
+    for value in record.values():
+        if isinstance(value, str):
+            values.append(value)
+        elif isinstance(value, Mapping):
+            values.extend(str(item) for item in value.values())
+    return values
 
 
 def rejection_code(exc: BaseException) -> str:
@@ -726,6 +737,107 @@ class TestEmittedAuditLogContent:
         with patch.object(RepositoryState, "snapshot", return_value=snap):
             result = await svc.git_status({"repo_path": "/opt/repos/proj"})
         assert "main" in result
+
+    @pytest.mark.asyncio
+    async def test_an_applied_write_record_contains_no_raw_argument_payload_credential_or_remote_url(
+        self, client, audit: AuditClientFixture, monkeypatch
+    ) -> None:
+        """REQ-005/AC-5: for a write that lands, the record holds the masked path form and the tool
+        name, and none of the request's argument text, payload text, credential, or remote URL.
+
+        The record is read through the autouse fixture, the same view the rejection-path content pin
+        `test_audit_records_no_raw_requested_path` uses, so the write path is covered by the same rule.
+        Only the mutating `git` call is replaced: the remote is an unreachable URL, so the subprocess
+        step returns the text a landed pull returns, while the boundary, the write pipeline, and the
+        reconciliation run unchanged, and the repository is a real one so the captured facts are real.
+        The landed write is read through the condition fields, because this module's autouse fixture
+        disables the side-effecting classification, so no outcome is attributed to the call.
+        """
+        from mcp_servers.git import format_output, git_server
+
+        repo_segment = "audit-repo"
+        branch_argument = "audit-arg-branch"
+        credential = "audit-credential-token"
+        remote_url = f"https://{credential}@internal.example.com/private/audit-repo.git"
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo_dir = Path(tmpdir) / repo_segment
+            repo_dir.mkdir()
+            repo = git.Repo.init(str(repo_dir))
+            (repo_dir / "README.md").write_text("# test\n")
+            repo.index.add(["README.md"])
+            repo.index.commit("initial")
+            # The checked-out branch is not the requested one, so a branch name in the record is the
+            # fact the snapshot captured, never the argument echoed back.
+            repo.git.checkout("-b", "audit-active-branch")
+            repo.create_remote("origin", remote_url)
+
+            monkeypatch.setattr(
+                format_output,
+                "_run_git_write",
+                lambda state, tool, argv, timeout, cfg: "Already up to date.\n",
+            )
+
+            original_cfg = {
+                "allowed_repo_paths": git_server._cfg.allowed_repo_paths,
+                "read_only": git_server._cfg.read_only,
+                "protected_branches": git_server._cfg.protected_branches,
+                "allowed_remote_urls": git_server._cfg.allowed_remote_urls,
+            }
+            original_svc = {
+                "_allowed_repo_paths": git_server._service._allowed_repo_paths,
+                "_read_only": git_server._service._read_only,
+                "_protected_branches": git_server._service._protected_branches,
+            }
+            try:
+                git_server._cfg.allowed_repo_paths = [str(tmpdir)]
+                git_server._cfg.read_only = False
+                git_server._cfg.protected_branches = []
+                git_server._cfg.allowed_remote_urls = [remote_url]
+                git_server._service._allowed_repo_paths = [str(tmpdir)]
+                git_server._service._read_only = False
+                git_server._service._protected_branches = []
+
+                resp = client.post(
+                    "/v1/call_tool",
+                    json={
+                        "name": "git_pull",
+                        "args": {
+                            "repo_path": str(repo_dir),
+                            "remote": "origin",
+                            "branch": branch_argument,
+                            "dry_run": False,
+                        },
+                    },
+                    headers={"x-idempotency-key": str(uuid.uuid4())},
+                )
+                assert resp.status_code == 200
+                assert resp.json().get("is_error") is not True
+
+                lines = records(audit)
+                assert len(lines) == 1
+                record = lines[0]
+                assert record["tool_name"] == "git_pull"
+                assert record["outcome"] == "ok"
+                # The write ran through the pipeline: both condition fields are the facts the
+                # snapshots captured, not the values the request carried.
+                assert record["details_json"]["pre_condition"]
+                assert record["details_json"]["post_condition"]
+                # The repository identity enters as the root-relative identifier, and the requested
+                # path only as the masked form: the replaced root segments are absent.
+                assert record["target_id"] == repo_segment
+                carried = record["details_json"]["requested_target"]
+                assert carried == f"***/{Path(tmpdir).name}/{repo_segment}"
+                assert not carried.startswith("/")
+
+                strings = record_strings(record)
+                for raw in (str(repo_dir), branch_argument, credential, remote_url):
+                    assert not any(raw in value for value in strings)
+            finally:
+                for key, value in original_cfg.items():
+                    setattr(git_server._cfg, key, value)
+                for key, value in original_svc.items():
+                    setattr(git_server._service, key, value)
 
 
 @pytest.fixture(scope="module")

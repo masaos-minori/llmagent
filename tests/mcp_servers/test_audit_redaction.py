@@ -1,7 +1,9 @@
 """tests/mcp_servers/test_audit_redaction.py
 
 Unit tests for the shared audit-emission contract in mcp_servers/audit.py: the
-exactly-once guard, the query hash helper, and the URL redaction helper.
+exactly-once guard, the query hash helper, and the URL redaction helper. The guard cases
+here stay unit tests of the shared contract; the Git boundary's two redaction forms are
+pinned through a guard built on the git service key, not through a server integration test.
 """
 
 from __future__ import annotations
@@ -222,6 +224,71 @@ class TestPathIdentifier:
         with caplog.at_level(logging.WARNING, logger=audit_module.__name__):
             path_identifier("/etc/passwd", ["/opt/llm/docs"])
         assert caplog.records == []
+
+
+class TestGitBoundaryRequestedTarget:
+    """REQ-005/AC-5: the two redaction forms the Git boundary produces for `requested_target`.
+
+    The boundary applies its own mask before the single value-normalization authority, so the value
+    it supplies is already masked text — `***` plus the last two segments, never starting with `/` —
+    and the authority carries it unchanged. A raw absolute path reaching the same field is sha256
+    hex. Both forms are pinned so a change that moves hashing from the authority to the boundary
+    stays visible (the two forms are the choice UNK-02 records).
+    """
+
+    @pytest.fixture
+    def git_audit(self) -> AuditClientFixture:
+        """A fixture built with the git server key, so the record read here is the Git shape."""
+        return build_audit_fixture(service="git")
+
+    def _emission(self, fixture: AuditClientFixture) -> AuditEmission:
+        """The guard as the Git boundary builds it: the repository target type, the git client."""
+        return AuditEmission(
+            fixture.client,
+            session_id="s-git",
+            request_id="r-git",
+            action="git_status",
+            target_type="repository",
+        )
+
+    def test_the_masked_value_the_git_boundary_supplies_is_carried_as_text(
+        self, git_audit: AuditClientFixture
+    ) -> None:
+        masked = "***/repos/proj"
+
+        self._emission(git_audit).emit(
+            target=".", outcome="rejected", details={"requested_target": masked}
+        )
+
+        record = dataclasses.asdict(git_audit.events[0])
+        assert record["service"] == "git"
+        carried = record["details_json"]["requested_target"]
+        assert carried == masked
+        # The replaced segments are the root prefix: the authority kept the text form, so the
+        # masked value is not a hash and carries no segment it replaced.
+        assert not carried.startswith("/")
+        assert len(carried) < 64
+        for replaced in ("opt", "llm"):
+            assert replaced not in carried
+
+    def test_a_raw_absolute_path_reaching_the_authority_is_carried_as_sha256_hex(
+        self, git_audit: AuditClientFixture
+    ) -> None:
+        raw = "/opt/llm/repos/proj"
+
+        self._emission(git_audit).emit(
+            target=".", outcome="rejected", details={"requested_target": raw}
+        )
+
+        record = dataclasses.asdict(git_audit.events[0])
+        assert record["service"] == "git"
+        carried = record["details_json"]["requested_target"]
+        assert carried != raw
+        assert len(carried) == 64
+        assert carried == carried.lower()
+        int(carried, 16)
+        for segment in ("opt", "llm", "repos", "proj"):
+            assert segment not in carried
 
 
 def test_the_module_docstring_has_no_plaintext_query_preview_example() -> None:
