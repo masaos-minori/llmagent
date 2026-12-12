@@ -75,8 +75,8 @@ are delivered by rows 2-3 (matrix), row 5 (links), and rows 5+7 (exemptions).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the matrix, link, and exemption sections in place | Pending | — | — | REQ-006, AC-6 |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Update the matrix, link, and exemption sections in place | Completed | 20261212-191529 | 20261212-191529 | assumption drift: lines 114-116 describe the compat removed-name allowlist (unchanged mechanism); the narrowed quality exemption was written as a new Custom-rules bullet in section 1 instead |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261212-191529 | 20261212-191529 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

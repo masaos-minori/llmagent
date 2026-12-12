@@ -190,8 +190,8 @@ glob patterns, components, file groups, or vague phrases.
 | 5 | Fix the link check and add the predicate in `tools/_docs_consistency_lib.py` | Completed | 20261212-181439 | 20261212-181439 |  |
 | 6 | Add the exemption fixtures in `tests/tools/test_check_docs_quality.py` | Completed | 20261212-185634 | 20261212-185634 |  |
 | 7 | Use the predicate in `tools/check_docs_quality.py` | Completed | 20261212-185634 | 20261212-185634 | live cdq reports one new corpus finding (agent_07_07 line 75 REQ tag); follow-up per REQ-007 |
-| 8 | Update `docs/00_governance/governance_04_documentation-checks.md` | In Progress | — | — |  |
-| 9 | Verification: live corpus, mutation checks, size gate, validation gates | Pending | — | — |  |
+| 8 | Update `docs/00_governance/governance_04_documentation-checks.md` | Completed | 20261212-191529 | 20261212-191529 | three detections stated; agent_07_07 follow-up resolved by rewording the corpus line (REQ tag dropped) |
+| 9 | Verification: live corpus, mutation checks, size gate, validation gates | Completed | 20261212-191529 | 20261212-191529 | live checkers exit 0 (8 domains, quality, content policy, matrix); per-row mutation checks passed; size gates clean; run_validation_gates --full passes except pytest and cited-adr-tests, which fail only on baseline-registered known reds; the agent_07_07 follow-up was resolved by dropping the REQ tag |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
