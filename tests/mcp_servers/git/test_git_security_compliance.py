@@ -747,8 +747,9 @@ class TestEmittedAuditLogContent:
 
         The record is read through the autouse fixture, the same view the rejection-path content pin
         `test_audit_records_no_raw_requested_path` uses, so the write path is covered by the same rule.
-        Only the mutating `git` call is replaced: the remote is an unreachable URL, so the subprocess
-        step returns the text a landed pull returns, while the boundary, the write pipeline, and the
+        Only the two subprocess steps an unreachable remote cannot satisfy are replaced: each `git`
+        write call returns the text a landed pull returns, and the fast-forward eligibility check
+        reports the answer an eligible repository gives. The boundary, the write pipeline, and the
         reconciliation run unchanged, and the repository is a real one so the captured facts are real.
         The landed write is read through the condition fields, because this module's autouse fixture
         disables the side-effecting classification, so no outcome is attributed to the call.
@@ -771,6 +772,12 @@ class TestEmittedAuditLogContent:
             # fact the snapshot captured, never the argument echoed back.
             repo.git.checkout("-b", "audit-active-branch")
             repo.create_remote("origin", remote_url)
+            # The eligibility read is a real local `git merge-base --is-ancestor`, so the tracking
+            # ref it consults is created for real: HEAD is the commit that ref names, which is the
+            # shape a fast-forward eligible repository has. Only the network step is replaced.
+            repo.git.update_ref(
+                f"refs/remotes/origin/{branch_argument}", repo.head.commit.hexsha
+            )
 
             monkeypatch.setattr(
                 format_output,
@@ -806,7 +813,6 @@ class TestEmittedAuditLogContent:
                             "repo_path": str(repo_dir),
                             "remote": "origin",
                             "branch": branch_argument,
-                            "dry_run": False,
                         },
                     },
                     headers={"x-idempotency-key": str(uuid.uuid4())},
