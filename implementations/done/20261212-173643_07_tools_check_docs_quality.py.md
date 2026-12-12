@@ -69,9 +69,10 @@ row 6 pins the behavior.
   lists `/session` subcommands). Reporting it is the intended REQ-004 behavior; the Plan Step 3
   measurement predates that corpus text.
 - Disposition: follow-up per REQ-007 ("each new finding is listed as a follow-up, not fixed
-  here"). The corpus wording is not reworded and the predicate is not widened. agent_07_03:74
-  stays exempt under the shared predicate. Follow-up: reword agent_07_07:75 to drop the REQ tag,
-  or move the sentence into an exempt position.
+  here"). The predicate is not widened and agent_07_03:74 stays exempt under the shared
+  predicate. Follow-up resolved in the row-8 unit: the corpus line was reworded to drop the
+  `(REQ-006)` tag ("This is the behavior the offload produces; ..."), the minimal fix the
+  Current-Specification-Only Policy itself requires; `check_docs_quality.py` exits 0 again.
 
 ## Compatibility considerations
 - Rule severities, messages, and the JSON/text output paths are unchanged; `tools/TOOL_DESCRIPTIONS.md`
