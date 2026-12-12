@@ -178,6 +178,7 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261212-203059
+- **Evidence revision**: b8f2ccf252d06a32744800c439eb52564f2e6251
 - **Related target files**: `tools/run_tests_at_ref.py`, `tests/tools/test_run_tests_at_ref.py`, `tools/check_tool_descriptions_sync.py`, `tools/TOOL_DESCRIPTIONS.md`, `tests/tools/test_check_tool_descriptions_sync.py`
 
 ### Requirement Traceability
