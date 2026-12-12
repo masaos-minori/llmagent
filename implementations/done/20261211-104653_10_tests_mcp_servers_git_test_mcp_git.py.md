@@ -27,6 +27,8 @@ Both cases key the call with an idempotency key so the dedup gate engages, use t
 ### Details
 Current shape at HEAD `31b542d65`: `TestDispatchContract` at `:402`, the single key-bearing probe case at `:431-464` with the header at `:461`; the module is 465 lines. No case currently asserts the stored outcome or a dedup refusal.
 
+Re-verified at the working revision (20261212): the class is at `tests/mcp_servers/git/test_mcp_git.py:458` and the probe case at `:487`; the module was 794 lines before these two cases were added. The claims hold, only the line numbers drifted. Both cases were added after the probe case in the class.
+
 ## Compatibility considerations
 The cases cannot pass before the declaration row lands, which is why this row is inside the declared release unit. Existing cases in this module keep their meaning.
 
@@ -53,10 +55,10 @@ The outcome attribution rules (the completed write-outcome-evidence plan), the g
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Part of the declared release unit. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-081342 | 20261212-090348 | Files: `tests/mcp_servers/git/test_mcp_git.py`. Added `test_git_write_with_uncertain_recorded_outcome_is_refused_and_routed` and `test_git_write_stored_outcome_carries_the_attributed_value` to `TestDispatchContract` (now at `:458`, probe case at `:487`), with a per-test durable store and the injected policy map carrying `never` for the Git tool under test. |
+| 2 | Add or update tests per Validation plan | Completed | 20261212-090348 | 20261212-090348 | Both cases pass; the existing contract case in the class is unchanged (3 passed for the class). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-090348 | 20261212-090348 | ruff format + check clean; check_module_size OK; gates Pass. Full suite run 2: 21 failures, all baseline-known. Run 1's 3 new failures were load flaky and not baselined. diff-cover: no measurable lines in the diff. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows (rows 05, 06). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

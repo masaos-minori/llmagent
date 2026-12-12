@@ -30,6 +30,7 @@ Current shape at HEAD `31b542d65`: `_persisted_outcome` at `:188-201`, `_no_auto
 - `tests/shared/test_mcp_dedup.py`
   - Procedure: add Git tool-name cases following the existing permission pins at `tests/shared/test_mcp_dedup.py:458-504`: `test_git_name_interrupted_row_refused_without_permission (new)` asserts the reopen refusal leaves the row and appends no history entry, and `test_git_name_attempt_cap_reports_uncertain_outcome (new)` asserts the capped row reports the uncertain outcome regardless of permission; the refusal must not mutate the stored row.
   - Validation: `uv run pytest tests/shared/test_mcp_dedup.py`.
+  - Batch note (owner decision, 20261212): row 09 (`tests/shared/test_mcp_dedup.py`) is not in the current batch, so these two cases are not added here; the procedure will be generated separately. The Git-name proof for the same two conditions in this cycle is the case pair added by row 08 (`tests/mcp_servers/test_mcp_dispatch.py::TestDurableDedupGitToolNames::test_interrupted_row_refuses_reacquisition` and `::test_attempt_cap_reports_uncertain_outcome`), which exercises the flag as the dispatcher resolves it. `tests/shared/test_mcp_dedup.py` was re-run unchanged and stays green.
 
 ## Compatibility considerations
 The proof cannot pass before the declaration row lands, which is why this row, the dispatch row, and the test rows form the declared release unit. No existing case changes meaning.
@@ -58,10 +59,10 @@ The dispatch storeless decision in `scripts/mcp_servers/dispatch.py` and the dis
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | Part of the declared release unit. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-081342 | 20261212-090348 | Files: `scripts/mcp_servers/dedup_gate.py`, `tests/shared/test_mcp_dedup.py`. No edit: re-read at the working revision and confirmed the acquisition call at `:281` passes the already-resolved declared policy as `allow_interrupted_recovery=retryable` with no tool-name branch. Details claims hold (188, 203, 271, 281; module 17,478 B). |
+| 2 | Add or update tests per Validation plan (companion) | N/A | — | — | Row 09 was excluded from this batch by owner decision, so its two Git-name cases were not added here; the procedure will be generated separately. The Git-name proof for the same two conditions in this cycle is row 08's pair in `TestDurableDedupGitToolNames`. `tests/shared/test_mcp_dedup.py` was re-run unchanged and stays green. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-090348 | 20261212-090348 | ruff + mypy clean; check_module_size OK; gates Pass. Full suite run 2: 21 failures, all baseline-known. Run 1's 3 new failures were load flaky and not baselined. diff-cover: no measurable lines in the diff. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows (rows 05, 06). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

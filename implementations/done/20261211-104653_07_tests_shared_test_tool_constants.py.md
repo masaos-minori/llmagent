@@ -52,10 +52,10 @@ The declaration row (`scripts/mcp_servers/git/git_tools.py`) and the reference-d
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Part of the declared release unit. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-072821 | 20261212-090348 | Files: tests/shared/test_tool_constants.py. Added `test_no_git_write_tool_is_retryable` to `TestGitToolClassification`, asserting `GIT_WRITE_TOOLS.isdisjoint(RETRYABLE_TOOLS)`. |
+| 2 | Add or update tests per Validation plan | Completed | 20261212-090348 | 20261212-090348 | The case is the test change; targeted run 30 passed with the schema-field pin. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-090348 | 20261212-090348 | ruff + mypy clean; check_module_size OK; gates Pass. Full suite run 2: 21 failures, all baseline-known. Run 1's 3 new failures were load flaky and not baselined. diff-cover: no measurable lines in the diff (test files are outside `--cov=scripts`). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows (rows 05, 06). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

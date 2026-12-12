@@ -212,13 +212,13 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: declared policy | In Progress | 20261211-105659 | — | Procedure document generated. |
-| 2 | Phase 2: reference data | In Progress | 20261211-105659 | — | Procedure document generated. |
-| 3 | Phase 3: interrupted-recovery proof | In Progress | 20261211-105659 | — | Procedure document generated. |
-| 4 | Phase 4: degraded-mode proof | In Progress | 20261211-105659 | — | Procedure document generated. |
-| 5 | Phase 5: documentation | In Progress | 20261211-105659 | — | Procedure documents generated. |
-| 6 | Phase 6: tests | In Progress | 20261211-105659 | — | Procedure documents generated. |
-| 7 | Phase 7: deployment and verification | Pending | — | — | |
+| 1 | Phase 1: declared policy | Completed | 20261211-105659 | 20261212-090438 | Procedure document generated. |
+| 2 | Phase 2: reference data | Completed | 20261211-105659 | 20261212-090438 | Procedure document generated. |
+| 3 | Phase 3: interrupted-recovery proof | Completed | 20261211-105659 | 20261212-090438 | Procedure document generated. |
+| 4 | Phase 4: degraded-mode proof | Completed | 20261211-105659 | 20261212-090438 | Procedure document generated. |
+| 5 | Phase 5: documentation | Completed | 20261211-105659 | 20261212-090438 | Procedure documents generated. |
+| 6 | Phase 6: tests | In Progress | 20261211-105659 | — | Procedure documents generated. Rows 07, 08, 10 executed and archived; row 09 (`tests/shared/test_mcp_dedup.py`) has no procedure document and was excluded from this batch by owner decision, so this phase is not closed. Its Git-name pins for the interrupted-row reopen refusal and the attempt cap still need their own procedure. |
+| 7 | Phase 7: deployment and verification | Completed | 20261212-090509 | 20261212-090509 | Full suite run 2 (junit /tmp/opencode/junit_unit2b.xml): 21 failures, all baseline-known, 19354 passed, 1 skipped; run 1 reported 3 new failures that passed in isolation and did not reproduce, classified as load flaky and not baselined. diff-cover: no measurable lines in the diff. repo_scan docs checker: 1 failed is the baselined legacy-memory fence, 32 passed. `scripts/` is synced by deploy/deploy.sh's existing rsync (line 76-80), no new copy line. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -229,15 +229,15 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-104653_01_scripts_mcp_servers_git_git_tools.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-104653_02_scripts_shared_tool_constants.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-104653_03_scripts_mcp_servers_dedup_gate.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-104653_04_scripts_mcp_servers_dispatch.py.md | 4,7 | Procedure | Pending | — | — |
-| implementations/20261211-104653_05_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-104653_06_docs_22_mcp_mcp_04_05_git.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-104653_07_tests_shared_test_tool_constants.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261211-104653_08_tests_mcp_servers_test_mcp_dispatch.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261211-104653_10_tests_mcp_servers_git_test_mcp_git.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261211-104653_01_scripts_mcp_servers_git_git_tools.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-104653_02_scripts_shared_tool_constants.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-104653_03_scripts_mcp_servers_dedup_gate.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-104653_04_scripts_mcp_servers_dispatch.py.md | 4,7 | Procedure | Completed | — | — |
+| implementations/20261211-104653_05_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-104653_06_docs_22_mcp_mcp_04_05_git.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-104653_07_tests_shared_test_tool_constants.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261211-104653_08_tests_mcp_servers_test_mcp_dispatch.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261211-104653_10_tests_mcp_servers_git_test_mcp_git.py.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

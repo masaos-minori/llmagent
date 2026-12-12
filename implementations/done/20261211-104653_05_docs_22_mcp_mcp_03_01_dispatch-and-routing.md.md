@@ -26,6 +26,8 @@ Only existing bullets change, keeping the proven-by test references: the store-f
 ### Details
 Current shape at HEAD `31b542d65`: the retry-classification bullet at `:79` names only GitHub as the `never` example; the store-failure bullet at `:81` records the exception for retryable tools generally.
 
+Step 3a re-verification at the current revision: the claims hold at the same lines (`:79` retry classification names only GitHub, `:81` store failure). The claims about `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` and `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` (link-only references, no edit) were re-read and still hold.
+
 ## Compatibility considerations
 The statements must agree with the code rows of this Plan at the same revision; the docs checker runs against the changed lines.
 
@@ -52,10 +54,10 @@ The Git document row of this Plan (`docs/22_mcp/mcp_04_05_git.md`), which states
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | No test change; the docs checker covers this row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This row is the documentation change. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-081156 | 20261212-084710 | Files: `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` Both bullet edits applied; line drift recorded in Details. |
+| 2 | Add or update tests per Validation plan | Completed | 20261212-090348 | 20261212-090348 | No test change; docs checkers pass on the changed file. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-090348 | 20261212-090348 | Docs gates Pass (check_docs_quality, contract drift, content policy, stale references). Full suite run 2: 21 failures, all baseline-known; run 1's 3 new failures were load flaky and not baselined. diff-cover: no measurable lines in the diff. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261212-090348 | 20261212-090348 | This row is the documentation change: the retry-class bullet now names the five Git write tools as `never`, and the store-failure bullet states that Git falls outside the ADR-004 fail-open exception by classification. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

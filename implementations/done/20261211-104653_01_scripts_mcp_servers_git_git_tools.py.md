@@ -53,10 +53,10 @@ The reference-data membership change and the added drift case (other rows of thi
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Part of the declared release unit. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-072406 | 20261212-090348 | Files: scripts/mcp_servers/git/git_tools.py. Five `retry_policy` values set to `never`; no other field, tool, or `reconciliation_policy` value changed. |
+| 2 | Add or update tests per Validation plan | Completed | 20261212-090348 | 20261212-090348 | No test change in this row; proven by row 07's `test_no_git_write_tool_is_retryable` and the existing drift check. Targeted run: 30 passed (`tests/shared/test_tool_constants.py`, `tests/mcp_servers/test_tool_schema_contract.py`). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-090348 | 20261212-090348 | ruff + mypy clean on the changed files; check_module_size OK; gates Pass. Full suite run 2: 21 failures, all baseline-known (19354 passed, 1 skipped). Run 1 reported 3 new failures that passed in isolation and did not reproduce in run 2, so they were classified as load flaky and not baselined. diff-cover: no measurable lines in the diff (the changed lines are inside a multi-line statement; test files are outside `--cov=scripts`). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows (rows 05, 06). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

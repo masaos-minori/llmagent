@@ -52,10 +52,10 @@ The declared-policy change in `scripts/mcp_servers/git/git_tools.py` and the add
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Part of the declared release unit. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-072807 | 20261212-090348 | Files: scripts/shared/tool_constants.py. Deleted the whole `# git server (git)` block from `RETRYABLE_TOOLS`; no other set changed. |
+| 2 | Add or update tests per Validation plan | Completed | 20261212-090348 | 20261212-090348 | Proven by row 07's `test_no_git_write_tool_is_retryable` (`GIT_WRITE_TOOLS.isdisjoint(RETRYABLE_TOOLS)`); targeted run 30 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-090348 | 20261212-090348 | ruff + mypy clean; check_module_size OK; gates Pass. Full suite run 2: 21 failures, all baseline-known. Run 1's 3 new failures were load flaky (passed in isolation, not reproduced in run 2) and were not baselined. diff-cover: no measurable lines in the diff. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows (rows 05, 06). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

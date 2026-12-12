@@ -53,10 +53,10 @@ The interrupted-recovery proof in `scripts/mcp_servers/dedup_gate.py` and the di
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Part of the declared release unit. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-081342 | 20261212-090348 | Files: `scripts/mcp_servers/dispatch.py`. No edit: re-read at the working revision and confirmed the degraded decision at `:401-436` proceeds only for a tool whose resolved policy is retryable, so a declared `never` Git tool takes the fail-closed branch at `:420-436`. |
+| 2 | Add or update tests per Validation plan | Completed | 20261212-090348 | 20261212-090348 | Carried by row 08's `TestDurableDedupGitToolNames::test_degraded_store_fails_closed`, which asserts the refusal shape at the store-unproven boundary for four Git tool names. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-090348 | 20261212-090348 | ruff + mypy clean; check_module_size OK; gates Pass. Full suite run 2: 21 failures, all baseline-known. Run 1's 3 new failures were load flaky and not baselined. diff-cover: no measurable lines in the diff. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows. Row 05 states the classification that puts Git outside the ADR-004 fail-open exception; no exception entry was added, per UNK-03. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
