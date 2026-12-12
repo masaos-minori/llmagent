@@ -12,7 +12,7 @@ Low
 ## Background
 - The `service` fixture sets `search_timeout_sec` to 0.05 so the stand-in's simulated long statement times out (`tests/mcp_servers/mdq/test_mdq_search_cancellation.py` lines 133-150).
 - `TestConnectionPerSearch` (line 166) has two tests that run a normal one-row search and only count connections: `test_each_search_owns_its_own_connection_and_closes_it` (line 167) and `test_search_path_owns_its_connection_through_the_shared_helper` (line 181). Neither exercises a timeout, but both inherit the 0.05 s budget through `service`.
-- In the full run of 2026-12-11 (`pytest -n logical`) the second test failed with `TimeoutError: search exceeded 0.05s` wrapped in `MdqConsistencyError: Search timed out after 0.05s` (raised in `_search`, line 156). Standalone runs of the module pass (8 tests). One occurrence was observed, so the rate is unknown.
+- In the full run of 2026-12-11 (`pytest -n logical`) the second test failed with `TimeoutError: search exceeded 0.05s` wrapped in `MdqConsistencyError: Search timed out after 0.05s` (raised in `_search`, line 156). Standalone runs of the module pass (8 tests). One occurrence was observed, so the rate is unknown. Corrected 20261212: no `_search` function exists; the timeout is raised in `search_docs` (`scripts/mcp_servers/mdq/search.py` lines 133-139, which awaits `_await_with_bounded_drain`, line 205, over the `_search_docs_structured` worker, line 326). Re-measured 20261212: the module holds 8 tests, `TestConnectionPerSearch` is at line 166 with the two tests at lines 167 and 181, the `service` fixture is at line 136, and the module contains no autouse fixture.
 - `TestStopEventAndBoundedDrain` and `TestBoundedConcurrencyAndLeak` rely on the stand-in's polling and the short timeout, so they keep the fixture default.
 
 ## Problem
@@ -68,12 +68,12 @@ glob patterns, components, file groups, or vague phrases.
 | `scripts/mcp_servers/mdq/search.py` | The `search_docs` tool path that enforces the timeout | REQ-001 |
 
 ## Acceptance Criteria
-- AC-1 (REQ-001): the two tests pass when the search is artificially delayed by more than 50 ms (for example the accessor sleeps 0.2 s) while their assertions hold; before the change they fail under the same delay.
+- AC-1 (REQ-001): the two tests pass when the search is artificially delayed by more than 50 ms (the stand-in polls with a 0.2 s interval) while their assertions hold; before the change they fail under the same delay (mechanism corrected 20261212).
 - AC-2 (REQ-002): `uv run pytest tests/mcp_servers/mdq/test_mdq_search_cancellation.py -q` passes (8 tests) and the timeout-dependent tests are unchanged.
 - AC-3 (REQ-003): `git diff --stat` shows only the test file; no sleep or retry is added to the tests.
 
 ## Tests
-- `REQ-001`: delay-injection check (a temporary local patch of the connection accessor with a 0.2 s sleep): the old tests fail, the changed tests pass; the patch is not committed.
+- `REQ-001`: delay-injection check (corrected 20261212: temporary local patch of the stand-in — `POLL_INTERVAL_SEC` raised to 0.2 and `CancellationScope.polls` raised to 3 — because the search path does not use the service connection accessor): the old tests fail, the changed tests pass; the patch is not committed.
 - `REQ-002`: run the module alone and together with the whole `tests/mcp_servers/mdq` directory under `-n logical`.
 - `uv run ruff check` and `uv run ruff format --check` on the file.
 
@@ -98,6 +98,7 @@ N/A: test-only change; no `docs/*.md` requires updating.
 ## Design
 - Path A (1 file, no interface, no schema), decided in Step 3. Python quality baseline: `N/A: no Python target under scripts/ or tools/`.
 - Change sketch: inside `TestConnectionPerSearch`, an autouse fixture taking `service` and `monkeypatch` sets `search_timeout_sec` to a larger value; fixtures run in dependency order, so it applies after the short timeout is set. No other class is touched.
+- Timeout reachability (checked 20261212): the worker runs in `asyncio.to_thread` and the caller enforces the budget through `_await_with_bounded_drain`, so the delay that matters is inside the stand-in's `execute`, not in the service connection accessor.
 - Consumer scan and predictable fallout: no symbol, tool, instruction file, or count changes — not affected.
 
 ## Implementation steps
@@ -114,7 +115,7 @@ N/A: no release unit
 |---|---|---|---|
 | `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Unit | `uv run pytest tests/mcp_servers/mdq/test_mdq_search_cancellation.py -q` | 8 passed |
 | `tests/mcp_servers/mdq` | Load | `uv run pytest tests/mcp_servers/mdq -n logical -q` | No timeout failure |
-| `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Delay injection | Temporarily delay the connection accessor by 0.2 s, run the class, revert | Changed tests pass; the old ones fail |
+| `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Delay injection | Corrected 20261212: delay the stand-in, not the accessor — `POLL_INTERVAL_SEC` 0.01 to 0.2 and `CancellationScope.polls` 1 to 3, run the class, revert (patching `service._get_db_connection` cannot slow the search because the search path owns its connection through the helper, which the `used == []` assertion pins) | Changed tests pass; the old ones fail |
 
 ## Risks
 - **Risk**: the larger timeout hides a real timeout regression → **Mitigation**: the cancellation tests keep 0.05 s and are the ones that verify timeout behavior.
