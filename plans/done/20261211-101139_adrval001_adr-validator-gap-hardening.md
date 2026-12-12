@@ -10,10 +10,10 @@ Medium
 - **Dependencies**: N/A: none open. The memc006 Plan that edits other functions of `tools/_docs_consistency_lib.py` is closed and archived, and its procedures are under `implementations/done/`, so the Issue's sequencing dependency is satisfied (checked in Step 2).
 
 ## Background
-- `_split_row` splits on every `|` (`tools/_adr_matrix_core.py` lines 87-88), so `| a \| b | c |` yields three cells. `_body_automated_tests_rows` keeps only rows whose cell count equals the header's (lines 127-131) and the index matrix reader skips a row with fewer than two cells (lines 192-196); both drop malformed rows silently. `_matrix_rows` returns an empty list when the matrix heading is absent and `collect_issues` has no path that reports it.
-- `check_broken_internal_links` builds `paths_by_name` from basenames (`tools/_docs_consistency_lib.py` line 158) and skips every link whose file part contains `/` (lines 197-198), so nested and `../` links are never checked and a basename collision would collapse.
+- `_split_row` splits on every `|` (`tools/_adr_matrix_core.py` lines 87-88), so `| a \| b | c |` yields three cells. `_body_automated_tests_rows` keeps only rows whose cell count equals the header's (line 134) and the index matrix reader skips a row with fewer than two cells (lines 192-196); both drop malformed rows silently. `_matrix_rows` returns an empty list when the matrix heading is absent and `collect_issues` has no path that reports it.
+- `check_broken_internal_links` builds `paths_by_name` from basenames (`tools/_docs_consistency_lib.py` line 168) and skips every link whose file part contains `/` (line 197), so nested and `../` links are never checked and a basename collision would collapse.
 - `tools/check_docs_quality.py` exempts a line carrying any of `_HISTORICAL_MARKERS` (`legacy`, `historical`, `archive only`, `resolved`, `was:`, `removed`) and any line containing `/session ` for the four rules that keep the default (lines 59-61 and 750-770). In the live corpus those four rules match exactly one line (`docs/23_agent/agent_07_03_cli-and-commands-command-registry.md` line 74, a prose sentence about rejected legacy commands), and it is exempt through the marker `legacy`.
-- Measured in Step 3: `docs/` holds 345 path-bearing `.md` links, none broken when resolved relative to the linking document, and no duplicate basename.
+- Measured in Step 3 and re-measured 20261212: `docs/` holds 346 path-bearing `.md` links, none broken when resolved relative to the linking document, and no duplicate basename.
 - `tools/check_docs_quality.py` is exactly 34267 bytes, equal to its baseline row and above the 32768-byte limit; `tools/_adr_matrix_core.py` (10926), `tools/check_adr_invariant_matrix.py` (19793), and `tools/_docs_consistency_lib.py` (21480) have no baseline row.
 
 ## Problem
@@ -44,11 +44,11 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tests/tools/test_check_adr_invariant_matrix.py` | Add fixtures for an escaped pipe, a short row, a long row, a missing header column, and a missing or empty index matrix, each with a positive and a negative case | No fixture pins any of these gaps; they must fail before the fix | REQ-001, REQ-002, REQ-007; AC-1, AC-2, AC-7 | `_split_row` (`tools/_adr_matrix_core.py` lines 87-88), the `len(cells) == len(header)` filter (lines 127-131), the `len(cells) < 2` skip (lines 192-196) (checked in Step 2) | `tests/tools/test_check_adr_invariant_matrix.py` | Verified |
+| `tests/tools/test_check_adr_invariant_matrix.py` | Add fixtures for an escaped pipe, a short row, a long row, a missing header column, and a missing or empty index matrix, each with a positive and a negative case | No fixture pins any of these gaps; they must fail before the fix | REQ-001, REQ-002, REQ-007; AC-1, AC-2, AC-7 | `_split_row` (`tools/_adr_matrix_core.py` lines 87-88), the `len(cells) == len(header)` filter (line 134), the `len(cells) < 2` skip (lines 192-196) (checked in Step 2; line citations re-anchored 20261212) | `tests/tools/test_check_adr_invariant_matrix.py` | Verified |
 | `tools/_adr_matrix_core.py` | Split cells on unescaped pipes only; return malformed rows (wrong cell count) to the caller instead of dropping them; keep the existing empty-`Implementation` and missing-column findings | The parser silently drops a row whose cell count differs from the header and splits on `\|` | REQ-001, REQ-002; AC-1, AC-2 | Reproduced in Step 2 by reading `_split_row` and `_body_automated_tests_rows`; size 10926 bytes against the 32768-byte gate, no baseline row (checked in Step 3) | `tests/tools/test_check_adr_invariant_matrix.py` | Verified |
 | `tools/check_adr_invariant_matrix.py` | Report each malformed row and a missing or empty index matrix as a finding with file and line | `collect_issues` never reports an index without the matrix heading, because `_matrix_rows` returns an empty list silently | REQ-002; AC-2 | `collect_issues` lines 416-461 call `_matrix_rows` consumers only; no path reports a missing matrix (checked in Step 2); size 19793 bytes, no baseline row | `tests/tools/test_check_adr_invariant_matrix.py` | Verified |
 | `tests/tools/test_check_docs_consistency_checks.py` | Add fixtures for a nested-directory link, a `../` link, an anchor on a nested link, a broken nested target, and two documents with one basename | No fixture covers links containing `/` or a basename collision | REQ-003, REQ-007; AC-3, AC-7 | `check_broken_internal_links` skips any link whose file part contains `/` (`tools/_docs_consistency_lib.py` lines 158-159 and 197-198) (checked in Step 2) | `tests/tools/test_check_docs_consistency_checks.py` | Verified |
-| `tools/_docs_consistency_lib.py` | Resolve path-bearing links against the linking document's directory, key documents by repository-relative path, report a basename collision, and add one shared predicate for the stale-mention exemption (table row, or marker earlier in the same sentence, with protected ADR record positions exempt) | The link check ignores every link containing `/` and keys documents by basename; the exemption logic lives inline in `check_docs_quality.py`, which cannot grow | REQ-003, REQ-004, REQ-005; AC-3, AC-4, AC-5 | `paths_by_name = {f.name: f ...}` (line 158) and the `"/" in file_part` skip (line 197); measured in Step 3: 345 path-bearing `.md` links in `docs/`, 0 broken, 0 duplicate basenames; size 21480 bytes, no baseline row | `tests/tools/test_check_docs_consistency_checks.py`, `tests/tools/test_check_docs_quality.py` | Verified |
+| `tools/_docs_consistency_lib.py` | Resolve path-bearing links against the linking document's directory, key documents by repository-relative path, report a basename collision, and add one shared predicate for the stale-mention exemption (table row, or marker earlier in the same sentence, with protected ADR record positions exempt) | The link check ignores every link containing `/` and keys documents by basename; the exemption logic lives inline in `check_docs_quality.py`, which cannot grow | REQ-003, REQ-004, REQ-005; AC-3, AC-4, AC-5 | `paths_by_name = {f.name: f ...}` (line 168) and the `"/" in file_part` skip (line 197); re-measured 20261212: 346 path-bearing `.md` links in `docs/`, 0 broken, 0 duplicate basenames; size 21480 bytes, no baseline row | `tests/tools/test_check_docs_consistency_checks.py`, `tests/tools/test_check_docs_quality.py` | Verified |
 | `tests/tools/test_check_docs_quality.py` | Add fixtures for a stale command line with an incidental history word, one with `/session ` on a prose line, a rename-mapping table row, a same-sentence marker, and an approved ADR record position | No fixture pins the exemption behavior of the four default-exempt rules | REQ-004, REQ-007; AC-4, AC-7 | Exemption code at `tools/check_docs_quality.py` lines 59-61 and 750-770; four rules default-exempt, six set `exempt_historical_context` to false (`config/doc_quality_rules.json`) (checked in Step 2) | `tests/tools/test_check_docs_quality.py` | Verified |
 | `tools/check_docs_quality.py` | Replace the inline whole-line word exemption and the `/session ` exemption in the custom-rule checker with a call to the shared predicate, without growing the file | The two inline exemptions exempt a line on any incidental word | REQ-004, REQ-005; AC-4, AC-5 | Size is exactly 34267 bytes, equal to its baseline row (`tools/check_module_size_tools_baseline.txt` line 5), and above the 32768-byte limit: it can only shrink (checked in Step 3) | `tests/tools/test_check_docs_quality.py` | Verified |
 | `docs/00_governance/governance_04_documentation-checks.md` | State what the matrix parser, the link check, and the narrowed quality-rule exemptions now detect | Line 114 documents the whole-line word exemption; the matrix and link detections are not described | REQ-006; AC-6 | Lines 114-116 and 151 of the document (checked in Step 2) | N/A: documentation-only | Verified |
@@ -106,7 +106,7 @@ glob patterns, components, file groups, or vague phrases.
 - The exemption narrowing is the recommended design of this Plan: table rows and same-sentence-preceding markers stay exempt. The live corpus has one line matched by the four rules and it stays exempt, so no new corpus finding results (measured in Step 3). The maintainer's agreed example for the `/session ` rename mapping (the Issue's open question) is taken to be a Markdown table row, as the in-code comment already says ("migration-notes mapping table row").
 - A missing or empty index matrix is reported by `collect_issues`, not inside `_matrix_rows`, so other callers of `_matrix_rows` keep their behavior.
 - Approved ADR record positions are the `## Approval` and `## Known Deviations` sections of `docs/10_adr/*.md` and `AUTO-GENERATED` blocks.
-- Edits to `tools/_docs_consistency_lib.py` touch neither `is_historical_line` nor `_BARE_MD_FILENAME_RE`.
+- Edits to `tools/_docs_consistency_lib.py` touch neither `is_historical_line` nor `_DOCS_BASENAME_RE` (line 44; the pattern renamed from `_BARE_MD_FILENAME_RE` by commit 1f43c5ad6, re-verified 20261212).
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -133,7 +133,7 @@ glob patterns, components, file groups, or vague phrases.
 - Links: resolve `file_part` with the linking document's directory (`posixpath` normalization), key the lookup by repository-relative path, and report two documents sharing a basename as a collision instead of overwriting.
 - Exemption: one predicate in `tools/_docs_consistency_lib.py`; `tools/check_docs_quality.py` imports it and the two inline exemptions are deleted, which keeps the file at or below 34267 bytes (measure before and after).
 - Reproduction: the Issue's reproductions were re-read against source in Step 2 (`_split_row`, the length filter, the `len(cells) < 2` skip, the `/` skip, the exemptions); the implementation records each as reproduced or not by the first fixture run.
-- Consumer scan: `_split_row` and `_matrix_rows` are used inside `tools/_adr_matrix_core.py` and `tools/check_adr_invariant_matrix.py`; `generate_reference_table.py` lazily imports `ADR_INDEX` only. The scan lists candidates only; any additional consumer is a row or `not affected`.
+- Consumer scan: `_split_row` and `_matrix_rows` are used inside `tools/_adr_matrix_core.py` and `tools/check_adr_invariant_matrix.py`; `tools/generate_reference_table.py` lazily imports `ADR_INDEX`, `_matrix_rows`, `_read_lines`, and `_split_row` (`tools/generate_reference_table.py` lines 950-958, re-verified 20261212 against a changed `tools/TOOL_DESCRIPTIONS.md`), so the REQ-001 escaped-pipe fix also lands in the reference generator's view of the matrix and REQ-002 reporting must stay outside `_matrix_rows`/`_split_row` itself. The scan lists candidates only; any additional consumer is a row or `not affected`.
 - Predictable fallout: module size gates as in REQ-005; no tool is added or removed, so `tools/TOOL_DESCRIPTIONS.md` is unchanged; no skill or rule file gains text.
 - Historical analysis (30 days, commits per file): see Affected areas. Operational dependency inspection: no port or lock involved. Python quality baseline for the four tools is measured at implementation start (`radon`, `vulture`, `bandit`); diff-cover is `N/A: coverage measures scripts/ only and no scripts/ file changes`.
 
@@ -174,8 +174,8 @@ glob patterns, components, file groups, or vague phrases.
 ## Risks
 - **Risk**: narrowing the exemptions flags a live corpus line and turns the docs gates red → **Mitigation**: the corpus was measured in Step 3 (one matched line, kept exempt); the implementation runs the checkers before committing and stops, reporting the finding, if any new one appears.
 - **Risk**: `tools/check_docs_quality.py` grows and fails the size gate → **Mitigation**: the predicate lives in `tools/_docs_consistency_lib.py`, the inline exemptions are deleted, and `wc -c` is measured before and after (REQ-005).
-- **Risk**: resolving links relative to the document produces corpus errors → **Mitigation**: measured 345 path-bearing links, none broken; any new finding is listed instead of fixed.
-- **Risk**: the edit of `tools/_docs_consistency_lib.py` collides with other edits of the same file → **Mitigation**: the memc006 procedures are archived; only the link check and a new predicate change, never `is_historical_line` or `_BARE_MD_FILENAME_RE`.
+- **Risk**: resolving links relative to the document produces corpus errors → **Mitigation**: measured 346 path-bearing links, none broken; any new finding is listed instead of fixed.
+- **Risk**: the edit of `tools/_docs_consistency_lib.py` collides with other edits of the same file → **Mitigation**: the memc006 procedures are archived; only the link check and a new predicate change, never `is_historical_line` or `_DOCS_BASENAME_RE`.
 - **Risk**: matrix findings fire on rows that use an intentionally different shape → **Mitigation**: the live-corpus run of `check_adr_invariant_matrix.py` is an acceptance criterion; the empty-cell and missing-column findings are unchanged.
 
 ## Execution Status
@@ -183,14 +183,14 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Add the matrix fixtures in `tests/tools/test_check_adr_invariant_matrix.py` | Pending | — | — |  |
-| 2 | Fix the matrix parser in `tools/_adr_matrix_core.py` | Pending | — | — |  |
-| 3 | Report malformed rows and a missing matrix in `tools/check_adr_invariant_matrix.py` | Pending | — | — |  |
-| 4 | Add the link fixtures in `tests/tools/test_check_docs_consistency_checks.py` | Pending | — | — |  |
-| 5 | Fix the link check and add the predicate in `tools/_docs_consistency_lib.py` | Pending | — | — |  |
-| 6 | Add the exemption fixtures in `tests/tools/test_check_docs_quality.py` | Pending | — | — |  |
-| 7 | Use the predicate in `tools/check_docs_quality.py` | Pending | — | — |  |
-| 8 | Update `docs/00_governance/governance_04_documentation-checks.md` | Pending | — | — |  |
+| 1 | Add the matrix fixtures in `tests/tools/test_check_adr_invariant_matrix.py` | In Progress | — | — |  |
+| 2 | Fix the matrix parser in `tools/_adr_matrix_core.py` | In Progress | — | — |  |
+| 3 | Report malformed rows and a missing matrix in `tools/check_adr_invariant_matrix.py` | In Progress | — | — |  |
+| 4 | Add the link fixtures in `tests/tools/test_check_docs_consistency_checks.py` | In Progress | — | — |  |
+| 5 | Fix the link check and add the predicate in `tools/_docs_consistency_lib.py` | In Progress | — | — |  |
+| 6 | Add the exemption fixtures in `tests/tools/test_check_docs_quality.py` | In Progress | — | — |  |
+| 7 | Use the predicate in `tools/check_docs_quality.py` | In Progress | — | — |  |
+| 8 | Update `docs/00_governance/governance_04_documentation-checks.md` | In Progress | — | — |  |
 | 9 | Verification: live corpus, mutation checks, size gate, validation gates | Pending | — | — |  |
 
 ### Blocker Log
@@ -201,7 +201,14 @@ glob patterns, components, file groups, or vague phrases.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261212-173643_01_tests_tools_test_check_adr_invariant_matrix.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261212-173643_02_tools__adr_matrix_core.py.md | 2,9 | Procedure | Pending | — | — |
+| implementations/20261212-173643_03_tools_check_adr_invariant_matrix.py.md | 3,9 | Procedure | Pending | — | — |
+| implementations/20261212-173643_04_tests_tools_test_check_docs_consistency_checks.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261212-173643_05_tools__docs_consistency_lib.py.md | 5,9 | Procedure | Pending | — | — |
+| implementations/20261212-173643_06_tests_tools_test_check_docs_quality.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261212-173643_07_tools_check_docs_quality.py.md | 7,9 | Procedure | Pending | — | — |
+| implementations/20261212-173643_08_docs_00_governance_governance_04_documentation-checks.md.md | 8 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -234,3 +241,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Required Changes 4; Implementation Intent | `tools/check_docs_quality.py` | 7, 9 | AC-4, AC-5 | Exemption fixtures; live-corpus run | Derived from confirmed evidence |
 | REQ-005 | Issue Constraints 4; baseline row of the quality tool | `tools/check_docs_quality.py` | 7, 9 | AC-4, AC-5 | `uv run python tools/check_module_size.py --scripts-dir tools --baseline tools/check_module_size_tools_baseline.txt` | Confirmed by repository evidence |
 | REQ-006 | Issue Required Changes 5; Documentation Impact | `docs/00_governance/governance_04_documentation-checks.md` | 8 | AC-6 | `uv run python tools/run_validation_gates.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261212-173643 -->
