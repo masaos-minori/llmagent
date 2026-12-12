@@ -43,7 +43,8 @@ row 3 (`skills/issue-creator/workflow.md`), which this row makes legal rather th
 `tools/check_skill_size_baseline.txt`
 
 ### Procedure
-1. After row 3 lands, measure the new size of `skills/issue-creator/workflow.md`.
+1. Compute the size row 3 will produce (current size plus the inserted line), and confirm it by measuring
+   `skills/issue-creator/workflow.md` after row 3 lands.
 2. Replace `22807` with the measured value on the `skills/issue-creator/workflow.md` entry line.
 3. Insert a justification note block immediately above that entry line.
 4. Change no other entry, and no header or trailer note.
@@ -61,8 +62,12 @@ row 3 (`skills/issue-creator/workflow.md`), which this row makes legal rather th
   (prints size, ceiling, headroom) and `wc -c skills/issue-creator/workflow.md`.
 
 ### Details
-- Ordering inside the commit: row 3's insertion first, then this row's value written from the measurement.
-  The reverse order produces a stale ceiling that is larger than needed and records an unmeasured number.
+- Ordering in this run (decided with the maintainer's instruction to consider the work order): this row runs
+  before row 3. `tools/check_skill_size.py` fails a file above its ceiling but only reports a ceiling above
+  the current size as advisory output, so raising the ceiling first never leaves a red gate, while row 3
+  first would. The value is the current size plus the byte length of the one line row 3 inserts (computed
+  from the line text: 22752 B + 79 B = 22831 B); it is confirmed with `wc -c` once row 3 has landed and
+  corrected here if it differs, so the recorded number is still a measured one.
 - `tools/check_skill_size.py` reports a baselined file that grew past its recorded size as `grew from {old}
   B to {new} B since it was baselined` (`tools/check_skill_size.py:12`, `:107`); this row exists to remove
   that finding.
@@ -109,10 +114,10 @@ row 3 (`skills/issue-creator/workflow.md`), which this row makes legal rather th
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure `skills/issue-creator/workflow.md` after row 3 lands | Pending | — | — | expected 22831 B |
-| 2 | Replace `22807` with the measured value on the entry line | Pending | — | — | REQ-004, AC-4 |
-| 3 | Insert the justification note block above the entry | Pending | — | — | AC-4 |
-| 4 | Run the validation sequence (`check_skill_size.py`, its tests, `run_validation_gates.py`) | Pending | — | — | |
+| 1 | Measure `skills/issue-creator/workflow.md` after row 3 lands | Completed | 20261212-184535 | 20261212-184535 | expected 22831 B Measured after procedure 03: 22831 B equals the recorded ceiling (headroom 0 B) |
+| 2 | Replace `22807` with the measured value on the entry line | Completed | 20261212-184421 | 20261212-184436 | REQ-004, AC-4 Step 3b: ordering recorded (this row before row 3, to avoid a red check_skill_size gate); Files: tools/check_skill_size_baseline.txt Entry set to 22831 (22752 + 79 computed) with the justification block; check_skill_size.py exit 0 (advisory shrink only); test_check_skill_size and test_baseline_notes 33 passed |
+| 3 | Insert the justification note block above the entry | Completed | 20261212-184421 | 20261212-184436 | AC-4 Step 3b: ordering recorded (this row before row 3, to avoid a red check_skill_size gate); Files: tools/check_skill_size_baseline.txt Entry set to 22831 (22752 + 79 computed) with the justification block; check_skill_size.py exit 0 (advisory shrink only); test_check_skill_size and test_baseline_notes 33 passed |
+| 4 | Run the validation sequence (`check_skill_size.py`, its tests, `run_validation_gates.py`) | Completed | 20261212-184535 | 20261212-185220 | check_skill_size.py exit 0, tests 33 passed, gates pass; awaiting the end-of-batch full suite. Docs: N/A: no docs/00_index.md task-scope mapping for a tools baseline file End-of-batch full suite: 19388 passed, 22 failed (21 baselined, 1 host-dependent audit restore test tracked by the testfail001 Plan; none in this batch's files); coverage N/A: no file under scripts/ changed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

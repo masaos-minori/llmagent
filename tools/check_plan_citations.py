@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-"""Adversarial verification helper: print cited source lines from a Plan.
+"""Adversarial verification helper: print cited source lines from a Plan or Issue.
 
-Extracts `path:LINE` and `path:LINE-LINE` citations from a plan document and
+Extracts `path:LINE` and `path:LINE-LINE` citations from a Plan or Issue document and
 prints the corresponding lines from the current repository state so each claim
 can be compared against the source. Read-only tool; run at
 plan-to-implementation-procedure Step 3a.
@@ -10,10 +10,10 @@ Cited paths resolve against the repository root (`--root`), the state the Plan
 describes.
 
 Usage:
-    uv run python tools/check_plan_citations.py plans/<plan>.md [--root DIR]
+    uv run python tools/check_plan_citations.py <plan-or-issue>.md [--root DIR]
 
-Exit codes: 0 pass, 1 findings (missing file or line past EOF), 2 usage or
-environment error.
+Exit codes: 0 pass, 1 findings (missing file, start line past EOF, or range end
+past EOF), 2 usage or environment error.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ if __package__ in (None, ""):
 from tools._tool_common import EXIT_FINDINGS, REPO_ROOT
 
 CITE = re.compile(
-    r"`([A-Za-z0-9_./-]+\.(?:py|json|toml|md|yaml|sql)):(\d+)(?:-(\d+))?`"
+    r"`([A-Za-z0-9_./-]+\.(?:py|json|toml|md|yaml|sql|sh|yml|txt)):(\d+)(?:-(\d+))?`"
 )
 
 
@@ -78,7 +78,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"OUT OF RANGE: {path}:{start} (file has {len(lines)} lines)")
             findings += 1
             continue
-        stop = min(int(end) if end else start, len(lines))
+        requested_end = int(end) if end else start
+        if requested_end > len(lines):
+            print(
+                f"PAST END: {path}:{start}-{requested_end} "
+                f"(file has {len(lines)} lines)"
+            )
+            findings += 1
+            continue
+        stop = requested_end
         print(f"--- {path}:{start}-{stop} ({len(lines)} lines total)")
         for n in range(start, stop + 1):
             print(f"  {n}: {lines[n - 1]}")

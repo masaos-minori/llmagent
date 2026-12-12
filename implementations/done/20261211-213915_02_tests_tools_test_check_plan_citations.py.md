@@ -104,10 +104,10 @@ procedure, so the assertions live here (Plan `Implementation Target Files`, rows
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the in-range and out-of-range `.sh` cases | Pending | — | — | REQ-001, AC-1 |
-| 2 | Add the end-of-range and start-past-EOF cases | Pending | — | — | REQ-002, AC-2 |
-| 3 | Add the `http://host:port` non-match case | Pending | — | — | REQ-002, AC-2 |
-| 4 | Run the validation sequence (`rules/toolchain.md`) including the full suite with coverage | Pending | — | — | |
+| 1 | Add the in-range and out-of-range `.sh` cases | Completed | 20261212-184157 | 20261212-184220 | REQ-001, AC-1 Step 2/3a: stale check clean; evidence freshness re-verified for the moved issue path (no test dependency) and the uncommitted tool change (landed in procedure 01); Files: tests/tools/test_check_plan_citations.py Files: tests/tools/test_check_plan_citations.py (8 cases added: sh/yml/txt in range, sh out of range, range end past EOF, range ending at EOF, start past EOF label, host:port non-match); mutation check: against the pre-change tool the 5 new-behavior cases fail and the 10 others pass; ruff/mypy clean; targeted 15 passed |
+| 2 | Add the end-of-range and start-past-EOF cases | Completed | — | 20261212-184220 | REQ-002, AC-2 Files: tests/tools/test_check_plan_citations.py (8 cases added: sh/yml/txt in range, sh out of range, range end past EOF, range ending at EOF, start past EOF label, host:port non-match); mutation check: against the pre-change tool the 5 new-behavior cases fail and the 10 others pass; ruff/mypy clean; targeted 15 passed |
+| 3 | Add the `http://host:port` non-match case | Completed | — | 20261212-184220 | REQ-002, AC-2 Files: tests/tools/test_check_plan_citations.py (8 cases added: sh/yml/txt in range, sh out of range, range end past EOF, range ending at EOF, start past EOF label, host:port non-match); mutation check: against the pre-change tool the 5 new-behavior cases fail and the 10 others pass; ruff/mypy clean; targeted 15 passed |
+| 4 | Run the validation sequence (`rules/toolchain.md`) including the full suite with coverage | Completed | 20261212-184220 | 20261212-185220 | Step 3e gates passed; Validation plan step 2 run as a mutation check against the pre-change tool copy; awaiting the end-of-batch full suite with coverage. Docs: N/A: no docs/00_index.md task-scope mapping for a tools test End-of-batch full suite: 19388 passed, 22 failed (21 baselined, 1 host-dependent audit restore test tracked by the testfail001 Plan; none in this batch's files); coverage N/A: no file under scripts/ changed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

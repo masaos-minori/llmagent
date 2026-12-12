@@ -73,8 +73,10 @@ rows are row 4, so neither is touched here.
   previously ignored; that is intended and needs no dedup change.
 - Keep the printed header `--- {path}:{start}-{stop} ({len(lines)} lines total)` byte-identical for
   in-range citations: the Plan's smoke criterion compares an archived Plan's output byte-for-byte
-  (`plans/done/20261211-075616_gitreview002_git-write-outcome-evidence.md`: 9 citations, 1167 B today, no
-  `.sh`/`.yml`/`.txt` path among them, so none becomes newly visible).
+  (`plans/done/20261211-075616_gitreview002_git-write-outcome-evidence.md`: 9 citations, 1109 B re-measured at
+  `ff3650131` before the edit (1167 B at `8adc2362d`; the cited sources changed in between), no
+  `.sh`/`.yml`/`.txt` path among them, so none becomes newly visible). The comparison is against the output
+  captured before the edit in this cycle, not against a recorded size.
 - Measured consequence of widening, on the archived Source Issue: the visible citations go from one (the
   citation written bare for `tools/manage_binaries.py` lines 274-343, today's only `MISSING FILE`) to three
   (adding the two bare `.sh` citations), all `MISSING FILE` because a bare name resolves against `--root`
@@ -111,7 +113,7 @@ rows are row 4, so neither is touched here.
 | 3 | `uv run mypy tools/check_plan_citations.py` | no findings |
 | 4 | `uv run bandit tools/check_plan_citations.py -c pyproject.toml` | no issues |
 | 5 | `uv run python tools/check_plan_citations.py issues/done/20261211-104231_issuecite001_check-issue-citations.md` | exits 1 naming `build_binaries.sh`, `manage_binaries.py` and `start_agent.sh`, all `MISSING FILE`; before the change the same run names only `manage_binaries.py` |
-| 6 | `uv run python tools/check_plan_citations.py plans/done/20261211-075616_gitreview002_git-write-outcome-evidence.md` | exit 0, output identical to the pre-change run (measured pre-change at `8adc2362d`: 9 citations printed, 1167 B, none with a `.sh`, `.yml` or `.txt` path) |
+| 6 | `uv run python tools/check_plan_citations.py plans/done/20261211-075616_gitreview002_git-write-outcome-evidence.md` | exit 0, output identical to the pre-change run captured in this cycle before the edit (9 citations printed, 1109 B at `ff3650131`, none with a `.sh`, `.yml` or `.txt` path) |
 
 ## Completion criteria
 - A `.sh` citation prints its cited line and exits 0; an out-of-range `.sh` citation exits 1 and names
@@ -132,10 +134,10 @@ rows are row 4, so neither is touched here.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Widen the `CITE` extension alternation (`sh`, `yml`, `txt`) | Pending | — | — | REQ-001 |
-| 2 | Report an end-of-range citation instead of clamping, keeping the in-range printed slice byte-identical | Pending | — | — | REQ-002 |
-| 3 | Widen the module docstring `Usage` operand to a Plan or Issue document | Pending | — | — | REQ-003 |
-| 4 | Run the validation sequence (`rules/toolchain.md`, `routing.md` "Adding a new tool": ruff, mypy, bandit, live smoke run) | Pending | — | — | |
+| 1 | Widen the `CITE` extension alternation (`sh`, `yml`, `txt`) | Completed | 20261212-184045 | 20261212-184117 | REQ-001 Step 3b: archived-Plan baseline size re-measured and corrected in Validation plan step 6 and Details; stale check and evidence freshness clean; Files: tools/check_plan_citations.py Files: tools/check_plan_citations.py; ruff/mypy/bandit clean; smoke: issue run names 3 MISSING FILE, archived Plan output identical (1109 B); synthetic PAST END/OUT OF RANGE/host:port verified |
+| 2 | Report an end-of-range citation instead of clamping, keeping the in-range printed slice byte-identical | Completed | — | 20261212-184117 | REQ-002 Files: tools/check_plan_citations.py; ruff/mypy/bandit clean; smoke: issue run names 3 MISSING FILE, archived Plan output identical (1109 B); synthetic PAST END/OUT OF RANGE/host:port verified |
+| 3 | Widen the module docstring `Usage` operand to a Plan or Issue document | Completed | — | 20261212-184117 | REQ-003 Files: tools/check_plan_citations.py; ruff/mypy/bandit clean; smoke: issue run names 3 MISSING FILE, archived Plan output identical (1109 B); synthetic PAST END/OUT OF RANGE/host:port verified |
+| 4 | Run the validation sequence (`rules/toolchain.md`, `routing.md` "Adding a new tool": ruff, mypy, bandit, live smoke run) | Completed | 20261212-184117 | 20261212-185220 | Step 3e gates passed; awaiting the end-of-batch full suite (plan batch). Docs: N/A: no docs/00_index.md task-scope mapping for tools/check_plan_citations.py End-of-batch full suite: 19388 passed, 22 failed (21 baselined, 1 host-dependent audit restore test tracked by the testfail001 Plan; none in this batch's files); coverage N/A: no file under scripts/ changed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

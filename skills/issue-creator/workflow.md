@@ -319,6 +319,7 @@ Before finalizing issues, verify:
 - [ ] Markdown safety follows Step 9b
 - [ ] no secrets or sensitive data are included (See `skills/DESIGN.md`, section "No secrets in output")
 - [ ] the issue follows `templates/issue.md`'s field order and names exactly
+- [ ] `uv run python tools/check_plan_citations.py <issue>` reports no finding
 
 **Completed when**: every checked item above is true.
 **On an unchecked item**: return to the phase that owns it (Phase 1–8, or Step 9a/9b above)

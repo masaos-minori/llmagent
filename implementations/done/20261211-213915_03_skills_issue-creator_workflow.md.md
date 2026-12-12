@@ -61,18 +61,14 @@ checklist. The ceiling entry that this growth requires is Plan row 5
 - Expected resulting size: 22752 B -> 22831 B (`wc -c skills/issue-creator/workflow.md` after the edit).
 
 ### Details
-- Verification evidence for `UNK-02` (measured at `8adc2362d` over the 12 files then in `issues/`):
-  `uv run python tools/check_procedure_line_citations.py` exits 0 on 11 documents and 1 on
-  `issues/20261211-103016_mcpdocs001_stale-mcp-audit-statements.md`, whose single finding was:
-
-  ```text
-  not_in_cited_range: docs/22_mcp/mcp_04_01_web-search-file-read-github.md:122-122 scripts/mcp_servers/github/github_server.py absent
-  ```
-
-  The finding is a pairing artifact, not a defect in the Issue: the Issue names that source file in prose,
-  citing a numbered line in words rather than in the `<path>:92` form, and the checker's grammar reads the
-  parenthesised path as a citation. A filing gate must not produce findings on a well-formed Issue, so the
-  checklist names `check_plan_citations.py`, which is what REQ-004 states.
+- Verification evidence for `UNK-02`, re-measured at `ff3650131` over the 14 Issues then in `issues/` (the
+  earlier measurement at `8adc2362d` over 12 files found one finding): `tools/check_procedure_line_citations.py`
+  exits 1 on four Issues (`gittest001`, `gittest002`, `gitrecon001`, `gitreq001`), with pairing artifacts and
+  drift findings on prose that names a source file in words; `tools/check_plan_citations.py` exits 1 on two
+  (`gittest001`, `gitrecon001`), each naming only bare file names (for example `errors.py` with a line number),
+  which a filer fixes by writing the full path (`UNK-01`). The procedure checker's grammar reads
+  parenthesised paths and prose as citations, so it produces findings on well-formed Issues, which a filing
+  gate must not do; the checklist therefore names `check_plan_citations.py`, which is what REQ-004 states.
 - `tools/check_plan_citations.py` exits 1 on the archived Source Issue today naming one bare name
   (`manage_binaries.py`), and names three after Plan row 1 widens the whitelist
   (`build_binaries.sh`, `manage_binaries.py`, `start_agent.sh`), all `MISSING FILE` (`UNK-01`). That is a
@@ -102,7 +98,7 @@ checklist. The ceiling entry that this growth requires is Plan row 5
 | 1 | `wc -c skills/issue-creator/workflow.md` | 22831 B (22752 B + 79 B) |
 | 2 | `uv run python tools/check_skill_size.py --headroom skills/issue-creator/workflow.md` | reports the new size against the ceiling row 5 records, with non-negative headroom |
 | 3 | `uv run python tools/check_skill_size.py` | exit 0, no `grew from` finding (only after row 5 lands in the same commit) |
-| 4 | `uv run python tools/check_workitem_structure.py --file skills/issue-creator/workflow.md` | no findings (instruction-file checks pass) |
+| 4 | `uv run python tools/run_validation_gates.py` | every gate selected for a `skills/*.md` change passes; `check_workitem_structure.py --file` does not apply to an instruction file (it reports that the path is not under `issues/`, `plans/`, or `implementations/`) |
 | 5 | `uv run python tools/check_plan_citations.py issues/{a newly drafted issue}.md` | exit 0 on a well-formed new Issue (the item is actionable) |
 
 ## Completion criteria
@@ -121,9 +117,9 @@ checklist. The ceiling entry that this growth requires is Plan row 5
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Insert the Step 9c checklist item naming `check_plan_citations.py` | Pending | — | — | REQ-004, AC-4 |
-| 2 | Record the `UNK-02` measurement result in the Plan's Unknowns row (already recorded; confirm the landed line matches it) | Pending | — | — | Plan Phase 3 |
-| 3 | Run the validation sequence (`rules/tool-gates.md` skill-size gate, `check_workitem_structure.py`) | Pending | — | — | |
+| 1 | Insert the Step 9c checklist item naming `check_plan_citations.py` | Completed | 20261212-184516 | 20261212-184535 | REQ-004, AC-4 Step 3a/3b: UNK-02 evidence re-measured at ff3650131 (14 Issues) and the Details text corrected; ordering: runs after procedure 05 so the ceiling is already 22831; Files: skills/issue-creator/workflow.md Files: skills/issue-creator/workflow.md (1 line, 22752 -> 22831 B measured); UNK-02 measurement re-recorded; Validation plan step 4 corrected (check_workitem_structure does not apply to a skill file) |
+| 2 | Record the `UNK-02` measurement result in the Plan's Unknowns row (already recorded; confirm the landed line matches it) | Completed | — | 20261212-184535 | Plan Phase 3 Files: skills/issue-creator/workflow.md (1 line, 22752 -> 22831 B measured); UNK-02 measurement re-recorded; Validation plan step 4 corrected (check_workitem_structure does not apply to a skill file) |
+| 3 | Run the validation sequence (`rules/tool-gates.md` skill-size gate, `check_workitem_structure.py`) | Completed | 20261212-184535 | 20261212-185220 | Step 3e: run_validation_gates.py all pass (skill-size, skills references, heading cycles); check_skill_size.py exit 0 with headroom 0 B; awaiting the end-of-batch full suite. Docs: N/A: no docs/00_index.md task-scope mapping for a skill file End-of-batch full suite: 19388 passed, 22 failed (21 baselined, 1 host-dependent audit restore test tracked by the testfail001 Plan; none in this batch's files); coverage N/A: no file under scripts/ changed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

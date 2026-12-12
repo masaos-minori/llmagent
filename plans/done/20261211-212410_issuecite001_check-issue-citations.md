@@ -418,10 +418,10 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: failing tests for the extension and end-of-range gaps (rows 2) | Pending | — | — | |
-| 2 | Phase 2: tool implementation and static gates (row 1) | Pending | — | — | |
-| 3 | Phase 3: tool inventory, Phase 9c checklist item, size baseline (rows 3, 4, 5) | Pending | — | — | |
-| 4 | Phase 4: smoke runs, mutation check, full validation gates | Pending | — | — | |
+| 1 | Phase 1: failing tests for the extension and end-of-range gaps (rows 2) | Completed | — | 20261212-185234 |  |
+| 2 | Phase 2: tool implementation and static gates (row 1) | Completed | — | 20261212-185234 |  |
+| 3 | Phase 3: tool inventory, Phase 9c checklist item, size baseline (rows 3, 4, 5) | Completed | — | 20261212-185234 |  |
+| 4 | Phase 4: smoke runs, mutation check, full validation gates | Completed | — | 20261212-185238 | Smoke runs, mutation check against the pre-change tool copy, validation gates, and the full suite were run in the code-implementation batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -431,11 +431,11 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-213915_01_tools_check_plan_citations.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-213915_02_tests_tools_test_check_plan_citations.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-213915_03_skills_issue-creator_workflow.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-213915_04_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-213915_05_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-213915_01_tools_check_plan_citations.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-213915_02_tests_tools_test_check_plan_citations.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-213915_03_skills_issue-creator_workflow.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-213915_04_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-213915_05_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

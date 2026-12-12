@@ -9,7 +9,7 @@ operand, the accepted citation extensions, and both out-of-range finding classes
 
 Modifies only `tools/TOOL_DESCRIPTIONS.md`, the two existing rows for this tool: the `Index` row at
 `tools/TOOL_DESCRIPTIONS.md:158` (Work item group) and the Work Items detail row at
-`tools/TOOL_DESCRIPTIONS.md:401`. No new row is added and no other tool's row is touched.
+`tools/TOOL_DESCRIPTIONS.md:402` (the number recorded when the procedure was written was one lower; an unrelated row was added above it). No new row is added and no other tool's row is touched.
 
 ## Assumptions
 - The tool is already inventoried, so `tools/check_tool_descriptions_sync.py` passes before and after this
@@ -38,7 +38,7 @@ Modifies only `tools/TOOL_DESCRIPTIONS.md`, the two existing rows for this tool:
 
 ### Procedure
 1. Rewrite the behavior cell of the Index-table row for this tool (`tools/TOOL_DESCRIPTIONS.md:158`).
-2. Rewrite the Work Items detail row's operand cell and behavior cell (`tools/TOOL_DESCRIPTIONS.md:401`).
+2. Rewrite the Work Items detail row's operand cell and behavior cell (`tools/TOOL_DESCRIPTIONS.md:402`).
 3. Leave every other row, column, and the table headers byte-identical.
 
 ### Method
@@ -47,7 +47,7 @@ Modifies only `tools/TOOL_DESCRIPTIONS.md`, the two existing rows for this tool:
   \`md\`, \`yaml\`, \`sql\`, \`sh\`, \`yml\`, \`txt\`; names a cited path that does not exist, a start line past
   EOF, or a range whose end is past EOF as a finding; cited paths resolve against the repository root
   (\`--root\`); exit 1 on any finding, 0 otherwise, 2 usage or environment error`
-- Detail row (row 401): operand cell `one Plan or Issue document`; behavior cell states the same extension
+- Detail row (row 402): operand cell `one Plan or Issue document`; behavior cell states the same extension
   list, the three finding classes with the labels the landed tool prints (`MISSING FILE`, `OUT OF RANGE`,
   and the end-of-range label row 1 lands), `Used at \`plan-to-implementation-procedure\` Step 3a and at
   \`issue-creator\` Step 9c`, and the command form `uv run python tools/check_plan_citations.py {plan-or-
@@ -66,9 +66,9 @@ Modifies only `tools/TOOL_DESCRIPTIONS.md`, the two existing rows for this tool:
 ## Compatibility considerations
 - No code reads these rows except `tools/find_tool.py`, which prints matching lines: no parse contract
   breaks.
-- The `stale-references` gate (`uv run python tools/detect_stale_references.py --files ...`) inspects
-  claims in `tools/*.md`; this row replaces a claim with a narrower one about the same tool, so the claim
-  it checks must match the landed implementation — land row 1 first (Plan Risks, mitigation ordering).
+- `tools/detect_stale_references.py` takes one implementation procedure document (`proc_path`) and has no
+  `--files` option; it does not read `tools/TOOL_DESCRIPTIONS.md`. The wording must still match the landed
+  tool, so row 1 lands first and this row is checked by reading the two rows against the tool's output.
 - `tools/TOOL_DESCRIPTIONS.md` is not rsynced by `deploy/deploy.sh` (it rsyncs `scripts/`, `registry/`,
   `docs/`), so no deployment change follows.
 
@@ -83,7 +83,7 @@ Modifies only `tools/TOOL_DESCRIPTIONS.md`, the two existing rows for this tool:
 | Step | Command | Expected outcome |
 |---|---|---|
 | 1 | `uv run python tools/check_tool_descriptions_sync.py` | exit 0 (inventory intact) |
-| 2 | `uv run python tools/detect_stale_references.py --files tools/TOOL_DESCRIPTIONS.md` | exit 0, no stale claim for `check_plan_citations.py` |
+| 2 | `uv run python tools/check_plan_citations.py issues/done/20261211-104231_issuecite001_check-issue-citations.md` and a read of the two rows against its labels | the labels, operand, and extension list in the rows match what the tool prints and accepts |
 | 3 | `uv run python tools/find_tool.py citation` | prints the rewritten rows (the row text is searchable) |
 | 4 | `git diff --stat tools/TOOL_DESCRIPTIONS.md` | exactly two changed lines |
 | 5 | `uv run python tools/run_validation_gates.py` | every selected gate `Pass` |
@@ -92,8 +92,8 @@ Modifies only `tools/TOOL_DESCRIPTIONS.md`, the two existing rows for this tool:
 - Both rows name a Plan or Issue document as the operand (AC-3).
 - The detail row lists the accepted extensions and the three finding classes, and the command form matches
   the landed tool (AC-3).
-- `check_tool_descriptions_sync.py` and `detect_stale_references.py` exit 0, and exactly two lines of the
-  file changed.
+- `check_tool_descriptions_sync.py` exits 0, the procedure document passes `detect_stale_references.py`, and
+  exactly two lines of the file changed.
 
 ## Out of Scope
 - Rows of any other tool, including `tools/check_procedure_line_citations.py` (Plan `D4`).
@@ -105,9 +105,9 @@ Modifies only `tools/TOOL_DESCRIPTIONS.md`, the two existing rows for this tool:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the `Index` behavior cell at row 158 | Pending | — | — | REQ-003 |
-| 2 | Rewrite the Work Items detail row at row 401 (operand, extensions, finding classes, command form) | Pending | — | — | REQ-003 |
-| 3 | Run the validation sequence (`check_tool_descriptions_sync.py`, `detect_stale_references.py`, `run_validation_gates.py`) | Pending | — | — | |
+| 1 | Rewrite the `Index` behavior cell at row 158 | Completed | 20261212-184321 | 20261212-184331 | REQ-003 Step 3a/3b: the detail row number corrected to the current one; Validation plan step 2 (detect_stale_references --files, an option that does not exist) and the Compatibility claim corrected; Files: tools/TOOL_DESCRIPTIONS.md Files: tools/TOOL_DESCRIPTIONS.md (rows 158 and 402, 2 lines changed); labels, operand, and extension list compared with the landed tool output |
+| 2 | Rewrite the Work Items detail row at row 402 (operand, extensions, finding classes, command form) | Completed | — | 20261212-184331 | REQ-003 Files: tools/TOOL_DESCRIPTIONS.md (rows 158 and 402, 2 lines changed); labels, operand, and extension list compared with the landed tool output |
+| 3 | Run the validation sequence (`check_tool_descriptions_sync.py`, the label comparison, `run_validation_gates.py`) | Completed | 20261212-184331 | 20261212-185220 | check_tool_descriptions_sync.py exit 0; run_validation_gates.py pass; documentation-only/no code: coverage N/A; docs: N/A: no docs/00_index.md task-scope mapping for tools/TOOL_DESCRIPTIONS.md Re-run after correcting the procedure text: run_validation_gates.py all pass; targeted tests (find_tool, tool descriptions sync) 23 passed; awaiting the end-of-batch full suite End-of-batch full suite: 19388 passed, 22 failed (21 baselined, 1 host-dependent audit restore test tracked by the testfail001 Plan; none in this batch's files); coverage N/A: no file under scripts/ changed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
