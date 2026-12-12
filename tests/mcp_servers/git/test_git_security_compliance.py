@@ -107,25 +107,44 @@ def reported_codes(text: str) -> set[str]:
     return {code for code in GIT_DOMAIN_ERROR_CODES if code in tokens}
 
 
-@pytest.fixture(autouse=True)
-def _disable_dispatch_duplicate_cache(monkeypatch):
-    """Disable mcp_servers.dispatch's idempotency-key duplicate-cache for every
-    test in this file.
+@pytest.fixture
+def _isolated_config():
+    """Hand one test the `git_server` configuration it may mutate, then restore it.
 
-    None of this file's live-HTTP tests set an `x-idempotency-key` header, so
-    every side-effecting tool call (git_add/git_commit/git_checkout/git_pull/
-    git_push) resolves to the same empty-string key. dispatch_tool() caches
-    the first such call's result (success or failure) under that key and
-    replays it verbatim for every later side-effecting call in the process —
-    including a second call within the same test, and every call in every
-    later test — regardless of tool name, repo path, or branch. Disabling the
-    side-effecting classification here (rather than only clearing the cache
-    between tests) also covers a single test that makes two sequential
-    side-effecting calls of its own (e.g. "denied then allowed").
+    `call_tool()` reads `git_server._cfg` and the resolved lists `git_server._service`
+    holds alongside it, so a test that changes an allowlist has to change both and hand
+    both back. The fixture captures them before the test and restores them after it, so no
+    later test inherits a mutated allowlist (REQ-009, AC-9). Values are restored by
+    reference for the reason `_snapshot_service_state` records: replacing the config object
+    would detach the service from `_cfg` and make a later test's result depend on fixture
+    order.
     """
-    import mcp_servers.dispatch as dispatch
+    from mcp_servers.git import git_server
 
-    monkeypatch.setattr(dispatch, "_is_side_effecting", lambda name: False)
+    cfg_names = (
+        "allowed_repo_paths",
+        "read_only",
+        "protected_branches",
+        "allowed_remote_urls",
+        "allow_detached_head",
+    )
+    service_names = (
+        "_allowed_repo_paths",
+        "_read_only",
+        "_protected_branches",
+        "_allow_detached_head",
+    )
+    original_cfg = {name: getattr(git_server._cfg, name) for name in cfg_names}
+    original_service = {
+        name: getattr(git_server._service, name) for name in service_names
+    }
+    try:
+        yield git_server._cfg
+    finally:
+        for name, value in original_cfg.items():
+            setattr(git_server._cfg, name, value)
+        for name, value in original_service.items():
+            setattr(git_server._service, name, value)
 
 
 def _snapshot_service_state(service):
@@ -270,7 +289,6 @@ class TestGitSecurityCompliance:
             "repo_path": "/tmp/repo",
             "remote": "origin",
             "branch": "main",
-            "dry_run": False,
         }
 
         with pytest.raises(GitPolicyError) as excinfo:
@@ -285,7 +303,6 @@ class TestGitSecurityCompliance:
             "repo_path": "/tmp/repo",
             "remote": "-force",
             "branch": "develop",
-            "dry_run": False,
         }
 
         with pytest.raises(GitPolicyError) as excinfo:
@@ -384,7 +401,6 @@ class TestGitSecurityCompliance:
                 "repo_path": "/tmp/repo",
                 "remote": "origin",
                 "branch": "develop",
-                "dry_run": False,
             }
             with pytest.raises(ValueError) as excinfo:
                 await svc.git_pull(args)
@@ -430,7 +446,6 @@ class TestGitSecurityCompliance:
                 "repo_path": "/tmp/repo",
                 "remote": "origin",
                 "branch": "develop",
-                "dry_run": False,
             }
             with pytest.raises(ValueError) as excinfo:
                 await svc.git_pull(args)
@@ -498,6 +513,9 @@ class TestGitSecurityCompliance:
         proc = MagicMock()
         proc.communicate.return_value = ("Already up to date.", "")
         proc.returncode = 0
+        # Fast-forward eligibility is decided on `proc.wait()`, so the double answers the read
+        # the eligibility check actually makes.
+        proc.wait.return_value = 0
         with (
             patch.object(RepositoryState, "snapshot", return_value=snap),
             patch("subprocess.Popen", return_value=proc),
@@ -506,7 +524,6 @@ class TestGitSecurityCompliance:
                 "repo_path": "/tmp/repo",
                 "remote": "origin",
                 "branch": "develop",
-                "dry_run": False,
             }
             result = await svc_allow_detached.git_pull(args)
         assert "[DRY RUN]" not in result
@@ -538,36 +555,41 @@ class TestGitSecurityCompliance:
         assert not reported_codes(result)
 
     @pytest.mark.asyncio
-    async def test_git_pull_dry_run_skips_dirty_and_detached_checks(
+    async def test_git_pull_has_no_preview_path_stage5_denies(
         self, svc: GitService, audit: AuditClientFixture
     ) -> None:
+        """REQ-003: The pull path declares no preview, so Stage 5 always runs.
+
+        `GitPullRequest` declares no `dry_run` field and `GitService.git_pull` passes no
+        preview flag to `_run_tool()`, so a pull carries the pipeline's Stage 5 preconditions
+        with nothing that can skip them. The double carries the dirty-worktree and
+        detached-HEAD facts plus the real Stage 5 rule, so the denial asserted here is the one
+        the delivered guard produces from those facts. No `"[DRY RUN]"` text is asserted
+        anywhere on the pull path in this module.
+        """
         snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
         snap.path = "/tmp/repo"
         snap.is_dirty = True
         snap.is_detached_head = True
         snap.verify_authorization.return_value = (True, OK_REJECTION)
-        snap.verify_preconditions.return_value = (True, OK_REJECTION)
-        snap.verify_postcondition.return_value = _passed_postcondition()
+        # The real Stage 5 rule, bound to the facts the double carries and called the way the
+        # pipeline calls it: `state.verify_preconditions(dry_run, allow_detached_head)`.
+        snap.verify_preconditions.side_effect = lambda dry_run, allow_detached_head: (
+            RepositoryState.verify_preconditions(snap, dry_run, allow_detached_head)
+        )
         snap.audit.return_value = {}
-        snap._repo = MagicMock()
-        origin = MagicMock()
-        origin.name = "origin"
-        origin.url = "https://example.com/repo.git"
-        snap._repo.remotes = [origin]
-        svc._config.allowed_remote_urls = ["https://example.com/repo.git"]
-        with (
-            patch.object(RepositoryState, "snapshot", return_value=snap),
-        ):
+        with patch.object(RepositoryState, "snapshot", return_value=snap):
             args = {
                 "repo_path": "/tmp/repo",
                 "remote": "origin",
                 "branch": "develop",
-                "dry_run": True,
             }
-            result = await svc.git_pull(args)
-        assert "[DRY RUN]" in result
-        assert not reported_codes(result)
+            with pytest.raises(ValueError) as excinfo:
+                await svc.git_pull(args)
+        # The dirty-worktree guard is the one Stage 5 reports first, and the pull path reports
+        # it because there is no preview branch that could hold Stage 5 back.
+        assert rejection_code(excinfo.value) == "dirty_worktree_denied"
 
     @pytest.mark.asyncio
     async def test_git_push_with_empty_branch_returns_denied(
@@ -597,7 +619,6 @@ class TestGitSecurityCompliance:
             "repo_path": "/tmp/repo",
             "remote": "origin",
             "branch": "",  # Empty branch — the bypass scenario
-            "dry_run": False,
         }
         with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_pull(args)
@@ -857,29 +878,25 @@ def client():
 
 class TestHTTPSiblingPathRejection:
     @pytest.mark.asyncio
-    async def test_sibling_prefix_rejected_via_http(self, client):
+    async def test_sibling_prefix_rejected_via_http(self, client, _isolated_config):
         """A sibling path such as /allowed-repo-evil must not be accepted for /allowed-repo root."""
         from mcp_servers.git import git_server
 
-        original = git_server._cfg.allowed_repo_paths
-        try:
-            git_server._cfg.allowed_repo_paths = ["/tmp/allowed"]
-            resp = client.post(
-                "/v1/call_tool",
-                json={
-                    "name": "git_status",
-                    "args": {"repo_path": "/tmp/allowed-evil"},
-                },
-            )
-            assert resp.status_code == 200
-            body = resp.json()
-            assert reported_codes(body.get("result", "")) == {"path_not_allowed"}
-            assert body.get("is_error") is True
-        finally:
-            git_server._cfg.allowed_repo_paths = original
+        git_server._cfg.allowed_repo_paths = ["/tmp/allowed"]
+        resp = client.post(
+            "/v1/call_tool",
+            json={
+                "name": "git_status",
+                "args": {"repo_path": "/tmp/allowed-evil"},
+            },
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert reported_codes(body.get("result", "")) == {"path_not_allowed"}
+        assert body.get("is_error") is True
 
     @pytest.mark.asyncio
-    async def test_symlink_escape_rejected_via_http(self, client):
+    async def test_symlink_escape_rejected_via_http(self, client, _isolated_config):
         """Symlink escape attempts must be rejected before RepositoryState.snapshot()."""
         from mcp_servers.git import git_server
 
@@ -892,55 +909,50 @@ class TestHTTPSiblingPathRejection:
             evil_target.mkdir()
             link_dir.symlink_to(evil_target)
 
-            original = git_server._cfg.allowed_repo_paths
-            try:
-                git_server._cfg.allowed_repo_paths = [str(real_dir)]
-                resp = client.post(
-                    "/v1/call_tool",
-                    json={
-                        "name": "git_status",
-                        "args": {"repo_path": str(link_dir)},
-                    },
-                )
-                assert resp.status_code == 200
-                body = resp.json()
-                assert reported_codes(body.get("result", "")) == {"path_not_allowed"}
-                assert body.get("is_error") is True
-            finally:
-                git_server._cfg.allowed_repo_paths = original
-
-    @pytest.mark.asyncio
-    async def test_missing_path_clean_rejection_via_http(self, client):
-        """A missing path must produce a clean rejection response (no 500, no unhandled exception)."""
-        from mcp_servers.git import git_server
-
-        original = git_server._cfg.allowed_repo_paths
-        try:
-            git_server._cfg.allowed_repo_paths = ["/nonexistent-root"]
+            git_server._cfg.allowed_repo_paths = [str(real_dir)]
             resp = client.post(
                 "/v1/call_tool",
                 json={
                     "name": "git_status",
-                    "args": {"repo_path": "/nonexistent-root/repo"},
+                    "args": {"repo_path": str(link_dir)},
                 },
             )
             assert resp.status_code == 200
             body = resp.json()
+            assert reported_codes(body.get("result", "")) == {"path_not_allowed"}
             assert body.get("is_error") is True
-        finally:
-            git_server._cfg.allowed_repo_paths = original
 
     @pytest.mark.asyncio
-    async def test_permission_denied_clean_rejection_via_http(self, client):
+    async def test_missing_path_clean_rejection_via_http(self, client, _isolated_config):
+        """A missing path must produce a clean rejection response (no 500, no unhandled exception)."""
+        from mcp_servers.git import git_server
+
+        git_server._cfg.allowed_repo_paths = ["/nonexistent-root"]
+        resp = client.post(
+            "/v1/call_tool",
+            json={
+                "name": "git_status",
+                "args": {"repo_path": "/nonexistent-root/repo"},
+            },
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body.get("is_error") is True
+
+    @pytest.mark.asyncio
+    async def test_permission_denied_clean_rejection_via_http(
+        self, client, _isolated_config
+    ):
         """A permission-denied path must produce a clean rejection response."""
         from mcp_servers.git import git_server
 
         with tempfile.TemporaryDirectory() as tmpdir:
             restricted_dir = Path(tmpdir) / "restricted"
             restricted_dir.mkdir(mode=0o000)
-            original = git_server._cfg.allowed_repo_paths
+            # The chmod is the directory cleanup the test still owns; the configuration
+            # restore is the fixture's.
+            git_server._cfg.allowed_repo_paths = [str(restricted_dir)]
             try:
-                git_server._cfg.allowed_repo_paths = [str(restricted_dir)]
                 resp = client.post(
                     "/v1/call_tool",
                     json={
@@ -953,35 +965,32 @@ class TestHTTPSiblingPathRejection:
                 assert body.get("is_error") is True
             finally:
                 restricted_dir.chmod(stat.S_IRWXU | stat.S_IRGRP | stat.S_IROTH)
-                git_server._cfg.allowed_repo_paths = original
 
     @pytest.mark.asyncio
-    async def test_non_repository_clean_rejection_via_http(self, client):
+    async def test_non_repository_clean_rejection_via_http(
+        self, client, _isolated_config
+    ):
         """A non-Git directory must produce a clean rejection response."""
         from mcp_servers.git import git_server
 
         with tempfile.TemporaryDirectory() as tmpdir:
             plain_dir = Path(tmpdir) / "plain"
             plain_dir.mkdir()
-            original = git_server._cfg.allowed_repo_paths
-            try:
-                git_server._cfg.allowed_repo_paths = [str(plain_dir)]
-                resp = client.post(
-                    "/v1/call_tool",
-                    json={
-                        "name": "git_status",
-                        "args": {"repo_path": str(plain_dir)},
-                    },
-                )
-                assert resp.status_code == 200
-                body = resp.json()
-                assert body.get("is_error") is True
-            finally:
-                git_server._cfg.allowed_repo_paths = original
+            git_server._cfg.allowed_repo_paths = [str(plain_dir)]
+            resp = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_status",
+                    "args": {"repo_path": str(plain_dir)},
+                },
+            )
+            assert resp.status_code == 200
+            body = resp.json()
+            assert body.get("is_error") is True
 
     @pytest.mark.asyncio
     async def test_audit_records_no_raw_requested_path(
-        self, client, audit: AuditClientFixture
+        self, client, audit: AuditClientFixture, _isolated_config
     ) -> None:
         """The raw requested path never reaches the record: a path-shaped value enters hashed."""
         from mcp_servers.git import git_server
@@ -992,35 +1001,31 @@ class TestHTTPSiblingPathRejection:
             allowed_dir.mkdir()
             evil_dir.mkdir()
 
-            original = git_server._cfg.allowed_repo_paths
-            try:
-                git_server._cfg.allowed_repo_paths = [str(allowed_dir)]
-                resp = client.post(
-                    "/v1/call_tool",
-                    json={
-                        "name": "git_status",
-                        "args": {"repo_path": str(evil_dir)},
-                    },
-                )
-                assert resp.status_code == 200
-                body = resp.json()
-                assert body.get("is_error") is True
-                lines = records(audit)
-                assert len(lines) == 1
-                record = lines[0]
-                # The denied path carries no target at all, and REQ-009 rejects a raw path in any
-                # string value, so the requested path can only reach the record hashed.
-                assert record["outcome"] == "rejected"
-                assert record["error_code"] == "path_not_allowed"
-                assert record["target_id"] == ""
-                leaked = [
-                    value
-                    for value in record.values()
-                    if isinstance(value, str) and "allowed-evil" in value
-                ]
-                assert not leaked
-            finally:
-                git_server._cfg.allowed_repo_paths = original
+            git_server._cfg.allowed_repo_paths = [str(allowed_dir)]
+            resp = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_status",
+                    "args": {"repo_path": str(evil_dir)},
+                },
+            )
+            assert resp.status_code == 200
+            body = resp.json()
+            assert body.get("is_error") is True
+            lines = records(audit)
+            assert len(lines) == 1
+            record = lines[0]
+            # The denied path carries no target at all, and REQ-009 rejects a raw path in any
+            # string value, so the requested path can only reach the record hashed.
+            assert record["outcome"] == "rejected"
+            assert record["error_code"] == "path_not_allowed"
+            assert record["target_id"] == ""
+            leaked = [
+                value
+                for value in record.values()
+                if isinstance(value, str) and "allowed-evil" in value
+            ]
+            assert not leaked
 
 
 class TestAuditRequestContextOrder:
@@ -1037,7 +1042,7 @@ class TestAuditRequestContextOrder:
 
     @pytest.mark.asyncio
     async def test_rejected_call_audits_session_and_request_in_order(
-        self, client, audit: AuditClientFixture
+        self, client, audit: AuditClientFixture, _isolated_config
     ) -> None:
         """A rejection path is used so no real repository is needed: every rejection
         branch in `call_tool` passes the same `session_id` / `request_id` kwargs."""
@@ -1046,32 +1051,28 @@ class TestAuditRequestContextOrder:
         with tempfile.TemporaryDirectory() as tmpdir:
             plain_dir = Path(tmpdir) / "plain"
             plain_dir.mkdir()
-            original = git_server._cfg.allowed_repo_paths
-            try:
-                git_server._cfg.allowed_repo_paths = [str(plain_dir)]
-                resp = client.post(
-                    "/v1/call_tool",
-                    json={
-                        "name": "git_status",
-                        "args": {"repo_path": str(plain_dir)},
-                    },
-                    headers={
-                        "x-session-id": "sess-ctx",
-                        "x-request-id": "hdr-req-id",
-                    },
-                )
-                assert resp.status_code == 200
-                assert resp.json().get("is_error") is True
-                lines = records(audit)
-                assert len(lines) == 1
-                record = lines[0]
-                assert record["session_id"] == "sess-ctx"
-                # `request.state` wins over the header fallback, so the record carries the
-                # generated request id, not the header value.
-                assert record["request_id"] == resp.headers["x-request-id"]
-                assert record["request_id"] != "hdr-req-id"
-            finally:
-                git_server._cfg.allowed_repo_paths = original
+            git_server._cfg.allowed_repo_paths = [str(plain_dir)]
+            resp = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_status",
+                    "args": {"repo_path": str(plain_dir)},
+                },
+                headers={
+                    "x-session-id": "sess-ctx",
+                    "x-request-id": "hdr-req-id",
+                },
+            )
+            assert resp.status_code == 200
+            assert resp.json().get("is_error") is True
+            lines = records(audit)
+            assert len(lines) == 1
+            record = lines[0]
+            assert record["session_id"] == "sess-ctx"
+            # `request.state` wins over the header fallback, so the record carries the
+            # generated request id, not the header value.
+            assert record["request_id"] == resp.headers["x-request-id"]
+            assert record["request_id"] != "hdr-req-id"
 
 
 class TestPostConditionBypassPrevention:
@@ -1084,89 +1085,167 @@ class TestPostConditionBypassPrevention:
         return TestClient(app, headers=MCP_TEST_AUTH_HEADERS)
 
     def test_checkout_postcondition_cannot_be_bypassed(
-        self, client, monkeypatch, audit: AuditClientFixture
+        self,
+        client,
+        monkeypatch,
+        audit: AuditClientFixture,
+        tmp_path: Path,
+        _isolated_config,
     ):
-        """REQ-010, AC-8: Checkout postcondition failure is reported, not silently accepted."""
+        """REQ-010, AC-8: Checkout postcondition failure is reported as its condition code."""
+        from mcp_servers.git import git_server, git_service
         from mcp_servers.git.repository_state import RepositoryState
 
-        snap = MagicMock()
+        snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
+        snap.path = str(tmp_path)
+        snap.is_dirty = False
+        snap.head_type = "branch"
+        snap.active_branch = "dev"
+        snap.untracked_file_count = 0
+        snap.protected_branch = False
+        snap.ref_valid = True
         snap.repo = MagicMock()
-        snap.repo.active_branch.name = "main"
+        snap.repo.active_branch.name = "dev"
         snap.repo.is_dirty.return_value = False
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.side_effect = lambda post_state, tool_name: (
-            PostconditionResult(
-                ok=False,
-                message="checkout postcondition failed: expected branch 'dev'",
-                condition="postcondition_mismatch",
-                outcome=CONFIRMED_NOT_APPLIED,
-            )
-            if tool_name == "git_checkout"
-            else _passed_postcondition()
-        )
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
+        snap.verify_preconditions.return_value = (True, OK_REJECTION)
+
+        def checkout_verdict(
+            post_state,
+            tool_name,
+            requested_branch="",
+            requested_remote="",
+            query_timeout=None,
+        ):
+            if tool_name == "git_checkout":
+                return PostconditionResult(
+                    ok=False,
+                    message="checkout postcondition failed: expected branch 'dev'",
+                    condition="postcondition_mismatch",
+                    outcome=CONFIRMED_NOT_APPLIED,
+                )
+            return _passed_postcondition()
+
+        snap.verify_postcondition.side_effect = checkout_verdict
         snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
+        # Stage 7 is only reached after Stage 6, so the write itself is a no-op here: this
+        # test asserts the postcondition stage, not the git subprocess.
+        monkeypatch.setattr(
+            git_service,
+            "format_checkout",
+            lambda state, req, allow_detached_head=False: "checked out",
+        )
+        monkeypatch.setattr(
+            git_server, "_validate_pre_snapshot", lambda path: (True, OK_REJECTION)
+        )
 
+        git_server._cfg.allowed_repo_paths = [str(tmp_path)]
+        git_server._service._allowed_repo_paths = [str(tmp_path)]
         response = client.post(
             "/v1/call_tool",
             json={
                 "name": "git_checkout",
-                "args": {"repo_path": "/tmp/test-repo", "branch": "dev"},
+                "args": {"repo_path": str(tmp_path), "branch": "dev"},
             },
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
 
         body = response.json()
-        assert body.get("is_error") is True or "failed" in str(body).lower()
+        # A completed write reaches Stage 7, whose failure is the classified write outcome
+        # (`WriteOutcomeError`) `call_tool()` records before re-raising: the response is the
+        # server-error shape and the code is read from the payload, not from the prose.
+        assert response.status_code == 500
+        assert reported_codes(str(body)) == {"postcondition_mismatch"}
+        lines = records(audit)
+        assert len(lines) == 1
+        assert lines[0]["outcome"] == "error"
+        assert lines[0]["write_outcome"] == "confirmed_not_applied"
 
     def test_pull_postcondition_cannot_be_bypassed(
-        self, client, monkeypatch, audit: AuditClientFixture
+        self,
+        client,
+        monkeypatch,
+        audit: AuditClientFixture,
+        tmp_path: Path,
+        _isolated_config,
     ):
-        """REQ-010, AC-8: Pull postcondition failure (merge conflict) is reported."""
+        """REQ-010, AC-8: Pull postcondition failure is reported as its condition code."""
+        from mcp_servers.git import git_server, git_service
         from mcp_servers.git.repository_state import RepositoryState
 
-        snap = MagicMock()
+        snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
+        snap.path = str(tmp_path)
+        snap.is_dirty = False
+        snap.head_type = "branch"
+        snap.active_branch = "develop"
+        snap.untracked_file_count = 0
+        snap.protected_branch = False
+        snap.ref_valid = True
         snap.repo = MagicMock()
-        snap.repo.active_branch.name = "main"
+        snap.repo.active_branch.name = "develop"
         snap.repo.is_dirty.return_value = False
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.side_effect = lambda post_state, tool_name: (
-            PostconditionResult(
-                ok=False,
-                message="pull postcondition failed: unresolved merge conflicts remain",
-                condition="postcondition_mismatch",
-                outcome=OUTCOME_UNKNOWN,
-            )
-            if tool_name == "git_pull"
-            else _passed_postcondition()
-        )
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
+        snap.verify_preconditions.return_value = (True, OK_REJECTION)
+
+        def pull_verdict(
+            post_state,
+            tool_name,
+            requested_branch="",
+            requested_remote="",
+            query_timeout=None,
+        ):
+            if tool_name == "git_pull":
+                return PostconditionResult(
+                    ok=False,
+                    message="pull postcondition failed: unresolved merge conflicts remain",
+                    condition="postcondition_mismatch",
+                    outcome=OUTCOME_UNKNOWN,
+                )
+            return _passed_postcondition()
+
+        snap.verify_postcondition.side_effect = pull_verdict
         snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
+        # Stage 7 is only reached after Stage 6, so the write itself is a no-op here: this
+        # test asserts the postcondition stage, not the fetch and merge subprocess.
+        monkeypatch.setattr(
+            git_service,
+            "format_pull",
+            lambda state, req, cfg, timeout=None: "pulled",
+        )
+        monkeypatch.setattr(
+            git_server, "_validate_pre_snapshot", lambda path: (True, OK_REJECTION)
+        )
 
+        git_server._cfg.allowed_repo_paths = [str(tmp_path)]
+        git_server._service._allowed_repo_paths = [str(tmp_path)]
         response = client.post(
             "/v1/call_tool",
             json={
                 "name": "git_pull",
                 "args": {
-                    "repo_path": "/tmp/test-repo",
+                    "repo_path": str(tmp_path),
                     "remote": "origin",
-                    "branch": "main",
+                    "branch": "develop",
                 },
             },
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
 
         body = response.json()
-        assert (
-            body.get("is_error") is True
-            or "unresolved merge conflicts" in str(body).lower()
-        )
+        # The conflicted pull is the outcome Stage 7 attributed from its own evidence, so the
+        # record and the response carry the same condition code and the same outcome.
+        assert response.status_code == 500
+        assert reported_codes(str(body)) == {"postcondition_mismatch"}
+        lines = records(audit)
+        assert len(lines) == 1
+        assert lines[0]["outcome"] == "error"
+        assert lines[0]["write_outcome"] == "outcome_unknown"
 
     def test_push_postcondition_cannot_be_bypassed(
         self, client, monkeypatch, audit: AuditClientFixture, tmp_path: Path
@@ -1267,13 +1346,19 @@ class TestCompletePipelineCoverage:
         return TestClient(app, headers=MCP_TEST_AUTH_HEADERS)
 
     def test_all_stages_execute_in_order_for_checkout(
-        self, client, monkeypatch, audit: AuditClientFixture
+        self,
+        client,
+        monkeypatch,
+        audit: AuditClientFixture,
+        tmp_path: Path,
+        _isolated_config,
     ):
         """REQ-010, AC-1: Authorization, precondition, execution, and postcondition stages execute in documented order."""
+        from mcp_servers.git import git_server, git_service
         from mcp_servers.git.repository_state import RepositoryState
         from mcp_servers.git.write_protection_pipeline import WriteProtectionPipeline
 
-        recorded_stages = []
+        recorded_stages: list[str] = []
         original_record = WriteProtectionPipeline.record_stage
 
         def track_record(self, stage):
@@ -1282,40 +1367,72 @@ class TestCompletePipelineCoverage:
 
         monkeypatch.setattr(WriteProtectionPipeline, "record_stage", track_record)
 
-        snap = MagicMock()
+        snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
+        snap.path = str(tmp_path)
+        snap.is_dirty = False
+        snap.head_type = "branch"
+        snap.active_branch = "dev"
+        snap.untracked_file_count = 0
+        snap.protected_branch = False
+        snap.ref_valid = True
         snap.repo = MagicMock()
-        snap.repo.active_branch.name = "main"
+        snap.repo.active_branch.name = "dev"
         snap.repo.is_dirty.return_value = False
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
+        snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
+        # Stage 6 must run for Stage 7 to be recorded, so the write itself is a no-op here.
+        monkeypatch.setattr(
+            git_service,
+            "format_checkout",
+            lambda state, req, allow_detached_head=False: "checked out",
+        )
+        monkeypatch.setattr(
+            git_server, "_validate_pre_snapshot", lambda path: (True, OK_REJECTION)
+        )
 
-        client.post(
+        git_server._cfg.allowed_repo_paths = [str(tmp_path)]
+        git_server._service._allowed_repo_paths = [str(tmp_path)]
+        response = client.post(
             "/v1/call_tool",
             json={
                 "name": "git_checkout",
-                "args": {"repo_path": "/tmp/test-repo", "branch": "main"},
+                "args": {"repo_path": str(tmp_path), "branch": "dev"},
             },
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
 
-        if len(recorded_stages) >= 4:
-            assert recorded_stages.index("Stage 3") < recorded_stages.index("Stage 5")
-            assert recorded_stages.index("Stage 5") < recorded_stages.index("Stage 6")
-            assert recorded_stages.index("Stage 6") < recorded_stages.index("Stage 7")
+        body = response.json()
+        assert body.get("is_error") is not True
+        assert not reported_codes(str(body.get("result", "")))
+        lines = records(audit)
+        assert len(lines) == 1
+        assert lines[0]["outcome"] == "ok"
+
+        # The pipeline records the stages that ran, and the execution stage is not among them:
+        # `stages` holds Stage 3, Stage 5, Stage 5b, and Stage 7. The whole list is asserted,
+        # not an order relation inside a length guard, because the guarded form let a call
+        # rejected before the pipeline pass with an empty `recorded_stages`.
+        assert recorded_stages == ["Stage 3", "Stage 5", "Stage 5b", "Stage 7"]
 
     def test_all_stages_execute_in_order_for_pull(
-        self, client, monkeypatch, audit: AuditClientFixture
+        self,
+        client,
+        monkeypatch,
+        audit: AuditClientFixture,
+        tmp_path: Path,
+        _isolated_config,
     ):
         """REQ-010, AC-1: Pull stages execute in documented order."""
+        from mcp_servers.git import git_server, git_service
         from mcp_servers.git.repository_state import RepositoryState
         from mcp_servers.git.write_protection_pipeline import WriteProtectionPipeline
 
-        recorded_stages = []
+        recorded_stages: list[str] = []
         original_record = WriteProtectionPipeline.record_stage
 
         def track_record(self, stage):
@@ -1324,35 +1441,59 @@ class TestCompletePipelineCoverage:
 
         monkeypatch.setattr(WriteProtectionPipeline, "record_stage", track_record)
 
-        snap = MagicMock()
+        snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
+        snap.path = str(tmp_path)
+        snap.is_dirty = False
+        snap.head_type = "branch"
+        snap.active_branch = "develop"
+        snap.untracked_file_count = 0
+        snap.protected_branch = False
+        snap.ref_valid = True
         snap.repo = MagicMock()
-        snap.repo.active_branch.name = "main"
+        snap.repo.active_branch.name = "develop"
         snap.repo.is_dirty.return_value = False
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
+        snap.verify_preconditions.return_value = (True, OK_REJECTION)
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
+        # Stage 6 must run for Stage 7 to be recorded, so the fetch and merge are a no-op here.
+        monkeypatch.setattr(
+            git_service,
+            "format_pull",
+            lambda state, req, cfg, timeout=None: "pulled",
+        )
+        monkeypatch.setattr(
+            git_server, "_validate_pre_snapshot", lambda path: (True, OK_REJECTION)
+        )
 
-        client.post(
+        git_server._cfg.allowed_repo_paths = [str(tmp_path)]
+        git_server._service._allowed_repo_paths = [str(tmp_path)]
+        response = client.post(
             "/v1/call_tool",
             json={
                 "name": "git_pull",
                 "args": {
-                    "repo_path": "/tmp/test-repo",
+                    "repo_path": str(tmp_path),
                     "remote": "origin",
-                    "branch": "main",
+                    "branch": "develop",
                 },
             },
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
 
-        if len(recorded_stages) >= 4:
-            assert recorded_stages.index("Stage 3") < recorded_stages.index("Stage 5")
-            assert recorded_stages.index("Stage 5") < recorded_stages.index("Stage 6")
-            assert recorded_stages.index("Stage 6") < recorded_stages.index("Stage 7")
+        body = response.json()
+        assert body.get("is_error") is not True
+        assert not reported_codes(str(body.get("result", "")))
+        lines = records(audit)
+        assert len(lines) == 1
+        assert lines[0]["outcome"] == "ok"
+
+        # Same contract as the checkout case: a pull rejected before the pipeline records no
+        # stage, and the empty list fails this assertion instead of skipping it.
+        assert recorded_stages == ["Stage 3", "Stage 5", "Stage 5b", "Stage 7"]
 
     def test_all_stages_execute_in_order_for_push(
         self, client, monkeypatch, audit: AuditClientFixture, tmp_path: Path
@@ -1428,17 +1569,9 @@ class TestCompletePipelineCoverage:
 
             # `write_protection_pipeline.py` records every stage that ran, and the execution
             # stage is not among them: `stages` holds Stage 3, Stage 5, Stage 5b, and Stage 7.
-            # The order is therefore asserted through the stages the pipeline records.
-            if len(recorded_stages) >= 4:
-                assert recorded_stages.index("Stage 3") < recorded_stages.index(
-                    "Stage 5"
-                )
-                assert recorded_stages.index("Stage 5") < recorded_stages.index(
-                    "Stage 5b"
-                )
-                assert recorded_stages.index("Stage 5b") < recorded_stages.index(
-                    "Stage 7"
-                )
+            # The whole list is asserted, not an order relation inside a length guard: the
+            # guarded form let a call rejected before the pipeline pass unchanged.
+            assert recorded_stages == ["Stage 3", "Stage 5", "Stage 5b", "Stage 7"]
         finally:
             git_server._cfg.allowed_repo_paths = original_allowed
             git_server._service._allowed_repo_paths = original_svc_allowed
@@ -2379,20 +2512,21 @@ class TestDryRunAndDetachedHeadLivePath:
         assert denied.json().get("is_error") is True
         assert allowed.json().get("is_error") is not True
 
-    def test_dry_run_pull_and_push_skip_dirty_precondition(
-        self, client, monkeypatch, tmp_path: Path
+    def test_push_dry_run_skips_dirty_precondition_pull_does_not(
+        self, client, tmp_path: Path, _isolated_config
     ):
+        """REQ-003: A preview is a `git_push` option; `git_pull` has none, so Stage 5 denies it.
+
+        Stage 3 (`verify_authorization`) rejects an empty or implicit ref when no active branch
+        resolves, and that check is unaffected by a preview by design: only Stage 5's
+        preconditions are skipped. The case stays on a non-detached, non-protected branch
+        ("develop") so Stage 5 is the only deciding stage, and the dirty worktree separates the
+        two paths: `git_push` declares `dry_run`, so its preview call reaches Stage 6, while
+        `GitPullRequest` declares no preview field at all, so the same dirty worktree denies
+        the pull at Stage 5 before any fetch runs.
+        """
         from mcp_servers.git import git_server
 
-        # Stage 3 (verify_authorization) rejects an empty/implicit ref when
-        # there is no resolvable active branch — e.g. a detached HEAD — per
-        # `_validate_ref`'s "empty ref valid only when a current branch exists"
-        # rule (`repository_state.py`). That Stage-3 check is unaffected by
-        # dry_run by design (only Stage 5 preconditions are skipped), so this
-        # test stays on a non-detached, non-protected branch ("develop") to
-        # isolate the dirty-worktree (Stage 5) skip this test targets;
-        # detached-HEAD skip is already covered by the checkout test above,
-        # which supplies an explicit target branch instead of an implicit ref.
         remote_dir = tmp_path / "remote"
         remote_dir.mkdir()
         git.Repo.init(str(remote_dir), bare=True)
@@ -2408,67 +2542,48 @@ class TestDryRunAndDetachedHeadLivePath:
         repo.git.push("origin", "develop:develop")
         repo.git.branch("--set-upstream-to=origin/develop", "develop")
         # The accepted remote forms are `https://` and `ssh://`, so the local bare repo is read
-        # through an accepted identity for the authorization comparison; the dry-run fetch is
-        # neutralized below so no connection is attempted.
+        # through an accepted identity for the `_authorize_remote` comparison the push preview
+        # runs. The pull never reaches the remote at all.
         remote_identity = f"ssh://localhost{remote_dir}"
         repo.remotes.origin.set_url(remote_identity)
         (repo_dir / "README.md").write_text("# test\nuncommitted\n")  # dirty
 
-        # Stage 5 (preconditions) runs before Stage 6 (execution), so this test asserts the
-        # dry_run skip through the pipeline stage, not through a real fetch. GitPython resolves
-        # command names through `Git.__getattr__`, so the command is patched with `raising=False`.
-        monkeypatch.setattr(
-            git.Git,
-            "fetch",
-            lambda self, *a, **kw: "(dry-run, no connection)",
-            raising=False,
+        git_server._cfg.allowed_repo_paths = [str(repo_dir)]
+        git_server._cfg.read_only = False
+        git_server._cfg.allowed_remote_urls = [remote_identity]
+        git_server._service._allowed_repo_paths = [str(repo_dir)]
+        git_server._service._read_only = False
+        pull_response = client.post(
+            "/v1/call_tool",
+            json={
+                "name": "git_pull",
+                "args": {
+                    "repo_path": str(repo_dir),
+                    "remote": "origin",
+                    "branch": "develop",
+                },
+            },
+            headers={"x-idempotency-key": str(uuid.uuid4())},
+        )
+        push_response = client.post(
+            "/v1/call_tool",
+            json={
+                "name": "git_push",
+                "args": {
+                    "repo_path": str(repo_dir),
+                    "remote": "origin",
+                    "branch": "develop",
+                    "dry_run": True,
+                },
+            },
+            headers={"x-idempotency-key": str(uuid.uuid4())},
         )
 
-        original_paths = git_server._cfg.allowed_repo_paths
-        original_read_only = git_server._cfg.read_only
-        original_svc_paths = git_server._service._allowed_repo_paths
-        original_svc_read_only = git_server._service._read_only
-        original_allowed_remote_urls = git_server._cfg.allowed_remote_urls
-        try:
-            git_server._cfg.allowed_repo_paths = [str(repo_dir)]
-            git_server._cfg.read_only = False
-            git_server._cfg.allowed_remote_urls = [remote_identity]
-            git_server._service._allowed_repo_paths = [str(repo_dir)]
-            git_server._service._read_only = False
-            pull_response = client.post(
-                "/v1/call_tool",
-                json={
-                    "name": "git_pull",
-                    "args": {
-                        "repo_path": str(repo_dir),
-                        "remote": "origin",
-                        "branch": "develop",
-                        "dry_run": True,
-                    },
-                },
-                headers={"x-idempotency-key": str(uuid.uuid4())},
-            )
-            push_response = client.post(
-                "/v1/call_tool",
-                json={
-                    "name": "git_push",
-                    "args": {
-                        "repo_path": str(repo_dir),
-                        "remote": "origin",
-                        "branch": "develop",
-                        "dry_run": True,
-                    },
-                },
-                headers={"x-idempotency-key": str(uuid.uuid4())},
-            )
-        finally:
-            git_server._cfg.allowed_repo_paths = original_paths
-            git_server._cfg.read_only = original_read_only
-            git_server._cfg.allowed_remote_urls = original_allowed_remote_urls
-            git_server._service._allowed_repo_paths = original_svc_paths
-            git_server._service._read_only = original_svc_read_only
-
-        assert pull_response.json().get("is_error") is not True
+        # The pull is the Stage 5 denial the delivered contract produces, read through its
+        # condition code; the push preview is the declared option that holds Stage 5 back.
+        pull_body = pull_response.json()
+        assert pull_body.get("is_error") is True
+        assert reported_codes(pull_body.get("result", "")) == {"dirty_worktree_denied"}
         assert push_response.json().get("is_error") is not True
         assert git.Repo(str(repo_dir)).is_dirty()  # unchanged: still dirty, no mutation
 
