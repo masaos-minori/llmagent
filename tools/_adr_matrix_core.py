@@ -7,8 +7,9 @@ and the table/matrix parsers they share with the checker moved here, following t
 `tools/_adr_authority_core.py` precedent.
 
 Owns:
-- the `## ADR Invariant Verification Matrix` row reader (`_matrix_rows`) and the
-  generic table readers (`_table_lines`, `_first_table_after`) shared by the checker;
+- the `## ADR Invariant Verification Matrix` row reader (`_matrix_rows`), the
+  generic table readers (`_table_lines`, `_first_table_after`) shared by the
+  checker, and the malformed-row scanner (`malformed_table_rows`);
 - the body-evidence rules: `check_adr_body_table_columns` (unreadable Automated
   Tests table), `check_adr_body_evidence_cells` (empty Implementation cell),
   `check_body_index_agreement` (containment) and `check_index_only_evidence`
@@ -85,7 +86,9 @@ def _matrix_rows(lines: list[str]) -> list[tuple[int, str]]:
 
 
 def _split_row(line: str) -> list[str]:
-    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+    """Split a row into stripped cells on unescaped pipes only; a pipe escaped
+    as `\\|` stays inside its cell (adrval001)."""
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
 
 
 def _table_lines(lines: list[str], heading: str) -> list[tuple[int, str]]:
@@ -132,6 +135,45 @@ def _body_automated_tests_rows(lines: list[str]) -> list[tuple[int, list[str], s
         (line_no, _INV_NUMBER_RE.findall(cells[verifies_col]), cells[impl_col])
         for line_no, cells in rows
         if len(cells) == len(header)
+    ]
+
+
+def malformed_table_rows(
+    lines: list[str],
+    heading: str,
+    *,
+    boundary: re.Pattern[str] = _HEADING_RE,
+) -> list[tuple[int, int, int]]:
+    """Return (1-indexed line_no, cell_count, header_count) for each data row of
+    the first table under `heading` whose cell count differs from the header's.
+
+    Table location mirrors `_first_table_after`: lines before the table are
+    skipped and the table ends at a `boundary` heading or the first non-table
+    line after it. With the h1/h2 `boundary` used for the index matrix, prose
+    and h3 sub-headings before the table are skipped, and sibling tables in the
+    same section (the Approved exceptions and Pipeline Mapping Summary tables)
+    are never compared against this header. Returns nothing when the table is
+    absent. A pipe escaped as `\\|` never adds a cell here (`_split_row`)."""
+    start = next((i for i, line in enumerate(lines) if line.strip() == heading), None)
+    if start is None:
+        return []
+    table: list[tuple[int, str]] = []
+    for i in range(start + 1, len(lines)):
+        line = lines[i]
+        if boundary.match(line):
+            break
+        if _TABLE_ROW_RE.match(line):
+            table.append((i + 1, line))
+        elif table:
+            break
+    if not table:
+        return []
+    header_count = len(_split_row(table[0][1]))
+    return [
+        (line_no, len(_split_row(line)), header_count)
+        for line_no, line in table[1:]
+        if not _TABLE_SEPARATOR_RE.match(line)
+        and len(_split_row(line)) != header_count
     ]
 
 

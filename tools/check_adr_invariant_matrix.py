@@ -82,6 +82,8 @@ from tools._adr_matrix_core import (
     _BODY_RULE_SEVERITY,
     _INDEX_NAME,
     _INV_NUMBER_RE,
+    _MATRIX_HEADING,
+    _SECTION_HEADING_RE,
     _first_table_after,
     _index_evidence,
     _matrix_rows,
@@ -91,6 +93,7 @@ from tools._adr_matrix_core import (
     check_adr_body_table_columns,
     check_body_index_agreement,
     check_index_only_evidence,
+    malformed_table_rows,
 )
 from tools._docs_consistency_lib import Issue, report_and_exit
 from tools._report import PROFILE_ISSUE, add_format_argument, from_issue, render_json
@@ -426,6 +429,32 @@ def collect_issues() -> list[Issue]:
     index_lines = _read_lines(ADR_INDEX)
     issues = check_invariant_matrix_test_paths(index_lines)
     issues.extend(check_manual_partial_fields(index_lines))
+    if not _matrix_rows(index_lines):
+        issues.append(
+            Issue(
+                file=_INDEX_NAME,
+                line_no=0,
+                severity=_BODY_RULE_SEVERITY,
+                message=(
+                    "the invariant matrix has no data rows: the matrix table is "
+                    "missing or empty"
+                ),
+            )
+        )
+    issues.extend(
+        Issue(
+            file=_INDEX_NAME,
+            line_no=line_no,
+            severity=_BODY_RULE_SEVERITY,
+            message=(
+                f"the invariant matrix row has {cell_count} cells but its header "
+                f"has {header_count} (line {line_no})"
+            ),
+        )
+        for line_no, cell_count, header_count in malformed_table_rows(
+            index_lines, _MATRIX_HEADING, boundary=_SECTION_HEADING_RE
+        )
+    )
     adr_files = _adr_file_map(index_lines)
     bodies: dict[str, list[str]] = {}
     for adr, relative in sorted(adr_files.items()):
@@ -446,6 +475,20 @@ def collect_issues() -> list[Issue]:
         issues.extend(check_adr_body_table_columns(path.name, lines))
         issues.extend(check_adr_body_evidence_cells(path.name, lines))
         issues.extend(check_adr_body_citations(path.name, lines))
+        issues.extend(
+            Issue(
+                file=path.name,
+                line_no=line_no,
+                severity=_BODY_RULE_SEVERITY,
+                message=(
+                    f"the Automated Tests row has {cell_count} cells but its "
+                    f"header has {header_count} (line {line_no})"
+                ),
+            )
+            for line_no, cell_count, header_count in malformed_table_rows(
+                lines, _AUTOMATED_TESTS_HEADING
+            )
+        )
     for adr in sorted(_index_evidence(index_lines)[2] - adr_files.keys()):
         issues.append(
             Issue(

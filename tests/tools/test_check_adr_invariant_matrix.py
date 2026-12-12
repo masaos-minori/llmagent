@@ -853,3 +853,293 @@ class TestExceptionGrammar:
     @pytest.mark.parametrize("cell", ["Exception:", "Exception: !x"])
     def test_invalid_references_do_not_match(self, cell: str) -> None:
         assert checker._EXCEPTION_RE.search(cell) is None
+
+
+# ---------------------------------------------------------------------------
+# adrval001: escaped-pipe cell split (AC-1) and malformed-row / matrix-shape
+# findings (AC-2). Fixtures are red until the row-02 parser and row-03 checker
+# land (release unit matrix-gaps).
+# ---------------------------------------------------------------------------
+
+
+def _matrix_section_with_prose(*rows: str) -> list[str]:
+    """Index-style matrix section shaped like docs/10_adr/adr_01_index.md:
+    prose between the heading and the table, and a differently-shaped h3
+    sibling table after it (the Pipeline Mapping Summary stand-in). The
+    sibling table must never be scanned for matrix-row malformations."""
+    return [
+        "## ADR Invariant Verification Matrix",
+        "",
+        "Introductory prose before the matrix table.",
+        "",
+        _INDEX_HEADER,
+        _INDEX_SEPARATOR,
+        *rows,
+        "",
+        "### Pipeline Mapping Summary",
+        "",
+        "| Pipeline Stage | Invariants Covered |",
+        "|---|---|",
+        "| CI (pull request), confirmed | ADR-001 INV-01 |",
+        "",
+        "## Next Section",
+    ]
+
+
+class TestEscapedPipeSplitAc1:
+    def test_escaped_pipe_keeps_one_cell_ac1(self) -> None:
+        from tools._adr_matrix_core import _split_row
+
+        assert _split_row(r"| a \| b | c |") == [r"a \| b", "c"]
+
+    def test_ordinary_pipe_still_splits_ac1(self) -> None:
+        from tools._adr_matrix_core import _split_row
+
+        assert _split_row("| a | b | c |") == ["a", "b", "c"]
+
+
+class TestMalformedTableRowsAc2:
+    """malformed_table_rows() surfaces rows whose cell count differs from the
+    header; tools/check_adr_invariant_matrix.py turns them into findings."""
+
+    def _index_malformed(self, *rows: str) -> list[tuple[int, int, int]]:
+        from tools._adr_matrix_core import (
+            _MATRIX_HEADING,
+            _SECTION_HEADING_RE,
+            malformed_table_rows,
+        )
+
+        return malformed_table_rows(
+            _matrix_section_with_prose(*rows),
+            _MATRIX_HEADING,
+            boundary=_SECTION_HEADING_RE,
+        )
+
+    def test_short_index_row_returned_with_counts_ac2(self) -> None:
+        found = self._index_malformed(
+            "| ADR-001 INV-01 | s | Unit Test | CI | Blocking | Not verified |",
+            "| ADR-001 INV-02 | s | Unit Test | CI |",
+        )
+        assert found == [(8, 4, 6)]
+
+    def test_long_index_row_returned_with_counts_ac2(self) -> None:
+        found = self._index_malformed(
+            "| ADR-001 INV-01 | s | Unit Test | CI | Blocking | Not verified | x |",
+        )
+        assert found == [(7, 7, 6)]
+
+    def test_escaped_pipe_never_counts_as_a_split_ac2(self) -> None:
+        found = self._index_malformed(
+            r"| ADR-001 INV-01 | a \| b | Unit Test | CI | Blocking | Not verified |",
+        )
+        assert found == []
+
+    def test_valid_rows_and_sibling_tables_are_not_reported_ac2(self) -> None:
+        found = self._index_malformed(
+            "| ADR-001 INV-01 | s | Unit Test | CI | Blocking | Not verified |",
+        )
+        assert found == []
+
+    def test_body_rows_returned_and_valid_neighbours_ignored_ac2(self) -> None:
+        from tools._adr_matrix_core import (
+            _AUTOMATED_TESTS_HEADING,
+            malformed_table_rows,
+        )
+
+        lines = _body(
+            _row("INV-01", "`tests/a/test_a.py::t`"),
+            "| a test | INV-02 | Unit |",
+            r"| a \| test | INV-03 | Unit | Yes | `tests/a/test_a.py::t2` |",
+        )
+        assert malformed_table_rows(lines, _AUTOMATED_TESTS_HEADING) == [(8, 3, 5)]
+
+    def test_table_without_rows_returns_nothing_ac2(self) -> None:
+        from tools._adr_matrix_core import _MATRIX_HEADING, malformed_table_rows
+
+        assert malformed_table_rows(["## Verification", "text"], _MATRIX_HEADING) == []
+
+
+class TestCollectIssuesMatrixShapeAc2:
+    """collect_issues() reports each malformed matrix row and a missing or
+    empty index matrix (file and line named), keeping clean matrices silent."""
+
+    _VALID_ROW = (
+        "| ADR-001 INV-01 | s | Unit Test | CI | Blocking | "
+        "Confirmed (`tests/a/test_a.py::t`) |"
+    )
+    # Same matrix with a status that cites no test file: keeps the reverse
+    # evidence rule quiet in fixtures whose body table records no evidence.
+    _CODE_REF_ROW = (
+        "| ADR-001 INV-01 | s | Unit Test | CI | Blocking | "
+        "Confirmed in code (`config_loader.py` `restrict_to()`) |"
+    )
+    _BASE_INDEX = f"""\
+## ADR List
+
+| ID | Title | Status | Group | File |
+|----|-------|--------|-------|------|
+| ADR-001 | First | Accepted | g | `10_adr/adr_a.md` |
+
+## ADR Invariant Verification Matrix
+
+{_INDEX_HEADER}
+{_INDEX_SEPARATOR}
+{_VALID_ROW}
+
+## Next Section
+"""
+
+    _CODE_REF_INDEX = _BASE_INDEX.replace(_VALID_ROW, _CODE_REF_ROW)
+
+    def _index_with(self, extra_row: str) -> str:
+        return self._BASE_INDEX.replace(
+            self._VALID_ROW, f"{self._VALID_ROW}\n{extra_row}"
+        )
+
+    def _line_of(self, index_text: str, row: str) -> int:
+        return index_text.splitlines().index(row) + 1
+
+    def _repo(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        index_text: str,
+        body_rows: tuple[str, ...] | None = None,
+        body_header: str = _BODY_HEADER,
+    ) -> None:
+        adr_dir = tmp_path / "docs" / "10_adr"
+        adr_dir.mkdir(parents=True)
+        (adr_dir / "adr_01_index.md").write_text(index_text, encoding="utf-8")
+        rows = body_rows or (
+            "| a test | INV-01 | Unit | Yes | `tests/a/test_a.py::t` |",
+        )
+        (adr_dir / "adr_a.md").write_text(
+            "\n".join(_body(*rows, header=body_header)), encoding="utf-8"
+        )
+        cited = tmp_path / "tests" / "a" / "test_a.py"
+        cited.parent.mkdir(parents=True)
+        cited.write_text("def t() -> None:\n    pass\n", encoding="utf-8")
+        monkeypatch.setattr(checker, "REPO_ROOT", tmp_path)
+        monkeypatch.setattr(checker, "ADR_INDEX", adr_dir / "adr_01_index.md")
+
+    def test_clean_index_matrix_stays_silent_ac2(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._repo(tmp_path, monkeypatch, self._BASE_INDEX)
+        assert checker.collect_issues() == []
+
+    def test_short_index_row_reported_with_counts_ac2(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        short = "| ADR-001 INV-02 | s | Unit Test | CI |"
+        index_text = self._index_with(short)
+        self._repo(tmp_path, monkeypatch, index_text)
+        issues = checker.collect_issues()
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"
+        assert issues[0].file == "adr_01_index.md"
+        assert issues[0].line_no == self._line_of(index_text, short)
+        assert "has 4 cells" in issues[0].message
+        assert "header has 6" in issues[0].message
+        assert f"line {self._line_of(index_text, short)}" in issues[0].message
+
+    def test_long_index_row_reported_with_counts_ac2(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        long = "| ADR-001 INV-02 | s | Unit Test | CI | Blocking | Not verified | x |"
+        index_text = self._index_with(long)
+        self._repo(tmp_path, monkeypatch, index_text)
+        issues = checker.collect_issues()
+        assert len(issues) == 1
+        assert issues[0].file == "adr_01_index.md"
+        assert issues[0].line_no == self._line_of(index_text, long)
+        assert "has 7 cells" in issues[0].message
+        assert "header has 6" in issues[0].message
+
+    def test_short_body_row_reported_at_its_line_ac2(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._repo(
+            tmp_path,
+            monkeypatch,
+            self._BASE_INDEX,
+            body_rows=(
+                "| a test | INV-01 | Unit | Yes | `tests/a/test_a.py::t` |",
+                "| a test | INV-02 | Unit |",
+            ),
+        )
+        issues = checker.collect_issues()
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"
+        assert issues[0].file == "adr_a.md"
+        assert issues[0].line_no == 8
+        assert "has 3 cells" in issues[0].message
+        assert "header has 5" in issues[0].message
+
+    def test_missing_header_column_reports_row_and_header_ac2(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._repo(
+            tmp_path,
+            monkeypatch,
+            self._CODE_REF_INDEX,
+            body_rows=(
+                "| a test | INV-02 | Unit | Yes |",
+                "| a test | INV-01 | Unit | Yes | `tests/a/test_a.py::t` |",
+            ),
+            body_header="| Test | Verifies | Type | Blocking |",
+        )
+        issues = checker.collect_issues()
+        assert len(issues) == 2
+        by_line = {i.line_no: i for i in issues}
+        assert by_line[5].file == "adr_a.md"
+        assert "Implementation" in by_line[5].message  # the existing header rule
+        assert by_line[8].file == "adr_a.md"
+        assert "has 5 cells" in by_line[8].message
+        assert "header has 4" in by_line[8].message
+
+    def test_index_matrix_without_table_is_reported_ac2(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        index_text = """\
+## ADR List
+
+| ID | Title | Status | Group | File |
+|----|-------|--------|-------|------|
+| ADR-001 | First | Accepted | g | `10_adr/adr_a.md` |
+
+## ADR Invariant Verification Matrix
+
+## Next Section
+"""
+        self._repo(tmp_path, monkeypatch, index_text)
+        issues = checker.collect_issues()
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"
+        assert issues[0].file == "adr_01_index.md"
+        assert "invariant matrix" in issues[0].message
+        assert "data rows" in issues[0].message
+
+    def test_index_matrix_with_header_only_is_reported_ac2(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        index_text = f"""\
+## ADR List
+
+| ID | Title | Status | Group | File |
+|----|-------|--------|-------|------|
+| ADR-001 | First | Accepted | g | `10_adr/adr_a.md` |
+
+## ADR Invariant Verification Matrix
+
+{_INDEX_HEADER}
+{_INDEX_SEPARATOR}
+
+## Next Section
+"""
+        self._repo(tmp_path, monkeypatch, index_text)
+        issues = checker.collect_issues()
+        assert len(issues) == 1
+        assert issues[0].file == "adr_01_index.md"
+        assert "invariant matrix" in issues[0].message
+        assert "data rows" in issues[0].message
