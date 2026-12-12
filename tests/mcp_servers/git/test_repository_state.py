@@ -134,9 +134,13 @@ class TestSnapshotCapture:
         assert state.head_type in ("branch", "detached")
 
     def test_snapshot_bare_repo_no_active_branch(self, bare_repo: str) -> None:
-        _state = RepositoryState.snapshot(bare_repo)
-        # Bare repos may have an active branch if HEAD points to one
-        pass
+        state = RepositoryState.snapshot(bare_repo)
+        # GitPython reads a fresh bare repo's HEAD as a branch symref, not as an unreadable
+        # reference: `_head_is_detached` fails closed only for a HEAD that cannot be read at
+        # all. One HEAD read decides both fields, so the snapshot pairs the branch type with
+        # a branch name and the two can never disagree.
+        assert state.head_type == "branch"
+        assert state.active_branch is not None
 
     def test_snapshot_bare_repo_is_dirty_false(self, bare_repo: str) -> None:
         state = RepositoryState.snapshot(bare_repo)

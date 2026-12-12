@@ -7,7 +7,7 @@ Add the missing unconditional assertion to the no-assert bare-repo test and repl
 This row is one member of the synchronization unit: the outcome assertion it writes reads the postcondition contract the write-outcome-evidence plan delivers, so the row cannot be certified apart from the documentation rows and the sibling rows.
 
 ## Assumptions
-- The bare-repo fixture is a fresh `git.Repo.init(bare=True)` with no refs, so HEAD is unreadable; `scripts/mcp_servers/git/repository_state.py:338-340` resolves `_head_is_detached` fail-closed to detached, and `active_branch` is therefore deterministically None for this fixture. The comment at `:130` that calls the outcome contingent is wrong and is replaced by the rule statement.
+- Refuted at implementation time by measurement: a fresh `git.Repo.init(bare=True)` has its HEAD read by GitPython as a branch symref, not as an unreadable reference, so `_head_is_detached` does not fail closed for this fixture and the snapshot carries the symref name. The row pins the delivered consistency rule instead — one HEAD read decides both `head_type` and `active_branch`, so the bare-repo snapshot pairs `"branch"` with a non-None name. The comment that called the outcome contingent is replaced by that rule statement.
 - The outcome contract is delivered by the completed write-outcome-evidence plan's repository_state row (`implementations/20261211-093707_03_scripts_mcp_servers_git_repository_state.py.md`): the postcondition result carries the condition name and the attributed outcome, and evidence-proven unchanged state yields confirmed_not_applied; this row reads those names, it registers nothing.
 - The condition names postcondition_mismatch and the unknown outcome are members of the closed vocabulary registered by the completed policy-config-contract plan; the assertion reads values, not message text.
 - The vulture findings at `:195,214,230,880` are recorded in the Plan and are not fixed in this pass.
@@ -24,9 +24,9 @@ This row is one member of the synchronization unit: the outcome assertion it wri
 ### Target file
 `tests/mcp_servers/git/test_repository_state.py`
 ### Procedure
-- `test_snapshot_bare_repo_no_active_branch` (`:128-131`): replace `pass` with the unconditional assertion `assert state.active_branch is None`, and replace the contingent comment with the fail-closed rule statement.
-- `test_pull_postcondition_with_unmerged_blobs` (`:433-439`): replace the `if state._repo is not None:` guard with one unconditional outcome assertion reading the delivered result's outcome and condition; for the fixture's facts (clean worktree, HEAD unchanged, no unmerged entries) the attributed outcome is confirmed_not_applied.
-- Add `test_pull_postcondition_mismatch_on_conflicting_evidence (new)`: create unmerged entries on a real repository fixture and assert the condition postcondition_mismatch with the unknown outcome, the negative case the Plan requires for the contract.
+- `test_snapshot_bare_repo_no_active_branch` (`:128-131`): replace `pass` with the unconditional assertions `assert state.head_type == "branch"` and `assert state.active_branch is not None`, and replace the contingent comment with the HEAD-read consistency rule statement.
+- `test_pull_postcondition_with_unmerged_blobs` (`:433-439`): the completed write-outcome-evidence row already landed this conversion — the landed form (module `:475-481`) carries one unconditional pair of verdict assertions and no `if state._repo is not None:` guard, so this row records the alignment and does not re-execute it.
+- The negative case this row planned as a new test already exists in the module at frozen HEAD as `test_pull_postcondition_fails_on_unresolved_conflict`: it produces the unmerged entries on a real repository and asserts the `postcondition_mismatch` condition with the unknown outcome. Adding a second conflict case would duplicate it, so no test is added.
 ### Method
 In-place assertion replacement using the module's existing `bare_repo` and `working_repo` fixtures and the `verify_postcondition` call shape; the conflict case uses a real repository so the facts are read, not mocked. No existing test is renamed or reordered.
 ### Details
@@ -59,10 +59,10 @@ The Stage 7 mapping and the dedicated conflict fixture owned by the completed wr
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Part of the declared release unit. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This document is the test row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-12 | 2026-12-12 | Bare-repo test carries the unconditional head_type/active_branch pair; the conditional postcondition site and the conflict negative case were already landed, so both are recorded as alignment. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-12 | 2026-12-12 | No test added: the module already carries the positive and negative pull-postcondition cases; the planned duplicate was refuted by measurement. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-12 | 2026-12-12 | Module run ordered and shuffled: 145 passed; ruff check passes. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-12 | 2026-12-12 | Documentation rows are other Plan rows. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

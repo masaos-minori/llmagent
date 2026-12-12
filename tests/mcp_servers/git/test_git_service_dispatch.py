@@ -145,7 +145,7 @@ class TestGitLog:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (
             False,
-            "[DENIED] worktree has uncommitted changes",
+            Rejection("dirty_worktree_denied", "worktree has uncommitted changes"),
         )
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
@@ -200,7 +200,7 @@ class TestGitDiff:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (
             False,
-            "[DENIED] worktree has uncommitted changes",
+            Rejection("dirty_worktree_denied", "worktree has uncommitted changes"),
         )
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
@@ -259,7 +259,7 @@ class TestGitBranch:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (
             False,
-            "[DENIED] repository is in a detached HEAD state",
+            Rejection("detached_head_denied", "repository is in a detached HEAD state"),
         )
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
@@ -314,7 +314,7 @@ class TestGitShow:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (
             False,
-            "[DENIED] worktree has uncommitted changes",
+            Rejection("dirty_worktree_denied", "worktree has uncommitted changes"),
         )
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
@@ -529,7 +529,7 @@ class TestGitStatus:
         snap.verify_authorization.return_value = (True, "")
         snap.verify_preconditions.return_value = (
             False,
-            "[DENIED] repository is in a detached HEAD state",
+            Rejection("detached_head_denied", "repository is in a detached HEAD state"),
         )
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.audit.return_value = {}
@@ -1505,7 +1505,12 @@ class TestGitPullPushBranchRequired:
 
     @pytest.mark.asyncio
     async def test_config_injection_format_pull_uses_passed_cfg(self) -> None:
-        """REQ-007: format_pull uses the passed _cfg and ignores a divergent config."""
+        """REQ-007: format_pull uses the passed _cfg and ignores a divergent config.
+
+        The mock config is a per-test local mock passed as an argument: it is bound to no
+        service-level config object, so this shape is already isolated per test (REQ-004,
+        AC-4) and is kept rather than converted.
+        """
         from mcp_servers.git.format_output import format_pull
 
         mock_cfg = MagicMock()
@@ -1542,7 +1547,12 @@ class TestGitPullPushBranchRequired:
 
     @pytest.mark.asyncio
     async def test_config_injection_format_push_uses_passed_cfg(self) -> None:
-        """REQ-007: format_push uses the passed _cfg and ignores a divergent config."""
+        """REQ-007: format_push uses the passed _cfg and ignores a divergent config.
+
+        The mock config is a per-test local mock passed as an argument: it is bound to no
+        service-level config object, so this shape is already isolated per test (REQ-004,
+        AC-4) and is kept rather than converted.
+        """
         from mcp_servers.git.format_output import format_push
 
         mock_cfg = MagicMock()

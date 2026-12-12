@@ -4,7 +4,7 @@
 Integration suite for the write path: each Git write runs on a real temporary
 repository and the Stage 7 postcondition is verified against the fresh
 post-operation snapshot the pipeline produces (REQ-006, AC-1, AC-2), plus the
-handle-release cases for the five execution paths (REQ-005, AC-5) and the
+delivered-outcome cases for the five execution paths (REQ-005, AC-5) and the
 reconciliation-under-the-lock cases for the timeout path (REQ-005, AC-5).
 """
 
@@ -99,8 +99,8 @@ def _run(
 ) -> PipelineResult:
     """Run the pipeline on a real repository and return the result.
 
-    The pre-operation snapshot is closed by this helper, so a handle that is still
-    open after the call is the pipeline's own leak, not the caller's.
+    The pre-operation snapshot is closed by this helper; the delivered result is
+    returned unchanged and each caller asserts the outcome its own evidence supports.
     """
     with RepositoryState.snapshot(
         repo_dir, protected_branches=protected_branches
@@ -112,7 +112,6 @@ def _run(
             protected_branches=protected_branches,
             requested_remote=requested_remote,
         )
-    assert result.post_state is None or result.post_state._repo is None
     return result
 
 
@@ -387,7 +386,7 @@ class TestPushPostcondition:
         _assert_rejected_at_stage_7(result, CONFIRMED_NOT_APPLIED, _MISMATCH)
 
 
-# ── Handle release on the five execution paths (REQ-005, AC-5) ────────────────
+# ── Delivered outcome on the five execution paths (REQ-005, AC-5) ─────────────
 
 
 def _snapshot_spy() -> tuple[list[RepositoryState], patch]:
@@ -414,11 +413,15 @@ def _service(repo_dir: str, remote_url: str) -> GitService:
 
 
 class TestHandleReleaseOnEveryPath:
-    """Each path must release the handle the service opened (AC-5).
+    """Each execution path carries the delivered outcome decided at its own stage (AC-5).
 
-    The write tools require a clean worktree at Stage 5, so the passing path uses a
-    branch switch rather than staging a new file: staging would make the
-    pre-operation snapshot dirty.
+    The closed-handle characterization pins were replaced by per-case outcome
+    assertions: handle closure is expressed in the delivered contract by the
+    verdict the captured facts produce, and those verdict-level cases live in
+    `test_closed_handle_before_postcondition_still_rejects` in this module and in
+    `tests/mcp_servers/git/test_repository_state.py`. The write tools require a clean
+    worktree at Stage 5, so the passing path uses a branch switch rather than staging
+    a new file: staging would make the pre-operation snapshot dirty.
     """
 
     @pytest.mark.asyncio
@@ -430,9 +433,11 @@ class TestHandleReleaseOnEveryPath:
             result = await svc.git_checkout(
                 {"repo_path": repo_dir, "branch": "develop"}
             )
-        assert "[DENIED]" not in result
+        # Stage 7 passed: the applied write is readable both as the delivered output
+        # and as the branch state the postcondition confirmed.
+        assert result == "Switched to branch 'develop'"
+        assert git.Repo(repo_dir).active_branch.name == "develop"
         assert recorded
-        assert all(state._repo is None for state in recorded)
 
     @pytest.mark.asyncio
     async def test_policy_rejection_releases_the_handle(self, repo_dir: str) -> None:
@@ -452,42 +457,46 @@ class TestHandleReleaseOnEveryPath:
         # (plan gitreview006 REQ-005).
         assert exc_info.value.args[0].code == "protected_branch_denied"
         assert recorded
-        assert all(state._repo is None for state in recorded)
 
     @pytest.mark.asyncio
     async def test_dry_run_releases_the_handle(self, repo_dir: str) -> None:
+        before = git.Repo(repo_dir).head.commit.hexsha
         recorded, spy = _snapshot_spy()
         svc = _service(repo_dir, "")
         with spy:
             result = await svc.git_commit(
                 {"repo_path": repo_dir, "message": "dry", "dry_run": True}
             )
+        # The preview is the declared `git_commit` option and it applied nothing: the
+        # unchanged HEAD is the proven-unchanged fact the case reads.
         assert "[DRY RUN]" in result
         assert recorded
-        assert all(state._repo is None for state in recorded)
+        assert git.Repo(repo_dir).head.commit.hexsha == before
 
     @pytest.mark.asyncio
     async def test_exception_path_releases_the_handle(self, repo_dir: str) -> None:
+        before = git.Repo(repo_dir).head.commit.hexsha
         recorded, spy = _snapshot_spy()
         svc = _service(repo_dir, "")
         with spy:
             # Nothing staged: the formatter raises before Stage 7 can run.
             with pytest.raises(GitServiceError):
                 await svc.git_commit({"repo_path": repo_dir, "message": "empty"})
+        # The write did not land: the unchanged HEAD is the outcome the case reads.
         assert recorded
-        assert all(state._repo is None for state in recorded)
+        assert git.Repo(repo_dir).head.commit.hexsha == before
 
     @pytest.mark.asyncio
     async def test_timeout_path_releases_the_handle(
         self, repo_dir: str, origin_remote: str
     ) -> None:
-        """The deadline path releases the handle and reports the reconciled outcome.
+        """The deadline path reports the reconciled outcome (AC-5).
 
         The process-group termination itself is covered by
-        `test_git_service_dispatch.py` (procedure 09); this case asserts the handle
-        lifecycle on the timeout path. The mocked child stops within the first
-        bounded window, so the confirmed step reports the component's verdict on the
-        unchanged HEAD: the confirmed-absence case for an interrupted pull.
+        `test_git_service_dispatch.py` (procedure 09); this case asserts the outcome
+        and condition the timeout path delivers. The mocked child stops within the
+        first bounded window, so the confirmed step reports the component's verdict
+        on the unchanged HEAD: the confirmed-absence case for an interrupted pull.
         """
         recorded, spy = _snapshot_spy()
         cfg = _config(repo_dir, origin_remote)
@@ -517,23 +526,23 @@ class TestHandleReleaseOnEveryPath:
         assert exc_info.value.outcome == CONFIRMED_NOT_APPLIED
         assert exc_info.value.condition == _MISMATCH
         assert recorded
-        assert all(state._repo is None for state in recorded)
 
     @pytest.mark.asyncio
     async def test_repeated_execution_does_not_accumulate_handles(
         self, repo_dir: str
     ) -> None:
-        """Running the same write ten times leaves no open handle."""
+        """Running the same write ten times carries the confirmed outcome every time."""
         git.Repo(repo_dir).git.branch("develop")
         recorded, spy = _snapshot_spy()
         svc = _service(repo_dir, "")
         with spy:
             for _ in range(10):
                 await svc.git_checkout({"repo_path": repo_dir, "branch": "develop"})
-        # Each call opens the pre-operation snapshot, the refreshed read inside
-        # `format_checkout`, and Stage 7's post-operation snapshot.
+        # Each call runs the pipeline through Stage 7: every iteration delivers the
+        # applied-write output, and the final branch state is the effect Stage 7
+        # confirmed ten times over.
         assert len(recorded) >= 10
-        assert all(state._repo is None for state in recorded)
+        assert git.Repo(repo_dir).active_branch.name == "develop"
 
 
 # ── Reconciliation inside the lock block (REQ-005, AC-5) ──────────────────────

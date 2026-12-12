@@ -8,6 +8,7 @@ This row is one member of the synchronization unit: the matrix cells read the co
 
 ## Assumptions
 - UNK-01 recommended option carried into this document: `uv run python tools/generate_reference_table.py --check` reports no drift at HEAD `31b542d65`; run the check after the six sibling plans land and regenerate only on reported drift.
+  Resolved at implementation time: the check was run with rows 1-9 landed (HEAD `0a7b61bc0` plus the working-tree changes of rows 2-9) and reports "No drift found", so no regeneration was needed and no hand edit was made.
 - The generated block counts ten Git tools and the tool names do not change in any sibling plan; the cells could read changed constants (tiers, mode), so drift is possible but not expected, and no hand edit is permitted either way.
 - The file is generator-owned; the guard blocks are not edited by hand (AC-8).
 - Documentation is current-specification-only English.
@@ -26,7 +27,7 @@ After the six sibling plans land, run `uv run python tools/generate_reference_ta
 ### Method
 Generator run; no hand edits to generated guard blocks; no other file is touched by this row.
 ### Details
-Sites at HEAD `31b542d65`: `--check` reports no drift; the generated block counts ten Git tools.
+Sites at HEAD `31b542d65`: `--check` reports no drift; the generated block counts ten Git tools. Measured at implementation time against HEAD `0a7b61bc0` with the sibling rows landed in the working tree: `uv run python tools/generate_reference_table.py --check` reports "No drift found", so the row completes with no file change.
 
 ## Compatibility considerations
 Read the landed sibling constants before interpreting the check result: the sibling plans change tiers, mode, and condition-code values the cells may read, while tool names stay unchanged, so a drift report is checked against those rows rather than against this Plan's wording.
@@ -54,15 +55,15 @@ The sibling plans' constant changes themselves; every other document in the gene
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Part of the declared release unit; generator-only change on reported drift. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Verification row: the drift check is the test. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the documentation row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-12 | 2026-12-12 | No file change: the post-landing `--check` reports "No drift found", which is this row's expected outcome. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-12 | 2026-12-12 | The drift check is the test; it passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-12 | 2026-12-12 | No file changed by this row; the batch gate run covers the unit. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-12 | 2026-12-12 | This document is the documentation row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | UNK-01: matrix drift after the six sibling plans land pending the post-landing `--check` run — recommended option: run the check, regenerate only on reported drift | no | — |
+| 1 | UNK-01: matrix drift after the six sibling plans land pending the post-landing `--check` run — recommended option: run the check, regenerate only on reported drift | yes | 2026-12-12 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

@@ -923,7 +923,9 @@ class TestHTTPSiblingPathRejection:
             assert body.get("is_error") is True
 
     @pytest.mark.asyncio
-    async def test_missing_path_clean_rejection_via_http(self, client, _isolated_config):
+    async def test_missing_path_clean_rejection_via_http(
+        self, client, _isolated_config
+    ):
         """A missing path must produce a clean rejection response (no 500, no unhandled exception)."""
         from mcp_servers.git import git_server
 

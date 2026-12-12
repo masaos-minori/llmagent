@@ -53,10 +53,10 @@ The cross-stage normalization case owned by the completed policy-config-contract
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Part of the declared release unit. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This document is the test row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-12 | 2026-12-12 | Alignment read: the landed `test_failure_reports_the_count_and_not_the_roots` asserts the typed status and reason for the full root set, asserts absence for both roots that carry text, and names the empty entry as the counted entry; no `if root:` guard remains, so the row changes nothing. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-12 | 2026-12-12 | No new test needed; the module run (20 passed) is the regression confirmation. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-12 | 2026-12-12 | Module run and detect_stale_references pass; no source file changed on this row. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-12 | 2026-12-12 | Documentation rows are other Plan rows. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

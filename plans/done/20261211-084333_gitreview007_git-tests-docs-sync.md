@@ -235,29 +235,29 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: test-quality pass | In Progress | 20261211-133741 | — | Procedure documents generated (seven test rows, all standalone). |
-| 2 | Phase 2: documentation | In Progress | 20261211-133741 | — | Procedure documents generated (two docs rows). |
-| 3 | Phase 3: verification | In Progress | 20261211-133741 | — | Procedure document generated for the generator-drift row; the verification run itself remains unmapped in this document-only pass. |
+| 1 | Phase 1: test-quality pass | Completed | 20261211-133741 | 20261212-172226 | Procedure documents generated (seven test rows, all standalone). Rows 1-7 landed; per-module ordered+shuffled runs green; gittest003/gittest004 closed. |
+| 2 | Phase 2: documentation | Completed | 20261211-133741 | 20261212-172226 | Procedure documents generated (two docs rows). Rows 8-9 landed (mcp_04_05_git corrections; ADR-012 DD-05/06/07 amendments with approval bullets). |
+| 3 | Phase 3: verification | Completed | 20261211-133741 | 20261212-172226 | Procedure document generated for the generator-drift row, later verified in place. Row 10 verified drift-free (generate_reference_table.py --check). Full suite: 21 baseline-registered reds, no new failures; diff-cover pass; repo_scan red baseline-registered. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 3 | Generator drift after the six sibling plans lands pending confirmation (UNK-01) | no | — |
-| 2 | ADR amendment approval entry pending confirmation (UNK-02) | no | — |
+| 3 | Generator drift after the six sibling plans lands pending confirmation (UNK-01) | yes | 2026-12-12 |
+| 2 | ADR amendment approval entry pending confirmation (UNK-02) | yes | 2026-12-12 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-131037_1_tests_mcp_servers_git_test_git_security_compliance.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261211-131037_2_tests_mcp_servers_git_test_git_security_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-131037_3_tests_mcp_servers_git_test_repository_state.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-131037_4_tests_mcp_servers_git_test_git_write_postconditions.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-131037_5_tests_mcp_servers_git_test_git_health_posture.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-131037_6_tests_mcp_servers_git_test_mcp_git.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-131037_7_tests_mcp_servers_git_test_git_service_dispatch.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-131037_8_docs_22_mcp_mcp_04_05_git.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-131037_9_docs_10_adr_adr_02_03_012_mcp-git-server-side-write-enforcement.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-131037_10_docs_22_mcp_mcp_01_tool_ownership_matrix.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-131037_1_tests_mcp_servers_git_test_git_security_compliance.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261211-131037_2_tests_mcp_servers_git_test_git_security_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-131037_3_tests_mcp_servers_git_test_repository_state.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-131037_4_tests_mcp_servers_git_test_git_write_postconditions.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-131037_5_tests_mcp_servers_git_test_git_health_posture.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-131037_6_tests_mcp_servers_git_test_mcp_git.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-131037_7_tests_mcp_servers_git_test_git_service_dispatch.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-131037_8_docs_22_mcp_mcp_04_05_git.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-131037_9_docs_10_adr_adr_02_03_012_mcp-git-server-side-write-enforcement.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-131037_10_docs_22_mcp_mcp_01_tool_ownership_matrix.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

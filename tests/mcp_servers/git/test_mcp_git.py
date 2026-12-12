@@ -33,8 +33,9 @@ from mcp_servers.git.errors import (
     Rejection,
     WriteOutcomeError,
 )
+from mcp_servers.git.git_models import GitConfig
 from mcp_servers.git.git_security import _resolve_repo_path
-from mcp_servers.git.git_service import GitService
+from mcp_servers.git.git_service import GitService, build_service
 from mcp_servers.git.git_tools import TOOL_LIST
 from mcp_servers.git.repository_state import RepositoryState
 from shared.error_codes import UNEXPECTED_ERROR
@@ -63,6 +64,42 @@ def audit() -> Iterator[AuditClientFixture]:
         yield fixture
     finally:
         dispatch.configure_audit_client(previous)
+
+
+@pytest.fixture
+def _isolated_config():
+    """Hand one test a configuration pair of its own, then restore the module's originals.
+
+    The boundary decides availability and containment from `git_server._cfg` at call time, and
+    the handler reads the resolved lists `git_server._service` holds, so a test that changes an
+    allowlist has to change both views at once. The fixture never mutates the module-level
+    config object or the service's copy: it builds a fresh config from the caller's values over
+    the loaded defaults and binds it for the test, restoring both references at teardown, so no
+    later test can observe a mutated shared object (REQ-004, AC-4, AC-9). `rebuild_service`
+    decides whether the service is rebuilt from that config too: the handler reads the resolved
+    lists the service holds, so a test that needs the service to accept the target passes the
+    default, while a test that only needs the boundary to accept it leaves the service as the
+    module built it.
+    """
+    from mcp_servers.git import git_server
+
+    original_cfg = git_server._cfg
+    original_service = git_server._service
+    try:
+
+        def rebind(*, rebuild_service: bool = True, **changes: object) -> GitConfig:
+            """Bind a fresh config carrying `changes`, optionally with the service built from it."""
+
+            cfg = dataclasses.replace(git_server._cfg, **changes)
+            git_server._cfg = cfg
+            if rebuild_service:
+                git_server._service = build_service(cfg)
+            return cfg
+
+        yield rebind
+    finally:
+        git_server._cfg = original_cfg
+        git_server._service = original_service
 
 
 def _svc(
@@ -199,30 +236,25 @@ class TestAuditTargetResolution:
         assert _carried_rejection(exc_info.value).code == "path_not_allowed"
 
     def test_response_and_record_read_the_same_code(
-        self, audit: AuditClientFixture
+        self, audit: AuditClientFixture, _isolated_config
     ) -> None:
         """REQ-005: the MCP result and the persisted record carry one code for one rejection.
 
         The boundary reports the rejection through the code, so the assertion reads the code
-        from both; no `[DENIED]` text is compared.
+        from both; no rejection message text is compared.
         """
         from mcp_servers.git import git_server
 
-        original_paths = git_server._cfg.allowed_repo_paths
-        git_server._cfg.allowed_repo_paths = ["/opt/repos"]
-        try:
-            client = TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
-            response = client.post(
-                "/v1/call_tool",
-                json={"name": "git_status", "args": {"repo_path": "/home/user/proj"}},
-            ).json()
-        finally:
-            git_server._cfg.allowed_repo_paths = original_paths
+        _isolated_config(allowed_repo_paths=["/opt/repos"])
+        client = TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
+        response = client.post(
+            "/v1/call_tool",
+            json={"name": "git_status", "args": {"repo_path": "/home/user/proj"}},
+        ).json()
 
         record = audit.events[-1]
         assert record.error_code == "path_not_allowed"
         assert response["result"].startswith(f"{record.error_code}:")
-        assert "[DENIED]" not in response["result"]
 
 
 # ── write guard ───────────────────────────────────────────────────────────────
@@ -481,18 +513,19 @@ class TestDispatchContract:
         return d
 
     @pytest.fixture
-    def client(self, repo_dir):
+    def client(self, repo_dir, _isolated_config):
         from mcp_servers.git import git_server
 
-        original_paths = git_server._cfg.allowed_repo_paths
-        original_read_only = git_server._cfg.read_only
-        git_server._cfg.allowed_repo_paths = [str(repo_dir)]
-        git_server._cfg.read_only = False
-        try:
-            yield TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
-        finally:
-            git_server._cfg.allowed_repo_paths = original_paths
-            git_server._cfg.read_only = original_read_only
+        # The probe needs the boundary to accept the target while the module's service keeps
+        # the roots it was built with: the probe is designed to fail for an unrelated reason,
+        # and the probe cases belong to the completed dedup row. The module's config object is
+        # still not mutated, only the reference is swapped for this test.
+        _isolated_config(
+            rebuild_service=False,
+            allowed_repo_paths=[str(repo_dir)],
+            read_only=False,
+        )
+        yield TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
 
     def test_advertised_enabled_registered_reachable_sets_match(
         self, client, repo_dir
@@ -650,32 +683,15 @@ class TestAttributedOutcomeConsistency:
         return d
 
     @pytest.fixture
-    def client(self, repo_dir):
+    def client(self, repo_dir, _isolated_config):
         from mcp_servers.git import git_server
 
-        original_paths = git_server._cfg.allowed_repo_paths
-        original_read_only = git_server._cfg.read_only
-        original_svc_paths = git_server._service._allowed_repo_paths
-        original_svc_read_only = git_server._service._read_only
-        original_protected = git_server._cfg.protected_branches
-        original_svc_protected = git_server._service._protected_branches
-        git_server._cfg.allowed_repo_paths = [str(repo_dir)]
-        git_server._cfg.read_only = False
         # Stage 3 decides on HEAD for add/commit; the shipped config protects
         # `master`, so the attribution cases run with an empty protected set.
-        git_server._cfg.protected_branches = []
-        git_server._service._allowed_repo_paths = [str(repo_dir)]
-        git_server._service._read_only = False
-        git_server._service._protected_branches = []
-        try:
-            yield TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
-        finally:
-            git_server._cfg.allowed_repo_paths = original_paths
-            git_server._cfg.read_only = original_read_only
-            git_server._cfg.protected_branches = original_protected
-            git_server._service._allowed_repo_paths = original_svc_paths
-            git_server._service._read_only = original_svc_read_only
-            git_server._service._protected_branches = original_svc_protected
+        _isolated_config(
+            allowed_repo_paths=[str(repo_dir)], read_only=False, protected_branches=[]
+        )
+        yield TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
 
     @pytest.fixture
     def durable(self, tmp_path, monkeypatch):
@@ -920,26 +936,14 @@ class TestCallToolAuditBranches:
         return d
 
     @pytest.fixture
-    def client(self, repo_dir):
+    def client(self, repo_dir, _isolated_config):
         from mcp_servers.git import git_server
 
-        original_paths = git_server._cfg.allowed_repo_paths
-        original_read_only = git_server._cfg.read_only
-        original_svc_paths = git_server._service._allowed_repo_paths
-        original_svc_read_only = git_server._service._read_only
-        # Both views are patched: the boundary decides availability from `_cfg`, while the handler
-        # reads the service's own copy, so a call that only patched `_cfg` was refused by the guard.
-        git_server._cfg.allowed_repo_paths = [str(repo_dir)]
-        git_server._cfg.read_only = False
-        git_server._service._allowed_repo_paths = [str(repo_dir)]
-        git_server._service._read_only = False
-        try:
-            yield TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
-        finally:
-            git_server._cfg.allowed_repo_paths = original_paths
-            git_server._cfg.read_only = original_read_only
-            git_server._service._allowed_repo_paths = original_svc_paths
-            git_server._service._read_only = original_svc_read_only
+        # Both views are rebound together: the boundary decides availability from the config
+        # object while the handler reads the service built from it, so a call that changed
+        # only one view was refused by the guard.
+        _isolated_config(allowed_repo_paths=[str(repo_dir)], read_only=False)
+        yield TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
 
     @staticmethod
     def _call(client, name, args, key="", extra_headers=None):
@@ -971,12 +975,11 @@ class TestCallToolAuditBranches:
         assert record["outcome"] == "ok"
 
     def test_the_disabled_tool_branch_appends_one_record(
-        self, client, repo_dir, audit: AuditClientFixture
+        self, client, repo_dir, audit: AuditClientFixture, _isolated_config
     ) -> None:
-        from mcp_servers.git import git_server
-
-        # The availability gate reads `_cfg`; the service's own copy stays as the fixture set it.
-        git_server._cfg.read_only = True
+        # The availability gate reads the config object the fixture bound, so the case rebinds
+        # the pair with `read_only` true instead of mutating the pair it was handed.
+        _isolated_config(read_only=True)
         resp = self._call(
             client,
             "git_add",
@@ -1055,15 +1058,13 @@ class TestCallToolAuditBranches:
         assert record["error_code"] == "path_not_allowed"
 
     def test_the_pre_snapshot_branch_appends_one_record(
-        self, client, tmp_path, audit: AuditClientFixture
+        self, client, tmp_path, audit: AuditClientFixture, _isolated_config
     ) -> None:
         """A directory the resolver and the containment check accept, but that is not a repository, is
         refused before the snapshot, so the record has no condition fields."""
-        from mcp_servers.git import git_server
-
         plain = tmp_path / "plain"
         plain.mkdir()
-        git_server._cfg.allowed_repo_paths = [str(plain)]
+        _isolated_config(allowed_repo_paths=[str(plain)])
         resp = self._call(client, "git_status", {"repo_path": str(plain)})
         assert resp.json()["is_error"] is True
         record = self._one_record(audit)

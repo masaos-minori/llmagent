@@ -10,6 +10,7 @@ This row is one member of the synchronization unit: the assertion reads the gate
 - `scripts/mcp_servers/git/git_server.py:523-538` documents the gate rule: it reads only `validated`, returns without raising on a validated posture, and refuses the bind by raising SystemExit otherwise; the acceptance path is therefore an assertable outcome, not an incidental return.
 - The negative case `test_empty_allowlist_makes_the_posture_unvalidated` (`:128-133`) already asserts the refusal side through the posture shape, so the module gains its positive-negative pair with one added assertion.
 - The module carries no size ceiling (`tools/check_module_size.py` covers `scripts/` only).
+- Measured at implementation time: the gate rule drifted to `scripts/mcp_servers/git/git_server.py:615-631` from the frozen `:523-538` through sibling landings; the rule text the row reads (`return` on `validated`, `SystemExit(1)` otherwise) is unchanged.
 
 ## Design decisions
 - The assertion pins the documented acceptance path of the gate itself rather than a contingent condition, which is the only form that satisfies AC-2 without inventing a Ready rule the module does not state.
@@ -54,10 +55,10 @@ The gate implementation itself, which is read-only reference for this Plan; the 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Part of the declared release unit. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This document is the test row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-12 | 2026-12-12 | `test_validated_posture_does_not_block_bind` now asserts `git_server._enforce_posture_gate() is None`; the test name and the class docstring reference are unchanged. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-12 | 2026-12-12 | No test added: the row adds the one missing assertion to the existing test. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-12 | 2026-12-12 | Module run ordered and shuffled: 11 passed both ways; ruff check passes. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-12 | 2026-12-12 | Documentation rows are other Plan rows. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

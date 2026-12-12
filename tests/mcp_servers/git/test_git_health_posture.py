@@ -123,7 +123,9 @@ class TestBindGate:
     """AC-003: git-mcp does not bind HTTP when validation fails."""
 
     def test_validated_posture_does_not_block_bind(self) -> None:
-        git_server._enforce_posture_gate()
+        # The documented acceptance path: the gate reads only `validated` and completes
+        # without raising, which is the assertable outcome, not an incidental return.
+        assert git_server._enforce_posture_gate() is None
 
     def test_empty_allowlist_makes_the_posture_unvalidated(
         self, monkeypatch: pytest.MonkeyPatch

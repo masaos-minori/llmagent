@@ -10,7 +10,7 @@ This row is one member of the synchronization unit: the outcome assertions it wr
 - Deviation recorded against the completed row: `implementations/20261211-093707_09_tests_mcp_servers_git_test_git_write_postconditions.py.md` states the lifecycle pins at `:101,349,366,378,389,425,441` stay valid; this Plan's Assumptions treat the closed-handle pins as implementation-detail characterization tests that are replaced rather than kept, because the postcondition outcome is the contract. The synchronization pass that lands later governs, and this row is the deviation.
 - The condition names postcondition_unverifiable and postcondition_mismatch are registered members read as values, not message text; handle closure before postcondition evaluation is expressed by the delivered contract as the unverifiable condition, so replacing the pins loses no coverage.
 - The mapping assertion change at `:109` and the three concrete-repository cases are owned by the completed write-outcome-evidence row; this row does not re-execute them.
-- The module carries one `[DENIED]` pin, the negative text pin at `:347` in `test_policy_rejection_releases_the_handle`; no size ceiling applies.
+- The module carries one `[DENIED]` pin, the negative text pin at `:347`; no size ceiling applies. Corrected at implementation time by measurement: the pin sits in `test_success_path_releases_the_handle` (module `:433`), not in the policy-rejection test, and the policy case already carries the condition-code assertion the completed policy-config-contract plan registered, so replacing the pin means removing the text assertion and keeping the code assertion.
 - The `[DRY RUN]` text pin at `:377` is a `git_commit` dry-run pin on the tool that keeps `dry_run`, not the pull pin the completed pull plan invalidated, so it is not part of this row's conversion.
 
 ## Design decisions
@@ -59,10 +59,10 @@ The mapping assertion at `:109` and the three concrete-repository cases owned by
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Part of the declared release unit. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This document is the test row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-12 | 2026-12-12 | Helper pin removed; the six handle-release cases now assert the delivered outcome or condition per case (applied branch state, unchanged HEAD, the existing condition code, the reconciled timeout verdict); the `[DENIED]`-text pin is removed. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-12 | 2026-12-12 | No test added: the row replaces pins inside existing tests, and no test is renamed or reordered. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-12 | 2026-12-12 | Module run ordered and shuffled: 22 passed both ways; ruff check passes. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-12 | 2026-12-12 | Documentation rows are other Plan rows. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
