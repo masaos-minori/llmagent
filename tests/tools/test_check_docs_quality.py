@@ -619,7 +619,12 @@ class TestExemptHistoricalContextOption:
         cdq._CUSTOM_RULES.clear()
         cdq.load_custom_rules(_DOCS_DIR)
         try:
-            doc = DocFile(path=Path("x.md"), rel_path="x.md", lines=["FOO was removed"])
+            # adrval001 narrowed the exemption: the marker must precede the
+            # stale match in the same sentence; a marker after it is reported
+            # (see test_incidental_marker_after_match_reported_ac4).
+            doc = DocFile(
+                path=Path("x.md"), rel_path="x.md", lines=["removed FOO usage today"]
+            )
             assert cdq._CUSTOM_RULES["default_rule"](_DOCS_DIR, [doc]) == []
             assert len(cdq._CUSTOM_RULES["strict_rule"](_DOCS_DIR, [doc])) == 1
         finally:
@@ -806,3 +811,130 @@ class TestJaccardSimilarityAbove:
         a = {f"w{i}" for i in range(30)}
         b = {f"w{i}" for i in range(2, 33)}
         assert jaccard_similarity_above(a, b) == jaccard_similarity_above(b, a)
+
+
+# ---------------------------------------------------------------------------
+# adrval001 stale-mention exemption (REQ-004, AC-4): the four default-exempt
+# custom rules exempt only a rename-mapping table row, a marker that precedes
+# the stale match in the same sentence, and approved ADR record positions; an
+# incidental history word or a `/session ` pairing on a prose line is
+# reported. A synthetic rule isolates the exemption from the live patterns.
+# The reported-case fixtures stay red until the row-07 predicate call lands
+# (release unit exemption-gaps).
+# ---------------------------------------------------------------------------
+
+
+def _exemption_issues(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    lines: list[str],
+    rel_path: str = "x.md",
+    **rule_kwargs: object,
+) -> list[cdq.Issue]:
+    rules_file = tmp_path / "rules.json"
+    rules_file.write_text(
+        json.dumps(
+            {
+                "rules": {
+                    "adrval_rule": {
+                        "pattern": r"/obsolete\b",
+                        "severity": "ERROR",
+                        "description": "stale obsolete command",
+                        **rule_kwargs,
+                    }
+                }
+            }
+        )
+    )
+    monkeypatch.setattr(cdq, "CUSTOM_RULES_FILE", rules_file)
+    cdq._CUSTOM_RULES.clear()
+    cdq.load_custom_rules(_DOCS_DIR)
+    try:
+        doc = DocFile(path=Path("x.md"), rel_path=rel_path, lines=lines)
+        return cdq._CUSTOM_RULES["adrval_rule"](_DOCS_DIR, [doc])
+    finally:
+        cdq._CUSTOM_RULES.clear()
+
+
+class TestStaleMentionExemptionAc4:
+    def test_incidental_marker_after_match_reported_ac4(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        line = "Run /obsolete during the batch (removed in 2024)."
+        issues = _exemption_issues(tmp_path, monkeypatch, [line])
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"
+        assert issues[0].message == f"stale obsolete command: '{line}'"
+
+    def test_session_pairing_line_reported_ac4(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        issues = _exemption_issues(
+            tmp_path,
+            monkeypatch,
+            ["Run /obsolete before shutdown; use /session keep going forward."],
+        )
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"
+
+    def test_rename_mapping_table_row_exempt_ac4(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        issues = _exemption_issues(
+            tmp_path,
+            monkeypatch,
+            ["| `/obsolete` | `/session keep` |", "|---|---|"],
+        )
+        assert issues == []
+
+    def test_marker_before_match_same_sentence_exempt_ac4(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Shaped like docs/23_agent/agent_07_03 line 74: `legacy` precedes the
+        # stale command in the same sentence, so the line stays exempt.
+        issues = _exemption_issues(
+            tmp_path,
+            monkeypatch,
+            [
+                "A command that is not registered, including legacy commands "
+                "such as /obsolete, is rejected."
+            ],
+        )
+        assert issues == []
+
+    def test_known_deviations_and_approval_exempt_ac4(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        issues = _exemption_issues(
+            tmp_path,
+            monkeypatch,
+            [
+                "## Known Deviations",
+                "",
+                "Run /obsolete once per maintenance window.",
+                "",
+                "## Approval",
+                "",
+                "The recorded alias /obsolete stays in this record.",
+                "",
+                "## Current Behavior",
+                "",
+                "Run /obsolete daily.",
+            ],
+            rel_path="10_adr/adr_99_test.md",
+        )
+        assert len(issues) == 1
+        assert issues[0].line_no == 11
+        assert issues[0].severity == "ERROR"
+
+    def test_opted_out_rule_reports_even_with_marker_ac4(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        issues = _exemption_issues(
+            tmp_path,
+            monkeypatch,
+            ["removed /obsolete references remain in archived notes."],
+            exempt_historical_context=False,
+        )
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"

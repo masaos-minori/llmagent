@@ -127,10 +127,10 @@ fixtures pin the predicate; row 7 imports it. The exemption-gaps unit depends on
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the basename map with relative keying and the collision scan | Pending | — | — | REQ-003, AC-3 |
-| 2 | Replace the `/` skip with document-relative resolution and anchor checks | Pending | — | — | REQ-003, AC-3 |
-| 3 | Add the shared exemption predicate and marker set | Pending | — | — | REQ-004, REQ-005 |
-| 4 | Verify with rows 4 and 6 fixtures and run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Replace the basename map with relative keying and the collision scan | Completed | 20261212-185634 | 20261212-185634 | REQ-003, AC-3 |
+| 2 | Replace the `/` skip with document-relative resolution and anchor checks | Completed | 20261212-185634 | 20261212-185634 | REQ-003, AC-3 |
+| 3 | Add the shared exemption predicate and marker set | Completed | 20261212-185634 | 20261212-185634 | REQ-004, REQ-005 |
+| 4 | Verify with rows 4 and 6 fixtures and run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-185634 | 20261212-185634 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

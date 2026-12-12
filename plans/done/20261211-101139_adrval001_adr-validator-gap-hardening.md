@@ -183,13 +183,13 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Add the matrix fixtures in `tests/tools/test_check_adr_invariant_matrix.py` | In Progress | — | — |  |
-| 2 | Fix the matrix parser in `tools/_adr_matrix_core.py` | In Progress | — | — |  |
-| 3 | Report malformed rows and a missing matrix in `tools/check_adr_invariant_matrix.py` | In Progress | — | — |  |
-| 4 | Add the link fixtures in `tests/tools/test_check_docs_consistency_checks.py` | In Progress | — | — |  |
-| 5 | Fix the link check and add the predicate in `tools/_docs_consistency_lib.py` | In Progress | — | — |  |
-| 6 | Add the exemption fixtures in `tests/tools/test_check_docs_quality.py` | In Progress | — | — |  |
-| 7 | Use the predicate in `tools/check_docs_quality.py` | In Progress | — | — |  |
+| 1 | Add the matrix fixtures in `tests/tools/test_check_adr_invariant_matrix.py` | Completed | 20261212-181439 | 20261212-181439 | matrix-gaps unit landed (commit 9b2f63a9b) |
+| 2 | Fix the matrix parser in `tools/_adr_matrix_core.py` | Completed | 20261212-181439 | 20261212-181439 | matrix-gaps unit landed (commit 9b2f63a9b) |
+| 3 | Report malformed rows and a missing matrix in `tools/check_adr_invariant_matrix.py` | Completed | 20261212-181439 | 20261212-181439 | matrix-gaps unit landed (commit 9b2f63a9b) |
+| 4 | Add the link fixtures in `tests/tools/test_check_docs_consistency_checks.py` | Completed | 20261212-181439 | 20261212-181439 | link-gaps unit landed (commit b6ed8a1be) |
+| 5 | Fix the link check and add the predicate in `tools/_docs_consistency_lib.py` | Completed | 20261212-181439 | 20261212-181439 |  |
+| 6 | Add the exemption fixtures in `tests/tools/test_check_docs_quality.py` | Completed | 20261212-185634 | 20261212-185634 |  |
+| 7 | Use the predicate in `tools/check_docs_quality.py` | Completed | 20261212-185634 | 20261212-185634 | live cdq reports one new corpus finding (agent_07_07 line 75 REQ tag); follow-up per REQ-007 |
 | 8 | Update `docs/00_governance/governance_04_documentation-checks.md` | In Progress | — | — |  |
 | 9 | Verification: live corpus, mutation checks, size gate, validation gates | Pending | — | — |  |
 

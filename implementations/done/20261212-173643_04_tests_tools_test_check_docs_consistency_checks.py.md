@@ -85,9 +85,9 @@ Modifies only `tests/tools/test_check_docs_consistency_checks.py`. Row 5
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the nested, `../`, anchor, and broken-target fixtures and confirm they fail | Pending | — | — | REQ-003, AC-3 |
-| 2 | Add the basename-collision fixture and confirm it fails | Pending | — | — | REQ-003, AC-3 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) after row 5 lands | Pending | — | — | |
+| 1 | Add the nested, `../`, anchor, and broken-target fixtures and confirm they fail | Completed | 20261212-185634 | 20261212-185634 | REQ-003, AC-3 |
+| 2 | Add the basename-collision fixture and confirm it fails | Completed | 20261212-185634 | 20261212-185634 | REQ-003, AC-3 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) after row 5 lands | Completed | 20261212-185634 | 20261212-185634 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

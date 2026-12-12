@@ -61,6 +61,18 @@ row 6 pins the behavior.
   verified 20261212) became a finding, stop and report the finding rather than reword the corpus
   (Plan Risk mitigation).
 
+### Live corpus deviation (measured at execution, 20261212)
+- `check_docs_quality.py` exits 1 with one new finding:
+  `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md:75` — the active-prose
+  sentence "This is the behavior the offload produces (REQ-006)" carries a `REQ-\d{3}` traceability
+  tag that the old whole-line exemption masked through the `/session ` pairing branch (the line
+  lists `/session` subcommands). Reporting it is the intended REQ-004 behavior; the Plan Step 3
+  measurement predates that corpus text.
+- Disposition: follow-up per REQ-007 ("each new finding is listed as a follow-up, not fixed
+  here"). The corpus wording is not reworded and the predicate is not widened. agent_07_03:74
+  stays exempt under the shared predicate. Follow-up: reword agent_07_07:75 to drop the REQ tag,
+  or move the sentence into an exempt position.
+
 ## Compatibility considerations
 - Rule severities, messages, and the JSON/text output paths are unchanged; `tools/TOOL_DESCRIPTIONS.md`
   stays unchanged (Plan Reference Files).
@@ -98,9 +110,9 @@ row 6 pins the behavior.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Swap inline exemptions for the shared predicate call | Pending | — | — | REQ-004, AC-4 |
-| 2 | Shrink the file below 34267 bytes with the baseline unchanged | Pending | — | — | REQ-005, AC-5 |
-| 3 | Verify with row 6 fixtures and run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Swap inline exemptions for the shared predicate call | Completed | 20261212-185634 | 20261212-185634 | REQ-004, AC-4 |
+| 2 | Shrink the file below 34267 bytes with the baseline unchanged | Completed | 20261212-185634 | 20261212-185634 | REQ-005, AC-5 |
+| 3 | Verify with row 6 fixtures and run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-185634 | 20261212-185634 | live corpus reports one new finding at agent_07_07 (slash-commands-session-mcp) line 75; follow-up per REQ-007, corpus not reworded |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

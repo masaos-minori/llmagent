@@ -94,9 +94,9 @@ row 7 wires it into the rule checker; both must land for these fixtures to pass.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the reported-case fixtures and confirm they fail | Pending | — | — | REQ-004, AC-4 |
-| 2 | Add the exempt-case fixtures (table row, marker-before, ADR record) | Pending | — | — | REQ-004, AC-4 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) after rows 5 and 7 land | Pending | — | — | |
+| 1 | Add the reported-case fixtures and confirm they fail | Completed | 20261212-185634 | 20261212-185634 | REQ-004, AC-4 |
+| 2 | Add the exempt-case fixtures (table row, marker-before, ADR record) | Completed | 20261212-185634 | 20261212-185634 | REQ-004, AC-4 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) after rows 5 and 7 land | Completed | 20261212-185634 | 20261212-185634 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -28,6 +28,10 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._docs_consistency_lib import (
+    QUALITY_HISTORICAL_MARKERS,
+    is_stale_mention_exempt,
+)
 from tools._docs_markdown import DocFile, discover_md_files
 from tools._docs_similarity import (
     jaccard_similarity_above,
@@ -55,10 +59,6 @@ class Issue:
 # ---------------------------------------------------------------------------
 # Shared helpers
 # ---------------------------------------------------------------------------
-
-_HISTORICAL_MARKERS: frozenset[str] = frozenset(
-    {"legacy", "historical", "archive only", "resolved", "was:", "removed"}
-)
 
 # Canonical-language markers used to scope the absent-canonical-document
 # pattern in `check_stale_patterns`. A Markdown link/reference on a line that
@@ -189,7 +189,7 @@ _SENTENCE_BOUNDARY = re.compile(r"[.!?:]")
 def _is_historical_context(lines: list[str], line_idx: int) -> bool:
     start = max(0, line_idx - 10)
     for i in range(start, line_idx):
-        if any(marker in lines[i].lower() for marker in _HISTORICAL_MARKERS):
+        if any(marker in lines[i].lower() for marker in QUALITY_HISTORICAL_MARKERS):
             return True
     return False
 
@@ -535,7 +535,7 @@ def check_stale_patterns(docs_dir: Path, files: list[DocFile]) -> list[Issue]:
         for i, line in enumerate(doc.lines, 1):
             stripped = line.strip()
             is_historical = any(
-                m.lower() in stripped.lower() for m in _HISTORICAL_MARKERS
+                m.lower() in stripped.lower() for m in QUALITY_HISTORICAL_MARKERS
             )
             for pattern_name, (pattern, severity) in compiled_patterns.items():
                 if not pattern.search(stripped) or is_historical:
@@ -759,23 +759,16 @@ def load_custom_rules(docs_dir: Path) -> None:
                 for doc in files:
                     for i, line in enumerate(doc.lines, 1):
                         stripped = line.strip()
-                        is_historical = exempt and any(
-                            m.lower() in stripped.lower() for m in _HISTORICAL_MARKERS
-                        )
-                        # A line pairing the stale form with its current "/session ..."
-                        # replacement (e.g. a migration-notes mapping table row) is
-                        # documenting the rename, not repeating stale guidance.
-                        is_paired_with_replacement = "/session " in stripped
-                        if (
-                            pat.search(stripped)
-                            and not is_historical
-                            and not is_paired_with_replacement
+                        match = pat.search(stripped)
+                        if match is None:
+                            continue
+                        if exempt and is_stale_mention_exempt(
+                            doc.lines, i, match.start(), doc.rel_path
                         ):
-                            issues.append(
-                                Issue(
-                                    doc.rel_path, i, sev, f"{desc}: '{stripped[:80]}'"
-                                )
-                            )
+                            continue
+                        issues.append(
+                            Issue(doc.rel_path, i, sev, f"{desc}: '{stripped[:80]}'")
+                        )
                 return issues
 
             return checker
