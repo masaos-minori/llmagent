@@ -28,17 +28,18 @@ from typing import Any, cast
 from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from shared.error_codes import UNEXPECTED_ERROR
 from shared.formatters import fmt_kvlog
 from shared.logger import Logger
 from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import SecurityCheckStatus
 from shared.security.startup_flow import run_startup_validation
 from shared.tool_constants import GIT_WRITE_TOOLS
+from shared.write_outcome import APPLIED, APPLIED_AUDIT_FAILED, PARTIALLY_APPLIED
 
 from mcp_servers.audit import (
-    append_event,
+    AuditEmission,
     audit_failure_count,
-    build_event,
     count_and_report,
     path_identifier,
 )
@@ -218,46 +219,76 @@ def _sanitize_for_audit(value: str) -> str:
     return "/".join(["***"] + parts[-2:])
 
 
+# The outcomes that are evidence the write landed, which is what the completion-failure report
+# reads: an append refused after one of these is a landed write with no record (REQ-004).
+LANDED_WRITE_OUTCOMES: frozenset[str] = frozenset({APPLIED, PARTIALLY_APPLIED})
+
+
+def _audit_failure_response(response: CallToolResponse) -> CallToolResponse:
+    """Return the response the boundary reports when the Writer refused a landed write's record.
+
+    The code is the registered refusal name for an append that cannot be written, and the outcome is
+    the vocabulary member that names a landed write with a missing record, so a call whose completion
+    record is missing is never reported as a plain success (REQ-004, AC-4). The value is a
+    `NO_AUTO_RETRY_OUTCOMES` member, so the retry consequence follows without a policy change.
+    """
+    return response.model_copy(
+        update={
+            "is_error": True,
+            "error_type": "audit_unavailable",
+            "write_outcome": APPLIED_AUDIT_FAILED,
+        }
+    )
+
+
 def _emit_audit_event(
     *,
-    session_id: str,
-    request_id: str,
-    action: str,
-    target: str,
-    outcome: str,
+    session_id: str = "",
+    request_id: str = "",
+    action: str = "",
+    target: str = "",
+    outcome: str = "",
     write_outcome: str = "",
     error_code: str = "",
-    idempotency_key: str = "",
     details: Mapping[str, object] | None = None,
-) -> None:
-    """Append one record through the client this process bound with its server key (Plan row 34).
+    emission: AuditEmission | None = None,
+) -> bool:
+    """Append one record through the guard and report whether this call appended it.
 
-    The wrapper no longer swallows. The retired version counted a failure in a private counter and
-    logged one line, so a missing record could still be read as a success; here a refused append is
-    the typed `AuditUnavailableError` and is reported through the shared best-effort counter that
-    the health endpoint exposes (REQ-011, INV-04).
+    This is the boundary's single emission path, so the guard, not the branch shape, is what
+    enforces exactly-once (REQ-001, AC-1). `emission` is the guard the call built at entry; when a
+    caller supplies the identifiers instead, the same guard is built from them, so every emission
+    still goes through the guard's one-append rule (INV-04).
+
+    A refused append is the typed `AuditUnavailableError` and is reported through the shared
+    best-effort counter that the health endpoint exposes, never raised over an in-flight exception
+    (REQ-002, INV-04, UNK-03).
 
     The condition and target fields are `details_json` entries, the repository identity is
     `target_id`, and `server_key` is not a record field: it is the `service` value the client
-    stamps, so this process's client is built with the git server key (Plan row 24).
+    stamps, so this process's client is built with the git server key (Plan row 24). `target` is the
+    identity `path_identifier()` produces, because the contract refuses a raw absolute path in any
+    carried value (REQ-009).
     """
-    event = build_event(
+    guard = emission or AuditEmission(
+        audit_client(),
         session_id=session_id,
         request_id=request_id,
-        idempotency_key=idempotency_key,
-        tool_name=action,
+        action=action,
         target_type="repository",
-        target_id=path_identifier(target, _cfg.allowed_repo_paths) if target else "",
-        outcome=outcome,
-        write_outcome=write_outcome,
-        error_code=error_code,
-        details=details,
     )
     try:
-        append_event(audit_client(), event)
+        return guard.emit(
+            target=target,
+            outcome=outcome,
+            write_outcome=write_outcome,
+            error_code=error_code,
+            details=details,
+        )
     except AuditUnavailableError as exc:
         # Reported rather than hidden: the record is missing, and the count says so.
         count_and_report(str(exc), action)
+        return False
 
 
 app = FastAPI(
@@ -346,190 +377,183 @@ async def list_tools(
 
 @app.post("/v1/call_tool", response_model=CallToolResponse)
 async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
-    """Handle a generic MCP call_tool request with one audit record per call.
+    """Handle a generic MCP call_tool request with exactly one audit record per call.
 
-    The record is appended through the client this process bound with the git server key, and the
-    optional condition and target fields are `details_json` entries (Plan row 34). A refused append
-    is reported through the shared counter rather than swallowed.
+    One guard is built at call entry with the repository target type and the client this process is
+    bound to, and every path emits through that guard from the single `finally` emission, so the
+    disabled-tool, argument-validation, execution-context, path-resolution, containment, and
+    pre-snapshot rejections, the dispatch result, the three Git exception classes, an unexpected
+    exception, and a failing post-snapshot all write one record before the handler leaves
+    (REQ-001, REQ-002, REQ-003, AC-3). The branches assemble the condition, target, and outcome
+    values they already compute; exactly-once is the guard's rule, not a property of the branch
+    shape. A refused append is reported through the shared counter rather than swallowed, and the
+    refusal is never raised over an in-flight exception (UNK-03).
+
+    The append decision has to be read before the response is returned, so the dispatch path assigns
+    its response instead of returning it: for a call whose write landed, a refused append is reported
+    as the no-auto-retry outcome rather than as a plain success (REQ-004, AC-4).
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
-    enabled, disabled_reason = _git_tool_availability(_cfg, req.name)
-    if not enabled:
-        # The boundary refuses a side-effecting call before the handler runs, so a disabled tool is
-        # recorded as `rejected` with its own code (REQ-002).
-        _emit_audit_event(
-            session_id=session_id,
-            request_id=request_id,
-            idempotency_key=idempotency_key,
-            action=req.name,
-            target="",
-            outcome="rejected",
-            error_code="tool_disabled",
-        )
-        return CallToolResponse(
-            result=f"Tool disabled: {disabled_reason}", is_error=True
-        )
-    try:
-        req.validate_args()
-    except ValueError as e:
-        _emit_audit_event(
-            session_id=session_id,
-            request_id=request_id,
-            idempotency_key=idempotency_key,
-            action=req.name,
-            target="",
-            outcome="rejected",
-            error_code="validation_error",
-        )
-        return CallToolResponse(result=f"Validation error: {e}", is_error=True)
-    t0 = time.perf_counter()
-    try:
-        exec_ctx = extract_execution_context(request, req.name, req.args)
-    except ExecutionContextError as exc:
-        _emit_audit_event(
-            session_id=session_id,
-            request_id=request_id,
-            idempotency_key=idempotency_key,
-            action=req.name,
-            target="",
-            outcome="rejected",
-            error_code="validation_error",
-        )
-        return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
-    repo_path = cast(str, req.args.get("repo_path", ""))
-    requested = _sanitize_for_audit(repo_path)
-    ok, reason, resolved = _resolve_repo_path(repo_path)
-    if not ok:
-        logger.info(
-            fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
-        )
-        _emit_audit_event(
-            session_id=session_id,
-            request_id=request_id,
-            idempotency_key=idempotency_key,
-            action=req.name,
-            target="",
-            outcome="rejected",
-            error_code=reason.code,
-            details={"requested_target": requested},
-        )
-        return CallToolResponse(
-            result=_rejection_text(reason.code, reason.detail), is_error=True
-        )
-    # Enforce allowed_repo_paths containment using component-aware checking.
-    within, deny = is_within_allowed_paths(resolved, _cfg.allowed_repo_paths)
-    if not within:
-        logger.info(
-            fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
-        )
-        _emit_audit_event(
-            session_id=session_id,
-            request_id=request_id,
-            idempotency_key=idempotency_key,
-            action=req.name,
-            target="",
-            outcome="rejected",
-            error_code=deny.code,
-        )
-        return CallToolResponse(
-            result=_rejection_text(deny.code, deny.detail), is_error=True
-        )
-    # Reject missing/inaccessible/non-repository paths before snapshot.
-    ok, reason = await _validate_pre_snapshot_async(resolved)
-    if not ok:
-        logger.info(
-            fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
-        )
-        _emit_audit_event(
-            session_id=session_id,
-            request_id=request_id,
-            idempotency_key=idempotency_key,
-            action=req.name,
-            target="",
-            outcome="rejected",
-            error_code=reason.code,
-            details={"requested_target": requested},
-        )
-        return CallToolResponse(
-            result=_rejection_text(reason.code, reason.detail), is_error=True
-        )
-    active_ref = cast(str, req.args.get("branch", "")) or ""
-    result: DispatchResult | None = None
+    emission = AuditEmission(
+        audit_client(),
+        session_id=session_id,
+        request_id=request_id,
+        action=req.name,
+        target_type="repository",
+        idempotency_key=idempotency_key,
+    )
     outcome: str = ""
     write_outcome: str = ""
     error_code: str = ""
-    policy_exc: GitPolicyError | None = None
-    outcome_exc: WriteOutcomeError | None = None
-    service_exc: GitServiceError | None = None
-    termination: TerminationResult | None = None
-    # Both snapshots this file opens are released through the context-manager form.
-    with RepositoryState.snapshot(
-        resolved, protected_branches=_cfg.protected_branches, active_ref=active_ref
-    ) as pre_state:
+    target: str = ""
+    details: dict[str, object] = {}
+    response: CallToolResponse | None = None
+    pending: Exception | None = None
+    try:
+        enabled, disabled_reason = _git_tool_availability(_cfg, req.name)
+        if not enabled:
+            # The boundary refuses a side-effecting call before the handler runs, so a disabled tool
+            # is recorded as `rejected` with its own code (REQ-002).
+            outcome, error_code = "rejected", "tool_disabled"
+            return CallToolResponse(
+                result=f"Tool disabled: {disabled_reason}", is_error=True
+            )
         try:
-            result = await dispatch_tool(
-                _service.get_dispatch_table(),
-                req.name,
-                req.args,
-                context=exec_ctx,
+            req.validate_args()
+        except ValueError as exc:
+            outcome, error_code = "rejected", "validation_error"
+            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
+        t0 = time.perf_counter()
+        try:
+            exec_ctx = extract_execution_context(request, req.name, req.args)
+        except ExecutionContextError as exc:
+            outcome, error_code = "rejected", "validation_error"
+            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
+        repo_path = cast(str, req.args.get("repo_path", ""))
+        requested = _sanitize_for_audit(repo_path)
+        ok, reason, resolved = _resolve_repo_path(repo_path)
+        if not ok:
+            logger.info(
+                fmt_kvlog(
+                    "call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}"
+                )
             )
-        except WriteOutcomeError as exc:
-            outcome_exc = exc
-            # A write outcome is the separate closed vocabulary, not an `outcome` value, so the
-            # record keeps `error` here and the classified value in `write_outcome`. The condition
-            # name the attribution point decided is the record's `error_code` and the response's
-            # `error_code`, so the two views show the same value (`REQ-005`).
-            outcome, write_outcome, error_code = "error", exc.outcome, exc.condition
-            termination = exc.termination_result
-        except GitPolicyError as exc:
-            policy_exc = exc
-            outcome, write_outcome = "rejected", ""
-        except GitServiceError as exc:
-            service_exc = exc
-            outcome, write_outcome = "error", ""
-        else:
-            outcome = "rejected" if result.is_error else "ok"
-            write_outcome = result.write_outcome
-        post_state = RepositoryState.snapshot(
+            outcome, error_code = "rejected", reason.code
+            details = {"requested_target": requested}
+            return CallToolResponse(
+                result=_rejection_text(reason.code, reason.detail), is_error=True
+            )
+        # Enforce allowed_repo_paths containment using component-aware checking.
+        within, deny = is_within_allowed_paths(resolved, _cfg.allowed_repo_paths)
+        if not within:
+            logger.info(
+                fmt_kvlog(
+                    "call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}"
+                )
+            )
+            outcome, error_code = "rejected", deny.code
+            return CallToolResponse(
+                result=_rejection_text(deny.code, deny.detail), is_error=True
+            )
+        # Reject missing/inaccessible/non-repository paths before snapshot.
+        ok, reason = await _validate_pre_snapshot_async(resolved)
+        if not ok:
+            logger.info(
+                fmt_kvlog(
+                    "call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}"
+                )
+            )
+            outcome, error_code = "rejected", reason.code
+            details = {"requested_target": requested}
+            return CallToolResponse(
+                result=_rejection_text(reason.code, reason.detail), is_error=True
+            )
+        # Every rejection above returns through the same `try`, so the `finally` emits before the
+        # handler returns: no branch can leave the block before the guard appends (AC-3).
+        active_ref = cast(str, req.args.get("branch", "")) or ""
+        target = path_identifier(resolved, _cfg.allowed_repo_paths)
+        termination: TerminationResult | None = None
+        details = {
+            "pre_condition": None,
+            "post_condition": None,
+            "requested_target": requested,
+            "canonical_target": target,
+        }
+        # Both snapshots this file opens are released through the context-manager form.
+        with RepositoryState.snapshot(
             resolved, protected_branches=_cfg.protected_branches, active_ref=active_ref
-        )
-        with post_state:
-            ms = (time.perf_counter() - t0) * 1000
-            logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
-            # The record is appended before an exception is re-raised, so a write whose outcome
-            # cannot be confirmed still produces a record (AC-4).
-            details: dict[str, object] = {
-                "pre_condition": _serialize_state(pre_state),
-                "post_condition": _serialize_state(post_state),
-                "requested_target": requested,
-                "canonical_target": path_identifier(resolved, _cfg.allowed_repo_paths),
-            }
-            if termination is not None:
-                # The recorded step enters as the registered detail key, not a record
-                # field, and the response handler reads the same value from the same
-                # exception instance (REQ-004).
-                details["termination_result"] = termination
-            _emit_audit_event(
-                session_id=session_id,
-                request_id=request_id,
-                idempotency_key=idempotency_key,
-                action=req.name,
-                target=resolved,
-                outcome=outcome,
-                write_outcome=write_outcome,
-                error_code=error_code,
-                details=details,
+        ) as pre_state:
+            details["pre_condition"] = _serialize_state(pre_state)
+            try:
+                result = await dispatch_tool(
+                    _service.get_dispatch_table(),
+                    req.name,
+                    req.args,
+                    context=exec_ctx,
+                )
+            except WriteOutcomeError as exc:
+                # A write outcome is the separate closed vocabulary, not an `outcome` value, so the
+                # record keeps `error` here and the classified value in `write_outcome`. The condition
+                # name the attribution point decided is the record's `error_code` and the response's
+                # `error_code`, so the two views show the same value (`REQ-005`).
+                pending = exc
+                outcome, write_outcome, error_code = "error", exc.outcome, exc.condition
+                termination = exc.termination_result
+            except GitPolicyError as exc:
+                pending = exc
+                outcome, write_outcome = "rejected", ""
+            except GitServiceError as exc:
+                pending = exc
+                outcome, write_outcome = "error", ""
+            else:
+                outcome = "rejected" if result.is_error else "ok"
+                write_outcome = result.write_outcome
+            post_state = RepositoryState.snapshot(
+                resolved,
+                protected_branches=_cfg.protected_branches,
+                active_ref=active_ref,
             )
-    if service_exc is not None:
-        raise service_exc
-    if outcome_exc is not None:
-        raise outcome_exc
-    if policy_exc is not None:
-        return CallToolResponse(
-            result=_rejection_text(policy_exc.code, policy_exc.detail), is_error=True
+            with post_state:
+                details["post_condition"] = _serialize_state(post_state)
+                ms = (time.perf_counter() - t0) * 1000
+                logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
+            if termination is not None:
+                # The recorded step enters as the registered detail key, not a record field, and the
+                # response handler reads the same value from the same exception instance (REQ-004).
+                details["termination_result"] = termination
+            # The response is assembled after the emission, so a refused append can still be
+            # reported. The policy rejection is the 200 this handler reports; the other two classes
+            # stay the instance the caller sees, re-raised after the guard emits.
+            if pending is None:
+                response = _to_call_tool_response(cast(DispatchResult, result))
+            elif isinstance(pending, GitPolicyError):
+                response = CallToolResponse(
+                    result=_rejection_text(pending.code, pending.detail), is_error=True
+                )
+    except Exception as exc:  # noqa: BLE001 — recorded by the guard, then re-raised, never swallowed
+        # An exception the three Git classes do not name, or a post-snapshot that fails, is the
+        # unclassified failure the registry already names. An outcome the dispatch attributed stays.
+        pending = exc
+        outcome, error_code = "error", UNEXPECTED_ERROR
+    finally:
+        emitted = _emit_audit_event(
+            action=req.name,
+            target=target,
+            outcome=outcome,
+            write_outcome=write_outcome,
+            error_code=error_code,
+            details=details,
+            emission=emission,
         )
-    assert result is not None
-    return _to_call_tool_response(result)
+
+    if pending is not None and not isinstance(pending, GitPolicyError):
+        raise pending
+    assert response is not None
+    # A landed write whose completion record was refused is reported as the no-auto-retry outcome,
+    # never as a plain success (REQ-004, AC-4).
+    if not emitted and write_outcome in LANDED_WRITE_OUTCOMES:
+        return _audit_failure_response(response)
+    return response
 
 
 @app.get("/health")
