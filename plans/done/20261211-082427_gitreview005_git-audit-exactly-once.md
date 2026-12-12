@@ -110,9 +110,9 @@ Yes. The task mapping in `docs/00_index.md` "Document References by Task" names 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | The completion-audit failure policy for applied Git writes | `Needs confirmation`; the recorded decision is the per-server best-effort-and-counted policy, and changing it requires owner approval per the issue's own instruction | Recommendation: follow the other write servers and report `applied_audit_failed`, because the member is already in `NO_AUTO_RETRY_OUTCOMES` and a missing record after a landed write should not read as success; proceed with the recommended option and record the confirmation when the owner responds | no |
-| UNK-02 | Whether `_sanitize_for_audit` is acceptable for `requested_target` or a hash is required | `Needs confirmation`; no recorded decision re-decided it in this batch. Measured at HEAD `31b542d65`: `carry_value()` matches `^/` or a URL scheme and the mask output (`***`, `***/<two segments>`) matches neither, so the persisted `requested_target` at the Git boundary is masked text, not sha256 hex | Recommendation: acceptable as defense-in-depth, since the mask is what keeps the raw path out; keep it and assert the persisted masked form plus the hash branch for a raw path-shaped value in the tests | no |
-| UNK-03 | Whether the Git boundary must propagate the guard's refusal or report it | `Needs confirmation`; the guard's contract says a handler emitting from `finally` must report without raising over an in-flight exception, and the other write servers differ | Recommendation: report it on the structured outcome as shell and file-write do, keeping the health counter, so the call never fails over an audit-only failure after the write landed | no |
+| UNK-01 | The completion-audit failure policy for applied Git writes | Confirmed by the owner on 20261212; the recorded decision was the per-server best-effort-and-counted policy, and changing it required owner approval per the issue's own instruction | Recommendation accepted: follow the other write servers and report `applied_audit_failed`, because the member is already in `NO_AUTO_RETRY_OUTCOMES` and a missing record after a landed write should not read as success; implemented in `scripts/mcp_servers/git/git_server.py` and stated in the docs row | no |
+| UNK-02 | Whether `_sanitize_for_audit` is acceptable for `requested_target` or a hash is required | Confirmed by the owner on 20261212; no recorded decision re-decided it in this batch. Measured at HEAD `31b542d65`: `carry_value()` matches `^/` or a URL scheme and the mask output (`***`, `***/<two segments>`) matches neither, so the persisted `requested_target` at the Git boundary is masked text, not sha256 hex | Recommendation accepted: acceptable as defense-in-depth, since the mask is what keeps the raw path out; kept, and both forms are asserted in `tests/mcp_servers/test_audit_redaction.py` | no |
+| UNK-03 | Whether the Git boundary must propagate the guard's refusal or report it | Confirmed by the owner on 20261212; the guard's contract says a handler emitting from `finally` must report without raising over an in-flight exception, and the other write servers differ | Recommendation accepted: report it on the structured outcome as shell and file-write do, keeping the health counter, so the call never fails over an audit-only failure after the write landed; implemented in `scripts/mcp_servers/git/git_server.py` | no |
 
 ## Affected areas
 `rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
@@ -198,26 +198,27 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: exactly-once guard | In Progress | 20261211-113033 | — | Procedure document generated. |
-| 2 | Phase 2: completion-audit failure policy | In Progress | 20261211-113033 | — | Procedure document generated. |
-| 3 | Phase 3: documentation | In Progress | 20261211-113033 | — | Procedure document generated. |
-| 4 | Phase 4: tests | In Progress | 20261211-113033 | — | Procedure documents generated. |
-| 5 | Phase 5: deployment and verification | Pending | — | — | |
+| 1 | Phase 1: exactly-once guard | Completed | 20261211-113033 | 20261212 | Procedure row 01 executed; guard built at call entry, single `finally` emission, catch-all unexpected-exception and failing-post-snapshot paths. Branch tests in `tests/mcp_servers/git/test_mcp_git.py` (`TestCallToolAuditBranches`, 13 branch cases plus the second-emission refusal case). |
+| 2 | Phase 2: completion-audit failure policy | Completed | 20261211-113033 | 20261212 | Procedure row 01 carries this phase; `applied_audit_failed` reported on the structured field for a landed write whose completion append was refused, with `audit_unavailable` as the reported code and the count still reported through `count_and_report()`. Confirmed with the owner (UNK-01, 20261212). |
+| 3 | Phase 3: documentation | Completed | 20261211-113033 | 20261212 | Procedure rows 02 and 03 executed; the exactly-once list names git-mcp and the guard, the policy paragraph states the completion-failure reporting, and the Git document's audited-call sentence is replaced. Docs checkers pass on both files. |
+| 4 | Phase 4: tests | Completed | 20261211-113033 | 20261212 | Procedure rows 05 and 06 executed; the branch tests for `tests/mcp_servers/git/test_mcp_git.py` are the companion of procedure row 01, which carries the frozen table's row 4 as its single companion, so no standalone procedure document exists for it. |
+| 5 | Phase 5: deployment and verification | Completed | 20261212 | 20261212 | Full validation sequence passes: ruff, mypy, lint-imports, bandit (low only), pre-commit, cited-ADR tests, test-taxonomy, module-size. Full suite 22 failed against the 21-line baseline — the extra one is a load-flaky `tests/audit_store/test_writer_server.py::TestQueueAndThreading::test_only_the_worker_thread_touches_the_store` that passes serially and is not baselined; the `repo_scan` run shows only the baselined failure. diff-cover 100% on changed lines. `scripts/` is covered by `deploy/deploy.sh`'s existing `scripts/` rsync with no new copy line, and no new `config/*.toml` was introduced. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 2 | Completion-audit failure policy proceeds with the recommended `applied_audit_failed` pending owner confirmation (UNK-01) | no | — |
-| 4 | `requested_target` redaction form pending confirmation; proceeding with the defense-in-depth reading (UNK-02) | no | — |
+| 2 | Completion-audit failure policy proceeds with the recommended `applied_audit_failed` pending owner confirmation (UNK-01) | yes | 20261212 |
+| 4 | `requested_target` redaction form pending confirmation; proceeding with the defense-in-depth reading (UNK-02) | yes | 20261212 |
+| 1 | Guard refusal reported rather than raised over an in-flight exception (UNK-03) | yes | 20261212 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-111758_01_scripts_mcp_servers_git_git_server.py.md | 1,2,5 | Procedure | Pending | — | — |
-| implementations/20261211-111758_02_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-111758_03_docs_22_mcp_mcp_04_05_git.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-111758_05_tests_mcp_servers_git_test_git_security_compliance.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-111758_06_tests_mcp_servers_test_audit_redaction.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-111758_01_scripts_mcp_servers_git_git_server.py.md | 1,2,5 | Procedure | Completed | — | — |
+| implementations/20261211-111758_02_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-111758_03_docs_22_mcp_mcp_04_05_git.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-111758_05_tests_mcp_servers_git_test_git_security_compliance.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-111758_06_tests_mcp_servers_test_audit_redaction.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

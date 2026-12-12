@@ -8,7 +8,7 @@ Pin the two redaction forms the Git boundary produces, so the document and the t
 - The single value-normalization authority is in `scripts/audit_store/events.py` and hashes a value only when it already has path or URL shape; the Git boundary's `requested_target` is the output of the local mask at `scripts/mcp_servers/git/git_server.py:180-192`, which is `***` or `***` plus the last two segments and never starts with `/`, so it is carried as text. Verified at HEAD `31b542d65`: the authority returns the masked text unchanged and hashes a raw absolute path.
 - The existing pins in this module cover the token-shaped and URL-shaped forms for other consumers at `tests/mcp_servers/test_audit_redaction.py:123`, `:142`, `:172` and the helper's hash branch at `TestPathIdentifier` at `:181`; none of them runs through the Git boundary, so this row adds that case.
 - `tests/audit_store/test_events.py:199` already pins the authority's hash branch for a raw path value, so the new case does not re-decide that rule; it records which layer produces which form for the Git boundary.
-- The persisted form asserted here is the masked text, not a hash (UNK-02, `Needs confirmation`, proceeding with the recommended option): the mask runs before the single normalization authority, whose `carry_value()` matches only a value already in path or URL shape. The case pins both forms so the choice stays visible.
+- The persisted form asserted here is the masked text, not a hash (UNK-02, confirmed by the owner on 20261212 with the recommended option): the mask runs before the single normalization authority, whose `carry_value()` matches only a value already in path or URL shape. The case pins both forms so the choice stays visible.
 - This row is a standalone document because no other row names it in its `Related Tests` cell.
 - Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — no sibling plan edits this module.
 
@@ -29,6 +29,8 @@ Add `TestGitBoundaryRequestedTarget (new)` after `TestPathIdentifier` at `tests/
 Both cases emit through the guard built on the git-key fixture and read the persisted `details_json` entry, following the existing guard cases at `tests/mcp_servers/test_audit_redaction.py:41-57`; the masked value is supplied as the boundary produces it and the raw value as the boundary would have supplied it before the mask.
 ### Details
 Current shape at HEAD `31b542d65`: the module is 228 lines with `TestAuditEmission` at `:40`, `TestHashQueryValue` at `:88`, `TestRedactUrl` at `:106`, `TestPathIdentifier` at `:181`; the module fixture at `:24` binds the web-search service key, so the Git case needs its own fixture call.
+
+Line drift recorded at execution (20261212): the module is 295 lines (11,634 B); `TestAuditEmission` is at `:42`, `TestHashQueryValue` at `:90`, `TestRedactUrl` at `:108`, `TestPathIdentifier` at `:183`, and the new `TestGitBoundaryRequestedTarget` after it at `:229` with the two cases at `:254` and `:274`. The cited pins inside `TestRedactUrl` are now at `:122`, `:144`, and `:172`, and the authority's hash-branch pin in `tests/audit_store/test_events.py` is at `:223` rather than the recorded `:199`. The module fixture at `:26` binds the web-search key, so the class uses its own `git_audit` fixture built through `build_audit_fixture(service="git")`. 43 cases pass with `-p no:randomly`, ruff clean.
 
 ## Compatibility considerations
 No existing assertion changes; the module's behavior lock for the other consumers stays as it is. The case is inside the declared release unit because the guard's single emission path is what the test reads.
@@ -56,10 +58,10 @@ The record-content assertion for live Git calls (`tests/mcp_servers/git/test_git
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Part of the declared release unit. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test change. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212 | 20261212 | Part of the declared release unit. `TestGitBoundaryRequestedTarget` added after `TestPathIdentifier`, both cases emit through the guard on the git-key fixture. |
+| 2 | Add or update tests per Validation plan | Completed | 20261212 | 20261212 | This row is the test change; 43 passed with `-p no:randomly`, ruff clean, no existing case changed meaning. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212 | 20261212 | Covered by the batch run of `tools/run_validation_gates.py`; `check_mock_patch_targets.py` and `check_test_taxonomy.py` pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

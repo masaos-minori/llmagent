@@ -6,7 +6,7 @@ State the completion-audit failure policy the Plan adopts for an applied Git wri
 
 ## Assumptions
 - The two paragraphs this row changes are the exactly-once list at `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md:73` and the audit-write failure policy paragraph at `:75`; the health paragraph at `:77` stays as it is because the counter continues to be published.
-- The policy stated is the Plan's recommended option for UNK-01 (follow the other write servers and report `applied_audit_failed`), pending owner confirmation; the paragraph records the decision the code implements, not an unconfirmed preference.
+- The policy stated is the Plan's recommended option for UNK-01 (follow the other write servers and report `applied_audit_failed`), confirmed by the owner on 20261212; the paragraph records the decision the code implements, not an unconfirmed preference.
 - Documentation is current-specification-only English, per `rules/skill-runtime.md` Output language.
 - Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — the completed write-outcome-evidence plan wrote the outcome vocabulary referenced here, and no sibling plan edits this file.
 
@@ -27,6 +27,8 @@ At `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md:73`, add git-mcp to the se
 One sentence per paragraph, with the guard named by its module path (`scripts/mcp_servers/audit.py`) and the reported value named by the existing vocabulary citation, so no new term or rule is introduced.
 ### Details
 Current shape at HEAD `31b542d65`: the exactly-once paragraph at `:73` lists web-search-mcp, cicd-mcp, mdq-mcp, and shell-mcp and says other servers record what their server documents state; the policy paragraph at `:75` describes git-mcp as reporting the refusal through the counter only. The Git boundary's code row of this Plan is what makes both statements need the change.
+
+Line drift recorded at execution (20261212): both paragraphs sit at `:75` and `:77` in the current file (172 lines), because earlier cycles added lines above them; the health paragraph that this row leaves unchanged is at `:79`. The git-mcp sentence in the policy paragraph now names the guard, the reported refusal name `audit_unavailable`, and `applied_audit_failed` for a landed write, which is what the code row implements; the paragraph's closing split between `audit_unavailable` and `audit_persist_failed` is unchanged, and the Git case falls on the first side of it because the guard's refusal is an append-time failure.
 
 ## Compatibility considerations
 The statement must agree with the code row of this Plan at the same revision, and with the completed write-outcome-evidence plan's outcome attribution; the docs checker runs against the changed lines. No other server's sentence changes.
@@ -54,10 +56,10 @@ The Git server document row of this Plan (`docs/22_mcp/mcp_04_05_git.md`), which
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Part of the declared release unit. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | No test change; the docs checker covers this row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This row is the documentation change. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212 | 20261212 | Part of the declared release unit. Both paragraphs rewritten; the exactly-once list names git-mcp and the guard, and the policy paragraph states the completion-failure reporting the code implements. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | No test change; the docs checker covers this row. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212 | 20261212 | `check_docs_quality.py` and `check_docs_consistency.py --domain mcp` pass; `check_docs_structure.py` needs a glob argument, so the file-level check is the docs gate the Plan's row reports. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261212 | 20261212 | This row is the documentation change. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

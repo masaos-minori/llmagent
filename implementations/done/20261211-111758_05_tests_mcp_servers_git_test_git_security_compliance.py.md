@@ -30,6 +30,10 @@ The case uses the module's live-call fixtures at `:1087` (the client, the pre-sn
 ### Details
 Current shape at HEAD `31b542d65`: the module is 112,174 B (2,689 lines); `TestEmittedAuditLogContent` at `:566` has no write-call case, and the live write cases at `TestLiveCallToolAuthorization` at `:1087` assert only the response shape. The REQ-009 content cases at `:2477` and `:2537` cover the rejection path, not an applied write.
 
+Line drift recorded at execution (20261212): the module is 138,356 B (3,255 lines); `TestEmittedAuditLogContent` is at `:716`, the new case at `:742`, the content pin `test_audit_records_no_raw_requested_path` at `:977`, and the ordering pin `test_rejected_call_audits_session_and_request_in_order` at `:1033`; `TestLiveCallToolAuthorization` is at `:1441` and the autouse audit fixture at `:41`. Both pins pass unchanged, and the module's 82 cases pass.
+
+One recorded adjustment: the case reads the landed write through the `pre_condition` and `post_condition` fields, not through `write_outcome`. The module's autouse fixture at `:110` disables the side-effecting classification so its live calls share one empty dedup key, so the dispatcher attributes no outcome for the call and the record's `write_outcome` is empty; the condition fields are the facts the snapshots captured, which is what shows the write ran through the pipeline. The case patches only the mutating seam `format_output._run_git_write`, so the boundary, the write pipeline, and the reconciliation run unchanged on a real repository.
+
 ## Compatibility considerations
 No existing assertion changes meaning, so the module's behavior lock for the compliance surface stays as it is. The row is inside the declared release unit because its assertions read the single emission path the code row creates.
 
@@ -56,10 +60,10 @@ The branch tests for the emission paths (`tests/mcp_servers/git/test_mcp_git.py`
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Part of the declared release unit. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test change. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212 | 20261212 | Part of the declared release unit. Case added in `TestEmittedAuditLogContent`; membership checks over every serialized record field. |
+| 2 | Add or update tests per Validation plan | Completed | 20261212 | 20261212 | This row is the test change; ruff clean, module 82 passed with `-p no:randomly`, existing content and ordering pins pass unchanged. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212 | 20261212 | Covered by the batch run of `tools/run_validation_gates.py`; diff-cover reports no uncovered changed line in this module. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

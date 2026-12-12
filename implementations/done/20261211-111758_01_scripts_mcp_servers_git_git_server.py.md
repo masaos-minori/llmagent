@@ -33,6 +33,14 @@ Each branch assembles the outcome, code, and detail values it already computes a
 ### Details
 Current shape at HEAD `31b542d65`: the emission helper at `:195-235` builds and appends one record and reports a refusal through the shared counter at `:230-235`; the dispatch `try` at `:411-428` catches only `WriteOutcomeError`, `GitPolicyError`, and `GitServiceError`, and there is no `finally`; the completion append is inside the post-snapshot `with` block at `:440-456`; the stored exceptions are re-raised after the block at `:457-462` and the success response is built at `:464-465`. Module is 21,131 B (module-size ceiling 32,768 B), radon grade A (3.31, 16 blocks); collapsing seven branches into one emission is expected to keep it at grade A.
 
+Line drift recorded at execution (20261212), against the source as it now stands: `call_tool` is `scripts/mcp_servers/git/git_server.py:379`, the emission helper is `:244-301`, and `unexpected_error` is `scripts/shared/error_codes.py:143` rather than the recorded `:127`; the module is 26,547 B (637 lines) and radon reports grade A (3.26, 19 blocks), inside the 32,768 B ceiling. The seven cited call sites no longer exist; they are the single `finally` emission at `:538`.
+
+Owner decisions recorded at execution:
+
+- The helper `_emit_audit_event()` stays the boundary's single emission path and delegates to the guard through an optional `emission` argument, built from the call keywords when the caller supplies identifiers instead, because `tests/mcp_servers/test_no_legacy_audit_files.py:78` pins its keyword signature; the `build_event` and `append_event` imports are removed as the Procedure requires.
+- The response is assembled after the emission, so a refused append for a landed write can still be reported; the landed-write evidence is the `LANDED_WRITE_OUTCOMES` set at `:224` (`APPLIED`, `PARTIALLY_APPLIED`) and the reported pair is the guard's typed refusal name `audit_unavailable` with `applied_audit_failed`, following the shell reference pattern.
+- A path-resolution rejection is reached in the branch tests by patching `git_server._resolve_repo_path`, because `Path.resolve()` raises `ValueError` for an embedded NUL in Python 3.13 and never `OSError` for a permission or symlink-loop path, so the `except OSError` branch is otherwise unreachable.
+
 ### Companion test files
 - `tests/mcp_servers/git/test_mcp_git.py`
   - Procedure: add `TestCallToolAuditBranches (new)` following the module's audit fixture at `tests/mcp_servers/git/test_mcp_git.py:28` and the record reader shape at `tests/mcp_servers/git/test_git_security_compliance.py:43`: one case per branch that asserts exactly one record per authenticated call, plus a case that forces the dispatch and the post-snapshot to raise an unexpected exception and asserts the record carries the unclassified-failure code, and a second-emission case that asserts the guard refuses and warns.
@@ -66,10 +74,10 @@ The record-content row for applied writes (`tests/mcp_servers/git/test_git_secur
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Part of the declared release unit. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion rows of this document. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212 | 20261212 | Part of the declared release unit. One guard per call, one `finally` emission, catch-all unexpected-exception and failing-post-snapshot paths, refusal reported as `audit_unavailable` with `applied_audit_failed` for a landed write. |
+| 2 | Add or update tests per Validation plan | Completed | 20261212 | 20261212 | Companion tests: `TestCallToolAuditBranches` in `tests/mcp_servers/git/test_mcp_git.py`, one case per branch plus the second-emission refusal case and the refused-completion-append case; 46 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212 | 20261212 | ruff format and check, mypy, lint-imports, bandit, pre-commit, and the cited-ADR tests pass; full suite 22 failed against the 21-line baseline, the extra one being a load-flaky `tests/audit_store/test_writer_server.py::TestQueueAndThreading::test_only_the_worker_thread_touches_the_store` that passes serially and is not baselined; diff-cover 100% on changed lines. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
