@@ -8,13 +8,13 @@ The declaration change breaks the pins in the test module group named by this do
 
 ## Assumptions
 - The recommended preview option (UNK-01) is applied: `none`, not a local-only preview, pending owner confirmation.
-- The `inputSchema` this entry publishes is generated from `GitPullRequest` by the completed policy-config-contract plan (`implementations/20261211-091411_08_scripts_mcp_servers_git_git_tools.py.md`), so the `dry_run` property in the literal at `scripts/mcp_servers/git/git_tools.py:279-282` leaves the published schema when the companion Plan row removes the model field; this document does not edit the schema block itself.
+- The `inputSchema` this entry publishes is generated from `GitPullRequest` by the completed policy-config-contract plan (`implementations/20261211-091411_08_scripts_mcp_servers_git_git_tools.py.md`): `build_input_schema(GitPullRequest)` at `scripts/mcp_servers/git/git_tools.py:181`, so the `dry_run` property leaves the published schema when the companion Plan row removes the model field; this document does not edit the schema block itself. (Corrected 2026-12-12: at current source the entry has no `dry_run` property literal, the schema is generated, which confirms the assumption.)
 - `none` is already a member of `PREVIEW_CAPABILITY_VALUES` in `scripts/shared/tool_metadata.py:73`, so no vocabulary change is needed.
 - Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — the sibling Git MCP plans read `git_tools.py` for their own tool entries; this row changes only the `git_pull` entry.
 
 ## Design decisions
 - Only two fields of the entry change: `preview_capability` and `description`. The remaining metadata block (`is_write`, `agent_safety_tier`, `side_effect_class`, `retry_policy`, `reconciliation_policy`, `idempotency_required`, `resource_scope_keys`) is unchanged, so the approval-tier and dedup behavior the plan pins stay intact.
-- `git_pull` keeps its `RETRYABLE_TOOLS` membership in `scripts/shared/tool_constants.py:192-216`; the retry dimension is read, not edited.
+- The retry dimension is read, not edited. Corrected 2026-12-12: `git_pull` is not a member of `RETRYABLE_TOOLS` (`scripts/shared/tool_constants.py:192-205` lists only the file_write, file_delete, and rag_pipeline tools); its retry behavior is the entry's declared `retry_policy` `never`, and its set membership is `GIT_WRITE_TOOLS` at `scripts/shared/tool_constants.py:117-125`. Neither set changes.
 
 ## Alternatives considered
 - Keeping `dry_run` in the schema while declaring `none`: rejected — a declaring `none` tool that still accepts `dry_run` gives the handler an argument with no contract, which contradicts the single-contract requirement (REQ-005).
@@ -23,15 +23,15 @@ The declaration change breaks the pins in the test module group named by this do
 ### Target file
 `scripts/mcp_servers/git/git_tools.py`
 ### Procedure
-In the `git_pull` entry at `scripts/mcp_servers/git/git_tools.py:269-305`, change `preview_capability` at `:300` from `"dry_run"` to `"none"` and replace the description `"Pull from remote. Requires read_only=false in config."` with the fetch-and-fast-forward wording: fetch from the authorized remote and fast-forward only, with the `read_only=false` condition stated as it is for the other write tools.
+In the `git_pull` entry at `scripts/mcp_servers/git/git_tools.py:179-195`, change `preview_capability` at `:190` from `"dry_run"` to `"none"` and replace the description `"Pull from remote. Requires read_only=false in config."` at `:180` with the fetch-and-fast-forward wording: fetch from the authorized remote and fast-forward only, with the `read_only=false` condition stated as it is for the other write tools.
 ### Method
 Literal edit of two values in the tool-list entry; no code path, no new import. The entry stays in the same position so `tools/check_docs_quality.py`'s tool-drift comparison against the documentation row of this Plan still pairs the same entry.
 ### Details
-Current shape at HEAD `31b542d65`: `preview_capability` `"dry_run"` at `:300`, description `"Pull from remote. Requires read_only=false in config."`, and a `dry_run` property at `:279-282` described as "Perform fetch --dry-run only". The property description is stale by this Plan's contract; the generated-schema row of the completed policy-config-contract plan removes it from the published schema through the model field removal.
+Verified shape at HEAD `7f6e7ee35` (re-verified 2026-12-12): the `git_pull` entry is `git_tools.py:179-195`, `preview_capability` `"dry_run"` at `:190`, description `"Pull from remote. Requires read_only=false in config."` at `:180`, and `inputSchema` built from `GitPullRequest` by `build_input_schema()` at `:181`, so the published `dry_run` property is the model field the companion row removes. Line numbers drifted from the plan's `:269-305`/`:300`/`:279-282` evidence, which recorded a literal `dry_run` property before the generated-schema row landed; the claims themselves hold at the current source.
 
 ### Companion test files
 - `tests/mcp_servers/git/test_tools_endpoint.py`
-  - Procedure: add `test_git_pull_preview_capability_and_description (new)` following the Git endpoint assertion pattern at `tests/mcp_servers/git/test_tools_endpoint.py:134-160`: read the `git_pull` entry from the `/v1/tools?include_disabled=true` response, assert `preview_capability` is `none` and the description states fetch and fast-forward, asserting on the full entry the response carries because `build_tools_response()` spreads the tool dict at `scripts/mcp_servers/server.py:560`.
+  - Procedure: add `test_git_pull_preview_capability_and_description (new)` following the Git endpoint assertion pattern at `tests/mcp_servers/git/test_tools_endpoint.py:154-205`: read the `git_pull` entry from the `/v1/tools?include_disabled=true` response, assert `preview_capability` is `none` and the description states fetch and fast-forward, asserting on the full entry the response carries because `build_tools_response()` spreads the tool dict at `scripts/mcp_servers/server.py:561`.
   - Validation: `uv run pytest tests/mcp_servers/git/test_tools_endpoint.py`
 
 ## Compatibility considerations
@@ -60,10 +60,10 @@ The `GitPullRequest` model field removal, the formatter path, the handler, the d
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Part of the declared release unit. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion row of this document. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212 | 20261212 | `preview_capability` set to `none` and the description replaced with the fetch-and-fast-forward wording in the `git_pull` entry of `TOOL_LIST`. |
+| 2 | Add or update tests per Validation plan | Completed | 20261212 | 20261212 | Companion test row executed: `test_git_pull_declares_no_preview_capability` added to `tests/mcp_servers/git/test_tools_endpoint.py`, read through the runtime registry. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212 | 20261212 | `uv run pytest tests/mcp_servers/git/test_tools_endpoint.py` passes. Gates pass; diff-cover is 100% on the changed lines. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation row is another Plan row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

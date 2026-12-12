@@ -212,10 +212,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: declaration and command shape | In Progress | 20261211-125434 | — | Procedure documents generated. |
-| 2 | Phase 2: documentation | In Progress | 20261211-125434 | — | Procedure document generated. |
-| 3 | Phase 3: tests | In Progress | 20261211-125434 | — | Procedure documents generated (four companion test rows, one standalone test row). |
-| 4 | Phase 4: deployment and verification | Pending | — | — | |
+| 1 | Phase 1: declaration and command shape | Completed | 20261211-125434 | 20261212 | Procedures 1, 2, 3, 4 executed. The release unit "declaration and contract tests" validated as one unit: the code rows and their companion test pins landed together. |
+| 2 | Phase 2: documentation | Completed | 20261211-125434 | 20261212 | Procedure 5 executed; the pull-contract statements, the `non_fast_forward` code table entry, the no-preview statement, and the postcondition verdict are stated. `check_docs_quality.py`, `check_docs_structure.py`, `check_docs_consistency.py --domain mcp` pass. |
+| 3 | Phase 3: tests | Completed | 20261211-125434 | 20261212 | Rows 6-9 executed as the companion test files of procedures 1-4, plus procedure 10. Per-module runs: test_format_output.py 64, test_git_service_dispatch.py 105, test_tool_approval_preflight.py 86, test_tools_endpoint.py plus test_git_models.py 58; the combined targeted run is 313 passed. |
+| 4 | Phase 4: deployment and verification | Completed | 20261212 | 20261212 | Full validation sequence passes: gates, mypy, import contracts, bandit, module size, radon. The single coverage run is 19,370 passed / 25 failed, and diff-cover is 100% on the changed lines. `scripts/` is covered by `deploy.sh`'s existing rsync, so no new copy line is needed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -223,16 +223,17 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 1 | Preview approach proceeds with the recommended `preview_capability` `none` pending owner confirmation (UNK-01) | no | — |
 | 2 | Static-preview rendering for a `none` tool is read from the existing fallback and the agent document; recorded as `Needs confirmation` in the issue (UNK-02) | yes | 2026-12-11 |
 | 1 | `non_fast_forward` is not a member of the closed code vocabulary at HEAD, and the plan that owns the Git code registration does not name it (UNK-03); proceeding with the recommendation that the code be added to that plan's Git block, with this Plan as a reader | yes | 2026-12-11 |
+| 3 | Four pins in `tests/mcp_servers/git/test_git_security_compliance.py` (`test_git_pull_detached_head_allowed`, `test_git_pull_dry_run_skips_dirty_and_detached_checks`, `test_dry_run_pull_and_push_skip_dirty_precondition`, `test_an_applied_write_record_contains_no_raw_argument_payload_credential_or_remote_url`) go red when the `dry_run` field is removed. Owner decision 2026-12-12: that module is a reference file for this batch and is not edited here; its conversion is plan 007 row 1, so the full-suite result is the 21 baselined failures plus these four. | yes | 2026-12-12 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-124040_1_scripts_mcp_servers_git_git_tools.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-124040_2_scripts_mcp_servers_git_git_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-124040_3_scripts_mcp_servers_git_format_output.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-124040_4_scripts_mcp_servers_git_git_service.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261211-124040_5_docs_22_mcp_mcp_04_05_git.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-124040_10_tests_agent_test_tool_approval_preflight.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-124040_1_scripts_mcp_servers_git_git_tools.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-124040_2_scripts_mcp_servers_git_git_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-124040_3_scripts_mcp_servers_git_format_output.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-124040_4_scripts_mcp_servers_git_git_service.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261211-124040_5_docs_22_mcp_mcp_04_05_git.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-124040_10_tests_agent_test_tool_approval_preflight.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

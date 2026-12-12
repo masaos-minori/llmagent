@@ -54,10 +54,10 @@ The tool metadata entry, the model, the formatter, the handler, and the document
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Part of the declared release unit. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This document is the test row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212 | 20261212 | Two cases added to `tests/agent/test_tool_approval_preflight.py`: `test_git_pull_no_execution_and_no_dedup_state` in `TestCheckApprovalDryRun` (patches `socket.socket` and `subprocess.Popen` to raise, asserts capability `none` through `tests/agent/_producer_registry.py::make_producer_registry()`, no execution before approval, no dedup state, and that the first `check_dedup` after approval sees the call as new) and `test_git_pull_applied_call_keeps_identity` in `TestExecuteOneToolCall` (the approval and `tool_exec` events share the logical-call identity, no `dry_run` reaches the arguments). |
+| 2 | Add or update tests per Validation plan | Completed | 20261212 | 20261212 | This document is the test row; the two cases are the row's deliverable. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212 | 20261212 | `uv run pytest tests/agent/test_tool_approval_preflight.py` passes (86). Combined git and agent test run 313 passed. Gates pass; diff-cover is 100% on the changed lines. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation row is another Plan row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
