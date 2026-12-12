@@ -172,8 +172,7 @@ def malformed_table_rows(
     return [
         (line_no, len(_split_row(line)), header_count)
         for line_no, line in table[1:]
-        if not _TABLE_SEPARATOR_RE.match(line)
-        and len(_split_row(line)) != header_count
+        if not _TABLE_SEPARATOR_RE.match(line) and len(_split_row(line)) != header_count
     ]
 
 

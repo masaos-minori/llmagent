@@ -320,7 +320,9 @@ def test_agent_domain_reports_a_removed_doc_name(
 # ---------------------------------------------------------------------------
 
 
-def _docs_fixture(tmp_path: Path, tree: dict[str, list[str]]) -> tuple[Path, list[DocFile]]:
+def _docs_fixture(
+    tmp_path: Path, tree: dict[str, list[str]]
+) -> tuple[Path, list[DocFile]]:
     """Write a nested docs tree under tmp_path and discover it the way the
     checkers read the corpus (`discover_md_files`, repo-relative `rel_path`)."""
     from tools._docs_markdown import discover_md_files
@@ -333,7 +335,9 @@ def _docs_fixture(tmp_path: Path, tree: dict[str, list[str]]) -> tuple[Path, lis
     return docs_dir, discover_md_files(docs_dir)
 
 
-def _link_issues(tmp_path: Path, tree: dict[str, list[str]], linking: str) -> list[Issue]:
+def _link_issues(
+    tmp_path: Path, tree: dict[str, list[str]], linking: str
+) -> list[Issue]:
     docs_dir, files = _docs_fixture(tmp_path, tree)
     linking_doc = next(doc for doc in files if doc.rel_path == linking)
     return check_broken_internal_links(docs_dir, [linking_doc])

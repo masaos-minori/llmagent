@@ -307,9 +307,7 @@ def check_broken_internal_links(docs_dir: Path, files: list[DocFile]) -> list[Is
                                 _anchor_issue(doc, line_no, anchor, doc.rel_path)
                             )
                     continue
-                resolved = posixpath.normpath(
-                    posixpath.join(doc_dirname, file_part)
-                )
+                resolved = posixpath.normpath(posixpath.join(doc_dirname, file_part))
                 if resolved.startswith("..") or resolved.startswith("/"):
                     continue  # relative paths outside docs/ are out of scope
                 if "/" in file_part:
