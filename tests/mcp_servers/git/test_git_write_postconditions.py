@@ -22,6 +22,7 @@ from mcp_servers.git.errors import (
     EXITED_AFTER_KILL,
     EXITED_AFTER_TERM,
     STOP_UNCONFIRMED,
+    GitPolicyError,
     GitServiceError,
     GitWriteTimeout,
 )
@@ -30,7 +31,6 @@ from mcp_servers.git.format_output import (
     format_checkout,
     format_commit,
     format_pull,
-    format_push,
 )
 from mcp_servers.git.git_models import (
     GitAddRequest,
@@ -38,7 +38,6 @@ from mcp_servers.git.git_models import (
     GitCommitRequest,
     GitConfig,
     GitPullRequest,
-    GitPushRequest,
 )
 from mcp_servers.git.git_service import GitService, WriteOutcomeError
 from mcp_servers.git.repository_state import PostconditionResult, RepositoryState
@@ -79,12 +78,11 @@ def origin_remote(repo_dir: str) -> str:
     return str(remote_dir)
 
 
-def _config(repo_dir: str, remote_url: str) -> GitConfig:
-    """Config that allows the test repository and the local bare remote."""
+def _config(repo_dir: str) -> GitConfig:
+    """Config that allows the test repository; no remote is declared as allowed."""
     return GitConfig(
         allowed_repo_paths=[repo_dir],
         read_only=False,
-        allowed_remote_urls=[remote_url],
     )
 
 
@@ -117,6 +115,11 @@ def _run(
 
 _UNVERIFIABLE = "postcondition_unverifiable"
 _MISMATCH = "postcondition_mismatch"
+
+# Remote identities for the cases that exercise the accepted-remote-form gate
+# unpatched; hosts under the RFC 2606 reserved .invalid TLD are unroutable.
+_AUTHORIZED_URL = "https://origin.invalid/demo.git"
+_UNAUTHORIZED_URL = "https://mirror.invalid/demo.git"
 
 
 def _assert_rejected_at_stage_7(
@@ -269,19 +272,17 @@ class TestPullPostcondition:
         repo = git.Repo(repo_dir)
         branch = repo.active_branch.name
         repo.git.push("origin", branch)
-        req = GitPullRequest(repo_path=repo_dir, remote="origin", branch=branch)
-        cfg = _config(repo_dir, origin_remote)
-        # The accepted-remote-form policy rejects this fixture's local-path remote and
-        # that policy is pinned out of this file's scope; the case's subject is the
-        # Stage 7 verdict on the real snapshot, so the guard is neutralized here.
-        with patch("mcp_servers.git.format_output._authorize_remote"):
-            result = _run(
-                repo_dir,
-                "git_pull",
-                lambda state: lambda: format_pull(state, req, cfg),
-                requested_branch=branch,
-                requested_remote="origin",
-            )
+        # The pull runs as a real GitPython pull against the local bare remote, so the
+        # accepted-remote-form gate is never entered: origin already equals HEAD, the
+        # pull reports "Already up to date.", and the case's subject is the Stage 7
+        # verdict on the real post-operation snapshot.
+        result = _run(
+            repo_dir,
+            "git_pull",
+            lambda state: lambda: state.repo.git.pull("origin", branch),
+            requested_branch=branch,
+            requested_remote="origin",
+        )
         assert result.ok is True
         assert result.post_state is not result.repository_state
 
@@ -316,7 +317,7 @@ class TestPullPostcondition:
         """The formatter path reports the conflict as an execution failure, not a Stage 7 rejection."""
         branch = self._conflicting_setup(repo_dir, origin_remote)
         req = GitPullRequest(repo_path=repo_dir, remote="origin", branch=branch)
-        cfg = _config(repo_dir, origin_remote)
+        cfg = _config(repo_dir)
         with RepositoryState.snapshot(repo_dir) as state:
             with pytest.raises(GitServiceError):
                 format_pull(state, req, cfg)
@@ -326,22 +327,27 @@ class TestPushPostcondition:
     def test_passes_when_the_remote_ref_equals_local_head(
         self, repo_dir: str, origin_remote: str
     ) -> None:
-        req = GitPushRequest(repo_path=repo_dir, remote="origin", branch="master")
-        cfg = _config(repo_dir, origin_remote)
-        # The accepted-remote-form policy rejects this fixture's local-path remote and
-        # that policy is pinned out of this file's scope; the case's subject is the
-        # component's verdict, so the guard is neutralized here and the bounded query
-        # runs against the local bare remote without network access.
-        with patch("mcp_servers.git.format_output._authorize_remote"):
-            result = _run(
-                repo_dir,
-                "git_push",
-                lambda state: lambda: format_push(state, req, cfg),
-                requested_branch="master",
-                requested_remote="origin",
-            )
+        repo = git.Repo(repo_dir)
+        branch = repo.active_branch.name
+        # The push lands as a real `git push` to the local bare remote, and Stage 7's
+        # bounded query reads that same remote offline: the gate is never entered
+        # because no formatter call runs under this pipeline.
+        repo.git.push("origin", branch)
+        result = _run(
+            repo_dir,
+            "git_push",
+            lambda state: lambda: "no push performed",
+            requested_branch=branch,
+            requested_remote="origin",
+        )
         assert result.ok is True
         assert result.post_state is not result.repository_state
+        # The remote ref Stage 7 reconciled against equals the local HEAD it captured.
+        post_state = result.post_state
+        assert post_state is not None
+        assert (
+            git.Repo(origin_remote).head.commit.hexsha == post_state.head_commit_hexsha
+        )
 
     def test_fails_when_the_remote_ref_differs_from_local_head(
         self, repo_dir: str, origin_remote: str
@@ -404,8 +410,8 @@ def _snapshot_spy() -> tuple[list[RepositoryState], patch]:
     return recorded, patch.object(RepositoryState, "snapshot", staticmethod(spy))
 
 
-def _service(repo_dir: str, remote_url: str) -> GitService:
-    cfg = _config(repo_dir, remote_url)
+def _service(repo_dir: str) -> GitService:
+    cfg = _config(repo_dir)
     return GitService(
         allowed_repo_paths=cfg.allowed_repo_paths,
         read_only=cfg.read_only,
@@ -430,7 +436,7 @@ class TestHandleReleaseOnEveryPath:
     async def test_success_path_releases_the_handle(self, repo_dir: str) -> None:
         git.Repo(repo_dir).git.branch("develop")
         recorded, spy = _snapshot_spy()
-        svc = _service(repo_dir, "")
+        svc = _service(repo_dir)
         with spy:
             result = await svc.git_checkout(
                 {"repo_path": repo_dir, "branch": "develop"}
@@ -444,7 +450,7 @@ class TestHandleReleaseOnEveryPath:
     @pytest.mark.asyncio
     async def test_policy_rejection_releases_the_handle(self, repo_dir: str) -> None:
         recorded, spy = _snapshot_spy()
-        cfg = _config(repo_dir, "")
+        cfg = _config(repo_dir)
         svc = GitService(
             allowed_repo_paths=cfg.allowed_repo_paths,
             read_only=cfg.read_only,
@@ -464,7 +470,7 @@ class TestHandleReleaseOnEveryPath:
     async def test_dry_run_releases_the_handle(self, repo_dir: str) -> None:
         before = git.Repo(repo_dir).head.commit.hexsha
         recorded, spy = _snapshot_spy()
-        svc = _service(repo_dir, "")
+        svc = _service(repo_dir)
         with spy:
             result = await svc.git_commit(
                 {"repo_path": repo_dir, "message": "dry", "dry_run": True}
@@ -479,7 +485,7 @@ class TestHandleReleaseOnEveryPath:
     async def test_exception_path_releases_the_handle(self, repo_dir: str) -> None:
         before = git.Repo(repo_dir).head.commit.hexsha
         recorded, spy = _snapshot_spy()
-        svc = _service(repo_dir, "")
+        svc = _service(repo_dir)
         with spy:
             # Nothing staged: the formatter raises before Stage 7 can run.
             with pytest.raises(GitServiceError):
@@ -489,9 +495,7 @@ class TestHandleReleaseOnEveryPath:
         assert git.Repo(repo_dir).head.commit.hexsha == before
 
     @pytest.mark.asyncio
-    async def test_timeout_path_releases_the_handle(
-        self, repo_dir: str, origin_remote: str
-    ) -> None:
+    async def test_timeout_path_releases_the_handle(self, repo_dir: str) -> None:
         """The deadline path reports the reconciled outcome (AC-5).
 
         The process-group termination itself is covered by
@@ -501,7 +505,12 @@ class TestHandleReleaseOnEveryPath:
         on the unchanged HEAD: the confirmed-absence case for an interrupted pull.
         """
         recorded, spy = _snapshot_spy()
-        cfg = _config(repo_dir, origin_remote)
+        git.Repo(repo_dir).create_remote("origin", _AUTHORIZED_URL)
+        cfg = GitConfig(
+            allowed_repo_paths=[repo_dir],
+            read_only=False,
+            allowed_remote_urls=[_AUTHORIZED_URL],
+        )
         svc = GitService(
             allowed_repo_paths=cfg.allowed_repo_paths,
             read_only=cfg.read_only,
@@ -512,13 +521,13 @@ class TestHandleReleaseOnEveryPath:
         proc.communicate.side_effect = subprocess.TimeoutExpired(cmd="git", timeout=1)
         proc.pid = 4242
         proc.returncode = -15
-        # The accepted-remote-form policy rejects this fixture's local-path remote and
-        # that policy is pinned out of this file's scope, so the guard is neutralized.
+        # The gate runs unpatched: the registered remote is in an accepted form and
+        # its identity is the exact allowlist entry, so the write reaches Stage 6
+        # through the authorized branch of the gate.
         with (
             spy,
             patch("mcp_servers.git.format_output.subprocess.Popen", return_value=proc),
             patch("mcp_servers.git.format_output.os.killpg") as killpg,
-            patch("mcp_servers.git.format_output._authorize_remote"),
         ):
             with pytest.raises(WriteOutcomeError) as exc_info:
                 await svc.git_pull(
@@ -536,7 +545,7 @@ class TestHandleReleaseOnEveryPath:
         """Running the same write ten times carries the confirmed outcome every time."""
         git.Repo(repo_dir).git.branch("develop")
         recorded, spy = _snapshot_spy()
-        svc = _service(repo_dir, "")
+        svc = _service(repo_dir)
         with spy:
             for _ in range(10):
                 await svc.git_checkout({"repo_path": repo_dir, "branch": "develop"})
@@ -545,6 +554,83 @@ class TestHandleReleaseOnEveryPath:
         # confirmed ten times over.
         assert len(recorded) >= 10
         assert git.Repo(repo_dir).active_branch.name == "develop"
+
+
+# ── Gate-and-postcondition composition (REQ-006, AC-4) ─────────────────────────
+
+
+class TestRemoteAuthorizationComposedWithRealRepositories:
+    """The unpatched accepted-remote-form gate and the Stage 7 postcondition run on
+    one real repository: the allowlisted remote identity passes both, the
+    non-matching identity is refused before any mutating call (AC-4).
+
+    Every mutating CLI call here runs through the mocked `Popen` and the push leg's
+    remote query is patched, so no leg can reach a network; both URLs sit under the
+    unroutable `.invalid` TLD.
+    """
+
+    @pytest.mark.asyncio
+    async def test_gate_and_postcondition_compose_on_a_real_repository(
+        self, repo_dir: str
+    ) -> None:
+        repo = git.Repo(repo_dir)
+        repo.create_remote("origin", _AUTHORIZED_URL)
+        repo.create_remote("mirror", _UNAUTHORIZED_URL)
+        cfg = GitConfig(
+            allowed_repo_paths=[repo_dir],
+            read_only=False,
+            allowed_remote_urls=[_AUTHORIZED_URL],
+        )
+        svc = GitService(
+            allowed_repo_paths=cfg.allowed_repo_paths,
+            read_only=cfg.read_only,
+            max_log_entries=cfg.max_log_entries,
+            _config=cfg,
+        )
+        proc = MagicMock()
+        proc.communicate.return_value = ("", "")
+        proc.returncode = 0
+        proc.wait.return_value = 0
+        with patch(
+            "mcp_servers.git.format_output.subprocess.Popen", return_value=proc
+        ) as popen:
+            # The authorized pull leg: the gate admits the exact allowlist entry and
+            # Stage 7 passes on the fresh post snapshot's local facts.
+            result = await svc.git_pull(
+                {"repo_path": repo_dir, "remote": "origin", "branch": "master"}
+            )
+            assert isinstance(result, str)
+            assert popen.called
+            popen.reset_mock()
+            # The authorized push leg: the bounded remote query is patched at its
+            # defining module and answers with the local HEAD the reconciliation
+            # captured, so the ref-equality verdict passes.
+            head_sha = git.Repo(repo_dir).head.commit.hexsha
+            with patch(
+                "mcp_servers.git.repository_state.query_remote_ref_shas",
+                return_value={"refs/heads/master": head_sha},
+            ) as remote_query:
+                pushed = await svc.git_push(
+                    {"repo_path": repo_dir, "remote": "origin", "branch": "master"}
+                )
+            assert isinstance(pushed, str)
+            assert remote_query.called
+            assert popen.called
+            popen.reset_mock()
+            # The unauthorized legs: the gate refuses before Stage 6 runs any
+            # mutating call, so no CLI subprocess runs at all.
+            with pytest.raises(GitPolicyError) as exc_info:
+                await svc.git_pull(
+                    {"repo_path": repo_dir, "remote": "mirror", "branch": "master"}
+                )
+            assert exc_info.value.code == "remote_not_allowed"
+            popen.assert_not_called()
+            with pytest.raises(GitPolicyError) as exc_info:
+                await svc.git_push(
+                    {"repo_path": repo_dir, "remote": "mirror", "branch": "master"}
+                )
+            assert exc_info.value.code == "remote_not_allowed"
+            popen.assert_not_called()
 
 
 # ── Reconciliation inside the lock block (REQ-005, AC-5) ──────────────────────
