@@ -126,8 +126,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Override the search timeout for `TestConnectionPerSearch` | Pending | — | — |  |
-| 2 | Delay-injection check, mdq directory run, lint, and validation gates | Pending | — | — |  |
+| 1 | Override the search timeout for `TestConnectionPerSearch` | Completed | 20261212-212219 | 20261212-212219 | class-level autouse fixture sets search_timeout_sec to 5.0; module 8 passed standalone |
+| 2 | Delay-injection check, mdq directory run, lint, and validation gates | Completed | 20261212-212219 | 20261212-212219 | injection (POLL_INTERVAL_SEC 0.2, polls 3) fails 2/2 before the fixture and passes 2/2 after it; tests/mcp_servers/mdq 731 passed under -n logical; ruff clean; fast validation gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

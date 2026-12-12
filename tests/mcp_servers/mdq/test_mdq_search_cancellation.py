@@ -164,6 +164,15 @@ def _search_connection(scope: CancellationScope) -> RecordingConnection:
 
 
 class TestConnectionPerSearch:
+    @pytest.fixture(autouse=True)
+    def generous_search_timeout(
+        self, service: MdqService, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Neither test exercises the timeout; a loaded host must not turn a 50 ms budget red
+        (testfail002 REQ-001). The cancellation and drain tests keep the fixture's 0.05 s.
+        """
+        monkeypatch.setattr(service, "search_timeout_sec", 5.0)
+
     def test_each_search_owns_its_own_connection_and_closes_it(
         self, service: MdqService, scope: CancellationScope
     ) -> None:
