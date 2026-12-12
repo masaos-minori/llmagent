@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from tools.check_tool_descriptions_sync import (
+    DESCRIPTIONS_DOC,
+    WEAK_VERB_TOOLS,
     _live_tool_files,
     find_dangling_config_references,
     find_naming_violations,
@@ -76,3 +79,25 @@ def test_a_stale_allow_list_entry_is_reported() -> None:
 
 def test_every_current_tool_passes_the_naming_check() -> None:
     assert find_naming_violations(_live_tool_files()) == []
+
+
+_NUM_WORDS = {
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+}
+
+
+def test_the_weak_verb_prose_count_matches_the_dict() -> None:
+    """AC-8: the pinned count in the naming-convention line cannot drift from WEAK_VERB_TOOLS."""
+    prose = DESCRIPTIONS_DOC.read_text(encoding="utf-8")
+    match = re.search(
+        r"the (\w+) tools that start with `manage` or `run` are listed in `WEAK_VERB_TOOLS`",
+        prose,
+    )
+    assert match is not None, "the naming-convention sentence lost its pinned count"
+    assert _NUM_WORDS[match.group(1)] == len(WEAK_VERB_TOOLS)

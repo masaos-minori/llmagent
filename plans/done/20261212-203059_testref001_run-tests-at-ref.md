@@ -19,7 +19,7 @@ Low (the Issue's priority)
 - `pytest-randomly` is installed (`pyproject.toml:64`), so the single-node run must pass `-p no:randomly` for comparable output (`issues/done/20261211-104227_testref001_run-tests-at-ref.md:21`).
 - Tool naming gate: `run` is not in `ALLOWED_VERBS` (`tools/check_tool_descriptions_sync.py:46`), so `run_tests_at_ref.py` needs a `WEAK_VERB_TOOLS` entry (`tools/check_tool_descriptions_sync.py:54`); an entry must name an existing tool, carry a reason, and keep its verb outside `ALLOWED_VERBS` (`tools/check_tool_descriptions_sync.py:91`).
 - `tools/TOOL_DESCRIPTIONS.md:5` says "the five tools" while `WEAK_VERB_TOOLS` holds 6 entries at HEAD and 7 after this change, so the pinned count is already stale; the checker does not read the prose, so nothing fails today.
-- Baseline at HEAD before implementation (`rules/toolchain.md:136` command): 22 failed, 19416 passed, 1 skipped in 327.90 s (331 s wall), exit 1; `tools/known_test_failures_baseline.txt` holds 23 entries, which is the set this tool reports as "not mine". `uv run vulture scripts/ --min-confidence 80` reports 8 findings (exit 3); `uv run bandit -q -c pyproject.toml -r scripts/` exits 1 with 43 findings; the sibling `uv run bandit -q -c pyproject.toml tools/check_tool_descriptions_sync.py` is clean, so the new file must stay clean.
+- Baseline measured at `b8f2ccf25` before implementation (`rules/toolchain.md:136` command): 22 failed, 19416 passed, 1 skipped in 327.90 s (331 s wall), exit 1; `tools/known_test_failures_baseline.txt` held 23 entries then; at the current HEAD it holds 6 entries after the gittest001 removal (`3d4600774`), and the tool reports whatever the baseline holds at run time as "not mine". `uv run vulture scripts/ --min-confidence 80` reports 8 findings (exit 3); `uv run bandit -q -c pyproject.toml -r scripts/` exits 1 with 43 findings; the sibling `uv run bandit -q -c pyproject.toml tools/check_tool_descriptions_sync.py` is clean, so the new file must stay clean.
 - Tools-test convention: an injected fake runner with no network and no real subprocess (`tests/tools/test_check_ci_results.py:4`); real subprocess execution is the `integration` marker (`pyproject.toml:150`), which CI runs (`tests/tools/` through `.github/workflows/ci.yml:95`) and local runs deselect (`rules/toolchain.md:136`). No module under `tests/tools/` carries the `integration` marker today, so this module is the first.
 - `tools/` is not inside any import-linter contract (`importlinter` in `.importlinter`: no `tools` entry), and `tools/_tool_common.py` is the shared non-CLI helper that provides `REPO_ROOT` (`tools/_tool_common.py:21`), `run_git` (`tools/_tool_common.py:30`), the exit-code constants (`tools/_tool_common.py:24-26`), and the `subprocess` nosec pattern (`tools/_tool_common.py:16`).
 
@@ -123,14 +123,21 @@ Add the tool as an ad hoc CLI in the documented convention (`main(argv) -> int`,
 - Tests: red-first fixture tests with an injected fake runner, plus one `integration` run at `HEAD` guarded by a check that the module exists in the ref, so the module is deterministic before the commit lands.
 
 ## Implementation steps
-1. Row 1, `tests/tools/test_run_tests_at_ref.py`: write the contract tests against an injected fake runner (argv, ref resolution, `--detach`, venv symlink, cleanup on the success path and on a failing run, exit-code mapping) and the `integration` single-node run at `HEAD` with the ref-existence guard, so the assertions are red before row 2 exists (REQ-008, AC-3, AC-4, AC-5, AC-6, AC-7).
-2. Row 2, `tools/run_tests_at_ref.py`: implement the tool on top of `tools/_tool_common.py` — ref resolution, `git worktree add --detach`, the venv link, the `-p no:randomly` run, printing the result and pytest's exit code, and cleanup in `finally` with `--force` limited to the tool's own temporary root (REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, AC-1, AC-2, AC-3, AC-4, AC-5).
-3. Row 3, `tools/check_tool_descriptions_sync.py`: add the `run_tests_at_ref.py` entry to `WEAK_VERB_TOOLS` with its reason (REQ-007, AC-8).
-4. Row 4, `tools/TOOL_DESCRIPTIONS.md`: add the tool row and reconcile the weak-verb prose count on `tools/TOOL_DESCRIPTIONS.md:5` (REQ-007, AC-8).
-5. Row 5, `tests/tools/test_check_tool_descriptions_sync.py`: add the test that keeps the prose count equal to `len(WEAK_VERB_TOOLS)` (REQ-007, AC-8).
-6. No row: run the new-tool sequence of `routing.md`, the coverage and diff-cover commands of `rules/toolchain.md`, and `uv run python tools/run_validation_gates.py`; record commands and exit codes (`routing.md:66`, REQ-008).
+1. **Phase 1: Red-first companion test module**
+   - [ ] Write `tests/tools/test_run_tests_at_ref.py` against the contract with an injected fake runner (argv, ref resolution, `--detach`, venv symlink, cleanup on the success path and on a failing run, exit-code mapping) and the `integration` single-node run at `HEAD` with the ref-existence guard, so the assertions are red before row 2 exists (REQ-008, AC-3, AC-4, AC-5, AC-6, AC-7; row 1).
+2. **Phase 2: Tool implementation**
+   - [ ] Implement `tools/run_tests_at_ref.py` on top of `tools/_tool_common.py` — ref resolution, `git worktree add --detach`, the venv link, the `-p no:randomly` run, printing the result and pytest's exit code, and cleanup in `finally` with `--force` limited to the tool's own temporary root (REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, AC-1, AC-2, AC-3, AC-4, AC-5; row 2).
+3. **Phase 3: Weak-verb entry**
+   - [ ] Add the `run_tests_at_ref.py` entry to `WEAK_VERB_TOOLS` in `tools/check_tool_descriptions_sync.py` with its reason (REQ-007, AC-8; row 3).
+4. **Phase 4: Catalog row and pinned count**
+   - [ ] Add the tool row to `tools/TOOL_DESCRIPTIONS.md` and reconcile the weak-verb prose count on `tools/TOOL_DESCRIPTIONS.md:5` (REQ-007, AC-8; row 4).
+5. **Phase 5: Count-drift test**
+   - [ ] Add to `tests/tools/test_check_tool_descriptions_sync.py` the test that keeps the prose count equal to `len(WEAK_VERB_TOOLS)` (REQ-007, AC-8; row 5).
+6. **Phase 6: Validation sequence**
+   - [ ] Run the new-tool sequence of `routing.md`, the coverage and diff-cover commands of `rules/toolchain.md`, and `uv run python tools/run_validation_gates.py`; record commands and exit codes (`routing.md:66`, REQ-008). This phase modifies no target file.
 
-Phase note: **Unit**: red tests first | **Phases**: 1, 2 | **Reason**: row 1 cannot pass until row 2 exists, so Phase 1 cannot be validated alone.
+### Release units
+**Unit**: red tests first | **Phases**: 1, 2 | **Reason**: row 1 cannot pass until row 2 exists, so Phase 1 cannot be validated alone.
 
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
@@ -158,17 +165,24 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write `tests/tools/test_run_tests_at_ref.py` against the contract | Pending | — | — | red before row 2 exists |
-| 2 | Implement `tools/run_tests_at_ref.py` | Pending | — | — | reuse `tools/_tool_common.py` |
-| 3 | Add the `WEAK_VERB_TOOLS` entry | Pending | — | — | `run` is not an allowed verb |
-| 4 | Add the tool row and reconcile the pinned weak-verb count | Pending | — | — | the count is stale at `tools/TOOL_DESCRIPTIONS.md:5` |
-| 5 | Add the count-drift test | Pending | — | — | Fallout row, see Risks |
-| 6 | Run the new-tool sequence, coverage, and the validation gates | Pending | — | — | record commands and exit codes |
+| 1 | Write `tests/tools/test_run_tests_at_ref.py` against the contract | Completed | — | 20261213-001759 | red before row 2 exists procedures 20261212-233454_02/03/04 generated 20261212-233454; rows 1 and 5 covered as companions |
+| 2 | Implement `tools/run_tests_at_ref.py` | Completed | — | 20261213-001759 | reuse `tools/_tool_common.py` procedures 20261212-233454_02/03/04 generated 20261212-233454; rows 1 and 5 covered as companions |
+| 3 | Add the `WEAK_VERB_TOOLS` entry | Completed | — | 20261213-001759 | `run` is not an allowed verb procedures 20261212-233454_02/03/04 generated 20261212-233454; rows 1 and 5 covered as companions |
+| 4 | Add the tool row and reconcile the pinned weak-verb count | Completed | — | 20261213-001759 | the count is stale at `tools/TOOL_DESCRIPTIONS.md:5` procedures 20261212-233454_02/03/04 generated 20261212-233454; rows 1 and 5 covered as companions |
+| 5 | Add the count-drift test | Completed | — | 20261213-001759 | Fallout row, see Risks procedures 20261212-233454_02/03/04 generated 20261212-233454; rows 1 and 5 covered as companions |
+| 6 | Run the new-tool sequence, coverage, and the validation gates | Completed | — | — | record commands and exit codes check-only step carried out by this cycle: routing new-tool sequence (ruff/mypy/bandit clean), smoke run exit 0, diff-cover 96% (fail-under 90), run_validation_gates.py all Pass, compare_test_baseline.py exit 0 (known failures: 4) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |---|---|---|---|
 | — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| implementations/20261212-233454_02_tools_run_tests_at_ref.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261212-233454_03_tools_check_tool_descriptions_sync.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261212-233454_04_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 
@@ -195,3 +209,5 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 | REQ-007 | `tools/TOOL_DESCRIPTIONS.md:5`, `tools/check_tool_descriptions_sync.py:54` | `tools/check_tool_descriptions_sync.py` | 4 | AC-8 | existing weak-verb tests plus the new count test | Planned |
 | REQ-007 | `tools/TOOL_DESCRIPTIONS.md:5` | `tests/tools/test_check_tool_descriptions_sync.py` | 4 | AC-8 | new test comparing the prose count with `len(WEAK_VERB_TOOLS)` | Planned |
 | REQ-008 | `issues/done/20261211-104227_testref001_run-tests-at-ref.md:31,43` | `tests/tools/test_run_tests_at_ref.py` | 1, 3 | AC-6, AC-7 | red-first unit module, the `integration` run at `HEAD`, the mutation check, the new-tool sequence, coverage | Planned |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261212-233454 -->
