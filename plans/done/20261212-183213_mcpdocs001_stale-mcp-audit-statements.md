@@ -171,9 +171,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Correct the four stale destination statements (`docs/22_mcp/mcp_03_03_transport-and-health.md`, `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md`, `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`, `docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md`) | Pending | — | — | |
-| 2 | Reference the contract owner in the field table (`docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`) | Pending | — | — | |
-| 3 | Search and documentation gates | Pending | — | — | |
+| 1 | Correct the four stale destination statements (`docs/22_mcp/mcp_03_03_transport-and-health.md`, `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md`, `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`, `docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md`) | In Progress | — | — | procedure documents generated |
+| 2 | Reference the contract owner in the field table (`docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`) | In Progress | — | — | procedure document generated |
+| 3 | Search and documentation gates | In Progress | — | — | UNK-01 resolved, no stale wording outside docs/22_mcp; gates pass at HEAD |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -183,7 +183,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-014353_01_docs_22_mcp_mcp_03_03_transport-and-health.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-014353_02_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-014353_03_docs_22_mcp_mcp_04_01_web-search-file-read-github.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-014353_04_docs_22_mcp_mcp_06_13_pre-production-fail-open-checklist.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-014353_05_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -210,3 +214,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Issue Acceptance Criteria (Step 2) | `docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md` | 1 | AC-4, AC-6 | N/A | Explicit in issue |
 | REQ-005 | Issue Required Changes; docs/22_mcp/mcp_02_03_audit-logging-and-errors.md lines 53-55 (Step 3) | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | 2 | AC-5, AC-6 | N/A | Derived from confirmed evidence |
 | REQ-006 | Issue Acceptance Criteria (Step 2) | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | 2 | AC-5, AC-6 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-014353 -->

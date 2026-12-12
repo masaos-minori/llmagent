@@ -45,14 +45,14 @@ table — no other file may be treated as a modification target.
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `scripts/audit_store/maintenance_protocol.py` | Add `outcome` and `write_outcome` to the reply row field set | The reply contract owns the row fields and rejects a row field outside the set | REQ-001; AC-4 | `QUERY_ROW_FIELDS` lines 105-125 and the check `set(row) - QUERY_ROW_FIELDS` at line 211 (checked in Step 3) | `tests/audit_store/test_maintenance_protocol.py` | Verified |
-| `scripts/audit_store/maintenance_query.py` | Add `idempotency_key_hash` to the filter whitelist and `outcome` and `write_outcome` to the projection | The statement is closed: the whitelist and the projection literal are the only places a column can be named | REQ-001; AC-4 | `FILTER_COLUMNS` lines 39-56, `ROW_FIELDS` lines 61-79, `run_query` lines 196-237; `docs/41_db/db_10_audit_store.md` line 380 says a filter column may sit outside the projection (checked in Step 3) | `tests/audit_store/test_maintenance_query.py` | Verified |
+| `scripts/audit_store/maintenance_query.py` | Add `idempotency_key_hash` to the filter whitelist and `outcome` and `write_outcome` to the projection | The statement is closed: the whitelist and the projection literal are the only places a column can be named | REQ-001; AC-4 | `FILTER_COLUMNS` lines 39-56, `ROW_FIELDS` lines 61-79, `run_query` lines 194-237; `docs/41_db/db_10_audit_store.md` line 380 says a filter column may sit outside the projection (checked in Step 3) | `tests/audit_store/test_maintenance_query.py` | Verified |
 | `tests/audit_store/test_maintenance_protocol.py` | Update the pinned field set and count and the full-cap reply size test | They pin the 17 fields and the 1048576 B bound | REQ-001; AC-4 | Pinned set and count at lines 246-267; full-cap reply test at line 328 (checked in Step 3) | `tests/audit_store/test_maintenance_protocol.py` | Verified |
-| `tests/audit_store/test_maintenance_query.py` | Update the projection and whitelist pins and add a filter-by-hash test | They pin 17 fields and the exact whitelist | REQ-001; AC-4 | Lines 106-110, 115, 121, 133, 288 (checked in Step 3) | `tests/audit_store/test_maintenance_query.py` | Verified |
+| `tests/audit_store/test_maintenance_query.py` | Update the projection and whitelist pins and add a filter-by-hash test | They pin 17 fields and the exact whitelist, and one assertion says `outcome` is not a projection field, which REQ-001 reverses | REQ-001; AC-4 | Lines 106-110, 115, 121, 133, 288, and the `outcome`-exclusion assertion at line 293 (checked in Step 3) | `tests/audit_store/test_maintenance_query.py` | Verified |
 | `scripts/mcp_servers/audit_reconciler.py` | Create the reconciler, its row classification, and the registration helper | No audit-backed reconciler exists; the contract and the registry seam are in place | REQ-002, REQ-003, REQ-004; AC-1, AC-2, AC-5, AC-6 | `Reconciler` protocol at `scripts/shared/mcp_call_state_contract.py` lines 97-108; `run_command` in `scripts/audit_store/maintenance_cli.py` lines 140-180; `idempotency_key_hash` at `scripts/mcp_servers/audit.py` line 155; `INTENT_OUTCOME` at `scripts/audit_store/writer_server.py` line 112 (checked in Step 3) | `tests/mcp_servers/test_audit_reconciler.py` | Verified |
-| `tests/mcp_servers/test_audit_reconciler.py` | Create the tests for the four results, the unverifiable cases, the no-replay guarantee, the key-hash agreement, and the registration helper | The new module has no tests | REQ-002, REQ-003, REQ-004; AC-1, AC-2, AC-5, AC-6 | Stub reconciler pattern at `tests/integration/conftest.py` line 310; control API tests at `tests/mcp_servers/test_call_state_api.py` lines 296-368 (checked in Step 3) | `tests/mcp_servers/test_audit_reconciler.py` | Verified |
+| `tests/mcp_servers/test_audit_reconciler.py` | Create the tests for the four results, the unverifiable cases, the no-replay guarantee, the key-hash agreement, and the registration helper | The new module has no tests | REQ-002, REQ-003, REQ-004; AC-1, AC-2, AC-5, AC-6 | Stub reconciler pattern at `tests/integration/conftest.py` line 314; control API tests at `tests/mcp_servers/test_call_state_api.py` lines 296-368 (checked in Step 3) | `tests/mcp_servers/test_audit_reconciler.py` | Verified |
 | `scripts/mcp_servers/control_api.py` | Report `not_reconcilable` by declared policy, expose the ledger row's creation time, offload `build_reconcile`, and expose which tools have a reconciler | The registry holds reconcilers by tool name only and the policy is never read; the dedup store handle is opened with `check_same_thread=False` | REQ-005; AC-3 | `_reconcilers` line 55, `register_reconciler` line 84, middleware call at line 132, `build_reconcile` lines 191-289; `scripts/shared/mcp_dedup.py` line 157 (checked in Step 3) | `tests/mcp_servers/test_call_state_api.py` | Verified |
 | `tests/mcp_servers/test_call_state_api.py` | Add tests for the policy-aware code, the creation-time lookup, and the offloaded build | Existing reconcile tests cover registration, ambiguity, and failure only | REQ-005; AC-3 | Tests at lines 296-368 (checked in Step 3) | `tests/mcp_servers/test_call_state_api.py` | Verified |
-| `scripts/mcp_servers/server.py` | Call the registration helper and the policy configuration after the control-plane bootstrap | One bootstrap site configures every MCP server; the tool list is available there | REQ-004, REQ-005; AC-5 | `configure_control` at lines 469-483 and `configure_tool_retry_policies(getattr(self, "mcp_tools", ()))` at line 489 (checked in Step 3) | `tests/mcp_servers/test_audit_reconciler.py` | Verified |
+| `scripts/mcp_servers/server.py` | Call the registration helper and the policy configuration after the control-plane bootstrap | One bootstrap site configures every MCP server; the tool list is available there | REQ-004, REQ-005; AC-5 | `configure_control` at lines 469-475 and `configure_tool_retry_policies(getattr(self, "mcp_tools", ()))` at line 493 (checked in Step 3) | `tests/mcp_servers/test_audit_reconciler.py` | Verified |
 | `docs/41_db/db_10_audit_store.md` | State that the reconciler applies the rule, which fields and filter it reads, and that a query run appends one `maintenance_op` record | The section describes the rule and the operator step but not an implementation | REQ-006; AC-7 | "Writer outage evidence" lines 220-243; per-call step lines 283-296; query reply lines 376-380 (checked in Step 3) | N/A: documentation-only; checkers listed in Validation plan | Verified |
 | `docs/22_mcp/mcp_06_05_reading-audit-logs.md` | Update the filter list and the reply field list | The document lists the reply fields and says the hash is not returned | REQ-006; AC-7 | Lines 22-47 (checked in Step 3) | N/A: documentation-only | Verified |
 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | State that `not_reconcilable` also applies to a tool declaring no reconciliation, and refer to the reconciler | The write-outcome section points to the per-call step only | REQ-006; AC-7 | Write outcomes section from line 127 (checked in Step 3) | N/A: documentation-only | Verified |
@@ -216,11 +216,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend the audit query contract (`scripts/audit_store/maintenance_protocol.py`, `scripts/audit_store/maintenance_query.py`, and their two contract test modules) | Pending | — | — | |
-| 2 | Add the reconciler (`scripts/mcp_servers/audit_reconciler.py`, `tests/mcp_servers/test_audit_reconciler.py`) | Pending | — | — | |
-| 3 | Make the control API policy-aware (`scripts/mcp_servers/control_api.py`, `tests/mcp_servers/test_call_state_api.py`) | Pending | — | — | |
-| 4 | Register at the bootstrap (`scripts/mcp_servers/server.py`) | Pending | — | — | |
-| 5 | Update the three documents | Pending | — | — | |
+| 1 | Extend the audit query contract (`scripts/audit_store/maintenance_protocol.py`, `scripts/audit_store/maintenance_query.py`, and their two contract test modules) | In Progress | — | — |  |
+| 2 | Add the reconciler (`scripts/mcp_servers/audit_reconciler.py`, `tests/mcp_servers/test_audit_reconciler.py`) | In Progress | — | — |  |
+| 3 | Make the control API policy-aware (`scripts/mcp_servers/control_api.py`, `tests/mcp_servers/test_call_state_api.py`) | In Progress | — | — |  |
+| 4 | Register at the bootstrap (`scripts/mcp_servers/server.py`) | In Progress | — | — |  |
+| 5 | Update the three documents | In Progress | — | — |  |
 | 6 | Deployment hand-off and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -231,7 +231,18 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-004832_01_scripts_audit_store_maintenance_protocol.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-004832_02_scripts_audit_store_maintenance_query.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-004832_03_tests_audit_store_test_maintenance_protocol.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-004832_04_tests_audit_store_test_maintenance_query.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-004832_05_scripts_mcp_servers_audit_reconciler.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-004832_06_tests_mcp_servers_test_audit_reconciler.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-004832_07_scripts_mcp_servers_control_api.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-004832_08_tests_mcp_servers_test_call_state_api.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-004832_09_scripts_mcp_servers_server.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261213-004832_10_docs_41_db_db_10_audit_store.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261213-004832_11_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261213-004832_12_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -265,3 +276,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Issue Documentation Impact (Step 2) | `docs/41_db/db_10_audit_store.md` | 5 | AC-7 | N/A | Explicit in issue |
 | REQ-006 | Issue Documentation Impact (Step 2) | `docs/22_mcp/mcp_06_05_reading-audit-logs.md` | 5 | AC-7 | N/A | Explicit in issue |
 | REQ-006 | Issue Documentation Impact (Step 2) | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | 5 | AC-7 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-004832 -->

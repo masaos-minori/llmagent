@@ -149,7 +149,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Make the gate fail closed (`scripts/mcp_servers/server.py`, `tests/mcp_servers/test_server_idempotency_boundary.py`) | Pending | — | — | |
+| 1 | Make the gate fail closed (`scripts/mcp_servers/server.py`, `tests/mcp_servers/test_server_idempotency_boundary.py`) | In Progress | — | — | procedure documents generated |
 | 2 | Deployment hand-off and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -160,7 +160,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-012122_01_scripts_mcp_servers_server.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-012122_02_tests_mcp_servers_test_server_idempotency_boundary.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -180,3 +181,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes; scripts/mcp_servers/server.py lines 40-53 (Step 3) | `scripts/mcp_servers/server.py` | 1 | AC-1, AC-2 | `tests/mcp_servers/test_server_idempotency_boundary.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes and Acceptance Criteria; server.py lines 183-184 and 206-213 (Step 3) | `scripts/mcp_servers/server.py` | 1 | AC-1, AC-2 | `tests/mcp_servers/test_server_idempotency_boundary.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Required Changes; tests/mcp_servers/test_server_idempotency_boundary.py lines 176-270 (Step 3) | `tests/mcp_servers/test_server_idempotency_boundary.py` | 1 | AC-1, AC-2, AC-3 | `tests/mcp_servers/test_server_idempotency_boundary.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-012122 -->

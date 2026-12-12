@@ -10,7 +10,7 @@ Low
 - **Dependencies**: none (the issue states none). The plan is the second of the two memo items, so it is written after the kdsync001 Plan and its rows do not overlap with that Plan's rows.
 
 ## Background
-Evidence labels follow `skills/DESIGN.md`. Re-verified at HEAD `5ea6a4b54f5287cafcf69e882ae177737ada480a` on 2026-12-12; the measured values replace the issue's figures.
+Evidence labels follow `skills/DESIGN.md`. Re-verified at HEAD `329a048b09b3db9a600515ad5f93bbbe059c33fc` on 2026-12-13 (the plan's original revision was `5ea6a4b54f5287cafcf69e882ae177737ada480a`); all cited lines, coverage figures, module sizes, and the consumer-scan counts (53 tool, 28 test candidates) re-measure identically at the re-verified revision, and the measured values replace the issue's figures.
 
 - `Explicit in code`, the report as it stands: `find_cross_plan_target_overlaps()` (`tools/check_plan_target_overlaps.py:102-127`) builds findings from `PlanDocument.target_files`, which is only the `File Path` column produced by `extract_target_file_rows()` (`:71-77`, `return [row.path for row in target_rows(text)]`), so a finding carries `category`, `file`, and `detail` (`make_finding()` at `:98`) and no row cells. `render_text()` (`:154-160`) prints one line per finding and the total, and `render_json()` (`:162`) and `render_csv()` (`:168`) write the same three keys.
 - `Explicit in code`, what the judgment needs: the tool's own text ends with `verify their designs do not contradict each other before/while implementing` (`:118-124`), and `skills/issue-to-plan/workflow-edge.md` Step 8b (`:81-91`) requires reading the other Plan's design and classifying each finding as compatible, a sequencing dependency, or a conflict — which is the lookup the issue wants the report to carry.
@@ -46,7 +46,9 @@ Expose the `Reason for Modification` cell on `TargetRow` through the header-reso
 Implementation Target Files and Reference Files; no directory, glob, component, group, or
 vague-phrase rows; no citation issues or pending `--apply` wraps; no overlap with another
 `Frozen` Plan on its own rows except `tools/TOOL_DESCRIPTIONS.md`, recorded by title with the
-kdsync001 Plan and judged compatible, see Assumptions; the text-mode-only scope of the option is
+kdsync001 Plan at the original revision and judged compatible; at HEAD that Plan is archived in
+`plans/done/` and the catalog rows the check reports are the testref001 and testhost001 Plans,
+also judged compatible, see Assumptions; the text-mode-only scope of the option is
 recorded in Unknowns as UNK-02 with the recommended option this Plan adopts).
 Verified by `uv run python tools/finalize_plan.py plans/20261212-192638_ovlap001_show-overlap-row-details.md --stage post-freeze`.
 
@@ -101,6 +103,7 @@ Verified by `uv run python tools/finalize_plan.py plans/20261212-192638_ovlap001
 - The tool remains report-only, so the option cannot change the exit code, and the pinned exit-code tests stay green.
 - No module-size baseline row is needed: all three source files are far below `DEFAULT_LIMIT` 32768 B.
 - Overlap with the kdsync001 Plan on `tools/TOOL_DESCRIPTIONS.md` is judged compatible: that Plan extends the `check_known_deviation_sync.py` row, this Plan extends rows 100, 140, 152, 379, and 388. Different rows of the same catalog file, so no design conflict; whichever lands second must re-read the file. Recorded from `uv run python tools/finalize_plan.py plans/20261212-192638_ovlap001_show-overlap-row-details.md --stage post-freeze`.
+- Re-measured at HEAD `329a048b09b3db9a600515ad5f93bbbe059c33fc`, the overlap check reports `tools/TOOL_DESCRIPTIONS.md` shared with the testref001 and testhost001 Plans, because the kdsync001 Plan is archived in `plans/done/` and the check scans active Plans only. Both are judged compatible: those Plans add a new tool row each and reconcile the weak-verb prose count on line 5, while this Plan extends the existing rows for the option and the exposed column and writes no prose count. No design contradiction, and the same re-read rule applies to whichever lands second.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -174,7 +177,10 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Phase 1: the four failing tests in the three test modules, recorded red against the unfixed tools | In Progress | — | — | procedure documents generated; red-before results recorded against the unfixed tools |
+| 2 | Phase 2: the `reason` field and header-resolved position in the shared parser (`tools/_workitem_markdown.py`) | In Progress | — | — | procedure document generated |
+| 3 | Phase 3: `--show-rows` and the text-mode print path (`tools/check_plan_target_overlaps.py`), and the keyword-defaulted pass-through (`tools/finalize_plan.py`) | In Progress | — | — | procedure documents generated |
+| 4 | Phase 4: validation sequence, the five catalog rows (`tools/TOOL_DESCRIPTIONS.md`), mutation check, coverage, and the gates | In Progress | — | — | procedure documents generated; gates pass at revision 329a048; tool validation sequence of routing.md Adding a new tool with live smoke runs recorded |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -184,7 +190,13 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-020357_01_tools__workitem_markdown.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-020357_02_tests_tools_test_workitem_markdown.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261213-020357_03_tools_check_plan_target_overlaps.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261213-020357_04_tests_tools_test_check_plan_target_overlaps.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261213-020357_05_tools_finalize_plan.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-020357_06_tests_tools_test_finalize_plan.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261213-020357_07_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -193,7 +205,7 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261212-192638
-- **Evidence revision**: 5ea6a4b54f5287cafcf69e882ae177737ada480a — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 329a048b09b3db9a600515ad5f93bbbe059c33fc
 - **Related target files**: `tools/_workitem_markdown.py`, `tests/tools/test_workitem_markdown.py`, `tools/check_plan_target_overlaps.py`, `tests/tools/test_check_plan_target_overlaps.py`, `tools/finalize_plan.py`, `tests/tools/test_finalize_plan.py`, `tools/TOOL_DESCRIPTIONS.md` — the full list of `File Path` values from `Implementation Target Files` above
 
 ### Requirement Traceability
@@ -213,3 +225,5 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 | REQ-007 | Testing Expectations, shared-base side | `tests/tools/test_workitem_markdown.py` | Phase 1, Phase 4 | AC-6 | targeted pytest run, mutation check | Explicit in issue |
 | REQ-007 | Testing Expectations, pass-through side | `tests/tools/test_finalize_plan.py` | Phase 1, Phase 4 | AC-6 | targeted pytest run, mutation check | Explicit in issue |
 | REQ-008 | Testing Expectations (documentation consistency) and Documentation Impact; rows 100, 140, 152, 379, 388 | `tools/TOOL_DESCRIPTIONS.md` | Phase 4 | AC-7 | `uv run python tools/check_tool_descriptions_sync.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-020357 -->

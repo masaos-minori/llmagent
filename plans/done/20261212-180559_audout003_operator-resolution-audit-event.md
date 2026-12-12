@@ -46,8 +46,8 @@ table — no other file may be treated as a modification target.
 |---|---|---|---|---|---|---|
 | `scripts/audit_store/events.py` | Add the link key to the `maintenance_op` allow-list | The allow-list is the closed vocabulary of what a record's details may carry | REQ-001; AC-1 | `DETAILS_ALLOW_LIST["maintenance_op"]` at lines 87-88 (checked in Step 3) | `tests/audit_store/test_events.py` | Verified |
 | `tests/audit_store/test_events.py` | Update the pinned `maintenance_op` key set and assert the key is refused for other types | The test pins the six run keys exactly | REQ-001; AC-1 | `test_maintenance_op_entry_carries_the_run_keys` at lines 160-170 (checked in Step 3) | `tests/audit_store/test_events.py` | Verified |
-| `scripts/audit_store/maintenance_resolve.py` | Create the existence check and the one-record append | No module appends a resolution record; the query module is the pattern for a run that appends one `maintenance_op` | REQ-003, REQ-005; AC-2, AC-3, AC-4 | Pattern in `scripts/audit_store/maintenance_query.py` `run_query` lines 196-237; `emit_purge_event` at `scripts/audit_store/retention.py` lines 190-217 (checked in Step 3) | `tests/audit_store/test_maintenance_resolve.py` | Verified |
-| `tests/audit_store/test_maintenance_resolve.py` | Create the tests for the append, the refusal, the hash chain, and the retention interaction | The new module has no tests | REQ-003, REQ-005; AC-2, AC-3, AC-4 | Retention protection at `scripts/audit_store/retention.py` lines 118-135 and completion lookup lines 62-65 (checked in Step 3) | `tests/audit_store/test_maintenance_resolve.py` | Verified |
+| `scripts/audit_store/maintenance_resolve.py` | Create the existence check and the one-record append | No module appends a resolution record; the query module is the pattern for a run that appends one `maintenance_op` | REQ-003, REQ-005; AC-2, AC-3, AC-4 | Pattern in `scripts/audit_store/maintenance_query.py` `run_query` lines 194-237; `emit_purge_event` at `scripts/audit_store/retention.py` lines 190-217 (checked in Step 3) | `tests/audit_store/test_maintenance_resolve.py` | Verified |
+| `tests/audit_store/test_maintenance_resolve.py` | Create the tests for the append, the refusal, the hash chain, and the retention interaction | The new module has no tests | REQ-003, REQ-005; AC-2, AC-3, AC-4 | Retention protection at `scripts/audit_store/retention.py` lines 118-135, the completion statement at lines 66-69 and the matching loop at lines 152-159 (checked in Step 3) | `tests/audit_store/test_maintenance_resolve.py` | Verified |
 | `scripts/audit_store/maintenance_protocol.py` | Add the kind, the argument rules, and the reply field | The kind, argument, and reply sets are closed in this module | REQ-002; AC-5 | `MAINTENANCE_KINDS` lines 30-39, `MAINTENANCE_ARGS` lines 50-69, `_REQUIRED_ARGS` lines 71-79, `REPLY_FIELDS` lines 86-98 (checked in Step 3) | `tests/audit_store/test_maintenance_protocol.py` | Verified |
 | `tests/audit_store/test_maintenance_protocol.py` | Update the pinned kind set, the per-kind argument pins, and the reply field set; add the `resolve` request cases | The tests pin each set exactly | REQ-002; AC-5 | Kind pin at line 26, argument pins at lines 124 and 209, reply pin at line 234 (checked in Step 3) | `tests/audit_store/test_maintenance_protocol.py` | Verified |
 | `scripts/audit_store/writer_server.py` | Add the explicit `resolve` branch before the backup default | `_execute` ends with an unconditional backup branch | REQ-004; AC-5, AC-6 | `_execute` lines 530-600, backup default at lines 591-600 (checked in Step 3) | `tests/audit_store/test_writer_server.py` | Verified |
@@ -110,6 +110,7 @@ glob patterns, components, file groups, or vague phrases.
 - The maintenance connection's read grant covers `audit_events`, because the query kind reads it through the same connection (Strongly implied by `scripts/audit_store/maintenance_query.py`; the existence check is pinned by a test).
 - The existence check matches the `operation_id` column of any record of the store, because intent and completion records of one operation share it (Explicit in code, `scripts/mcp_servers/audit.py`).
 - Overlap judgment (Step 8b), compatible: the audit-backed reconciler Plan (audout002) also targets `scripts/audit_store/maintenance_protocol.py`, `tests/audit_store/test_maintenance_protocol.py`, `docs/41_db/db_10_audit_store.md`, and `docs/22_mcp/mcp_06_05_reading-audit-logs.md`. It changes the query reply fields and the filter list; this Plan changes the kind, argument, and reply field sets and the operator step. The edits are in different constants, tests, and paragraphs; each is written against the file as it is at implementation time. Also compatible: the audit restore test host-store Plan (testfail001) changes one existing restore test in `tests/audit_store/test_maintenance_cli.py` (a sandboxed store path), while this Plan adds new tests for the `resolve` command in the same module.
+- Overlap judgment (Step 2, cross-plan check), compatible: the audit append uncertainty Plan (auditack001) also targets `scripts/audit_store/writer_server.py` and `tests/audit_store/test_writer_server.py`. That Plan changes `_append` and the timeout classification; this Plan adds one branch in `_execute` and one dispatch test, so no line is written twice and there is no ordering requirement, only line drift in the shared test module.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -207,12 +208,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the link key (`scripts/audit_store/events.py`, `tests/audit_store/test_events.py`) | Pending | — | — | |
-| 2 | Add the resolve module (`scripts/audit_store/maintenance_resolve.py`, `tests/audit_store/test_maintenance_resolve.py`) | Pending | — | — | |
-| 3 | Define the kind in the protocol (`scripts/audit_store/maintenance_protocol.py`, `tests/audit_store/test_maintenance_protocol.py`) | Pending | — | — | |
-| 4 | Dispatch in the Writer (`scripts/audit_store/writer_server.py`, `tests/audit_store/test_writer_server.py`) | Pending | — | — | |
-| 5 | Add the CLI command (`scripts/audit_store/maintenance_cli.py`, `tests/audit_store/test_maintenance_cli.py`) | Pending | — | — | |
-| 6 | Update the two documents | Pending | — | — | |
+| 1 | Add the link key (`scripts/audit_store/events.py`, `tests/audit_store/test_events.py`) | In Progress | — | — |  |
+| 2 | Add the resolve module (`scripts/audit_store/maintenance_resolve.py`, `tests/audit_store/test_maintenance_resolve.py`) | In Progress | — | — |  |
+| 3 | Define the kind in the protocol (`scripts/audit_store/maintenance_protocol.py`, `tests/audit_store/test_maintenance_protocol.py`) | In Progress | — | — |  |
+| 4 | Dispatch in the Writer (`scripts/audit_store/writer_server.py`, `tests/audit_store/test_writer_server.py`) | In Progress | — | — |  |
+| 5 | Add the CLI command (`scripts/audit_store/maintenance_cli.py`, `tests/audit_store/test_maintenance_cli.py`) | In Progress | — | — |  |
+| 6 | Update the two documents | In Progress | — | — |  |
 | 7 | Deployment hand-off and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -223,7 +224,18 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-010816_01_scripts_audit_store_events.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-010816_02_tests_audit_store_test_events.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-010816_03_scripts_audit_store_maintenance_resolve.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-010816_04_tests_audit_store_test_maintenance_resolve.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-010816_05_scripts_audit_store_maintenance_protocol.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-010816_06_tests_audit_store_test_maintenance_protocol.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-010816_07_scripts_audit_store_writer_server.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261213-010816_08_tests_audit_store_test_writer_server.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261213-010816_09_scripts_audit_store_maintenance_cli.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261213-010816_10_tests_audit_store_test_maintenance_cli.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261213-010816_11_docs_41_db_db_10_audit_store.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261213-010816_12_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -242,10 +254,10 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes and Implementation Intent; scripts/audit_store/events.py lines 87-88 (Step 3) | `scripts/audit_store/events.py` | 1 | AC-1 | `tests/audit_store/test_events.py` | Confirmed by repository evidence |
 | REQ-001 | Issue Required Changes and Implementation Intent; scripts/audit_store/events.py lines 87-88 (Step 3) | `tests/audit_store/test_events.py` | 1 | AC-1 | `tests/audit_store/test_events.py` | Confirmed by repository evidence |
-| REQ-003 | Issue Acceptance Criteria; scripts/audit_store/maintenance_query.py lines 196-237 (Step 3) | `scripts/audit_store/maintenance_resolve.py` | 2 | AC-2, AC-3, AC-4 | `tests/audit_store/test_maintenance_resolve.py` | Derived from confirmed evidence |
-| REQ-005 | Issue Constraints; scripts/audit_store/retention.py lines 62-65 and 118-135 (Step 3) | `scripts/audit_store/maintenance_resolve.py` | 2 | AC-2, AC-3, AC-4 | `tests/audit_store/test_maintenance_resolve.py` | Confirmed by repository evidence |
-| REQ-003 | Issue Acceptance Criteria; scripts/audit_store/maintenance_query.py lines 196-237 (Step 3) | `tests/audit_store/test_maintenance_resolve.py` | 2 | AC-2, AC-3, AC-4 | `tests/audit_store/test_maintenance_resolve.py` | Derived from confirmed evidence |
-| REQ-005 | Issue Constraints; scripts/audit_store/retention.py lines 62-65 and 118-135 (Step 3) | `tests/audit_store/test_maintenance_resolve.py` | 2 | AC-2, AC-3, AC-4 | `tests/audit_store/test_maintenance_resolve.py` | Confirmed by repository evidence |
+| REQ-003 | Issue Acceptance Criteria; scripts/audit_store/maintenance_query.py lines 194-237 (Step 3) | `scripts/audit_store/maintenance_resolve.py` | 2 | AC-2, AC-3, AC-4 | `tests/audit_store/test_maintenance_resolve.py` | Derived from confirmed evidence |
+| REQ-005 | Issue Constraints; scripts/audit_store/retention.py lines 66-69 and 118-135 (Step 3) | `scripts/audit_store/maintenance_resolve.py` | 2 | AC-2, AC-3, AC-4 | `tests/audit_store/test_maintenance_resolve.py` | Confirmed by repository evidence |
+| REQ-003 | Issue Acceptance Criteria; scripts/audit_store/maintenance_query.py lines 194-237 (Step 3) | `tests/audit_store/test_maintenance_resolve.py` | 2 | AC-2, AC-3, AC-4 | `tests/audit_store/test_maintenance_resolve.py` | Derived from confirmed evidence |
+| REQ-005 | Issue Constraints; scripts/audit_store/retention.py lines 118-135 and 152-159 (Step 3) | `tests/audit_store/test_maintenance_resolve.py` | 2 | AC-2, AC-3, AC-4 | `tests/audit_store/test_maintenance_resolve.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes; scripts/audit_store/maintenance_protocol.py lines 30-98 (Step 3) | `scripts/audit_store/maintenance_protocol.py` | 3 | AC-5 | `tests/audit_store/test_maintenance_protocol.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes; scripts/audit_store/maintenance_protocol.py lines 30-98 (Step 3) | `tests/audit_store/test_maintenance_protocol.py` | 3 | AC-5 | `tests/audit_store/test_maintenance_protocol.py` | Confirmed by repository evidence |
 | REQ-004 | Issue Required Changes; scripts/audit_store/writer_server.py lines 530-600 and maintenance_cli.py lines 229-272 (Step 3) | `scripts/audit_store/writer_server.py` | 4 | AC-5, AC-6 | `tests/audit_store/test_writer_server.py` | Confirmed by repository evidence |
@@ -254,3 +266,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Required Changes; scripts/audit_store/writer_server.py lines 530-600 and maintenance_cli.py lines 229-272 (Step 3) | `tests/audit_store/test_maintenance_cli.py` | 5 | AC-6 | `tests/audit_store/test_maintenance_cli.py` | Confirmed by repository evidence |
 | REQ-006 | Issue Documentation Impact (Step 2) | `docs/41_db/db_10_audit_store.md` | 6 | AC-7 | N/A | Explicit in issue |
 | REQ-006 | Issue Documentation Impact (Step 2) | `docs/22_mcp/mcp_06_05_reading-audit-logs.md` | 6 | AC-7 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-010816 -->

@@ -112,6 +112,10 @@ glob patterns, components, file groups, or vague phrases.
 - Reply code name `append_unknown` and field name `persisted` are chosen to avoid the write-outcome value `outcome_unknown`; only their meaning is fixed by the decision. Falsifiable by a reviewer rejecting the names.
 - The unknown outcome is reported only when the job was already running, because an abandoned job is never written (`set_running_or_notify_cancel`); that cancel propagates through `asyncio.wait_for` and `wrap_future` (Strongly implied by code; pinned by the Writer test, UNK-03).
 - Both the Writer and the clients are deployed together by the deployment script, and the change is additive: a client without the change reads an `ok` reply with an extra field and an unknown code as an ordinary refusal (Explicit in code: `append` reads `ok` and `record_hash` only, and maps a code outside its set to `unknown`).
+- Freshness re-verification (Step 3, current HEAD `329a048b0`): `tests/audit_store/test_maintenance_cli.py` changed
+  since the revision this Plan recorded, only inside `TestOfflineRestore`, which writes a writer config for an absent
+  store. The claim this Plan relies on, the parametrized refusal check over `REPLY_ERRORS` at line 390, is unchanged
+  and still passes with the added code.
 - Overlap judgment (Step 8b), compatible: the operator-resolution Plan (audout003) also targets `scripts/audit_store/writer_server.py`, `tests/audit_store/test_writer_server.py`, and `docs/41_db/db_10_audit_store.md`; it changes the maintenance dispatch (`_execute`) while this Plan changes the runtime append (`_append`), and the document in different paragraphs. The audit outage evidence Plan (audout001) also targets the document, with its text already in master. Each edit is written against the file as it is at implementation time.
 
 ## Unknowns
@@ -213,12 +217,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Define the wire additions (`scripts/audit_store/ipc_protocol.py`, `tests/audit_store/test_ipc_protocol.py`) | Pending | — | — | |
-| 2 | Recognize a persisted duplicate in the store (`scripts/audit_store/store.py`, `tests/audit_store/test_store.py`) | Pending | — | — | |
-| 3 | Answer in the Writer (`scripts/audit_store/writer_server.py`, `tests/audit_store/test_writer_server.py`) | Pending | — | — | |
-| 4 | Report in the client (`scripts/audit_store/client.py`, `scripts/audit_store/socket_writer.py`, `tests/audit_store/test_socket_writer.py`) | Pending | — | — | |
-| 5 | Pin the emission guard (`tests/mcp_servers/test_audit_redaction.py`) | Pending | — | — | |
-| 6 | Update the audit store document | Pending | — | — | |
+| 1 | Define the wire additions (`scripts/audit_store/ipc_protocol.py`, `tests/audit_store/test_ipc_protocol.py`) | In Progress | — | — | procedure documents generated |
+| 2 | Recognize a persisted duplicate in the store (`scripts/audit_store/store.py`, `tests/audit_store/test_store.py`) | In Progress | — | — | procedure documents generated |
+| 3 | Answer in the Writer (`scripts/audit_store/writer_server.py`, `tests/audit_store/test_writer_server.py`) | In Progress | — | — | procedure documents generated |
+| 4 | Report in the client (`scripts/audit_store/client.py`, `scripts/audit_store/socket_writer.py`, `tests/audit_store/test_socket_writer.py`) | In Progress | — | — | procedure documents generated |
+| 5 | Pin the emission guard (`tests/mcp_servers/test_audit_redaction.py`) | In Progress | — | — | procedure documents generated |
+| 6 | Update the audit store document | In Progress | — | — | UNK-01 examined, no ADR amendment needed (row 11 Assumptions) |
 | 7 | Deployment hand-off and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -229,7 +233,17 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-012527_01_scripts_audit_store_ipc_protocol.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-012527_02_tests_audit_store_test_ipc_protocol.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-012527_03_scripts_audit_store_store.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-012527_04_tests_audit_store_test_store.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-012527_05_scripts_audit_store_writer_server.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-012527_06_tests_audit_store_test_writer_server.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-012527_07_scripts_audit_store_client.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261213-012527_08_scripts_audit_store_socket_writer.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261213-012527_09_tests_audit_store_test_socket_writer.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261213-012527_10_tests_mcp_servers_test_audit_redaction.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261213-012527_11_docs_41_db_db_10_audit_store.md.md | 6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -238,7 +252,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261212-182918
-- **Evidence revision**: ff365013181b75e8f958d3f8d9fb21706ecf6a28
+- **Evidence revision**: 329a048b09b3db9a600515ad5f93bbbe059c33fc
 - **Related target files**: `scripts/audit_store/ipc_protocol.py`, `tests/audit_store/test_ipc_protocol.py`, `scripts/audit_store/store.py`, `tests/audit_store/test_store.py`, `scripts/audit_store/writer_server.py`, `tests/audit_store/test_writer_server.py`, `scripts/audit_store/client.py`, `scripts/audit_store/socket_writer.py`, `tests/audit_store/test_socket_writer.py`, `tests/mcp_servers/test_audit_redaction.py`, `docs/41_db/db_10_audit_store.md`
 
 ### Requirement Traceability
@@ -257,3 +271,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Required Changes; scripts/audit_store/socket_writer.py and client.py (Step 3) | `tests/audit_store/test_socket_writer.py` | 4 | AC-5, AC-6 | `tests/audit_store/test_socket_writer.py` | Derived from confirmed evidence |
 | REQ-005 | Issue Acceptance Criteria; scripts/mcp_servers/audit.py emit (Step 3) | `tests/mcp_servers/test_audit_redaction.py` | 5 | AC-7 | `tests/mcp_servers/test_audit_redaction.py` | Confirmed by repository evidence |
 | REQ-006 | Issue Documentation Impact (Step 2) | `docs/41_db/db_10_audit_store.md` | 6 | AC-8 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-012527 -->
