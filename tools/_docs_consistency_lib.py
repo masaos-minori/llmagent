@@ -11,11 +11,13 @@ Not a check script itself — has no __main__ entry point.
 
 from __future__ import annotations
 
+import posixpath
 import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from tools._docs_content_policy_helpers import _is_guard_end, _is_guard_start
 from tools._docs_markdown import DocFile
 
 # ---------------------------------------------------------------------------
@@ -57,6 +59,13 @@ _HISTORICAL_MARKERS: frozenset[str] = frozenset(
     }
 )
 _SENTENCE_END_RE = re.compile(r"[.!?:;。；：！？]+")
+
+# The narrowed history-marker vocabulary shared with tools/check_docs_quality.py
+# (adrval001): its stale-mention exemption must keep exactly these six members,
+# while `_HISTORICAL_MARKERS` above stays the wider set feeding `is_historical_line`.
+QUALITY_HISTORICAL_MARKERS: frozenset[str] = frozenset(
+    {"legacy", "historical", "archive only", "resolved", "was:", "removed"}
+)
 
 
 def _split_link_target(target: str) -> tuple[str, str | None]:
@@ -112,6 +121,78 @@ def is_historical_mention(line: str, start: int, end: int) -> bool:
     return any(marker.lower() in lowered for marker in _HISTORICAL_MARKERS)
 
 
+_APPROVED_RECORD_HEADINGS: frozenset[str] = frozenset(
+    {"## Approval", "## Known Deviations"}
+)
+_ADR_DOCS_PREFIX = "10_adr/"
+
+
+def _marker_before_match(stripped: str, offset: int) -> bool:
+    """True if a `QUALITY_HISTORICAL_MARKERS` marker occurs in the same sentence
+    as, and strictly before, *offset* in the stripped line.
+
+    Sentence boundaries are the terminator runs of the blanked copy of the line,
+    the same scan `is_historical_mention` uses; only the text between the span
+    start and *offset* is tested, so a marker after the match never exempts it.
+    """
+    blanked = _blank_backticked_spans(stripped)
+    begin = 0
+    for match in _SENTENCE_END_RE.finditer(blanked):
+        if match.end() <= offset:
+            begin = match.end()
+        else:
+            break
+    lowered = stripped[begin:offset].lower()
+    return any(marker in lowered for marker in QUALITY_HISTORICAL_MARKERS)
+
+
+def _heading_governing(lines: list[str], line_no: int) -> str | None:
+    """The stripped text of the last `## ` heading above line *line_no*, if any."""
+    current: str | None = None
+    for line in lines[: line_no - 1]:
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            current = stripped
+    return current
+
+
+def _in_auto_generated_block(lines: list[str], line_no: int) -> bool:
+    """True if line *line_no* (1-based) lies inside an auto-generated guarded block."""
+    in_block = False
+    for line in lines[:line_no]:
+        if _is_guard_start(line):
+            in_block = True
+        elif _is_guard_end(line):
+            in_block = False
+    return in_block
+
+
+def is_stale_mention_exempt(
+    lines: list[str], line_no: int, match_offset: int, rel_path: str
+) -> bool:
+    """True if the stale-pattern match exempts the line from a default-exempt rule.
+
+    *match_offset* is the regex match start within the stripped text of line
+    *line_no* (1-based), as the per-line rule match in `tools/check_docs_quality.py`
+    reports it. A line is exempt only when it is a Markdown table row (a
+    rename-mapping row documents the rename), a `QUALITY_HISTORICAL_MARKERS`
+    marker precedes the match in the same sentence, the line lies inside a
+    `## Approval` or `## Known Deviations` section of a `docs/10_adr/` document
+    (an approved deviation record), or it lies inside an auto-generated guarded
+    block. An incidental marker after the match, or in an earlier sentence,
+    does not exempt (adrval001 REQ-004).
+    """
+    stripped = lines[line_no - 1].strip()
+    if stripped.startswith("|"):
+        return True
+    if _marker_before_match(stripped, match_offset):
+        return True
+    if rel_path.startswith(_ADR_DOCS_PREFIX):
+        if _heading_governing(lines, line_no) in _APPROVED_RECORD_HEADINGS:
+            return True
+    return _in_auto_generated_block(lines, line_no)
+
+
 _FENCE_RE = re.compile(r"^\s*```")
 _ATX_HEADING_RE = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$")
 _LINK_TEXT_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
@@ -163,23 +244,54 @@ def check_broken_internal_links(docs_dir: Path, files: list[DocFile]) -> list[Is
 
     A missing target file is an ERROR. An ``#anchor`` (same-page links included)
     that matches no heading of the target document is a WARNING.
+
+    A file part carrying a ``/`` resolves against the linking document's own
+    directory (adrval001); a resolved path leaving the docs root stays out of
+    scope. A bare file part resolves document-relative first and falls back to
+    a unique basename match. Documents sharing one basename yield one collision
+    ERROR, and a bare link onto an ambiguous basename is covered by that
+    finding instead of the fallback.
     """
     issues: list[Issue] = []
-    paths_by_name = {f.name: f for f in docs_dir.rglob("*.md")}
+    docs_rels = sorted(
+        path.relative_to(docs_dir).as_posix() for path in docs_dir.rglob("*.md")
+    )
+    docs_by_rel = {rel: docs_dir / rel for rel in docs_rels}
+    basenames: dict[str, list[str]] = {}
+    for rel in docs_rels:
+        basenames.setdefault(rel.rsplit("/", 1)[-1], []).append(rel)
+    for name, rels in sorted(basenames.items()):
+        if len(rels) > 1:
+            issues.append(
+                Issue(
+                    file=rels[0],
+                    line_no=1,
+                    severity="ERROR",
+                    message=(
+                        f"duplicate doc basename {name!r} collides across "
+                        f"{', '.join(rels)}"
+                    ),
+                )
+            )
     slug_cache: dict[str, set[str] | None] = {}
 
-    def target_slugs(name: str) -> set[str] | None:
-        if name not in slug_cache:
+    def target_slugs(rel: str) -> set[str] | None:
+        if rel not in slug_cache:
             try:
-                text = paths_by_name[name].read_text(encoding="utf-8")
+                text = docs_by_rel[rel].read_text(encoding="utf-8")
             except OSError:
-                slug_cache[name] = None
+                slug_cache[rel] = None
             else:
-                slug_cache[name] = _heading_slugs(text.splitlines())
-        return slug_cache[name]
+                slug_cache[rel] = _heading_slugs(text.splitlines())
+        return slug_cache[rel]
 
     for doc in files:
         own_slugs: set[str] | None = None
+        try:
+            doc_rel = doc.path.relative_to(docs_dir).as_posix()
+        except ValueError:
+            doc_rel = doc.rel_path  # synthetic fixtures name the tree-relative path
+        doc_dirname = posixpath.dirname(doc_rel)
         for line_no, line in enumerate(doc.lines, start=1):
             for match in _MD_LINK_RE.finditer(line):
                 target = match.group(1).strip()
@@ -195,24 +307,40 @@ def check_broken_internal_links(docs_dir: Path, files: list[DocFile]) -> list[Is
                                 _anchor_issue(doc, line_no, anchor, doc.rel_path)
                             )
                     continue
-                if "/" in file_part:
+                resolved = posixpath.normpath(
+                    posixpath.join(doc_dirname, file_part)
+                )
+                if resolved.startswith("..") or resolved.startswith("/"):
                     continue  # relative paths outside docs/ are out of scope
-                if file_part not in paths_by_name:
+                if "/" in file_part:
+                    target_name = resolved
+                    target_rel = resolved if resolved in docs_by_rel else None
+                else:
+                    target_name = file_part
+                    if resolved in docs_by_rel:
+                        target_rel = resolved
+                    elif basenames.get(file_part, []) == []:
+                        target_rel = None
+                    elif len(basenames[file_part]) > 1:
+                        continue  # ambiguous: the collision finding covers it
+                    else:
+                        target_rel = basenames[file_part][0]
+                if target_rel is None:
                     issues.append(
                         Issue(
                             file=doc.rel_path,
                             line_no=line_no,
                             severity="ERROR",
                             message=(
-                                f"broken internal link target {file_part!r} "
+                                f"broken internal link target {target_name!r} "
                                 f"(referenced doc file does not exist under docs/)"
                             ),
                         )
                     )
                 elif anchor:
-                    slugs = target_slugs(file_part)
+                    slugs = target_slugs(target_rel)
                     if slugs is not None and anchor not in slugs:
-                        issues.append(_anchor_issue(doc, line_no, anchor, file_part))
+                        issues.append(_anchor_issue(doc, line_no, anchor, target_name))
     return issues
 
 

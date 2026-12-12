@@ -16,6 +16,7 @@ import pytest
 import tools.check_docs_consistency as cdc
 from tools._docs_consistency_lib import (
     Issue,
+    check_broken_internal_links,
     check_removed_file_references,
     is_historical_line,
 )
@@ -310,3 +311,113 @@ def test_agent_domain_reports_a_removed_doc_name(
     out = capsys.readouterr().out
     assert "[ERROR]" in out
     assert "reference to removed/nonexistent doc file `agent_11_99_gone.md`" in out
+
+
+# ---------------------------------------------------------------------------
+# adrval001 internal-link rule: path-bearing links resolve against the linking
+# document and a basename collision is reported (AC-3). The fixtures stay red
+# until the row-05 resolution and collision scan land (release unit link-gaps).
+# ---------------------------------------------------------------------------
+
+
+def _docs_fixture(tmp_path: Path, tree: dict[str, list[str]]) -> tuple[Path, list[DocFile]]:
+    """Write a nested docs tree under tmp_path and discover it the way the
+    checkers read the corpus (`discover_md_files`, repo-relative `rel_path`)."""
+    from tools._docs_markdown import discover_md_files
+
+    docs_dir = tmp_path / "docs"
+    for rel_path, lines in tree.items():
+        target = docs_dir / rel_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return docs_dir, discover_md_files(docs_dir)
+
+
+def _link_issues(tmp_path: Path, tree: dict[str, list[str]], linking: str) -> list[Issue]:
+    docs_dir, files = _docs_fixture(tmp_path, tree)
+    linking_doc = next(doc for doc in files if doc.rel_path == linking)
+    return check_broken_internal_links(docs_dir, [linking_doc])
+
+
+class TestInternalLinkResolutionAc3:
+    def test_valid_nested_links_are_clean_ac3(self, tmp_path: Path) -> None:
+        issues = _link_issues(
+            tmp_path,
+            {
+                "a/b.md": ["see [c](c.md)", "see [e](../d/e.md)"],
+                "a/c.md": ["target"],
+                "d/e.md": ["target"],
+            },
+            "a/b.md",
+        )
+        assert issues == []
+
+    def test_broken_nested_link_reported_ac3(self, tmp_path: Path) -> None:
+        issues = _link_issues(
+            tmp_path,
+            {"a/b.md": ["see [gone](sub/gone.md)"]},
+            "a/b.md",
+        )
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"
+        assert issues[0].file == "a/b.md"
+        assert issues[0].line_no == 1
+        assert "a/sub/gone.md" in issues[0].message
+
+    def test_broken_parent_link_reported_ac3(self, tmp_path: Path) -> None:
+        issues = _link_issues(
+            tmp_path,
+            {"a/b.md": ["see [gone](../d/gone.md)"]},
+            "a/b.md",
+        )
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"
+        assert issues[0].file == "a/b.md"
+        assert "d/gone.md" in issues[0].message
+
+    def test_missing_anchor_on_nested_link_reported_ac3(self, tmp_path: Path) -> None:
+        issues = _link_issues(
+            tmp_path,
+            {
+                "a/b.md": ["see [e](../d/e.md#nothere)"],
+                "d/e.md": ["## Present Section"],
+            },
+            "a/b.md",
+        )
+        assert len(issues) == 1
+        assert issues[0].severity == "WARNING"
+        assert issues[0].file == "a/b.md"
+        assert "#nothere" in issues[0].message
+        assert "d/e.md" in issues[0].message
+
+    def test_broken_nested_link_with_anchor_reported_ac3(self, tmp_path: Path) -> None:
+        issues = _link_issues(
+            tmp_path,
+            {"a/b.md": ["see [e](../d/gone.md#nothere)"]},
+            "a/b.md",
+        )
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"
+        assert issues[0].file == "a/b.md"
+        assert "d/gone.md" in issues[0].message
+
+
+class TestBasenameCollisionAc3:
+    def test_basename_collision_reported_once_ac3(self, tmp_path: Path) -> None:
+        docs_dir, files = _docs_fixture(
+            tmp_path,
+            {"x/collision.md": ["first"], "y/collision.md": ["second"]},
+        )
+        issues = check_broken_internal_links(docs_dir, files)
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"
+        assert issues[0].file == "x/collision.md"
+        assert issues[0].line_no == 1
+        assert "x/collision.md" in issues[0].message
+        assert "y/collision.md" in issues[0].message
+
+    def test_unique_basenames_are_not_collisions_ac3(self, tmp_path: Path) -> None:
+        docs_dir, files = _docs_fixture(
+            tmp_path, {"x/keep_01_a.md": ["first"], "y/keep_02_b.md": ["second"]}
+        )
+        assert check_broken_internal_links(docs_dir, files) == []

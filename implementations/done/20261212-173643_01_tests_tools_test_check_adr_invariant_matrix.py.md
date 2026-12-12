@@ -91,9 +91,9 @@ first (Plan `Implementation steps` Phase 1).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the escaped-pipe and malformed-row fixtures and confirm they fail | Pending | — | — | REQ-001, REQ-002, AC-1, AC-2 |
-| 2 | Add the missing/empty index-matrix fixtures and confirm they fail | Pending | — | — | REQ-002, AC-2 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) after rows 2-3 land | Pending | — | — | |
+| 1 | Add the escaped-pipe and malformed-row fixtures and confirm they fail | Completed | 20261212-181439 | 20261212-181439 | REQ-001, REQ-002, AC-1, AC-2 landed in release unit matrix-gaps (commit 9b2f63a9b) |
+| 2 | Add the missing/empty index-matrix fixtures and confirm they fail | Completed | 20261212-181439 | 20261212-181439 | REQ-002, AC-2 landed in release unit matrix-gaps (commit 9b2f63a9b) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) after rows 2-3 land | Completed | 20261212-181439 | 20261212-181439 | landed in release unit matrix-gaps (commit 9b2f63a9b) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

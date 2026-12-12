@@ -94,9 +94,9 @@ row 1's fixtures pin the behavior.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite `_split_row` to split on unescaped pipes | Pending | — | — | REQ-001, AC-1 |
-| 2 | Add `malformed_table_rows()` helper and keep existing consumers unchanged | Pending | — | — | REQ-002, AC-2 |
-| 3 | Add tests via row 1 fixtures and run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Rewrite `_split_row` to split on unescaped pipes | Completed | 20261212-181439 | 20261212-181439 | REQ-001, AC-1 landed in release unit matrix-gaps (commit 9b2f63a9b) |
+| 2 | Add `malformed_table_rows()` helper and keep existing consumers unchanged | Completed | 20261212-181439 | 20261212-181439 | REQ-002, AC-2 landed in release unit matrix-gaps (commit 9b2f63a9b) |
+| 3 | Add tests via row 1 fixtures and run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-181439 | 20261212-181439 | landed in release unit matrix-gaps (commit 9b2f63a9b) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

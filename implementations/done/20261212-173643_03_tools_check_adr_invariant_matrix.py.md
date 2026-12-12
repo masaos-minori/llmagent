@@ -85,9 +85,9 @@ input; row 1's fixtures pin the findings.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Report malformed rows from `malformed_table_rows()` in `collect_issues` | Pending | — | — | REQ-002, AC-2 |
-| 2 | Add the missing-or-empty index-matrix finding | Pending | — | — | REQ-002, AC-2 |
-| 3 | Verify with row 1 fixtures and run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Report malformed rows from `malformed_table_rows()` in `collect_issues` | Completed | 20261212-181439 | 20261212-181439 | REQ-002, AC-2 landed in release unit matrix-gaps (commit 9b2f63a9b) |
+| 2 | Add the missing-or-empty index-matrix finding | Completed | 20261212-181439 | 20261212-181439 | REQ-002, AC-2 landed in release unit matrix-gaps (commit 9b2f63a9b) |
+| 3 | Verify with row 1 fixtures and run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-181439 | 20261212-181439 | landed in release unit matrix-gaps (commit 9b2f63a9b) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
