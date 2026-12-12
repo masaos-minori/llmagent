@@ -375,8 +375,8 @@ See Implementation References for the current file/symbol list.
 
 - **Known Issue:** SHARED-003 — the legacy Semantic Memory model and the memory JSONL archive are historical record and are not implemented in current code; the `session` `vec0` enablement condition for Episodic Vector support (ADR-008 DD-09) is implemented by `session_vector_enabled` and exercised by `tests/db/test_session_vector_mode.py`; the entry stays until the repository owner verifies INV-20 to INV-22 and removes it.
 - **Known Issue:** SHARED-004 — state-aware Episodic retention is implemented (`scripts/db/episodic_retention.py`) and tested by `tests/db/test_episodic_retention.py` (ADR-008 DD-23 and ADR-008 DD-24); what stays open is the memory-model scope of INV-21.
-- **Known Issue:** SHARED-005 — Episodic retention configuration (periods per event type) is not defined.
-- **Known Issue:** SHARED-006 — the capacity policy is implemented for the five non-EventBus stores that exist in code; `audit.sqlite` has none because no process opens it (SHARED-009); the numeric thresholds remain unconfirmed (ADR-008 DD-26, INV-23).
+- **Known Issue:** SHARED-005 — retention periods and defaults are approved and configured in `config/agent.toml`; the recurrence step (NC-013) and the execution cadence (NC-014) remain open.
+- **Known Issue:** SHARED-006 — the capacity policy is implemented for the five non-EventBus stores; `audit.sqlite` has its own capacity classification owned by the Audit Writer (`scripts/audit_store/capacity.py`, db_10); the numeric thresholds remain unconfirmed (ADR-008 DD-26, INV-23).
 
 ## Review Triggers
 

@@ -25,6 +25,11 @@ fails; a new ceiling is recorded with a dated comment naming the procedure that 
 # e31ce577a and still measures 68132), so the ceiling matched no historical size. Approved by
 # the repository owner on 2026-12-11, per the owner-approved per-file exceptions rule of
 # governance_04.
+# Raised 2026-12-12 by procedure 20261212-202104_01/03 (plan adrdev001): the owner-approved
+# rewrite of the SHARED-005 and SHARED-006 Known Deviations bullets takes the file to 68254
+# bytes; the minimum wording carrying the approved statements measures 122 bytes above the
+# previous 68132 ceiling, so compression cannot hold it. Approved by the repository owner on
+# 2026-12-12, per the owner-approved per-file exceptions rule of governance_04.
 SIZE_EXCEPTIONS: dict[str, int] = {
-    "adr_02_05_008_db-seven-sqlite-store-separation.md": 68132,
+    "adr_02_05_008_db-seven-sqlite-store-separation.md": 68254,
 }
