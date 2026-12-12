@@ -15,6 +15,7 @@ from pathlib import Path
 
 import git
 import pytest
+from mcp_servers.git.errors import OK_REJECTION
 from mcp_servers.git.repository_state import RepositoryState
 from mcp_servers.git.write_protection_pipeline import WriteProtectionPipeline
 
@@ -45,11 +46,11 @@ class TestStageThreeWithoutApprovalState:
         self, working_repo: str
     ) -> None:
         state = RepositoryState.snapshot(working_repo)
-        allowed, reason = state.verify_authorization(
+        allowed, rejection = state.verify_authorization(
             "git_checkout", PROTECTED, [PROTECTED]
         )
         assert allowed is False
-        assert "protected branch" in reason
+        assert rejection.code == "protected_branch_denied"
 
         pipeline = WriteProtectionPipeline(state)
         result = pipeline.run(
@@ -65,11 +66,11 @@ class TestStageThreeWithoutApprovalState:
         self, working_repo: str
     ) -> None:
         state = RepositoryState.snapshot(working_repo)
-        allowed, reason = state.verify_authorization(
+        allowed, rejection = state.verify_authorization(
             "git_checkout", "feature", [PROTECTED]
         )
         assert allowed is True
-        assert reason == ""
+        assert rejection == OK_REJECTION
 
         pipeline = WriteProtectionPipeline(state)
         result = pipeline.run(
