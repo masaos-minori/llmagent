@@ -124,8 +124,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Sandbox the store path in the test | Pending | — | — |  |
-| 2 | Mutation check, lint, and validation gates | Pending | — | — |  |
+| 1 | Sandbox the store path in the test | Completed | 20261212-210419 | 20261212-210419 | sandbox writer.toml with store_path workdir/absent.sqlite (never created); module 36 passed -p no:randomly |
+| 2 | Mutation check, lint, and validation gates | Completed | 20261212-210419 | 20261212-210419 | mutation check confirmed (refusal made unreachable in maintenance_cli.py, test failed, script restored); ruff clean; fast validation gates Pass; tests/audit_store 520 passed; baseline quality gate 21 failed / 19417 passed (baseline-registered reds only) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

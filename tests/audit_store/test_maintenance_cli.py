@@ -523,6 +523,8 @@ class TestOfflineRestore:
         # REQ-007: an empty recreation is prohibited, so a missing store is a refusal.
         monkeypatch.setenv(proto.SOCKET_ENV_VAR, str(workdir / "absent.sock"))
         monkeypatch.setenv(mod.CONFIG_ENV_VAR, str(workdir / "writer.toml"))
+        absent_store = workdir / "absent.sqlite"
+        (workdir / "writer.toml").write_text(f'store_path = "{absent_store}"\n')
         opened: list[str] = []
 
         def _store(path: str) -> _StandInStore:
