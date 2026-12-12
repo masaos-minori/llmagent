@@ -157,7 +157,7 @@ The two documents above change, stating current state and the open decisions onl
 |---|---|---|---|---|---|
 | 1 | Record the owner's approval statement before editing the ADR | Completed | 20261212-202104 | 20261212-202104 | approval recorded in procedure 20261212-202104_01 change report per the memo2 recommended-option standing instruction |
 | 2 | Rewrite the SHARED-005 and SHARED-006 bullets in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Completed | 20261212-203447 | 20261212-203447 | unit 1 landed; bullets 193/287 bytes, measured growth 68132->68254 (+122, 3 bytes over the corrected estimate); ceiling recorded in tools/_docs_size_exceptions.py; preservation reports only the intended Known Deviations finding |
-| 3 | Correct the Audit store sentence in `docs/91_security/security_01_architecture-and-trust-boundaries.md` | Pending | — | — |  |
+| 3 | Correct the Audit store sentence in `docs/91_security/security_01_architecture-and-trust-boundaries.md` | Completed | 20261212-203941 | 20261212-203941 | unit 2 landed; rg SHARED-009 docs returns no match; content policy, cdq, and all eight check_docs_consistency domains exit 0 |
 | 4 | Verification and the sync-check cause report | Pending | — | — |  |
 
 ### Blocker Log
