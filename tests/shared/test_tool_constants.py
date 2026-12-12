@@ -77,6 +77,9 @@ class TestGitToolClassification:
     def test_git_read_write_are_disjoint(self) -> None:
         assert GIT_READ_TOOLS.isdisjoint(GIT_WRITE_TOOLS)
 
+    def test_no_git_write_tool_is_retryable(self) -> None:
+        assert GIT_WRITE_TOOLS.isdisjoint(RETRYABLE_TOOLS)
+
 
 class TestGithubToolClassification:
     def test_github_tools_is_union_of_sub_sets(self) -> None:

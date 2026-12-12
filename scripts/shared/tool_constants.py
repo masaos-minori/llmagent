@@ -199,12 +199,6 @@ RETRYABLE_TOOLS: frozenset[str] = frozenset(
         # file_delete server (file_delete)
         "delete_file",
         "delete_directory",
-        # git server (git)
-        "git_add",
-        "git_commit",
-        "git_checkout",
-        "git_pull",
-        "git_push",
         # rag_pipeline server (rag_pipeline)
         "rag_delete_document",
     }
