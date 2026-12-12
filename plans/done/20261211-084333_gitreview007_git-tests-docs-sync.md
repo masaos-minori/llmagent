@@ -235,7 +235,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: test-quality pass | Completed | 20261211-133741 | 20261212-172226 | Procedure documents generated (seven test rows, all standalone). Rows 1-7 landed; per-module ordered+shuffled runs green; gittest003/gittest004 closed. |
+| 1 | Phase 1: test-quality pass | Completed | 20261211-133741 | 20261212-172226 | Procedure documents generated (seven test rows, all standalone). Rows 1-7 landed; per-module ordered+shuffled runs green; gittest003/gittest004 closed. Post-landing shape scan (`tools/scan_test_assert_shapes.py`, with `_assert_rejected_at_stage_7` passed as the assertion helper) reported five shapes the landing left unconverted; they are converted by the resolution recorded in the Blocker Log and the scan reports all seven modules clean. |
 | 2 | Phase 2: documentation | Completed | 20261211-133741 | 20261212-172226 | Procedure documents generated (two docs rows). Rows 8-9 landed (mcp_04_05_git corrections; ADR-012 DD-05/06/07 amendments with approval bullets). |
 | 3 | Phase 3: verification | Completed | 20261211-133741 | 20261212-172226 | Procedure document generated for the generator-drift row, later verified in place. Row 10 verified drift-free (generate_reference_table.py --check). Full suite: 21 baseline-registered reds, no new failures; diff-cover pass; repo_scan red baseline-registered. |
 
@@ -244,6 +244,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 |------|---------------------|----------|-----------------|
 | 3 | Generator drift after the six sibling plans lands pending confirmation (UNK-01) | yes | 2026-12-12 |
 | 2 | ADR amendment approval entry pending confirmation (UNK-02) | yes | 2026-12-12 |
+| 1 | Rows 1-7 diverged during the rebase against the upstream landing `62ca1c1a4`, which had already executed rows 2-10 with its own fixtures and docs text. Resolved per the owner decision 20261212: the landed form is the base for every row, and only the assertion shapes the landing left unconverted are re-applied — the three implicit-target code disjunctions and the conditional parametrized branch-name case in row 1, and the disjunctive closed-handle pin at `tests/mcp_servers/git/test_git_write_postconditions.py:383` in row 4, plus the model-boundary `git_pull` dry-run case. The row 1 procedure document keeps the landed record with the re-applied conversion marked as the supersession, and row 4 records the same supersession in Design decisions. | Yes | 2026-12-12 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

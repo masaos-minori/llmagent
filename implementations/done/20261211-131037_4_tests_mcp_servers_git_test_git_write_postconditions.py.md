@@ -16,6 +16,7 @@ This row is one member of the synchronization unit: the outcome assertions it wr
 ## Design decisions
 - Each replaced pin asserts the outcome the case's evidence supports at the stage that decides it, following the completed row's pattern, so a failure names the rule rather than a handle state.
 - The helper at `:89-101` keeps its return contract; the handle-release assertion is removed from the helper and expressed per case, because an assertion inside a shared helper cannot name the case's outcome.
+- Re-applied at the rebase resolution (user decision 20261212: the landed form is the base and this row's AC-2 conversion is re-applied on top of it). The landed form left one disjunctive pin, `assert state._repo is None or state._repo.closed` at module `:383` in `test_closed_handle_before_postcondition_still_rejects`. It becomes the single-term `assert state._repo is None`, because `RepositoryState.close()` sets `_repo` to None (`scripts/mcp_servers/git/repository_state.py:162-169`), so a closed handle is one recorded fact rather than a choice between two readings. The shape scan `tools/scan_test_assert_shapes.py` reports the module clean after this, reading the assertion through the helper-name argument `_assert_rejected_at_stage_7`.
 
 ## Alternatives considered
 - Keeping the helper pin as a lifecycle guard while adding outcome assertions per test: rejected — AC-1 requires pins of removed behavior to be replaced, not retained alongside the contract assertions.
@@ -60,7 +61,7 @@ The mapping assertion at `:109` and the three concrete-repository cases owned by
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-12 | 2026-12-12 | Helper pin removed; the six handle-release cases now assert the delivered outcome or condition per case (applied branch state, unchanged HEAD, the existing condition code, the reconciled timeout verdict); the `[DENIED]`-text pin is removed. |
-| 2 | Add or update tests per Validation plan | Completed | 2026-12-12 | 2026-12-12 | No test added: the row replaces pins inside existing tests, and no test is renamed or reordered. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-12 | 2026-12-12 | No test added: the row replaces pins inside existing tests, and no test is renamed or reordered. Module run: 22 passed ordered and shuffled, including the re-applied conversion recorded in Design decisions; the shape scan reports the module clean. |
 | 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-12 | 2026-12-12 | Module run ordered and shuffled: 22 passed both ways; ruff check passes. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-12 | 2026-12-12 | Documentation rows are other Plan rows. |
 
