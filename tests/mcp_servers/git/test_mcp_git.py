@@ -520,6 +520,103 @@ class TestDispatchContract:
         }
         assert advertised == enabled == registered == reachable
 
+    @pytest.fixture
+    def durable(self, tmp_path, monkeypatch):
+        """The durable dedup store wired into the dispatcher, so a refusal and the value
+        the row recorded are readable for the same key the call used. The injected policy
+        map carries the declared value for the Git tool under test, keeping the proof
+        independent of dispatcher globals."""
+        import mcp_servers.dispatch as dispatch_mod
+        from shared.mcp_dedup import DedupStore, DedupStoreConfig
+
+        db_path = str(tmp_path / "mcp_dedup.sqlite")
+        monkeypatch.setattr(dispatch_mod, "_dedup_store", DedupStore(db_path))
+        monkeypatch.setattr(
+            dispatch_mod, "_dedup_config", DedupStoreConfig(db_path=db_path)
+        )
+        monkeypatch.setattr(dispatch_mod, "_dedup_disabled", False)
+        monkeypatch.setattr(dispatch_mod, "_purge_done", False)
+        monkeypatch.setattr(dispatch_mod, "_tool_retry_policies", {"git_add": "never"})
+        dispatch_mod._duplicate_cache.clear()
+        return dispatch_mod._dedup_store
+
+    @staticmethod
+    def _call(client, repo_dir, key):
+        return client.post(
+            "/v1/call_tool",
+            json={
+                "name": "git_add",
+                "args": {"repo_path": str(repo_dir), "paths": ["README.md"]},
+            },
+            headers={"x-idempotency-key": key},
+        )
+
+    def test_git_write_with_uncertain_recorded_outcome_is_refused_and_routed(
+        self, client, repo_dir, durable
+    ) -> None:
+        """AC-6: a Git write that recorded an uncertain outcome is refused on a repeat
+        call with the same key and routed to reconciliation, and the refusal leaves the
+        stored row unchanged."""
+        from mcp_servers.git import git_server
+
+        key = str(uuid.uuid4())
+        calls: list[int] = []
+
+        async def handler(args: dict) -> dispatch.HandlerExecutionResult:
+            calls.append(1)
+            return dispatch.HandlerExecutionResult(
+                text="staged", outcome=OUTCOME_UNKNOWN
+            )
+
+        with patch.object(git_server._service, "git_add", new=handler):
+            first = self._call(client, repo_dir, key)
+        assert first.status_code == 200
+        assert first.json()["write_outcome"] == OUTCOME_UNKNOWN
+        row = durable.get_execution(key)
+        assert row is not None and row.status == "completed"
+        assert row.result_code == OUTCOME_UNKNOWN
+
+        with patch.object(git_server._service, "git_add", new=handler):
+            second = self._call(client, repo_dir, key)
+        body = second.json()
+        assert second.status_code == 200
+        assert body["is_error"] is True
+        assert body["error_type"] == "dedup_unreplayable"
+        assert body["dedup_state"] == "reconciliation_required"
+        assert len(calls) == 1  # refused by the gate, the handler never ran again
+
+        row2 = durable.get_execution(key)
+        assert row2 is not None
+        assert row2.status == row.status
+        assert row2.result_code == row.result_code
+        assert row2.attempt_number == row.attempt_number
+
+    def test_git_write_stored_outcome_carries_the_attributed_value(
+        self, client, repo_dir, durable
+    ) -> None:
+        """AC-6: for a Git tool name the persisted outcome column carries the value the
+        handler classified, so the row and the response report the same outcome (REQ-012)."""
+        from mcp_servers.git import git_server
+
+        key = str(uuid.uuid4())
+
+        async def handler(args: dict) -> dispatch.HandlerExecutionResult:
+            return dispatch.HandlerExecutionResult(
+                text="staged", outcome=CONFIRMED_NOT_APPLIED
+            )
+
+        with patch.object(git_server._service, "git_add", new=handler):
+            resp = self._call(client, repo_dir, key)
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["write_outcome"] == CONFIRMED_NOT_APPLIED
+
+        row = durable.get_execution(key)
+        assert row is not None and row.status == "completed"
+        # The status is the state name, so the attributed value is visible only in the
+        # outcome column: the read through mcp_dedup_rows shows the same pair the response has.
+        assert row.result_code == CONFIRMED_NOT_APPLIED
+
 
 class TestAttributedOutcomeConsistency:
     """REQ-005/AC-4: one Stage 7 rejection reports one pair of values — the attributed

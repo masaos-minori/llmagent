@@ -1764,6 +1764,245 @@ class TestDurableDedup:
         assert r2.write_outcome == APPLIED
 
 
+class TestDurableDedupGitToolNames:
+    """The six proven decision conditions pinned for Git tool names (REQ-002,
+    REQ-003, REQ-005; AC-2, AC-3, AC-5).
+
+    The refusal shape is the same for every non-retryable tool, so these cases prove
+    Git membership in the class the declarations put it in, not a Git-specific rule.
+    The injected policy map carries the value the declaration row sets, keeping the
+    proof independent of dispatcher globals as the existing pattern does. The fixture
+    is the same per-test durable store `TestDurableDedup` uses.
+    """
+
+    GIT_TOOLS_UNDER_TEST = ("git_commit", "git_checkout", "git_pull", "git_push")
+
+    @pytest.fixture()
+    def durable(self, tmp_path: Any, monkeypatch: Any) -> Iterator[dict[str, Any]]:
+        import mcp_servers.dispatch as dispatch_mod
+        from shared.mcp_dedup import DedupStore, DedupStoreConfig
+
+        db_path = str(tmp_path / "mcp_dedup.sqlite")
+        store = DedupStore(db_path)
+        config = DedupStoreConfig(
+            db_path=db_path,
+            retention_days=14,
+            pending_timeout_minutes=10,
+        )
+        _duplicate_cache.clear()
+        monkeypatch.setattr(dispatch_mod, "_dedup_store", store)
+        monkeypatch.setattr(dispatch_mod, "_dedup_config", config)
+        monkeypatch.setattr(dispatch_mod, "_dedup_disabled", False)
+        monkeypatch.setattr(dispatch_mod, "_purge_done", False)
+        monkeypatch.setattr(
+            dispatch_mod,
+            "_tool_retry_policies",
+            {name: "never" for name in self.GIT_TOOLS_UNDER_TEST},
+        )
+        state = {
+            "store": store,
+            "config": config,
+            "db_path": db_path,
+            "mod": dispatch_mod,
+        }
+        yield state
+        store.close()
+        _duplicate_cache.clear()
+
+    @staticmethod
+    def _handler(calls: list[int]) -> Any:
+        async def handler(args: dict) -> str:
+            calls.append(1)
+            return "wrote"
+
+        return handler
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("tool", GIT_TOOLS_UNDER_TEST)
+    async def test_expired_pending_lease_refuses_replay(
+        self, durable: dict, tool: str
+    ) -> None:
+        """An expired pending lease for a Git write is refused, not replayed (AC-2)."""
+        import time
+
+        calls: list[int] = []
+        args_hash = durable["mod"]._normalize_args_hash({"p": "a"})
+        acq = durable["store"].try_acquire_execution(
+            "k1",
+            tool,
+            args_hash,
+            {"deployed_rev": "x"},
+            "seed-owner",
+            now_epoch=time.time() - 3600,
+        )
+        assert acq.status == "acquired"
+        r = await dispatch_tool(
+            {tool: self._handler(calls)}, tool, {"p": "a"}, context=_ctx("k1")
+        )
+        assert r.is_error
+        assert r.error_type == "dedup_unreplayable"
+        assert r.dedup_state == "reconciliation_required"
+        assert len(calls) == 0
+        row = durable["store"].get_execution("k1")
+        assert row is not None and row.status == "pending"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("tool", GIT_TOOLS_UNDER_TEST)
+    async def test_interrupted_row_refuses_reacquisition(
+        self, durable: dict, tool: str
+    ) -> None:
+        """An interrupted Git row is refused and routed to reconciliation; the row,
+        the attempt number, and the history stay untouched (AC-2)."""
+        import time
+
+        args_hash = durable["mod"]._normalize_args_hash({"p": "a"})
+        acq = durable["store"].try_acquire_execution(
+            "k1",
+            tool,
+            args_hash,
+            {"deployed_rev": "x"},
+            "seed-owner",
+            now_epoch=time.time() - 3600,
+        )
+        assert acq.status == "acquired"
+        durable["store"].mark_interrupted("k1", "seed-owner")
+        row = durable["store"].get_execution("k1")
+        assert row is not None and row.status == "interrupted"
+        attempts = int(row.attempt_number)
+
+        calls: list[int] = []
+        r = await dispatch_tool(
+            {tool: self._handler(calls)}, tool, {"p": "a"}, context=_ctx("k1")
+        )
+        assert r.is_error
+        assert r.error_type == "dedup_unreplayable"
+        assert r.dedup_state == "interrupted"
+        assert len(calls) == 0
+        row2 = durable["store"].get_execution("k1")
+        assert row2 is not None and row2.status == "interrupted"
+        assert row2.attempt_number == attempts
+        details = {detail for _, _, detail in _attempt_history(durable["store"])}
+        assert "post-recovery" not in details
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("tool", GIT_TOOLS_UNDER_TEST)
+    async def test_attempt_cap_reports_uncertain_outcome(
+        self, durable: dict, tool: str, tmp_path: Any, monkeypatch: Any
+    ) -> None:
+        """An exhausted attempt cap reports the uncertain outcome and routes to
+        reconciliation for a Git tool (AC-5)."""
+        import time
+
+        from shared.mcp_dedup import DedupStore, DedupStoreConfig
+
+        # max_attempts is fixed at store construction, so this case builds its own store,
+        # as the model case does. The installation marker is per directory, so the store
+        # goes in its own directory instead of the one the `durable` fixture already marked.
+        db_path = str(tmp_path / "cap" / "cap_dedup.sqlite")
+        store = DedupStore(db_path, max_attempts=1)
+        monkeypatch.setattr(durable["mod"], "_dedup_store", store)
+        monkeypatch.setattr(durable["mod"], "_dedup_config", DedupStoreConfig(db_path))
+        try:
+            args_hash = durable["mod"]._normalize_args_hash({"p": "a"})
+            store.try_acquire_execution(
+                "k1",
+                tool,
+                args_hash,
+                {"deployed_rev": "x"},
+                "seed-owner",
+                now_epoch=time.time() - 3600,
+            )
+            calls: list[int] = []
+            r = await dispatch_tool(
+                {tool: self._handler(calls)}, tool, {"p": "a"}, context=_ctx("k1")
+            )
+            assert r.is_error
+            assert r.error_type == "dedup_unreplayable"
+            assert r.dedup_state == "reconciliation_required"
+            assert len(calls) == 0
+            row = store.get_execution("k1")
+            assert row is not None
+        finally:
+            store.close()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("tool", GIT_TOOLS_UNDER_TEST)
+    async def test_snapshot_mismatch_refuses_replay(
+        self, durable: dict, tool: str, monkeypatch: Any
+    ) -> None:
+        """A completed Git row with a mismatched snapshot is refused, not replayed (AC-5)."""
+        calls: list[int] = []
+        r1 = await dispatch_tool(
+            {tool: self._handler(calls)}, tool, {"p": "a"}, context=_ctx("k1")
+        )
+        assert r1.dedup_state == ""
+        assert len(calls) == 1
+        row = durable["store"].get_execution("k1")
+        assert row is not None and row.status == "completed"
+
+        perturbed = dict(row.snapshot)
+        perturbed["config_hash"] = "perturbed"
+        monkeypatch.setattr(
+            durable["mod"], "build_execution_snapshot", lambda **kw: perturbed
+        )
+        _duplicate_cache.clear()
+        r2 = await dispatch_tool(
+            {tool: self._handler(calls)}, tool, {"p": "a"}, context=_ctx("k1")
+        )
+        assert r2.is_error
+        assert r2.error_type == "dedup_unreplayable"
+        assert r2.dedup_state == "replay_unavailable"
+        assert len(calls) == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("tool", GIT_TOOLS_UNDER_TEST)
+    async def test_truncated_result_refuses_replay(
+        self, durable: dict, tool: str
+    ) -> None:
+        """A completed Git row whose stored payload is truncated is not replayable (AC-5)."""
+        calls: list[int] = []
+
+        async def long_handler(args: dict) -> str:
+            calls.append(1)
+            return "x" * 9000
+
+        r1 = await dispatch_tool(
+            {tool: long_handler}, tool, {"p": "a"}, context=_ctx("k1")
+        )
+        assert not r1.is_error
+        row = durable["store"].get_execution("k1")
+        assert row is not None and row.status == "completed"
+        assert isinstance(row.result, dict) and row.result.get("truncated") is True
+
+        r2 = await dispatch_tool(
+            {tool: self._handler(calls)}, tool, {"p": "a"}, context=_ctx("k1")
+        )
+        assert r2.is_error
+        assert r2.error_type == "dedup_unreplayable"
+        assert r2.dedup_state == "replay_unavailable"
+        assert len(calls) == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("tool", GIT_TOOLS_UNDER_TEST)
+    async def test_degraded_store_fails_closed(
+        self, durable: dict, tool: str, monkeypatch: Any
+    ) -> None:
+        """A declared `never` Git tool refuses with dedup_store_error when the durable
+        ledger is unavailable, instead of degrading to the overlay (AC-3)."""
+        calls: list[int] = []
+
+        def _boom(*a: Any, **kw: Any) -> None:
+            raise sqlite3.OperationalError("disk is locked")
+
+        monkeypatch.setattr(durable["store"], "try_acquire_execution", _boom)
+        r = await dispatch_tool(
+            {tool: self._handler(calls)}, tool, {"p": "a"}, context=_ctx("k1")
+        )
+        assert r.is_error
+        assert r.error_type == "dedup_store_error"
+        assert len(calls) == 0
+
+
 class TestDurableDedupDryRunClear:
     """Dry-run outcomes must not leave replayable state behind (REQ-004)."""
 
