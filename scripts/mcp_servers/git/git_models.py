@@ -349,10 +349,6 @@ class GitPullRequest(RepoPathMixin):
 
     remote: str = Field(default="origin", description="Remote name")
     branch: str = Field(description="Branch name to pull (required)")
-    dry_run: bool = Field(
-        default=False,
-        description="When True, perform fetch --dry-run only",
-    )
 
 
 class GitPushRequest(RepoPathMixin):

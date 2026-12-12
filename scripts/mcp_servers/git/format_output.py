@@ -351,13 +351,39 @@ def _run_git_write(
     return stdout
 
 
+def _fast_forward_ancestor(state: RepositoryState, remote: str, branch: str) -> bool:
+    """Return True when HEAD is an ancestor of `remote/branch`.
+
+    The answer is the exit status: `git merge-base --is-ancestor` exits 0 when the
+    ancestry holds and 1 when it does not, so a nonzero status is the expected result of
+    this read and must not be turned into `GitServiceError` the way `_run_git_write`
+    treats it. The check is a local read with no remote access, so it carries no deadline
+    while the fetch and the apply keep the caller's. The same fixed-argv, shell=False,
+    own-process-group shape as the write path is used, so no new subprocess surface is
+    opened.
+    """
+    # `git` is resolved from PATH and argv is a fixed list built from the validated
+    # remote and branch names; shell=False, so no shell interpretation of the arguments
+    # happens.
+    proc = subprocess.Popen(  # nosec B603, B607 — fixed argv list, shell=False, no untrusted input
+        ["git", "merge-base", "--is-ancestor", "HEAD", f"{remote}/{branch}"],
+        cwd=state.path,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        shell=False,
+        start_new_session=True,
+    )
+    return proc.wait() == 0
+
+
 def format_pull(
     state: RepositoryState,
     req: GitPullRequest,
     cfg: GitConfig,
     timeout: float | None = None,
 ) -> str:
-    """Format output for fetching and merging remote changes.
+    """Format output for fetching remote changes and fast-forwarding the branch.
 
     ``timeout`` (seconds) is the deadline applied inside this call: the write runs as
     a `git` CLI subprocess in its own process group, so a timeout terminates the
@@ -365,16 +391,22 @@ def format_pull(
     ``None`` (the default) means no deadline.
     """
     _authorize_remote(state, req.remote, cfg)
-    if req.dry_run:
-        assert state._repo is not None
-        fetch_info = state._repo.git.fetch("--dry-run", req.remote)
-        return (
-            f"[DRY RUN] fetch --dry-run result:\n{fetch_info or '(nothing to commit)'}"
-        )
-    pull_args = ["pull", req.remote]
-    if req.branch:
-        pull_args.extend(["--", req.branch])
-    output = _run_git_write(state, "pull", pull_args, timeout, cfg)
+    # The pull strategy is never read from ambient configuration: `pull.rebase` and
+    # `pull.ff` are stated on the command line for every call, because
+    # `branch.<name>.rebase` overrides `pull.rebase` ahead of any `-c` value and
+    # `git pull` would still consult both. The only shape this path can apply is the
+    # explicit fast-forward below.
+    bypass = ["-c", "pull.rebase=false", "-c", "pull.ff=only"]
+    _run_git_write(state, "fetch", bypass + ["fetch", req.remote], timeout, cfg)
+    if not _fast_forward_ancestor(state, req.remote, req.branch):
+        raise GitPolicyError("non_fast_forward", "pull is not fast-forward")
+    output = _run_git_write(
+        state,
+        "pull",
+        bypass + ["merge", "--ff-only", f"{req.remote}/{req.branch}"],
+        timeout,
+        cfg,
+    )
     # Re-snapshot the state for the postcondition: the subprocess changed the
     # repository, so the pre-operation snapshot cannot show what the write did. The
     # verdict is the reconciliation component's decision, so this function holds no copy of

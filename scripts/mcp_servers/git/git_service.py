@@ -340,7 +340,6 @@ class GitService:
             repo_path=args["repo_path"],
             remote=args.get("remote", "origin"),
             branch=args.get("branch", ""),
-            dry_run=args.get("dry_run", False),
         )
         require_branch_refs(req.branch, self._protected_branches)
         require_ok(validate_remote(req.remote))
@@ -360,7 +359,6 @@ class GitService:
             req.repo_path,
             _pull_op,
             active_ref=req.branch,
-            dry_run=req.dry_run,
             requested_branch=req.branch,
             requested_remote=req.remote,
             # The bound the reconciliation query runs under. A service without a config

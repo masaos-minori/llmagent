@@ -177,7 +177,7 @@ TOOL_LIST: list[McpTool] = [
     },
     {
         "name": "git_pull",
-        "description": "Pull from remote. Requires read_only=false in config.",
+        "description": "Fetch from the authorized remote and fast-forward the branch only; ambient pull strategy is bypassed. Requires read_only=false in config.",
         "inputSchema": build_input_schema(GitPullRequest),
         "status": "production",
         "config_dependent": True,
@@ -187,7 +187,7 @@ TOOL_LIST: list[McpTool] = [
         "retry_policy": "never",
         "reconciliation_policy": "local_state",
         "idempotency_required": True,
-        "preview_capability": "dry_run",
+        "preview_capability": "none",
         "policy_version": TOOL_FIELD_SET_VERSION,
         "requires_serial": False,
         "resource_scope_kind": "git_repo",
