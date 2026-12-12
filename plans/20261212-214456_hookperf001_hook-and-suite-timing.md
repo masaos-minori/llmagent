@@ -18,12 +18,16 @@ Low (the Issue's priority)
 - The CI numbers at `rules/toolchain.md:143` (3 min 6 s parallel against 7 min 51 s serial on a 4-CPU runner) cannot be measured from this host and are kept as recorded.
 - The Issue's Unresolved Question, which hook is the slowest, is resolved by the measurement: `mypy`, 21.29 s. Each isolated per-hook run exited 0.
 - `skills/git-commit-and-sync/workflow.md:209` states that hooks can take over two minutes; the measured maximum on this host is 55.670 s, so that clause is the second stale timing statement.
-- Single-node check of the slowest non-benchmark test after the rebase, at `2722c6160` on the same host:
-  60.80 s call / 0.36 s setup / 0.02 s teardown, 1 passed, exit 0. The cost is in the call, not in
+- Single-node check of the slowest non-benchmark test after the rebase, at `2722c6160` on the same host: / 0.36 s setup / 0.02 s teardown, 1 passed, exit 0. The cost is in the call, not in
   fixture construction; the single-statement floor of the polling stand-in is 12.00 s plus the 5.0 s
   drain, so 48.8 s needs attribution to the number of stand-in statements the flow runs. That module
   gained a fixture after the 433.60 s measurement (`2722c6160`), so the recorded top-five numbers
   belong to `b8f2ccf25` and this single-node number belongs to `2722c6160`.
+- Post-measurement drift, recorded so each number keeps its own revision: `gittest001` landed at
+  `3d4600774` and removed 17 git guard entries from `tools/known_test_failures_baseline.txt`, which is
+  13 entries now, so the recorded 22-failure run cannot be reproduced at HEAD;
+  `check_evidence_freshness.py` reports that file as changed since `b8f2ccf25` for the plans that cite
+  it.
 - Covered-instruction-file size, checked with `uv run python tools/check_skill_size.py --headroom` before the edit (`rules/tool-gates.md:44`): `rules/toolchain.md` 11538 B, ceiling 20480 B, headroom 8942 B; `skills/git-commit-and-sync/workflow.md` 22891 B, ceiling 22914 B (baseline), headroom 23 B. The second file has almost no room, so its edit must be a replacement whose wording fits inside 23 B, and the headroom must be re-checked after the edit.
 
 ## Problem
@@ -132,7 +136,7 @@ N/A: no release unit; each step is independently revertable.
 | Both target files | Reference resolution | `uv run pre-commit run skills-references --all-files` | No finding, exit 0 |
 | `.pre-commit-config.yaml` (unchanged) | Gate parity | `uv run pytest tests/tools/test_run_validation_gates.py tests/tools/test_no_compatibility_policy_gate.py -q` | Green, exit 0; no hook was dropped, reordered, or bypassed |
 | Both target files | Full gate run | `uv run python tools/run_validation_gates.py` | No finding, exit 0 |
-| Measured numbers | Re-runnable measurement | `uv run pre-commit run --all-files` and `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan" --durations=25 -q` | Re-measurement within the recorded order of magnitude; recorded values are attributed to this host and date, and exit codes are reported (the suite run exits 1 because 22 baseline failures exist) |
+| Measured numbers | Re-runnable measurement | `uv run pre-commit run --all-files` and `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan" --durations=25 -q` | Re-measurement within the recorded order of magnitude; recorded values are attributed to this host and date, and exit codes are reported. The 22 failures belong to `b8f2ccf25`; at `3d4600774` the baseline has 13 entries because `gittest001` removed 17 git guard entries, so the re-run's exit code is judged against the current baseline, not against the recorded 22 |
 
 ## Risks
 - **Risk**: recorded numbers go stale as the tree grows, and no checker enforces them → **Mitigation**: each statement names the host, the date, and the test count, and the plan names the commit `b8f2ccf25`; the Issue's follow-up list keeps the speed work visible rather than embedding a number as a promise.
