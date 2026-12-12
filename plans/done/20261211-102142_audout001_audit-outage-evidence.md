@@ -47,6 +47,29 @@ table — no other file may be treated as a modification target.
 | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | Add a pointer from the Reconciliation section to the db_10 rule for the audit side | The section states that a ledger transition proves ledger state only and names no audit-side evidence | REQ-004; AC-3 | `### Reconciliation` section, lines 239-260 (checked in Step 2) | N/A: documentation-only | Verified |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Remove the NC-011 and NC-012 inventory entries once their Resolution Targets are met | Both entries are open and their Resolution Targets are met by rows 1 to 3 | REQ-005; AC-4 | `#### NC-011` (line 380) and `#### NC-012` (line 408); no other document cites either ID outside work-item files (`rg`, checked in Step 3) | N/A: documentation-only | Verified |
 
+Verification record (20261212): the four rows landed in commit `f3286249f` (2026-12-11) before this
+Plan was read from the work list, and the audout001 Issue is archived in `issues/done/`. Every
+acceptance criterion was re-verified against the current tree and holds:
+
+- AC-1 and AC-2: `docs/41_db/db_10_audit_store.md` carries `### Writer outage evidence` (line 220)
+  with the four outage cases, the `evidence_found` / `no_evidence` / `ambiguous` / `unverifiable`
+  mapping, the "no result authorizes re-execution" rule, and the `not_reconcilable` /
+  `reconciler_failed` definitions; `#### Per-call resolution after a Writer outage` (line 283) inside
+  `### Operator resolution runbook` carries all five steps of REQ-003 in order.
+- AC-3: `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` line 132 links
+  `db_10_audit_store.md#per-call-resolution-after-a-writer-outage`; `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md`
+  line 256 links `db_10_audit_store.md#writer-outage-evidence`; `rg "resolved by an operator" docs`
+  matches only the db_10 definition (line 285) and that referring row.
+- AC-4: the inventory holds no `NC-011` or `NC-012` entry (its `#### NC-` headings run
+  NC-003, NC-006 to NC-010, NC-013 to NC-015, NC-021) and `rg "NC-011|NC-012" docs` has no match.
+- AC-5: `check_issue_inventory_conformance.py`, `python -m tools.check_known_deviation_sync`, and
+  `check_docs_content_policy.py --strict` all exit 0; the landed sections contain no approval,
+  approver, or decision date.
+- Background counts re-measured 20261212: `reconciliation_policy` declarations are 39
+  `not_required`, 15 `local_state`, 10 `external_state` (unchanged).
+
+No implementation procedure is generated for this Plan: there is no remaining change to describe.
+
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
 - One row per file. A directory, glob pattern (`*`, `**`), component/module name, file
@@ -106,6 +129,7 @@ glob patterns, components, file groups, or vague phrases.
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
 | UNK-01 | How often a Writer outage coincides with a tool that has no intent phase (file write, git, shell) | No operational data | None needed; the rule states that a completion record is the only evidence for those tools | False |
+| UNK-02 | Whether the two follow-up Issues the landing filed (`plans/20261212-142431_audout002_audit-backed-reconciler.md`, `plans/20261212-180559_audout003_operator-resolution-audit-event.md`) stay separate from this Plan's scope | Open plans exist for both | Out-of-Scope by this Plan's Scope section; they are executed as their own Plans | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -155,11 +179,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Add the evidence rule and the operator step to `docs/41_db/db_10_audit_store.md` | Pending | — | — |  |
-| 2 | Refer to the rule from `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Pending | — | — |  |
-| 3 | Refer to the rule from `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | Pending | — | — |  |
-| 4 | Remove NC-011 and NC-012 from `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Pending | — | — |  |
-| 5 | Verification: documentation gates and inventory checks | Pending | — | — |  |
+| 1 | Add the evidence rule and the operator step to `docs/41_db/db_10_audit_store.md` | Completed | — | 20261212 | Verified landed in `f3286249f` (2026-12-11): `### Writer outage evidence` at line 220, `#### Per-call resolution after a Writer outage` at line 283 |
+| 2 | Refer to the rule from `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Completed | — | 20261212 | Verified landed in `f3286249f`: line 132 links the db_10 per-call step |
+| 3 | Refer to the rule from `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | Completed | — | 20261212 | Verified landed in `f3286249f`: line 256 links the db_10 rule |
+| 4 | Remove NC-011 and NC-012 from `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Completed | — | 20261212 | Verified landed in `f3286249f` (53 lines removed); `rg "NC-011|NC-012" docs` finds no match |
+| 5 | Verification: documentation gates and inventory checks | Completed | — | 20261212 | `check_issue_inventory_conformance.py`, `python -m tools.check_known_deviation_sync`, and `check_docs_content_policy.py --strict` all exit 0 (20261212) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
