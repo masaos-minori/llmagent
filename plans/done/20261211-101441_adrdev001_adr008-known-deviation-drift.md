@@ -158,7 +158,7 @@ The two documents above change, stating current state and the open decisions onl
 | 1 | Record the owner's approval statement before editing the ADR | Completed | 20261212-202104 | 20261212-202104 | approval recorded in procedure 20261212-202104_01 change report per the memo2 recommended-option standing instruction |
 | 2 | Rewrite the SHARED-005 and SHARED-006 bullets in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Completed | 20261212-203447 | 20261212-203447 | unit 1 landed; bullets 193/287 bytes, measured growth 68132->68254 (+122, 3 bytes over the corrected estimate); ceiling recorded in tools/_docs_size_exceptions.py; preservation reports only the intended Known Deviations finding |
 | 3 | Correct the Audit store sentence in `docs/91_security/security_01_architecture-and-trust-boundaries.md` | Completed | 20261212-203941 | 20261212-203941 | unit 2 landed; rg SHARED-009 docs returns no match; content policy, cdq, and all eight check_docs_consistency domains exit 0 |
-| 4 | Verification and the sync-check cause report | Pending | — | — |  |
+| 4 | Verification and the sync-check cause report | Completed | 20261212-204431 | 20261212-204431 | REQ-006 cause: check_known_deviation_sync passes on dangling IDs because discover_reference_docs() excludes every file discover_canonical_docs() returns (re-measured 20261212: 177 canonical, 2 reference; security_01 never scanned); checker unchanged per REQ-006. run_validation_gates --full: all Pass except pytest and cited-adr-tests, which fail only on baseline-registered known reds (21 + 2 git_approval_independence) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
