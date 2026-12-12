@@ -253,6 +253,16 @@ class TestRequestModelExtraPolicy:
         req = GitStatusRequest(repo_path="/tmp/allowed/repo")
         assert req.repo_path == "/tmp/allowed/repo"
 
+    def test_git_pull_rejects_dry_run(self) -> None:
+        """git_pull has no preview mode, so `dry_run` is an undeclared argument."""
+        with pytest.raises(ValidationError):
+            GitPullRequest(
+                repo_path="/tmp/allowed/repo",
+                remote="origin",
+                branch="main",
+                dry_run=True,
+            )
+
 
 class TestGitConfigDefaults:
     def test_default_construction(self) -> None:

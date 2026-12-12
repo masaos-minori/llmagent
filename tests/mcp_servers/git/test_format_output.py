@@ -86,10 +86,15 @@ def _mock_remote_ref(mock_repo: MagicMock, name: str, branch: str, hexsha: str) 
 
 
 def _fake_process(stdout: str = "", stderr: str = "", returncode: int = 0) -> MagicMock:
-    """A stand-in for the process object `subprocess.Popen` returns."""
+    """A stand-in for the process object `subprocess.Popen` returns.
+
+    `wait()` reports the same status the process exited with, so a pin that reads the
+    ancestry status gets the same answer as a pin that reads `returncode`.
+    """
     proc = MagicMock()
     proc.communicate.return_value = (stdout, stderr)
     proc.returncode = returncode
+    proc.wait.return_value = returncode
     return proc
 
 
@@ -475,79 +480,109 @@ class TestFormatCheckout:
 
 
 class TestFormatPull:
-    def test_dry_run_with_no_fetch_output(self) -> None:
+    def test_pull_fetch_then_fast_forward_argv(self) -> None:
+        """The pull is an explicit fetch, an ancestry read, then a fast-forward apply."""
         mock_repo = MagicMock()
-        mock_repo.git.fetch.return_value = ""
         _mock_remote(mock_repo, "origin")
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=True
-        )
-        result = format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
-        assert result == "[DRY RUN] fetch --dry-run result:\n(nothing to commit)"
-        mock_repo.git.fetch.assert_called_once_with("--dry-run", "origin")
-
-    def test_dry_run_with_fetch_output(self) -> None:
-        mock_repo = MagicMock()
-        mock_repo.git.fetch.return_value = "some fetch info"
-        _mock_remote(mock_repo, "upstream")
-        state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="upstream", branch="", dry_run=True
-        )
-        result = format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
-        assert result == "[DRY RUN] fetch --dry-run result:\nsome fetch info"
-
-    def test_real_pull_without_branch(self) -> None:
-        mock_repo = MagicMock()
-        mock_repo.index.unmerged_blobs.return_value = []
-        _mock_remote(mock_repo, "origin")
-        state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
-        proc = _fake_process(stdout="pull output")
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
+        proc = _fake_process(stdout="Fast-forward")
+        proc.wait.return_value = 0
         with (
             patch("subprocess.Popen", return_value=proc) as popen,
             _snapshot_returns(state),
         ):
             result = format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
-        assert list(popen.call_args.args[0]) == ["git", "pull", "origin"]
-        assert popen.call_args.kwargs["cwd"] == REPO_PATH
-        assert result == "pull output"
+        assert [list(call.args[0]) for call in popen.call_args_list] == [
+            [
+                "git",
+                "-c",
+                "pull.rebase=false",
+                "-c",
+                "pull.ff=only",
+                "fetch",
+                "origin",
+            ],
+            ["git", "merge-base", "--is-ancestor", "HEAD", "origin/main"],
+            [
+                "git",
+                "-c",
+                "pull.rebase=false",
+                "-c",
+                "pull.ff=only",
+                "merge",
+                "--ff-only",
+                "origin/main",
+            ],
+        ]
+        for call in popen.call_args_list:
+            assert call.kwargs["cwd"] == REPO_PATH
+            assert call.kwargs["shell"] is False
+        assert result == "Fast-forward"
 
-    def test_real_pull_with_branch(self) -> None:
+    def test_pull_bypasses_ambient_branch_config(self) -> None:
+        """Ambient `pull.rebase`/`pull.ff` values cannot select the strategy.
+
+        `branch.<name>.rebase` wins over `pull.rebase` in plain git, so the pin is that the
+        strategy is stated on the command line even while conflicting values are configured.
+        """
         mock_repo = MagicMock()
-        mock_repo.index.unmerged_blobs.return_value = []
         _mock_remote(mock_repo, "origin")
+        mock_repo.config = {
+            "pull.rebase": "true",
+            "pull.ff": "other",
+            "branch.main.rebase": "true",
+        }
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="develop", dry_run=False
-        )
-        proc = _fake_process(stdout="pull output")
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
+        proc = _fake_process(stdout="Fast-forward")
+        proc.wait.return_value = 0
         with (
             patch("subprocess.Popen", return_value=proc) as popen,
             _snapshot_returns(state),
         ):
             format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
-        # `--` keeps a branch name that starts with '-' from being read as an option.
-        assert list(popen.call_args.args[0]) == [
+        calls = [list(call.args[0]) for call in popen.call_args_list]
+        for argv in (calls[0], calls[2]):
+            assert argv[1:5] == ["-c", "pull.rebase=false", "-c", "pull.ff=only"]
+            # No configured value reached the argv.
+            assert "true" not in argv and "other" not in argv
+        assert calls[2][5:] == ["merge", "--ff-only", "origin/main"]
+
+    def test_pull_non_fast_forward_rejection_code(self) -> None:
+        """The ancestry read's expected nonzero status is the typed rejection."""
+        mock_repo = MagicMock()
+        _mock_remote(mock_repo, "origin")
+        state = _make_state(_repo=mock_repo)
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
+        fetch = _fake_process(stdout="fetch info")
+        fetch.wait.return_value = 0
+        ancestor = _fake_process(returncode=1)
+        ancestor.wait.return_value = 1
+        with (
+            patch("subprocess.Popen", side_effect=[fetch, ancestor]) as popen,
+            _snapshot_returns(state),
+        ):
+            with pytest.raises(GitPolicyError) as raised:
+                format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert raised.value.code == "non_fast_forward"
+        # Only the fetch and the ancestry read ran, so the apply never did.
+        assert len(popen.call_args_list) == 2
+        assert list(popen.call_args_list[1].args[0]) == [
             "git",
-            "pull",
-            "origin",
-            "--",
-            "develop",
+            "merge-base",
+            "--is-ancestor",
+            "HEAD",
+            "origin/main",
         ]
 
     def test_empty_pull_result_reports_up_to_date(self) -> None:
         mock_repo = MagicMock()
-        mock_repo.index.unmerged_blobs.return_value = []
         _mock_remote(mock_repo, "origin")
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
         proc = _fake_process(stdout="")
+        proc.wait.return_value = 0
         with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
             result = format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
         assert result == "Already up to date."
@@ -558,9 +593,7 @@ class TestFormatPull:
         mock_repo.index.unmerged_blobs.return_value = []
         _mock_remote(mock_repo, "origin")
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
         proc = _fake_process()
         proc.communicate.side_effect = subprocess.TimeoutExpired(
             cmd="git pull", timeout=1
@@ -583,9 +616,7 @@ class TestFormatPull:
         mock_repo.index.unmerged_blobs.return_value = []
         _mock_remote(mock_repo, "origin")
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
         proc = _fake_process()
         proc.communicate.side_effect = subprocess.TimeoutExpired(
             cmd="git pull", timeout=1
@@ -607,9 +638,7 @@ class TestFormatPull:
         mock_repo.index.unmerged_blobs.return_value = []
         _mock_remote(mock_repo, "origin")
         state = _make_state(path=str(tmp_path), _repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=str(tmp_path), remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=str(tmp_path), remote="origin", branch="main")
         grace, final_wait = 0.3, 0.5
         ignored_term = (
             "import signal, time; "
@@ -646,9 +675,7 @@ class TestFormatPull:
         mock_repo.index.unmerged_blobs.return_value = []
         _mock_remote(mock_repo, "origin")
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
         proc = _fake_process()
         proc.communicate.side_effect = subprocess.TimeoutExpired(
             cmd="git pull", timeout=1
@@ -707,9 +734,7 @@ class TestFormatPostconditionFailures:
         mock_repo = MagicMock()
         _mock_remote(mock_repo, "origin")
         state = _make_state(_repo=mock_repo, unmerged_entry_count=1)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
         proc = _fake_process(stdout="pull output")
         with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
             with pytest.raises(
@@ -726,9 +751,7 @@ class TestFormatPostconditionFailures:
         mock_repo = MagicMock()
         _mock_remote(mock_repo, "origin")
         state = _make_state(_repo=mock_repo, unmerged_entry_count=None)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
         proc = _fake_process(stdout="pull output")
         with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
             with pytest.raises(WriteOutcomeError) as raised:
@@ -1022,41 +1045,39 @@ class TestRealRepoRegression:
 
 class TestRemoteAuthorization:
     def test_pull_rejects_unauthorized_remote(self) -> None:
+        """The authorization check runs before any subprocess call, not after a remote access."""
         mock_repo = MagicMock()
         _mock_remote(mock_repo, "origin", "https://evil.example.com/repo.git")
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
-        with pytest.raises(GitPolicyError) as exc_info:
-            format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
+        with patch("subprocess.Popen") as popen:
+            with pytest.raises(GitPolicyError) as exc_info:
+                format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
         assert exc_info.value.code == "remote_not_allowed"
-        mock_repo.git.pull.assert_not_called()
+        popen.assert_not_called()
 
     def test_pull_rejects_unknown_remote_name(self) -> None:
         mock_repo = MagicMock()
         _mock_remote(mock_repo, "origin", REMOTE_URL)
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="nonexistent", branch="", dry_run=False
-        )
-        with pytest.raises(GitPolicyError) as exc_info:
-            format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        req = GitPullRequest(repo_path=REPO_PATH, remote="nonexistent", branch="main")
+        with patch("subprocess.Popen") as popen:
+            with pytest.raises(GitPolicyError) as exc_info:
+                format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
         assert exc_info.value.code == "remote_not_allowed"
-        mock_repo.git.pull.assert_not_called()
+        popen.assert_not_called()
 
-    def test_pull_dry_run_also_rejects_unauthorized_remote(self) -> None:
-        """REQ-004: even a dry-run fetch must not target an unauthorized remote."""
+    def test_pull_refuses_before_the_fetch_can_reach_the_remote(self) -> None:
+        """REQ-004: the refusal is the authorization step, so no remote access happens at all."""
         mock_repo = MagicMock()
         _mock_remote(mock_repo, "origin", "https://evil.example.com/repo.git")
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=True
-        )
-        with pytest.raises(GitPolicyError, match="remote_not_allowed") as exc_info:
-            format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
+        with patch("subprocess.Popen") as popen:
+            with pytest.raises(GitPolicyError, match="remote_not_allowed") as exc_info:
+                format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
         assert exc_info.value.code == "remote_not_allowed"
-        mock_repo.git.fetch.assert_not_called()
+        popen.assert_not_called()
 
     def test_push_rejects_unauthorized_remote(self) -> None:
         mock_repo = MagicMock()
@@ -1088,9 +1109,7 @@ class TestRemoteAuthorization:
             mock_repo, "origin", "https://user:supersecret@evil.example.com/repo.git"
         )
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
         with pytest.raises(GitServiceError) as exc_info:
             format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
         assert "supersecret" not in str(exc_info.value)
@@ -1101,9 +1120,7 @@ class TestRemoteAuthorization:
         mock_repo.index.unmerged_blobs.return_value = []
         _mock_remote(mock_repo, "origin")
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
         proc = _fake_process(stdout="pull output")
         with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
             result = format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL))
@@ -1115,9 +1132,7 @@ class TestRemoteAuthorization:
         mock_repo.index.unmerged_blobs.return_value = []
         _mock_remote(mock_repo, "origin", "https://Example.com:443/repo.git")
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
         proc = _fake_process(stdout="pull output")
         with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
             result = format_pull(
@@ -1130,9 +1145,7 @@ class TestRemoteAuthorization:
         mock_repo.index.unmerged_blobs.return_value = []
         _mock_remote(mock_repo, "origin", "ssh://git@example.com/repo.git")
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
         proc = _fake_process(stdout="pull output")
         with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
             result = format_pull(
@@ -1145,9 +1158,7 @@ class TestRemoteAuthorization:
         mock_repo = MagicMock()
         _mock_remote(mock_repo, "origin", "file:///tmp/repo")
         state = _make_state(_repo=mock_repo)
-        req = GitPullRequest(
-            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
-        )
+        req = GitPullRequest(repo_path=REPO_PATH, remote="origin", branch="main")
         with pytest.raises(GitPolicyError) as exc_info:
             format_pull(state, req, cfg=_authorized_cfg("file:///tmp/repo"))
         assert exc_info.value.code == "remote_not_allowed"

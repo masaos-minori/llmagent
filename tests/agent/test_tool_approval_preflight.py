@@ -617,6 +617,67 @@ class TestCheckApprovalDryRun:
         ctx.services_required.tools.execute.assert_not_awaited()
 
     @pytest.mark.asyncio
+    async def test_git_pull_no_execution_and_no_dedup_state(self) -> None:
+        """git_pull declares preview_capability "none": nothing runs before approval.
+
+        Every remote and socket entry point the Git path could use is patched to raise,
+        so a pre-approval access fails the case loudly instead of silently succeeding;
+        the passing condition is that none of them is reached. Dedup state is created
+        only by an execution, so the no-execution assertion is the structural pin for
+        the no-dedup half of the case (REQ-001, REQ-006; AC-1, AC-6).
+        """
+        cfg = _make_cfg()
+        ctx = _make_ctx(cfg=cfg)
+        # The producer registry is built from the shipped declarations, so the capability
+        # read below is the declaration as the metadata row writes it.
+        ctx.services_required.runtime_tools = _make_reg()
+        ctx.services_required.tools = MagicMock()
+        ctx.services_required.tools.execute = AsyncMock()
+        ctx.audit = attach_audit(ctx)
+
+        def _raise_on_call(*args: Any, **kwargs: Any) -> None:
+            raise AssertionError("pre-approval access reached a remote entry point")
+
+        seen_calls: dict[str, int] = {}
+        guard = ToolLoopGuard(ctx)
+        args = {"repo_path": "/tmp/repo", "branch": "main"}
+        key = guard._canonical_key("git_pull", json.dumps(args))
+        message = {
+            "role": "assistant",
+            "tool_calls": [
+                {
+                    "id": "call_git_pull",
+                    "function": {"name": "git_pull", "arguments": json.dumps(args)},
+                }
+            ],
+        }
+        with (
+            patch("socket.socket", side_effect=_raise_on_call) as patched_socket,
+            patch("subprocess.Popen", side_effect=_raise_on_call) as patched_popen,
+            patch(
+                "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
+            ),
+        ):
+            result = await check_approval(ctx, "git_pull", args)
+
+        assert result is True
+        # The declaration is read through the registry, so this is the capability as shipped.
+        assert (
+            ctx.services_required.runtime_tools.get("git_pull").preview_capability
+            == "none"
+        )
+        # No preview execution ran, so the approval path could not record dedup state:
+        # dedup entries come from executions, not from approvals.
+        ctx.services_required.tools.execute.assert_not_awaited()
+        assert seen_calls == {}
+        patched_socket.assert_not_called()
+        patched_popen.assert_not_called()
+        # The first dedup check after approval sees the call as new, which is what proves
+        # the approval step contributed nothing: the count goes from absent to 1.
+        assert guard.check_dedup(seen_calls, message) is None
+        assert seen_calls[key] == 1
+
+    @pytest.mark.asyncio
     async def test_dry_run_exception_does_not_abort_approval(self) -> None:
         """If dry_run raises, approval flow must continue normally."""
         cfg = _make_cfg()
@@ -1090,6 +1151,78 @@ class TestExecuteOneToolCall:
         assert len(ctx.audit.events) == 1
         logged = dataclasses.asdict(ctx.audit.events[0])
         assert "req-999" in json.dumps(logged)
+
+    @pytest.mark.asyncio
+    async def test_git_pull_applied_call_keeps_identity(self) -> None:
+        """The applied call after approval keeps the preparation-phase logical call id.
+
+        `git_pull` declares no preview capability, so the approval step cannot create a
+        second call identity: the approval event and the completion event carry the same
+        idempotency key, and the applied call is the only execution the case records
+        (REQ-006, AC-6).
+        """
+        ctx = _make_ctx()
+        ctx.conv.plan_mode = False
+        ctx.services_required.runtime_tools = _make_reg()
+        ctx.services_required.tools = MagicMock()
+        ctx.services_required.tools.execute = AsyncMock(
+            return_value=ToolCallResult(
+                output="Already up to date.",
+                is_error=False,
+                request_id="req-git-pull",
+                server_key="git",
+            )
+        )
+        ctx.services_required.gateway = MagicMock()
+        ctx.services_required.gateway.execute = AsyncMock(
+            return_value=ToolCallResult(
+                output="Already up to date.",
+                is_error=False,
+                request_id="req-git-pull",
+                server_key="git",
+            )
+        )
+        ctx.audit = attach_audit(ctx)
+        ctx.cfg.tool_result_max_llm_chars = 4000
+        ctx.cfg.masked_fields = []
+        ctx.turn.current_turn_id = "turn-git-pull"
+
+        args = {"repo_path": "/tmp/repo", "branch": "main"}
+        pc = _pc_with_context("git_pull", args, call_id="call_git_pull")
+        with patch(
+            "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
+        ):
+            approved, denied = await run_approval_checks(ctx, [pc])
+
+        assert denied == []
+        granted = approved[0]
+        # Approval ran nothing, so the applied call is the first execution recorded.
+        assert ctx.services_required.gateway.execute.await_count == 0
+
+        (
+            tc_id,
+            name,
+            call_args,
+            full_text,
+            is_error,
+            llm_text,
+        ) = await execute_one_tool_call(ctx, granted, guard=ToolLoopGuard(ctx))
+
+        assert tc_id == "call_git_pull"
+        assert name == "git_pull"
+        # The applied call runs once with the approved arguments, without a preview flag.
+        assert call_args == args
+        assert "dry_run" not in call_args
+        ctx.services_required.gateway.execute.assert_awaited_once()
+
+        identity_hash = hashlib.sha256(_APPROVAL_CALL_ID.encode("utf-8")).hexdigest()
+        events = [dataclasses.asdict(event) for event in ctx.audit.events]
+        approval_events = [e for e in events if e["event_type"] == "tool_approval"]
+        exec_events = [e for e in events if e["event_type"] == "tool_exec"]
+        assert len(approval_events) == 1
+        assert len(exec_events) == 1
+        assert approval_events[0]["idempotency_key_hash"] == identity_hash
+        assert exec_events[0]["idempotency_key_hash"] == identity_hash
 
 
 # ── run_approval_checks() ─────────────────────────────────────────────────────

@@ -256,6 +256,39 @@ def test_git_disabled_code_filters_to_matching_tools(
         assert tool["disabled_reason"] == "allowed_repo_paths is empty"
 
 
+def test_git_pull_declares_no_preview_capability(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """git_pull declares preview_capability none, so no tool execution runs pre-approval.
+
+    The assertion reads the full entry the response carries, because build_tools_response()
+    spreads the tool dict, so the published declaration is the one the Agent classifies against.
+    """
+    from mcp_servers.git import server as git_server
+    from mcp_servers.git.git_models import GitConfig
+    from shared.tool_constants import GIT_WRITE_TOOLS
+
+    monkeypatch.setattr(
+        git_server, "_cfg", GitConfig(allowed_repo_paths=["/tmp"], read_only=False)
+    )
+    client = TestClient(git_server.app, headers=MCP_TEST_AUTH_HEADERS)
+    data = client.get("/v1/tools?include_disabled=true").json()
+    entries = {tool["name"]: tool for tool in data["tools"]}
+    assert set(entries) == set(_GIT_TOOL_MODELS)
+
+    entry = entries["git_pull"]
+    assert entry["preview_capability"] == "none"
+    assert "fast-forward" in entry["description"]
+    assert "read_only=false" in entry["description"]
+    # The published schema has no dry_run property, per the companion model row.
+    assert "dry_run" not in entry["inputSchema"]["properties"]
+
+    # The other write tools keep the capability: only git_pull moved to none.
+    for name, other in entries.items():
+        if name in GIT_WRITE_TOOLS and name != "git_pull":
+            assert other["preview_capability"] == "dry_run", name
+
+
 def test_enabled_and_disabled_reason_types_across_all_servers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

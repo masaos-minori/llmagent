@@ -66,10 +66,15 @@ def _denial_code(exc: BaseException) -> str:
 
 
 def _fake_process(stdout: str = "", stderr: str = "", returncode: int = 0) -> MagicMock:
-    """A stand-in for the process object `subprocess.Popen` returns."""
+    """A stand-in for the process object `subprocess.Popen` returns.
+
+    `wait()` reports the same status the process exited with, so a pin that reads the
+    ancestry status gets the same answer as a pin that reads `returncode`.
+    """
     proc = MagicMock()
     proc.communicate.return_value = (stdout, stderr)
     proc.returncode = returncode
+    proc.wait.return_value = returncode
     return proc
 
 
@@ -331,36 +336,44 @@ class TestGitPull:
         assert _denial_code(excinfo.value) == "read_only_denied"
 
     @pytest.mark.asyncio
-    async def test_dry_run_fetch(self) -> None:
+    async def test_pull_never_reaches_dry_run_stage(self) -> None:
+        """The handler hands the pipeline `dry_run=False`, so the preview stage cannot run.
+
+        `git_pull` declares `preview_capability` `none`, so the dispatch path has no dry-run
+        branch: the value the pipeline receives is the helper's default, and `dry_run` is not a
+        model field, so an argument carrying it is an argument-validation rejection.
+        """
         svc = _svc(
             allowed=["/opt/repos"],
             read_only=False,
             allowed_remote_urls=["https://example.com/repo.git"],
         )
         mock_repo = MagicMock()
-        mock_repo.git.fetch.return_value = "up to date"
-        origin = MagicMock()
-        origin.name = "origin"
-        origin.url = "https://example.com/repo.git"
-        mock_repo.remotes = [origin]
-        snap = MagicMock(spec=RepositoryState)
-        snap.__enter__.return_value = snap
-        snap.path = "/tmp/repo"
-        snap._repo = mock_repo
-        snap.is_dirty = False
-        snap.is_detached_head = False
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.audit.return_value = {}
+        snap = _pull_snap(mock_repo)
+        recorded: dict[str, object] = {}
+
+        def fake_run(tool_name, op, dry_run=False, *args, **kwargs):
+            # The handler no longer forwards the value, so what `run()` sees is its own default:
+            # the preview stage cannot be entered for a tool with no preview capability.
+            recorded["dry_run"] = dry_run
+            return PipelineResult.ok_result(snap, "stub output")
+
         with (
             patch.object(RepositoryState, "snapshot", return_value=snap),
+            patch.object(WriteProtectionPipeline, "run", side_effect=fake_run),
         ):
-            result = await svc.git_pull(
-                {"repo_path": "/opt/repos/proj", "dry_run": True, "branch": "main"}
+            await svc.git_pull({"repo_path": "/opt/repos/proj", "branch": "main"})
+
+        assert recorded["dry_run"] is False
+
+        # Argument validation rejects the field before a handler can read it.
+        with pytest.raises(ValidationError):
+            GitPullRequest(
+                repo_path="/opt/repos/proj",
+                remote="origin",
+                branch="main",
+                dry_run=True,
             )
-        assert "[DRY RUN]" in result
-        assert "up to date" in result
 
     @pytest.mark.asyncio
     async def test_pull_result(self) -> None:
@@ -370,37 +383,56 @@ class TestGitPull:
             allowed_remote_urls=["https://example.com/repo.git"],
         )
         mock_repo = MagicMock()
-        mock_repo.is_dirty.return_value = False
-        mock_repo.head.is_detached = False
-        mock_repo.index.unmerged_blobs.return_value = []
         origin = MagicMock()
         origin.name = "origin"
         origin.url = "https://example.com/repo.git"
         mock_repo.remotes = [origin]
-        snap = MagicMock(spec=RepositoryState)
-        snap.__enter__.return_value = snap
-        snap.path = "/tmp/repo"
-        snap._repo = mock_repo
-        snap.is_dirty = False
-        snap.is_detached_head = False
-        snap.verify_authorization.return_value = (True, "")
-        snap.verify_preconditions.return_value = (True, "")
-        snap.verify_postcondition.return_value = _passed_postcondition()
-        snap.unmerged_entry_count = 0
-        # The reconciliation component reads the captured merge-state facts, so the
-        # mock must report a clean worktree instead of a truthy default attribute.
-        snap.merge_in_progress = False
-        snap.rebase_in_progress = False
-        snap.audit.return_value = {}
-        proc = _fake_process(stdout="Already up to date.")
+        snap = _pull_snap(mock_repo)
+        snap.path = "/opt/repos/proj"
+        fetch = _fake_process(stdout="fetch info")
+        ancestor = _fake_process(returncode=0)
+        merge = _fake_process(stdout="Already up to date.")
+        recorded: list[list[str]] = []
+
+        def spawn(argv: list[str], **kwargs):
+            recorded.append(list(argv))
+            if "fetch" in argv:
+                return fetch
+            if "merge-base" in argv:
+                return ancestor
+            return merge
+
         with (
             patch.object(RepositoryState, "snapshot", return_value=snap),
-            patch("subprocess.Popen", return_value=proc),
+            patch("subprocess.Popen", side_effect=spawn),
         ):
             result = await svc.git_pull(
                 {"repo_path": "/opt/repos/proj", "branch": "main"}
             )
+
         assert result == "Already up to date."
+        assert recorded == [
+            [
+                "git",
+                "-c",
+                "pull.rebase=false",
+                "-c",
+                "pull.ff=only",
+                "fetch",
+                "origin",
+            ],
+            ["git", "merge-base", "--is-ancestor", "HEAD", "origin/main"],
+            [
+                "git",
+                "-c",
+                "pull.rebase=false",
+                "-c",
+                "pull.ff=only",
+                "merge",
+                "--ff-only",
+                "origin/main",
+            ],
+        ]
 
 
 class TestNetworkWriteToolsRequireConfig:
@@ -917,13 +949,17 @@ def _stub_git(
 ) -> tuple[Path, Path, Path, Path, Path]:
     """Create a real repository and a blocking stub `git` executable.
 
-    Only `pull` and `push` are stubbed; every other `git` call is handed to the real
-    binary, because GitPython also invokes `git` when it takes the post-operation
-    snapshot. For a stubbed call the script records its own pid — the process-group
-    leader, since the write path starts the child with `start_new_session=True` —
-    optionally applies a marker commit and records that it did, then blocks until
-    `release` appears. The deadline therefore fires while the process is alive, so
-    `os.killpg()` runs against a real process group. Returns
+    The write steps are stubbed and every other `git` call is handed to the real binary,
+    because GitPython also invokes `git` when it takes the post-operation snapshot. The
+    step name is not argument 1 on the pull path, because that path states the pull
+    strategy with `-c` before the step, so the script finds the step among the arguments.
+    For the blocking steps (`pull`, `push`, `merge`) the script records its own pid — the
+    process-group leader, since the write path starts the child with `start_new_session=True`
+    — optionally applies a marker commit and records that it did, then blocks until `release`
+    appears. The deadline therefore fires while the process is alive, so `os.killpg()` runs
+    against a real process group. The network step (`fetch`) answers without side effects so
+    the case never reaches the network, and the ancestry read answers that HEAD is an ancestor
+    so the mutating step is the one the deadline finds. Returns
     `(repo_dir, stub, pid_file, release, applied)`.
 
     The stub's startup and marker commit must complete before the deadline, so the
@@ -958,8 +994,22 @@ def _stub_git(
     stub.write_text(
         "#!/bin/sh\n"
         f'REAL_GIT="{real_git}"\n'
-        'case "$1" in\n'
-        "  pull|push)\n"
+        'step=""\n'
+        'for a in "$@"; do\n'
+        '  case "$a" in\n'
+        "    fetch|merge-base|pull|push|merge)\n"
+        '      step="$a"; break ;;\n'
+        "  esac\n"
+        "done\n"
+        'case "$step" in\n'
+        "  fetch)\n"
+        '    echo "stub fetch"\n'
+        "    exit 0\n"
+        "    ;;\n"
+        "  merge-base)\n"
+        "    exit 0\n"
+        "    ;;\n"
+        "  pull|push|merge)\n"
         f"    echo $$ > {pid_file}\n"
         f"{resist_line}"
         f"{apply_line}"
