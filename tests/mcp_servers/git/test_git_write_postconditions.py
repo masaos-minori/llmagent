@@ -380,7 +380,9 @@ class TestPushPostcondition:
 
         with RepositoryState.snapshot(repo_dir) as state:
             state.close()
-            assert state._repo is None or state._repo.closed
+            # `close()` sets `_repo` to None, so the closed handle is one fact, not a choice
+            # between two readings (`repository_state.py:162-169`).
+            assert state._repo is None
             result = WriteProtectionPipeline(state).run("git_add", make_op(state))
 
         _assert_rejected_at_stage_7(result, CONFIRMED_NOT_APPLIED, _MISMATCH)

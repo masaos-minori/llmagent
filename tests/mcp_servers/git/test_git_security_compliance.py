@@ -22,7 +22,7 @@ from mcp_servers.git.errors import (
     GitPolicyError,
     Rejection,
 )
-from mcp_servers.git.git_models import GitConfig
+from mcp_servers.git.git_models import GitConfig, GitPullRequest
 from mcp_servers.git.git_ref_validation import (
     normalize_branch_name,
     validate_protected,
@@ -31,6 +31,7 @@ from mcp_servers.git.git_ref_validation import (
 from mcp_servers.git.git_security import _resolve_repo_path, is_within_allowed_paths
 from mcp_servers.git.git_service import GitService
 from mcp_servers.git.repository_state import PostconditionResult, RepositoryState
+from pydantic import ValidationError
 from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
@@ -590,6 +591,32 @@ class TestGitSecurityCompliance:
         # The dirty-worktree guard is the one Stage 5 reports first, and the pull path reports
         # it because there is no preview branch that could hold Stage 5 back.
         assert rejection_code(excinfo.value) == "dirty_worktree_denied"
+
+    def test_git_pull_rejects_undeclared_dry_run_argument_at_the_model_boundary(
+        self,
+    ) -> None:
+        """git_pull carries no `dry_run` field, so the model boundary refuses it as an undeclared
+        argument (`extra="forbid"`, `git_models.py` REQ-004).
+
+        The call boundary cannot show this as a recorded `validation_error`, because
+        `tool_validators.py` registers model validators only for the file tools, so
+        `CallToolRequest.validate_args()` is a no-op for the Git tools and the handler builds the
+        model from the named arguments alone. The case is therefore asserted at the model boundary,
+        where the contract is decided; the Stage-5 case above pins what the delivered call path
+        produces. The missing Git model registration is work item WI-001.
+        """
+        with pytest.raises(ValidationError) as exc_info:
+            GitPullRequest.model_validate(
+                {
+                    "repo_path": "/tmp/test-repo",
+                    "remote": "origin",
+                    "branch": "develop",
+                    "dry_run": True,
+                }
+            )
+        assert {error["type"] for error in exc_info.value.errors()} == {
+            "extra_forbidden"
+        }
 
     @pytest.mark.asyncio
     async def test_git_push_with_empty_branch_returns_denied(
@@ -2057,9 +2084,7 @@ class TestLiveCallToolAuthorization:
             # Empty branch should be rejected or resolved to current branch before authorization
             result_str = str(body.get("result", ""))
             codes = reported_codes(result_str)
-            assert "protected_branch_denied" not in codes or codes == {
-                "validation_error"
-            }
+            assert codes == {"validation_error"}
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -2104,9 +2129,7 @@ class TestLiveCallToolAuthorization:
             body = resp.json()
             result_str = str(body.get("result", ""))
             codes = reported_codes(result_str)
-            assert "protected_branch_denied" not in codes or codes == {
-                "validation_error"
-            }
+            assert codes == {"validation_error"}
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -2151,9 +2174,7 @@ class TestLiveCallToolAuthorization:
             body = resp.json()
             result_str = str(body.get("result", ""))
             codes = reported_codes(result_str)
-            assert "protected_branch_denied" not in codes or codes == {
-                "validation_error"
-            }
+            assert codes == {"validation_error"}
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
@@ -2161,11 +2182,18 @@ class TestLiveCallToolAuthorization:
             server_service._allowed_repo_paths = original_svc_allowed
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("branch", ["main", "refs/heads/main"])
+    @pytest.mark.parametrize(
+        ("branch", "expected_code"),
+        [
+            ("main", "protected_branch_denied"),
+            ("refs/heads/main", "refspec_not_allowed"),
+        ],
+    )
     async def test_parametrized_main_vs_refs_heads_main(
         self,
         client,
         branch,
+        expected_code,
         monkeypatch,
         mock_validate_pre_snapshot,
         mock_repo_state_snapshot_dynamic,
@@ -2206,12 +2234,8 @@ class TestLiveCallToolAuthorization:
             body = resp.json()
             result_str = str(body.get("result", ""))
             codes = reported_codes(result_str)
-            assert codes
-            if branch == "refs/heads/main":
-                # REQ-001: non-simple ref name rejected by the allow-list.
-                assert codes == {"refspec_not_allowed"}
-            else:
-                assert codes == {"protected_branch_denied"}
+            # Each case names its own code, so no guard can let a missing code pass.
+            assert codes == {expected_code}
         finally:
             server_cfg.read_only = original_read_only
             server_service._read_only = original_svc_read_only
