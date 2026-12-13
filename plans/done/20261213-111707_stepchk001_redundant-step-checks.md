@@ -159,7 +159,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the one sentence about the gate's structure check to `rules/toolchain.md` | Pending | — | — | |
+| 1 | Add the one sentence about the gate's structure check to `rules/toolchain.md` | In Progress | — | — |  |
 | 2 | Verify size, gate drift, the gate coupling test, and the routing gates for `rules/toolchain.md` | Pending | — | — | |
 
 ### Blocker Log
@@ -170,7 +170,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-112828_01_rules_toolchain.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -189,3 +189,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Summary and Implementation Intent; gate mapping in `tools/_validation_gate_defs.py` (checked in Step 2) | `rules/toolchain.md` | 1, 2 | AC-1, AC-2, AC-3 | `tests/tools/test_run_validation_gates.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Implementation Intent (checks that stay) and Out of Scope; workflow text of the three skills (checked in Step 2) | `rules/toolchain.md` | 1, 2 | AC-1, AC-2, AC-3 | `tests/tools/test_run_validation_gates.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-112828 -->
