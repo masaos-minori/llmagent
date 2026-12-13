@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import dataclasses
 import hmac
-import importlib
 import json
 import logging
 import sys
@@ -24,6 +23,7 @@ from typing import Any, Protocol
 
 from audit_store.client import AuditClient
 from audit_store.socket_writer import SocketWriter, resolve_socket_path
+from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS
 from starlette.requests import Request
 
 from mcp_servers.dispatch import DispatchResult
@@ -33,24 +33,13 @@ from mcp_servers.execution_context import (
 )
 from mcp_servers.models import McpTool
 
+# REQ-004 (mcproute001): the shared request-boundary check rejects a keyless
+# side-effecting /v1/call_tool before dispatch. The canonical side-effect tool set in
+# shared.tool_constants is the single authority for side-effecting tools, so this module
+# imports it directly and holds no second hardcoded list.
+
 # Library module: use standard getLogger without a dedicated log file.
 logger = logging.getLogger(__name__)
-
-# REQ-004 (mcproute001): shared request-boundary check rejects a keyless
-# side-effecting /v1/call_tool before dispatch. The canonical side-effect tool
-# set is defined by the sibling issue sideeffect001 as ALL_SIDE_EFFECTING_TOOLS
-# in shared.tool_constants. Resolve it defensively: until that set exists the
-# boundary is wired in but inert (see the Blocker Log in the implementation
-# procedure). importlib+getattr keeps a missing symbol from breaking module
-# import and from tripping mypy's import-name check; never add a second
-# hardcoded list here.
-try:
-    _tool_constants = importlib.import_module("shared.tool_constants")
-    ALL_SIDE_EFFECTING_TOOLS = getattr(
-        _tool_constants, "ALL_SIDE_EFFECTING_TOOLS", None
-    )
-except ImportError:
-    ALL_SIDE_EFFECTING_TOOLS = None
 
 
 # Type alias for MCP tool argument dictionaries.
@@ -148,6 +137,15 @@ def attach_auth_middleware(
     X-Request-Id and performs no authentication, this function authenticates a
     Bearer token and fails closed on an empty token.
     """
+    if (
+        not isinstance(ALL_SIDE_EFFECTING_TOOLS, (set, frozenset))
+        or not ALL_SIDE_EFFECTING_TOOLS
+    ):
+        raise RuntimeError(
+            "ALL_SIDE_EFFECTING_TOOLS in shared.tool_constants is empty: the "
+            "idempotency-key boundary cannot be attached"
+        )
+
     from fastapi import Request  # noqa: F401 — used in closure type annotations below
     from fastapi.responses import JSONResponse
 
@@ -175,12 +173,9 @@ def attach_auth_middleware(
         before dispatch. Only governs POST /v1/call_tool. Resolves the
         idempotency key from the same headers/state as extract_request_context().
         Consults the canonical side-effect set from shared.tool_constants, which is
-        non-empty; the empty-set short-circuit below is only a fast path, since an
-        empty set could match no tool name.
+        checked when the gate is attached, so the gate is never inert.
         """
         if request.method != "POST" or request.url.path != "/v1/call_tool":
-            return await call_next(request)
-        if not ALL_SIDE_EFFECTING_TOOLS:
             return await call_next(request)
         idempotency_key = getattr(
             request.state,
@@ -202,15 +197,6 @@ def attach_auth_middleware(
                 status_code=422,
             )
         return await call_next(request)
-
-    if not ALL_SIDE_EFFECTING_TOOLS:
-        # REQ-004: canonical side-effect set (sideeffect001) not defined yet.
-        # Boundary is wired in but inert; log once at startup, enforce nothing.
-        logger.warning(
-            "REQ-004 idempotency-key boundary inert: "
-            "ALL_SIDE_EFFECTING_TOOLS undefined in shared.tool_constants "
-            "(define via sideeffect001)"
-        )
 
     @app.middleware("http")
     async def _auth_middleware(request: Request, call_next):  # noqa: ANN001,ANN202 — FastAPI middleware protocol

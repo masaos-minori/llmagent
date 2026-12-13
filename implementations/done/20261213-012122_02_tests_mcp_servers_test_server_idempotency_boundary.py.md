@@ -16,7 +16,10 @@
   (`rg`, Plan Background), so removing them breaks no citation.
 - The refusal happens before registration, so the test asserts the exception and that the app's middleware list is
   empty rather than a response status.
-- `importlib` is imported in this module only for the reload-based test, so removing that class removes the import.
+- Step 3b correction (adversarial verification, 20261213): `importlib` is not used in this module only for the
+  reload-based test. The top-level import (line 17, not 16) is also used by `TestBoundaryRegisteredOnEveryApp` at
+  lines 306 and 316, so it stays; only the class-local `import importlib as _real_importlib` inside the removed class
+  goes away. The two classes are at lines 178-188 and 238-266 at execution time.
 
 ## Design decisions
 - Keep the replacement tests patching the module attribute with `monkeypatch` rather than reloading the module, so no
@@ -49,6 +52,9 @@
 ### Method
 - Reuse the module's `_build_app` and `_client` helpers; the no-middleware assertion reads
   `app.user_middleware` rather than a private structure.
+- Step 3b correction: `_build_app` calls `attach_auth_middleware` inside itself, so it cannot build an app for a
+  refusal test — the raise happens inside the helper. The refusal tests build a bare `FastAPI()` app, call
+  `server_module.attach_auth_middleware` inside `pytest.raises`, and then read `app.user_middleware` on that same app.
 
 ### Details
 - Do not change the real-set sweep, which reads the unpatched constant and is the check that the direct import
@@ -84,9 +90,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the two fail-open classes and the `importlib` import | Pending | — | — | |
-| 2 | Add the refusal tests and reword the docstring | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Remove the two fail-open classes and the `importlib` import | Completed | — | 20261213-115851 | Files: tests/mcp_servers/test_server_idempotency_boundary.py; stale check clean before execution; the two fail-open classes removed (178-188, 238-266). The top-level importlib import stays: it is used by TestBoundaryRegisteredOnEveryApp (lines 306, 316), so only the class-local import went with the deleted class |
+| 2 | Add the refusal tests and reword the docstring | Completed | — | 20261213-115851 | TestRefusalWhenSetIsEmptyOrMissing added in place of the first removed class: empty frozenset, missing value, and the provided-set 422 assertion; docstring reworded. The refusal tests build a bare FastAPI app because _build_app calls attach inside itself |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-115851 | 20261213-120520 | 5 failed, all baselined in tools/known_test_failures_baseline.txt (tests/tools/test_legacy_memory_surface_inventory.py, legacy memory fence enumerations, unrelated to this batch), 19631 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

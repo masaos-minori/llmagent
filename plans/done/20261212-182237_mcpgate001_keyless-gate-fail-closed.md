@@ -149,7 +149,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Make the gate fail closed (`scripts/mcp_servers/server.py`, `tests/mcp_servers/test_server_idempotency_boundary.py`) | In Progress | — | — | procedure documents generated |
+| 1 | Make the gate fail closed (`scripts/mcp_servers/server.py`, `tests/mcp_servers/test_server_idempotency_boundary.py`) | Completed | — | 20261213-120727 | procedure documents generated |
 | 2 | Deployment hand-off and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -160,8 +160,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-012122_01_scripts_mcp_servers_server.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-012122_02_tests_mcp_servers_test_server_idempotency_boundary.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-012122_01_scripts_mcp_servers_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-012122_02_tests_mcp_servers_test_server_idempotency_boundary.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

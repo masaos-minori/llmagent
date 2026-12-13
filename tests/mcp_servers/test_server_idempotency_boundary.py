@@ -7,7 +7,8 @@ The boundary rejects a keyless side-effecting ``POST /v1/call_tool`` before
 dispatch. The canonical side-effect set (``ALL_SIDE_EFFECTING_TOOLS`` from
 ``shared.tool_constants``) is non-empty. Most tests inject a controlled set via
 ``monkeypatch`` to exercise the mechanism, ``TestRealSideEffectingSetRejected``
-sweeps the real, unpatched set, and one test locks the empty-set fast path.
+sweeps the real, unpatched set, and ``TestRefusalWhenSetIsEmptyOrMissing`` asserts that
+the gate refuses to attach when the set is empty or missing, so it is never inert.
 ``TestBoundaryRegisteredOnEveryApp`` repeats the rejection and auth-first checks
 against every real production app to prove per-app registration.
 """
@@ -175,16 +176,37 @@ class TestAuthRunsBeforeBoundary:
         assert response.status_code == 401
 
 
-class TestInertUntilCanonicalSet:
-    def test_keyless_side_effecting_passes_when_set_absent(
+class TestRefusalWhenSetIsEmptyOrMissing:
+    def test_empty_set_is_refused_at_attach_time(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # sideeffect001 not landed: ALL_SIDE_EFFECTING_TOOLS is None, so the
-        # boundary is wired in but inert (the deferred REQ-004 behavior).
+        # The gate has no empty-set fast path: an empty set refuses the attach, so the
+        # app keeps no middleware and no request can reach the boundary.
+        monkeypatch.setattr(server_module, "ALL_SIDE_EFFECTING_TOOLS", frozenset())
+        app = FastAPI()
+        with pytest.raises(RuntimeError, match="ALL_SIDE_EFFECTING_TOOLS"):
+            server_module.attach_auth_middleware(app, "test-token")
+        assert app.user_middleware == []
+
+    def test_missing_value_is_refused_at_attach_time(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # A missing value is the same refusal: the requirement names both shapes.
         monkeypatch.setattr(server_module, "ALL_SIDE_EFFECTING_TOOLS", None)
+        app = FastAPI()
+        with pytest.raises(RuntimeError, match="ALL_SIDE_EFFECTING_TOOLS"):
+            server_module.attach_auth_middleware(app, "test-token")
+        assert app.user_middleware == []
+
+    def test_gate_still_rejects_when_the_set_is_provided(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Proof that removing the short circuit did not open the gate: a provided set
+        # still rejects a keyless side-effecting call.
+        monkeypatch.setattr(server_module, "ALL_SIDE_EFFECTING_TOOLS", _SIDE_EFFECTING)
         client = _client(_build_app())
         response = client.post("/v1/call_tool", json={"name": "shell_run"})
-        assert response.status_code == 200
+        assert response.status_code == 422
 
 
 class _BodyRequest:
@@ -233,37 +255,6 @@ class TestReadCallToolBodyDefensivePaths:
             cast(Request, _BodyRequest(b"{not json"))
         )
         assert result == {}
-
-
-class TestImportFallbackKeepsBoundaryInert:
-    def test_missing_tool_constants_module_is_inert(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        # If shared.tool_constants cannot be imported, the module import must not
-        # fail: ALL_SIDE_EFFECTING_TOOLS resolves to None and the boundary stays
-        # inert (the deferred REQ-004 behavior). Force the ImportError branch via a
-        # meta_path blocker, then restore the normally-imported module.
-        class _BlockingFinder:
-            def find_spec(self, name, path=None, target=None):
-                if name == "shared.tool_constants":
-                    raise ImportError(name)
-                return None
-
-        import importlib as _real_importlib
-        import sys
-
-        # shared.tool_constants is cached in sys.modules from the initial import, so
-        # import_module() returns the cache without consulting meta_path. Drop it so
-        # the reload re-imports and the blocker forces the ImportError branch.
-        sys.modules.pop("shared.tool_constants", None)
-        blocker = _BlockingFinder()
-        sys.meta_path.insert(0, blocker)
-        try:
-            _real_importlib.reload(server_module)
-            assert server_module.ALL_SIDE_EFFECTING_TOOLS is None
-        finally:
-            sys.meta_path.remove(blocker)
-            _real_importlib.reload(server_module)
 
 
 class TestNonCallToolPathsUntouched:
