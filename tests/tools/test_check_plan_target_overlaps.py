@@ -114,7 +114,9 @@ class TestCrossPlanTargetOverlap:
 
         assert findings == []
 
-    def _two_frozen_shared(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def _two_frozen_shared(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """Two Frozen Plans sharing one target file, plus a Draft sharing it too."""
         monkeypatch.setattr(cpto, "ROOT_DIR", tmp_path)
         plans_dir = tmp_path / "plans"
@@ -131,7 +133,9 @@ class TestCrossPlanTargetOverlap:
             _plan_text("Draft", ["scripts/eventbus/dlq.py"]),
         )
         original = cpto.discover_plan_documents
-        monkeypatch.setattr(cpto, "discover_plan_documents", lambda: original(plans_dir))
+        monkeypatch.setattr(
+            cpto, "discover_plan_documents", lambda: original(plans_dir)
+        )
 
     def test_show_rows_prints_the_two_cells_per_overlapping_plan(
         self,
@@ -144,7 +148,9 @@ class TestCrossPlanTargetOverlap:
         out = capsys.readouterr().out
         lines = out.splitlines()
         finding_index = next(
-            i for i, line in enumerate(lines) if line.startswith("[cross-plan-target-overlap]")
+            i
+            for i, line in enumerate(lines)
+            if line.startswith("[cross-plan-target-overlap]")
         )
         cell_lines = lines[finding_index + 1 : finding_index + 3]
         assert len(cell_lines) == 2

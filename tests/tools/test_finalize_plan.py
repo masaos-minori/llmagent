@@ -111,7 +111,10 @@ def test_post_freeze_forwards_show_rows_when_set(
         monkeypatch,
         {"check_plan_target_overlaps.py": (0, "tools/x.py: plan-a, plan-b")},
     )
-    assert fpl.run(Path(PLAN), Path("."), fpl.POST_FREEZE, False, False, show_rows=True) == 0
+    assert (
+        fpl.run(Path(PLAN), Path("."), fpl.POST_FREEZE, False, False, show_rows=True)
+        == 0
+    )
     assert calls == [("check_plan_target_overlaps.py", "--plan", PLAN, "--show-rows")]
 
 
@@ -132,9 +135,13 @@ def test_main_forwards_show_rows_to_the_overlap_call(
     plan = tmp_path / "plans" / "20261201-000000_demo_plan.md"
     plan.parent.mkdir(parents=True)
     plan.write_text("# Plan\n", encoding="utf-8")
-    calls = _stub(monkeypatch, {"check_plan_target_overlaps.py": (0, fpl.NO_OVERLAP_OUTPUT)})
+    calls = _stub(
+        monkeypatch, {"check_plan_target_overlaps.py": (0, fpl.NO_OVERLAP_OUTPUT)}
+    )
     assert fpl.main([str(plan), "--stage", fpl.POST_FREEZE, "--show-rows"]) == 0
-    assert calls == [("check_plan_target_overlaps.py", "--plan", plan.as_posix(), "--show-rows")]
+    assert calls == [
+        ("check_plan_target_overlaps.py", "--plan", plan.as_posix(), "--show-rows")
+    ]
 
 
 def test_post_freeze_without_overlap_prints_ok(
