@@ -84,8 +84,8 @@ Implementation Target Files Validation (Plan Freeze)).
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Modify | exempt `PRAGMA` setup statements from the stand-in's polling simulation, replace the literal `1200` with the derived poll constant, and pin the drain-pending condition through the cancellation record and the poll-margin assertion | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005`, `REQ-007`, `AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-6` | statement trace at `43f827d89`: five `execute()` calls on one connection, 12.24 s each, of which `PRAGMA journal_mode=WAL`, `PRAGMA synchronous=NORMAL` and `PRAGMA busy_timeout=5000` are connection setup from `scripts/db/helper.py:49-52`; emulated edit (`tests/mcp_servers/mdq/test_mdq_search_cancellation.py` re-measured through a read-only pytest plugin) → node 12.26 s, module 8 passed in 13.71 s against the 61.30 s / 68.50 s baseline (checked in Step 3) | `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Verified |
-| `rules/toolchain.md` | Modify | refresh the section 6 five-slowest-tests timing statement with the re-measured value for this node and the re-sorted list | `REQ-006`, `AC-5` | `rules/toolchain.md` section 6 names this node first at 60.61 s measured at `6004242a7`; `rg -n "toolchain\.md" tests/` finds three prose references and no assertion on the recorded list (checked in Step 3) | `uv run python tools/check_skill_size.py --headroom rules/toolchain.md` | Verified |
+| `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Modify | exempt `PRAGMA` setup statements from the stand-in's polling simulation, replace the literal `1200` with the derived poll constant, and pin the drain-pending condition through the cancellation record and the poll-margin assertion | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005`, `REQ-007`, `AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-6` | statement trace at `43f827d89`: five `execute()` calls on one connection, 12.24 s each, of which `PRAGMA journal_mode=WAL`, `PRAGMA synchronous=NORMAL` and `PRAGMA busy_timeout=5000` are connection setup from `scripts/db/helper.py:49-52`; emulated edit (`tests/mcp_servers/mdq/test_mdq_search_cancellation.py` re-measured through a read-only pytest plugin) → node 12.26 s, module 8 passed in 13.71 s against the 61.30 s / 68.50 s baseline; re-measured at `336e2ab77` during procedure generation (same read-only plugin): node 61.35 s baseline, 25.16 s with the `PRAGMA` exemption alone, 31.26 s with polls 600 alone, 12.34 s with both, module 8 passed in 13.48 s (checked in Step 3) | `itself` | Verified |
+| `rules/toolchain.md` | Modify | refresh the section 6 five-slowest-tests timing statement with the re-measured value for this node and the re-sorted list | `REQ-006`, `AC-5` | `rules/toolchain.md` section 6 names this node first at 60.61 s measured at `6004242a7` (`:133`); `rg -n "toolchain\.md" tests/` finds three prose references and no assertion on the recorded list; the file has changed since the Plan was filed (`e7c1a284e` rewrote the section 6 `repo_scan` paragraph and the section 7 coverage paragraph and the section 1 entry-point text) while leaving the five-slowest sentence and the section 7 command block this row re-measures untouched (checked in Step 3) | `uv run python tools/check_skill_size.py --headroom rules/toolchain.md` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -121,9 +121,9 @@ Freeze) for the full validation procedure):
 ## Acceptance Criteria
 - `AC-1` (`REQ-001`, `REQ-002`): `uv run pytest "tests/mcp_servers/mdq/test_mdq_search_cancellation.py::TestStopEventAndBoundedDrain::test_caller_waits_for_the_worker_inside_the_bounded_drain" -p no:randomly --durations=1 -q` reports a call time of at most 15 s, against the measured 61.30 s at `43f827d89`.
 - `AC-2` (`REQ-002`): `rg -n "1200" tests/mcp_servers/mdq/test_mdq_search_cancellation.py` reports no poll-count literal, and the named constant resolves to 600 at the current `DRAIN_INTERVAL_SEC` and `POLL_INTERVAL_SEC`.
-- `AC-3` (`REQ-003`): the node passes while asserting `worker_stopped=False` on the cancellation record, and it fails when the poll constant is lowered below the derived floor: measured at polls 100 the node reports `worker_stopped=True` and fails `assert drain - 0.5 <= waited <= drain + 1.0` with `waited = 2.04`.
+- `AC-3` (`REQ-003`): the node passes while asserting `worker_stopped=False` on the cancellation record, and lowering the poll constant fails the node through one of the two guards: at HEAD `336e2ab77` polls 450 (9.84 s) and 300 (6.78 s) still pass the timing window, so the margin assertion `REQ-003` names is what fails any value below the derived 600, while at polls 100 the drain itself succeeds and the node reports `worker_stopped=True` and fails `assert drain - 0.5 <= waited <= drain + 1.0` with `waited = 2.04`.
 - `AC-4` (`REQ-004`): the diff of `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` changes no existing assertion bound, keeps the `pytestmark = pytest.mark.contract` line and the requirement citation in the module docstring, and keeps every other node's own `scope.polls` value.
-- `AC-5` (`REQ-005`, `REQ-006`): `git diff --name-only` names only the two target rows; `rg -n "DRAIN_INTERVAL_SEC = " scripts/mcp_servers/mdq/search.py` still reports `5.0`; `rules/toolchain.md` section 6 names this node with the new measured value and stays under its ceiling (14561 B against a 20480 B ceiling, headroom 5919 B at `43f827d89`) with `uv run python tools/check_skill_size.py --headroom rules/toolchain.md` passing.
+- `AC-5` (`REQ-005`, `REQ-006`): `git diff --name-only` names only the two target rows; `rg -n "DRAIN_INTERVAL_SEC = " scripts/mcp_servers/mdq/search.py` still reports `5.0`; `rules/toolchain.md` section 6 names this node with the new measured value and stays under its ceiling (15512 B against a 20480 B ceiling, headroom 4968 B at `336e2ab77`; 14561 B and headroom 5919 B at `43f827d89`) with `uv run python tools/check_skill_size.py --headroom rules/toolchain.md` passing.
 - `AC-6` (`REQ-007`): `uv run pytest tests/mcp_servers/mdq/test_mdq_search_cancellation.py -q` reports 8 passed (predicted module total 13-15 s against the measured 68.50 s), `uv run pytest tests/mcp_servers/mdq -n logical -q` is green, and `uv run python tools/run_validation_gates.py` exits 0.
 
 ## Tests
@@ -131,9 +131,11 @@ Freeze) for the full validation procedure):
   (the Issue's Testing Expectations state no new test is added). Run it ordered
   (`-p no:randomly`) and shuffled, and run the whole `tests/mcp_servers/mdq/` directory.
 - `REQ-003`: the floor guard is verified by a deliberate temporary lowering of the poll constant
-  below the derived value, expecting the node to fail on the `worker_stopped` pin, then restoring
-  it; the read-only probe already recorded that failure mode (polls 100: `worker_stopped=True`,
-  `waited = 2.04`; polls 300 and 450 pass, polls 600 passes at 12.26 s).
+  below the derived value, expecting the node to fail, then restoring it: the margin assertion fails
+  for any value below 600, and at a deep lowering the drain itself succeeds and the `worker_stopped`
+  pin reports `True`. The read-only probe recorded both states at `336e2ab77` (polls 100:
+  `worker_stopped=True`, `waited = 2.04`; polls 300 passes at 6.78 s, polls 450 at 9.84 s, polls 600
+  at 12.34 s).
 - `REQ-006`: one full-suite run with the `rules/toolchain.md` section 7 coverage command plus
   `--durations=25`, recorded with its exit code, and `uv run python tools/compare_test_baseline.py`
   for the failure comparison.
@@ -161,7 +163,7 @@ lives in `rules/toolchain.md` section 6, which is row 2 of `Implementation Targe
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Whether 600 polls (6.00 s per simulated statement, 12.26 s node) is the right margin for this host under `-n logical --cov`, or whether 450 polls (9.28 s) is enough once the `worker_stopped` pin exists | No measurement of repeated runs under full-suite load; the single-node emulations measure 12.26 s, 9.28 s and 6.22 s for polls 600, 450 and 300 | Recommended: keep 600 in this Plan; the owner may lower it to 450 after two consecutive green full-suite runs report no flake on this node | False |
+| UNK-01 | Whether 600 polls (6.00 s per simulated statement, 12.34 s node) is the right margin for this host under `-n logical --cov`, or whether 450 polls (9.84 s) is enough once the `worker_stopped` pin exists | No measurement of repeated runs under full-suite load; the single-node emulations measure 12.34 s, 9.84 s and 6.78 s for polls 600, 450 and 300 at `336e2ab77` (12.26 s, 9.28 s and 6.22 s at `43f827d89`) | Recommended: keep 600 in this Plan; the owner may lower it to 450 after two consecutive green full-suite runs report no flake on this node | False |
 | UNK-02 | Whether the node stays inside the recorded five-slowest list after the reduction | No post-change full-suite `--durations=25` measurement exists; the predicted order is `tests/mcp_servers/mdq/test_mdq_benchmark.py::test_index[concurrency-32]` 38.72 s, this node 12-15 s, then the 9.70 s, 8.04 s and 6.34 s entries already listed in `rules/toolchain.md` section 6 | Resolved by the Phase 2 re-measurement, which writes the measured order into row 2 instead of the prediction | False |
 
 ## Affected areas
@@ -211,10 +213,38 @@ implementation`.
   host and date: node 61.30 s, module 8 passed in 68.50 s. The other seven nodes also drop (for
   example `test_repeated_timeouts_do_not_leak_connections` 2.77 s to 0.17 s), because they too paid
   the `PRAGMA` polling overhead with their own 30-poll counts.
+- Re-verification at procedure-generation time (`336e2ab77`, same read-only plugin under
+  `/tmp/opencode`, no repository file modified): node 61.35 s baseline, 25.16 s at polls 1200 with
+  the `PRAGMA` exemption alone (36.2 s attributed to connection setup, against the 36.7 s of the
+  `43f827d89` trace), 31.26 s at polls 600 with `PRAGMA` polling kept, 12.34 s with both edits,
+  module 8 passed in 13.48 s; polls 450 (9.84 s) and polls 300 (6.78 s) pass, polls 100 fails with
+  `worker_stopped=True` and `waited = 2.04`. Every `path:LINE` citation still resolves at this
+  revision (`tests/mcp_servers/mdq/test_mdq_search_cancellation.py:46,48,78-85,241,244,257,258`;
+  `scripts/mcp_servers/mdq/search.py:53,206-247,236-245`; `scripts/db/helper.py:37-52,188-200`;
+  `scripts/shared/formatters.py:50-56`; `config/mdq_mcp_server.toml:92-95`). The captured record
+  line confirms `REQ-003` is assertable through `caplog`:
+  `op=mdq_search query=<hash> code=timeout outcome=cancellation timeout_sec=0.05
+  drain_interval_sec=5.0 worker_stopped=False`.
+- Two Plan corrections found by that re-verification. (1) Row 1's `Related Tests` cell now reads
+  `itself`: naming the row's own path made `tools/check_plan_target_rows.py` report it as a
+  companion of itself (`companion: seq 1 ... <- row 1`, `documents to generate: 1`), the quirk the
+  open issue `issues/20261213-170618_rowself001_target-rows-self-reference.md` tracks; this row has
+  no code row to accompany, so it stays a standalone row with its own procedure document. (2) `AC-3`
+  and the `Tests` section now name which guard fails at which poll count, because polls 450 and 300
+  pass the timing window: a lowering below the derived 600 is caught by the margin assertion, not by
+  the timing window, and only the `worker_stopped` pin catches the drain succeeding.
+- Plan-level overlap check (`tools/check_plan_target_overlaps.py`): `rules/toolchain.md` is targeted
+  by this Plan and by `plans/20261213-170138_mypyhook001_measure-the-mypy-hook.md`. Not a conflict:
+  that Plan writes mypy timings into section 2 and registers `NC-022` in `docs/00_governance/`, this
+  row rewrites the section 6 five-slowest-tests sentence; the two edits touch disjoint sections. The
+  commit `e7c1a284e` already applied to that file rewrote the section 1 entry point, the section 6
+  `repo_scan` paragraph and the section 7 coverage paragraph, and left both the five-slowest sentence
+  (`:133`) and the section 7 command block this Plan re-measures unchanged.
 - Predictable fallout check (`skills/issue-to-plan/workflow-edge.md` Step 3). Module size: `not
   affected`, no `scripts/` or `tools/` file gains code. Skill size: `rules/toolchain.md` is a
-  covered instruction file that gains text — 14561 B against a 20480 B ceiling, headroom 5919 B
-  (`uv run python tools/check_skill_size.py --headroom rules/toolchain.md`), and the refresh
+  covered instruction file that gains text — 15512 B against a 20480 B ceiling, headroom 4968 B at
+  `336e2ab77` (14561 B and headroom 5919 B at `43f827d89`; `uv run python tools/check_skill_size.py
+  --headroom rules/toolchain.md`), and the refresh
   replaces one measured value and one ordering in an existing sentence, so no edge file needs a
   row. Pinned counts: `rg -n "toolchain\.md" tests/` finds three prose references
   (`tests/audit_store/test_writer_server.py:1131`, `tests/tools/test_compute_procedure_test_counts.py:85`,
@@ -279,7 +309,7 @@ N/A: no release unit
 |---|---|---|---|
 | `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Integration (the module's own eight nodes) | `uv run pytest tests/mcp_servers/mdq/test_mdq_search_cancellation.py -q --durations=8` | 8 passed, exit 0; this node at most 15 s against the measured 61.30 s; module total 13-15 s against the measured 68.50 s |
 | `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Regression, ordered and shuffled | `uv run pytest tests/mcp_servers/mdq/test_mdq_search_cancellation.py -p no:randomly -q` then the same command without `-p no:randomly` | 8 passed both ways, exit 0 (`pytest-randomly` is installed, `pyproject.toml:64`) |
-| `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Negative check for the floor guard | temporarily lower the poll constant, run the node, restore the constant | the node fails on the `worker_stopped` pin (measured at polls 100: `worker_stopped=True`, `waited = 2.04`), then passes again after restoring |
+| `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Negative check for the floor guard | temporarily lower the poll constant, run the node, restore the constant | the node fails: the margin assertion catches any value below 600 (polls 450 and 300 still pass the timing window), and the `worker_stopped` pin catches a deep lowering (measured at polls 100: `worker_stopped=True`, `waited = 2.04` at `336e2ab77`); it passes again after restoring |
 | `tests/mcp_servers/mdq/` | Regression | `uv run pytest tests/mcp_servers/mdq -n logical -m "not repo_scan" -q` | green, no new failure against `tools/known_test_failures_baseline.txt` |
 | whole diff | Static | `uv run ruff format --check <changed files>`, `uv run ruff check <changed files>`, `uv run mypy --no-namespace-packages scripts/ tests/ tools` | no new finding |
 | whole suite | Regression and timing | `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan" --durations=25 -q` then `uv run python tools/compare_test_baseline.py` | the same registered failures as the baseline, and a recorded five-slowest list with this node below 15 s |
@@ -323,9 +353,9 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: stand-in edit in `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` (rows 1) | Pending | — | — | |
-| 2 | Phase 2: suite re-measurement and `rules/toolchain.md` timing statement (row 2) | Pending | — | — | |
-| 3 | Phase 3: verification (no target row) | Pending | — | — | |
+| 1 | Phase 1: stand-in edit in `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` (rows 1) | In Progress | — | — | procedure: implementations/20261213-204700_01_tests_mcp_servers_mdq_test_mdq_search_cancellation.py.md |
+| 2 | Phase 2: suite re-measurement and `rules/toolchain.md` timing statement (row 2) | In Progress | — | — | procedure: implementations/20261213-204700_02_rules_toolchain.md.md |
+| 3 | Phase 3: verification (no target row) | Pending | — | — | no procedure document: the Plan's verification phase is executed by the two rows' Validation plans |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -335,7 +365,8 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-204700_01_tests_mcp_servers_mdq_test_mdq_search_cancellation.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261213-204700_02_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -344,7 +375,7 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-151930
-- **Evidence revision**: 031af8ff2f10d70422243f7c4997ec5c92c63e13
+- **Evidence revision**: 336e2ab7742c90e8e73ad97a9ea5a932dc2c6854
 - **Related target files**: `tests/mcp_servers/mdq/test_mdq_search_cancellation.py`, `rules/toolchain.md`
 
 ### Requirement Traceability
@@ -359,3 +390,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue `Constraints` row 1 (`DRAIN_INTERVAL_SEC` unchanged) and `Out of Scope` | `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | 1, 3 | AC-1, AC-2, AC-3, AC-4, AC-6 | `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Explicit in issue |
 | REQ-007 | Issue `Acceptance Criteria` rows 4-5 and `Testing Expectations` | `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | 1, 3 | AC-1, AC-2, AC-3, AC-4, AC-6 | `tests/mcp_servers/mdq/test_mdq_search_cancellation.py` | Explicit in issue |
 | REQ-006 | Issue `Required Changes` row 3 and `Documentation Impact`; `rules/toolchain.md` section 6 records 60.61 s at `6004242a7` | `rules/toolchain.md` | 2, 3 | AC-5 | `uv run python tools/check_skill_size.py --headroom rules/toolchain.md` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-204700 -->
