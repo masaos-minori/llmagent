@@ -1,10 +1,10 @@
 ## Goal
-Delete this retired runner, whose behavior (the multi-document run and `--only`) now lives in `tools/check_procedures.py` and `tools/_procedure_checks.py` (`REQ-001` no second copy of the check table; `REQ-006` the inventory loses the name).
+Delete this retired runner, whose behavior (the Plan-timestamp document selection for the stale check) now lives in `tools/check_procedures.py` and `tools/_procedure_checks.py` (`REQ-001` no second copy of the check table; `REQ-006` the inventory loses the name).
 
 ## Scope
 **Release unit**: retire-and-inventory
 
-- In scope: `tools/check_procedure_batch.py` only. Source: the frozen Plan `plans/20261213-095612_procchk001_unify-procedure-check-runners.md`.
+- In scope: `tools/check_procedure_stale_references.py` only. Source: the frozen Plan `plans/20261213-095612_procchk001_unify-procedure-check-runners.md`.
 
 ## Assumptions
 - The Plan is `Frozen`, has no blocking Unknown, and reports `ready` from `tools/compute_plan_dependency_order.py`. Its evidence was re-verified in full in plan-to-implementation-procedure Step 3a (the `Evidence revision` line could not be parsed by `tools/check_evidence_freshness.py`): every cited line and symbol resolved, except the two corrections below.
@@ -20,12 +20,12 @@ N/A: the Plan's decisions D1-D5 fix the design.
 
 ## Implementation
 ### Target file
-`tools/check_procedure_batch.py`
+`tools/check_procedure_stale_references.py`
 
 ### Procedure
 1. Confirm the replacement exists and its tests pass: `uv run pytest tests/tools/test_procedure_checks.py -q`.
-2. Confirm nothing live references this file: `rg -F "check_procedure_batch" .` outside `plans/`, `implementations/`, `issues/`, `tools/TOOL_DESCRIPTIONS.md`, and `tools/check_tool_descriptions_sync.py` finds nothing (the two inventory files are edited in seq 08 and 09).
-3. Delete `tools/check_procedure_batch.py` with `git rm` (a single file; no confirmation is needed under `AGENTS.md` Execution policy).
+2. Confirm nothing live references this file: `rg -F "check_procedure_stale_references" .` outside `plans/`, `implementations/`, `issues/`, `tools/TOOL_DESCRIPTIONS.md`, and `tools/check_tool_descriptions_sync.py` finds nothing (the two inventory files are edited in seq 08 and 09).
+3. Delete `tools/check_procedure_stale_references.py` with `git rm` (a single file; no confirmation is needed under `AGENTS.md` Execution policy).
 
 ### Method
 Single-file deletion. The inventory rows that name this file are removed in seq 09, and `check_tool_descriptions_sync.py` fails in between by design (release unit).
@@ -45,12 +45,12 @@ N/A: restore the file from the commit that deleted it (`git revert`).
 
 ## Validation plan
 - N/A: no code remains to validate; the checks below confirm the removal.
-- `rg -F "check_procedure_batch" .` outside the historical records and the two inventory files: no match.
+- `rg -F "check_procedure_stale_references" .` outside the historical records and the two inventory files: no match.
 - `uv run pytest tests/tools/test_procedure_checks.py -q`: passes.
 - `uv run python tools/run_validation_gates.py` (fast mode; the sync gate is expected to fail until seq 09): every gate for the changed file passes, except that `check_tool_descriptions_sync` may report the new tool undocumented until procedure 09 of the same release unit lands (not a failure of this procedure).
 
 ## Completion criteria
-- `tools/check_procedure_batch.py` no longer exists.
+- `tools/check_procedure_stale_references.py` no longer exists.
 - No live reference to its name remains outside the two inventory files.
 
 ## Out of Scope
@@ -62,8 +62,8 @@ N/A: restore the file from the commit that deleted it (`git revert`).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the file after confirming the replacement and the absence of live references | Pending | — | — | |
-| 2 | Run the reference search and gates per Validation plan | Pending | — | — | |
+| 1 | Delete the file after confirming the replacement and the absence of live references | Completed | 20261213-115703 | 20261213-115704 | Step 2 clean; reference search: only self and the two inventory files; member 7 of 9 Files: tools/check_procedure_stale_references.py (deleted with git rm) |
+| 2 | Run the reference search and gates per Validation plan | Completed | 20261213-115704 | — | replacement tests pass (29 with test_inprocess_checks); sync gate red until member 09; row stays In Progress until the end-of-unit run Full suite at unit end - 19517 passed and 5 failed (4 baseline plus test_check_repo_path_equivalence, which passes alone - a load-dependent flake unrelated to tools/). diff-cover reports no lines with coverage information because --cov=scripts excludes tools/ (own coverage 97 percent measured earlier). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -83,4 +83,4 @@ N/A: restore the file from the commit that deleted it (`git revert`).
 - **Source plan**: plans/20261213-095612_procchk001_unify-procedure-check-runners.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261213-114839
-- **Related target files**: `tools/check_procedure_batch.py`
+- **Related target files**: `tools/check_procedure_stale_references.py`

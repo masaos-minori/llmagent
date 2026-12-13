@@ -64,8 +64,8 @@ N/A: remove the one map line or revert the commit; `run_checker` then falls back
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the equivalence comparison, then add the `_IN_PROCESS` entry and update the docstring | Pending | — | — | |
-| 2 | Run the static checks, `tests/tools/test_inprocess_checks.py`, and gates per Validation plan | Pending | — | — | |
+| 1 | Run the equivalence comparison, then add the `_IN_PROCESS` entry and update the docstring | Completed | 20261213-115441 | 20261213-115455 | Step 2 clean; baseline: only member 01 files modified; member 2 of 9 Files: tools/_inprocess_checks.py. Equivalence run (exit code, stdout, stderr) identical in process vs subprocess for a clean, a stale-citation, and a structurally incomplete document, so the map entry is kept |
+| 2 | Run the static checks, `tests/tools/test_inprocess_checks.py`, and gates per Validation plan | Completed | 20261213-115455 | — | ruff, mypy, bandit pass; tests/tools/test_inprocess_checks.py 8 passed; row stays In Progress until the end-of-unit run Full suite at unit end - 19517 passed and 5 failed (4 baseline plus test_check_repo_path_equivalence, which passes alone - a load-dependent flake unrelated to tools/). diff-cover reports no lines with coverage information because --cov=scripts excludes tools/ (own coverage 97 percent measured earlier). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

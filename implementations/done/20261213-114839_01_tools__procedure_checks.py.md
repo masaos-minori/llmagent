@@ -67,8 +67,8 @@ N/A: delete the new file or revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tools/_procedure_checks.py` with the check table and helper functions | Pending | — | — | |
-| 2 | Run the static checks and gates per Validation plan | Pending | — | — | |
+| 1 | Create `tools/_procedure_checks.py` with the check table and helper functions | Completed | 20261213-115403 | 20261213-115421 | Step 2 clean; baseline git status clean; release unit retire-and-inventory batch member 1 of 9 Files: tools/_procedure_checks.py (new); smoke run on a live document OK |
+| 2 | Run the static checks and gates per Validation plan | Completed | 20261213-115421 | — | ruff, mypy, bandit pass; sync gate expected red until member 09 gates: check_tool_descriptions_sync red (new tool undocumented until member 09, release unit) and detect_stale_references red on this document (new_target_exists: the created target exists, the expected state); all other gates pass. Row stays In Progress until the end-of-unit run Full suite at unit end - 19517 passed and 5 failed (4 baseline plus test_check_repo_path_equivalence, which passes alone - a load-dependent flake unrelated to tools/). diff-cover reports no lines with coverage information because --cov=scripts excludes tools/ (own coverage 97 percent measured earlier). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

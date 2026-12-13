@@ -7,9 +7,10 @@ the checker's own `main(argv)` here instead and returns what the subprocess woul
 (exit code, stdout, stderr). The checkers are unchanged, so their rules, printed lines, and exit
 codes are the same.
 
-- Only `detect_stale_references.py` and `check_workitem_structure.py` of this repository run in
-  process, and only when `root` is this repository; any other tool or root runs as a subprocess
-  (a tree with its own copies of the tools must run those copies).
+- Only `detect_stale_references.py`, `check_workitem_structure.py`, and
+  `check_procedure_line_citations.py` of this repository run in process, and only when
+  `root` is this repository; any other tool or root runs as a subprocess (a tree with its own
+  copies of the tools must run those copies).
 - The working directory is `cwd` (default `root`) while the checker runs, so a relative path
   argument means the same as it did for the subprocess started there.
 - `sys.argv` is the script path and `args` meanwhile, so an argparse usage line names the tool.
@@ -33,6 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 _IN_PROCESS = {
     "detect_stale_references.py": "tools.detect_stale_references",
     "check_workitem_structure.py": "tools.check_workitem_structure",
+    "check_procedure_line_citations.py": "tools.check_procedure_line_citations",
 }
 
 

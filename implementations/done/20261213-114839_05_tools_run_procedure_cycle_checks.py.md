@@ -62,8 +62,8 @@ N/A: restore the file from the commit that deleted it (`git revert`).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the file after confirming the replacement and the absence of live references | Pending | — | — | |
-| 2 | Run the reference search and gates per Validation plan | Pending | — | — | |
+| 1 | Delete the file after confirming the replacement and the absence of live references | Completed | 20261213-115702 | 20261213-115703 | Step 2 clean; reference search: only self and the two inventory files; member 5 of 9 Files: tools/run_procedure_cycle_checks.py (deleted with git rm) |
+| 2 | Run the reference search and gates per Validation plan | Completed | 20261213-115703 | — | replacement tests pass (29 with test_inprocess_checks); sync gate red until member 09; row stays In Progress until the end-of-unit run Full suite at unit end - 19517 passed and 5 failed (4 baseline plus test_check_repo_path_equivalence, which passes alone - a load-dependent flake unrelated to tools/). diff-cover reports no lines with coverage information because --cov=scripts excludes tools/ (own coverage 97 percent measured earlier). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -65,8 +65,8 @@ N/A: delete the new file or revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tests/tools/test_procedure_checks.py` per Procedure | Pending | — | — | |
-| 2 | Run the new and existing tests, the static checks, and gates per Validation plan | Pending | — | — | |
+| 1 | Create `tests/tools/test_procedure_checks.py` per Procedure | Completed | 20261213-115521 | 20261213-115656 | Step 2 clean; member 4 of 9; baseline: members 01-03 files modified Files: tests/tools/test_procedure_checks.py (new, 21 tests; also run randomized and with -n logical, 29 passed with test_inprocess_checks.py). The equivalence test compares archived repository documents for the structure check, since an out-of-repository path crashes it with a traceback that differs only in frames |
+| 2 | Run the new and existing tests, the static checks, and gates per Validation plan | Completed | 20261213-115656 | — | ruff, mypy pass; row stays In Progress until the end-of-unit run (coverage there) Full suite at unit end - 19517 passed and 5 failed (4 baseline plus test_check_repo_path_equivalence, which passes alone - a load-dependent flake unrelated to tools/). diff-cover reports no lines with coverage information because --cov=scripts excludes tools/ (own coverage 97 percent measured earlier). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

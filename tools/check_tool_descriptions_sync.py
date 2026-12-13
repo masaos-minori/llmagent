@@ -57,7 +57,6 @@ WEAK_VERB_TOOLS = {
     "manage_workitem_stage.py": "umbrella over the work item stage subcommands; widely referenced",
     "run_refactor_validation.py": "runs a fixed validation sequence; referenced by the skills",
     "run_validation_gates.py": "runs the gates a change needs; referenced by rules and hooks",
-    "run_procedure_cycle_checks.py": "runs the fixed per-cycle checkers for one procedure document",
     "run_tests_at_ref.py": "runs named test node IDs in a temporary worktree at a ref; ad hoc baseline check",
 }
 

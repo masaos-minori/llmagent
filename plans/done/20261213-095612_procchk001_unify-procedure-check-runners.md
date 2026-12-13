@@ -232,9 +232,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: add `tests/tools/test_procedure_checks.py`, `tools/_procedure_checks.py`, the `_IN_PROCESS` entry in `tools/_inprocess_checks.py`, and `tools/check_procedures.py` | In Progress | — | — |  |
-| 2 | Phase 2: parity comparison over live `implementations/` documents and one Plan with several procedures | Pending | — | — | |
-| 3 | Phase 3: delete the three runners; update `tools/check_tool_descriptions_sync.py` and `tools/TOOL_DESCRIPTIONS.md`; full validation and smoke run | In Progress | — | — | Release unit 1 |
+| 1 | Phase 1: add `tests/tools/test_procedure_checks.py`, `tools/_procedure_checks.py`, the `_IN_PROCESS` entry in `tools/_inprocess_checks.py`, and `tools/check_procedures.py` | Completed | — | 20261213-132755 |  |
+| 2 | Phase 2: parity comparison over live `implementations/` documents and one Plan with several procedures | Completed | — | 20261213-132755 |  |
+| 3 | Phase 3: delete the three runners; update `tools/check_tool_descriptions_sync.py` and `tools/TOOL_DESCRIPTIONS.md`; full validation and smoke run | Completed | — | 20261213-132755 | Release unit 1 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -244,15 +244,15 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-114839_01_tools__procedure_checks.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-114839_02_tools__inprocess_checks.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-114839_03_tools_check_procedures.py.md | 1,2,3 | Procedure | Pending | — | — |
-| implementations/20261213-114839_04_tests_tools_test_procedure_checks.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-114839_05_tools_run_procedure_cycle_checks.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-114839_06_tools_check_procedure_batch.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-114839_07_tools_check_procedure_stale_references.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-114839_08_tools_check_tool_descriptions_sync.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-114839_09_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-114839_01_tools__procedure_checks.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-114839_02_tools__inprocess_checks.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-114839_03_tools_check_procedures.py.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261213-114839_04_tests_tools_test_procedure_checks.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-114839_05_tools_run_procedure_cycle_checks.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-114839_06_tools_check_procedure_batch.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-114839_07_tools_check_procedure_stale_references.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-114839_08_tools_check_tool_descriptions_sync.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-114839_09_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
