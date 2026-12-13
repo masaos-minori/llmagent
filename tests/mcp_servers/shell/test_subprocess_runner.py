@@ -286,8 +286,10 @@ class TestSignalExitAndResourceLimitAttribution:
                     1.0,
                     1024,
                 )
-            assert record.termination_kind == "resource_limit_kill"
-            assert record.signal_number == signal.SIGXFSZ
+            # The record is the message so a failure shows the return code, the signal, and the
+            # stderr of the call, which the comparison of the two strings alone does not.
+            assert record.termination_kind == "resource_limit_kill", record
+            assert record.signal_number == signal.SIGXFSZ, record
             assert record.kill_steps == ()
             # The write stopped at the limit, so the runaway write the limit exists to prevent
             # did not happen.

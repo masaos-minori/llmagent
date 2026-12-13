@@ -152,8 +152,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the diagnostic to `tests/mcp_servers/shell/test_subprocess_runner.py` | In Progress | — | — |  |
-| 2 | Read the CI result after the push and file the follow-up | Pending | — | — | after the push, the user's decision |
+| 1 | Add the diagnostic to `tests/mcp_servers/shell/test_subprocess_runner.py` | Completed | — | 20261213-163412 |  |
+| 2 | Read the CI result after the push and file the follow-up | Pending | — | — | after the push, the user's decision Waits for the push of the diagnostic - then read the process record from the CI run log, state the cause, and file the follow-up issue, or report the test as passing |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -163,7 +163,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-161023_01_tests_mcp_servers_shell_test_subprocess_runner.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-161023_01_tests_mcp_servers_shell_test_subprocess_runner.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

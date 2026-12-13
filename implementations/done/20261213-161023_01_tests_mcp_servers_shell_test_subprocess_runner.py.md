@@ -67,8 +67,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the record as the message of the two assertions and verify the output with a temporary edit that is reverted | Pending | — | — | |
-| 2 | Run the module tests, the static checks, and gates per Validation plan | Pending | — | — | |
+| 1 | Add the record as the message of the two assertions and verify the output with a temporary edit that is reverted | Completed | 20261213-162657 | 20261213-162748 | Step 2 clean (structure, stale) Files: tests/mcp_servers/shell/test_subprocess_runner.py (the record is the message of the assertions on termination_kind and signal_number in the limit-signal test, plus a two-line comment). Diagnostic verified with a temporary edit of the expected kind, reverted: the failure printed ShellProcessResult(termination_kind='resource_limit_kill', returncode=-25, signal_number=25, kill_steps=(), stdout=b'', stderr=b''...). Final diff holds only the two messages and the comment |
+| 2 | Run the module tests, the static checks, and gates per Validation plan | Completed | 20261213-162748 | 20261213-163406 | ruff, gates pass; module 19 passed, shell directory 365 passed; waits for the full suite Full suite 19558 passed and 5 failed - 4 baselined (legacy memory surface inventory) and test_dlq_loop_logs_outbox_and_reconcile_activity, a known load-dependent flake that passes alone and with its module (11 passed) and is unrelated to the shell test. diff-cover reports no lines with coverage information because only tests/ changed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
