@@ -28,6 +28,7 @@ def _mdq_config(cfg: Path) -> None:
     )
 
 
+@pytest.mark.repo_scan
 def test_live_repository_has_no_violations() -> None:
     assert mod.run_checks() == []
 

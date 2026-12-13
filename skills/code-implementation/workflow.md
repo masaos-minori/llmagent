@@ -431,7 +431,7 @@ failure's cause is not immediately obvious, load and apply
   `uv run diff-cover coverage.xml --compare-branch=master --fail-under=90`
   (`rules/toolchain.md` section 7). diff-cover reads the report; it does not run tests.
   It passes only at 90% on changed lines with every changed source file in the report;
-  when no source file changed (docs, skills, templates only), record `N/A`.
+  with no `scripts/` Python change, skip `--cov` and diff-cover: `N/A`.
 - Continue to documentation only after required tests pass.
 
 ## Step 5: Update Documentation

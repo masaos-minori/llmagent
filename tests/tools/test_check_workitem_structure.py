@@ -387,6 +387,7 @@ def test_archived_status_cli_exit_codes(
     assert cwis.main(["--archived-status", "--baseline", str(listed)]) == 0
 
 
+@pytest.mark.repo_scan
 def test_the_committed_archive_has_no_violation_outside_the_baseline() -> None:
     """The real archive and the real baseline: a new unfinished archive entry fails here."""
     assert cwis.main(["--archived-status"]) == 0
@@ -726,6 +727,7 @@ def test_archived_status_cli_reports_value_findings(
     )  # 'Done' is not an unfinished row: no archived-status finding
 
 
+@pytest.mark.repo_scan
 def test_the_committed_archived_value_baseline_covers_the_live_archive() -> None:
     """A new archived holder outside the committed baseline fails here."""
     assert cwis.find_archived_status_value_findings() == []

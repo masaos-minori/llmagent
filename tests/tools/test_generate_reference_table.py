@@ -833,6 +833,7 @@ class TestManifestSources:
 class TestMandatorinessClassification:
     """T-010 (REQ-010): one classification source, checked once per --check."""
 
+    @pytest.mark.repo_scan
     def test_mandatoriness_is_drift_checked_once(self, monkeypatch) -> None:
         bound = [
             domain
@@ -891,6 +892,7 @@ class TestSymbolEntries:
             "scripts/agent/memory/widget.py"
         }
 
+    @pytest.mark.repo_scan
     def test_generated_agent_index_stays_within_the_document_ceiling(self) -> None:
         entries = grt.build_manifest("agent_api")["entries"]
         top = [e for e in entries if grt._agent_entry_is_top_level(e)]

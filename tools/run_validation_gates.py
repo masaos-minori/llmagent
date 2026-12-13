@@ -46,6 +46,12 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._tool_common import REPO_ROOT, run_git
+from tools._validation_gate_coverage import (
+    COVERAGE_AUTO,
+    COVERAGE_CHOICES,
+    SKIPPED_NOTE,
+    adapt_coverage,
+)
 from tools._validation_gate_defs import (
     MODE_FAST,
     MODE_FULL,
@@ -378,11 +384,16 @@ def _run_gates(
     jobs: int | None = None,
     verbose: bool = False,
     failures_only: bool = False,
+    coverage: str = COVERAGE_AUTO,
 ) -> int:
     changed = _changed_files(base)
-    gates = select_gates(changed, mode)
+    gates, coverage_skipped = adapt_coverage(
+        select_gates(changed, mode), changed, coverage
+    )
     results = run_gates(gates, jobs=jobs, changed_files=changed)
     render_summary(results, changed, mode, base, verbose, failures_only)
+    if coverage_skipped:
+        print(SKIPPED_NOTE)
     return 1 if any(res.status == "Fail" for res in results) else 0
 
 
@@ -432,6 +443,13 @@ def build_parser() -> argparse.ArgumentParser:
         "diff-cover). Default is fast mode (changed-file gates only).",
     )
     parser.add_argument(
+        "--coverage",
+        choices=COVERAGE_CHOICES,
+        default=COVERAGE_AUTO,
+        help="Full mode: with `auto` (default) the pytest gate measures coverage and "
+        "diff-cover runs only when a scripts/ Python file changed; `always` keeps both",
+    )
+    parser.add_argument(
         "--jobs",
         type=_positive_int,
         default=None,
@@ -471,6 +489,7 @@ def main(argv: list[str] | None = None) -> int:
         args.jobs,
         args.verbose,
         args.failures_only,
+        args.coverage,
     )
 
 
