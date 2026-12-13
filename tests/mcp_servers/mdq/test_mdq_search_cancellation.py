@@ -23,6 +23,7 @@ enough for the handler to fire by polling the handler the way SQLite does.
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import sqlite3
 import time
@@ -46,7 +47,22 @@ from tests.mcp_servers.mdq._startup import make_startup
 pytestmark = pytest.mark.contract
 
 POLL_INTERVAL_SEC = 0.01
+
+# Polls that keep one simulated search statement longer than the bounded drain by the timing
+# window's slack, so the worker is still pending when the caller's drain deadline expires.
+DRAIN_PENDING_POLLS = int((search_module.DRAIN_INTERVAL_SEC + 1.0) / POLL_INTERVAL_SEC)
+
 QUERY = "CancellationProbe"
+
+
+def _is_connection_setup_statement(sql: str) -> bool:
+    """True for a connection-setup statement rather than the long statement this stand-in models.
+
+    Matches the `PRAGMA` prefix, covering the statements `apply_connection_pragmas` issues
+    (`scripts/db/helper.py:49-56`): `PRAGMA journal_mode=WAL`, `PRAGMA synchronous=NORMAL`, and
+    `PRAGMA busy_timeout=5000` with the configured value.
+    """
+    return sql.lstrip().upper().startswith("PRAGMA")
 
 
 class RecordingConnection(sqlite3.Connection):
@@ -76,6 +92,8 @@ class RecordingConnection(sqlite3.Connection):
         super().set_progress_handler(handler, check_every)
 
     def execute(self, sql: str, parameters: object = ()) -> sqlite3.Cursor:
+        if _is_connection_setup_statement(sql):
+            return super().execute(sql, parameters)
         for _ in range(self.polls):
             if self.handler is not None and self.handler() and not self.ignore_handler:
                 self.interrupted = True
@@ -231,7 +249,10 @@ class TestStopEventAndBoundedDrain:
         assert QUERY not in str(exc_info.value)
 
     def test_caller_waits_for_the_worker_inside_the_bounded_drain(
-        self, service: MdqService, scope: CancellationScope
+        self,
+        service: MdqService,
+        scope: CancellationScope,
+        caplog: pytest.LogCaptureFixture,
     ) -> None:
         """Fails first: the caller returns at the timeout without waiting for a worker that
         never stops, so the measured wait is the timeout rather than the drain interval.
@@ -241,8 +262,9 @@ class TestStopEventAndBoundedDrain:
         assert 0 < drain <= 10.0
 
         # A worker that does not stop within the interval: the handler never signals.
-        scope.polls = 1200
+        scope.polls = DRAIN_PENDING_POLLS
         scope.ignore_handler = True
+        caplog.set_level(logging.INFO, logger="mcp_servers.mdq.search")
 
         # Measured inside the loop: `asyncio.run` waits for the executor thread to finish at
         # shutdown, so wrapping it here would measure the worker, not the caller's wait.
@@ -255,6 +277,17 @@ class TestStopEventAndBoundedDrain:
         waited = asyncio.run(measure())
 
         assert drain - 0.5 <= waited <= drain + 1.0
+        # The worker was still pending when the drain deadline expired: the simulated statement
+        # outlives the drain by the margin the derived constant names, and the cancellation record
+        # reports the worker as not stopped.
+        assert scope.polls * POLL_INTERVAL_SEC >= drain + 1.0
+        records = [
+            record.message
+            for record in caplog.records
+            if "outcome=cancellation" in record.message
+        ]
+        assert records, "the drain must report the cancellation record"
+        assert any("worker_stopped=False" in record for record in records)
         assert not _search_connection(scope).interrupted
 
     def test_interrupted_connection_is_not_reused(
