@@ -7,7 +7,7 @@ Medium
 ## Scope
 - **In-Scope**: a commit selector in `tools/check_ci_results.py` (SHA or short prefix) that reports one run's state, failed jobs with failed steps, failed tests grouped by the summary line's error text, and failed hook ids; a bounded polling wait option; baseline marking of each failed test through the existing baseline reader; the new unit tests; the tool's inventory row and its operational-notes section.
 - **Out-of-Scope**: re-running a CI job, any write-capable `gh` call, and changes to `.github/workflows/ci.yml`; fixing the failures the tool reports and changing the baseline file; the sibling tools in this batch (the baseline compare tool and the two plan-tool issues); a second CI-report tool.
-- **Dependencies**: N/A: none. `rg -F "check_ci_results" plans/ issues/` returns only this Issue and archived documents, so no open Issue or in-flight Plan names the tool (checked in Step 1).
+- **Dependencies**: N/A: none. The Step 1 claim that no open Issue or in-flight Plan names the tool no longer holds as written: three sibling Plans in this batch (`plans/20261214-002207_basecmp001_baseline-rerun-classify.md`, `plans/20261214-003839_reqtrace001_traceability-verification-reqs.md`, `plans/20261214-012117_ciparity001_ci-parity-full-run.md`) name `tools/check_ci_results.py` in their `tools/TOOL_DESCRIPTIONS.md` overlap assumptions, and `plans/20261214-072327_testsel001_impact-selected-cycle-tests.md` overlaps the same inventory file. None of them holds a row for this tool or changes its behavior, so the naming is a shared-file overlap, not an ordering dependency (`tools/compute_plan_dependency_order.py`: Ready, no gate).
 
 ## Background
 - `tools/check_ci_results.py` groups tests that failed in two or more examined runs (its module docstring `:1-24`). Its only process-spawn point `_run_gh` accepts vectors whose first two elements are `("run", "list")` or `("run", "view")` and raises `ValueError` otherwise (`:38`, `:59-68`). It fetches failed logs with `gh run view <id> --log-failed` (`:237`), and `parse_failed_tests` keeps only `FAILED <nodeid>` while dropping everything after ` - ` (`:42`, `:95-111`). `main` builds only `--limit`, `--workflow`, `--branch`, and `--before` (`:152-172`): no commit selector, no wait option, no hook-name report (checked in Step 2).
@@ -93,8 +93,8 @@ table — no other file may be treated as a modification target.
 - The per-commit mode keeps the existing `--workflow` (default `CI`) and `--branch` filters and resolves one run; the repository's other 14 workflows are reported only when the option values name them.
 - A short prefix is matched client-side against the recent runs `gh run list` returns, because `gh run list --commit 336e2ab` returned `[]` while `--commit 336e2ab7742c90e8e73ad97a9ea5a932dc2c6854` returned the run.
 - The repository baseline stays at zero entries for this change (its header requires `--add` with owner approval), so the marking is exercised by planted `tmp_path` baselines in the tests.
-- `tools/TOOL_DESCRIPTIONS.md` is also a target row of three other active Plans in this batch: the one extending `tools/compare_test_baseline.py` and `tools/run_tests_at_ref.py`, the one extending `tools/generate_requirement_traceability.py`, and the one extending `tools/run_validation_gates.py`. This Plan edits only the `check_ci_results.py` row at `:195`; the siblings edit the `compare_test_baseline.py` and `run_tests_at_ref.py` rows, the `generate_requirement_traceability.py` rows, and the `run_validation_gates.py` rows. No row is edited by two Plans and no option or behavior claim overlaps between them, so the overlap report's finding is judged compatible and the four edits are applied one after the other with `tools/check_tool_descriptions_sync.py` re-run after each.
-- The baseline id normalization (`path::...` to `dotted::...`) is enough to match the ids the baseline has historically held; no baseline entry uses a form the normalization cannot produce.
+- `tools/TOOL_DESCRIPTIONS.md` is also a target row of four other active Plans in this batch: `plans/20261214-002207_basecmp001_baseline-rerun-classify.md` (the `compare_test_baseline.py` and `run_tests_at_ref.py` rows), `plans/20261214-003839_reqtrace001_traceability-verification-reqs.md` (the `generate_requirement_traceability.py` rows), `plans/20261214-012117_ciparity001_ci-parity-full-run.md` (the `run_validation_gates.py` rows), and `plans/20261214-072327_testsel001_impact-selected-cycle-tests.md` (a row it adds for its new scope-decision tool). This Plan edits only the `check_ci_results.py` row, which sits at `:195` today; because a sibling adds a row, its line number can shift, so the row is located by its tool name, not by a line number. No row is edited by two Plans and no option or behavior claim overlaps between them, so the overlap report's finding is judged compatible and the five edits are applied one after the other with `tools/check_tool_descriptions_sync.py` re-run after each.
+- The baseline id normalization (`path::...` to `dotted::...`) is enough to match the ids the baseline has historically held; no baseline entry uses a form the normalization cannot produce. `plans/20261214-002207_basecmp001_baseline-rerun-classify.md` builds the opposite mapping (baseline id to nodeid) in `tools/compare_test_baseline.py` with a prefix-longest rule; the two directions do not share code, and this Plan never edits `tools/compare_test_baseline.py`, so a `load_baseline` import is unaffected by that Plan's change.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -183,13 +183,13 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: summary-line and hook-id parsers in `tools/check_ci_results.py` (row 1) | Pending | — | — | default parser untouched |
-| 2 | Phase 2: `--commit` selector and run-state fetch in `tools/check_ci_results.py` (row 1) | Pending | — | — | `gh run view <id> --json` |
-| 3 | Phase 3: per-commit report in `tools/check_ci_results.py` (row 1) | Pending | — | — | default report unchanged |
-| 4 | Phase 4: baseline marking in `tools/check_ci_results.py` (row 1) | Pending | — | — | imports `load_baseline` |
-| 5 | Phase 5: bounded `--wait` polling in `tools/check_ci_results.py` (row 1) | Pending | — | — | 30 s interval, 1200 s bound |
-| 6 | Phase 6: tests in `tests/tools/test_check_ci_results.py` (row 2) | Pending | — | — | companion of row 1 |
-| 7 | Phase 7: records in `tools/TOOL_DESCRIPTIONS.md` and `rules/toolchain-extras.md` (rows 3-4) | Pending | — | — | |
+| 1 | Phase 1: summary-line and hook-id parsers in `tools/check_ci_results.py` (row 1) | In Progress | 20261214-083443 | — | default parser untouched |
+| 2 | Phase 2: `--commit` selector and run-state fetch in `tools/check_ci_results.py` (row 1) | In Progress | 20261214-083443 | — | `gh run view <id> --json` |
+| 3 | Phase 3: per-commit report in `tools/check_ci_results.py` (row 1) | In Progress | 20261214-083443 | — | default report unchanged |
+| 4 | Phase 4: baseline marking in `tools/check_ci_results.py` (row 1) | In Progress | 20261214-083443 | — | imports `load_baseline` |
+| 5 | Phase 5: bounded `--wait` polling in `tools/check_ci_results.py` (row 1) | In Progress | 20261214-083443 | — | 30 s interval, 1200 s bound |
+| 6 | Phase 6: tests in `tests/tools/test_check_ci_results.py` (row 2) | In Progress | 20261214-083443 | — | companion of row 1 |
+| 7 | Phase 7: records in `tools/TOOL_DESCRIPTIONS.md` and `rules/toolchain-extras.md` (rows 3-4) | In Progress | 20261214-083443 | — |  |
 | 8 | Phase 8: verification (no target row) | Pending | — | — | no deploy step applies |
 
 ### Blocker Log
@@ -200,11 +200,14 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-083443_01_tools_check_ci_results.py.md | 1,2,3,4,5,8 | Procedure | Pending | — | — |
+| implementations/20261214-083443_02_tests_tools_test_check_ci_results.py.md | 6,8 | Procedure | Pending | — | — |
+| implementations/20261214-083443_03_tools_TOOL_DESCRIPTIONS.md.md | 7,8 | Procedure | Pending | — | — |
+| implementations/20261214-083443_04_rules_toolchain-extras.md.md | 7,8 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261213-170615_ciresult001_ci-results-per-commit.md`
+- **Source issue**: `issues/done/20261213-170615_ciresult001_ci-results-per-commit.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -231,3 +234,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Issue `Acceptance Criteria` row 2 (existing nodes unchanged); the module's 24 nodes at `:112-395` and the `TestAllowlist` pattern at `:195-243` | `tests/tools/test_check_ci_results.py` | 6, 8 | AC-6 | T-005, T-006, Validation plan rows 1, 3, 5 | Confirmed by repository evidence |
 | REQ-007 | Issue `Documentation Impact`; `tools/TOOL_DESCRIPTIONS.md:195` is the tool's row; `tools/check_tool_descriptions_sync.py` compares the row set with `tools/*.py` | `tools/TOOL_DESCRIPTIONS.md` | 7, 8 | AC-7 | `tests/tools/test_check_tool_descriptions_sync.py` | Explicit in issue |
 | REQ-007 | Issue `Documentation Impact`; `rules/toolchain-extras.md:22-41` holds the section, measured at 2,398 B against the 20,480 B ceiling in Step 3 | `rules/toolchain-extras.md` | 7, 8 | AC-7 | `tests/tools/test_check_skill_size.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-083443 -->
