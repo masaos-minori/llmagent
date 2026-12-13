@@ -91,14 +91,14 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and the `resolve` branch before the backup default | Pending | — | — | release unit kind-dispatch: lands with row 5 |
-| 2 | Add or update tests per Validation plan (row 8) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the import and the `resolve` branch before the backup default | Completed | — | 20261213-110056 | release unit kind-dispatch: lands with row 5 Files: scripts/audit_store/writer_server.py; stale check clean; import added in alphabetical position after maintenance_query, branch added before the backup default |
+| 2 | Add or update tests per Validation plan (row 8) | Completed | — | 20261213-113211 | dispatch and refusal tests landed in cycle 08; 49 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-110056 | 20261213-113354 | 5 failed, all baselined in tools/known_test_failures_baseline.txt (tests/tools/test_legacy_memory_surface_inventory.py, owned by issues/done/20261127-085936_amem008_legacy-memory-removal.md, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | The dispatch assertion test is owned by sibling procedure 08 under release unit kind-dispatch; recorded at cycle 07 (existing writer tests 47 passed without it), targeted run completes at cycle 08 per the approved plan-batch policy | Yes | 20261213-110056 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

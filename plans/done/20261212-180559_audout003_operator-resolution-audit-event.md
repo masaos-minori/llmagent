@@ -208,34 +208,34 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the link key (`scripts/audit_store/events.py`, `tests/audit_store/test_events.py`) | In Progress | — | — |  |
-| 2 | Add the resolve module (`scripts/audit_store/maintenance_resolve.py`, `tests/audit_store/test_maintenance_resolve.py`) | In Progress | — | — |  |
-| 3 | Define the kind in the protocol (`scripts/audit_store/maintenance_protocol.py`, `tests/audit_store/test_maintenance_protocol.py`) | In Progress | — | — |  |
-| 4 | Dispatch in the Writer (`scripts/audit_store/writer_server.py`, `tests/audit_store/test_writer_server.py`) | In Progress | — | — |  |
-| 5 | Add the CLI command (`scripts/audit_store/maintenance_cli.py`, `tests/audit_store/test_maintenance_cli.py`) | In Progress | — | — |  |
-| 6 | Update the two documents | In Progress | — | — |  |
+| 1 | Add the link key (`scripts/audit_store/events.py`, `tests/audit_store/test_events.py`) | Completed | — | 20261213-113228 |  |
+| 2 | Add the resolve module (`scripts/audit_store/maintenance_resolve.py`, `tests/audit_store/test_maintenance_resolve.py`) | Completed | — | 20261213-113228 |  |
+| 3 | Define the kind in the protocol (`scripts/audit_store/maintenance_protocol.py`, `tests/audit_store/test_maintenance_protocol.py`) | Completed | — | 20261213-113228 |  |
+| 4 | Dispatch in the Writer (`scripts/audit_store/writer_server.py`, `tests/audit_store/test_writer_server.py`) | Completed | — | 20261213-113228 |  |
+| 5 | Add the CLI command (`scripts/audit_store/maintenance_cli.py`, `tests/audit_store/test_maintenance_cli.py`) | Completed | — | 20261213-113228 |  |
+| 6 | Update the two documents | Completed | — | 20261213-113228 |  |
 | 7 | Deployment hand-off and verification | Pending | — | — | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 4 | Procedure 07 Assumption 3 expected the unknown-operation refusal to answer `bad_request`; the maintenance dispatch classifies an execution-time `ProtocolError` as `store_refused` (socket probe verified). The audit append uncertainty Plan owns that classification line, so this batch did not change it and the dispatch test pins the actual code. Needs owner confirmation; recommendation: keep `store_refused` until that Plan's classification lands, then revisit | Yes | 20261213-113228 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-010816_01_scripts_audit_store_events.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-010816_02_tests_audit_store_test_events.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-010816_03_scripts_audit_store_maintenance_resolve.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-010816_04_tests_audit_store_test_maintenance_resolve.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-010816_05_scripts_audit_store_maintenance_protocol.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-010816_06_tests_audit_store_test_maintenance_protocol.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-010816_07_scripts_audit_store_writer_server.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261213-010816_08_tests_audit_store_test_writer_server.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261213-010816_09_scripts_audit_store_maintenance_cli.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261213-010816_10_tests_audit_store_test_maintenance_cli.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261213-010816_11_docs_41_db_db_10_audit_store.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261213-010816_12_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261213-010816_01_scripts_audit_store_events.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-010816_02_tests_audit_store_test_events.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-010816_03_scripts_audit_store_maintenance_resolve.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-010816_04_tests_audit_store_test_maintenance_resolve.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-010816_05_scripts_audit_store_maintenance_protocol.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-010816_06_tests_audit_store_test_maintenance_protocol.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-010816_07_scripts_audit_store_writer_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261213-010816_08_tests_audit_store_test_writer_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261213-010816_09_scripts_audit_store_maintenance_cli.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261213-010816_10_tests_audit_store_test_maintenance_cli.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261213-010816_11_docs_41_db_db_10_audit_store.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261213-010816_12_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

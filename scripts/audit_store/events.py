@@ -83,9 +83,12 @@ DETAILS_ALLOW_LIST: dict[str, frozenset[str]] = {
     "corrupt_record": _PREVIEW_KEYS | {"message_id"},
     # `maintenance_op` is not part of the 2026-12-03 enumeration: its keys are the contract
     # values of one maintenance run (Plan 20261208-065410_auditops003, REQ-008), describing
-    # one query, export or backup run rather than the store's state.
+    # one query, export or backup run rather than the store's state, plus one link key that
+    # carries the original `operation_id` of a resolved operation (Plan
+    # 20261212-180559_audout003, REQ-001).
     "maintenance_op": _PREVIEW_KEYS
-    | {"op", "rows_returned", "format", "path_hash", "backup_id", "truncated"},
+    | {"op", "rows_returned", "format", "path_hash", "backup_id", "truncated"}
+    | {"resolved_operation"},
     "memory_op": _PREVIEW_KEYS
     | {"action", "memory_id", "dry_run", "count", "ok", "job_id"},
     "mcp_tool_exec": _PREVIEW_KEYS

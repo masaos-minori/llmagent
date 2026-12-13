@@ -77,15 +77,15 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `resolved_operation` (new) to the `maintenance_op` entry and update its comment | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 2 owns the pin) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A for this document; docs rows 11-12 own the text |
+| 1 | Add `resolved_operation` (new) to the `maintenance_op` entry and update its comment | Completed | 20261213-120000 | 20261213-103149 | Files: scripts/audit_store/events.py; stale check clean; key added, comment reworded |
+| 2 | Add or update tests per Validation plan (row 2 owns the pin) | Completed | 20261213-103155 | 20261213-103336 | pin test passed after sibling procedure 02 landed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-103155 | 20261213-113354 | 5 failed, all baselined in tools/known_test_failures_baseline.txt (tests/tools/test_legacy_memory_surface_inventory.py, owned by issues/done/20261127-085936_amem008_legacy-memory-removal.md, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261213-103149 | 20261213-113031 | 5 failed (pre-existing at HEAD, tests/tools/test_legacy_memory_surface_inventory.py, legacy memory fence enumerations, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | Red state, batch policy: `test_maintenance_op_entry_carries_the_run_keys` fails until the pin is updated by sibling procedure 02 (the pin is out of this document's scope); attributed to procedure 02 under the approved plan-batch red-state policy | Yes | 20261213-103155 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

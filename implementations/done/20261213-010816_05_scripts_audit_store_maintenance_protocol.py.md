@@ -86,10 +86,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `KIND_RESOLVE` (new), its argument and required-argument entries, and `resolved` | Pending | — | — | |
-| 2 | Update the comments above the argument and reply sets | Pending | — | — | |
-| 3 | Add or update tests per Validation plan (row 6 owns the pins) | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | must land with row 7 (release unit) |
+| 1 | Add `KIND_RESOLVE` (new), its argument and required-argument entries, and `resolved` | Completed | — | 20261213-105936 | Files: scripts/audit_store/maintenance_protocol.py; stale check clean |
+| 2 | Update the comments above the argument and reply sets | Completed | — | 20261213-113211 | argument-set comment names the resolve argument; reply-fields comment names resolved (REQ-002) |
+| 3 | Add or update tests per Validation plan (row 6 owns the pins) | Completed | 20261213-105936 | 20261213-113211 | pins moved by sibling procedure 06 in cycle 06; 5 failed (pre-existing at HEAD, tests/tools/test_legacy_memory_surface_inventory.py, legacy memory fence enumerations, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261213-113354 | 5 failed, all baselined in tools/known_test_failures_baseline.txt (tests/tools/test_legacy_memory_surface_inventory.py, owned by issues/done/20261127-085936_amem008_legacy-memory-removal.md, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

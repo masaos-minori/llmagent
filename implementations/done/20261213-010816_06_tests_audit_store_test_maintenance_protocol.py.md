@@ -32,7 +32,10 @@
 - Add the resolve argument pin in the argument test group: `assert mod.MAINTENANCE_ARGS[mod.KIND_RESOLVE] ==
   frozenset({"operation_id"})` and a parse case that a request with `operation_id` parses and a request with another
   argument is refused, placed with the per-kind argument tests (around line 124).
-- Keep the typed-identifier loop at line 209 unchanged: `operation_id` is already a typed argument name.
+- Update the pinned `typed_names` literal in `test_no_argument_can_carry_a_statement` (the loop
+  at line 209 is unchanged) to include `operation_id`: Step 3b correction — the literal is the
+  closed set of typed argument names and does not currently contain it, so adding the resolve
+  argument makes the loop fail without this addition.
 - Add `"resolved"` to the pinned `REPLY_FIELDS` literal at lines 234-244.
 - Add `test_resolve_requires_the_operation_identifier` (new): a request with only `operation_id` parses; a request
   with `operation_id` plus `filter_column` is refused; a request without `operation_id` is refused.
@@ -72,9 +75,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the kind, argument, and reply pins and the kind test name | Pending | — | — | |
-| 2 | Add the request and reply cases for `resolve` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the kind, argument, and reply pins and the kind test name | Completed | — | 20261213-105936 | Files: tests/audit_store/test_maintenance_protocol.py; stale check clean; kind pin renamed to eight, typed_names literal gained operation_id (Step 3b correction recorded in this procedure), reply pin gained resolved |
+| 2 | Add the request and reply cases for `resolve` | Completed | — | 20261213-105936 | 38 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-105936 | 20261213-113354 | 5 failed, all baselined in tools/known_test_failures_baseline.txt (tests/tools/test_legacy_memory_surface_inventory.py, owned by issues/done/20261127-085936_amem008_legacy-memory-removal.md, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

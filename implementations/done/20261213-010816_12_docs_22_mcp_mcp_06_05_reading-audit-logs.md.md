@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `resolve` bullet and extend the closing bullet | Pending | — | — | |
-| 2 | Run the documentation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the `resolve` bullet and extend the closing bullet | Completed | — | 20261213-111008 | Files: docs/22_mcp/mcp_06_05_reading-audit-logs.md; stale check clean; resolve bullet added after restore in Operator commands, closing bullet extended to cover a resolution run |
+| 2 | Run the documentation gates (`rules/tool-gates.md`) | Completed | — | 20261213-111008 | check_docs_structure and check_docs_quality pass; domain mcp consistency check pass; link key matches scripts/audit_store/events.py |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

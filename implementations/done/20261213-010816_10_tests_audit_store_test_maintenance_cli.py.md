@@ -72,9 +72,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the command test in `TestCommands` | Pending | — | — | |
-| 2 | Add the refusal test in `TestRefusedBeforeConnecting` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the command test in `TestCommands` | Completed | — | 20261213-110837 | Files: tests/audit_store/test_maintenance_cli.py; stale check clean; command test added in TestCommands after the backup test, printed line pinned as full text |
+| 2 | Add the refusal test in `TestRefusedBeforeConnecting` | Completed | — | 20261213-110837 | refusal test added in TestRefusedBeforeConnecting; asserts EXIT_REFUSED, no request reached the stand-in, error names operation_id |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-110837 | 20261213-113354 | 5 failed, all baselined in tools/known_test_failures_baseline.txt (tests/tools/test_legacy_memory_surface_inventory.py, owned by issues/done/20261127-085936_amem008_legacy-memory-removal.md, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

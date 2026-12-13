@@ -5,8 +5,9 @@ Unit tests for audit_store/maintenance_protocol.py (implementation procedure 7).
 Covers: each maintenance kind parses with its typed arguments, an unknown kind, an
 unknown argument, a mistyped argument, a missing required argument, the hold scope
 grammar, and a reply carrying counts, findings, rows and a manifest, including the hold
-and release count fields and the largest reply against the configured maintenance frame
-limit (REQ-001, REQ-002, REQ-003, REQ-008; AC-2, AC-3, AC-4).
+and release count fields, the resolve kind and its reply count field, and the largest reply
+against the configured maintenance frame limit (REQ-001, REQ-002, REQ-003, REQ-008;
+AC-2, AC-3, AC-4).
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ def _payload(kind: str, **arguments: object) -> dict[str, object]:
 
 
 class TestKinds:
-    def test_kind_set_is_the_seven_maintenance_commands(self) -> None:
+    def test_kind_set_is_the_eight_maintenance_commands(self) -> None:
         assert mod.MAINTENANCE_KINDS == {
             mod.KIND_PURGE,
             mod.KIND_VERIFY,
@@ -31,6 +32,7 @@ class TestKinds:
             mod.KIND_QUERY,
             mod.KIND_EXPORT,
             mod.KIND_BACKUP,
+            mod.KIND_RESOLVE,
         }
 
     def test_runtime_request_set_is_unchanged_by_the_maintenance_kinds(self) -> None:
@@ -125,6 +127,14 @@ class TestKinds:
         request = mod.parse_maintenance_request({"kind": mod.KIND_BACKUP})
         assert request.arguments == {}
 
+    def test_resolve_names_only_the_operation_identifier(self) -> None:
+        # REQ-002: `operation_id` is the only argument `resolve` accepts.
+        assert mod.MAINTENANCE_ARGS[mod.KIND_RESOLVE] == frozenset({"operation_id"})
+        request = mod.parse_maintenance_request(
+            _payload(mod.KIND_RESOLVE, operation_id="op-1")
+        )
+        assert request.arguments == {"operation_id": "op-1"}
+
 
 class TestRefusals:
     def test_unknown_kind_is_refused(self) -> None:
@@ -205,6 +215,7 @@ class TestRefusals:
             "filter_value",
             "limit",
             "format",
+            "operation_id",
         }
         for kind, names in mod.MAINTENANCE_ARGS.items():
             assert all(name in typed_names for name in names), (
@@ -238,6 +249,7 @@ class TestReplies:
             "findings",
             "created",
             "released",
+            "resolved",
             "rows",
             "manifest",
             "truncated",

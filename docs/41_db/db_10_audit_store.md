@@ -261,7 +261,9 @@ this store; the integrity-check and restoration sequence stays in
 
 The commands that read, copy, and restore this store are the operator path for those operations: `query`,
 `export`, and `backup` run against the maintenance socket, while `restore` runs with the Writer stopped,
-because it changes the file the Writer owns. The recovery drill is that path run against a temporary store,
+because it changes the file the Writer owns. `resolve` is the one operator command that writes: it appends
+one record on the maintenance socket rather than reading, copying, or restoring. The recovery drill is that
+path run against a temporary store,
 `tests/integration/test_audit_recovery_drill.py`, and the step sequence it follows is recorded in
 [db_07](db_07_api_and_operations-recovery-and-reference.md) section 12.
 
@@ -295,8 +297,10 @@ A no-auto-retry outcome (`applied_audit_failed`, `outcome_unknown`) is resolved 
    declared `not_required` has nothing to resolve.
 4. A confirmed applied state is accepted without a retry. A replay is allowed only after the target is
    confirmed not applied.
-5. Record the resolution in the operator's own change record. The audit store is append-only and no code
-   path rewrites a stored outcome, so the store holds no record of the resolution.
+5. Record the resolution with the `resolve` command, which appends one `maintenance_op` record carrying
+   `op` `resolve` and the link key `resolved_operation` naming the original `operation_id`. The audit store
+   is append-only and no code path rewrites a stored outcome: the resolution is a new record, not a change
+   to the stored one.
 
 The lookup is auditable: a query run appends one `maintenance_op` record, as stated in
 [Maintenance socket](#maintenance-socket).
@@ -378,6 +382,9 @@ serves, and a finding there stops the process with the integrity exit code.
   `period_start` and `period_end`, `export` also names its format from the closed set, `backup` takes no
   argument because its generation identifier is the job id the Writer assigns, and every argument is a named
   typed field, so no argument value can be read as SQL text.
+- `resolve` requires `operation_id`, the operation it links to. Its record keeps `operation_id` and
+  `idempotency_key_hash` empty, so retention does not read it as a completion: an intent record stays
+  protected after a resolution, and each request appends its own record.
 - The bounds a read runs under are configuration, not request fields: `query_max_period_days` bounds the
   period and `query_row_cap` bounds the rows, so a request argument cannot widen either. A reply that filled
   the cap says so through `truncated` rather than presenting itself as the whole period.

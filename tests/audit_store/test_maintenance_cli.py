@@ -293,6 +293,18 @@ class TestCommands:
         assert server.requests == [{"kind": "backup", "arguments": {}}]
         assert capsys.readouterr().out == "backup: backup_id=job-1 rows=12\n"
 
+    def test_resolve_sends_its_operation_and_prints_the_line(
+        self,
+        stub: Callable[[Behavior], _StubServer],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        server = stub(_answers("resolve", resolved=1))
+        assert mod.main(["resolve", "--operation-id", "op-1"]) == mod.EXIT_OK
+        assert server.requests == [
+            {"kind": "resolve", "arguments": {"operation_id": "op-1"}}
+        ]
+        assert capsys.readouterr().out == "resolve: op-1 resolved=1\n"
+
 
 class TestRefusedBeforeConnecting:
     def test_unknown_command_is_refused_by_the_protocol_rule(
@@ -315,6 +327,17 @@ class TestRefusedBeforeConnecting:
         assert "scope" in capsys.readouterr().err
         assert mod.main(["release"]) == mod.EXIT_REFUSED
         assert "hold_id" in capsys.readouterr().err
+        assert server.requests == []
+
+    def test_resolve_without_the_operation_identifier_is_refused_before_connecting(
+        self,
+        stub: Callable[[Behavior], _StubServer],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        # The refusal happens before the connection is opened, which is what this class pins.
+        server = stub(_answers("resolve", resolved=1))
+        assert mod.main(["resolve"]) == mod.EXIT_REFUSED
+        assert "operation_id" in capsys.readouterr().err
         assert server.requests == []
 
     def test_scope_outside_the_grammar_is_refused(

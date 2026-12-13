@@ -76,13 +76,13 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the dispatch test and the refusal test | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the dispatch test and the refusal test | Completed | — | 20261213-110440 | Files: tests/audit_store/test_writer_server.py; stale check clean; two tests added in TestMaintenanceSocket after the backup test |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-110440 | 20261213-113354 | 5 failed, all baselined in tools/known_test_failures_baseline.txt (tests/tools/test_legacy_memory_surface_inventory.py, owned by issues/done/20261127-085936_amem008_legacy-memory-removal.md, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 1 | Procedure 07 Assumption 3 says the unknown-operation refusal answers `bad_request`; the maintenance dispatch classifies an execution-time `ProtocolError` as `store_refused` (socket probe). The audack001 Plan owns that classification and the procedure forbids writing it, so the test pins the actual code. Needs owner confirmation; recommendation: keep `store_refused` until the audack001 classification lands, then revisit | Yes | 20261213-110440 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

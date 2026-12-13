@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import os
 import shutil
 import sqlite3
@@ -877,6 +878,59 @@ class TestMaintenanceSocket:
                 "turn_start",
                 "maintenance_op",
             ]
+        finally:
+            await instance.stop()
+
+    async def test_resolve_appends_one_record_and_never_runs_a_backup(
+        self, workdir: Path
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir, backup_dir=str(workdir / "backups")), _socket(workdir)
+        )
+        await instance.start()
+        try:
+            event = _event(1, operation_id="op-1")
+            assert (await _call(_socket(workdir), _append_payload(event)))["ok"] is True
+            reply = await _call(
+                _maintenance_socket(workdir),
+                {"kind": mp.KIND_RESOLVE, "arguments": {"operation_id": "op-1"}},
+            )
+            assert reply == {"ok": True, "kind": "resolve", "resolved": 1}
+            rows = _rows(workdir)
+            assert [row["event_type"] for row in rows] == [
+                "turn_start",
+                "maintenance_op",
+            ]
+            details = json.loads(rows[1]["details_json"])
+            assert details["op"] == "resolve"
+            assert details["resolved_operation"] == "op-1"
+            # The default branch did not run: the root is created here, so a backup run
+            # would have written a generation into it.
+            root = workdir / "backups"
+            root.mkdir()
+            assert [path.name for path in root.iterdir()] == []
+        finally:
+            await instance.stop()
+
+    async def test_resolve_for_an_unknown_operation_is_refused_and_writes_nothing(
+        self, workdir: Path
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir, backup_dir=str(workdir / "backups")), _socket(workdir)
+        )
+        await instance.start()
+        try:
+            reply = await _call(
+                _maintenance_socket(workdir),
+                {"kind": mp.KIND_RESOLVE, "arguments": {"operation_id": "no-such-op"}},
+            )
+            # The refusal is the module's ProtocolError; the dispatch classifies it as a
+            # store failure because the audack001 Plan owns the timeout classification here.
+            assert reply == {"ok": False, "error": proto.ERR_STORE_REFUSED}
+            assert _rows(workdir) == []
+            root = workdir / "backups"
+            root.mkdir()
+            assert [path.name for path in root.iterdir()] == []
         finally:
             await instance.stop()
 

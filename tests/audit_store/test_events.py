@@ -157,7 +157,8 @@ class TestDetailsAllowList:
         assert set(mod.DETAILS_ALLOW_LIST) == set(mod.EVENT_TYPES)
 
     def test_maintenance_op_entry_carries_the_run_keys(self) -> None:
-        """REQ-008: the maintenance run entry is the six contract keys plus the preview keys."""
+        """REQ-008, audout003 REQ-001: the entry is the six run keys plus the link key plus
+        the preview keys."""
         run_keys = {
             "op",
             "rows_returned",
@@ -165,8 +166,26 @@ class TestDetailsAllowList:
             "path_hash",
             "backup_id",
             "truncated",
+            "resolved_operation",
         }
         assert mod.DETAILS_ALLOW_LIST["maintenance_op"] == mod._PREVIEW_KEYS | run_keys
+
+    def test_link_key_passes_only_for_maintenance_op(self) -> None:
+        """audout003 REQ-001: the link key is registered for `maintenance_op` only."""
+        mod.validate_event(
+            _event(
+                event_type="maintenance_op",
+                details_json={"resolved_operation": "op-1"},
+            )
+        )
+        for event_type in ("mcp_tool_exec", "memory_op"):
+            with pytest.raises(ValueError, match="resolved_operation"):
+                mod.validate_event(
+                    _event(
+                        event_type=event_type,
+                        details_json={"resolved_operation": "op-1"},
+                    )
+                )
 
     def test_termination_result_passes_only_for_mcp_tool_exec(self) -> None:
         """Plan 20261211-080921_gitreview003, REQ-004: the recorded termination step key.

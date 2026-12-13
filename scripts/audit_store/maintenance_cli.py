@@ -59,6 +59,7 @@ _ARGUMENT_FIELDS = (
     "stream_id",
     "hold_id",
     "scope",
+    "operation_id",
     "period_start",
     "period_end",
     "filter_column",
@@ -108,13 +109,16 @@ def parse_command(
     )
     parser.add_argument(
         "command",
-        help="purge, verify, hold, release, query, export, backup, or restore",
+        help="purge, verify, hold, release, query, export, backup, resolve, or restore",
     )
     parser.add_argument(
         "--stream-id", default="", help="restrict the run to one stream"
     )
     parser.add_argument("--hold-id", default="", help="the hold to create or release")
     parser.add_argument("--scope", default="", help="all, or stream:<stream_id>")
+    parser.add_argument(
+        "--operation-id", default="", help="the operation being resolved"
+    )
     parser.add_argument("--period-start", default="", help="the period's first second")
     parser.add_argument("--period-end", default="", help="the period's last second")
     parser.add_argument(
@@ -267,6 +271,11 @@ def print_reply(request: mp.MaintenanceRequest, reply: dict[str, Any]) -> None:
         manifest = reply.get("manifest") or {}
         print(
             f"backup: backup_id={manifest.get('backup_id')} rows={manifest.get('row_count')}"
+        )
+    elif request.kind == mp.KIND_RESOLVE:
+        print(
+            f"resolve: {request.arguments['operation_id']} "
+            f"resolved={reply.get('resolved')}"
         )
     else:
         print(f"release: {request.hold_id} released={reply.get('released')}")

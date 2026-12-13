@@ -35,11 +35,17 @@
 - Add `operation_id` to `_ARGUMENT_FIELDS` (lines 58-68), after `scope`.
 - Add `parser.add_argument("--operation-id", default="", help="the operation being resolved")` in the parser block,
   and update the `command` help text at line 100 to list `resolve` with the other commands.
-- Add the branch in `print_reply` before the default release branch:
+- Add the branch in `print_reply` before the default release branch. Step 3b correction:
+  `MaintenanceRequest` has no named `operation_id` field (only `stream_id`, `hold_id`,
+  `scope`, `arguments`), so the value is read from the typed arguments dict, matching how
+  `maintenance_resolve.run_resolve` reads it:
 
   ```python
   elif request.kind == mp.KIND_RESOLVE:
-      print(f"resolve: {request.operation_id} resolved={reply.get('resolved')}")
+      print(
+          f"resolve: {request.arguments['operation_id']} "
+          f"resolved={reply.get('resolved')}"
+      )
   ```
 
 - Keep the default branch unchanged.
@@ -84,15 +90,15 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `operation_id` to the argument fields and the parser option | Pending | — | — | |
-| 2 | Add the `resolve` reply line before the release default | Pending | — | — | |
-| 3 | Add or update tests per Validation plan (row 10) | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `operation_id` to the argument fields and the parser option | Completed | — | 20261213-110556 | Files: scripts/audit_store/maintenance_cli.py; stale check clean; operation_id added after scope, --operation-id option added, command help lists resolve |
+| 2 | Add the `resolve` reply line before the release default | Completed | — | 20261213-110556 | resolve branch added before the release default; reads request.arguments['operation_id'] (Step 3b correction: MaintenanceRequest has no named operation_id field) |
+| 3 | Add or update tests per Validation plan (row 10) | Completed | — | 20261213-113211 | command and print tests landed in cycle 10; 38 passed |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-110556 | 20261213-113354 | 5 failed, all baselined in tools/known_test_failures_baseline.txt (tests/tools/test_legacy_memory_surface_inventory.py, owned by issues/done/20261127-085936_amem008_legacy-memory-removal.md, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 3 | The command and printed-line tests are owned by sibling procedure 10; recorded at cycle 09 (existing CLI tests 36 passed without them), targeted run completes at cycle 10 per the approved plan-batch policy | Yes | 20261213-110556 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

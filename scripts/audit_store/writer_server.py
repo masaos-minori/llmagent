@@ -47,6 +47,7 @@ from audit_store import (
     maintenance_backup,
     maintenance_export,
     maintenance_query,
+    maintenance_resolve,
     retention,
 )
 from audit_store import ipc_protocol as proto
@@ -588,6 +589,11 @@ class AuditWriterServer:
             # The reply is the manifest, not the rows: `rows` is the query projection and cannot
             # carry the export projection's `details_json` (owner decision of 2026-12-08).
             return mp.maintenance_reply(mp.KIND_EXPORT, manifest=export.manifest)
+        if request.kind == mp.KIND_RESOLVE:
+            result = maintenance_resolve.run_resolve(
+                conn, append=store.append, request=request, run_id=job.job_id
+            )
+            return mp.maintenance_reply(mp.KIND_RESOLVE, resolved=result.resolved)
         return mp.maintenance_reply(
             mp.KIND_BACKUP,
             manifest=maintenance_backup.run_backup(

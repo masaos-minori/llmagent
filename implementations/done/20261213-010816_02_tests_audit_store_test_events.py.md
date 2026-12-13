@@ -64,9 +64,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the run-key pin and its docstring | Pending | — | — | |
-| 2 | Add the pass-only-for-maintenance_op test | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the run-key pin and its docstring | Completed | — | 20261213-103330 | Files: tests/audit_store/test_events.py; stale check clean; pin moved to seven keys, docstring reworded |
+| 2 | Add the pass-only-for-maintenance_op test | Completed | — | 20261213-103336 | new link-key test added; 29 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-103330 | 20261213-113354 | 5 failed, all baselined in tools/known_test_failures_baseline.txt (tests/tools/test_legacy_memory_surface_inventory.py, owned by issues/done/20261127-085936_amem008_legacy-memory-removal.md, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

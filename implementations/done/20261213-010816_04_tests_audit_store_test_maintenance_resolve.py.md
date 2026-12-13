@@ -80,9 +80,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module with the fixtures and the append/refusal tests | Pending | — | — | |
-| 2 | Add the chain, purge, grant, and unchanged-record tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Create the module with the fixtures and the append/refusal tests | Completed | — | 20261213-104410 | Files: tests/audit_store/test_maintenance_resolve.py; stale check clean |
+| 2 | Add the chain, purge, grant, and unchanged-record tests | Completed | — | 20261213-104410 | six tests, 6 passed; chain test uses verify_all and the record stays in the default maintenance stream as the query run record does; requests built as the dataclass because the resolve kind lands with row 5, so the cycle ran before row 5 (Compatibility says after; seq order decides) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-104410 | 20261213-113354 | 5 failed, all baselined in tools/known_test_failures_baseline.txt (tests/tools/test_legacy_memory_surface_inventory.py, owned by issues/done/20261127-085936_amem008_legacy-memory-removal.md, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

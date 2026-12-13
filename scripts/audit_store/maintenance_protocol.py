@@ -27,6 +27,7 @@ KIND_RELEASE = "release"
 KIND_QUERY = "query"
 KIND_EXPORT = "export"
 KIND_BACKUP = "backup"
+KIND_RESOLVE = "resolve"
 MAINTENANCE_KINDS = frozenset(
     {
         KIND_PURGE,
@@ -36,6 +37,7 @@ MAINTENANCE_KINDS = frozenset(
         KIND_QUERY,
         KIND_EXPORT,
         KIND_BACKUP,
+        KIND_RESOLVE,
     }
 )
 
@@ -46,7 +48,8 @@ SCOPE_STREAM_PREFIX = "stream:"
 
 # Allowed argument names per kind. `verify` takes the optional stream; `hold` needs its
 # scope and `release` needs the hold it lifts. The read and copy kinds need their period;
-# `backup` takes no argument, its generation identifier is the job id the Writer assigns.
+# `backup` takes no argument, its generation identifier is the job id the Writer assigns;
+# `resolve` needs the `operation_id` of the operation it links to (REQ-002).
 MAINTENANCE_ARGS: dict[str, frozenset[str]] = {
     KIND_PURGE: frozenset({"stream_id"}),
     KIND_VERIFY: frozenset({"stream_id"}),
@@ -66,6 +69,7 @@ MAINTENANCE_ARGS: dict[str, frozenset[str]] = {
         }
     ),
     KIND_BACKUP: frozenset(),
+    KIND_RESOLVE: frozenset({"operation_id"}),
 }
 
 _REQUIRED_ARGS: dict[str, frozenset[str]] = {
@@ -76,11 +80,13 @@ _REQUIRED_ARGS: dict[str, frozenset[str]] = {
     KIND_QUERY: frozenset({"period_start", "period_end"}),
     KIND_EXPORT: frozenset({"period_start", "period_end"}),
     KIND_BACKUP: frozenset(),
+    KIND_RESOLVE: frozenset({"operation_id"}),
 }
 
 # Reply fields: counts and findings, the shape the operator commands and the tests read.
-# `created` and `released` are the hold write results (owner decision of 2026-12-07): the
-# purge and verify kinds use the other fields, so every reply is still a count or findings.
+# `created` and `released` are the hold write results (owner decision of 2026-12-07) and
+# `resolved` is the resolution count (REQ-002): the purge and verify kinds use the other
+# fields, so every reply is still a count or findings.
 # `rows`, `manifest` and `truncated` are the read and copy results (REQ-003): `rows` is a
 # list of query row payloads, `manifest` the backup manifest object, `truncated` a bool.
 REPLY_FIELDS = frozenset(
@@ -91,6 +97,7 @@ REPLY_FIELDS = frozenset(
         "findings",
         "created",
         "released",
+        "resolved",
         "rows",
         "manifest",
         "truncated",

@@ -94,14 +94,14 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module: statement, result, `find_operation` (new), `run_resolve` (new) | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 4 is its companion test module) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | UNK-02 measurement recorded here |
+| 1 | Create the module: statement, result, `find_operation` (new), `run_resolve` (new) | Completed | — | 20261213-113329 | new_target_exists report from detect_stale_references is expected after execution: the target declared new now exists; recorded here for the gate |
+| 2 | Add or update tests per Validation plan (row 4 is its companion test module) | Completed | 20261213-103731 | 20261213-104410 | companion tests landed in cycle 04; 6 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-103731 | 20261213-113354 | 5 failed, all baselined in tools/known_test_failures_baseline.txt (tests/tools/test_legacy_memory_surface_inventory.py, owned by issues/done/20261127-085936_amem008_legacy-memory-removal.md, unrelated to this batch), 19630 passed, 10 skipped; diff-cover 100% on the batch diff (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | Test module `tests/audit_store/test_maintenance_resolve.py` is owned by sibling procedure 04; the targeted run is deferred to cycle 04 under the approved plan-batch policy | Yes | 20261213-103830 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
