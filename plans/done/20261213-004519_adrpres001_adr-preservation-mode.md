@@ -116,7 +116,7 @@ All tests are unit tests in `tests/tools/test_check_adr_preservation.py` and MUS
 - The eligible findings are the `Related ADRs` and `Implementation References` item findings only; the Issue names them "the named items" and its Problem statement is built entirely on those findings. Falsifiable: a run where a named `--expect-change` prefix matches a test-citation finding must stay an ERROR (T-7).
 - `--expect-change <prefix>` matches the `_norm`-normalized, citation-canonicalized item text by prefix, matching the Issue's `ITEM_PREFIX` naming. Falsifiable: a prefix that is not a prefix of the normalized item text matches nothing (T-5).
 - `docs/00_governance/governance_01_documentation-policy.md` needs no edit because the option does not change which content is protected. Falsifiable: `uv run python tools/check_docs_content_policy.py --strict` and the documentation consistency gates exit 0 after the change.
-- The Step 8b post-freeze overlap report found `tools/TOOL_DESCRIPTIONS.md` targeted by 3 other Frozen Plans (`kdsync001`, `ovlap001`, `testhost001`); the overlap is judged compatible row by row: `kdsync001` writes the `check_known_deviation_sync.py` rows, `ovlap001` writes rows 100, 140, 152, 379, and 388 (`check_plan_target_overlaps.py`, `finalize_plan.py`, and `_workitem_markdown.py`), `testhost001` writes the `run_tests_isolated.py` row and the pinned weak-verb count at line 5, and this Plan writes only the `check_adr_preservation.py` rows (120 and 289): pairwise-disjoint row sets, no design conflict. Whichever Plan edits the file last re-reads it first.
+- The Step 8b post-freeze overlap report found `tools/TOOL_DESCRIPTIONS.md` targeted by 3 other Frozen Plans (`kdsync001`, `ovlap001`, `testhost001`); those three are now archived. Correction recorded in the 20261213 procedure pass (`tools/check_plan_target_overlaps.py` at HEAD `a0fe39b21`): the current overlap candidates are `plans/20261213-101650_citetool001_consolidate-citation-tools.md`, which deletes the three retired citation-tool rows, and `plans/20261213-104306_toolinv001_triage-unreferenced-tools.md`, which removes rows 56, 58, 67, 136, 192, 193, 197, 198, 199, 231, 237, 238, 334, 335, 336, 337, 338, 340, 376 and the prose mentions at lines 56, 58, 67 and adds a `Tool lifecycle` section. This Plan writes only the `check_adr_preservation.py` rows (120 and 289 at HEAD `a0fe39b21`, both re-confirmed in the 20261213 pass): the three Plans' row sets are pairwise-disjoint, no design conflict, so the overlap is judged compatible row by row; because the other two Plans' row removals shift line numbers, the implementation re-locates both rows by tool name immediately before editing. Whichever Plan edits the file last re-reads it first.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -205,10 +205,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Expectation model, eligible-finding downgrade, and CLI wiring in `tools/check_adr_preservation.py` | Pending | — | — | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 |
-| 2 | Tests T-1 through T-8 and the three mutation checks in `tests/tools/test_check_adr_preservation.py` | Pending | — | — | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 |
-| 3 | Compressed `rules/tool-gates.md` row 55 with headroom re-measurement | Pending | — | — | REQ-006 |
-| 4 | `tools/TOOL_DESCRIPTIONS.md` rows plus the new-tool validation sequence | Pending | — | — | REQ-007, REQ-008 |
+| 1 | Expectation model, eligible-finding downgrade, and CLI wiring in `tools/check_adr_preservation.py` | In Progress | — | — | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 |
+| 2 | Tests T-1 through T-8 and the three mutation checks in `tests/tools/test_check_adr_preservation.py` | In Progress | — | — | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 |
+| 3 | Compressed `rules/tool-gates.md` row 55 with headroom re-measurement | In Progress | — | — | REQ-006 |
+| 4 | `tools/TOOL_DESCRIPTIONS.md` rows plus the new-tool validation sequence | In Progress | — | — | REQ-007, REQ-008 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -218,7 +218,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-125113_01_tools_check_adr_preservation.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261213-125113_02_tests_tools_test_check_adr_preservation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-125113_03_rules_tool-gates.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-125113_04_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -227,7 +230,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-004519
-- **Evidence revision**: 125121392ae92ef92cdf703df6b444bee538a9e2 — the 40-hex HEAD at which the evidence was verified; printed by `uv run python tools/check_evidence_freshness.py record plans/20261213-004519_adrpres001_adr-preservation-mode.md`
+- **Evidence revision**: a0fe39b217d2c6f08319cd505456d06d2ace5539
 - **Related target files**: `tools/check_adr_preservation.py`, `tests/tools/test_check_adr_preservation.py`, `rules/tool-gates.md`, `tools/TOOL_DESCRIPTIONS.md` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -247,3 +250,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-006 | Issue `Background` and `Acceptance Criteria` ("The tool-gates row documents the option"); `rules/tool-gates.md:55` (verified in Step 2) | `rules/tool-gates.md` | 3 | AC-3 | Validation plan row 5 (`check_skill_size.py --headroom`, `test_run_validation_gates.py`) | Confirmed by repository evidence |
 | REQ-007 | Issue `Required Changes` ("Update the tool-gates row and the `tools/TOOL_DESCRIPTIONS.md` row"); rows 120 and 289 (verified in Step 3) | `tools/TOOL_DESCRIPTIONS.md` | 4 | AC-6 | Validation plan row 6 (`check_tool_descriptions_sync.py`) | Confirmed by repository evidence |
 | REQ-008 | Issue `Testing Expectations` (the `routing.md` "Adding a new tool" sequence and the mutation check) | `tools/check_adr_preservation.py` | 4 | AC-7 | Validation plan rows 1, 2, 3 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-125113 -->
