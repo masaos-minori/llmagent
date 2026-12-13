@@ -366,6 +366,16 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             error_code = "tool_disabled"
             latency_ms = (time.perf_counter() - t0) * 1000
             return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
+        try:
+            req.validate_args()
+        except ValueError as e:
+            # The registered request model refuses the call before a context is built and
+            # before any provider is reached, so it is a refusal before execution: `rejected`,
+            # the same outcome a disabled tool gets, and no health or metric moves.
+            outcome = "rejected"
+            error_code = "validation_error"
+            latency_ms = (time.perf_counter() - t0) * 1000
+            return CallToolResponse(result=f"Validation error: {e}", is_error=True)
         exec_ctx = extract_execution_context(request, req.name, req.args)
         r = await _dispatch_web_tool(req.name, req.args, context=exec_ctx)
         outcome = r.outcome

@@ -173,7 +173,9 @@ class TestAuditAlwaysFires:
         expected_hash = hashlib.sha256(b"python").hexdigest()[:16]
         assert call["target_id"] == f"sha256:{expected_hash}"
         assert call["details_json"]["max_results"] == "3"
-        assert call["details_json"]["query_len"] == "7"
+        # The write-back is the validated dump, so the length is the normalized query's
+        # (`SearchRequest.normalize_query` trims), not the raw `"Python "` the client sent.
+        assert call["details_json"]["query_len"] == "6"
         assert "query_preview" not in call["details_json"]
         assert "Python" not in str(call)
 
@@ -210,7 +212,9 @@ class TestAuditAlwaysFires:
 
         assert resp.status_code == 200
         assert len(records(audit_stub)) == 1
-        assert records(audit_stub)[0]["outcome"] == "error"
+        # The registered `SearchRequest` now refuses the call at the boundary, before
+        # dispatch, so the record is a refusal (`rejected`), not a failure after dispatch.
+        assert records(audit_stub)[0]["outcome"] == "rejected"
         assert records(audit_stub)[0]["error_code"] == "validation_error"
 
     def test_audit_emitted_on_unknown_tool(
