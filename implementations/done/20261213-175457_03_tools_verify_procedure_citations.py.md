@@ -7,7 +7,8 @@
 ## Assumptions
 - `tools/check_tool_descriptions_sync.py` reports a stale documented row for each deleted `.py` tool whose row remains in `tools/TOOL_DESCRIPTIONS.md`, so this deletion and the row removals of Plan row 6 land in the same commit (Plan release unit 1).
 - `tools/locate_citation_candidates.py:35` imports `citations` and `source_lines` from this module; that import dies only when Plan row 4's deletion lands, so rows 3 and 4 must not be split across commits.
-- Re-verified at HEAD `624fda63f`: the only references to this name outside `plans/`, `implementations/`, and `issues/` are its own module docstring (`tools/verify_procedure_citations.py:9`), the import in `tools/locate_citation_candidates.py:35`, its inventory row at `tools/TOOL_DESCRIPTIONS.md:240`, and the follow-up wording in the `locate_citation_candidates.py` row at `tools/TOOL_DESCRIPTIONS.md:241`.
+- Re-verified at HEAD `624fda63f` and again at `4895d1cd2`: the only references to this name outside `plans/`, `implementations/`, and `issues/` are its own module docstring, the import in `tools/locate_citation_candidates.py`, its inventory row, and the follow-up wording in the `locate_citation_candidates.py` row.
+- The cited positions at 4895d1cd2: `tools/verify_procedure_citations.py:9`, `tools/locate_citation_candidates.py:35`, `tools/TOOL_DESCRIPTIONS.md:240`, `tools/TOOL_DESCRIPTIONS.md:241`.
 
 ## Design decisions
 - Delete outright rather than keep a hidden entry point: the reporter's role (review a citation against the source line it resolves to) is already served by `tools/check_procedure_line_citations.py`'s `drift` findings, which report the real line, and by `tools/fix_citation_drift.py`, which renumbers through diff hunks (`REQ-002`).
@@ -15,7 +16,8 @@
 
 ## Alternatives considered
 - Fold the report into a `tools/check_procedure_line_citations.py` flag: rejected — `REQ-005` forbids changing the surviving tools, including adding flags.
-- Keep the tool with corrected defaults: rejected — `tools/verify_procedure_citations.py:60-70` defaults to `implementations/20261128-*_*.md` and a `plans/done/` document, and no skill, rule, CI file, or test invokes it, so a corrected default would still document a tool with no consumer (`REQ-001`).
+- Keep the tool with corrected defaults: rejected (`REQ-001`) — no skill, rule, CI file, or test invokes it, so a corrected default would still document a tool with no consumer.
+- Re-verified at 4895d1cd2: the defaults cited are `tools/verify_procedure_citations.py:60-70`, pinning `implementations/20261128-*_*.md` and `plans/done/`.
 
 ## Implementation
 ### Target file
@@ -24,7 +26,7 @@
 104 lines at HEAD `624fda63f`; the Plan deletes this file.
 
 ### Procedure
-- [ ] Re-run the consumer scan in the working tree before deleting: `rg -n "verify_procedure_citations" docs/ rules/ skills/ scripts/ tests/ tools/ .github` — the only remaining hits must be this file, `tools/locate_citation_candidates.py:35`, and the two `tools/TOOL_DESCRIPTIONS.md` rows (240 and the follow-up wording in 241) (`REQ-001`; AC-1)
+- [ ] Re-run the consumer scan in the working tree before deleting; REQ-001, AC-1: `rg -n "verify_procedure_citations" docs/ rules/ skills/ scripts/ tests/ tools/ .github` — the only remaining hits must be this file, the import at `tools/locate_citation_candidates.py:35`, `tools/TOOL_DESCRIPTIONS.md:240`, `tools/TOOL_DESCRIPTIONS.md:241`
 - [ ] `git rm tools/verify_procedure_citations.py`
 - [ ] Delete its inventory row in the same commit through Plan row 6 (`tools/TOOL_DESCRIPTIONS.md`), together with the `tools/locate_citation_candidates.py` row whose text names this tool (AC-4)
 
@@ -65,8 +67,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `tools/verify_procedure_citations.py` with the Plan row 4-6 changes in one commit | Pending | — | — | release unit retire-and-inventory |
-| 2 | Run the deletion check and inventory checker for this row | Pending | — | — | |
+| 1 | Delete `tools/verify_procedure_citations.py` with the Plan row 4-6 changes in one commit | Completed | — | — | release unit retire-and-inventory adversarial verification at 4895d1cd2, consumer scan re-run, citation lines fixed |
+| 2 | Run the deletion check and inventory checker for this row | Completed | — | — | git rm applied, consumer scan clean at HEAD and post-deletion, row 240 removed in the same commit, residual stale finding is the deleted target itself |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -67,8 +67,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the three retired tools' rows from `tools/TOOL_DESCRIPTIONS.md` in the release-unit commit | Pending | — | — | re-read the file first: three Frozen Plans share it |
-| 2 | Run the inventory checker and its tests for this row | Pending | — | — | |
+| 1 | Remove the three retired tools' rows from `tools/TOOL_DESCRIPTIONS.md` in the release-unit commit | Completed | — | — | re-read the file first: three Frozen Plans share it adversarial verification at 4895d1cd2, rows 215 240 241 confirmed, file re-read before edit |
+| 2 | Run the inventory checker and its tests for this row | Completed | — | — | three rows removed, documented row count 290 to 287, sync check exit 0, plan citation parity delta is only the line-count locator 482 to 479, no docs change required |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

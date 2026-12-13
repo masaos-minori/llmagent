@@ -28,7 +28,7 @@
 - clean-document no-op: citations already correct produce empty `changes` and empty `reported`, `main()` returns 0, and the document's bytes are unchanged.
 - dry-run default: calling `main([...])` without `--apply` returns 1, prints `would change: \`old\` -> \`new\` (doc line N)`, and leaves the document unwritten.
 - `--apply` writes the corrected document and prints `applied:` for each change, ending with a trailing newline.
-- single identifier inside the cited file: the citation is re-cited to the tight span containing it — `` `path:7` `` for one position, `` `path:7-9` `` for a span — and the needle for a `name()` citation is the name with the trailing `()` removed.
+- single identifier inside the cited file: the citation is re-cited to the tight span containing it — the single-line form `path` plus the identifier's only line, and the range form when it spans lines — and the needle for a `name()` citation is the name with the trailing `()` removed.
 - multi-identifier line: more than one attributed identifier on the citing line switches the citation to the symbol-only form `` `path` ``.
 - identifier absent from the cited file: the citation cannot be verified and is switched to the symbol-only form.
 - `--window` rule: positions whose spread exceeds the window switch to the symbol-only form; with a window wide enough the same document is re-cited to the span.
@@ -68,8 +68,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|-------|
-| 1 | Write `tests/tools/test_fix_procedure_line_citations.py` per Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence for this row (`pytest`, ruff, mypy, gates) | Pending | — | — | must pass before Plan Phase 2 |
+| 1 | Write `tests/tools/test_fix_procedure_line_citations.py` per Implementation > Procedure/Method/Details | Completed | — | — | adversarial verification at 4895d1cd2, citation form fixed on doc line 31 |
+| 2 | Run the validation sequence for this row (`pytest`, ruff, mypy, gates) | Completed | — | — | must pass before Plan Phase 2 10 tests pass, ruff and mypy clean, gates pass, stale finding is this cycle created target |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

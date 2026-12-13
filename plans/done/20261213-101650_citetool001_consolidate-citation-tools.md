@@ -225,8 +225,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: add `tests/tools/test_fix_procedure_line_citations.py` and `tests/tools/test_fix_citation_drift.py` | In Progress | — | — |  |
-| 2 | Phase 2: delete the three retired files, sync `tools/TOOL_DESCRIPTIONS.md`, parity run, full validation | In Progress | — | — | Release unit 1 |
+| 1 | Phase 1: add `tests/tools/test_fix_procedure_line_citations.py` and `tests/tools/test_fix_citation_drift.py` | Completed | — | 20261213-203432 | 23 tests pass in both new modules, deterministic across three runs, ruff and mypy clean, gates pass, diff-cover exit 0 with no coverage-measured diff lines |
+| 2 | Phase 2: delete the three retired files, sync `tools/TOOL_DESCRIPTIONS.md`, parity run, full validation | Completed | — | 20261213-203432 | Release unit 1 three files git rm in one commit with the three inventory rows, row count 290 to 287, sync check exit 0, AC-1 residual matches only historical records, AC-5 parity delta is only the three retired tools own procedure docs plus the plan line count 482 to 479, full suite 19611 passed 1 skipped no failure, survivors byte-identical per AC-3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -236,12 +236,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-175457_01_tests_tools_test_fix_citation_drift.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-175457_02_tests_tools_test_fix_procedure_line_citations.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-175457_03_tools_verify_procedure_citations.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-175457_04_tools_locate_citation_candidates.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-175457_05_tools_fix_procedure_citations.sh.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-175457_06_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-175457_01_tests_tools_test_fix_citation_drift.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-175457_02_tests_tools_test_fix_procedure_line_citations.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-175457_03_tools_verify_procedure_citations.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-175457_04_tools_locate_citation_candidates.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-175457_05_tools_fix_procedure_citations.sh.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-175457_06_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

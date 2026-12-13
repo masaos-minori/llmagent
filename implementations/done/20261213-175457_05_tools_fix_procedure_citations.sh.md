@@ -64,8 +64,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `tools/fix_procedure_citations.sh` in the same commit as Plan rows 3-4, 6 | Pending | — | — | release unit retire-and-inventory |
-| 2 | Run the deletion check for this row | Pending | — | — | |
+| 1 | Delete `tools/fix_procedure_citations.sh` in the same commit as Plan rows 3-4, 6 | Completed | — | — | release unit retire-and-inventory adversarial verification at 4895d1cd2, glob still matches zero files, 29 in done, citation check clean |
+| 2 | Run the deletion check for this row | Completed | — | — | git rm applied, glob matches zero files, no .sh coupling in the sync checker, residual stale finding is the deleted target itself |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

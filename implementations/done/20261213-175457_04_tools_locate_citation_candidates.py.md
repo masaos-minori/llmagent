@@ -5,8 +5,8 @@
 **Release unit**: retire-and-inventory
 
 ## Assumptions
-- `tools/locate_citation_candidates.py:35` imports `citations` and `source_lines` from `tools/verify_procedure_citations.py`: the import dies with that module, so the two deletions land together (Plan release unit 1).
-- Re-verified at HEAD `624fda63f`: no file imports this module (its own name appears only in its docstring at `tools/locate_citation_candidates.py:1` and `:21`, and in its inventory row at `tools/TOOL_DESCRIPTIONS.md:241`), so removing it breaks no caller (checked with `rg -n "locate_citation_candidates" docs/ rules/ skills/ scripts/ tests/ tools/ .github`).
+- `tools/locate_citation_candidates.py:35` imports `citations` and `source_lines` from `verify_procedure_citations`: the import dies with that module, so the two deletions land together (Plan release unit 1).
+- Re-verified at 4895d1cd2: no file imports this module (its own name appears only in its docstring and usage line, and in its inventory row), so removing it breaks no caller. The cited positions are `tools/locate_citation_candidates.py:1`, `tools/locate_citation_candidates.py:21`, `tools/TOOL_DESCRIPTIONS.md:241`.
 - The candidate-printing behavior this tool provided is replaced for the Plan's purpose by `tools/fix_citation_drift.py`, which resolves positions through diff hunks instead of symbol occurrence lines.
 
 ## Design decisions
@@ -24,7 +24,7 @@
 91 lines at HEAD `624fda63f`; the Plan deletes this file.
 
 ### Procedure
-- [ ] Confirm no live consumer remains: `rg -n "locate_citation_candidates" docs/ rules/ skills/ scripts/ tests/ tools/ .github` — the only hits must be this file and `tools/TOOL_DESCRIPTIONS.md:241` (`REQ-001`; AC-1)
+- [ ] Confirm no live consumer remains; REQ-001, AC-1: `rg -n "locate_citation_candidates" docs/ rules/ skills/ scripts/ tests/ tools/ .github` — the only hits must be this file and `tools/TOOL_DESCRIPTIONS.md:241`
 - [ ] `git rm tools/locate_citation_candidates.py` in the same commit as Plan row 3
 - [ ] Delete its inventory row in the same commit through Plan row 6, together with the row for the module this file imported (AC-4)
 
@@ -32,7 +32,7 @@
 - Plain file deletion: no relocation of `candidate_lines` or `MAX_CANDIDATES`, no edit to any surviving tool (`REQ-003`, AC-3).
 
 ### Details
-- The module carries a `sys.path.insert` bootstrap at `tools/locate_citation_candidates.py:32-33` that exists only to make the `tools.verify_procedure_citations` import work when the file is run as a script; it disappears with the file and no other module in this family relies on it.
+- The module carries a `sys.path.insert` bootstrap at `tools/locate_citation_candidates.py:32-33` that exists only to make the dotted-module import work when the file is run as a script; it disappears with the file and no other module in this family relies on it.
 - The file is not referenced from `.github/workflows/*.yml`, `.pre-commit-config.yaml`, or `tox.ini`.
 
 ## Compatibility considerations
@@ -64,8 +64,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `tools/locate_citation_candidates.py` in the same commit as Plan row 3 | Pending | — | — | release unit retire-and-inventory |
-| 2 | Run the deletion check and inventory checker for this row | Pending | — | — | |
+| 1 | Delete `tools/locate_citation_candidates.py` in the same commit as Plan row 3 | Completed | — | — | release unit retire-and-inventory adversarial verification at 4895d1cd2, import check re-run, citation lines fixed |
+| 2 | Run the deletion check and inventory checker for this row | Completed | — | — | git rm applied together with row 3 in one commit per the import coupling, no caller remains, residual stale finding is the deleted target itself |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

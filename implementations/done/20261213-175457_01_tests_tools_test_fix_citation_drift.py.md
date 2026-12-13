@@ -27,7 +27,7 @@
 - Point `tools.fix_citation_drift.ROOT` at the fixture root, then call the module directly with `base` and `head` set to the fixture revisions and `changed` computed from `git diff --name-only base head`.
 
 ### Method
-- `ok`: cited block unchanged between the revisions, citation keeps its number (`resolve` returns `(start, "ok")`), and the document is not rewritten.
+- `ok`: reported only by the `name (line)` form, while the positional block form has no `ok` status: an unchanged block resolves as `moved` at the same number, so the document is not rewritten, and a file that does not differ between the revisions is skipped before any citation on it is resolved.
 - `moved`: lines inserted above the cited block, so `diff_mapping` maps the old start and the tool renumbers to the mapped span (`(mapped, "moved")`).
 - `removed`: the cited block is deleted at head, so the citation is reported for manual rewriting (`(None, "removed")`) and appears in `process_document`'s `manual` list.
 - `ambiguous`: the cited block is duplicated at head so two positions match, reported as `ambiguous(2)`.
@@ -38,7 +38,7 @@
 ### Details
 - `main()` cases monkeypatch `sys.argv` with `["fix_citation_drift.py", "--base", base, "--head", head, "--doc-rev", head, "--docs", "implementations/fixture_*.md", "--plan", ""]`: the empty `--plan` value keeps the hardcoded default plan path out of the run, and `--doc-rev` is the fixture head so the fixture document is readable through `git_show`.
 - Assert the printed summary lines (`changes:`, `applied:`, `skipped (citation already rewritten in the working tree):`, `manual:`) with `capsys` for the CLI cases, and assert the exit code (`0` with no manual items, `1` with at least one).
-- Fixture documents are written with the citation forms the tool handles: `` `scripts/cited.py:12` ``, `` `scripts/cited.py:12-15` ``, a comma-separated list, a bare "line 12" attributed to the file named earlier on the same line, and the parenthesized-symbol form (a fixture-local function name followed by a line number in parentheses) attributed to the `### Target file`.
+- Fixture documents are written with the citation forms the tool handles: the single-line form (`path` cited at line 12), the range form (lines 12-15), a comma-separated list, a bare "line 12" attributed to the file named earlier on the same line, and the parenthesized-symbol form (a fixture-local function name followed by a line number in parentheses) attributed to the `### Target file`.
 - The fixture-local function names written into fixture documents are not symbols of this repository, so they are never written as a backticked repository reference; backticked names of real repository files stay byte-exact so `tools/detect_stale_references.py` resolves them.
 
 ## Compatibility considerations
@@ -72,8 +72,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write `tests/tools/test_fix_citation_drift.py` per Implementation > Procedure/Method/Details | Pending | — | — | fixture git repository in `tmp_path` |
-| 2 | Run the validation sequence for this row (`pytest`, ruff, mypy, gates) | Pending | — | — | must pass before Plan Phase 2 |
+| 1 | Write `tests/tools/test_fix_citation_drift.py` per Implementation > Procedure/Method/Details | Completed | — | — | fixture git repository in `tmp_path` adversarial verification at 4895d1cd2, citation form fixed on doc line 41 |
+| 2 | Run the validation sequence for this row (`pytest`, ruff, mypy, gates) | Completed | — | — | must pass before Plan Phase 2 13 tests pass, ruff and mypy clean, gates pass, stale finding is this cycle created target |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
