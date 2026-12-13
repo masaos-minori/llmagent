@@ -169,7 +169,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-214513
-- **Evidence revision**: 7e42ef3bef895ee1f5d83519c660e26752c60807 — recorded by `tools/check_evidence_freshness.py record`
+- **Evidence revision**: 7e42ef3bef895ee1f5d83519c660e26752c60807
 - **Related target files**: `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`
 
 ### Requirement Traceability

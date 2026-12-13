@@ -191,7 +191,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-213506
-- **Evidence revision**: 7e42ef3bef895ee1f5d83519c660e26752c60807 — verified at this revision
+- **Evidence revision**: 7e42ef3bef895ee1f5d83519c660e26752c60807
 - **Related target files**: `docs/22_mcp/mcp_03_03_transport-and-health.md`, `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md`, `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md`, `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`
 
 ### Requirement Traceability
