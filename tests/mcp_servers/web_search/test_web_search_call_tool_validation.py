@@ -25,6 +25,17 @@ from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 EXTRA_VALUE = "leaked-value"
 
 
+def _no_dispatch(name: str, args: object, **kwargs: object) -> None:
+    """Fail loudly if a rejected call reaches the dispatch layer.
+
+    Without this the wire tests would call a real provider when validation wrongly
+    accepts the arguments. `call_tool`'s generic handler catches the raised
+    AssertionError, so a wrongly accepted call shows up as the wrong outcome in the
+    audit record rather than as a network call.
+    """
+    raise AssertionError("dispatch must not be called for a rejected call")
+
+
 @pytest.fixture(autouse=True)
 def _reset_health() -> Iterator[None]:
     """Reset both before AND after each test, the way test_web_search_health.py does.
@@ -145,10 +156,19 @@ class TestWebSearchCallToolUnknownField:
         assert call["error_code"] == "validation_error"
 
     def test_max_results_above_the_configured_limit(
-        self, client: TestClient, audit_stub: AuditClientFixture
+        self,
+        client: TestClient,
+        audit_stub: AuditClientFixture,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         # The bound is the configured ceiling, so a caller value above it is refused at the
-        # boundary instead of being clamped by the service.
+        # boundary instead of being clamped by the service. The bound is fixed at import time by
+        # the Field constraint on the registered model, so this module must not be run while
+        # another module has reloaded web_search_models under a patched config; that leaves the
+        # patched bound on the module object while tool_validators still validates against the
+        # class registered at first import (test_web_search_models.py restores the patch before
+        # its restore reload).
+        monkeypatch.setattr(web_search_server, "_dispatch_web_tool", _no_dispatch)
         limit = web_search_models._cfg.max_results_limit
         data = self._post(
             client, "search_web", {"query": "python", "max_results": limit + 1}

@@ -324,7 +324,12 @@ class TestSearchRequestBoundsWiredToConfig:
             with pytest.raises(ValidationError):
                 reloaded.SearchRequest(query="test", max_results=10)
         finally:
-            # Restore the real config-backed module state for subsequent tests.
+            # Undo the patch before the restore reload, otherwise the reload re-executes the
+            # module against the patched loader and leaves the patched config on the module
+            # object for the rest of the worker. The registry in tool_validators keeps the
+            # class object registered at first import, so a leaked bound here no longer matches
+            # the bound the call boundary validates against.
+            monkeypatch.undo()
             importlib.reload(models_mod)
 
 
