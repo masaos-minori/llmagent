@@ -91,7 +91,10 @@ Argument validation has two entry paths that agree for File tools:
   validated through the tool-name-to-request-model registry in
   `mcp_servers/tool_validators.py`, run by `CallToolRequest.validate_args()` in
   the route handler before the dispatch call, so validation precedes durable
-  dedup acquisition.
+  dedup acquisition. The handlers that run it are `file-read-mcp`,
+  `file-write-mcp`, `file-delete-mcp`, `git-mcp`, and web-search-mcp; a server
+  whose handler does not call it relies on the Agent preparation path alone, so
+  a direct HTTP call to that server gets no registry check.
 
 The shared checks on both paths:
 
