@@ -205,10 +205,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Expectation model, eligible-finding downgrade, and CLI wiring in `tools/check_adr_preservation.py` | In Progress | — | — | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 |
-| 2 | Tests T-1 through T-8 and the three mutation checks in `tests/tools/test_check_adr_preservation.py` | In Progress | — | — | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 |
-| 3 | Compressed `rules/tool-gates.md` row 55 with headroom re-measurement | In Progress | — | — | REQ-006 |
-| 4 | `tools/TOOL_DESCRIPTIONS.md` rows plus the new-tool validation sequence | In Progress | — | — | REQ-007, REQ-008 |
+| 1 | Expectation model, eligible-finding downgrade, and CLI wiring in `tools/check_adr_preservation.py` | Completed | — | 20261213-170211 | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 |
+| 2 | Tests T-1 through T-8 and the three mutation checks in `tests/tools/test_check_adr_preservation.py` | Completed | — | 20261213-170211 | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 |
+| 3 | Compressed `rules/tool-gates.md` row 55 with headroom re-measurement | Completed | — | 20261213-170211 | REQ-006 |
+| 4 | `tools/TOOL_DESCRIPTIONS.md` rows plus the new-tool validation sequence | Completed | — | 20261213-170211 | REQ-007, REQ-008 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -218,10 +218,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-125113_01_tools_check_adr_preservation.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261213-125113_02_tests_tools_test_check_adr_preservation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-125113_03_rules_tool-gates.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-125113_04_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261213-125113_01_tools_check_adr_preservation.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261213-125113_02_tests_tools_test_check_adr_preservation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-125113_03_rules_tool-gates.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-125113_04_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

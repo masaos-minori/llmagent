@@ -168,7 +168,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Tighten `tools/check_module_size_tools_baseline.txt` line 6 with before/after gate runs, diff check, and the copy-based mutation check | In Progress | — | — | REQ-001, REQ-002, REQ-003 |
+| 1 | Tighten `tools/check_module_size_tools_baseline.txt` line 6 with before/after gate runs, diff check, and the copy-based mutation check | Completed | — | 20261213-170221 | REQ-001, REQ-002, REQ-003 |
 | 2 | File the sibling Issue for the guidance placement (recommended: `issue-to-plan` workflow) and run the regression guard | Pending | — | — | REQ-004, REQ-005 |
 
 ### Blocker Log
@@ -179,7 +179,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-115059_01_tools_check_module_size_tools_baseline.txt.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-115059_01_tools_check_module_size_tools_baseline.txt.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -185,10 +185,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261213-161959 | 20261213-163228 | Files: tools/check_adr_preservation.py. Design addition recorded at owner approval (20261213-165700): _matching_expectation prefers an expectation that is not yet used and falls back to a consumed one, because ADR-001 and ADR-012 have identical Related ADRs item text and AC-7 three pairs would otherwise leave one expectation unused and exit 1. Landed: module-level frozen Expectation, EXPECTED severity constant, parse_expectations (parser.error, exit 2 on unequal counts or a blank value), _matching_expectation, _item_findings, unused_expectation_issues on the (expectations) pseudo-file, keyword-only compare(..., expectations=, consumed=) with the positional signature kept, EXPECTED reporting pass in main() with the expected-change count, module docstring EXPECTED section. |
+| 2 | Add or update tests per Validation plan | N/A | 20261213-165822 | 20261213-165822 | N/A: no test change in this procedure scope; the tests are procedure 02 and pass there (48 tests). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-163228 | 20261213-165616 | ruff format/check, mypy, bandit exit 0; radon max C (20) _compare_text and C (14) main, below the recorded D (22) bound. AC-7 live smoke in worktree at 8394ad7d79afb9f55fd38e5f5ca89dc94c242bbb with --base HEAD^: before exactly three item ERRORs (ADR-018 Implementation References; ADR-001 and ADR-012 Related ADRs) plus the ADR-012 Data Ownership and Persistence WARNING, exit 1 (/tmp/opencode/ac7_before.txt); after three --expect-change/--reason pairs report those three as EXPECTED, keep the WARNING, exit 0 (/tmp/opencode/ac7_after.txt); worktree removed. Full suite and diff-cover run once at batch end (see procedure 02). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | 20261213-165822 | 20261213-165822 | N/A: the documentation rows are procedures 03 (rules/tool-gates.md) and 04 (tools/TOOL_DESCRIPTIONS.md); no docs/00_index.md task-scope row applies to this procedure. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

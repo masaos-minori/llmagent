@@ -22,6 +22,13 @@ WARNING (exit 0, requires a sentence-level mapping in the change report):
     decreased
   - a decision-item citation gained an attribution it did not have
 
+EXPECTED (exit 0, printed with its reason):
+  - a Related ADR item or Implementation Reference item change named by
+    `--expect-change <prefix>`, each paired by order with a mandatory `--reason`.
+    These two item-finding classes are the only eligible ones; every other finding
+    keeps its severity. An expectation that matches nothing is an ERROR, and a
+    count mismatch or a blank value is a usage error (exit 2).
+
 History cleanup is opt-in. When the NEW ADR text carries the marker line
 `<!-- adr-history-cleanup: Alternatives Considered -->` (placed under the `## Status`
 value), the named section is removed from both versions before they are compared, so
@@ -63,6 +70,7 @@ import argparse
 import re
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -112,8 +120,74 @@ class Sizes:
     chars: int
 
 
+EXPECTED = "EXPECTED"
+
+
+@dataclass(frozen=True)
+class Expectation:
+    """One justified item change: the matched item prefix and its reason."""
+
+    item_prefix: str
+    reason: str
+
+
 def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
+
+
+def parse_expectations(
+    prefixes: Sequence[str],
+    reasons: Sequence[str],
+    parser: argparse.ArgumentParser,
+) -> tuple[Expectation, ...]:
+    """Pair each `--expect-change` prefix with its `--reason` by order (REQ-002)."""
+    if len(prefixes) != len(reasons):
+        parser.error("--reason must be given once per --expect-change")
+    for prefix in prefixes:
+        if not _norm(prefix):
+            parser.error("--expect-change must not be blank")
+    for reason in reasons:
+        if not _norm(reason):
+            parser.error("--reason must not be blank")
+    return tuple(Expectation(p, r) for p, r in zip(prefixes, reasons, strict=True))
+
+
+def _matching_expectation(
+    item: str,
+    expectations: Sequence[Expectation],
+    consumed: set[Expectation],
+) -> Expectation | None:
+    """The expectation whose normalized prefix matches one normalized item text.
+
+    An expectation that is not used yet is preferred over one already consumed, so one
+    expectation covers one item change instead of every similar item in the run.
+    """
+    fallback: Expectation | None = None
+    for exp in expectations:
+        if not item.startswith(_norm(exp.item_prefix)):
+            continue
+        if exp not in consumed:
+            return exp
+        if fallback is None:
+            fallback = exp
+    return fallback
+
+
+def unused_expectation_issues(
+    expectations: Sequence[Expectation],
+    consumed: set[Expectation],
+) -> list[Issue]:
+    """One ERROR naming each expectation that matched no item (REQ-003)."""
+    return [
+        Issue(
+            file="(expectations)",
+            line_no=0,
+            severity="ERROR",
+            message=f"unused expectation: {exp.item_prefix}",
+        )
+        for exp in expectations
+        if exp not in consumed
+    ]
 
 
 def canonical_number(match: re.Match[str]) -> str:
@@ -261,13 +335,60 @@ def strip_cleanup_sections(
     return old_fm + old_body, new_fm + new_body, issues
 
 
-def compare(name: str, old: str, new: str) -> list[Issue]:
+def _item_findings(
+    name: str,
+    title: str,
+    before: set[str],
+    after: set[str],
+    expectations: Sequence[Expectation],
+    consumed: set[Expectation],
+) -> list[Issue]:
+    """Findings for one item section, the only class an expectation may downgrade."""
+    issues: list[Issue] = []
+    for label, items in (
+        ("removed or changed", sorted(before - after)),
+        ("added or changed", sorted(after - before)),
+    ):
+        for item in items:
+            exp = _matching_expectation(item, expectations, consumed)
+            if exp is None:
+                severity, message = "ERROR", f"{title}: {label} item: {item}"
+            else:
+                consumed.add(exp)
+                severity = EXPECTED
+                message = f"{title}: expected change: {item} ({exp.reason})"
+            issues.append(
+                Issue(file=name, line_no=0, severity=severity, message=message)
+            )
+    return issues
+
+
+def compare(
+    name: str,
+    old: str,
+    new: str,
+    *,
+    expectations: Sequence[Expectation] = (),
+    consumed: set[Expectation] | None = None,
+) -> list[Issue]:
     """Return the preservation issues between two versions of one ADR."""
     old, new, marker_issues = strip_cleanup_sections(name, old, new)
-    return marker_issues + _compare_text(name, old, new)
+    return marker_issues + _compare_text(
+        name,
+        old,
+        new,
+        expectations,
+        consumed if consumed is not None else set(),
+    )
 
 
-def _compare_text(name: str, old: str, new: str) -> list[Issue]:
+def _compare_text(
+    name: str,
+    old: str,
+    new: str,
+    expectations: Sequence[Expectation],
+    consumed: set[Expectation],
+) -> list[Issue]:
     """Compare two versions of one ADR whose cleanup sections were already removed."""
     issues: list[Issue] = []
 
@@ -299,12 +420,16 @@ def _compare_text(name: str, old: str, new: str) -> list[Issue]:
 
     old_sec, new_sec = sections(old_canon), sections(new_canon)
     for title in ("Related ADRs", "Implementation References"):
-        before = _list_items(old_sec.get(title, ""))
-        after = _list_items(new_sec.get(title, ""))
-        for item in sorted(before - after):
-            add("ERROR", f"{title}: removed or changed item: {item}")
-        for item in sorted(after - before):
-            add("ERROR", f"{title}: added or changed item: {item}")
+        issues.extend(
+            _item_findings(
+                name,
+                title,
+                _list_items(old_sec.get(title, "")),
+                _list_items(new_sec.get(title, "")),
+                expectations,
+                consumed,
+            )
+        )
 
     old_tests = set(_TEST_REF_RE.findall(old_body))
     new_tests = set(_TEST_REF_RE.findall(new_body))
@@ -417,7 +542,20 @@ def main(argv: list[str] | None = None) -> int:
         default="docs/10_adr",
         help="Directory of changed files to compare (default: docs/10_adr)",
     )
+    parser.add_argument(
+        "--expect-change",
+        action="append",
+        default=[],
+        help="Item prefix whose change is justified (repeatable)",
+    )
+    parser.add_argument(
+        "--reason",
+        action="append",
+        default=[],
+        help="Justification for one --expect-change, paired by order (repeatable)",
+    )
     args = parser.parse_args(argv)
+    expectations = parse_expectations(args.expect_change, args.reason, parser)
 
     paths = [p.resolve() for p in args.files] or changed_docs(args.base, args.dir)
     if not paths:
@@ -425,6 +563,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     all_issues: list[Issue] = []
+    consumed: set[Expectation] = set()
     total_before = total_after = 0
     old_tokens: set[str] = set()
     new_tokens: set[str] = set()
@@ -439,11 +578,25 @@ def main(argv: list[str] | None = None) -> int:
         pct = (before.bytes_ - after.bytes_) * 100 / before.bytes_
         print(f"{path.name[:58]:<58} {before.bytes_:>8} {after.bytes_:>8} {pct:>9.1f}%")
         if path.parent == ADR_DIR:
-            all_issues.extend(compare(path.name, old, new))
+            all_issues.extend(
+                compare(
+                    path.name,
+                    old,
+                    new,
+                    expectations=expectations,
+                    consumed=consumed,
+                )
+            )
         else:
             all_issues.extend(compare_generic(path.name, old, new))
             old_tokens |= tokens(old)
             new_tokens |= tokens(new)
+    all_issues.extend(unused_expectation_issues(expectations, consumed))
+    expected = [i for i in all_issues if i.severity == EXPECTED]
+    if expected:
+        for issue in sorted(expected, key=lambda i: (i.file, i.line_no)):
+            print(f"[EXPECTED] {issue.file}:{issue.line_no}: {issue.message}")
+        print(f"\n{len(expected)} expected change(s).")
     for token in sorted(old_tokens - new_tokens):
         all_issues.append(
             Issue(
@@ -457,7 +610,7 @@ def main(argv: list[str] | None = None) -> int:
         pct = (total_before - total_after) * 100 / total_before
         print(f"{'TOTAL':<58} {total_before:>8} {total_after:>8} {pct:>9.1f}%")
     print("Tokens: unmeasured (no tokenizer bundled)\n")
-    return report_and_exit(all_issues)
+    return report_and_exit([i for i in all_issues if i.severity != EXPECTED])
 
 
 if __name__ == "__main__":

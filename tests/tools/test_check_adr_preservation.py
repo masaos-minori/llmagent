@@ -2,7 +2,19 @@
 
 from __future__ import annotations
 
-from tools.check_adr_preservation import compare
+import argparse
+from pathlib import Path
+
+import pytest
+
+import tools.check_adr_preservation as adr
+from tools.check_adr_preservation import (
+    Expectation,
+    compare,
+    main,
+    parse_expectations,
+    unused_expectation_issues,
+)
 
 _BASE = """---
 title: "ADR-999: Demo"
@@ -37,6 +49,15 @@ Not applicable
 
 def _messages(new: str) -> list[tuple[str, str]]:
     return [(i.severity, i.message) for i in compare("adr.md", _BASE, new)]
+
+
+def _mode(new: str, *pairs: tuple[str, str]) -> list[tuple[str, str]]:
+    """Findings in expectation mode, including the unused-expectation ERROR."""
+    expectations = tuple(Expectation(prefix, reason) for prefix, reason in pairs)
+    consumed: set[Expectation] = set()
+    issues = compare("adr.md", _BASE, new, expectations=expectations, consumed=consumed)
+    issues += unused_expectation_issues(expectations, consumed)
+    return [(i.severity, i.message) for i in issues]
 
 
 def test_identical_text_has_no_issues() -> None:
@@ -304,3 +325,240 @@ class TestHistoryCleanupMarker:
         messages = _clean_messages(new)
         assert ("ERROR", "H2 heading sequence changed") not in messages
         assert any(msg.endswith(": Approval") for _sev, msg in messages)
+
+
+_EXPECTED_REASON = "owner-approved status correction"
+
+
+def test_expectation_downgrades_named_related_adr_item() -> None:
+    new = _BASE.replace("- ADR-001: Engine", "- ADR-001: Engine and cache")
+    assert _mode(new, ("ADR-001", _EXPECTED_REASON)) == [
+        (
+            "EXPECTED",
+            f"Related ADRs: expected change: ADR-001: Engine ({_EXPECTED_REASON})",
+        ),
+        (
+            "EXPECTED",
+            "Related ADRs: expected change: ADR-001: Engine and cache "
+            f"({_EXPECTED_REASON})",
+        ),
+    ]
+
+
+def test_expectation_downgrades_named_implementation_reference_item() -> None:
+    new = _BASE.replace(
+        "- Tests: `tests/test_x.py::test_run`",
+        "- Tests: `tests/test_x.py::test_run` covers the cache",
+    )
+    reason = "citation reworded by decision"
+    assert _mode(new, ("Tests:", reason)) == [
+        (
+            "EXPECTED",
+            "Implementation References: expected change: "
+            "Tests: `tests/test_x.py::test_run` "
+            f"({reason})",
+        ),
+        (
+            "EXPECTED",
+            "Implementation References: expected change: "
+            "Tests: `tests/test_x.py::test_run` covers the cache "
+            f"({reason})",
+        ),
+    ]
+
+
+def test_unnamed_additional_item_change_still_errors_in_expectation_mode() -> None:
+    new = _BASE.replace(
+        "- ADR-001: Engine",
+        "- ADR-001: Engine and cache\n- ADR-003: Cache",
+    )
+    messages = _mode(new, ("ADR-001", _EXPECTED_REASON))
+    assert (
+        "EXPECTED",
+        f"Related ADRs: expected change: ADR-001: Engine ({_EXPECTED_REASON})",
+    ) in messages
+    assert (
+        "ERROR",
+        "Related ADRs: added or changed item: ADR-003: Cache",
+    ) in messages
+    assert sum(1 for sev, _msg in messages if sev == "ERROR") == 1
+
+
+def test_expectation_matching_only_one_side_keeps_the_other_error() -> None:
+    new = _BASE.replace("- ADR-001: Engine", "- Cache")
+    messages = _mode(new, ("ADR-001", _EXPECTED_REASON))
+    assert messages == [
+        (
+            "EXPECTED",
+            f"Related ADRs: expected change: ADR-001: Engine ({_EXPECTED_REASON})",
+        ),
+        ("ERROR", "Related ADRs: added or changed item: Cache"),
+    ]
+    assert sum(1 for sev, _msg in messages if sev == "ERROR") == 1
+
+
+def test_broad_expectation_yields_to_the_unconsumed_narrow_one() -> None:
+    new = _BASE.replace(
+        "- ADR-001: Engine",
+        "- ADR-001: Engine and cache\n- ADR-002: Cache",
+    )
+    broad, narrow = "broad prefix", "narrow prefix"
+    messages = _mode(new, ("ADR-0", broad), ("ADR-002", narrow))
+    assert messages == [
+        (
+            "EXPECTED",
+            f"Related ADRs: expected change: ADR-001: Engine ({broad})",
+        ),
+        (
+            "EXPECTED",
+            f"Related ADRs: expected change: ADR-001: Engine and cache ({broad})",
+        ),
+        (
+            "EXPECTED",
+            f"Related ADRs: expected change: ADR-002: Cache ({narrow})",
+        ),
+    ]
+
+
+def test_expectation_prefix_that_matches_nothing_is_an_error() -> None:
+    assert _mode(_BASE, ("ADR-001: Engine", "stale expectation")) == [
+        ("ERROR", "unused expectation: ADR-001: Engine")
+    ]
+
+
+def test_parse_expectations_pairs_prefix_with_reason_by_order() -> None:
+    parser = argparse.ArgumentParser()
+    got = parse_expectations(
+        ["ADR-001", "Tests:"], ["reason one", "reason two"], parser
+    )
+    assert got == (
+        Expectation("ADR-001", "reason one"),
+        Expectation("Tests:", "reason two"),
+    )
+
+
+def test_missing_reason_exits_2() -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(["--expect-change", "ADR-001"])
+    assert raised.value.code == 2
+
+
+def test_mismatched_option_counts_exit_2() -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(
+            [
+                "--expect-change",
+                "ADR-001",
+                "--expect-change",
+                "ADR-002",
+                "--reason",
+                "one reason only",
+            ]
+        )
+    assert raised.value.code == 2
+
+
+def test_blank_reason_or_prefix_exits_2() -> None:
+    for argv in (
+        ["--expect-change", "ADR-001", "--reason", ""],
+        ["--expect-change", "", "--reason", "a reason"],
+    ):
+        with pytest.raises(SystemExit) as raised:
+            main(argv)
+        assert raised.value.code == 2
+
+
+def test_expectation_cannot_downgrade_invariant_text() -> None:
+    new = _BASE.replace("State is persisted.", "State is kept.")
+    messages = _mode(new, ("INV-02", "wrong finding class"))
+    assert ("ERROR", "INV-02 text changed") in messages
+
+
+def test_expectation_cannot_downgrade_approval_or_known_deviation_text() -> None:
+    known = _BASE.replace("Not applicable", "Known Issue X-1")
+    messages = _mode(known, ("Known Issue", "wrong finding class"))
+    assert ("ERROR", "section 'Known Deviations' text changed") in messages
+    approval = _BASE + "\n## Approval\n\nApproved by the owner.\n"
+    messages = _mode(approval, ("Approved by the owner", "wrong finding class"))
+    assert ("ERROR", "section 'Approval' text changed") in messages
+
+
+def test_expectation_cannot_downgrade_test_citation() -> None:
+    new = _BASE.replace("- Tests: `tests/test_x.py::test_run`\n", "")
+    messages = _mode(new, ("tests/test_x.py", "wrong finding class"))
+    assert (
+        "ERROR",
+        "test citation removed: tests/test_x.py::test_run",
+    ) in messages
+
+
+def test_expectation_cannot_downgrade_decision_section() -> None:
+    new = _BASE.replace(
+        "MUST NOT bypass the engine.", "should not bypass the engine.", 1
+    )
+    messages = _mode(new, ("The service should not", "wrong finding class"))
+    assert (
+        "WARNING",
+        "section 'Decision' text changed; provide a sentence-level mapping",
+    ) in messages
+
+
+def _run_main(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    new: str,
+    argv: list[str],
+) -> int:
+    """Run main() against one ADR file without a Git repository."""
+    adr_dir = tmp_path / "docs" / "10_adr"
+    adr_dir.mkdir(parents=True)
+    path = adr_dir / "adr_demo.md"
+    path.write_text(new, encoding="utf-8")
+    monkeypatch.setattr(adr, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(adr, "ADR_DIR", adr_dir)
+    monkeypatch.setattr(adr, "changed_docs", lambda base, directory: [path])
+    monkeypatch.setattr(adr, "_git", lambda *args: _BASE)
+    return main(argv)
+
+
+def test_main_exits_0_when_every_finding_is_expected(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    new = _BASE.replace("- ADR-001: Engine", "- ADR-001: Engine, reworded")
+    assert (
+        _run_main(
+            monkeypatch,
+            tmp_path,
+            new,
+            ["--expect-change", "ADR-001", "--reason", "owner-approved change"],
+        )
+        == 0
+    )
+
+
+def test_main_exits_1_for_an_unused_expectation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    assert (
+        _run_main(
+            monkeypatch,
+            tmp_path,
+            _BASE,
+            ["--expect-change", "ADR-099", "--reason", "no item matches this prefix"],
+        )
+        == 1
+    )
+
+
+def test_main_exits_1_when_a_protected_finding_keeps_its_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    assert (
+        _run_main(
+            monkeypatch,
+            tmp_path,
+            _BASE.replace("MUST", "SHOULD"),
+            ["--expect-change", "The engine", "--reason", "invariant is unchanged"],
+        )
+        == 1
+    )

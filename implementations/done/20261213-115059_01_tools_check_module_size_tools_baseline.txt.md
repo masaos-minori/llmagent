@@ -117,8 +117,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | expected outcome is confirmation; edit only on measured drift |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | includes the copy-based mutation check |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261213-160438 | 20261213-160509 | expected outcome is confirmation; edit only on measured drift Confirmation case, no edit: line 6 measured 40812 B at HEAD ce010ca13, which matches the plan Evidence, so the recorded row was already the tightened value and no rewrite was needed. Files: none changed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-160438 | 20261213-165616 | includes the copy-based mutation check Gate run prints IMPROVED BASELINE ENTRIES (3) then OK, exit 0 (/tmp/opencode/p01_gate_before.txt, /tmp/opencode/p01_gates.txt); the copy-based mutation check runs on /tmp/opencode/tightened_probe.txt, never on the live baseline file, and exits 1 as expected (/tmp/opencode/p01_mutation.txt); 144 tests pass; the procedure produced no file changes. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

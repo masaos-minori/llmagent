@@ -150,10 +150,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261213-161959 | 20261213-165240 | Files: tests/tools/test_check_adr_preservation.py. Red-first evidence: first run failed with ImportError: cannot import name Expectation (/tmp/opencode/p02_red.txt). 17 new tests plus the _mode helper; the git diff is additions only except the single import line, so the 31 pre-existing tests are byte-identical as the REQ-005 characterization net. Named tests: the two AC-1 downgrade tests, the mixed unnamed-item test, the AC-2 unmatched-prefix test, the three AC-4 argument tests, the four AC-5 protected-class tests, and test_broad_expectation_yields_to_the_unconsumed_narrow_one which pins the owner-approved unconsumed-preference rule. |
+| 2 | Add or update tests per Validation plan | Completed | 20261213-165240 | 20261213-165300 | 48 tests pass (31 pre-existing plus 17 new) with -p no:randomly; the three argument-error tests assert SystemExit code 2 and the three main() tests assert exit codes 0/1/1 through the monkeypatched Git helpers without asserting report layout. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-165300 | 20261213-165616 | ruff format/check and mypy exit 0. Scoped coverage 92% (280 statements, 21 missed) against the recorded 78% baseline; diff-cover on the scoped run reports 100% of the 56 changed lines and exits 0 with --fail-under=90. Mutation checks all caught (/tmp/opencode/adrpres001_mutations.json, live file restored): M1 eligibility guard removed, M2 unused-expectation check removed, M3 item downgrade reverted, M4 unconsumed-expectation preference removed. Full suite once at batch end with the marker filter and repo_scan deselected: 4 failed 19576 passed 1 skipped; the four failures are the baseline-known tests/tools/test_legacy_memory_surface_inventory.py entries and tools/compare_test_baseline.py exits 0. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | 20261213-165822 | 20261213-165822 | N/A: no documentation change in this procedure scope. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

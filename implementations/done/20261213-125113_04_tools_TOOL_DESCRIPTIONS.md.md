@@ -129,10 +129,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261213-163450 | 20261213-163535 | Files: tools/TOOL_DESCRIPTIONS.md. Rows re-located by tool name per Procedure step 1: summary row 121 and detail row 289 (the plan recorded 120 and 289 because the file changed after the Evidence revision). Summary row extended with the --expect-change/--reason expected-change clause; detail row extended with the pairing rule, the eligible finding class, the unconsumed-preference rule, the exit-code contract, and the protected classes. |
+| 2 | Add or update tests per Validation plan | N/A | 20261213-163535 | 20261213-163535 | N/A: no test change; tests/tools/test_check_tool_descriptions_sync.py passes unchanged, including the pinned weak-verb prose count test. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-163535 | 20261213-165616 | check_tool_descriptions_sync.py exit 0 (AC-6); its tests pass; run_validation_gates.py exit 0 over the batch four changed files. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | 20261213-163535 | 20261213-163535 | N/A: the changed file is the tool inventory itself; no docs/00_index.md task-scope row applies. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
