@@ -325,7 +325,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-104306
-- **Evidence revision**: 624fda63fca17a01caea95fe39d08923d56078d7
+- **Evidence revision**: 8a30073e0c613ce4dca6a9ba390751035cc2539e
 - **Related target files**: tools/apply_audit_conversion_cycle.py, tools/build_mcp_test_backup.py, tools/fix_audit_client_imports.py, tools/fix_hand_conversions.py, tools/fix_helper_defs.py, tools/render_hand_from_decisions.py, tools/append_journal_assertions.py, tools/fix_mock_context_manager.py, tools/normalize_test_args_hash.py, tools/replace_dispatch_postcondition_doubles.py, tools/replace_hand_maintained_schemas.py, tools/replace_stub_dns_pins.py, tools/retarget_http_lifecycle_integration_tests.py, tools/split_audit_capture_rules.py, tools/fill_blast_radius.py, tools/TOOL_DESCRIPTIONS.md — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
