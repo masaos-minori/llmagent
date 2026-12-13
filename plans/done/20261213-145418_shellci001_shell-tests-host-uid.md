@@ -41,9 +41,9 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tests/mcp_servers/shell/test_subprocess_runner.py` | Modify | Three of the four integration tests live here (`TestBoundedPartialOutput`, `TestSignalExitAndResourceLimitAttribution`, `TestResourceCleanup`); a helper in this module computes the lifted limit and the tests patch the constant for their one call | REQ-001, REQ-002 / AC-1, AC-3, AC-4 | The runner builds its child with `make_preexec` (`scripts/mcp_servers/shell/subprocess_runner.py:98`); the module already patches `_MAX_WRITTEN_FILE_MB` for one call (`tests/mcp_servers/shell/test_subprocess_runner.py:248`); the failure and the 4096 fix were reproduced (checked in Step 2) | `tests/mcp_servers/shell/test_subprocess_runner.py` | Verified |
-| `tests/mcp_servers/shell/test_shell_outcome_mapping.py` | Modify | The fourth integration test, `TestLeakCheck`, runs the same `echo $$; sleep 30` call under the same limit | REQ-001 / AC-1, AC-4 | `TestLeakCheck` at `tests/mcp_servers/shell/test_shell_outcome_mapping.py:257-262` makes the call that the probe reproduced (checked in Step 2) | `tests/mcp_servers/shell/test_shell_outcome_mapping.py` | Verified |
-| `tests/mcp_servers/shell/test_shell_mcp_service.py` | Modify | The plan-identity test hard-codes uid 1001 as the fake passwd uid and asserts it differs from `os.getuid()`; derive it from the running uid and add the 1001 regression test | REQ-003 / AC-2 | `tests/mcp_servers/shell/test_shell_mcp_service.py:743` and `tests/mcp_servers/shell/test_shell_mcp_service.py:761-762`; the CI log shows `assert 1001 != 1001` (checked in Step 2) | `tests/mcp_servers/shell/test_shell_mcp_service.py` | Verified |
+| `tests/mcp_servers/shell/test_subprocess_runner.py` | Modify | Three of the four integration tests live here (`TestBoundedPartialOutput`, `TestSignalExitAndResourceLimitAttribution`, `TestResourceCleanup`); a helper in this module computes the lifted limit and the tests patch the constant for their one call | REQ-001, REQ-002 / AC-1, AC-3, AC-4 | The runner builds its child with `make_preexec` (`scripts/mcp_servers/shell/subprocess_runner.py:98`); the module already patches `_MAX_WRITTEN_FILE_MB` for one call (`tests/mcp_servers/shell/test_subprocess_runner.py:248`); the failure and the 4096 fix were reproduced (checked in Step 2) | itself | Verified |
+| `tests/mcp_servers/shell/test_shell_outcome_mapping.py` | Modify | The fourth integration test, `TestLeakCheck`, runs the same `echo $$; sleep 30` call under the same limit | REQ-001 / AC-1, AC-4 | `TestLeakCheck` at `tests/mcp_servers/shell/test_shell_outcome_mapping.py:257-262` makes the call that the probe reproduced (checked in Step 2) | itself | Verified |
+| `tests/mcp_servers/shell/test_shell_mcp_service.py` | Modify | The plan-identity test hard-codes uid 1001 as the fake passwd uid and asserts it differs from `os.getuid()`; derive it from the running uid and add the 1001 regression test | REQ-003 / AC-2 | `tests/mcp_servers/shell/test_shell_mcp_service.py:743` and `tests/mcp_servers/shell/test_shell_mcp_service.py:761-762`; the CI log shows `assert 1001 != 1001` (checked in Step 2) | itself | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -169,9 +169,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Lift the process limit in `tests/mcp_servers/shell/test_subprocess_runner.py` | Pending | — | — | |
-| 2 | Lift the process limit in `tests/mcp_servers/shell/test_shell_outcome_mapping.py` | Pending | — | — | |
-| 3 | Derive the fake uid in `tests/mcp_servers/shell/test_shell_mcp_service.py` | Pending | — | — | |
+| 1 | Lift the process limit in `tests/mcp_servers/shell/test_subprocess_runner.py` | In Progress | — | — |  |
+| 2 | Lift the process limit in `tests/mcp_servers/shell/test_shell_outcome_mapping.py` | In Progress | — | — |  |
+| 3 | Derive the fake uid in `tests/mcp_servers/shell/test_shell_mcp_service.py` | In Progress | — | — |  |
 | 4 | Verification, high task count reproduction, and gates | Pending | — | — | record commands and exit codes |
 
 ### Blocker Log
@@ -182,7 +182,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-150013_01_tests_mcp_servers_shell_test_subprocess_runner.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-150013_02_tests_mcp_servers_shell_test_shell_outcome_mapping.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-150013_03_tests_mcp_servers_shell_test_shell_mcp_service.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -204,3 +206,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Constraints (production limit stays); `scripts/mcp_servers/shell/shell_service_static_helpers.py:60` (Step 2) | `tests/mcp_servers/shell/test_subprocess_runner.py` | 1 | AC-3 | `tests/mcp_servers/shell/test_shell_mcp_service.py` | Explicit in issue |
 | REQ-003 | Required Changes (replace the hard-coded uid); `assert 1001 != 1001` in the CI log (Step 2) | `tests/mcp_servers/shell/test_shell_mcp_service.py` | 3 | AC-2 | `tests/mcp_servers/shell/test_shell_mcp_service.py` | Confirmed by repository evidence |
 | REQ-004 | Acceptance Criteria (CI run after the push); Unresolved Questions | N/A: verification only, no file row | 4 | AC-5 | CI run log of the pushed commit | Needs confirmation |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-150013 -->
