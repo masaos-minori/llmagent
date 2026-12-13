@@ -273,10 +273,15 @@ class TestSignalExitAndResourceLimitAttribution:
         # lowered for one call to make the delivered signal observable. Attribution to the code
         # is the mapping's decision, so this asserts the observed signal only. The shell
         # replaces itself with `dd` (`exec`), so the signal kills the runner's own child on
-        # every shell; a shell that forks `dd` would report the death as exit status 128 + 25,
-        # and would also need a fork, which the process limit refuses on a busy host.
+        # every shell; a shell that forks `dd` would report the death as exit status 128 + 25.
+        # The process limit is lifted too: `exec` avoids the fork, but a `dd` built on a
+        # runtime that starts a thread (the one on the CI runner) is refused that thread by
+        # the 64-task limit and aborts with SIGABRT before it writes anything.
         with tempfile.TemporaryDirectory() as workdir:
-            with patch.object(shell_service_static_helpers, "_MAX_WRITTEN_FILE_MB", 1):
+            with (
+                patch.object(shell_service_static_helpers, "_MAX_WRITTEN_FILE_MB", 1),
+                _lifted_task_limit(),
+            ):
                 record = await _make_runner().run_subprocess(
                     ["sh", "-c", "exec dd if=/dev/zero of=f.bin bs=1024 count=2000"],
                     workdir,
