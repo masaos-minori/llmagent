@@ -168,10 +168,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the correlation paragraph of `docs/22_mcp/mcp_03_03_transport-and-health.md` | Pending | — | — | |
-| 2 | Rename the identity row in `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md` | Pending | — | — | |
-| 3 | Rewrite the step 1, join, additional-fields, and example passages of `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md` | Pending | — | — | |
-| 4 | Rewrite the fail-closed identity sentence of `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md` | Pending | — | — | |
+| 1 | Rewrite the correlation paragraph of `docs/22_mcp/mcp_03_03_transport-and-health.md` | In Progress | — | — |  |
+| 2 | Rename the identity row in `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md` | In Progress | — | — |  |
+| 3 | Rewrite the step 1, join, additional-fields, and example passages of `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md` | In Progress | — | — |  |
+| 4 | Rewrite the fail-closed identity sentence of `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md` | In Progress | — | — |  |
 | 5 | Run the searches and documentation gates of AC-1 and AC-7 to AC-9 | Pending | — | — | |
 
 ### Blocker Log
@@ -182,11 +182,14 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-080149_01_docs_22_mcp_mcp_03_03_transport-and-health.md.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261214-080149_02_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261214-080149_03_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 3,5 | Procedure | Pending | — | — |
+| implementations/20261214-080149_04_docs_23_agent_agent_10_02_operations-and-observability-audit-and-otel.md.md | 4,5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261213-134833_doc001_mcp-request-id-normalized.md`
+- **Source issue**: `issues/done/20261213-134833_doc001_mcp-request-id-normalized.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -210,3 +213,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-008 | Required Changes (reference the owner instead of restating the map) | `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md` | 3, 5 | AC-1, AC-4, AC-5, AC-6, AC-7 | Validation plan rows 6 and 7; AC-7 and AC-8 | Explicit in issue |
 | REQ-007 | Problem (agent_10_02 line 85); Unresolved Questions; UNK-01 | `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md` | 4, 5 | AC-1, AC-7 | Validation plan row 4; AC-1 search | Needs confirmation |
 | REQ-008 | Required Changes (reference the owner instead of restating the map) | `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md` | 4, 5 | AC-1, AC-7 | Validation plan rows 6 and 7; AC-7 and AC-8 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-080149 -->
