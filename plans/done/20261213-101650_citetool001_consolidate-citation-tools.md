@@ -250,7 +250,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-101650
-- **Evidence revision**: 624fda63fca17a01caea95fe39d08923d56078d7
+- **Evidence revision**: 37e7517f72e6ab4c4357a4c87fcb8f584835a9c8
 - **Related target files**: tests/tools/test_fix_citation_drift.py, tests/tools/test_fix_procedure_line_citations.py, tools/verify_procedure_citations.py, tools/locate_citation_candidates.py, tools/fix_procedure_citations.sh, tools/TOOL_DESCRIPTIONS.md — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
