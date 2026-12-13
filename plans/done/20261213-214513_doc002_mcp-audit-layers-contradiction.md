@@ -33,7 +33,7 @@ Step 2 verification narrowed two points the Issue states imprecisely:
 The consequence for a reader is a search for GitHub audit evidence in `github-mcp.log`, where no record exists.
 
 ## Reason for Change
-The chapter's audit-boundary rule is already stated in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` and applied in the two sibling server documents, so this line is the last statement in `docs/22_mcp` that names an application log as an audit layer: `rg -n -F "per-server application log"` over `docs/` reports only `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` line 130 and the rule statement in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` line 287. Leaving it splits one rule across two states in one chapter.
+The chapter's audit-boundary rule is already stated in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` and applied in the two sibling server documents, so this line is the last statement in `docs/22_mcp` that names an application log as an audit layer: `rg -n -i -F "per-server application log"` over `docs/` reports only `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` line 130 and the rule statement in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` line 287 (the boundary line begins `Per-server`, so the case-insensitive flag is what matches it; the case-sensitive search reports line 130 alone). Leaving it splits one rule across two states in one chapter.
 
 ## Implementation Intent
 Reword line 130 to the sibling server-entry form already used at `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` lines 48 and 71 and `docs/22_mcp/mcp_04_04_mdq.md` line 48: Layer1 `tool_exec`, Layer2 `mcp_tool_exec` as one shared audit record per dispatched call appended through the audit client, `service` stamped as `github` for this server, Layer3 none, and no dedicated audit log. Move the "appended through the audit client" wording from the Layer3 parenthetical into the Layer2 clause, so the clause describes the record rather than explaining why Layer3 is absent (`UNK-04`). Add one clause naming the per-server application log as not audit evidence, citing `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` for what that log carries instead of restating the counted-failure warning here (`UNK-02`, recommended option). Keep the line as one line, matching the file's style, and keep the existing relative-link form for owners (`docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` is already linked at line 63). Do not name a module as the place a behavior lives: `skills/DESIGN.md` "Docs content policy — remove" forbids implementation-location mapping in `docs/*.md`.
@@ -65,7 +65,7 @@ Reword line 130 to the sibling server-entry form already used at `docs/22_mcp/mc
 | `scripts/mcp_servers/github/github_server.py` | Source of `server_key = "github"`, the application-log path, and the `/health` payload's separate `service` value | REQ-002, REQ-005 |
 
 ## Acceptance Criteria
-- `AC-1` (REQ-001, REQ-004): `rg -n -F "Layer2 (per-server application log)" docs/22_mcp/` reports no hit, and `rg -n -F "per-server application log" docs/` reports only `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`.
+- `AC-1` (REQ-001, REQ-004): `rg -n -F "Layer2 (per-server application log)" docs/22_mcp/` reports no hit, and `rg -n -i -F "per-server application log" docs/` reports only `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` line 287 (the rewritten line must not reuse the phrase; the boundary line begins `Per-server`, so the search is case-insensitive).
 - `AC-2` (REQ-001, REQ-002, REQ-004): the rewritten line names Layer1 `tool_exec`, Layer2 `mcp_tool_exec` as one shared audit record per dispatched call appended through the audit client with `service` stamped as `github`, and Layer3 none, matching the sibling form at `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` line 48 and `docs/22_mcp/mcp_04_04_mdq.md` line 48; no clause of it names an audit log file this server writes.
 - `AC-3` (REQ-001, REQ-005): `rg -n -F "github-mcp.log" docs/22_mcp/` reports only the `**Logs:**` line of `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` (the Issue's gate, already true today, kept as a regression gate).
 - `AC-4` (REQ-003, REQ-006): the rewritten line states that the per-server application log is not audit evidence and cites `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, or `docs/22_mcp/mcp_06_05_reading-audit-logs.md` by relative link; the words "counted-failure" appear in the line zero times.
@@ -127,7 +127,7 @@ N/A: no release unit
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
 |---|---|---|---|
 | `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | Documentation review against the sibling form and the boundary rule | `rg -n -F "Layer2 (per-server application log)" docs/22_mcp/` | No hit |
-| `docs/` | Chapter-consistency gate | `rg -n -F "per-server application log" docs/` | Only `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` line 287 |
+| `docs/` | Chapter-consistency gate | `rg -n -i -F "per-server application log" docs/` | Only `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` line 287 |
 | `docs/22_mcp/` | Regression gate on the retired destination | `rg -n -F "github-mcp.log" docs/22_mcp/` | Only the `**Logs:**` line of the target document |
 | `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | Duplication gate on the boundary wording | `rg -n "counted-failure" docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | No hit: the wording is cited, not copied |
 | Whole change | Diff-scope gate | `git diff --stat` and `git diff docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | Only line 130 changed; the `**Audit:**` bullet, `**Logs:**` line, `**Health:**` line, and line 83 unchanged |
@@ -146,9 +146,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read the target lines and the sibling form | Pending | — | — | |
-| 2 | Rewrite the audit-layers line to the sibling audit-boundary form | Pending | — | — | |
-| 3 | Add the not-audit-evidence clause with the owner link | Pending | — | — | |
+| 1 | Re-read the target lines and the sibling form | In Progress | — | — |  |
+| 2 | Rewrite the audit-layers line to the sibling audit-boundary form | In Progress | — | — |  |
+| 3 | Add the not-audit-evidence clause with the owner link | In Progress | — | — |  |
 | 4 | Run the searches, the diff-scope check, and the documentation gates | Pending | — | — | |
 | 5 | Report the UNK-03 finding for the owner's decision | Pending | — | — | |
 
@@ -160,11 +160,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-081609_01_docs_22_mcp_mcp_04_01_web-search-file-read-github.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261213-134937_doc002_mcp-audit-layers-contradiction.md`
+- **Source issue**: `issues/done/20261213-134937_doc002_mcp-audit-layers-contradiction.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -183,3 +183,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Constraints and Unresolved Questions; sibling form at `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` lines 48, 71 and `docs/22_mcp/mcp_04_04_mdq.md` line 48; UNK-01 | `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4, AC-5 | Tests row 1; AC-1, AC-2 | Needs confirmation |
 | REQ-005 | Issue Required Changes and Out of Scope; target lines 122, 129, 130 (Step 2) | `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4, AC-5 | Validation plan rows 3 and 5; AC-3, AC-5 | Explicit in issue |
 | REQ-006 | Issue Implementation Intent and Constraints; `skills/DESIGN.md` "Docs content policy - remove" | `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4, AC-5 | Validation plan row 4; AC-4, AC-6 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-081609 -->
