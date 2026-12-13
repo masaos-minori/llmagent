@@ -164,8 +164,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the red regression test to `tests/test_production_isolation.py` | Pending | — | — | release unit isolate-git-roots |
-| 2 | Rewrite the Git root in the isolated copy in `tests/conftest.py` | Pending | — | — | release unit isolate-git-roots |
+| 1 | Add the red regression test to `tests/test_production_isolation.py` | In Progress | — | — | release unit isolate-git-roots |
+| 2 | Rewrite the Git root in the isolated copy in `tests/conftest.py` | In Progress | — | — | release unit isolate-git-roots |
 | 3 | Empty-`HOME` rerun, classification, full suite, and gates | Pending | — | — | record commands and exit codes |
 
 ### Blocker Log
@@ -176,7 +176,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-140002_01_tests_test_production_isolation.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-140002_02_tests_conftest.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -197,3 +198,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Constraints (production refusal must keep working); `scripts/mcp_servers/git/git_models.py:51-83` (Step 2) | `tests/conftest.py` | 2 | AC-1, AC-3 | `tests/mcp_servers/git/test_git_models.py` | Explicit in issue |
 | REQ-003 | Testing Expectations (regression test with a host that has no `~/llmagent`) | `tests/test_production_isolation.py` | 1 | AC-2 | `tests/test_production_isolation.py` | Explicit in issue |
 | REQ-004 | Required Changes (classify the remaining failures); the empty-`HOME` reproduction of Step 2 | N/A: verification only, no file row | 3 | AC-4 | empty-`HOME` rerun of `tests/mcp_servers` and `tests/agent` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-140002 -->
