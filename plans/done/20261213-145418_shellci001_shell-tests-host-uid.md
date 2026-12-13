@@ -169,10 +169,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Lift the process limit in `tests/mcp_servers/shell/test_subprocess_runner.py` | In Progress | — | — |  |
-| 2 | Lift the process limit in `tests/mcp_servers/shell/test_shell_outcome_mapping.py` | In Progress | — | — |  |
-| 3 | Derive the fake uid in `tests/mcp_servers/shell/test_shell_mcp_service.py` | In Progress | — | — |  |
-| 4 | Verification, high task count reproduction, and gates | Pending | — | — | record commands and exit codes |
+| 1 | Lift the process limit in `tests/mcp_servers/shell/test_subprocess_runner.py` | Completed | — | 20261213-151802 |  |
+| 2 | Lift the process limit in `tests/mcp_servers/shell/test_shell_outcome_mapping.py` | Completed | — | 20261213-151802 |  |
+| 3 | Derive the fake uid in `tests/mcp_servers/shell/test_shell_mcp_service.py` | Completed | — | 20261213-151802 |  |
+| 4 | Verification, high task count reproduction, and gates | In Progress | 20261213-151820 | — | record commands and exit codes Local verification done - shell directory 365 passed, the four integration tests and the uid test pass normally and with 119 tasks of the uid, full suite 19638 passed with 4 baselined failures and 2 firejail integration failures that also fail on a clean HEAD. Pending - the CI run log of the pushed commit (AC-5, UNK-01) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -182,9 +182,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-150013_01_tests_mcp_servers_shell_test_subprocess_runner.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-150013_02_tests_mcp_servers_shell_test_shell_outcome_mapping.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-150013_03_tests_mcp_servers_shell_test_shell_mcp_service.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-150013_01_tests_mcp_servers_shell_test_subprocess_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-150013_02_tests_mcp_servers_shell_test_shell_outcome_mapping.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-150013_03_tests_mcp_servers_shell_test_shell_mcp_service.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -69,8 +69,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Derive the fake uid from the running uid, parametrize the host uid, and record the red and green results | Pending | — | — | |
-| 2 | Run the module tests, the static checks, and gates per Validation plan | Pending | — | — | |
+| 1 | Derive the fake uid from the running uid, parametrize the host uid, and record the red and green results | Completed | 20261213-150924 | 20261213-151054 | Step 2 clean (structure, stale); plan batch member 3 of 3 Files: tests/mcp_servers/shell/test_shell_mcp_service.py (test_plan_identity_is_the_execution_identity_not_the_server_process parametrized over host_uid None, 0, 1001; the fake uid is os.getuid() + 1). Red before: with the fake uid still 1001 the host_uid=1001 case failed, 2 passed. Green after: 3 passed. The simulation patches os.getuid inside the test body, after tmp_path exists, because a session-wide patch breaks the tmp_path ownership check |
+| 2 | Run the module tests, the static checks, and gates per Validation plan | Completed | 20261213-151753 | 20261213-151753 | ruff, gates pass; module passes (59) and the shell directory passes (365); stays In Progress until the end-of-batch full suite; Full suite at batch end (marker filter lifted, only repo_scan deselected) - 19638 passed, 10 skipped, 6 failed: 4 baselined (legacy memory surface inventory) and 2 in tests/integration/test_shell_firejail_isolation.py that also fail on a clean HEAD worktree (firejail behaviour of this host, independent of this batch). The shell directory passes 365. diff-cover is N/A: only tests/ changed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

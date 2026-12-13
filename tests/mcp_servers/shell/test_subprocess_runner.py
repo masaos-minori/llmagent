@@ -26,8 +26,10 @@ from __future__ import annotations
 
 import asyncio
 import os
+import resource
 import signal
 import tempfile
+from contextlib import AbstractContextManager
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
@@ -81,6 +83,24 @@ async def _hang(_: int) -> bytes:
     return b""
 
 
+# The runner applies the production process limit (64) to the child, and the limit counts
+# every task of the user the child runs as. These tests run it as the test user, so a host
+# where that user already runs many tasks makes the child fail to fork. The calls that start
+# a real child lift the limit to a value that holds on any host, never above the host's own
+# hard limit, which the child may not exceed.
+_LIFTED_TASK_LIMIT = 4096
+
+
+def _lifted_task_limit() -> AbstractContextManager[object]:
+    hard = resource.getrlimit(resource.RLIMIT_NPROC)[1]
+    value = (
+        _LIFTED_TASK_LIMIT
+        if hard == resource.RLIM_INFINITY
+        else min(_LIFTED_TASK_LIMIT, hard)
+    )
+    return patch.object(shell_service_static_helpers, "_MAX_SUBPROCESS_COUNT", value)
+
+
 async def _run(
     argv: list[str],
     *,
@@ -90,15 +110,16 @@ async def _run(
     max_output_bytes: int,
 ) -> ShellProcessResult:
     """Run one call through the runner with the environment the child needs to find a binary."""
-    return await _make_runner().run_subprocess(
-        argv,
-        None,
-        {"PATH": os.environ["PATH"]},
-        timeout_sec,
-        kill_policy,
-        kill_grace_sec,
-        max_output_bytes,
-    )
+    with _lifted_task_limit():
+        return await _make_runner().run_subprocess(
+            argv,
+            None,
+            {"PATH": os.environ["PATH"]},
+            timeout_sec,
+            kill_policy,
+            kill_grace_sec,
+            max_output_bytes,
+        )
 
 
 # ── kill path: the configured policy selects the signal, and a grace period escalates ──
@@ -250,11 +271,14 @@ class TestSignalExitAndResourceLimitAttribution:
     ) -> None:
         # `set_resource_limits` applies RLIMIT_FSIZE from the module constant, so the limit is
         # lowered for one call to make the delivered signal observable. Attribution to the code
-        # is the mapping's decision, so this asserts the observed signal only.
+        # is the mapping's decision, so this asserts the observed signal only. The shell
+        # replaces itself with `dd` (`exec`), so the signal kills the runner's own child on
+        # every shell; a shell that forks `dd` would report the death as exit status 128 + 25,
+        # and would also need a fork, which the process limit refuses on a busy host.
         with tempfile.TemporaryDirectory() as workdir:
             with patch.object(shell_service_static_helpers, "_MAX_WRITTEN_FILE_MB", 1):
                 record = await _make_runner().run_subprocess(
-                    ["sh", "-c", "dd if=/dev/zero of=f.bin bs=1024 count=2000"],
+                    ["sh", "-c", "exec dd if=/dev/zero of=f.bin bs=1024 count=2000"],
                     workdir,
                     {"PATH": os.environ["PATH"]},
                     30,
@@ -331,15 +355,16 @@ class TestResourceCleanup:
     @pytest.mark.asyncio
     async def test_no_process_task_or_reader_survives_the_timeout_call(self) -> None:
         runner = _make_runner()
-        record = await runner.run_subprocess(
-            ["sh", "-c", "echo $$; sleep 30"],
-            None,
-            {"PATH": os.environ["PATH"]},
-            1,
-            "sigkill_only",
-            0.1,
-            1024,
-        )
+        with _lifted_task_limit():
+            record = await runner.run_subprocess(
+                ["sh", "-c", "echo $$; sleep 30"],
+                None,
+                {"PATH": os.environ["PATH"]},
+                1,
+                "sigkill_only",
+                0.1,
+                1024,
+            )
         pid = int(record.stdout.decode().strip())
         await asyncio.sleep(0.1)
         try:

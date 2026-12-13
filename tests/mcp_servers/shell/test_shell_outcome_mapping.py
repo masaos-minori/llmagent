@@ -12,12 +12,15 @@ from __future__ import annotations
 
 import asyncio
 import os
+import resource
 import signal
 from collections.abc import Sequence
+from contextlib import AbstractContextManager
+from unittest.mock import patch
 
 import pytest
 from mcp_servers.shell import shell_outcome_mapping as mapping
-from mcp_servers.shell import subprocess_runner
+from mcp_servers.shell import shell_service_static_helpers, subprocess_runner
 from mcp_servers.shell.shell_error_codes import AUDIT_UNAVAILABLE
 from mcp_servers.shell.shell_models import (
     ShellKillStep,
@@ -59,6 +62,24 @@ def _make_runner() -> subprocess_runner.SubprocessRunner:
         exec_uid=None,
         exec_gid=None,
     )
+
+
+# The runner applies the production process limit (64) to the child, and the limit counts
+# every task of the user the child runs as. This test runs it as the test user, so a host
+# where that user already runs many tasks makes the child fail to fork. The call that starts
+# a real child lifts the limit to a value that holds on any host, never above the host's own
+# hard limit, which the child may not exceed.
+_LIFTED_TASK_LIMIT = 4096
+
+
+def _lifted_task_limit() -> AbstractContextManager[object]:
+    hard = resource.getrlimit(resource.RLIMIT_NPROC)[1]
+    value = (
+        _LIFTED_TASK_LIMIT
+        if hard == resource.RLIM_INFINITY
+        else min(_LIFTED_TASK_LIMIT, hard)
+    )
+    return patch.object(shell_service_static_helpers, "_MAX_SUBPROCESS_COUNT", value)
 
 
 def _open_fd_count() -> int:
@@ -264,15 +285,16 @@ class TestLeakCheck:
         fd_count_before = _open_fd_count()
         # The child prints its own pid before the deadline, so the partial output the record
         # carries identifies the process the call must have released.
-        record = await runner.run_subprocess(
-            ["sh", "-c", "echo $$; sleep 30"],
-            cwd=None,
-            env={},
-            timeout_sec=1,
-            kill_policy="sigkill_only",
-            kill_grace_sec=0.1,
-            max_output_bytes=1024,
-        )
+        with _lifted_task_limit():
+            record = await runner.run_subprocess(
+                ["sh", "-c", "echo $$; sleep 30"],
+                cwd=None,
+                env={},
+                timeout_sec=1,
+                kill_policy="sigkill_only",
+                kill_grace_sec=0.1,
+                max_output_bytes=1024,
+            )
         assert record.spawned is True
         assert record.termination_kind == "timeout"
         pid = int(record.stdout.decode().strip())

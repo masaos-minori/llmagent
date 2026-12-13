@@ -30,7 +30,7 @@ N/A: the Plan's Design section records why a fixture, a `scripts/` change, or an
 2. Add `import resource` to the imports and a module constant for the lifted value (4096) next to the other module-level definitions.
 3. Add a helper `_lifted_task_limit` (new) that reads the hard `RLIMIT_NPROC`, picks the value described under Design decisions, and returns `patch.object(shell_service_static_helpers, "_MAX_SUBPROCESS_COUNT", value)`.
 4. In `_run`, wrap the `run_subprocess` call in `with _lifted_task_limit():`; this covers `TestBoundedPartialOutput` and every other test that goes through `_run`.
-5. In `test_the_limit_signal_the_runner_applies_is_recorded_as_the_limit_kind`, add the helper to the existing `with patch.object(... "_MAX_WRITTEN_FILE_MB", 1)` so both patches hold for the call.
+5. In `test_the_limit_signal_the_runner_applies_is_recorded_as_the_limit_kind`, change the child command to `exec dd ...`, so the shell replaces itself with `dd` and needs no fork. Corrected in code-implementation Step 3b: with the limit lifted the call still returned `nonzero_exit` with `returncode=153` (128 + SIGXFSZ), because the shell forks `dd` and reports its death as an exit status; `exec` makes the signal kill the runner's own child on every shell, and then the lift is not needed for this test (verified: it passes with `exec` alone), so no helper is added there.
 6. In `test_no_process_task_or_reader_survives_the_timeout_call`, wrap the `run_subprocess` call in `with _lifted_task_limit():`.
 7. Record the failing result before step 4 and the passing result after step 6 in the Notes of row 1 (`uv run pytest tests/mcp_servers/shell/test_subprocess_runner.py -q -n0`).
 
@@ -70,8 +70,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the helper and lift the process limit for the three tests; record the red and green results | Pending | — | — | |
-| 2 | Run the module tests (also under a high task count), the static checks, and gates per Validation plan | Pending | — | — | |
+| 1 | Add the helper and lift the process limit for the three tests; record the red and green results | Completed | 20261213-150344 | 20261213-150830 | Step 2 clean (structure, stale); plan batch member 1 of 3 Files: tests/mcp_servers/shell/test_subprocess_runner.py (import resource and AbstractContextManager; _LIFTED_TASK_LIMIT and _lifted_task_limit; the lift in _run and in the resource-cleanup test; exec dd in the limit-signal test). Red before: 3 failed 16 passed with -n0. Green after: 19 passed with -n0 and -n logical, and 19 passed with 119 tasks of the uid (80 background sleeps). Step 3b correction - the limit-signal test also depended on the shell forking dd (returncode 153), fixed with exec dd, no lift needed there |
+| 2 | Run the module tests (also under a high task count), the static checks, and gates per Validation plan | Completed | 20261213-151753 | 20261213-151753 | ruff format and check, gates pass; module tests pass normally and under a high task count; stays In Progress until the end-of-batch full suite; Full suite at batch end (marker filter lifted, only repo_scan deselected) - 19638 passed, 10 skipped, 6 failed: 4 baselined (legacy memory surface inventory) and 2 in tests/integration/test_shell_firejail_isolation.py that also fail on a clean HEAD worktree (firejail behaviour of this host, independent of this batch). The shell directory passes 365. diff-cover is N/A: only tests/ changed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

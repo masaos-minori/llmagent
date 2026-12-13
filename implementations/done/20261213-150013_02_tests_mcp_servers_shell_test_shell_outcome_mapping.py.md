@@ -66,8 +66,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the helper and lift the process limit for `TestLeakCheck`; record the red and green results | Pending | — | — | |
-| 2 | Run the module tests (also under a high task count), the static checks, and gates per Validation plan | Pending | — | — | |
+| 1 | Add the helper and lift the process limit for `TestLeakCheck`; record the red and green results | Completed | 20261213-150841 | 20261213-150924 | Step 2 clean (structure, stale); plan batch member 2 of 3 Files: tests/mcp_servers/shell/test_shell_outcome_mapping.py (imports resource, AbstractContextManager, patch, shell_service_static_helpers; _LIFTED_TASK_LIMIT and _lifted_task_limit; the lift around the run_subprocess call of TestLeakCheck). Red before: 1 failed 19 passed with -n0. Green after: 20 passed with -n0 and -n logical, and 20 passed with 119 tasks of the uid |
+| 2 | Run the module tests (also under a high task count), the static checks, and gates per Validation plan | Completed | 20261213-151753 | 20261213-151753 | ruff, gates pass; module passes normally and under a high task count; stays In Progress until the end-of-batch full suite; Full suite at batch end (marker filter lifted, only repo_scan deselected) - 19638 passed, 10 skipped, 6 failed: 4 baselined (legacy memory surface inventory) and 2 in tests/integration/test_shell_firejail_isolation.py that also fail on a clean HEAD worktree (firejail behaviour of this host, independent of this batch). The shell directory passes 365. diff-cover is N/A: only tests/ changed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

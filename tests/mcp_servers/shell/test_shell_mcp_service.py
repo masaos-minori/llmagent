@@ -731,17 +731,26 @@ class TestSingleNormalizedPlan:
             *list(plan.argv)[1:],
         ]
 
+    @pytest.mark.parametrize("host_uid", [None, 0, 1001])
     def test_plan_identity_is_the_execution_identity_not_the_server_process(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        host_uid: int | None,
     ) -> None:
         from types import SimpleNamespace
 
-        # A switched identity is proven from a fake passwd entry, so the assertion does not
-        # depend on the user the test suite runs as.
+        # `host_uid` simulates the user the suite runs as (None keeps the real one), so the
+        # case where it equals a commonly used account id, such as a CI runner's, is covered.
+        if host_uid is not None:
+            monkeypatch.setattr(os, "getuid", lambda: host_uid)
+        # A switched identity is proven from a fake passwd entry whose id is derived from the
+        # running uid, so it never equals it whatever the user the test suite runs as.
+        fake_uid = os.getuid() + 1
         entry = SimpleNamespace(
             pw_name="testuser",
-            pw_uid=1001,
-            pw_gid=1001,
+            pw_uid=fake_uid,
+            pw_gid=fake_uid,
             pw_dir="/home/testuser",
             pw_shell="/bin/sh",
         )
@@ -758,7 +767,7 @@ class TestSingleNormalizedPlan:
         _make_executable(tmp_path, "git")
         plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
         # The identity the child runs under is the plan's, not the server process's.
-        assert plan.uid == 1001
+        assert plan.uid == fake_uid
         assert plan.uid != os.getuid()
 
 
