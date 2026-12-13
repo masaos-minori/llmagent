@@ -152,7 +152,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the diagnostic to `tests/mcp_servers/shell/test_subprocess_runner.py` | Pending | — | — | |
+| 1 | Add the diagnostic to `tests/mcp_servers/shell/test_subprocess_runner.py` | In Progress | — | — |  |
 | 2 | Read the CI result after the push and file the follow-up | Pending | — | — | after the push, the user's decision |
 
 ### Blocker Log
@@ -163,7 +163,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-161023_01_tests_mcp_servers_shell_test_subprocess_runner.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -183,3 +183,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Required Changes (add the diagnostic to the failing assertion); the CI log shows only the kind (Step 2) | `tests/mcp_servers/shell/test_subprocess_runner.py` | 1 | AC-1 | `tests/mcp_servers/shell/test_subprocess_runner.py` | Confirmed by repository evidence |
 | REQ-002 | Constraints (no widening of the signal set, no skip; production unchanged) | `tests/mcp_servers/shell/test_subprocess_runner.py` | 1 | AC-2 | `tests/mcp_servers/shell/test_subprocess_runner.py` | Explicit in issue |
 | REQ-003 | Required Changes (read the signal, fix or raise the question, confirm on CI); Acceptance Criteria (CI log shows the record) | N/A: verification and follow-up only, no file row | 2 | AC-3 | CI run log of the pushed commit | Needs confirmation |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-161023 -->
