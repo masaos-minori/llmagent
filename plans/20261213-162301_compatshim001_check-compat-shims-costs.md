@@ -270,7 +270,7 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-162301
-- **Evidence revision**: 031af8ff2f10d70422243f7c4997ec5c92c63e13
+- **Evidence revision**: ddfcd11d4aa8e4ae08da72110a2ff79eee9611dc
 - **Related target files**: `tools/_compat_pattern_prefilter.py`, `tools/_compat_leftover_phrases.py`, `tools/check_compat_shims.py`, `tools/TOOL_DESCRIPTIONS.md`, `tests/tools/test_check_compat_shims.py`, `docs/00_governance/governance_04_documentation-checks.md`, `rules/tool-gates.md`
 
 ### Requirement Traceability

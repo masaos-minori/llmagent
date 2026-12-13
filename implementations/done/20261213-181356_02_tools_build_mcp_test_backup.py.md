@@ -6,7 +6,7 @@
 
 ## Assumptions
 - The Plan's Design dispositions table row for `build_mcp_test_backup.py` holds this tool's retirement evidence, re-verified at HEAD `624fda63f`; this document states the change, not the evidence trail.
-- The deletion lands in the Plan phase that lists `tools/build_mcp_test_backup.py` in `Implementation steps`, together with the removal of its `tools/TOOL_DESCRIPTIONS.md` entries through Plan row 16 in the same commit: deleting the file while its backticked name survives is a stale-documented finding, and removing the row while the file exists is an undocumented-file finding (`tools/check_tool_descriptions_sync.py:132-136`, `rules/tool-gates.md:26`).
+- The deletion lands in the Plan phase that lists `tools/build_mcp_test_backup.py` in `Implementation steps`, together with the removal of its `tools/TOOL_DESCRIPTIONS.md` entries through Plan row 16 in the same commit: deleting the file while its backticked name survives is a stale-documented finding, and removing the row while the file exists is an undocumented-file finding (`tools/check_tool_descriptions_sync.py`, `rules/tool-gates.md`).
 - None of the 13 kept tools changes in this Plan (`AC-3`), and `tools/check_tool_descriptions_sync.py` itself is not modified: it derives the live and documented sets from the directory and the file, so it has no per-tool expectation to update.
 
 ## Design decisions
@@ -15,7 +15,7 @@
 
 ## Alternatives considered
 - Keep the file and annotate its inventory row as retired: rejected — `REQ-002` requires the documented inventory to match the live directory, and the annotated form keeps a tool name the sync check reads as a live tool.
-- Move the file into a `tools/archive/` subdirectory: rejected — `tools/check_tool_descriptions_sync.py:69-71` reads documented names from backticked `*.py` text, and a moved file would need either a new inventory form or an exemption entry, neither of which the Plan allows.
+- Move the file into a `tools/archive/` subdirectory: rejected — `tools/check_tool_descriptions_sync.py` reads documented names from backticked `*.py` text, and a moved file would need either a new inventory form or an exemption entry, neither of which the Plan allows.
 
 ## Implementation
 ### Target file
@@ -64,8 +64,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `tools/build_mcp_test_backup.py` together with its `tools/TOOL_DESCRIPTIONS.md` entries in one commit | Pending | — | — | release unit retire-and-sync |
-| 2 | Run the deletion scan and inventory checker for this row | Pending | — | — | |
+| 1 | Delete `tools/build_mcp_test_backup.py` together with its `tools/TOOL_DESCRIPTIONS.md` entries in one commit | Completed | 2026-12-13 | 2026-12-13 | release unit retire-and-sync verified at a94145d91 - no live reference outside its own source and its inventory row, landed with its rows in commit ddfcd11d4 |
+| 2 | Run the deletion scan and inventory checker for this row | Completed | 2026-12-13 | 2026-12-13 | scan clean, sync check exit 0, its 9 tests passed, size gate exit 0 with no baseline edit, the stale finding is this cycle's own deletion recorded here |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -289,9 +289,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: retire the six audit conversion cluster files and their inventory rows | In Progress | — | — | Release unit `retire-and-sync` |
-| 2 | Phase 2: retire the eight finished rewriters and the thin wrapper, sync their rows and prose mentions | In Progress | — | — | Release unit `retire-and-sync` |
-| 3 | Phase 3: add the `Tool lifecycle` rule and inventory command, run the full validation sequence | In Progress | — | — | validates alone |
+| 1 | Phase 1: retire the six audit conversion cluster files and their inventory rows | Completed | 2026-12-13 | 2026-12-13 | Release unit `retire-and-sync` six cluster files deleted with their detail rows in commit ddfcd11d4, consumer scan confirmed zero live reference outside their own source and their inventory rows |
+| 2 | Phase 2: retire the eight finished rewriters and the thin wrapper, sync their rows and prose mentions | Completed | 2026-12-13 | 2026-12-13 | Release unit `retire-and-sync` nine rewriter and wrapper files deleted with their Index rows, the fill_blast_radius detail row, and the three prose mentions in commit ddfcd11d4, both phases in one commit because the inventory file cannot be split by path |
+| 3 | Phase 3: add the `Tool lifecycle` rule and inventory command, run the full validation sequence | Completed | 2026-12-13 | 2026-12-13 | validates alone Tool lifecycle section recorded, sync check and its 9 tests green, size gate green with no baseline edit, full suite 19622 passed and 1 skipped, the recorded command reproduces the kept set, gate runner green apart from the expected stale finding on each procedure's own deleted target |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -301,22 +301,22 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-181356_01_tools_apply_audit_conversion_cycle.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-181356_02_tools_build_mcp_test_backup.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-181356_03_tools_fix_audit_client_imports.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-181356_04_tools_fix_hand_conversions.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-181356_05_tools_fix_helper_defs.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-181356_06_tools_render_hand_from_decisions.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-181356_07_tools_append_journal_assertions.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-181356_08_tools_fix_mock_context_manager.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-181356_09_tools_normalize_test_args_hash.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-181356_10_tools_replace_dispatch_postcondition_doubles.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-181356_11_tools_replace_hand_maintained_schemas.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-181356_12_tools_replace_stub_dns_pins.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-181356_13_tools_retarget_http_lifecycle_integration_tests.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-181356_14_tools_split_audit_capture_rules.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-181356_15_tools_fill_blast_radius.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-181356_16_tools_TOOL_DESCRIPTIONS.md.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261213-181356_01_tools_apply_audit_conversion_cycle.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-181356_02_tools_build_mcp_test_backup.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-181356_03_tools_fix_audit_client_imports.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-181356_04_tools_fix_hand_conversions.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-181356_05_tools_fix_helper_defs.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-181356_06_tools_render_hand_from_decisions.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-181356_07_tools_append_journal_assertions.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-181356_08_tools_fix_mock_context_manager.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-181356_09_tools_normalize_test_args_hash.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-181356_10_tools_replace_dispatch_postcondition_doubles.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-181356_11_tools_replace_hand_maintained_schemas.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-181356_12_tools_replace_stub_dns_pins.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-181356_13_tools_retarget_http_lifecycle_integration_tests.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-181356_14_tools_split_audit_capture_rules.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-181356_15_tools_fill_blast_radius.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-181356_16_tools_TOOL_DESCRIPTIONS.md.md | 1,2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

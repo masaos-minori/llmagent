@@ -6,16 +6,17 @@
 
 ## Assumptions
 - This document is the inventory half of the Plan's two removal phases: its row and prose removals land inside the Phase 1 and Phase 2 commits that delete the files, not in their own commit. A row removed while its file still exists is an undocumented-file finding, and a file deleted while its backticked name survives is a stale-documented finding (`tools/check_tool_descriptions_sync.py:132-136`, `rules/tool-gates.md:26`).
-- The line numbers below are locators measured at HEAD `624fda63f`, not anchors. `plans/20261213-162301_compatshim001_check-compat-shims-costs.md` adds a row and refreshes a cell in this file, and the archived citetool001 procedures remove three citation rows that have not landed yet, so every edit pass re-reads the file and locates each entry by its backticked name.
+- The line numbers below are locators measured at HEAD `624fda63f`, not anchors, and they had already drifted before execution, so the edit pass re-read the file and located each entry by its backticked name.
+- Verified at execution: the sibling row and its refreshed cell are already in this file, and the three citation rows the citetool001 procedures removed have landed, so no pending sibling edit was outstanding. That sibling Plan is still open and cites one Index row by line, which the new section shifts, so its recorded anchor needs the freshness record pass after the commit.
 - `tools/fill_blast_radius.py` is the only retired tool with both an Index row and a detail row, so 15 tools correspond to 16 row entries.
-- The file's `seven` in the weak-verb line at `tools/TOOL_DESCRIPTIONS.md:5` is pinned against `len(WEAK_VERB_TOOLS)` by `tests/tools/test_check_tool_descriptions_sync.py:95-103`. This document neither reads nor writes that sentence; it is named here only so an editor does not touch it while editing neighbouring rows.
+- The file's `seven` in the weak-verb line at `tools/TOOL_DESCRIPTIONS.md` is pinned against `len(WEAK_VERB_TOOLS)` by `tests/tools/test_check_tool_descriptions_sync.py`. This document neither reads nor writes that sentence; it is named here only so an editor does not touch it while editing neighbouring rows.
 
 ## Design decisions
 - Record the lifecycle rule inside the tools overview rather than in `rules/` or a new tool (Plan Design decision `D4`): the overview is the file the sync check already couples to the directory, and a new inventory tool would itself join the unreferenced set the Plan is shrinking.
-- Edit in place with row-level deletions rather than regenerating the file: `tools/check_tool_descriptions_sync.py` derives the documented set from the file text (`tools/check_tool_descriptions_sync.py:69-71`), so a rewritten file with the same names passes or fails identically, and a regeneration would touch rows this Plan must not change (`REQ-005`).
+- Edit in place with row-level deletions rather than regenerating the file: `tools/check_tool_descriptions_sync.py` derives the documented set from the file text (`tools/check_tool_descriptions_sync.py`), so a rewritten file with the same names passes or fails identically, and a regeneration would touch rows this Plan must not change (`REQ-005`).
 
 ## Alternatives considered
-- Leave the rows and annotate them as retired: rejected — `_documented_tool_files` reads every backticked `*.py` name in the file (`tools/check_tool_descriptions_sync.py:36`, `69-71`), so an annotated row is still a documented name with no live file, which is exactly the finding `REQ-006` forbids.
+- Leave the rows and annotate them as retired: rejected — `_documented_tool_files` reads every backticked `*.py` name in the file (`tools/check_tool_descriptions_sync.py`, `69-71`), so an annotated row is still a documented name with no live file, which is exactly the finding `REQ-006` forbids.
 - Defer the `Tool lifecycle` section to a separate documentation Plan: rejected — `REQ-002` and `REQ-005` name this file as where the rule and the command live, and the Plan's Phase 3 is the validation step that proves the removals against them.
 
 ## Implementation
@@ -44,7 +45,7 @@
 ## Compatibility considerations
 - Historical records that name the retired tools (`plans/`, `implementations/done/`, `issues/done/`) are not edited; the sync check reads only this file and the directory, so they stay as the record of the pass that used them (`REQ-003`).
 - Row anchors shift while `compatshim001` and the citetool001 procedures land; the Plan records the row map as locators for the same reason (`AC-4`).
-- The 16 removed rows all sit at line `137` or later, so the deletions alone do not move anything above `## Index`. The new section does: inserting `## Tool lifecycle` before `## Index` shifts every Index row down, and `plans/20261213-162301_compatshim001_check-compat-shims-costs.md` cites one Index row by line (`tools/TOOL_DESCRIPTIONS.md:115`). Either place the new section after the category tables when anchor stability matters more than convention grouping, or re-run `uv run python tools/check_plan_citations.py` on that Plan after this document's Phase 3 commit and let its `check_evidence_freshness.py record --write` refresh the anchor.
+- The 16 removed rows all sit at line `137` or later, so the deletions alone do not move anything above `## Index`. The new section does: inserting `## Tool lifecycle` before `## Index` shifts every Index row down, and `plans/20261213-162301_compatshim001_check-compat-shims-costs.md` cites one Index row by line (`tools/TOOL_DESCRIPTIONS.md`). Either place the new section after the category tables when anchor stability matters more than convention grouping, or re-run `uv run python tools/check_plan_citations.py` on that Plan after this document's Phase 3 commit and let its `check_evidence_freshness.py record --write` refresh the anchor.
 - `tools/check_module_size_tools_baseline.txt` needs no edit: no baseline entry names a removed file, and a deletion cannot exceed a limit (`REQ-007`).
 
 ## Security considerations
@@ -75,10 +76,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the six cluster detail rows in the Phase 1 commit | Pending | — | — | release unit retire-and-sync |
-| 2 | Remove the nine Index rows, the `fill_blast_radius.py` detail row, and the three prose mentions in the Phase 2 commit | Pending | — | — | release unit retire-and-sync |
-| 3 | Add the `Tool lifecycle` section with the rule and the inventory command | Pending | — | — | Plan Phase 3 |
-| 4 | Run the sync check, its test module, the recorded inventory command, and the gate runner | Pending | — | — | |
+| 1 | Remove the six cluster detail rows in the Phase 1 commit | Completed | 2026-12-13 | 2026-12-13 | release unit retire-and-sync six detail rows removed in commit ddfcd11d4, each entry located by its backticked name after re-reading the file |
+| 2 | Remove the nine Index rows, the `fill_blast_radius.py` detail row, and the three prose mentions in the Phase 2 commit | Completed | 2026-12-13 | 2026-12-13 | release unit retire-and-sync nine Index rows, the fill_blast_radius detail row, and the three prose mentions removed in commit ddfcd11d4, both Plan phases landed in one commit because this file's edits cannot be split by path |
+| 3 | Add the `Tool lifecycle` section with the rule and the inventory command | Completed | 2026-12-13 | 2026-12-13 | Plan Phase 3 Tool lifecycle section added after the --dry-run Convention section with the leaving rule, the git revert restore path, and the two-stage command, and the open sibling Plan's anchor was refreshed by the freshness record against commit ddfcd11d4 |
+| 4 | Run the sync check, its test module, the recorded inventory command, and the gate runner | Completed | 2026-12-13 | 2026-12-13 | sync check exit 0, its 9 tests passed, size gate exit 0, the recorded command lists 127 public tools, 52 unnamed, and 15 in stage 3, the 13 kept plus the conversion driver and planning aid this document's Out of Scope anticipates, full suite 19622 passed and 1 skipped, diff-cover skipped as no scripts file changed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
