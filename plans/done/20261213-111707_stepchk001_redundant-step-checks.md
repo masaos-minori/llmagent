@@ -159,8 +159,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the one sentence about the gate's structure check to `rules/toolchain.md` | In Progress | — | — |  |
-| 2 | Verify size, gate drift, the gate coupling test, and the routing gates for `rules/toolchain.md` | Pending | — | — | |
+| 1 | Add the one sentence about the gate's structure check to `rules/toolchain.md` | Completed | — | 20261213-113721 |  |
+| 2 | Verify size, gate drift, the gate coupling test, and the routing gates for `rules/toolchain.md` | Completed | — | 20261213-113721 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -170,7 +170,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-112828_01_rules_toolchain.md.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261213-112828_01_rules_toolchain.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
