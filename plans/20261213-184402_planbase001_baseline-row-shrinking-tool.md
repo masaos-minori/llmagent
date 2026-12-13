@@ -70,6 +70,7 @@ N/A: no `docs/*.md` change. `tools/TOOL_DESCRIPTIONS.md` is unchanged because no
 - The owner accepts the recommended placement (`templates/plan.md`) and the recommended wording, per this batch's instruction to proceed with the recommended option for owner-confirmation items. The correction is that the rules list now lives in the template's guidance section, not in the skeleton.
 - The added bullet lands outside the ```markdown fence, so `tools/generate_workitem.py` and `tools/check_workitem_structure.py` see an unchanged skeleton.
 - `templates/plan.md`'s ceiling stays the default 20480 B; it carries no entry in `tools/check_skill_size_baseline.txt` (`checked in Step 3`).
+- `templates/plan.md` is also a target row of `plans/20261214-005404_rowself001_target-rows-self-reference.md` (Issue `rowself001`), frozen in this batch after this Plan: that Plan appends one bullet at the end of the same `Implementation Target Files` rules list, after the `Order rows by implementation sequence` bullet, while this Plan inserts its bullet after the `Record a test, configuration, …` bullet. No bullet is edited by both Plans and no behavior claim overlaps, so the overlap report's finding on `templates/plan.md` is judged compatible and `tools/check_skill_size.py` is re-run after each edit.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
