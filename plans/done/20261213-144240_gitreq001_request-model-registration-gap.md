@@ -110,6 +110,7 @@ Validation (Plan Freeze) — Initial validation ran on every row at Step 8b; the
 (`tools/finalize_plan.py --apply`) and the overlap report
 (`tools/check_plan_target_overlaps.py`: no overlap with another Frozen Plan) passed.)
 Amended 2026-12-13 (fallout): added tests/mcp_servers/test_write_dangerous_audit.py — keeps the git case green after row 1 registration, the shared _prepare_server argument dict carried remote, which GitCheckoutRequest does not declare so the boundary refuses the call
+Amended 2026-12-14 (fallout): added tests/mcp_servers/web_search/test_web_search_models.py — restore the real config-backed module state after the bounds test, the restore reload ran while ConfigLoader.load was still patched and left max_results_limit 9 on the module object, which made the new wire test read a bound the boundary does not validate against
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -128,6 +129,7 @@ Amended 2026-12-13 (fallout): added tests/mcp_servers/test_write_dangerous_audit
 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Modify | correct the git-mcp `target_id` and `canonical_target` rows to the `path_identifier()` identity | REQ-008, AC-5 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md:50,58` versus `scripts/mcp_servers/audit.py::path_identifier()` and `docs/22_mcp/mcp_04_05_git.md:156` | `uv run python tools/check_docs_consistency.py --domain mcp`, `uv run python .github/run_cited_adr_tests.py` | Verified |
 | `tests/mcp_servers/test_mcp_tool_validators.py` | Modify | add the `branch` value `GitPushRequest` requires to `TestGitPushValidator::test_valid_args_pass`, and pin that `git_commit` and `git_push` keep their handwritten rejection text when the models are registered alongside them | REQ-005, REQ-006 | HEAD re-probe: `TestGitPushValidator::test_valid_args_pass` (`:157`) fails with `model GitPushRequest: invalid fields: branch` (`scripts/mcp_servers/git/git_models.py:354-362`) once `git_push` is registered; it was not in the original probe's `tests/mcp_servers/git/` scope | `itself` | Verified |
 | `tests/mcp_servers/test_write_dangerous_audit.py` | Modify (fallout) | keeps the git case green after row 1 registration, the shared _prepare_server argument dict carried remote, which GitCheckoutRequest does not declare so the boundary refuses the call | REQ-001 / AC-1, AC-2 | GitCheckoutRequest in scripts/mcp_servers/git/git_models.py declares no remote field, while GitPullRequest and GitPushRequest default it to origin | itself, 14 passed | Verified |
+| `tests/mcp_servers/web_search/test_web_search_models.py` | Modify (fallout) | restore the real config-backed module state after the bounds test, the restore reload ran while ConfigLoader.load was still patched and left max_results_limit 9 on the module object, which made the new wire test read a bound the boundary does not validate against | REQ-006 / AC-4 | the class registered at import time by web_search_tools.py is what tool_validators validates against, so a module reload under a patched loader cannot change the enforced bound | itself and `tests/mcp_servers/web_search/test_web_search_call_tool_validation.py`, 76 passed in the previously failing order | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -255,6 +257,7 @@ separate scope-of-record.
 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Modify | Low: documentation | 20 | High (100% single author) | docs sync only |
 | `tests/mcp_servers/test_mcp_tool_validators.py` | Modify | Low: one unit-test argument set and two pins | 3 | High (100% single author) | none |
 | `tests/mcp_servers/test_write_dangerous_audit.py` | Modify | Low, one test module | N/A | N/A | none |
+| `tests/mcp_servers/web_search/test_web_search_models.py` | Modify | Low, one test module in the same worker | N/A | N/A | none |
 
 ## Design
 Grounded in the Step 5 analyses (architecture, dependency, historical, operational) and two
@@ -371,6 +374,7 @@ read-only probe runs that injected the proposed registration without modifying a
    - [ ] Add the rejection-shape module for `search_web` and `browser_fetch`, including the
       health/metrics-unchanged assertion and the config-bound case (REQ-002, REQ-003;
       `tests/mcp_servers/web_search/test_web_search_call_tool_validation.py`)
+   - [ ] Modify (fallout) (REQ-006; `tests/mcp_servers/web_search/test_web_search_models.py`) — amendment 2026-12-14
 3. **Phase 3: documentation (rows 10-13)**
    - [ ] Restate the Git input-contract sections as the registered-model contract (REQ-007;
       `docs/22_mcp/mcp_04_05_git.md`)
@@ -452,7 +456,7 @@ Table structure, status/type vocabulary, and general guidance: see
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Phase 1: Git boundary (rows 1-5, 14) | Completed | — | 20261213-233539 | row 4 module created as `tests/mcp_servers/git/test_git_call_tool_validation.py`. The frozen path `test_call_tool_validation.py` collides with `tests/mcp_servers/file/test_call_tool_validation.py` because `tests/mcp_servers/` is not a package, so pytest resolves both to one module name and collection fails; the basename was made unique. Steps 1-3, 5, and 6 completed per member, procedures archived. Fallout amendment 2026-12-13, class fallout, tests/mcp_servers/test_write_dangerous_audit.py, recorded for the git case that row 1 registration breaks. |
-| 2 | Phase 2: web-search boundary (rows 6-9) | Completed | — | 20261213-233539 | row 9 module created as `tests/mcp_servers/web_search/test_web_search_call_tool_validation.py` for the same basename-collision reason as row 4. Steps 1-3, 5, and 6 completed per member, procedures archived. |
+| 2 | Phase 2: web-search boundary (rows 6-9) | Completed | 20261214-003618 | 20261214-003618 | Post-batch fix. The first end-of-batch full run failed `TestWebSearchCallToolUnknownField.test_max_results_above_the_configured_limit` with HTTP 502, meaning the boundary accepted the value and a provider was reached. The cause is the restore reload in `tests/mcp_servers/web_search/test_web_search_models.py`, which ran while ConfigLoader.load was still monkeypatched and left max_results_limit 9 on the module object for the rest of the worker, while tool_validators still validates against the class registered at first import, so the bound the test read was not the bound the boundary enforced. Fixed the restore order there, recorded as the fallout amendment 2026-12-14, and added a dispatch stub to `tests/mcp_servers/web_search/test_web_search_call_tool_validation.py` so a wrongly accepted call fails as an assertion instead of a real provider call. Green alone (6 passed), in the previously failing order (76 passed), and across tests/mcp_servers/web_search ordered and shuffled (403 passed). Re-run full suite 19775 passed / 10 skipped, no failures, so the earlier unattributed `test_b04_concurrent_writes_no_corruption` did not recur. |
 | 3 | Phase 3: documentation (rows 10-13) | Completed | — | 20261213-233539 | Steps 1-3, 5, and 6 completed per member, procedures archived. End-of-batch full suite 19636 passed / 1 skipped, diff-cover 100 percent on the 12 changed scripts lines. The first full run reported one unattributed failure, tests/integration/test_session_sqlite.py::test_b04_concurrent_writes_no_corruption, load-dependent flaky and not in tools/known_test_failures_baseline.txt, green in two later runs, no rollback. |
 | 4 | Phase 4: deployment and verification | Pending | — | — | |
 
@@ -490,7 +494,7 @@ not created by this Plan.
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-144240
 - **Evidence revision**: 4895d1cd23e5299222abb3d803e410f764ffb2ec
-- **Related target files**: `scripts/mcp_servers/git/git_tools.py`, `scripts/mcp_servers/git/git_server.py`, `tests/mcp_servers/git/test_git_security_compliance.py`, `tests/mcp_servers/git/test_git_call_tool_validation.py`, `scripts/mcp_servers/git/git_models.py`, `scripts/mcp_servers/web_search/web_search_tools.py`, `scripts/mcp_servers/web_search/web_search_server.py`, `tests/mcp_servers/web_search/test_web_search_audit.py`, `tests/mcp_servers/web_search/test_web_search_call_tool_validation.py`, `docs/22_mcp/mcp_04_05_git.md`, `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`, `docs/91_security/security_02_high-risk-tool-common-policy.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `tests/mcp_servers/test_mcp_tool_validators.py`, `tests/mcp_servers/test_write_dangerous_audit.py`
+- **Related target files**: `scripts/mcp_servers/git/git_tools.py`, `scripts/mcp_servers/git/git_server.py`, `tests/mcp_servers/git/test_git_security_compliance.py`, `tests/mcp_servers/git/test_git_call_tool_validation.py`, `scripts/mcp_servers/git/git_models.py`, `scripts/mcp_servers/web_search/web_search_tools.py`, `scripts/mcp_servers/web_search/web_search_server.py`, `tests/mcp_servers/web_search/test_web_search_audit.py`, `tests/mcp_servers/web_search/test_web_search_call_tool_validation.py`, `docs/22_mcp/mcp_04_05_git.md`, `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`, `docs/91_security/security_02_high-risk-tool-common-policy.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `tests/mcp_servers/test_mcp_tool_validators.py`, `tests/mcp_servers/test_write_dangerous_audit.py`, `tests/mcp_servers/web_search/test_web_search_models.py`
 
 ### Requirement Traceability
 
@@ -516,5 +520,6 @@ not created by this Plan.
 | REQ-007 | Issue `Required Changes` rows 3-4; `docs/91_security/security_02_high-risk-tool-common-policy.md:88-93` measured against `grep -ln validate_args scripts/mcp_servers/` | `docs/91_security/security_02_high-risk-tool-common-policy.md` | 3 | AC-5 | `uv run python tools/check_docs_quality.py` | Confirmed by repository evidence |
 | REQ-008 | Issue `Required Changes` row 5; `scripts/mcp_servers/audit.py::path_identifier()` and `docs/22_mcp/mcp_04_05_git.md:156` | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | 3 | AC-5 | `uv run python .github/run_cited_adr_tests.py` | Explicit in issue |
 | REQ-001 | Amendment 2026-12-13: keeps the git case green after row 1 registration, the shared _prepare_server argument dict carried remote, which GitCheckoutRequest does not declare so the boundary refuses the call | tests/mcp_servers/test_write_dangerous_audit.py | Phase 1 | AC-1, AC-2 | itself, 14 passed | Confirmed by repository evidence |
+| REQ-006 | Amendment 2026-12-14: restore the real config-backed module state after the bounds test, the restore reload ran while ConfigLoader.load was still patched and left max_results_limit 9 on the module object, which made the new wire test read a bound the boundary does not validate against | tests/mcp_servers/web_search/test_web_search_models.py | Phase 2 | AC-4 | itself and tests/mcp_servers/web_search/test_web_search_call_tool_validation.py, 76 passed in the previously failing order | Confirmed by repository evidence |
 
 <!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-193355 -->
