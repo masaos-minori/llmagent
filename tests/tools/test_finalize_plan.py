@@ -104,6 +104,39 @@ def test_post_freeze_reports_overlaps_without_failing(
     assert "judge each (Step 8b)" in capsys.readouterr().out
 
 
+def test_post_freeze_forwards_show_rows_when_set(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls = _stub(
+        monkeypatch,
+        {"check_plan_target_overlaps.py": (0, "tools/x.py: plan-a, plan-b")},
+    )
+    assert fpl.run(Path(PLAN), Path("."), fpl.POST_FREEZE, False, False, show_rows=True) == 0
+    assert calls == [("check_plan_target_overlaps.py", "--plan", PLAN, "--show-rows")]
+
+
+def test_post_freeze_omits_show_rows_when_unset(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _stub(
+        monkeypatch,
+        {"check_plan_target_overlaps.py": (0, "tools/x.py: plan-a, plan-b")},
+    )
+    assert fpl.run(Path(PLAN), Path("."), fpl.POST_FREEZE, False, False) == 0
+    assert calls == [("check_plan_target_overlaps.py", "--plan", PLAN)]
+
+
+def test_main_forwards_show_rows_to_the_overlap_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = tmp_path / "plans" / "20261201-000000_demo_plan.md"
+    plan.parent.mkdir(parents=True)
+    plan.write_text("# Plan\n", encoding="utf-8")
+    calls = _stub(monkeypatch, {"check_plan_target_overlaps.py": (0, fpl.NO_OVERLAP_OUTPUT)})
+    assert fpl.main([str(plan), "--stage", fpl.POST_FREEZE, "--show-rows"]) == 0
+    assert calls == [("check_plan_target_overlaps.py", "--plan", plan.as_posix(), "--show-rows")]
+
+
 def test_post_freeze_without_overlap_prints_ok(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

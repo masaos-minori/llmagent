@@ -202,6 +202,23 @@ def test_target_rows_reads_paths_cells_and_sequence() -> None:
     assert rows[2].tests == ""
 
 
+def test_target_rows_exposes_the_reason_cell() -> None:
+    assert [row.reason for row in md.target_rows(PLAN)] == ["r", "r", "r"]
+    text = (
+        "## Implementation Target Files\n"
+        "| File Path | Change Responsibility | Reason for Modification | "
+        "Related Requirement / Acceptance Criterion | Evidence | Related Tests | Status |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| `a.py` | Modify | because | `REQ-001` | e | `t.py` | Verified |\n"
+        "| `b.py` | Modify |  | `REQ-002` | e | `t.py` | Verified |\n"
+        "| `c.py` |\n"
+    )
+    rows = md.target_rows(text)
+    assert rows[0].reason == "because"
+    assert rows[1].reason == ""
+    assert rows[2].reason == ""
+
+
 def test_target_rows_accepts_lines_and_text_alike() -> None:
     assert md.target_rows(PLAN) == md.target_rows(PLAN.splitlines())
 
@@ -232,6 +249,14 @@ def test_target_rows_falls_back_to_template_positions_without_header_names() -> 
     )
     row = md.target_rows(text)[0]
     assert (row.path, row.requirement, row.tests) == ("a.py", "`R-1`", "`t.py`")
+    assert row.reason == "w"
+    named = (
+        "## Implementation Target Files\n"
+        "| File Path | Change | Req | Ev | Tests | Reason for Modification | OK |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| `a.py` | Modify | `R-1` | e | `t.py` | why | V |\n"
+    )
+    assert md.target_rows(named)[0].reason == "why"
 
 
 def test_target_rows_locates_the_path_column_by_header() -> None:

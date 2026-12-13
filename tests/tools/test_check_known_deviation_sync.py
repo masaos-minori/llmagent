@@ -11,14 +11,22 @@ source implementation procedure's Out of scope section.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+import pytest
+
+import tools.check_known_deviation_sync as kdsync
+from tools._docs_consistency_lib import report_and_exit
 from tools._docs_markdown import DocFile, discover_md_files
 from tools.check_known_deviation_sync import (
     CanonicalStatus,
     collect_governance_heading_counts,
     cross_check,
+    discover_canonical_docs,
     discover_known_issue_prefixes,
+    discover_reference_docs,
+    empty_scan_guard_issues,
     find_bullets_without_id,
     find_dangling_general_references,
     find_resolved_bullets,
@@ -386,6 +394,106 @@ class TestDanglingGeneralReferences:
         )
         findings = find_dangling_general_references(docs, canonical, prefixes)
         assert [f.message.split()[0] for f in findings] == ["RAG-010"]
+
+    def test_nested_fixture_dangling_id_is_reported(self, tmp_path: Path) -> None:
+        docs_dir = tmp_path / "docs"
+        _write(
+            docs_dir / "04_mcp",
+            "04_mcp_90_inconsistencies_and_known_issues.md",
+            self._LEDGER,
+        )
+        _write(
+            docs_dir / "04_mcp",
+            "guide.md",
+            "Tracked as DEPLOY-001 and RAG-001.\n",
+        )
+        canonical_docs = discover_canonical_docs(docs_dir)
+        reference_docs = discover_reference_docs(docs_dir)
+        canonical, _ = parse_canonical_statuses(canonical_docs)
+        prefixes = discover_known_issue_prefixes(canonical_docs, canonical)
+        findings = find_dangling_general_references(reference_docs, canonical, prefixes)
+
+        # Regression assertion: the canonical set is the ledger alone.
+        assert [doc.path.name for doc in canonical_docs] == [
+            "04_mcp_90_inconsistencies_and_known_issues.md"
+        ]
+        assert len(findings) == 1
+        assert findings[0].file == "04_mcp/guide.md"
+        assert "DEPLOY-001" in findings[0].message
+
+    def test_approval_record_region_is_skipped(self, tmp_path: Path) -> None:
+        docs, canonical, prefixes = self._setup(
+            tmp_path,
+            "See RAG-010 outside.\n\n### Approval Record\n\n"
+            "Approved citing RAG-011 and DEPLOY-002.\n\n## Notes\n\nSee RAG-012.\n",
+        )
+        findings = find_dangling_general_references(docs, canonical, prefixes)
+        assert [f.message.split()[0] for f in findings] == ["RAG-010", "RAG-012"]
+
+
+class TestEmptyReferenceScanGuard:
+    """A reference scan covering no document must report an ERROR."""
+
+    def test_empty_reference_scan_reports_error(self) -> None:
+        issues = empty_scan_guard_issues(1, 0)
+
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"
+        assert "canonical 1" in issues[0].message
+        assert "reference 0" in issues[0].message
+        # The exit code is derived from ERROR findings only (report_and_exit).
+        assert report_and_exit(issues) == 1
+        # A non-empty scan keeps today's behavior: no finding from the guard.
+        assert empty_scan_guard_issues(1, 178) == []
+
+
+class TestMainEntryWiring:
+    """main() prints the counts in text mode and applies the guard everywhere."""
+
+    def test_main_text_mode_prints_counts_and_guard_exits_1(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        docs_dir = tmp_path / "docs"
+        _write(
+            docs_dir,
+            "index_90_inconsistencies_and_known_issues.md",
+            "x\n",
+        )
+        canonical = discover_canonical_docs(docs_dir)
+        references = discover_reference_docs(docs_dir)
+        monkeypatch.setattr(kdsync, "discover_canonical_docs", lambda: canonical)
+        monkeypatch.setattr(kdsync, "discover_reference_docs", lambda: references)
+        monkeypatch.setattr(kdsync, "collect_issues", lambda: [])
+
+        exit_code = kdsync.main([])
+        stdout = capsys.readouterr().out
+
+        assert "Scanned 1 canonical and 0 reference documents." in stdout
+        assert exit_code == 1
+
+    def test_main_json_mode_omits_counts_and_keeps_findings(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        docs_dir = tmp_path / "docs"
+        _write(docs_dir, "guide.md", "x\n")
+        canonical = discover_canonical_docs(docs_dir)
+        references = discover_reference_docs(docs_dir)
+        monkeypatch.setattr(kdsync, "discover_canonical_docs", lambda: canonical)
+        monkeypatch.setattr(kdsync, "discover_reference_docs", lambda: references)
+        monkeypatch.setattr(kdsync, "collect_issues", lambda: [])
+
+        exit_code = kdsync.main(["--format", "json"])
+        stdout = capsys.readouterr().out
+
+        assert "Scanned" not in stdout
+        assert json.loads(stdout) == []
+        assert exit_code == 0
 
 
 class TestBulletWithoutId:

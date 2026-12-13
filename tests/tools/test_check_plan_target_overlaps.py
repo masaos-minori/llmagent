@@ -114,6 +114,71 @@ class TestCrossPlanTargetOverlap:
 
         assert findings == []
 
+    def _two_frozen_shared(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Two Frozen Plans sharing one target file, plus a Draft sharing it too."""
+        monkeypatch.setattr(cpto, "ROOT_DIR", tmp_path)
+        plans_dir = tmp_path / "plans"
+        _write(
+            plans_dir / "20260901-100000_plan.md",
+            _plan_text("Frozen", ["scripts/eventbus/dlq.py"]),
+        )
+        _write(
+            plans_dir / "20260902-100000_plan.md",
+            _plan_text("Frozen", ["scripts/eventbus/dlq.py"]),
+        )
+        _write(
+            plans_dir / "20260903-100000_draft.md",
+            _plan_text("Draft", ["scripts/eventbus/dlq.py"]),
+        )
+        original = cpto.discover_plan_documents
+        monkeypatch.setattr(cpto, "discover_plan_documents", lambda: original(plans_dir))
+
+    def test_show_rows_prints_the_two_cells_per_overlapping_plan(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        self._two_frozen_shared(tmp_path, monkeypatch)
+        assert cpto.main(["--show-rows"]) == 0
+        out = capsys.readouterr().out
+        lines = out.splitlines()
+        finding_index = next(
+            i for i, line in enumerate(lines) if line.startswith("[cross-plan-target-overlap]")
+        )
+        cell_lines = lines[finding_index + 1 : finding_index + 3]
+        assert len(cell_lines) == 2
+        assert "20260903-100000_draft.md" not in out
+        for line in cell_lines:
+            assert line.startswith("    plans/2026")
+            assert "Change Responsibility: Modify" in line
+            assert "Reason for Modification: reason" in line
+
+    def test_show_rows_keeps_default_and_machine_formats_byte_identical(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        self._two_frozen_shared(tmp_path, monkeypatch)
+        assert cpto.main([]) == 0
+        default_text = capsys.readouterr().out
+        assert cpto.main(["--show-rows"]) == 0
+        shown_text = capsys.readouterr().out
+        assert shown_text != default_text
+        assert "Change Responsibility:" in shown_text
+        assert "Change Responsibility:" not in default_text
+
+        assert cpto.main(["--format", "json"]) == 0
+        default_json = capsys.readouterr().out
+        assert cpto.main(["--show-rows", "--format", "json"]) == 0
+        assert capsys.readouterr().out == default_json
+
+        assert cpto.main(["--format", "csv"]) == 0
+        default_csv = capsys.readouterr().out
+        assert cpto.main(["--show-rows", "--format", "csv"]) == 0
+        assert capsys.readouterr().out == default_csv
+
 
 class TestPlanFilter:
     """`--plan PATH` keeps only findings that name a given Plan."""
