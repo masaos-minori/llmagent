@@ -79,8 +79,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the audit log path item with the Writer reachability check | Pending | — | — | |
-| 2 | Run the documentation checkers and the AC-6 search | Pending | — | — | |
+| 1 | Replace the audit log path item with the Writer reachability check | Completed | — | 20261213-133425 | Files: docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md; structure and stale checks clean; freshness: docs/91_security changed since the plan revision, claims re-verified (reject_removed_keys at git_models.py:174, github_models_config.py:101, shell_models.py:255 reject the removed per-server audit_log_path keys; INV-18 still active; mcp_06_10 Audit Boundary section states the refusal rule and no process writes an audit log file). Line 28 replaced with the Writer-running-and-reachable item citing mcp_06_10, position and checkbox form unchanged, one line as the other items (Step 3b note) |
+| 2 | Run the documentation checkers and the AC-6 search | Completed | — | 20261213-133425 | checkers pass; the AC-6 search reports no hit in docs/22_mcp except the intentionally kept application-log line in mcp_04_01, and the remaining stale-wording hits in the other documents are owned by procedures 01/02/03. Steps 3-6 N/A: this procedure is the documentation row itself |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

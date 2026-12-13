@@ -75,8 +75,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the first clause of the Audit bullet | Pending | — | — | |
-| 2 | Run the documentation checkers and the AC-6 search | Pending | — | — | |
+| 1 | Rewrite the first clause of the Audit bullet | Completed | — | 20261213-133223 | Files: docs/22_mcp/mcp_04_01_web-search-file-read-github.md; structure and stale checks clean; freshness: docs/22_mcp/mcp_06_05 changed since the plan revision, scripts/mcp_servers/audit.py unrecorded at plan time; claims re-verified (github_server.py builds github-mcp.log as the application log, audit.py appends mcp_tool_exec through the client). First clause rewritten to the audit client and the store, the destination parenthetical removed, rest of the bullet and the Logs line unchanged; kept the bullet as one line, matching the file's style (Step 3b note) |
+| 2 | Run the documentation checkers and the AC-6 search | Completed | — | 20261213-133223 | checkers pass; the AC-6 search reports only the intentionally kept Logs line for this document. Finding (out of scope, not edited): line 130 still names mcp_tool_exec as the per-server application log layer, which contradicts the corrected bullet and the plan Background that no consumer writes an audit file; recommend a follow-up Issue |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -89,8 +89,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read the file and edit the three restated passages | Pending | — | — | |
-| 2 | Run the documentation checkers and the AC-6 search | Pending | — | — | |
+| 1 | Re-read the file and edit the three restated passages | Completed | — | 20261213-133520 | Files: docs/22_mcp/mcp_02_03_audit-logging-and-errors.md; structure and stale checks clean; freshness: all cited files unchanged since the plan revision (revision ff365013181b). Re-read the file immediately before editing per Step 3; three rows edited to reference the event contract owner (../41_db/db_10_audit_store.md#event-contract), consumer-specific clauses kept: write_outcome keeps when the value is recorded and never carried as outcome, details_json keeps optional + {} and the per-event_type allow-list scope, service keeps the server key the process built its client with and the per-server examples. No other row, column, derivation rule, or constraint changed |
+| 2 | Run the documentation checkers and the AC-6 search | Completed | — | 20261213-133520 | checkers pass (check_docs_content_policy --strict, check_docs_quality, check_docs_consistency --domain mcp, generate_reference_table --check no drift); the AC-6 search reports only the intentionally kept application-log line in mcp_04_01, and the other documents' stale-wording hits were cleared by procedures 01-04. Steps 3-6 N/A: this procedure is the documentation row itself |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

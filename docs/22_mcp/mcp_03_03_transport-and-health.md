@@ -115,7 +115,7 @@ Correlation keys (`X-Session-Id`, `X-Request-Id`, `server_key`, `tool_name`) are
 2. The Agent POSTs `/v1/call_tool` with `X-Session-Id`.
 3. The server answers with an `X-Request-Id` and `is_error=false`.
 4. The Agent builds `ToolCallResult(output, is_error=False, request_id, server_key)`.
-5. `audit_tool_exec()` writes a `tool_exec` JSON-lines entry carrying `mcp_request_id`.
+5. `audit_tool_exec()` appends a `tool_exec` event through the audit client to the audit store, carrying the call's `request_id`, with the record shape read from [mcp_02_03](mcp_02_03_audit-logging-and-errors.md).
 6. `McpServerHealthRegistry.record_success(server_key)` keeps the state `HEALTHY`.
 
 The failure path is in [mcp_03_04](mcp_03_04_tool-call-tracing-and-lifecycle.md).

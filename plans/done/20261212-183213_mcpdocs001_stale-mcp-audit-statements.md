@@ -171,9 +171,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Correct the four stale destination statements (`docs/22_mcp/mcp_03_03_transport-and-health.md`, `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md`, `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`, `docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md`) | In Progress | — | — | procedure documents generated |
-| 2 | Reference the contract owner in the field table (`docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`) | In Progress | — | — | procedure document generated |
-| 3 | Search and documentation gates | In Progress | — | — | UNK-01 resolved, no stale wording outside docs/22_mcp; gates pass at HEAD |
+| 1 | Correct the four stale destination statements (`docs/22_mcp/mcp_03_03_transport-and-health.md`, `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md`, `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`, `docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md`) | Completed | — | 20261213-133644 | procedure documents generated |
+| 2 | Reference the contract owner in the field table (`docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`) | Completed | — | 20261213-133644 | procedure document generated |
+| 3 | Search and documentation gates | Completed | — | 20261213-133655 | AC-6 search and documentation gates run at implementation. Within docs/22_mcp only the intentionally kept application-log line in mcp_04_01 remains. Search over all docs/ (UNK-01) reports hits outside the plan scope, recorded as follow-up Issues rather than edits: docs/24_eventbus/eventbus_08_reference_api.md lines 58-60 describe eventbus audit records as JSON-lines output while scripts/eventbus/audit.py writes an application log line; docs/23_agent line 53 states there is no Agent-side audit log path and docs/21_rag/rag_05_03 describes application-log JSON-lines entries, both consistent. Documentation-only batch: no deploy step needed, docs/ is rsynced by the deployment script |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -183,11 +183,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-014353_01_docs_22_mcp_mcp_03_03_transport-and-health.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-014353_02_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-014353_03_docs_22_mcp_mcp_04_01_web-search-file-read-github.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-014353_04_docs_22_mcp_mcp_06_13_pre-production-fail-open-checklist.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-014353_05_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-014353_01_docs_22_mcp_mcp_03_03_transport-and-health.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-014353_02_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-014353_03_docs_22_mcp_mcp_04_01_web-search-file-read-github.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-014353_04_docs_22_mcp_mcp_06_13_pre-production-fail-open-checklist.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-014353_05_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -72,8 +72,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite step 5 of the success path | Pending | — | — | |
-| 2 | Run the documentation checkers and the AC-6 search | Pending | — | — | |
+| 1 | Rewrite step 5 of the success path | Completed | — | 20261213-132945 | Files: docs/22_mcp/mcp_03_03_transport-and-health.md; structure and stale checks clean; freshness: docs/41_db/db_10_audit_store.md and docs/22_mcp/mcp_02_03 changed since the plan revision, claims re-verified against current source (tool_audit.py audit_tool_exec docstring appends through the client, normalization map line 121 maps mcp_request_id to request_id); step 5 rewritten to the audit client, the store, request_id and the shape-owner link; JSON-lines wording removed |
+| 2 | Run the documentation checkers and the AC-6 search | Completed | — | 20261213-132945 | check_docs_content_policy --strict, check_docs_quality, check_docs_consistency --domain mcp, generate_reference_table --check pass; the AC-6 search reports no hit in this document, remaining hits are owned by procedures 02/03/04 and the intentionally kept application-log line; run_validation_gates pass. Finding (out of scope, not edited): line 116 still says the Agent audit record stores the server request id as mcp_request_id, which the normalization map now treats as a former name; recommend a follow-up Issue rather than an edit under this plan's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

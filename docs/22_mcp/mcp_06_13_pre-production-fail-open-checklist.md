@@ -25,7 +25,7 @@ Before deploying to production, verify the following:
 - [ ] cicd-mcp: `workflow_allowlist` is explicitly configured (Empty = the posture check `server.workflow_allowlist` reports `failed`, so cicd-mcp refuses to bind and Agent startup is aborted — see [mcp_05_01](./mcp_05_01_access-control-and-allowlists.md#workflow-allowlist-cicd-mcp))
 - [ ] Health check thresholds (`startup_timeout_sec`, `McpServerHealthRegistry.failure_threshold`) have been reviewed
 - [ ] Note: There is no MCP watchdog (automatic health polling or restart loop). Recovery for crashed subprocess-mode MCP servers is limited to retry attempts via `ensure_ready()` during the next tool dispatch or manual restart of the agent process itself. Ensure external process monitoring (e.g., systemd) is set up for liveness monitoring and restarts.
-- [ ] Audit log path is configured and writable
+- [ ] Audit Writer is running and reachable (the audit client can reach `audit.sqlite`; an audit-required operation is refused while it cannot be — see [mcp_06_10](mcp_06_10_health-reasons-and-error-kinds.md#audit-boundary-and-query-delegation))
 - [ ] API keys (`github_token`, `auth_token`) are set via environment variables and not hardcoded in configuration files
 - [ ] `repo_allowlist` in `cicd_mcp_server.toml` is not empty (Empty = reject all repositories)
 - [ ] `allowed_repos` in `github_mcp_server.toml` is not empty (Empty = reject all GitHub write operations)

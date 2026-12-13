@@ -33,8 +33,8 @@ related:
    (output=str(error), is_error=True, server_key="file_read", error_type="transport")
 
 6. audit_tool_exec():
-    audit log (JSON-lines): {"event":"tool_exec","task_id":"...","tool":"read_text_file","mcp_request_id":"","is_error":true,"error_type":"transport","ts":...}
-    Note: mcp_request_id="" because no response was received.
+    appends one tool_exec event through the audit client to the audit store: task_id of the call, request_id empty, outcome error, error_code transport.
+    Note: request_id is empty because no response was received, so the server's request identifier does not exist.
 
 7. Next real tool call to "file_read" (internal dispatch):
    ensure_ready() attempts recovery (subprocess mode only), then dispatch proceeds.

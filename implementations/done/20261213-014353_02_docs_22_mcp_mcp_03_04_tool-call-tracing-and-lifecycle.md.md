@@ -74,8 +74,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the example lines 35-37 with the contract-name description | Pending | — | — | |
-| 2 | Run the documentation checkers and the AC-6 search | Pending | — | — | |
+| 1 | Replace the example lines 35-37 with the contract-name description | Completed | — | 20261213-133056 | Files: docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md; structure and stale checks clean; freshness: docs/41_db/db_10_audit_store.md changed since the plan revision, map re-verified (event->event_type, ts->occurred_at, mcp_request_id->request_id, error_type->error_code, task_linkage->task_id); step 6 rewritten to contract names inside the trace code block, retired names and JSON-lines wording removed, note line reworded to request_id, step 6 heading unchanged |
+| 2 | Run the documentation checkers and the AC-6 search | Completed | — | 20261213-133056 | checkers pass, no hit for this document in the AC-6 search; outcome error verified against derive_audit_outcome in scripts/shared/error_codes.py (transport is in neither closed stage set, so the rule falls to the failed branch and is_error true gives error). Remaining search hits are owned by procedures 03 and 04. Steps 5-6 N/A: this procedure is the documentation row itself |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
