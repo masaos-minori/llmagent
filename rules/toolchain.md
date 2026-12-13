@@ -130,6 +130,8 @@ Full-suite runs use `-n logical` (`pytest-xdist`; each worker has its own isolat
 
 The `repo_scan` marker labels tests that scan the whole repository with a checker (the compatibility-checker scans and the docs-tree regression). Local full-suite runs deselect them with `-m "not repo_scan"`: the same checkers already run as pre-commit hooks, and CI runs every test, including these. Run them locally (`-m repo_scan`) when the change touches one of those checkers (`tools/check_compat_shims.py`, `tools/_compat_leftover_phrases.py`, `tools/check_docs_quality.py`) or its tests, or when the user asks.
 
+The five slowest tests, measured at HEAD `6004242a7` on 2026-12-13 on a 4-thread `Intel(R) N100` host by the section 7 coverage command with `--durations=25` added: `tests/mcp_servers/mdq/test_mdq_search_cancellation.py::TestStopEventAndBoundedDrain::test_caller_waits_for_the_worker_inside_the_bounded_drain` 60.61 s, `tests/mcp_servers/mdq/test_mdq_benchmark.py::test_index[concurrency-32]` 38.72 s, `tests/mcp_servers/git/test_repository_state.py::TestGuardDelegation::test_two_remotes_sharing_a_branch_name_are_decided_independently` 9.70 s, `tests/agent/test_lifecycle.py::TestProcessGroupShutdown::test_start_records_pgid_in_record_before_health_poll` 8.04 s, `tests/mcp_servers/git/test_git_security_compliance.py::TestDryRunAndDetachedHeadLivePath::test_push_dry_run_skips_dirty_precondition_pull_does_not` 6.34 s.
+
 ### 7. Diff-scoped coverage (diff-cover)
 
 ```bash
@@ -140,20 +142,35 @@ uv run coverage xml
 
 `uv run tox -e cov` runs the first two commands; pytest paths and options go after `--` (without a path it runs `tests/`). The `tests` environment stays a plain serial `uv run pytest`.
 
-The coverage run is parallel through `pytest-cov`, which measures and combines worker processes (measured on a 2-core, 4-thread host: 340 s serial, 165 s with `-n logical`, 139 s with `repo_scan` also deselected; the line coverage and the diff-cover result were the same). Do not use `coverage run -m pytest -n ...`: `coverage run` does not measure worker processes. The filter only removes tests, so it can miss coverage but never add it: a pass here also passes in CI, while a miss here may pass in CI (CI runs `uv run pytest -v -n logical --cov=scripts --cov-report= tests/` over all tests, then `coverage xml` and `diff-cover`; measured on a 4-CPU runner: the test job took 3 min 6 s in parallel against 7 min 51 s serial).
+The coverage run is parallel through `pytest-cov`, which measures and combines worker processes. Measured at HEAD `6004242a7` on 2026-12-13 on a 4-thread `Intel(R) N100` host, using the command above with `--durations=25` added: 260.15 s pytest time (268.31 s wall), 4 failed / 19485 passed / 1 skipped, the four failures registered in `tools/known_test_failures_baseline.txt`. That figure is not comparable with the CI timings recorded below, because the recorded command deselects `repo_scan` and CI does not. The same command at `b8f2ccf25` on 2026-12-12 measured 433.60 s with `--durations=25` and 327.90 s without it (22 failed / 19416 passed / 1 skipped in both runs); the 105.7 s difference between those two runs is not attributed to the `--durations=25` reporting flag. An earlier measurement on a 2-core, 4-thread host, which is not this host: 340 s serial, 165 s with `-n logical`, 139 s with `repo_scan` also deselected; the line coverage and the diff-cover result were the same. Do not use `coverage run -m pytest -n ...`: `coverage run` does not measure worker processes. The filter only removes tests, so it can miss coverage but never add it: a pass here also passes in CI, while a miss here may pass in CI (CI runs `uv run pytest -v -n logical --cov=scripts --cov-report= tests/` over all tests, then `coverage xml` and `diff-cover`; measured on a 4-CPU runner: the test job took 3 min 6 s in parallel against 7 min 51 s serial).
 
 ### 8. Pre-commit (final gate)
 
 ```bash
 uv run pre-commit run --all-files
 uv run python tools/generate_reference_table.py --check   # contract manifest and generated block drift, all domains
-uv run python .github/run_cited_adr_tests.py              # ADR-cited invariant tests (about 2.5 minutes)
+uv run python .github/run_cited_adr_tests.py              # ADR-cited invariant tests
 ```
 
 The last two are CI `lint` job steps that the commit-time hooks do not run: a hook sees only the
 changed files, and the cited-test hook checks that a test path exists, not that the test passes.
 `tests/tools/test_run_validation_gates.py` fails when a CI `lint` command has no gate here and no
 reviewed exception.
+
+`uv run python .github/run_cited_adr_tests.py` measured 335.24 s and 336.17 s in two runs at HEAD
+`6004242a7` on 2026-12-13 on a 4-thread `Intel(R) N100` host: 137 cited ADR invariant tests, all
+passed, exit 0.
+
+Hook costs on the same host and revision: `uv run pre-commit run --all-files` took 66.005 s for the
+27 hooks (`b8f2ccf25` on 2026-12-12 took 55.670 s for the same 27). The five slowest hooks, each
+measured one hook per run with `uv run pre-commit run <id> --all-files`: `check-compat-shims`
+24.97 s, `mypy` 24.56 s, `archived-procedure-status` 3.70 s, `mock-patch-targets` 2.80 s,
+`workitem-traceability` 2.77 s. A docs-only staged set ran 7 hooks and skipped 20 in 5.116 s at HEAD
+(`uv run pre-commit run --files rules/toolchain.md skills/git-commit-and-sync/workflow.md`) against
+5.106 s at `b8f2ccf25`, and `uv run python tools/run_validation_gates.py` took 4.209 s at HEAD
+against 2.154 s there. No hook entry declares a parallel-execution option, so pre-commit runs the
+hooks sequentially in declared order: at `b8f2ccf25` the 27 isolated per-hook times summed to 55.4 s
+against the 55.670 s aggregate, which is the evidence for that sequential execution.
 
 ### 9. Diff review
 

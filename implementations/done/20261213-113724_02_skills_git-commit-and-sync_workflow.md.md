@@ -103,10 +103,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | No test row: no test asserts on this file's content |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | The target file is itself the documentation |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261213-121555 | 20261213-121755 | Files: skills/git-commit-and-sync/workflow.md |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261213-123310 | No test row: no test asserts on this file's content N/A: no test change needed (documentation-only cycle; no test pins a timing statement) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-123359 | 20261213-123359 | documentation-only change; run_validation_gates.py exit 0 replaces the per-cycle test run. End-of-batch full suite: 4 failed / 19497 passed / 1 skipped in 329.60 s; compare_test_baseline.py exit 0 (4 known failures, 2 not run); pre-commit hooks exit 0 on the changed files. check_skill_size --headroom skills/git-commit-and-sync/workflow.md: 22906 B, ceiling 22914 B (baseline), headroom 8 B, no finding (AC-4). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

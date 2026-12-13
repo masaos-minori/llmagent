@@ -177,8 +177,8 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the measured numbers into `rules/toolchain.md` sections 6, 7, and 8, and correct the `run_cited_adr_tests.py` duration statement at line 150 | In Progress | — | — | host, date, and counts named in each statement |
-| 2 | Replace the stale clause at `skills/git-commit-and-sync/workflow.md` line 209 | In Progress | — | — | wording must fit the 23 B headroom |
+| 1 | Write the measured numbers into `rules/toolchain.md` sections 6, 7, and 8, and correct the `run_cited_adr_tests.py` duration statement at line 150 | Completed | — | 20261213-123425 | host, date, and counts named in each statement |
+| 2 | Replace the stale clause at `skills/git-commit-and-sync/workflow.md` line 209 | Completed | — | 20261213-123425 | wording must fit the 23 B headroom |
 | 3 | Run the size, parity, and reference gates and record the commands and exit codes | Pending | — | — | follow-up items listed, not implemented |
 
 ### Blocker Log
@@ -189,8 +189,8 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-113724_01_rules_toolchain.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-113724_02_skills_git-commit-and-sync_workflow.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-113724_01_rules_toolchain.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-113724_02_skills_git-commit-and-sync_workflow.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
