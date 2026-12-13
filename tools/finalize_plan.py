@@ -84,8 +84,11 @@ def print_failures(plan: str, results: list[CheckResult]) -> int:
     return len(failing)
 
 
-def run_post_freeze(root: Path, plan: str) -> int:
-    result = run_check(root, "check_plan_target_overlaps.py", "--plan", plan)
+def run_post_freeze(root: Path, plan: str, show_rows: bool = False) -> int:
+    args = ["--plan", plan]
+    if show_rows:
+        args.append("--show-rows")
+    result = run_check(root, "check_plan_target_overlaps.py", *args)
     if result.failed:
         print_failures(plan, [result])
         return 1
@@ -99,10 +102,17 @@ def run_post_freeze(root: Path, plan: str) -> int:
     return 0
 
 
-def run(plan: Path, root: Path, stage: str, apply: bool, dry_run: bool) -> int:
+def run(
+    plan: Path,
+    root: Path,
+    stage: str,
+    apply: bool,
+    dry_run: bool,
+    show_rows: bool = False,
+) -> int:
     rel = plan.as_posix()
     if stage == POST_FREEZE:
-        return run_post_freeze(root, rel)
+        return run_post_freeze(root, rel, show_rows)
     results = pre_freeze_checks(root, rel, apply, dry_run)
     if print_failures(rel, results):
         return 1
@@ -127,6 +137,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Wrap plain path citations (default: report a pending wrap as a finding)",
     )
     parser.add_argument("--root", type=Path, default=ROOT_DIR, help="Repository root")
+    parser.add_argument(
+        "--show-rows",
+        action="store_true",
+        help="post-freeze stage: pass --show-rows to the overlap tool (text-mode row cells)",
+    )
     add_dry_run_argument(parser)
     return parser
 
@@ -136,7 +151,14 @@ def main(argv: list[str] | None = None) -> int:
     if not (args.root / args.plan).is_file() and not args.plan.is_file():
         print(f"error: not a file: {args.plan}", file=sys.stderr)
         return 2
-    return run(args.plan, args.root, args.stage, args.apply, args.dry_run)
+    return run(
+        args.plan,
+        args.root,
+        args.stage,
+        args.apply,
+        args.dry_run,
+        show_rows=args.show_rows,
+    )
 
 
 if __name__ == "__main__":

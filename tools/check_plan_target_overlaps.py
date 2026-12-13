@@ -31,6 +31,11 @@ Usage:
     python tools/check_plan_target_overlaps.py --format json
     python tools/check_plan_target_overlaps.py --format csv
     python tools/check_plan_target_overlaps.py --plan plans/<plan>.md [--plan ...]
+    python tools/check_plan_target_overlaps.py --show-rows
+
+`--show-rows` prints each overlapping Plan's `Change Responsibility` and `Reason
+for Modification` cells for the shared file as indented lines under the finding,
+text mode only; the default and machine-format outputs are unchanged.
 
 Exit code: always 0 (report-only heuristic; see the candidate-not-verdict
 note above).
@@ -41,7 +46,7 @@ from __future__ import annotations
 import argparse
 import csv
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import orjson
@@ -50,7 +55,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._workitem_fields import freeze_status
-from tools._workitem_markdown import target_rows
+from tools._workitem_markdown import TargetRow, target_rows
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 PLANS_DIR = ROOT_DIR / "plans"
@@ -62,6 +67,7 @@ class PlanDocument:
     rel_path: str
     is_frozen: bool
     target_files: list[str]
+    rows: list[TargetRow] = field(default_factory=list)
 
 
 def extract_freeze_status(text: str) -> str | None:
@@ -84,12 +90,14 @@ def discover_plan_documents(plans_dir: Path = PLANS_DIR) -> list[PlanDocument]:
     for md_path in sorted(plans_dir.glob("*.md")):
         text = md_path.read_text(encoding="utf-8")
         freeze_status = extract_freeze_status(text)
+        rows = target_rows(text)
         documents.append(
             PlanDocument(
                 path=md_path,
                 rel_path=md_path.relative_to(ROOT_DIR).as_posix(),
                 is_frozen=(freeze_status == "Frozen"),
-                target_files=extract_target_file_rows(text),
+                target_files=[row.path for row in rows],
+                rows=rows,
             )
         )
     return documents
@@ -126,6 +134,23 @@ def find_cross_plan_target_overlaps(
     return findings
 
 
+def collect_row_cells(
+    documents: list[PlanDocument],
+) -> dict[tuple[str, str], tuple[str, str]]:
+    """`(Plan rel_path, target file) -> (Change Responsibility, Reason for Modification)`.
+
+    The cells `--show-rows` prints, read through the `TargetRow` fields of
+    `target_rows()`; this module resolves no header or template position itself.
+    """
+    cells: dict[tuple[str, str], tuple[str, str]] = {}
+    for doc in documents:
+        if not doc.is_frozen:
+            continue
+        for row in doc.rows:
+            cells[(doc.rel_path, row.path)] = (row.responsibility, row.reason)
+    return cells
+
+
 def normalize_plan_path(value: str) -> str:
     """Repository-relative POSIX form of a Plan path, as `PlanDocument.rel_path`."""
     path = Path(value)
@@ -151,10 +176,24 @@ def filter_findings_by_plans(
     return [f for f in findings if wanted & set(_finding_plans(f["detail"]))]
 
 
-def render_text(findings: list[dict[str, str]]) -> str:
+def render_text(
+    findings: list[dict[str, str]],
+    row_cells: dict[tuple[str, str], tuple[str, str]] | None = None,
+) -> str:
     if not findings:
         return "No findings.\n"
-    lines = [f"[{f['category']}] {f['file']}: {f['detail']}" for f in findings]
+    lines: list[str] = []
+    for finding in findings:
+        lines.append(f"[{finding['category']}] {finding['file']}: {finding['detail']}")
+        if row_cells is not None:
+            for plan in _finding_plans(finding["detail"]):
+                responsibility, reason = row_cells.get(
+                    (plan, finding["file"]), ("", "")
+                )
+                lines.append(
+                    f"    {plan}: Change Responsibility: {responsibility}; "
+                    f"Reason for Modification: {reason}"
+                )
     lines.append(f"\n{len(findings)} finding(s) total.")
     return "\n".join(lines) + "\n"
 
@@ -196,6 +235,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="Keep only findings that name this Plan (repeatable)",
     )
+    parser.add_argument(
+        "--show-rows",
+        action="store_true",
+        help=(
+            "Text mode: print each overlapping Plan's Change Responsibility and "
+            "Reason for Modification cells for the shared file under the finding"
+        ),
+    )
     return parser
 
 
@@ -218,7 +265,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.format == "csv":
         print(render_csv(findings), end="")
     else:
-        print(render_text(findings), end="")
+        row_cells = collect_row_cells(documents) if args.show_rows else None
+        print(render_text(findings, row_cells), end="")
 
     return 0
 

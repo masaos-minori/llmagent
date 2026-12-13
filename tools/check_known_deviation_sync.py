@@ -152,30 +152,35 @@ class AdrReference:
 # ---------------------------------------------------------------------------
 
 
-def discover_canonical_docs() -> list[DocFile]:
+def discover_canonical_docs(docs_dir: Path = DOCS_DIR) -> list[DocFile]:
     """All docs/*_90_inconsistencies_and_known_issues.md files, plus the
     consolidated `docs/00_governance/governance_03_issue-and-uncertainty-management.md`
     (the current real canonical source — see the module-level comment above
     `_CANONICAL_SUFFIX`)."""
     result: list[DocFile] = []
     # Search subfolders for per-area inconsistency docs (post-reorg).
-    for subdir in DOCS_DIR.iterdir():
+    for subdir in docs_dir.iterdir():
         if subdir.is_dir():
-            result.extend(discover_md_files(subdir, prefix=""))
+            result.extend(
+                doc
+                for doc in discover_md_files(subdir, prefix="")
+                if doc.path.name.endswith(_CANONICAL_SUFFIX)
+            )
     # Also check root level for legacy files during transition.
-    for p in sorted(DOCS_DIR.glob("*.md")):
+    for p in sorted(docs_dir.glob("*.md")):
         if p.name.endswith(_CANONICAL_SUFFIX):
             content = p.read_text(encoding="utf-8")
             result.append(DocFile(path=p, rel_path=p.name, lines=content.splitlines()))
-    # Add the governance document explicitly, unless the subfolder scan above
-    # already found it (it lives under docs/00_governance/).
-    if any(doc.path == _GOVERNANCE_KNOWN_ISSUES_PATH for doc in result):
+    # Add the governance ledger explicitly, unless the scans above already
+    # found it (it lives under `<docs_dir>/00_governance/`).
+    ledger_path = docs_dir / "00_governance" / _GOVERNANCE_KNOWN_ISSUES_DOC
+    if any(doc.path == ledger_path for doc in result):
         return result
     try:
-        content = _GOVERNANCE_KNOWN_ISSUES_PATH.read_text(encoding="utf-8")
+        content = ledger_path.read_text(encoding="utf-8")
         result.append(
             DocFile(
-                path=_GOVERNANCE_KNOWN_ISSUES_PATH,
+                path=ledger_path,
                 rel_path=_GOVERNANCE_KNOWN_ISSUES_DOC,
                 lines=content.splitlines(),
             )
@@ -190,12 +195,12 @@ def discover_adr_docs() -> list[DocFile]:
     return discover_md_files(ADR_DIR, prefix="")
 
 
-def discover_reference_docs() -> list[DocFile]:
+def discover_reference_docs(docs_dir: Path = DOCS_DIR) -> list[DocFile]:
     """Every docs/**/*.md file except the canonical Known Issue documents."""
-    canonical_paths = {doc.path for doc in discover_canonical_docs()}
+    canonical_paths = {doc.path for doc in discover_canonical_docs(docs_dir)}
     return [
         doc
-        for doc in discover_md_files(DOCS_DIR, prefix="")
+        for doc in discover_md_files(docs_dir, prefix="")
         if doc.path not in canonical_paths
     ]
 
@@ -499,7 +504,9 @@ def find_dangling_general_references(
     """Report Known Issue IDs cited outside the canonical document that have no entry.
 
     An ADR's `## Known Deviations` lines are skipped: cross_check() already reports
-    them (as a WARNING).
+    them (as a WARNING). A document's `### Approval Record` body is skipped too:
+    it is the historical approval record of a removed ID, not a live citation
+    (same convention as tools/check_adr_structure.py not reading approval bodies).
     """
     if not prefixes:
         return []
@@ -509,6 +516,9 @@ def find_dangling_general_references(
         skipped = {
             line_no for line_no, _ in _section_body(doc.lines, "## Known Deviations", 2)
         }
+        skipped.update(
+            line_no for line_no, _ in _section_body(doc.lines, "### Approval Record", 3)
+        )
         for line_no, line in enumerate(doc.lines, start=1):
             if line_no in skipped:
                 continue
@@ -528,6 +538,28 @@ def find_dangling_general_references(
                     )
                 )
     return issues
+
+
+def empty_scan_guard_issues(canonical_count: int, reference_count: int) -> list[Issue]:
+    """Guard: a reference scan covering no document is reported as ERROR.
+
+    An empty reference scan means the tool found no corpus to check (a wrong
+    docs root or an empty corpus); it must not pass silently. A non-empty
+    scan keeps today's behavior.
+    """
+    if reference_count:
+        return []
+    return [
+        Issue(
+            file="docs/",
+            line_no=0,
+            severity="ERROR",
+            message=(
+                f"reference scan covered no reference document "
+                f"(canonical {canonical_count}, reference {reference_count})"
+            ),
+        )
+    ]
 
 
 def collect_issues() -> list[Issue]:
@@ -598,12 +630,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    canonical_count = len(discover_canonical_docs())
+    reference_count = len(discover_reference_docs())
     issues = collect_issues()
+    issues.extend(empty_scan_guard_issues(canonical_count, reference_count))
 
     if args.format == "json":
         print(render_json(issues))
         return 1 if any(issue.severity == "ERROR" for issue in issues) else 0
 
+    print(
+        f"Scanned {canonical_count} canonical and {reference_count} reference documents."
+    )
     return report_and_exit(issues)
 
 

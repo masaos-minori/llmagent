@@ -37,7 +37,7 @@ _SEPARATOR_CELL = re.compile(r"^:?-+:?$")
 _BACKTICKED = re.compile(r"`([^`]+)`")
 
 # Template positions of the Plan target-table columns, used when the header lacks a name.
-_DEFAULT_COLUMNS = {"responsibility": 1, "requirement": 3, "tests": 5}
+_DEFAULT_COLUMNS = {"responsibility": 1, "reason": 2, "requirement": 3, "tests": 5}
 
 
 class TableError(ValueError):
@@ -81,6 +81,7 @@ class TargetRow:
     responsibility: str
     requirement: str
     tests: str
+    reason: str = ""
 
 
 def _as_lines(source: str | Sequence[str]) -> list[str]:
@@ -272,6 +273,7 @@ def target_rows(
         "responsibility": table.column("change responsibility"),
         "requirement": table.column("related requirement", "requirement"),
         "tests": table.column("related tests"),
+        "reason": table.column("reason for modification"),
     }
     positions = {
         name: _DEFAULT_COLUMNS[name] if column is None else column
@@ -296,6 +298,7 @@ def target_rows(
                 cell(row, "responsibility"),
                 cell(row, "requirement"),
                 cell(row, "tests"),
+                cell(row, "reason"),
             )
         )
     return found
