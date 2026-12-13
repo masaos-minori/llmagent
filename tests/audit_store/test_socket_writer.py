@@ -3,9 +3,12 @@ tests/audit_store/test_socket_writer.py
 Unit tests for audit_store/socket_writer.py (the client-side Writer).
 
 Covers: identity learned from `hello`, a reply timeout, a closed connection, each
-typed refusal mapped to `AuditUnavailableError`, the availability cache window, the
-capacity state carried by the same entry, the decision that follows from it, and the
-socket path resolver (REQ-004, REQ-005, REQ-006; AC-4, AC-6).
+typed refusal mapped to `AuditUnavailableError`, the fault-injection cases of a lost
+acknowledgement (reply lost after the send, a refused reconnection, a persisted resend,
+and an `append_unknown` reply) with the unknown error as a subclass of the unavailable
+error, the availability cache window, the capacity state carried by the same entry, the
+decision that follows from it, and the socket path resolver (REQ-004, REQ-005, REQ-006;
+AC-4, AC-6).
 """
 
 from __future__ import annotations
@@ -154,12 +157,77 @@ class TestAppend:
         with pytest.raises(AuditUnavailableError, match=code):
             writer.append(_event())
 
+    def test_reply_lost_after_the_send_raises_the_unknown_error(
+        self, stub: Any
+    ) -> None:
+        # The frame reached the Writer, so the record may already exist.
+        def behavior(frame: dict[str, Any]) -> dict[str, Any] | None:
+            return None if frame["kind"] == proto.KIND_APPEND else _normal(frame)
+
+        writer = mod.SocketWriter(stub(behavior).path, timeout=2)
+        with pytest.raises(mod.AuditAppendUnknownError):
+            writer.append(_event())
+
+    def test_reconnect_failure_raises_the_plain_error(
+        self, stub: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The second attempt never sends, so nothing could have been written.
+        attempts = 0
+
+        def refusing_socket(family: int = -1, kind: int = -1) -> socket.socket:
+            nonlocal attempts
+            attempts += 1
+            if attempts > 1:
+                raise OSError("reconnect refused")
+            return real_socket(family, kind)
+
+        real_socket = socket.socket
+        monkeypatch.setattr(socket, "socket", refusing_socket)
+        writer = mod.SocketWriter(stub(_normal).path, timeout=2)
+        with pytest.raises(AuditUnavailableError) as exc:
+            writer.append(_event())
+        assert not isinstance(exc.value, mod.AuditAppendUnknownError)
+        assert attempts == 2
+
+    def test_persisted_resend_returns_the_stored_hash(self, stub: Any) -> None:
+        def behavior(frame: dict[str, Any]) -> dict[str, Any]:
+            if frame["kind"] == proto.KIND_APPEND:
+                return proto.ok_reply(record_hash="h" * 64, persisted=True)
+            return _normal(frame)
+
+        writer = mod.SocketWriter(stub(behavior).path, timeout=2)
+        assert writer.append(_event()) == "h" * 64
+
+    def test_unknown_reply_raises_the_unknown_error(self, stub: Any) -> None:
+        def behavior(frame: dict[str, Any]) -> dict[str, Any]:
+            if frame["kind"] == proto.KIND_APPEND:
+                return proto.error_reply(proto.ERR_APPEND_UNKNOWN)
+            return _normal(frame)
+
+        writer = mod.SocketWriter(stub(behavior).path, timeout=2)
+        with pytest.raises(mod.AuditAppendUnknownError):
+            writer.append(_event())
+
+    def test_unknown_error_is_catchable_as_the_unavailable_error(
+        self, stub: Any
+    ) -> None:
+        def behavior(frame: dict[str, Any]) -> dict[str, Any]:
+            if frame["kind"] == proto.KIND_APPEND:
+                return proto.error_reply(proto.ERR_APPEND_UNKNOWN)
+            return _normal(frame)
+
+        writer = mod.SocketWriter(stub(behavior).path, timeout=2)
+        # A caller that catches the parent keeps working (REQ-004, AC-5).
+        with pytest.raises(AuditUnavailableError):
+            writer.append(_event())
+
     def test_unreachable_writer_raises_the_typed_error(self, workdir: Path) -> None:
         writer = mod.SocketWriter(str(workdir / "absent.sock"), timeout=1)
         with pytest.raises(AuditUnavailableError):
             writer.append(_event())
 
-    def test_reply_timeout_raises_the_typed_error(self, stub: Any) -> None:
+    def test_reply_timeout_raises_the_unknown_error(self, stub: Any) -> None:
+        # The send completed before the timeout, so the append may have committed.
         def behavior(frame: dict[str, Any]) -> dict[str, Any] | None:
             if frame["kind"] == proto.KIND_APPEND:
                 threading.Event().wait(1.5)
@@ -167,15 +235,15 @@ class TestAppend:
             return _normal(frame)
 
         writer = mod.SocketWriter(stub(behavior).path, timeout=0.3)
-        with pytest.raises(AuditUnavailableError):
+        with pytest.raises(mod.AuditAppendUnknownError):
             writer.append(_event())
 
-    def test_closed_connection_raises_the_typed_error(self, stub: Any) -> None:
+    def test_closed_connection_raises_the_unknown_error(self, stub: Any) -> None:
         def behavior(frame: dict[str, Any]) -> dict[str, Any] | None:
             return None if frame["kind"] == proto.KIND_APPEND else _normal(frame)
 
         writer = mod.SocketWriter(stub(behavior).path, timeout=2)
-        with pytest.raises(AuditUnavailableError):
+        with pytest.raises(mod.AuditAppendUnknownError):
             writer.append(_event())
 
     def test_a_restarted_writer_is_reconnected_once(

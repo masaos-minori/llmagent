@@ -121,6 +121,16 @@ class TestReplies:
     def test_ok_reply_carries_fields(self) -> None:
         assert mod.ok_reply(record_hash="h") == {"ok": True, "record_hash": "h"}
 
+    def test_persisted_reply_carries_the_field(self) -> None:
+        # The success field marking a resend of a committed event is named by the module
+        # constant rather than spelled on each side (REQ-001, AC-1).
+        assert mod.FIELD_PERSISTED == "persisted"
+        assert mod.ok_reply(record_hash="h", **{mod.FIELD_PERSISTED: True}) == {
+            "ok": True,
+            "record_hash": "h",
+            "persisted": True,
+        }
+
     @pytest.mark.parametrize("code", sorted(mod.REPLY_ERRORS))
     def test_every_code_builds_an_error_reply(self, code: str) -> None:
         assert mod.error_reply(code) == {"ok": False, "error": code}
@@ -136,6 +146,13 @@ class TestReplies:
             "error": "capacity_critical",
         }
 
+    def test_unknown_append_code_builds_an_error_reply(self) -> None:
+        # An unknown append outcome must stay distinguishable from a refusal (REQ-001, AC-1).
+        assert mod.error_reply(mod.ERR_APPEND_UNKNOWN) == {
+            "ok": False,
+            "error": "append_unknown",
+        }
+
     def test_reply_set_is_exactly_the_typed_codes(self) -> None:
         assert mod.REPLY_ERRORS == {
             "queue_full",
@@ -145,6 +162,7 @@ class TestReplies:
             "store_refused",
             "bad_request",
             "capacity_critical",
+            "append_unknown",
         }
 
     def test_request_kinds_are_append_only(self) -> None:

@@ -28,7 +28,8 @@ canonical source for the audit query interface, whose read path is current behav
 Audit Writer process are current behavior in `scripts/audit_store/`. The Writer
 (`scripts/audit_store/writer_main.py`) is a separate process and the only writer of the store. It serves a
 Unix domain socket at a fixed path, authenticates callers by kernel peer credentials against an allow-list,
-queues appends in a bounded queue, and acknowledges an event only after its commit. It reads its own
+queues appends in a bounded queue, and acknowledges an event only after its commit, reporting the outcome as
+unknown when the request was sent and the acknowledgement was lost. It reads its own
 settings from `config/audit_writer.toml`, which no client reads. The bounded read path, the export writer,
 the verified backup path, and the offline restore path are current behavior, described below.
 
@@ -225,6 +226,10 @@ applied-type `write_outcome`) is the only audit evidence that the write landed. 
 proves nothing about the effect, because it is appended before the write, and the absence of a record
 proves nothing about the absence of an effect.
 
+An append has three outcomes. `persisted` means the row is committed and the reply carries the stored
+record hash. `refused` means a typed code was decided before the row was written. `unknown` means the
+request was sent and no acknowledgement came, so the record may have committed after the caller gave up.
+
 What the trail shows when the Writer cannot be reached depends on when the append is refused:
 
 | State of the trail | What it shows |
@@ -232,7 +237,12 @@ What the trail shows when the Writer cannot be reached depends on when the appen
 | Intent append refused (tools with an intent phase: file delete, GitHub writes) | The write did not start; the caller receives the typed refusal. |
 | Intent recorded, completion append refused | The write landed. The caller's `applied_audit_failed` response is the primary evidence, because the store holds no completion record. |
 | Intent recorded, completion missing, and the caller's response also lost | The state is `outcome_unknown`; the audit trail alone cannot decide it. |
+| Append sent with no acknowledgement | The outcome is unknown; the absence of a record does not prove the record is absent. |
 | Tools with no intent phase (file write, git, shell) | A completion record is the only audit evidence; without it nothing is shown. |
+
+A resend of an event whose contract content matches the stored row is answered as `persisted` with the
+stored record hash, so the caller reads the same hash the first append would have returned. A resend with
+different content is refused, which is what makes the at-most-once resend safe.
 
 The audit-side reconcile result uses the reconcile vocabulary of the call-state contract. It is
 produced by the audit reconciler from the query rows for one call: the reconciler reads `outcome` and

@@ -8,6 +8,9 @@ is read, so an oversized frame is refused without buffering it.
 The request set is closed: `hello` (learn the peer identity), `append` (one event) and
 `status` (store state and queue depth). There is no delete, update, query or
 maintenance kind, which keeps the runtime path append-only by construction.
+
+A reply carries either success fields or one code of the closed error set. For an append
+the reply names one of three states: persisted, refused, or unknown.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ ERR_INVALID_EVENT = "invalid_event"
 ERR_STORE_REFUSED = "store_refused"
 ERR_BAD_REQUEST = "bad_request"
 ERR_CAPACITY_CRITICAL = "capacity_critical"
+ERR_APPEND_UNKNOWN = "append_unknown"
 REPLY_ERRORS = frozenset(
     {
         ERR_QUEUE_FULL,
@@ -49,8 +53,12 @@ REPLY_ERRORS = frozenset(
         ERR_STORE_REFUSED,
         ERR_BAD_REQUEST,
         ERR_CAPACITY_CRITICAL,
+        ERR_APPEND_UNKNOWN,
     }
 )
+
+# Success field marking a resend of an event the Writer had already committed.
+FIELD_PERSISTED = "persisted"
 
 _HEADER = struct.Struct(">I")
 _EVENT_FIELDS = tuple(f.name for f in dataclasses.fields(AuditEvent))

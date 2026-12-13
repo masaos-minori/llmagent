@@ -27,6 +27,10 @@
   the Risks mitigation).
 - Persisted is reported only for the store's own match exception, so an ordinary store failure keeps the existing
   refusal path.
+- Step 3b correction (adversarial verification, 20261213): the code block as first written,
+  `proto.ok_reply(record_hash=exc.record_hash, proto.FIELD_PERSISTED)`, is a SyntaxError — a positional argument cannot
+  follow a keyword argument and `ok_reply` takes only `**fields`. It is written as
+  `proto.ok_reply(record_hash=exc.record_hash, **{proto.FIELD_PERSISTED: True})`; `True` is the value the plan names.
 
 ## Alternatives considered
 - Reporting unknown for every timeout: rejected, an abandoned job is never written, and reporting it as unknown would
@@ -54,6 +58,9 @@
 ### Details
 - Module size 25542 B plus a few lines: below the 32768 B gate.
 - `_append` stays at complexity C (11); the classification moves out of it.
+  - Step 3b measurement (20261213): `radon cc -s -n C` reports `_append` at C (12), not C (11), because the new
+    `except AuditPersistedDuplicateError` branch adds one branch inside `_append`; the timeout classification itself is
+    a separate method as the plan's mitigation states. Recorded as a measured deviation, not restructured.
 
 ## Compatibility considerations
 - `tests/audit_store/test_writer_server.py` (row 6) is the companion test module; the `store_refused` pins at lines
@@ -87,10 +94,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the persisted reply path in `_append` | Pending | — | — | |
-| 2 | Add `_timeout_code` (new) and the two timeout replies | Pending | — | — | |
-| 3 | Add or update tests per Validation plan (row 6) | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the persisted reply path in `_append` | Completed | — | 20261213-123803 | Files: scripts/audit_store/writer_server.py; stale check clean; ok_reply written as **{proto.FIELD_PERSISTED: True} (Step 3b correction); import extended on the existing audit_store.store line |
+| 2 | Add `_timeout_code` (new) and the two timeout replies | Completed | — | 20261213-123803 | _timeout_code added before _append; TimeoutError handler calls it; count_timeout kept on the timeout path |
+| 3 | Add or update tests per Validation plan (row 6) | Completed | 20261213-123803 | 20261213-124613 | tests landed in cycle 06; 52 passed in this module |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-123803 | 20261213-124613 | gates pass (ruff, mypy 515 files, lint-imports, bandit unchanged, module size ALL OK); radon reports _append at C (12), recorded as a deviation; audit selection 582 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

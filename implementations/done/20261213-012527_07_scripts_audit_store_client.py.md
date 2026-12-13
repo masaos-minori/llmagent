@@ -69,9 +69,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `AuditAppendUnknownError` (new) (new) after the parent | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 9 owns the hierarchy check) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `AuditAppendUnknownError` (new) (new) after the parent | Completed | — | 20261213-125036 | Files: scripts/audit_store/client.py; stale check clean; subclass added directly after the parent, parent and handlers unchanged. Steps 5-6 N/A: no documentation row |
+| 2 | Add or update tests per Validation plan (row 9 owns the hierarchy check) | Completed | — | 20261213-125036 | hierarchy check landed in cycle 09 (caught through the parent name); 38 passed in test_socket_writer, stable over five runs |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261213-125036 | gates pass (ruff, mypy 746 files, lint-imports 10 kept); full suite runs once at end of batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

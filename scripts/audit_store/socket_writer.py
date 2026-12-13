@@ -5,7 +5,9 @@ Unix socket, so the Agent and every MCP process append through the Writer with n
 access and no store path key (ADR-018 INV-02). Every refusal, timeout and transport
 failure raises `AuditUnavailableError`, so an audit-required operation is denied
 whenever the Writer cannot be reached; an unreachable Writer reads as unavailable
-(`is_available()` is false, `caller_identity()` is empty), never as success.
+(`is_available()` is false, `caller_identity()` is empty), never as success. A request
+whose send completed and whose reply was lost raises the subclass
+`AuditAppendUnknownError`, because the record may already exist.
 
 The socket path is a fixed constant with an environment override for tests and
 sandboxes. MCP child processes do not inherit the override (their environment is a
@@ -24,7 +26,7 @@ from typing import Any
 from shared.capacity_metrics import CapacityLevel
 
 from audit_store import ipc_protocol as proto
-from audit_store.client import AuditUnavailableError
+from audit_store.client import AuditAppendUnknownError, AuditUnavailableError
 from audit_store.events import AuditEvent
 
 STATUS_CACHE_SECONDS = 1.0
@@ -77,6 +79,24 @@ class SocketWriter:
         sock.sendall(proto.encode_frame(payload, self._max_frame))
         return proto.recv_frame(sock, self._max_frame)
 
+    def _sent_receive(
+        self, sock: socket.socket, payload: dict[str, Any]
+    ) -> tuple[dict[str, Any], bool]:
+        """`_send_receive` with the send state of the attempt that failed.
+
+        The flag is true once the frame has been handed to the socket, so a failure
+        after the send may still have been committed by the Writer (REQ-004, AC-5);
+        the exceptions are the same as `_send_receive` raises.
+        """
+        try:
+            sock.sendall(proto.encode_frame(payload, self._max_frame))
+        except OSError:
+            return {}, False
+        try:
+            return proto.recv_frame(sock, self._max_frame), True
+        except (OSError, proto.ProtocolError):
+            return {}, True
+
     def _open(self) -> socket.socket:
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         sock.settimeout(self._timeout)
@@ -93,14 +113,19 @@ class SocketWriter:
         self._identity = str(reply["identity"])
         return sock
 
-    def _exchange(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """One request and its reply; a stale connection is retried once."""
+    def _exchange(self, payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+        """One request and its reply, with the send state of the attempt that failed.
+
+        A stale connection is retried at most once. The flag reports whether the send
+        completed in the attempt that produced the reply or the failure, so the caller
+        can tell a request that may have been committed from one that never left.
+        """
         with self._lock:
             for attempt in (1, 2):
                 reused = self._sock is not None
                 try:
                     sock = self._sock or self._open()
-                    return self._send_receive(sock, payload)
+                    return self._sent_receive(sock, payload)
                 except (OSError, proto.ProtocolError):
                     self._drop()
                     if attempt == 2 or not reused:
@@ -110,12 +135,24 @@ class SocketWriter:
     # -- AuditWriter protocol ---------------------------------------------------
 
     def append(self, event: AuditEvent) -> str:
-        """Append one event and return its record hash, or raise the typed refusal."""
+        """Append one event and return its record hash, or raise the typed refusal.
+
+        A persisted resend is a success reply, so the same return path answers it with
+        the stored hash. An unknown outcome, either the `append_unknown` code or a lost
+        reply after the send completed, raises `AuditAppendUnknownError`; a request that
+        never reached the Writer keeps the plain error (REQ-004, AC-5).
+        """
         payload = {"kind": proto.KIND_APPEND, **proto.event_to_payload(event)}
-        reply = self._exchange(payload)
+        reply, sent = self._exchange(payload)
         if reply.get("ok") is True and isinstance(reply.get("record_hash"), str):
             return str(reply["record_hash"])
         code = reply.get("error")
+        if code == proto.ERR_APPEND_UNKNOWN:
+            raise AuditAppendUnknownError(f"audit append outcome unknown: {code}")
+        if not reply and sent:
+            raise AuditAppendUnknownError(
+                "audit append has no reply: the record may already exist"
+            )
         raise AuditUnavailableError(
             f"audit Writer refused the append: {code if code in proto.REPLY_ERRORS else 'unknown'}"
         )
@@ -151,7 +188,7 @@ class SocketWriter:
         if cached is not None and now - cached[0] < self._cache_seconds:
             return cached
         try:
-            reply = self._exchange({"kind": proto.KIND_STATUS})
+            reply, _ = self._exchange({"kind": proto.KIND_STATUS})
             available = reply.get("ok") is True and reply.get("store_open") is True
             state = reply.get("capacity_state")
         except AuditUnavailableError:

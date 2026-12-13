@@ -91,9 +91,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the exception class and the content comparison in the duplicate handler | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 4) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the exception class and the content comparison in the duplicate handler | Completed | — | 20261213-123251 | Files: scripts/audit_store/store.py; stale check clean; row read via cursor.description because the connection has no row_factory (pinned test asserts head tuple equality, so row_factory cannot be set globally); AuditPersistedDuplicateError carries record_hash; _stored_content_matches module-level helper |
+| 2 | Add or update tests per Validation plan (row 4) | Completed | 20261213-123251 | 20261213-123534 | tests landed in cycle 04; 16 passed in this module |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-123251 | 20261213-123534 | gates pass (ruff format/check, mypy 515 files, lint-imports 10 kept, bandit unchanged Medium 8/High 35, module size ALL OK); existing refusal test still passes via the subclass; full suite runs once at end of batch. Steps 5-6 N/A: no documentation row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -55,7 +55,7 @@ from audit_store import maintenance_protocol as mp
 from audit_store.events import AuditEvent, validate_event
 from audit_store.identity import AuditStoreIdentityError, marker_path
 from audit_store.maintenance_store import MaintenanceStore
-from audit_store.store import AuditStore
+from audit_store.store import AuditPersistedDuplicateError, AuditStore
 from audit_store.writer_config import (
     WriterConfig,
     effective_allowed_uids,
@@ -463,6 +463,17 @@ class AuditWriterServer:
         # AC-2: a maintenance kind is outside the runtime vocabulary, so it is refused here.
         return proto.error_reply(proto.ERR_BAD_REQUEST)
 
+    def _timeout_code(self, future: Future) -> str:
+        """Classify a timed-out request by whether the job had already started.
+
+        A cancelled future means the worker never ran the job, so the record can
+        not appear and the refusal stays `store_refused`; a job that was already
+        running may still commit, so the outcome is unknown (REQ-003, AC-4).
+        """
+        return (
+            proto.ERR_STORE_REFUSED if future.cancelled() else proto.ERR_APPEND_UNKNOWN
+        )
+
     async def _append(self, frame: dict[str, Any], identity: str) -> dict[str, Any]:
         payload = {key: value for key, value in frame.items() if key != "kind"}
         try:
@@ -496,7 +507,13 @@ class AuditWriterServer:
             )
         except TimeoutError:
             self._window.count_timeout()
-            return proto.error_reply(proto.ERR_STORE_REFUSED)
+            return proto.error_reply(self._timeout_code(request.future))
+        except AuditPersistedDuplicateError as exc:
+            # A resend of a committed event is acknowledged as persisted, not
+            # refused (REQ-003, AC-3).
+            return proto.ok_reply(
+                record_hash=exc.record_hash, **{proto.FIELD_PERSISTED: True}
+            )
         except Exception:  # noqa: BLE001 — a store failure is a typed refusal
             return proto.error_reply(proto.ERR_STORE_REFUSED)
         return proto.ok_reply(record_hash=record_hash)

@@ -21,6 +21,15 @@
 - Assert each case through the exception type the caller sees, since the requirement is about which error a caller can
   catch.
 - Keep the persisted case asserting the returned hash rather than the flag text, which is the client contract.
+- Step 3b corrections (adversarial verification, 20261213):
+  - "This is the only existing assertion that changes" does not hold: `test_closed_connection_raises_the_typed_error`
+    is the same case (the send completed and the reply was lost), so its assertion also moves to the unknown error, and
+    the test is renamed `test_closed_connection_raises_the_unknown_error`.
+  - The reconnect-failure case is produced with the `monkeypatch` fixture on `socket.socket`, which is this module's
+    existing patching style; the procedure's phrasing implied no fixture was needed and would have required a
+    `type: ignore[assignment]`.
+  - The message of the unknown error names the code, because `test_every_typed_refusal_is_an_unavailable_error` matches
+    the code text for every member of `REPLY_ERRORS`, including `append_unknown`.
 
 ## Alternatives considered
 - N/A: this row only adds fault-injection tests for row 8.
@@ -78,9 +87,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the four fault-injection tests and the hierarchy test | Pending | — | — | |
-| 2 | Update the reply-timeout assertion | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the four fault-injection tests and the hierarchy test | Completed | — | 20261213-125036 | Files: tests/audit_store/test_socket_writer.py; stale check clean; five new tests in TestAppend |
+| 2 | Update the reply-timeout assertion | Completed | — | 20261213-125036 | reply-timeout assertion moved to the unknown error; the closed-connection assertion also moved (Step 3b correction, same case); five runs stable, 38 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261213-125036 | ruff format/check pass, test taxonomy pass, mypy clean on this file; full suite runs once at end of batch. Steps 5-6 N/A: no documentation row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

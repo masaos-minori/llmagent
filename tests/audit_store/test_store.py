@@ -161,6 +161,57 @@ class TestAppend:
         finally:
             store.close()
 
+    def test_duplicate_with_identical_content_returns_the_stored_hash(
+        self, tmp_path
+    ) -> None:
+        # A reused event_id with identical contract content is a resend: the
+        # stored hash is returned with no second row and no head change
+        # (REQ-002, AC-2).
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            first_hash = store.append(_event(event_id="e1"))
+            with pytest.raises(mod.AuditPersistedDuplicateError) as exc_info:
+                store.append(_event(event_id="e1"))
+            assert exc_info.value.record_hash == first_hash
+            assert (
+                store._conn.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0]
+                == 1
+            )
+            head = store._conn.execute(
+                "SELECT last_event_seq FROM audit_stream_heads"
+            ).fetchone()
+            assert head[0] == 1
+        finally:
+            store.close()
+
+    def test_duplicate_with_different_content_is_refused(self, tmp_path) -> None:
+        # A reused event_id with different content is a defect, not a resend.
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            store.append(_event(event_id="e1"))
+            with pytest.raises(mod.AuditStoreError, match="duplicate event_id"):
+                store.append(_event(event_id="e1", outcome="error"))
+            assert (
+                store._conn.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0]
+                == 1
+            )
+        finally:
+            store.close()
+
+    def test_store_stamped_fields_do_not_make_a_content_difference(
+        self, tmp_path
+    ) -> None:
+        # recorded_at, event_seq, previous_hash and record_hash are excluded
+        # from the content comparison (REQ-002).
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            first_hash = store.append(_event(event_id="e1"))
+            with pytest.raises(mod.AuditPersistedDuplicateError) as exc_info:
+                store.append(_event(event_id="e1", recorded_at=123.5))
+            assert exc_info.value.record_hash == first_hash
+        finally:
+            store.close()
+
     def test_stream_sequence_conflict_is_rejected(self, tmp_path) -> None:
         store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
         try:

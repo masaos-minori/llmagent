@@ -17,6 +17,11 @@
 ## Design decisions
 - Assert the field name through the module constant rather than a literal string, which is the point of naming it in
   row 1.
+- Step 3b correction (adversarial verification, 20261213): the assertion as first written,
+  `mod.ok_reply(record_hash="h", mod.FIELD_PERSISTED)`, is a SyntaxError — a positional argument cannot follow a keyword
+  argument, and `ok_reply` takes only `**fields`. The constant is still asserted through the module, as this section
+  intends, by unpacking it: `mod.ok_reply(record_hash="h", **{mod.FIELD_PERSISTED: True})`. The capacity case is at
+  lines 132-137, not 133-138.
 
 ## Alternatives considered
 - N/A: pin-only change plus one added case for row 1.
@@ -66,9 +71,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the exact reply set pin | Pending | — | — | |
-| 2 | Add the persisted reply case and the unknown-code case | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the exact reply set pin | Completed | — | 20261213-122959 | Files: tests/audit_store/test_ipc_protocol.py; stale check clean; freshness re-verified test_maintenance_cli.py line 413 (parametrized refusal over REPLY_ERRORS, unaffected); pin literal gains append_unknown |
+| 2 | Add the persisted reply case and the unknown-code case | Completed | — | 20261213-122959 | persisted reply case and unknown-code case added; the procedure's assertion form was a SyntaxError, corrected to **{mod.FIELD_PERSISTED: True} (Design decisions) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261213-122959 | 41 passed (test_ipc_protocol + test_store); ruff format/check pass; test taxonomy pass; mypy tests/audit_store reports 23 pre-existing findings in test_capacity/test_events/test_store/test_maintenance_cli, none in this file; full suite runs once at end of batch. Steps 5-6 N/A: no documentation row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -16,6 +16,10 @@
   assertion reuses it rather than adding a helper.
 
 ## Design decisions
+- Step 3b correction (adversarial verification, 20261213): the match path signals the persisted duplicate through
+  `AuditPersistedDuplicateError` (row 3, Plan D-2), so `append` does not return on that path. The assertion was
+  rewritten to `pytest.raises(mod.AuditPersistedDuplicateError)` with `exc.record_hash` equal to the first append's
+  hash; the row-count and head assertions stand as written.
 - Assert the returned hash equals the hash returned by the first append, which is the observable form of "the stored
   hash" without reading the row twice.
 - Assert the row count and the head in the same test, since both are the behavior the requirement names.
@@ -71,8 +75,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the match, mismatch, and stamped-field tests | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the match, mismatch, and stamped-field tests | Completed | — | 20261213-123534 | Files: tests/audit_store/test_store.py; stale check clean; three new tests in TestAppend |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261213-123534 | match-path assertions rewritten to pytest.raises(AuditPersistedDuplicateError) + exc.record_hash (Step 3b correction); 16 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

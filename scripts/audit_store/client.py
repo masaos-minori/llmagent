@@ -43,6 +43,11 @@ class AuditUnavailableError(RuntimeError):
     """Audit append refused because the Writer cannot be reached (AC-2, INV-04)."""
 
 
+class AuditAppendUnknownError(AuditUnavailableError):
+    """The append was sent and the outcome is unknown, so the record may already
+    exist (REQ-004, AC-5). A handler that catches the parent still catches this."""
+
+
 class UnauthenticatedCallerError(RuntimeError):
     """Caller identity refused: only kernel-supplied peer credentials are trusted (INV-03)."""
 

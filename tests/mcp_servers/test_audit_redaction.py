@@ -1,7 +1,8 @@
 """tests/mcp_servers/test_audit_redaction.py
 
 Unit tests for the shared audit-emission contract in mcp_servers/audit.py: the
-exactly-once guard, the query hash helper, and the URL redaction helper. The guard cases
+exactly-once guard, including that the guard stays set after an unknown append, the query
+hash helper, and the URL redaction helper (REQ-005, AC-7). The guard cases
 here stay unit tests of the shared contract; the Git boundary's two redaction forms are
 pinned through a guard built on the git service key, not through a server integration test.
 """
@@ -13,6 +14,7 @@ import logging
 
 import mcp_servers.audit as audit_module
 import pytest
+from audit_store.client import AuditAppendUnknownError
 from mcp_servers.audit import (
     AuditEmission,
     hash_query_value,
@@ -85,6 +87,25 @@ class TestAuditEmission:
 
     def test_not_emitted_before_the_first_emit(self, audit: AuditClientFixture) -> None:
         assert _emission(audit).emitted is False
+
+    def test_the_guard_stays_set_after_an_unknown_append(
+        self, caplog: pytest.LogCaptureFixture, audit: AuditClientFixture
+    ) -> None:
+        # The flag is set before the append, so an unknown outcome keeps the
+        # exactly-once guard set (REQ-005).
+        audit.writer.set_append_error(AuditAppendUnknownError("outcome unknown"))
+        emission = _emission(audit)
+
+        with pytest.raises(AuditAppendUnknownError):
+            emission.emit(target="a", outcome="ok")
+        assert emission.emitted is True
+
+        with caplog.at_level(logging.WARNING, logger=audit_module.__name__):
+            wrote = emission.emit(target="b", outcome="error", error_code="timeout")
+
+        assert wrote is False
+        assert len(audit.events) == 0
+        assert any("second audit emission" in r.message for r in caplog.records)
 
 
 class TestHashQueryValue:

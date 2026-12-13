@@ -66,8 +66,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the guard test after an unknown append | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the guard test after an unknown append | Completed | — | 20261213-125149 | Files: tests/mcp_servers/test_audit_redaction.py; stale check clean; guard test in TestAuditEmission using the existing writer.set_append_error seam; records asserted at 0 because the fault client records nothing |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261213-125149 | 44 passed; ruff format/check pass, test taxonomy pass, mypy reports no finding in this file (535 pre-existing findings elsewhere in tests/mcp_servers); full suite runs once at end of batch. Steps 5-6 N/A: no documentation row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

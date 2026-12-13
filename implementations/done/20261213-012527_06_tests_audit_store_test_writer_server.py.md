@@ -22,6 +22,11 @@
 - Assert the reply dict exactly, as the existing failure tests do, so the reply's fields are pinned rather than
   partially matched.
 - Set `request_timeout_seconds` below the stand-in's block time so the timeout is deterministic, not a race.
+- Step 3b correction (adversarial verification, 20261213): "Keep the existing `store_refused` pins unchanged" holds
+  only for the pins that name a store failure or a maintenance refusal, which are lines 358, 1014 and 1181. The pin at
+  line 669 in `TestCapacityState.test_the_counters_and_the_commit_time_reach_the_published_reading` is a timeout of a
+  job the worker had already started, so REQ-003 classifies it as `append_unknown` and the assertion is updated. The
+  counter assertion in that test is unaffected, because `count_timeout()` stays on the timeout path.
 
 ## Alternatives considered
 - Spying on the worker to decide which test path is running: rejected, the assertion must read the reply the client
@@ -42,6 +47,11 @@
 - Add `test_timeout_of_an_abandoned_job_answers_store_refused` (new) in the same class: with a `queue_bound` of 1, put
   a blocked job in the queue, send a second request that times out before the worker starts it, and assert
   `{"ok": False, "error": proto.ERR_STORE_REFUSED}`.
+  - Step 3b correction (adversarial verification, 20261213): a job sent by a client request is started immediately by
+    an idle worker, so a second request cannot observe an unstarted job. The blocked job is put on `instance._queue`
+    directly as `mod._Request` with `queue_bound` 2, which keeps the worker occupied, and the timed-out request stays in
+    the queue; the test then reads that request from the queue and asserts `future.cancelled()` is true, the observation
+    UNK-03 asks for, and that the blocked job still committed after release.
 - Keep the existing `store_refused` pins unchanged.
 
 ### Method
@@ -82,9 +92,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the persisted-resend test | Pending | — | — | |
-| 2 | Add the running-job and abandoned-job timeout tests | Pending | — | — | UNK-03 observation recorded here |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the persisted-resend test | Completed | — | 20261213-124613 | Files: tests/audit_store/test_writer_server.py; stale check clean; persisted-resend test in TestAppend |
+| 2 | Add the running-job and abandoned-job timeout tests | Completed | — | 20261213-124613 | three runs stable (52 passed); running-job test uses the stand-in, abandoned-job test enqueues mod._Request directly because an idle worker starts a client job at once (Step 3b correction); UNK-03 observed as expected; the running-job pin at line 669 in TestCapacityState was updated to append_unknown, the other store_refused pins unchanged |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261213-124613 | ruff format/check pass, test taxonomy pass, mypy reports only the pre-existing dict-unpack findings at line 64; audit selection 582 passed. Steps 5-6 N/A: no documentation row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

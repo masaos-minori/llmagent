@@ -40,6 +40,10 @@
 - Extend the module docstring's reply sentence so it names the three append states the code distinguishes: persisted,
   refused, unknown.
 
+- Step 3b correction (adversarial verification, 20261213): the module docstring has no reply sentence — its three
+  paragraphs cover the shared definition, the frame grammar, and the closed request set. A reply sentence is added as
+  a new paragraph rather than extended, which still satisfies REQ-006's three states at the module level.
+
 ### Method
 - No change to `error_reply` or `ok_reply`; the closed-set check and the open success reply already accept the new
   members.
@@ -76,9 +80,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `ERR_APPEND_UNKNOWN` (new), the set entry, and `FIELD_PERSISTED` (new) | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 2 owns the pin) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `ERR_APPEND_UNKNOWN` (new), the set entry, and `FIELD_PERSISTED` (new) | Completed | — | 20261213-122815 | Files: scripts/audit_store/ipc_protocol.py; stale check clean; freshness re-verified maintenance_cli.py line 314 (prints any member of REPLY_ERRORS) and test_maintenance_cli.py line 413 (parametrized refusal over the set, still passes with the added code); the docstring has no reply sentence, so one is added as a new paragraph (Step 3b correction) |
+| 2 | Add or update tests per Validation plan (row 2 owns the pin) | Completed | 20261213-122815 | 20261213-122959 | pin landed in cycle 02; 26 passed in this module (41 with test_store) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-122815 | 20261213-130243 | closed at end of batch — full suite 5 failed (all in tools/known_test_failures_baseline.txt, compared with compare_test_baseline.py) / 19648 passed / 10 skipped; diff-cover 95% over the changed lines, above the 90% threshold |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

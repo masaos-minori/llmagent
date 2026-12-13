@@ -7,7 +7,9 @@ Covers: caller authentication against the allow-list with an injected peer reade
 override of a client-stamped hash, refusal states of the store, typed protocol
 refusals, that only the worker thread touches the store, the capacity state and readings
 in `status`, an intent append refused with `capacity_critical` while its completion
-record is still written, `queue_full` still winning at critical, the first reading being
+record is still written, `queue_full` still winning at critical, a persisted resend
+acknowledged with `persisted` true, a running-job timeout answered `append_unknown` and
+an abandoned-job timeout answered `store_refused`, the first reading being
 taken before the socket accepts, the maintenance socket serving only its own kinds, the
 maintenance allow-list, its error replies, the startup verification refusing before
 serving, and that the same worker owns both connections (REQ-002, REQ-003, REQ-004,
@@ -29,6 +31,7 @@ import tempfile
 import threading
 import time
 from collections.abc import AsyncIterator, Iterator
+from concurrent.futures import Future
 from pathlib import Path
 from typing import Any
 
@@ -213,6 +216,22 @@ class TestAppend:
         finally:
             await instance.stop()
 
+    async def test_resend_of_a_committed_event_is_acknowledged_as_persisted(
+        self, server: mod.AuditWriterServer, workdir: Path
+    ) -> None:
+        # The store recognizes the resend and the Writer acknowledges it as
+        # persisted, with no second row (REQ-003, AC-3).
+        payload = _append_payload(_event())
+        first = await _call(_socket(workdir), payload)
+        assert first["ok"] is True
+        second = await _call(_socket(workdir), payload)
+        assert second == {
+            "ok": True,
+            "record_hash": first["record_hash"],
+            "persisted": True,
+        }
+        assert len(_rows(workdir)) == 1
+
     async def test_status_reports_store_and_queue(
         self, server: mod.AuditWriterServer, workdir: Path
     ) -> None:
@@ -238,6 +257,18 @@ class _GatedStore(AuditStore):
         type(self).threads.add(threading.get_ident())
         type(self).started.set()
         type(self).gate.wait(timeout=10)
+        return super().append(event)
+
+
+class _FirstGateStore(_GatedStore):
+    """Blocks only the first append, so a running job can outlive its requester."""
+
+    def append(self, event: AuditEvent) -> str:
+        if not type(self).started.is_set():
+            type(self).threads.add(threading.get_ident())
+            type(self).started.set()
+            type(self).gate.wait(timeout=10)
+            return AuditStore.append(self, event)
         return super().append(event)
 
 
@@ -275,6 +306,60 @@ class TestQueueAndThreading:
             assert len(_rows(workdir)) == 2
         finally:
             _GatedStore.gate.set()
+            await instance.stop()
+
+    async def test_timeout_of_a_running_job_answers_unknown(
+        self, workdir: Path
+    ) -> None:
+        # The requester gave up while the job was already running, so the record
+        # may still appear (REQ-003, AC-4).
+        _FirstGateStore.started.clear()
+        _FirstGateStore.gate.clear()
+        instance = mod.AuditWriterServer(
+            _config(workdir, request_timeout_seconds=1.0),
+            _socket(workdir),
+            store_factory=_FirstGateStore,
+        )
+        await instance.start()
+        try:
+            reply = await _call(_socket(workdir), _append_payload(_event(1)))
+            assert reply == {"ok": False, "error": proto.ERR_APPEND_UNKNOWN}
+            _FirstGateStore.gate.set()
+            for _ in range(100):
+                if len(_rows(workdir)) == 1:
+                    break
+                await asyncio.sleep(0.02)
+            assert len(_rows(workdir)) == 1
+        finally:
+            _FirstGateStore.gate.set()
+            await instance.stop()
+
+    async def test_timeout_of_an_abandoned_job_answers_store_refused(
+        self, workdir: Path
+    ) -> None:
+        # A job the worker never started is never written, so the refusal stays
+        # `store_refused` (REQ-003, AC-4). The blocked job is put on the queue
+        # directly, so the worker stays occupied and cannot start the timed-out one.
+        _FirstGateStore.started.clear()
+        _FirstGateStore.gate.clear()
+        instance = mod.AuditWriterServer(
+            _config(workdir, queue_bound=2, request_timeout_seconds=1.0),
+            _socket(workdir),
+            store_factory=_FirstGateStore,
+        )
+        await instance.start()
+        try:
+            blocking = mod._Request(event=_event(1), future=Future())
+            instance._queue.put(blocking)
+            reply = await _call(_socket(workdir), _append_payload(_event(2)))
+            assert reply == {"ok": False, "error": proto.ERR_STORE_REFUSED}
+            # UNK-03: the timed-out job was still unstarted, so its future is cancelled.
+            abandoned = instance._queue.get_nowait()
+            assert abandoned.future.cancelled() is True
+            _FirstGateStore.gate.set()
+            assert blocking.future.result(timeout=5) is not None
+        finally:
+            _FirstGateStore.gate.set()
             await instance.stop()
 
     async def test_only_the_worker_thread_touches_the_store(
@@ -581,7 +666,7 @@ class TestCapacityState:
             refused = await _call(
                 _socket(workdir), _append_payload(_event(1, **_COMPLETION))
             )
-            assert refused == {"ok": False, "error": proto.ERR_STORE_REFUSED}
+            assert refused == {"ok": False, "error": proto.ERR_APPEND_UNKNOWN}
             snapshot = await _published_reading(instance, "timeout_count", 1)
             assert snapshot["readings"]["p50_ms"] is None
             _GatedStore.gate.set()

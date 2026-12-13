@@ -217,12 +217,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Define the wire additions (`scripts/audit_store/ipc_protocol.py`, `tests/audit_store/test_ipc_protocol.py`) | In Progress | — | — | procedure documents generated |
-| 2 | Recognize a persisted duplicate in the store (`scripts/audit_store/store.py`, `tests/audit_store/test_store.py`) | In Progress | — | — | procedure documents generated |
-| 3 | Answer in the Writer (`scripts/audit_store/writer_server.py`, `tests/audit_store/test_writer_server.py`) | In Progress | — | — | procedure documents generated |
-| 4 | Report in the client (`scripts/audit_store/client.py`, `scripts/audit_store/socket_writer.py`, `tests/audit_store/test_socket_writer.py`) | In Progress | — | — | procedure documents generated |
-| 5 | Pin the emission guard (`tests/mcp_servers/test_audit_redaction.py`) | In Progress | — | — | procedure documents generated |
-| 6 | Update the audit store document | In Progress | — | — | UNK-01 examined, no ADR amendment needed (row 11 Assumptions) |
+| 1 | Define the wire additions (`scripts/audit_store/ipc_protocol.py`, `tests/audit_store/test_ipc_protocol.py`) | Completed | — | 20261213-130330 | procedure documents generated |
+| 2 | Recognize a persisted duplicate in the store (`scripts/audit_store/store.py`, `tests/audit_store/test_store.py`) | Completed | — | 20261213-130330 | procedure documents generated |
+| 3 | Answer in the Writer (`scripts/audit_store/writer_server.py`, `tests/audit_store/test_writer_server.py`) | Completed | — | 20261213-130330 | procedure documents generated |
+| 4 | Report in the client (`scripts/audit_store/client.py`, `scripts/audit_store/socket_writer.py`, `tests/audit_store/test_socket_writer.py`) | Completed | — | 20261213-130330 | procedure documents generated |
+| 5 | Pin the emission guard (`tests/mcp_servers/test_audit_redaction.py`) | Completed | — | 20261213-130330 | procedure documents generated |
+| 6 | Update the audit store document | Completed | — | 20261213-130330 | UNK-01 examined, no ADR amendment needed (row 11 Assumptions) |
 | 7 | Deployment hand-off and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -233,17 +233,17 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-012527_01_scripts_audit_store_ipc_protocol.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-012527_02_tests_audit_store_test_ipc_protocol.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-012527_03_scripts_audit_store_store.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-012527_04_tests_audit_store_test_store.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-012527_05_scripts_audit_store_writer_server.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-012527_06_tests_audit_store_test_writer_server.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-012527_07_scripts_audit_store_client.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261213-012527_08_scripts_audit_store_socket_writer.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261213-012527_09_tests_audit_store_test_socket_writer.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261213-012527_10_tests_mcp_servers_test_audit_redaction.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261213-012527_11_docs_41_db_db_10_audit_store.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261213-012527_01_scripts_audit_store_ipc_protocol.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-012527_02_tests_audit_store_test_ipc_protocol.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-012527_03_scripts_audit_store_store.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-012527_04_tests_audit_store_test_store.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-012527_05_scripts_audit_store_writer_server.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-012527_06_tests_audit_store_test_writer_server.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-012527_07_scripts_audit_store_client.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261213-012527_08_scripts_audit_store_socket_writer.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261213-012527_09_tests_audit_store_test_socket_writer.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261213-012527_10_tests_mcp_servers_test_audit_redaction.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261213-012527_11_docs_41_db_db_10_audit_store.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

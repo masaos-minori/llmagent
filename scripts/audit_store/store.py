@@ -88,6 +88,19 @@ class AuditStoreError(RuntimeError):
     """Append refused by the store: duplicate event, sequence conflict, or authorizer denial."""
 
 
+class AuditPersistedDuplicateError(AuditStoreError):
+    """Duplicate `event_id` whose contract content matches the stored row.
+
+    Nothing was written: the event is already persisted. Carries the stored
+    `record_hash` so the caller can acknowledge the resend as persisted
+    (REQ-002, AC-2).
+    """
+
+    def __init__(self, record_hash: str) -> None:
+        super().__init__(f"duplicate event_id already persisted: {record_hash}")
+        self.record_hash = record_hash
+
+
 # The statement lists the contract fields literally; the test suite asserts it
 # matches the dataclass field order, so no string construction is involved.
 _INSERT_AUDIT_EVENT = "INSERT INTO audit_events (event_id, schema_version, event_type, occurred_at, recorded_at, service, service_instance_id, stream_id, event_seq, source, actor_type, actor_id_hash, session_id, turn_id, workflow_id, task_id, operation_id, request_id, idempotency_key_hash, args_hash, tool_name, target_type, target_id, outcome, write_outcome, error_code, details_json, previous_hash, record_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
@@ -104,6 +117,23 @@ def compute_record_hash(event: AuditEvent, previous_hash: str) -> str:
     """SHA-256(canonical_json(event without record_hash) || previous_hash)."""
     digest = hashlib.sha256(canonical_json(event) + previous_hash.encode("utf-8"))
     return digest.hexdigest()
+
+
+def _stored_content_matches(row: dict[str, object], event: AuditEvent) -> bool:
+    """Compare the stored row with the incoming event on the contract content.
+
+    The four fields the store stamps (`recorded_at`, `event_seq`,
+    `previous_hash`, `record_hash`) are excluded (REQ-002); `details_json` is
+    compared as canonical text, the same form the row is stored in.
+    """
+    excluded = {"recorded_at", "event_seq", "previous_hash", "record_hash"}
+    incoming = {
+        key: value for key, value in asdict(event).items() if key not in excluded
+    }
+    incoming["details_json"] = orjson.dumps(
+        event.details_json, option=orjson.OPT_SORT_KEYS
+    ).decode("utf-8")
+    return all(str(row[key]) == str(value) for key, value in incoming.items())
 
 
 def recompute_from_stored_row(row: dict[str, object], previous_hash: str) -> str:
@@ -231,6 +261,22 @@ class AuditStore:
             try:
                 self._execute(_INSERT_AUDIT_EVENT, tuple(row.values()))
             except sqlite3.IntegrityError as exc:
+                # A duplicate with identical contract content is a resend, not a
+                # defect: the stored hash is returned as it is, with no head
+                # write (REQ-002, AC-2). A content mismatch stays a refusal.
+                stored_cursor = self._execute(
+                    "SELECT * FROM audit_events WHERE event_id = ?",
+                    (event.event_id,),
+                )
+                stored = stored_cursor.fetchone()
+                if stored is not None:
+                    stored_row = dict(
+                        zip((name[0] for name in stored_cursor.description), stored)
+                    )
+                    if _stored_content_matches(stored_row, event):
+                        raise AuditPersistedDuplicateError(
+                            str(stored_row["record_hash"])
+                        ) from exc
                 raise AuditStoreError(f"duplicate event_id rejected: {exc}") from exc
             self._execute(
                 "INSERT INTO audit_stream_heads (stream_id, service_instance_id, "

@@ -44,9 +44,14 @@
 
 ### Method
 - The unknown decision is made once, at the end of the exchange, from what the attempt actually did.
+- Step 3b addition (20261213): the message of the unknown error names the code on the reply branch, because
+  `tests/audit_store/test_socket_writer.py` matches the code text for every member of `REPLY_ERRORS`.
 
 ### Details
 - Module size 7372 B plus a few lines: no size-gate risk.
+- Step 3b addition (20261213): the module docstring's paragraph states that every failure raises
+  `AuditUnavailableError`, which became incomplete once the subclass is raised, so one sentence naming the unknown case
+  was added. Not in the procedure's code block; recorded as an addition.
 
 ## Compatibility considerations
 - Rows 1 and 7 must be in place for the code and the error to exist; the module lands in the same commit as row 9's
@@ -80,10 +85,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Return the send flag from `_exchange` and update the call sites | Pending | — | — | |
-| 2 | Raise the unknown error in `append` for the two cases | Pending | — | — | |
-| 3 | Add or update tests per Validation plan (row 9) | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Return the send flag from `_exchange` and update the call sites | Completed | — | 20261213-125036 | Files: scripts/audit_store/socket_writer.py; stale check clean; _exchange returns (reply, sent) via the new _sent_receive helper; both call sites read the pair; at-most-once reconnect rule and the same exceptions kept; hello path in _open untouched |
+| 2 | Raise the unknown error in `append` for the two cases | Completed | — | 20261213-125036 | append raises the unknown error for an append_unknown reply and for a lost reply after the send; keeps the plain error when the send did not complete; persisted reply returns the stored hash through the existing path with no flag interpretation |
+| 3 | Add or update tests per Validation plan (row 9) | Completed | — | 20261213-125036 | tests landed in cycle 09; 38 passed five times |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261213-125036 | gates pass (ruff, mypy 746 files, lint-imports 10 kept, bandit unchanged Medium 8/High 35, module size ALL OK); full suite runs once at end of batch. Steps 5-6 N/A: no documentation row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
