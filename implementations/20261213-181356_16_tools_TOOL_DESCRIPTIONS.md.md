@@ -44,6 +44,7 @@
 ## Compatibility considerations
 - Historical records that name the retired tools (`plans/`, `implementations/done/`, `issues/done/`) are not edited; the sync check reads only this file and the directory, so they stay as the record of the pass that used them (`REQ-003`).
 - Row anchors shift while `compatshim001` and the citetool001 procedures land; the Plan records the row map as locators for the same reason (`AC-4`).
+- The 16 removed rows all sit at line `137` or later, so the deletions alone do not move anything above `## Index`. The new section does: inserting `## Tool lifecycle` before `## Index` shifts every Index row down, and `plans/20261213-162301_compatshim001_check-compat-shims-costs.md` cites one Index row by line (`tools/TOOL_DESCRIPTIONS.md:115`). Either place the new section after the category tables when anchor stability matters more than convention grouping, or re-run `uv run python tools/check_plan_citations.py` on that Plan after this document's Phase 3 commit and let its `check_evidence_freshness.py record --write` refresh the anchor.
 - `tools/check_module_size_tools_baseline.txt` needs no edit: no baseline entry names a removed file, and a deletion cannot exceed a limit (`REQ-007`).
 
 ## Security considerations
