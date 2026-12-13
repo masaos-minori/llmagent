@@ -247,8 +247,9 @@ class RepoPathMixin(BaseModel):
     """Mixin providing the common repo_path field.
 
     `extra="forbid"` (REQ-004) makes an undeclared argument a typed argument-validation
-    rejection instead of a silently defaulted field, so the published schema and the
-    handler enforce the same set.
+    rejection instead of a silently defaulted field. `git_tools.py` registers every model
+    that inherits this mixin under its tool name, so the published schema and the boundary
+    `CallToolRequest.validate_args()` check enforce the same set.
     """
 
     model_config = ConfigDict(extra="forbid")

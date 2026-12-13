@@ -155,7 +155,12 @@ class TestGitPushValidator:
             validate_tool_args("git_push", {"repo_path": "/repo", "remote": ""})
 
     def test_valid_args_pass(self) -> None:
-        validate_tool_args("git_push", {"repo_path": "/repo", "remote": "origin"})
+        # `branch` is required by GitPushRequest once the model is registered under
+        # `git_push` (row 1), so the set stays valid in both states: with only the
+        # handwritten validator, and with the model registered.
+        validate_tool_args(
+            "git_push", {"repo_path": "/repo", "remote": "origin", "branch": "main"}
+        )
 
 
 class TestTriggerWorkflowValidator:
@@ -192,3 +197,53 @@ class TestShellRunValidator:
 
     def test_valid_vector_passes(self) -> None:
         validate_tool_args("shell_run", {"argv": ["echo", "hello"]})
+
+
+class TestHandwrittenValidatorRunsBeforeModel:
+    """Pins the order for one tool name that carries both validators (REQ-005).
+
+    A name registered in both registries must answer with the handwritten message when
+    the handwritten check fails, so the pinned texts below name the producing path. Uses
+    the module-scoped synthetic names and the throwaway model pattern of
+    `TestModelValidatorRegistry`; both registries are cleaned in teardown.
+    """
+
+    class _PairModel(StrictRequestModel):
+        message: str = Field(..., min_length=1)
+
+    _NAME = "__test_pair_order__"
+
+    @pytest.fixture(autouse=True)
+    def _clean_registries(self) -> Iterator[None]:
+        @register_validator(self._NAME)
+        def _v(args: dict[str, object]) -> None:
+            message = args.get("message", "")
+            if not isinstance(message, str) or not message.strip():
+                raise ValueError("message must not be blank")
+
+        register_model_validator(self._NAME, self._PairModel)
+        yield
+        _VALIDATORS.pop(self._NAME, None)
+        _MODEL_VALIDATORS.pop(self._NAME, None)
+
+    def test_handwritten_failure_wins_over_the_model(self) -> None:
+        # The model rejects `branch` too, so the pinned text proves the handwritten
+        # validator answered first.
+        with pytest.raises(ValueError, match="message must not be blank") as exc_info:
+            validate_tool_args(self._NAME, {"message": "  ", "branch": "main"})
+        assert "invalid fields" not in str(exc_info.value)
+
+    def test_handwritten_pass_then_the_model_rejects(self) -> None:
+        with pytest.raises(
+            ValueError, match=r"model _PairModel: invalid fields: branch"
+        ):
+            validate_tool_args(self._NAME, {"message": "ok", "branch": "main"})
+
+    def test_unknown_field_names_the_field_without_echoing_the_value(self) -> None:
+        with pytest.raises(ValueError, match="invalid fields: extra_key") as exc_info:
+            validate_tool_args(
+                self._NAME, {"message": "ok", "extra_key": "/secret-value"}
+            )
+        message = str(exc_info.value)
+        assert "extra_key" in message
+        assert "/secret-value" not in message

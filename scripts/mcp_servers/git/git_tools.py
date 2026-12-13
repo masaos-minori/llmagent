@@ -13,6 +13,7 @@ Import from here:  from mcp_servers.git.git_tools import TOOL_LIST
 
 from __future__ import annotations
 
+from pydantic import BaseModel
 from shared.tool_metadata import TOOL_FIELD_SET_VERSION
 
 from mcp_servers.git.git_models import (
@@ -29,6 +30,7 @@ from mcp_servers.git.git_models import (
 )
 from mcp_servers.models import McpTool
 from mcp_servers.request_contract import build_input_schema
+from mcp_servers.tool_validators import register_model_validator
 
 TOOL_LIST: list[McpTool] = [
     {
@@ -212,3 +214,26 @@ TOOL_LIST: list[McpTool] = [
         "resource_scope_keys": {"repo_path": "path"},
     },
 ]
+
+# Name-to-model mapping: the single source that build_input_schema() above already
+# uses, now also registered so CallToolRequest.validate_args() enforces the same
+# contract on the wire for these names (REQ-001). The table keeps each name explicit
+# instead of deriving it from the class name, so a renamed model cannot register the
+# wrong key.
+_MODELS: dict[str, type[BaseModel]] = {
+    "git_status": GitStatusRequest,
+    "git_log": GitLogRequest,
+    "git_diff": GitDiffRequest,
+    "git_branch": GitBranchRequest,
+    "git_show": GitShowRequest,
+    "git_add": GitAddRequest,
+    "git_commit": GitCommitRequest,
+    "git_checkout": GitCheckoutRequest,
+    "git_pull": GitPullRequest,
+    "git_push": GitPushRequest,
+}
+
+# Import-time registration: git_server imports this module at startup, so the
+# registry is populated before the first request is served.
+for _name, _model in _MODELS.items():
+    register_model_validator(_name, _model)

@@ -599,12 +599,12 @@ class TestGitSecurityCompliance:
         """git_pull carries no `dry_run` field, so the model boundary refuses it as an undeclared
         argument (`extra="forbid"`, `git_models.py` REQ-004).
 
-        The call boundary cannot show this as a recorded `validation_error`, because
-        `tool_validators.py` registers model validators only for the file tools, so
-        `CallToolRequest.validate_args()` is a no-op for the Git tools and the handler builds the
-        model from the named arguments alone. The case is therefore asserted at the model boundary,
-        where the contract is decided; the Stage-5 case above pins what the delivered call path
-        produces. The missing Git model registration is work item WI-001.
+        The wire boundary reports the same refusal as a recorded `validation_error`, because
+        `scripts/mcp_servers/git/git_tools.py` registers every Git request model at import and
+        `CallToolRequest.validate_args()` runs the model registered for the tool name; that wire path
+        is asserted in `tests/mcp_servers/git/test_git_call_tool_validation.py` (REQ-001, AC-2). This
+        test pins the model boundary itself, where the contract is decided, and the Stage-5 case above
+        pins the pipeline stages a call the model accepts reaches.
         """
         with pytest.raises(ValidationError) as exc_info:
             GitPullRequest.model_validate(
@@ -1889,7 +1889,6 @@ class TestLiveCallToolAuthorization:
                         "repo_path": "/tmp/allowed/repo",
                         "remote": "origin",
                         "branch": "master",
-                        "dry_run": False,
                     },
                 },
                 headers={"x-idempotency-key": str(uuid.uuid4())},
@@ -1936,7 +1935,6 @@ class TestLiveCallToolAuthorization:
                         "repo_path": "/tmp/allowed/repo",
                         "remote": "origin",
                         "branch": "develop",
-                        "dry_run": False,
                     },
                 },
                 headers={"x-idempotency-key": str(uuid.uuid4())},
@@ -2121,7 +2119,6 @@ class TestLiveCallToolAuthorization:
                         "repo_path": "/tmp/allowed/repo",
                         "remote": "origin",
                         "branch": "",
-                        "dry_run": False,
                     },
                 },
                 headers={"x-idempotency-key": str(uuid.uuid4())},

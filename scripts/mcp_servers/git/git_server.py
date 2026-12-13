@@ -422,13 +422,17 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             req.validate_args()
         except ValueError as exc:
             outcome, error_code = "rejected", "validation_error"
-            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
+            return CallToolResponse(
+                result=_rejection_text("validation_error", str(exc)), is_error=True
+            )
         t0 = time.perf_counter()
         try:
             exec_ctx = extract_execution_context(request, req.name, req.args)
         except ExecutionContextError as exc:
             outcome, error_code = "rejected", "validation_error"
-            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
+            return CallToolResponse(
+                result=_rejection_text("validation_error", str(exc)), is_error=True
+            )
         repo_path = cast(str, req.args.get("repo_path", ""))
         requested = _sanitize_for_audit(repo_path)
         ok, reason, resolved = _resolve_repo_path(repo_path)

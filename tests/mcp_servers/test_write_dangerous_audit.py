@@ -188,7 +188,11 @@ def _prepare_server(
         monkeypatch.setattr(
             git_server, "_service", _FakeService(_SERVER_TOOLS[server_key])
         )
-        return {"repo_path": resolved, "branch": "feature-x", "remote": "origin"}
+        # Args every Git model in this set accepts. `GitCheckoutRequest` declares no
+        # `remote`, so the shared args cannot carry one now that the boundary runs the
+        # registered model; `GitPullRequest` and `GitPushRequest` default `remote` to
+        # "origin", so the call is the same as it was.
+        return {"repo_path": resolved, "branch": "feature-x"}
     raise AssertionError(f"unknown server_key {server_key!r}")
 
 
