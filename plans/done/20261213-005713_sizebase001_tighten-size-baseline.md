@@ -14,6 +14,9 @@ Low (the Issue's priority)
 - The `tools/` instance of the gate runs with `--scripts-dir tools --baseline tools/check_module_size_tools_baseline.txt` (the `check_module_size_tools` gate in `tools/_validation_gate_defs.py` lines 138-154, which auto-selects on the patterns `tools/*.py` and `tools/check_module_size_tools_baseline.txt` itself), is a pre-commit hook (`check-module-size-tools`, `.pre-commit-config.yaml` line 155), and is a CI `lint` step (`rules/tool-gates.md` row 22: the baseline "only shrinks").
 - The stale001 change shrank `tools/detect_stale_references.py` from 40884 B to 40812 B while its Plan listed the baseline file as a read-only reference ("read to measure against it, never edited") and its `REQ-003` said the baseline file `MUST NOT` be edited (`plans/done/20261211-090423_stale001_stale-refs-mutants-noise.md` lines 30, 69; confirmed in Step 2). The ceiling therefore still records 40884 (line 6 of the baseline file, confirmed in Step 2).
 - At HEAD `125121392` the gate prints `IMPROVED BASELINE ENTRIES (4) - tighten with --update-baseline:` including `detect_stale_references.py: 40884 B -> 40812 B` and then `OK - no new violations` with exit 0 (measured in Step 2), so the slack is advisory, not enforced.
+- Re-measurement at HEAD `6004242a7` on 2026-12-13 (Step 3a adversarial verification) found the row already corrected: commit `ce010ca13` ("chore(tools): correct the detect_stale_references module size baseline row", cites `REQ-001`) changed line 6 in a one-insertion/one-deletion diff, `cat -A` now reads `detect_stale_references.py\t40812`, and `wc -c tools/detect_stale_references.py` reports 40812, so the row equals the file and the 72 B of slack is closed (AC-1 and AC-2 hold, with the commit as the AC-2 diff evidence).
+- The same re-measurement re-ran the Plan's validation items at HEAD: the gate prints `IMPROVED BASELINE ENTRIES (3)` (`check_docs_consistency.py` 40574 -> 40565, `check_docs_quality.py` 34267 -> 33789, `generate_reference_table.py` 53657 -> 53651) then `OK - no new violations (7 baselined module(s) at or below their recorded size)`, exit 0; the T-2 mutation check on the copy `/tmp/opencode/tightened_probe.txt` with the row set to 40811 printed `BASELINE REGRESSIONS (1) - split the module: detect_stale_references.py: grew from 40811 B to 40812 B since it was baselined` and exited 1; `uv run pytest tests/tools/test_check_module_size.py tests/tools/test_run_validation_gates.py -q` reported 144 passed, exit 0 (AC-3 holds).
+- Headroom measured at HEAD for the three placements UNK-01 considered: `templates/plan.md` 13207 B of a 20480 B ceiling (7273 B headroom), `rules/tool-gates.md` 20470 B of 20480 B (10 B headroom), and `skills/issue-to-plan/workflow.md` 40003 B of its 40003 B baseline ceiling (0 B headroom), so the workflow placement cannot receive a sentence without a baseline-ceiling change (measured with `uv run python tools/check_skill_size.py --headroom`, 2026-12-13).
 
 ## Problem
 The recorded ceiling (40884) is 72 B above the file's real size (40812), so 72 bytes of growth would pass the gate unnoticed, defeating the baseline's stated purpose of shrink-only.
@@ -22,7 +25,7 @@ The recorded ceiling (40884) is 72 B above the file's real size (40812), so 72 b
 The Issue records that the gate itself reports the tightening opportunity after every run, and the stale001 Plan's no-edit constraint is exactly the practice gap that left the slack behind; tightening it now costs one row.
 
 ## Implementation Intent
-Edit the single row in place to the byte size measured immediately before the edit (measured 40812 B at the evidence revision) rather than running `--update-baseline`, because the update path rewrites the whole file and would tighten the three unrelated rows the Issue excludes. Then decide the guidance-placement question with a recommended option (the `issue-to-plan` workflow guidance, not the Plan template) and file one sibling Issue for that wording.
+Edit the single row in place to the byte size measured immediately before the edit (measured 40812 B at the evidence revision) rather than running `--update-baseline`, because the update path rewrites the whole file and would tighten the three unrelated rows the Issue excludes. Then decide the guidance-placement question with a recommended option and file one sibling Issue for that wording. The decision was taken in the earlier cycle and re-verified at HEAD `6004242a7`: the placement is `templates/plan.md`, not the `issue-to-plan` workflow (see UNK-01).
 
 ## Requirements
 - `REQ-001`: `tools/check_module_size_tools_baseline.txt` line 6 records `detect_stale_references.py` at the byte size measured with `wc -c` immediately before the edit (40812 at the evidence revision), keeping the `<relpath>\t<byte size>` tab form and the other six rows byte-identical.
@@ -37,7 +40,7 @@ Validation (Plan Freeze) — Initial validation ran on the row at Step 8b: the p
 exists, the Reason for Modification states a concrete content change to line 6, the
 Repository Evidence row cites `cat -A` row 6 output, `wc -c` 40812, and the gate command
 output measured in Step 2, and the row links REQ-001/REQ-002/REQ-003 and AC-1/AC-2
-defined in this Plan; no path appears in both tables).
+defined in this Plan; no path appears in both tables). Revalidated at HEAD `6004242a7` per `rules/workflow-lifecycle.md` Revalidation: the row's Repository Evidence now records that the change already landed in commit `ce010ca13`, so the row is covered by this cycle's procedure document as a measurement-and-repair step rather than as an outstanding edit.
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -46,7 +49,7 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tools/check_module_size_tools_baseline.txt` | Modify | Line 6 must record 40812 instead of 40884 so the recorded ceiling matches the file and the 72 B of slack is closed | REQ-001, REQ-002, REQ-003; AC-1, AC-2 | Line 6 reads `detect_stale_references.py\t40884` (`cat -A` shows the tab); `wc -c tools/detect_stale_references.py` reports 40812; the gate at HEAD `125121392` prints `IMPROVED BASELINE ENTRIES (4)` naming this row and exits 0 (measured in Step 2) | `tests/tools/test_check_module_size.py` | Verified |
+| `tools/check_module_size_tools_baseline.txt` | Modify | Line 6 must record 40812 instead of 40884 so the recorded ceiling matches the file and the 72 B of slack is closed | REQ-001, REQ-002, REQ-003; AC-1, AC-2 | At `125121392`: line 6 read `detect_stale_references.py\t40884` (`cat -A` shows the tab), `wc -c tools/detect_stale_references.py` reported 40812, and the gate printed `IMPROVED BASELINE ENTRIES (4)` naming this row, exit 0 (measured in Step 2). At HEAD `6004242a7`: commit `ce010ca13` applied the one-row edit, line 6 reads `detect_stale_references.py\t40812`, `wc -c` reports 40812, and the gate prints `IMPROVED BASELINE ENTRIES (3)` with `OK - no new violations`, exit 0 (measured in Step 3a) | `tests/tools/test_check_module_size.py` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -100,11 +103,12 @@ No new test module: the change edits a data file read by an existing checker. Th
 - The row value must equal the byte size measured immediately before the edit; the measured value is 40812 at the evidence revision. Falsifiable: if `tools/detect_stale_references.py` size changes before implementation, the measured value at edit time replaces 40812 and AC-2 pins the row to that measurement.
 - A direct one-row edit is required instead of `--update-baseline`: the update path rewrites the whole file sorted by relpath (`tools/check_module_size.py` lines 91-98, 159) and at HEAD would also tighten the three unrelated improved rows, which the Issue's Constraints and Out of Scope exclude. Falsifiable: the `git diff` after a direct edit (AC-2) shows exactly one changed row.
 - The three remaining IMPROVED entries stay advisory and do not fail the gate today (measured: the gate exits 0 with the four-entry IMPROVED block). Falsifiable: the after-edit gate run in T-1.
+- The row edit itself already landed in commit `ce010ca13`, so no outstanding byte change remains for this row; what remains is the Plan's own verification contract (the same-moment `wc -c` comparison, the before/after gate reading, the diff-scope check, the copy-based mutation check, and the two test modules) and repairing the row if the tool's size drifts again before implementation. The procedure document is therefore scoped to measurement, verification, and conditional repair, not to a fresh edit. Falsifiable: `wc -c tools/detect_stale_references.py` differs from `sed -n '6p' tools/check_module_size_tools_baseline.txt` at implementation time, which turns the conditional repair into a required edit.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Whether the "a shrinking tool's Plan may carry the baseline row as a target" sentence belongs in `templates/plan.md`, in the `issue-to-plan` workflow, or nowhere (the Issue states `不明`). The Plan adopts the recommended option: the `issue-to-plan` workflow guidance, because the question is a scope-selection decision made while writing a Plan, not a change to the Plan document structure that `templates/plan.md` prescribes; two recorded cycles handled it ad hoc instead (`plans/done/20261211-090423_stale001_...md` forbade the edit; `implementations/done/20261211-213915_05_...md` rejected the broad rewrite) | No owner decision is recorded in the repository; no guidance file currently mentions baseline tightening (grep of `skills/issue-to-plan/` and `templates/plan.md` found none) | Owner confirms at sibling-Issue review; the sibling Issue (REQ-004) carries the decision and its evidence | False |
+| UNK-01 | Whether the "a shrinking tool's Plan may carry the baseline row as a target" sentence belongs in `templates/plan.md`, in the `issue-to-plan` workflow, or nowhere (the Issue states `不明`). The Plan first recommended the `issue-to-plan` workflow guidance; that recommendation is corrected at HEAD `6004242a7` to `templates/plan.md`, because `skills/issue-to-plan/workflow.md` sits at its 40003 B baseline ceiling with 0 B headroom (measured), `rules/tool-gates.md` has 10 B, and only `templates/plan.md` has 7273 B; the template is also the canonical source of the `Implementation Target Files` row rules that the workflow defers to, so the rule must not be stated in both places. Two recorded cycles handled it ad hoc instead (`plans/done/20261211-090423_stale001_stale-refs-mutants-noise.md` forbade the edit; `implementations/done/20261211-213915_05_tools_check_skill_size_baseline.txt.md` rejected the broad rewrite) | No owner decision is recorded in the repository; the placement wording is not yet in any guidance file (`templates/plan.md` and `skills/issue-to-plan/` do not mention baseline tightening) | Resolved for this cycle: the sibling Issue `issues/20261213-001008_planbase001_baseline-row-shrinking-tool.md` already records the `templates/plan.md` recommendation with its evidence and the rejected alternatives, and the owner confirms the wording at that Issue's review | False |
 
 ## Affected areas
 `rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
@@ -125,7 +129,7 @@ separate scope-of-record.
 
 **Gate behavior after the edit.** `tools/_validation_gate_defs.py` lines 138-154 auto-select the `check_module_size_tools` gate for the baseline file path itself, so `uv run python tools/run_validation_gates.py` re-runs it for this diff without being told. After the edit the gate must print `OK - no new violations` with a three-entry IMPROVED block (exit 0); the remaining three entries are tightenable work outside this Plan's scope, recorded here so the residual advisory output is not mistaken for a failure of this change.
 
-**Sibling Issue.** The Issue's Required Changes route the guidance question to a separate Issue when the decision is affirmative. The Plan decides "affirmative, `issue-to-plan` workflow guidance" (recommended option, UNK-01) and files it during Phase 2 with `uv run python tools/generate_workitem.py --kind issue`, which generates the filename under `tools/_workitem_slug_rules.py`; the filed Issue carries the decision text and its evidence so the wording change itself is scoped and reviewed in its own cycle. Filing is a work-item action under the Issue's own instruction, not a modification of any guidance file.
+**Sibling Issue.** The Issue's Required Changes route the guidance question to a separate Issue when the decision is affirmative. The decision is affirmative and the Issue is already filed: `issues/20261213-001008_planbase001_baseline-row-shrinking-tool.md` (added in commit `828417462`), whose recommended placement is `templates/plan.md` and whose Constraints forbid `rules/tool-gates.md` from receiving the sentence (10 B headroom). This Plan records that placement as its own recommendation (UNK-01) so the two documents do not carry different recommendations; the wording change itself is scoped and reviewed in that Issue's own cycle, and no guidance file is modified here. `uv run python tools/check_workitem_structure.py --file issues/20261213-001008_planbase001_baseline-row-shrinking-tool.md --kind issue` reports No findings.
 
 ## Implementation steps
 1. **Phase 1: tighten the row and confirm the gate** (row 1)
@@ -164,7 +168,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Tighten `tools/check_module_size_tools_baseline.txt` line 6 with before/after gate runs, diff check, and the copy-based mutation check | Pending | — | — | REQ-001, REQ-002, REQ-003 |
+| 1 | Tighten `tools/check_module_size_tools_baseline.txt` line 6 with before/after gate runs, diff check, and the copy-based mutation check | In Progress | — | — | REQ-001, REQ-002, REQ-003 |
 | 2 | File the sibling Issue for the guidance placement (recommended: `issue-to-plan` workflow) and run the regression guard | Pending | — | — | REQ-004, REQ-005 |
 
 ### Blocker Log
@@ -175,7 +179,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-115059_01_tools_check_module_size_tools_baseline.txt.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -184,7 +188,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-005713
-- **Evidence revision**: 125121392ae92ef92cdf703df6b444bee538a9e2 — the 40-hex HEAD at which the evidence was verified; printed by `uv run python tools/check_evidence_freshness.py record plans/20261213-005713_sizebase001_tighten-size-baseline.md`
+- **Evidence revision**: 6004242a70b5a2da7efcf5079bafaea50b31eaca
+  Recorded by `uv run python tools/check_evidence_freshness.py record` after the Step 3a re-measurement; the Step 2 evidence was verified at `125121392ae92ef92cdf703df6b444bee538a9e2`.
 - **Related target files**: `tools/check_module_size_tools_baseline.txt` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -196,3 +201,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-003 | Issue `Constraints` ("Only the one row changes") and `Acceptance Criteria` ("`git diff` shows one changed row") | `tools/check_module_size_tools_baseline.txt` | 1 | AC-2 | Validation plan row 2 | Explicit in issue |
 | REQ-004 | Issue `Required Changes` ("Decide whether `templates/plan.md` or the issue-to-plan workflow should mention the baseline row ... and file a separate Issue if so") and `Unresolved Questions` (`不明`) | N/A: work-item filing action, not a file target row | 2 | AC-4 | `check_workitem_structure.py` run (Implementation steps Phase 2) | Explicit in issue |
 | REQ-005 | Issue `Testing Expectations` (gate before/after and diff inspection); `tests/tools/test_check_module_size.py` fixtures use `tmp_path` (verified in Step 3) | N/A: regression guard on existing tests, no file edited | 2 | AC-3 | T-2; Validation plan row 4 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-115059 -->
