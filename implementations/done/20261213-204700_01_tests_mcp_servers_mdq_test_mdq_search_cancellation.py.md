@@ -18,14 +18,19 @@ condition that cost exists to create, without weakening any existing assertion (
 
 - The Plan's row 1 `Related Tests` cell reads `itself`: naming the row's own path makes
   `tools/check_plan_target_rows.py` report the row as a companion of itself (`companion: seq 1 ...
-  <- row 1`), the quirk the open issue
-  `issues/20261213-170618_rowself001_target-rows-self-reference.md` tracks. This row has no code row
-  to accompany, so it stays a standalone row carried by this document.
+  <- row 1`), the quirk the issue
+  `issues/done/20261213-170618_rowself001_target-rows-self-reference.md` tracks (archived since the
+  Plan was written, and planned as
+  `plans/20261214-005404_rowself001_target-rows-self-reference.md`). Re-verified 20261214, the tool
+  still skips only the literal `itself` (`tools/check_plan_target_rows.py:44-47`) and counts a
+  self-named cell, so the quirk stands. This row has no code row to accompany, so it stays a
+  standalone row carried by this document.
 - `tools/check_plan_target_overlaps.py` pairs this Plan with
-  `plans/20261213-170138_mypyhook001_measure-the-mypy-hook.md` on `rules/toolchain.md`: compatible,
-  not a conflict. That Plan writes mypy timings into that file's section 2 and registers `NC-022` in
-  `docs/00_governance/`; this Plan's row 2 rewrites the section 6 five-slowest-tests sentence. Neither
-  reads the other's section.
+  `plans/done/20261213-170138_mypyhook001_measure-the-mypy-hook.md` on `rules/toolchain.md`:
+  compatible, not a conflict. That Plan (archived at `plans/done/`, its procedure
+  `implementations/20261213-233323_01_rules_toolchain.md.md` still pending) writes mypy timings into
+  that file's section 2 and registers `NC-022` in `docs/00_governance/`; this Plan's row 2 rewrites
+  the section 6 five-slowest-tests sentence. Neither reads the other's section.
 - A connection-setup `PRAGMA` is not the "statement long enough for the handler to be consulted" the
   module docstring models (`tests/mcp_servers/mdq/test_mdq_search_cancellation.py:18-20`), so
   exempting it changes what is simulated, not what is asserted (Plan Assumptions).
@@ -156,7 +161,9 @@ condition that cost exists to create, without weakening any existing assertion (
 - `git diff` review of the module: no assertion bound, the `pytestmark` line, the docstring citation, and every other node's `scope.polls` unchanged (`AC-4`).
 - `uv run pytest tests/mcp_servers/mdq/test_mdq_search_cancellation.py -q --durations=8`: 8 passed, module total 13-15 s against the measured 68.44 s; then the same command with `-p no:randomly` and without it (`AC-6`, `REQ-007`).
 - `uv run pytest tests/mcp_servers/mdq -n logical -m "not repo_scan" -q`: green (`REQ-007`).
-- `uv run ruff format --check tests/mcp_servers/mdq/test_mdq_search_cancellation.py`, `uv run ruff check tests/mcp_servers/mdq/test_mdq_search_cancellation.py`, `uv run mypy --no-namespace-packages scripts/ tests/ tools`: no new finding (`Plan Validation plan` row 5).
+- `uv run ruff format --check tests/mcp_servers/mdq/test_mdq_search_cancellation.py`, `uv run ruff check tests/mcp_servers/mdq/test_mdq_search_cancellation.py`: pass.
+- `uv run mypy --no-namespace-packages scripts/ tests/ tools` as listed cannot run at HEAD: it aborts with `Duplicate module named "conftest"` (`tests/mcp_servers/conftest.py` and `tests/eventbus/conftest.py`), which is unrelated to this change. The repository gate scope is `pyproject.toml` `[tool.mypy] files` = `scripts/`, `tests/eventbus`, `tools`, the same invocation CI and the pre-commit hook use, and it passes (731 source files). Checked directly, this module carries the pre-existing `arg-type` finding on `super().execute(sql, parameters)` with `parameters: object`, one finding at HEAD at `:85` and two after the guard clause adds the second call site at `:96`. It is outside the gate scope, so CI and pre-commit report nothing from it. The single-call-site alternative, wrapping the loop in `if not _is_connection_setup_statement(sql)`, would hold the count at one but forces `ruff format` to split the existing handler-check line that `AC-4` keeps unchanged, so the procedure's shape is kept and the finding is recorded rather than suppressed.
+- `uv run python tools/run_validation_gates.py` (fast mode): `check_mock_patch_targets`, `check_adr_invariant_matrix`, `check_adr_reference`, `check_adr_structure`, `check_test_taxonomy` all `Pass`.
 
 ## Completion criteria
 
@@ -180,12 +187,12 @@ condition that cost exists to create, without weakening any existing assertion (
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `DRAIN_PENDING_POLLS` (new) and the `PRAGMA` exemption predicate in the stand-in | Pending | — | — | `REQ-001`, `REQ-002` |
-| 2 | Re-measure the node and module and confirm `AC-1` and `AC-2` | Pending | — | — | values recorded in Details |
-| 3 | Add the record pin and the margin assertion to the bounded-drain node | Pending | — | — | `REQ-003`, `REQ-004` |
-| 4 | Run the negative check by lowering the constant, then restore it | Pending | — | — | `AC-3` |
+| 1 | Add `DRAIN_PENDING_POLLS` (new) and the `PRAGMA` exemption predicate in the stand-in | Completed | 20261214-073641 | 20261214-073641 | Files - tests/mcp_servers/mdq/test_mdq_search_cancellation.py. Step 3a verified every claim against current source, every path-line citation resolves. Two stale claims corrected in the document - the rowself001 issue is archived at issues/done/ and the tool still counts a self-named cell, and the mypyhook001 plan is archived at plans/done/ with its toolchain procedure still pending, so the section 2 versus section 6 split still holds. The predicate is a guard clause at the top of execute, as the procedure states. |
+| 2 | Re-measure the node and module and confirm `AC-1` and `AC-2` | Completed | 20261214-073641 | 20261214-073641 | values recorded in Details Measured after the edit - node 12.26 s call against the 61.35 s baseline, AC-1 met at the 15 s ceiling. Module 8 passed in 13.32 s ordered with -p no:randomly and 13.31 s shuffled, inside the 13-15 s band. No 1200 literal remains and the constant resolves to 600, AC-2 met. Under the documented section 7 coverage command the node measures 12.24 s call, inside the band, and the batch run at the end of the batch is the record row 2 writes. |
+| 3 | Add the record pin and the margin assertion to the bounded-drain node | Completed | 20261214-073641 | 20261214-073641 | `REQ-003`, `REQ-004` |
+| 4 | Run the negative check by lowering the constant, then restore it | Completed | 20261214-073641 | 20261214-073641 | `AC-3` Negative check with the constant temporarily lowered and then restored in the same working tree. At polls 300 the node fails on the margin assertion at 6.72 s, matching the Plan measurement. At polls 100 the timing window fails first with waited 2.03 s while the captured record reads worker_stopped=True, so the margin assertion is the guard for a quiet pass below 600 and the pin is the guard for the drain succeeding. caplog captures the record from logger mcp_servers.mdq.search at INFO. AC-3 met. |
 | 5 | Add or update tests per Validation plan | N/A | — | — | this row is the test change; the Issue adds no new test |
-| 6 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | module, directory, ruff, mypy |
+| 6 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261214-075614 | 20261214-075614 | module, directory, ruff, mypy Validation sequence run after the edit, ruff format check and ruff check pass. The mypy line as the procedure lists it cannot run at HEAD, the full paths abort with Duplicate module named conftest, unrelated to this change, so the gate scope from pyproject.toml tool.mypy files was used, the same invocation CI and the pre-commit hook use, and it passes over 731 source files. Checked directly this module carries the pre-existing arg-type finding on super().execute with parameters typed object, one finding at HEAD and two after the guard clause adds a second call site, outside the gate scope so CI reports nothing from it. The single-call-site alternative was tried, it holds the count at one but forces ruff format to split the handler-check line that AC-4 keeps unchanged, so the procedure shape is kept and the finding is recorded rather than suppressed. Module 8 passed ordered and shuffled, tests/mcp_servers/mdq with -n logical and not repo_scan passed 717 in 81.94 s, run_validation_gates.py exits 0 with every applicable gate Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

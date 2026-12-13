@@ -365,8 +365,8 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-204700_01_tests_mcp_servers_mdq_test_mdq_search_cancellation.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261213-204700_02_rules_toolchain.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261213-204700_01_tests_mcp_servers_mdq_test_mdq_search_cancellation.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261213-204700_02_rules_toolchain.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
