@@ -67,8 +67,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the regression test and record its red result | Pending | — | — | release unit isolate-git-roots |
-| 2 | Run the static checks, the module tests, and gates per Validation plan | Pending | — | — | stays In Progress until seq 02 makes the test green |
+| 1 | Add the regression test and record its red result | Completed | 20261213-140341 | 20261213-140358 | release unit isolate-git-roots Step 2 clean (structure, stale); release unit isolate-git-roots member 1 of 2 Files: tests/test_production_isolation.py (added test_git_config_roots_do_not_depend_on_home plus tomllib and GitConfig imports). Red evidence for AC-2 - 1 failed with ConfigFieldTypeError config key allowed_repo_paths[0] must be a path that exists at config load, on the unchanged tests/conftest.py |
+| 2 | Run the static checks, the module tests, and gates per Validation plan | Completed | 20261213-140853 | — | stays In Progress until seq 02 makes the test green ruff, check_conftest_integrity, gates pass; new test red before and green after member 2 (60 passed with test_git_models.py); stays In Progress until the end-of-unit run, which waits for the decision on the sandbox copy in test_http_lifecycle_env_allowlist_integration.py (see member 2 Notes) Full suite at unit end - 19537 passed and 4 failed, all 4 baselined (legacy memory surface inventory), compare_test_baseline reports no new failure. diff-cover reports no lines with coverage information because the changes are under tests/ and --cov=scripts excludes them. Empty-HOME rerun of tests/mcp_servers and tests/agent - no allowed_repo_paths error (before about 137 findings); 4 shell tests still fail alone with the real HOME too, independent of this cause. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

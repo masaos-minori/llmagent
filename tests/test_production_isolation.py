@@ -12,12 +12,14 @@ import os
 import sqlite3
 import subprocess
 import sys
+import tomllib
 import uuid
 from pathlib import Path
 
 import pytest
 from db.config import build_db_config
 from db.helper import SQLiteHelper
+from mcp_servers.git.git_models import GitConfig
 from shared.config_loader import ConfigLoader
 from shared.logger import Logger
 
@@ -50,6 +52,21 @@ def test_config_loader_paths_are_redirected() -> None:
             checked += 1
     assert checked >= 2
     assert cfg["sqlite_vec_so"] == "/opt/llm/sqlite-vec/vec0.so"
+
+
+def test_git_config_roots_do_not_depend_on_home(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # A host without ~/llmagent (a CI runner) must still load the Git config: the isolated
+    # copy names the checkout root instead of a home-rooted entry.
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert not (tmp_path / "llmagent").exists()
+    checkout = Path(__file__).resolve().parent.parent
+    assert GitConfig.load().allowed_repo_paths == [str(checkout.resolve())]
+    raw = tomllib.loads(
+        (_root() / "config" / "git_mcp_server.toml").read_text(encoding="utf-8")
+    )
+    assert not any(entry.startswith("~") for entry in raw["allowed_repo_paths"])
 
 
 def test_session_helper_resolves_under_temporary_root() -> None:

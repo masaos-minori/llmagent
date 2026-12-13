@@ -79,6 +79,14 @@ def _build_isolated_root() -> Path:
         for match in rewritten.finditer(text):
             path = Path(match.group(0))
             (path.parent if path.suffix else path).mkdir(parents=True, exist_ok=True)
+    # The Git server refuses an allowed root that does not exist at load, and `~/llmagent`
+    # exists only on a development host; the checkout is the same directory there and the
+    # only one that exists on every host, so the copy names it.
+    git_toml = root / "config" / "git_mcp_server.toml"
+    git_toml.write_text(
+        git_toml.read_text(encoding="utf-8").replace('"~/llmagent"', f'"{repo}"'),
+        encoding="utf-8",
+    )
     for name in ("db", "logs", "memory", "storage", "offsets", "deadletter"):
         (root / name).mkdir(exist_ok=True)
     return root

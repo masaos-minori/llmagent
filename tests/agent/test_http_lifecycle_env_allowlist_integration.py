@@ -194,7 +194,10 @@ def _sandbox_config_dir(sandbox: Path) -> Path:
     """Copy the subprocess-reachable configuration class into the test's own sandbox.
 
     Every file in the class is copied byte-for-byte, so a child resolves exactly the shipped
-    values; only `mdq_mcp_server.toml`'s `db_path` is rewritten, to the sandbox store. All
+    values; only `mdq_mcp_server.toml`'s `db_path` is rewritten, to the sandbox store, and
+    `git_mcp_server.toml`'s home-rooted `allowed_repo_paths` entry, to the checkout root (the
+    Git server refuses a root that does not exist, and `~/llmagent` exists only on a
+    development host). All
     ten copies are required even though only MDQ resolves a store: each entry module reads its
     own `*_mcp_server.toml` at import, so a single-file sandbox makes the other children fail
     on `ConfigMissingError` and the gate measures configuration availability rather than the
@@ -212,6 +215,12 @@ def _sandbox_config_dir(sandbox: Path) -> Path:
         mdq.read_text(encoding="utf-8"),
     )
     mdq.write_text(rewritten, encoding="utf-8")
+
+    git_toml = sandbox / "git_mcp_server.toml"
+    git_toml.write_text(
+        git_toml.read_text(encoding="utf-8").replace('"~/llmagent"', f'"{_REPO_ROOT}"'),
+        encoding="utf-8",
+    )
     return sandbox
 
 

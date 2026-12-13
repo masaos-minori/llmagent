@@ -34,6 +34,7 @@ Extend the existing isolation in `tests/conftest.py`: when it copies `config/`, 
 
 ## Implementation Target Files
 **Freeze status**: Frozen (both rows `Verified` per Initial validation; the overlap check lists candidates only)
+Amended 2026-12-13 (fallout): added tests/agent/test_http_lifecycle_env_allowlist_integration.py — The test copies the shipped config byte for byte into its own sandbox, so the Git config of the children it starts keeps the home-rooted entry and the children fail on a host without the directory
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -44,6 +45,7 @@ table — no other file may be treated as a modification target.
 |---|---|---|---|---|---|---|
 | `tests/test_production_isolation.py` | Modify (add one test) | The existing module tests the isolation of the test run from the host; the regression test for the Git roots belongs there and is written first so it is red before the rewrite exists | REQ-003 / AC-2 | The module reads the isolated root through `LLMAGENT_CONFIG_DIR` (`tests/test_production_isolation.py:28-30`) and already tests a config redirect (`tests/test_production_isolation.py:38`) (checked in Step 3) | `tests/test_production_isolation.py` | Verified |
 | `tests/conftest.py` | Modify | `_build_isolated_root` copies `config/` (`tests/conftest.py:68`) and rewrites state paths but leaves the home-rooted Git root; the rewrite of that one entry is added there | REQ-001, REQ-002 / AC-1, AC-3 | `tests/conftest.py:64-84` builds the copy and `tests/conftest.py:190` points `LLMAGENT_CONFIG_DIR` at it (checked in Step 3); the entry to rewrite is `config/git_mcp_server.toml:12` (checked in Step 2) | `tests/test_production_isolation.py`, `tests/mcp_servers/git/test_git_models.py` | Verified |
+| `tests/agent/test_http_lifecycle_env_allowlist_integration.py` | Modify (sandbox config builder rewrites the home-rooted Git root) | The test copies the shipped config byte for byte into its own sandbox, so the Git config of the children it starts keeps the home-rooted entry and the children fail on a host without the directory | REQ-001 / AC-1, AC-4 | tests/agent/test_http_lifecycle_env_allowlist_integration.py copies every config file byte for byte except the MDQ db_path (checked in code-implementation Step 3, empty-HOME rerun: this test still fails with allowed_repo_paths[0]) | `tests/agent/test_http_lifecycle_env_allowlist_integration.py` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -111,6 +113,7 @@ separate scope-of-record.
 |---|---|---|---|---|---|
 | `tests/test_production_isolation.py` | Modify | Low | N/A | N/A | not applicable (rsynced) |
 | `tests/conftest.py` | Modify | Medium | N/A | N/A | not applicable (rsynced) |
+| `tests/agent/test_http_lifecycle_env_allowlist_integration.py` | Modify | Low | N/A | N/A | not applicable (rsynced) |
 
 ## Design
 - Where: `_build_isolated_root` in `tests/conftest.py`, right after it copies `config/` and rewrites the state paths. It is the one place that already turns the shipped config into a host-independent copy, and `LLMAGENT_CONFIG_DIR` makes every `ConfigLoader()` read that copy, so no test module needs its own fixture.
@@ -130,6 +133,7 @@ match the table's row order.
    - [ ] Add the test to `tests/test_production_isolation.py` that loads the Git config with `HOME` pointing to an empty directory and asserts the roots equal the checkout root and the copy holds no `~/` entry; run it and record the failure (`REQ-003`; `tests/test_production_isolation.py`)
 2. **Phase 2: Rewrite the Git root in the isolated copy** (row 2; release unit 1)
    - [ ] In `_build_isolated_root`, rewrite the `"~/llmagent"` entry of the copied `git_mcp_server.toml` to the checkout root; run the Phase 1 test (green) and `tests/mcp_servers/git/test_git_models.py` (`REQ-001`, `REQ-002`; `tests/conftest.py`)
+   - [ ] Modify (sandbox config builder rewrites the home-rooted Git root) (REQ-001; `tests/agent/test_http_lifecycle_env_allowlist_integration.py`) — amendment 2026-12-13
 3. **Phase 3: Verification and classification** (no file row)
    - [ ] Rerun `tests/mcp_servers` and `tests/agent` with `HOME` pointing to an empty directory, record the result, classify every remaining failure, and run the full suite once with the real `HOME` and the validation gates (`REQ-004`)
 
@@ -164,9 +168,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the red regression test to `tests/test_production_isolation.py` | In Progress | — | — | release unit isolate-git-roots |
-| 2 | Rewrite the Git root in the isolated copy in `tests/conftest.py` | In Progress | — | — | release unit isolate-git-roots |
-| 3 | Empty-`HOME` rerun, classification, full suite, and gates | Pending | — | — | record commands and exit codes |
+| 1 | Add the red regression test to `tests/test_production_isolation.py` | Completed | — | 20261213-143024 | release unit isolate-git-roots |
+| 2 | Rewrite the Git root in the isolated copy in `tests/conftest.py` | Completed | — | 20261213-143024 | release unit isolate-git-roots |
+| 3 | Empty-`HOME` rerun, classification, full suite, and gates | Completed | — | — | record commands and exit codes Empty-HOME rerun of tests/mcp_servers and tests/agent shows no allowed_repo_paths error; full suite 19537 passed and 4 failed, all baselined; gates pass. Four shell tests fail independently (own issue) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -176,8 +180,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-140002_01_tests_test_production_isolation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-140002_02_tests_conftest.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-140002_01_tests_test_production_isolation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-140002_02_tests_conftest.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-140002_03_tests_agent_test_http_lifecycle_env_allowlist_integration.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -187,7 +192,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-135500
 - **Evidence revision**: 39d80ec7caca0d47f486439630f13a219c95f52a
-- **Related target files**: `tests/test_production_isolation.py`, `tests/conftest.py`
+- **Related target files**: `tests/test_production_isolation.py`, `tests/conftest.py`, `tests/agent/test_http_lifecycle_env_allowlist_integration.py`
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
@@ -198,5 +203,6 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Constraints (production refusal must keep working); `scripts/mcp_servers/git/git_models.py:51-83` (Step 2) | `tests/conftest.py` | 2 | AC-1, AC-3 | `tests/mcp_servers/git/test_git_models.py` | Explicit in issue |
 | REQ-003 | Testing Expectations (regression test with a host that has no `~/llmagent`) | `tests/test_production_isolation.py` | 1 | AC-2 | `tests/test_production_isolation.py` | Explicit in issue |
 | REQ-004 | Required Changes (classify the remaining failures); the empty-`HOME` reproduction of Step 2 | N/A: verification only, no file row | 3 | AC-4 | empty-`HOME` rerun of `tests/mcp_servers` and `tests/agent` | Derived from confirmed evidence |
+| REQ-001 | Amendment 2026-12-13: The test copies the shipped config byte for byte into its own sandbox, so the Git config of the children it starts keeps the home-rooted entry and the children fail on a host without the directory | tests/agent/test_http_lifecycle_env_allowlist_integration.py | Phase 2 | AC-1, AC-4 | tests/agent/test_http_lifecycle_env_allowlist_integration.py | Confirmed by repository evidence |
 
 <!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-140002 -->
