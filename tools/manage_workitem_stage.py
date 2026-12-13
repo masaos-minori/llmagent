@@ -136,14 +136,30 @@ def _run_with_lock_retry[T](operation: Callable[[], T]) -> T:
     raise AssertionError("unreachable: loop above always returns or raises")
 
 
+def _last_archived_blob(repo: git.Repo, rel_path: str) -> str | None:
+    """The blob of the latest version of `rel_path` that `HEAD`'s history added or changed."""
+    import git.exc
+
+    try:
+        commit = repo.git.log(
+            "HEAD", "-1", "--format=%H", "--diff-filter=AMRC", "--", rel_path
+        ).strip()
+        return repo.git.rev_parse(f"{commit}:{rel_path}") if commit else None
+    except git.exc.GitCommandError:
+        return None
+
+
 def _find_remote_conflict(repo: git.Repo, destination_abs: Path) -> str | None:
     """Check whether `destination_abs` already exists on `origin`'s tracking branch.
 
     A hit means another session likely already archived this file there. Returns a
     conflict description, or `None` when: no remote is configured, the remote cannot
     be reached (network/auth unavailable — the check degrades to a no-op rather than
-    blocking the move), the repository is in a detached-HEAD state, or no conflict was
-    found.
+    blocking the move), the repository is in a detached-HEAD state, no conflict was
+    found, or the file on `origin` is the last version of the destination that this
+    checkout's own history holds (a Plan that this checkout archived, reopened with
+    `reopen-plan`, and now closes again). A destination that the history never held, or
+    whose content on `origin` differs from the history's, is another session's archive.
     """
     import git.exc
 
@@ -176,8 +192,10 @@ def _find_remote_conflict(repo: git.Repo, destination_abs: Path) -> str | None:
         return None
 
     try:
-        repo.git.cat_file("-e", f"{tracking_ref}:{rel_path}")
+        origin_blob = repo.git.rev_parse(f"{tracking_ref}:{rel_path}")
     except git.exc.GitCommandError:
+        return None
+    if _last_archived_blob(repo, rel_path) == origin_blob:
         return None
 
     return (
@@ -284,6 +302,49 @@ def move_to_done(
 
     try:
         _run_with_lock_retry(lambda: repo.git.mv(str(source_abs), str(destination_abs)))
+    except git.exc.GitCommandError as e:
+        return MoveResult(success=False, error=f"git mv failed: {e}")
+
+    return MoveResult(success=True, destination=destination)
+
+
+def move_from_done(source: Path) -> MoveResult:
+    """Move an archived Plan from `plans/done/` back to `plans/` as a Git rename.
+
+    The inverse of `move_to_done()` for the one case the workflow needs it: a Plan that
+    must be amended (`tools/amend_plan.py` refuses an archived Plan). Refuses when the
+    source is missing or is not directly under a `done/` directory, when the destination
+    already exists, or when the source is outside a Git repository. Nothing is committed;
+    the rename is staged, and `close-plan` archives the Plan again when the work is done.
+    """
+    if not source.is_file():
+        return MoveResult(success=False, error=f"source file not found: {source}")
+    if source.resolve().parent.name != "done":
+        return MoveResult(
+            success=False, error=f"not an archived file (no done/ parent): {source}"
+        )
+
+    destination = source.resolve().parent.parent / source.name
+    if destination.exists():
+        return MoveResult(
+            success=False, error=f"destination already exists: {destination}"
+        )
+
+    try:
+        import git
+        import git.exc
+    except ImportError:
+        return MoveResult(success=False, error="GitPython is not installed")
+
+    try:
+        repo = git.Repo(source.resolve().parent, search_parent_directories=True)
+    except git.exc.InvalidGitRepositoryError:
+        return MoveResult(success=False, error=f"not inside a git repository: {source}")
+
+    try:
+        _run_with_lock_retry(
+            lambda: repo.git.mv(str(source.resolve()), str(destination))
+        )
     except git.exc.GitCommandError as e:
         return MoveResult(success=False, error=f"git mv failed: {e}")
 
@@ -413,6 +474,20 @@ def cmd_close_plan(args: argparse.Namespace) -> int:
         else None
     )
     return _report_move_result(source, result, extra_note)
+
+
+def cmd_reopen_plan(args: argparse.Namespace) -> int:
+    """Move a `plans/done/*.md` file back to `plans/` so it can be amended."""
+    source = Path(args.plan_path)
+    result = move_from_done(source)
+    if not result.success:
+        print(f"ERROR: {result.error}", file=sys.stderr)
+        return 1
+    print(
+        f"OK: reopened {source} -> {result.destination} (staged, not committed); "
+        "amend it with tools/amend_plan.py, then archive it again with close-plan"
+    )
+    return 0
 
 
 def cmd_close_implementation(args: argparse.Namespace) -> int:
@@ -580,6 +655,8 @@ def main(argv=None):
         return cmd_close_issue(args)
     elif args.subcommand == "close-plan":
         return cmd_close_plan(args)
+    elif args.subcommand == "reopen-plan":
+        return cmd_reopen_plan(args)
     elif args.subcommand == "close-implementation":
         return cmd_close_implementation(args)
     elif args.subcommand == "set-status":

@@ -302,3 +302,19 @@ def target_rows(
             )
         )
     return found
+
+
+# An acceptance-criterion bullet starts with its id, written plain (`- AC-1 ...`) or in
+# backticks (`` - `AC-1` ... ``); both forms occur in the Plans of this repository.
+_ACCEPTANCE_BULLET = re.compile(r"^\s*[-*]\s*`?(AC-\d+)`?(?![\w-])")
+
+
+def acceptance_ids_for(body: Sequence[str], requirement: str) -> list[str]:
+    """The AC ids of the bullets in an `## Acceptance Criteria` body that name `requirement`."""
+    pattern = re.compile(rf"(?<![\w-]){re.escape(requirement)}(?![\w-])")
+    found: list[str] = []
+    for line in body:
+        match = _ACCEPTANCE_BULLET.match(line)
+        if match and pattern.search(line):
+            found.append(match.group(1))
+    return found

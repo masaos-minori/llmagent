@@ -24,6 +24,11 @@ def _note_assignment(raw: str) -> tuple[str, str]:
     step, _, text = raw.partition(":")
     if not step.strip() or not text.strip():
         raise argparse.ArgumentTypeError("--note needs the form STEP:TEXT")
+    if len(step.split()) > 1:
+        raise argparse.ArgumentTypeError(
+            f"--note needs the form STEP:TEXT, and {step.strip()!r} is not a step label; "
+            "to append text to the selected rows use --notes TEXT"
+        )
     return step.strip(), text.strip()
 
 
@@ -128,6 +133,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--reason", help="Justification for --force (required alongside --force)"
     )
     _add_commit_mode_args(plan_parser)
+
+    reopen_parser = subparsers.add_parser(
+        "reopen-plan",
+        help="Move a plans/done/*.md file back to plans/ (staged, not committed)",
+    )
+    reopen_parser.add_argument("plan_path", help="Path to the archived plan file")
 
     impl_parser = subparsers.add_parser(
         "close-implementation",

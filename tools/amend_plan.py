@@ -38,7 +38,8 @@ Usage:
     python tools/amend_plan.py plans/<plan>.md --file <path> \\
         --responsibility <text> --reason <text> --requirement REQ-001 \\
         --evidence <text> --tests <text> --step 1 --class fallout|scope \\
-        [--procedure implementations/<doc>.md] [--dry-run]
+        [--procedure implementations/<doc>.md] [--blast-radius <text>] \\
+        [--deploy-impact <text>] [--dry-run]
 
 Exit codes: 0 success (a dry run, or a reported `Draft` outcome, included);
 1 refusal or failed check; 2 usage error.
@@ -61,6 +62,7 @@ if __package__ in (None, ""):
 from tools._workitem_fields import freeze_status, replace_freeze_status
 from tools._workitem_items_table import WorkItemsError, add_rows
 from tools._workitem_markdown import (
+    acceptance_ids_for,
     find_heading,
     is_table_line,
     parse_table,
@@ -102,6 +104,8 @@ class Amendment:
     step: int
     amend_class: str
     procedure: str | None = None
+    blast_radius: str | None = None
+    deploy_impact: str | None = None
 
 
 @dataclass
@@ -161,12 +165,7 @@ def _acceptance_criteria_for(lines: list[str], requirement: str) -> list[str]:
         start, end = _section(lines, "## Acceptance Criteria")
     except Refusal:
         return []
-    found: list[str] = []
-    for line in lines[start:end]:
-        m = re.match(r"^\s*[-*]\s*(AC-\d+)\b", line)
-        if m and re.search(rf"(?<![\w-]){re.escape(requirement)}(?![\w-])", line):
-            found.append(m.group(1))
-    return found
+    return acceptance_ids_for(lines[start:end], requirement)
 
 
 def _requirement_defined(lines: list[str], requirement: str) -> bool:
@@ -236,7 +235,10 @@ def _check_plan_location(plan: Path, plans_dir: Path) -> None:
     if not plan.is_file():
         raise Refusal(f"Plan not found: {plan}")
     if resolved.parent == (plans_dir / "done").resolve():
-        raise Refusal(f"archived Plan (plans/done/) cannot be amended: {plan}")
+        raise Refusal(
+            f"archived Plan (plans/done/) cannot be amended: {plan}; reopen it with "
+            "`uv run python tools/manage_workitem_stage.py reopen-plan` first"
+        )
     if resolved.parent != plans_dir.resolve():
         raise Refusal(f"Plan must be directly under plans/: {plan}")
 
@@ -373,10 +375,10 @@ def _edit_affected_areas(
     row = _row(
         f"`{am.file}`",
         change,
-        f"Not assessed (amendment {date})",
+        am.blast_radius or f"Not assessed (amendment {date})",
         "N/A",
         "N/A",
-        f"Not assessed (amendment {date})",
+        am.deploy_impact or f"Not assessed (amendment {date})",
     )
     record = EditRecord("Affected areas: append row", added=[row])
     if _first_cell(lines[last]) in _PLACEHOLDER_CELLS:
@@ -593,6 +595,16 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--step", required=True, type=int)
     parser.add_argument("--class", dest="amend_class", required=True, choices=CLASSES)
     parser.add_argument("--procedure", default=None)
+    parser.add_argument(
+        "--blast-radius",
+        default=None,
+        help="Blast Radius cell of the Affected areas row (default: Not assessed)",
+    )
+    parser.add_argument(
+        "--deploy-impact",
+        default=None,
+        help="deploy.sh Impact cell of the Affected areas row (default: Not assessed)",
+    )
     parser.add_argument("--dry-run", action="store_true")
     return parser
 
@@ -610,6 +622,8 @@ def main(argv: list[str] | None = None) -> int:
         step=args.step,
         amend_class=args.amend_class,
         procedure=args.procedure,
+        blast_radius=args.blast_radius,
+        deploy_impact=args.deploy_impact,
     )
     return amend(am, args.dry_run)
 

@@ -346,3 +346,29 @@ def test_every_plan_with_a_file_column_yields_at_least_one_target_row() -> None:
         if not md.target_rows(lines):
             missing.append(plan.name)
     assert missing == [], missing[:5]
+
+
+# --- acceptance_ids_for ------------------------------------------------------------------
+
+AC_BODY = [
+    "- AC-1 (REQ-001): plain id",
+    "- `AC-2` (REQ-001, REQ-002): backticked id",
+    "* AC-3: names REQ-010 only",
+    "- `AC-4` (`REQ-001`): requirement in backticks",
+    "- not an id: REQ-001 in prose",
+    "  - AC-5 (REQ-001): an indented bullet",
+]
+
+
+def test_acceptance_ids_accept_the_plain_and_the_backticked_form() -> None:
+    assert md.acceptance_ids_for(AC_BODY, "REQ-001") == ["AC-1", "AC-2", "AC-4", "AC-5"]
+
+
+def test_acceptance_ids_match_a_requirement_id_whole_not_as_a_prefix() -> None:
+    assert md.acceptance_ids_for(AC_BODY, "REQ-01") == []
+    assert md.acceptance_ids_for(AC_BODY, "REQ-010") == ["AC-3"]
+
+
+def test_acceptance_ids_are_empty_without_a_matching_bullet() -> None:
+    assert md.acceptance_ids_for(AC_BODY, "REQ-099") == []
+    assert md.acceptance_ids_for([], "REQ-001") == []

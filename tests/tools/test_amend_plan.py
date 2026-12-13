@@ -282,6 +282,7 @@ class TestRefusals:
 
         assert code == 1
         assert "archived Plan" in out
+        assert "reopen-plan" in out
         assert plan.read_bytes() == before
 
     def test_plan_outside_plans_is_refused(
@@ -626,3 +627,98 @@ class TestRealChecks:
         assert code == 1
         assert "[audit_plan_target_paths] exit 1" in out
         assert "missing target path: scripts/missing.py" in out
+
+
+class TestAcceptanceCellAndAreaOptions:
+    """The acceptance cell reads both id forms; the Affected areas cells can be given."""
+
+    def _amended(
+        self,
+        repo: Path,
+        capsys: pytest.CaptureFixture[str],
+        text: str,
+        extra: list[str] | None = None,
+    ) -> str:
+        plan = _write_plan(repo, text)
+        code, _ = _run(plan, capsys, extra=extra)
+        assert code == 0
+        return plan.read_text(encoding="utf-8")
+
+    @staticmethod
+    def _target_row(text: str) -> str:
+        return next(
+            line
+            for line in text.splitlines()
+            if line.startswith(f"| `{EXISTING_FILE}`") and "Verified" in line
+        )
+
+    def test_plain_acceptance_ids_fill_the_acceptance_cell(
+        self,
+        repo: Path,
+        fake_checks: list[list[str]],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        text = self._amended(repo, capsys, _plan_text())
+
+        assert "REQ-001 / AC-1" in self._target_row(text)
+
+    def test_backticked_acceptance_ids_fill_the_acceptance_cell(
+        self,
+        repo: Path,
+        fake_checks: list[list[str]],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        backticked = (
+            _plan_text()
+            .replace("- AC-1 (`REQ-001`)", "- `AC-1` (`REQ-001`)")
+            .replace("- AC-2 (`REQ-002`)", "- `AC-2` (`REQ-002`)")
+        )
+        assert "- `AC-1` (`REQ-001`)" in backticked
+
+        text = self._amended(repo, capsys, backticked)
+
+        row = self._target_row(text)
+        assert "REQ-001 / AC-1" in row
+        assert "none cites" not in row
+
+    def test_area_cells_default_to_not_assessed(
+        self,
+        repo: Path,
+        fake_checks: list[list[str]],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        text = self._amended(repo, capsys, _plan_text())
+
+        area = next(
+            line
+            for line in _section(text, "## Affected areas").splitlines()
+            if line.startswith(f"| `{EXISTING_FILE}`")
+        )
+        assert area.count("Not assessed") == 2
+
+    def test_blast_radius_and_deploy_impact_fill_the_area_row(
+        self,
+        repo: Path,
+        fake_checks: list[list[str]],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        text = self._amended(
+            repo,
+            capsys,
+            _plan_text(),
+            extra=[
+                "--blast-radius",
+                "Low",
+                "--deploy-impact",
+                "not applicable (rsynced)",
+            ],
+        )
+
+        area = next(
+            line
+            for line in _section(text, "## Affected areas").splitlines()
+            if line.startswith(f"| `{EXISTING_FILE}`")
+        )
+        assert "| Low |" in area
+        assert area.rstrip().endswith("| not applicable (rsynced) |")
+        assert "Not assessed" not in area

@@ -170,7 +170,11 @@ def update_status_table(
     stray = set(named) - {row.step for row in selected}
     if stray:
         names = ",".join(sorted(stray))
-        raise StatusUpdateError(f"notes name unselected or missing step(s): {names}")
+        raise StatusUpdateError(
+            f"notes name unselected or missing step(s): {names} "
+            "(--note takes STEP:TEXT and replaces that step's Notes; "
+            "to append text to the selected rows use --notes TEXT)"
+        )
 
     status_col = header.index("Status")
     reports: list[str] = []

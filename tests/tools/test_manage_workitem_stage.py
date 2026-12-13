@@ -23,8 +23,10 @@ from tools.manage_workitem_stage import (
     cmd_close_implementation,
     cmd_close_issue,
     cmd_close_plan,
+    cmd_reopen_plan,
     cmd_set_status,
     cmd_set_step_status,
+    move_from_done,
     move_to_done,
     parse_execution_status_rows,
 )
@@ -1442,3 +1444,191 @@ def test_close_plan_force_requires_reason(
     assert cmd_close_plan(args) == 1
     assert plan.exists()
     assert "--force requires --reason" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------------------
+# reopen-plan: the inverse move, and closing a reopened plan again
+# ---------------------------------------------------------------------------
+
+
+def _archived_plan(repo_path: Path, name: str = "20260110_reopen.md") -> Path:
+    path = repo_path / "plans" / "done" / name
+    _commit_file(git.Repo(repo_path), path, "archived plan\n")
+    return path
+
+
+def test_move_from_done_reopens_the_plan_as_a_staged_rename(
+    temp_git_repo: Path,
+) -> None:
+    archived = _archived_plan(temp_git_repo)
+
+    result = move_from_done(archived)
+
+    assert result.success is True
+    reopened = temp_git_repo / "plans" / archived.name
+    assert result.destination == reopened.resolve()
+    assert reopened.read_text(encoding="utf-8") == "archived plan\n"
+    assert not archived.exists()
+    status = git.Repo(temp_git_repo).git.status("--porcelain")
+    assert status.startswith("R") and archived.name in status
+
+
+def test_move_from_done_refuses_a_file_that_is_not_archived(
+    temp_git_repo: Path,
+) -> None:
+    open_plan = temp_git_repo / "plans" / "20260110_open.md"
+    _commit_file(git.Repo(temp_git_repo), open_plan, "open plan\n")
+
+    result = move_from_done(open_plan)
+
+    assert result.success is False
+    assert "not an archived file" in (result.error or "")
+    assert open_plan.exists()
+
+
+def test_move_from_done_refuses_a_missing_source(temp_git_repo: Path) -> None:
+    result = move_from_done(temp_git_repo / "plans" / "done" / "absent.md")
+
+    assert result.success is False
+    assert "source file not found" in (result.error or "")
+
+
+def test_move_from_done_refuses_when_the_open_copy_exists(temp_git_repo: Path) -> None:
+    archived = _archived_plan(temp_git_repo)
+    (temp_git_repo / "plans" / archived.name).write_text("other\n", encoding="utf-8")
+
+    result = move_from_done(archived)
+
+    assert result.success is False
+    assert "destination already exists" in (result.error or "")
+    assert archived.exists()
+
+
+def test_reopen_plan_command_reports_and_exits_zero(
+    temp_git_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    archived = _archived_plan(temp_git_repo)
+
+    code = cmd_reopen_plan(build_parser().parse_args(["reopen-plan", str(archived)]))
+
+    assert code == 0
+    assert "reopened" in capsys.readouterr().out
+
+
+def test_reopen_plan_command_reports_a_refusal_and_exits_one(
+    temp_git_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    missing = temp_git_repo / "plans" / "done" / "absent.md"
+
+    code = cmd_reopen_plan(build_parser().parse_args(["reopen-plan", str(missing)]))
+
+    assert code == 1
+    assert "source file not found" in capsys.readouterr().err
+
+
+def _archive_and_push(session: Path, name: str) -> git.Repo:
+    repo = git.Repo(session)
+    branch = repo.active_branch.name
+    assert move_to_done(session / "plans" / name).success
+    repo.index.commit("archive the plan")
+    repo.remote("origin").push(f"{branch}:{branch}")
+    return repo
+
+
+def test_a_reopened_plan_closes_again_when_origin_holds_its_own_archive(
+    remote_conflict_repos: tuple[Path, Path],
+) -> None:
+    session_a, _session_b = remote_conflict_repos
+    name = "20260110_shared.md"
+    _archive_and_push(session_a, name)
+
+    assert move_from_done(session_a / "plans" / "done" / name).success
+    (session_a / "plans" / name).write_text("amended plan\n", encoding="utf-8")
+    result = move_to_done(session_a / "plans" / name, stage_only=True)
+
+    assert result.success is True, result.error
+    assert (session_a / "plans" / "done" / name).read_text(encoding="utf-8") == (
+        "amended plan\n"
+    )
+
+
+def test_a_reopened_plan_closes_again_after_the_reopening_was_committed(
+    remote_conflict_repos: tuple[Path, Path],
+) -> None:
+    session_a, _session_b = remote_conflict_repos
+    name = "20260110_shared.md"
+    repo = _archive_and_push(session_a, name)
+
+    assert move_from_done(session_a / "plans" / "done" / name).success
+    repo.index.commit("reopen the plan")
+    assert not (session_a / "plans" / "done" / name).exists()
+
+    result = move_to_done(session_a / "plans" / name, stage_only=True)
+
+    assert result.success is True, result.error
+
+
+def test_close_plan_still_conflicts_when_another_session_changed_the_archive(
+    remote_conflict_repos: tuple[Path, Path],
+) -> None:
+    session_a, session_b = remote_conflict_repos
+    name = "20260110_shared.md"
+    _archive_and_push(session_a, name)
+
+    # session_b takes the archive, reopens the plan, and has not closed it yet.
+    repo_b = git.Repo(session_b)
+    repo_b.remote("origin").pull()
+    assert move_from_done(session_b / "plans" / "done" / name).success
+
+    # session_a reopens, amends, closes, and pushes: the archive on origin now differs.
+    repo_a = git.Repo(session_a)
+    branch = repo_a.active_branch.name
+    assert move_from_done(session_a / "plans" / "done" / name).success
+    (session_a / "plans" / name).write_text("amended by session a\n", encoding="utf-8")
+    assert move_to_done(session_a / "plans" / name).success
+    repo_a.index.commit("archive the amended plan")
+    repo_a.remote("origin").push(f"{branch}:{branch}")
+
+    result = move_to_done(session_b / "plans" / name, stage_only=True)
+
+    assert result.success is False
+    assert "already exists on origin/" in (result.error or "")
+
+
+# ---------------------------------------------------------------------------
+# --note: a body that is prose is not a step label
+# ---------------------------------------------------------------------------
+
+
+def test_note_with_a_prose_head_is_refused_with_the_notes_hint(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as raised:
+        build_parser().parse_args(
+            [
+                "set-step-status",
+                "implementation-procedure",
+                "x.md",
+                "Completed",
+                "--note",
+                "Full suite at unit end - passed: all",
+            ]
+        )
+
+    assert raised.value.code == 2
+    assert "--notes TEXT" in capsys.readouterr().err
+
+
+def test_note_with_a_step_label_is_still_accepted() -> None:
+    args = build_parser().parse_args(
+        [
+            "set-step-status",
+            "implementation-procedure",
+            "x.md",
+            "Completed",
+            "--note",
+            "2a:done",
+        ]
+    )
+
+    assert args.note == [("2a", "done")]

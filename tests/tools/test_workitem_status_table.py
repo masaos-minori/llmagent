@@ -86,6 +86,10 @@ def test_missing_step_or_stray_notes_raises(doc: Path) -> None:
         st.update_status_table(doc, status="Completed", steps=[3])
     with pytest.raises(st.StatusUpdateError, match="unselected or missing"):
         st.update_status_table(doc, status="Completed", steps=[1], notes_set={3: "x"})
+    with pytest.raises(st.StatusUpdateError, match=r"--notes TEXT"):
+        st.update_status_table(
+            doc, status="Completed", steps=[1], notes_set={"end-of-unit": "x"}
+        )
     assert doc.read_text(encoding="utf-8") == before
 
 

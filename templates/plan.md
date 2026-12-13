@@ -38,44 +38,13 @@ High / Medium / Low
 - `REQ-002`: [...]
 
 ## Implementation Target Files
-**Freeze status**: Draft (set to `Frozen` only once `issue-to-plan` Step 8's
-Implementation Target Files Validation passes — see `rules/workflow-lifecycle.md`
-Implementation Target Files Validation (Plan Freeze)).
-
-This table is the canonical, frozen source of implementation scope for this Plan. Once
-`Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
-`plan-to-implementation-procedure` document MUST reference file paths only from this
-table — no other file may be treated as a modification target.
+**Freeze status**: Draft
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | | | | | | | |
 
-Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
-Freeze) for the full validation procedure):
-- One row per file. A directory, glob pattern (`*`, `**`), component/module name, file
-  group, or a vague phrase (e.g. "related files", "as necessary", "etc.") MUST NOT
-  appear as a row — list each file individually by its exact repository-relative path.
-- Record a test, configuration, schema, migration, deployment, or documentation file as
-  its own row when it requires modification — do not fold it into the row for the
-  source file it accompanies.
-- `Validation Status` is `Verified` or `Needs confirmation` per row; every row must be
-  `Verified` before this section may be marked `Frozen`.
-- Write every `File Path` cell, every `tests/...py` path in `Related Tests`, and every path in
-  `Implementation steps` in backticks: `tools/close_procedures_batch.py` and the companion check read
-  only backticked paths. `uv run python tools/backtick_plan_related_tests.py plans/{filename}.md`
-  normalizes a Plan, and `tools/check_workitem_structure.py` reports a plain path
-  (`plain-path-citation`).
-- Order rows by implementation sequence: row N is the Nth implementation unit, and
-  `plan-to-implementation-procedure` derives each procedure's `seq` from this 1-indexed
-  position, so the rows of a `Frozen` table MUST NOT be reordered. Canonical
-  implementation order lives in this table.
-
 ## Reference Files
-Files that must be read to implement the targets above, but MUST NOT be modified. Same
-one-file-per-row discipline as `Implementation Target Files` above — no directories,
-glob patterns, components, file groups, or vague phrases.
-
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
 | | | |
@@ -102,11 +71,6 @@ requires updating.]
 | UNK-01 | | | | |
 
 ## Affected areas
-`rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
-columns. The `File` column here MUST be a subset of `Implementation Target Files`'
-rows — this table analyzes change-impact risk for those same files; it is not a
-separate scope-of-record.
-
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
 |---|---|---|---|---|---|
 | | | | | | |
@@ -115,18 +79,6 @@ separate scope-of-record.
 [Architecture/design decisions, grounded in Step 5 analysis]
 
 ## Implementation steps
-Each step description MUST cite the exact file path(s) it touches by referencing rows
-of `Implementation Target Files` above — do not restate file-level detail
-independently of that frozen table. Write each cited path in backticks. A step is a top-level numbered item (a Phase); its
-checklist items are sub-tasks, and the Execution Status table has one row per step.
-Cite rows of `Implementation Target Files` in 1-indexed row order; the step sequence MUST
-match the table's row order.
-Declare a release unit (see `### Release units` below) when a phase breaks existing callers or
-tests until another phase lands (for example a `NOT NULL` column added before its write path):
-one line per unit, `**Unit**: {name} | **Phases**: {N, N} | **Reason**: {why the members cannot be
-validated alone}`. Phases that land together in one commit cannot be validated alone: declare them
-as a unit; `N/A` is only for a Plan whose every phase passes validation alone.
-
 1. **Phase 1: Preparation / Refactoring (if needed)**
    - [ ] Step description (Requirement ID; File Path from Implementation Target Files)
 2. **Phase 2: Core Logic Implementation**
@@ -147,10 +99,6 @@ N/A: no release unit
 - **Risk**: [Description] → **Mitigation**: [Description]
 
 ## Execution Status
-
-Table structure, status/type vocabulary, and general guidance: see
-`templates/execution-status.md`. Default rows for a freshly generated Plan (replace
-with the Plan's actual steps once Implementation steps are broken down):
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
@@ -181,6 +129,79 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
 ```
+
+## Guidance for the sections of the skeleton
+
+The generated Plan carries only the structure and the placeholders; the instructions for filling
+a section live here, not in the Plan. Read them when a Plan is being written.
+
+### Implementation Target Files
+
+`**Freeze status**` starts as `Draft`. Set it to `Frozen` only once `issue-to-plan` Step 8's
+Implementation Target Files Validation passes — see `rules/workflow-lifecycle.md`
+Implementation Target Files Validation (Plan Freeze).
+
+This table is the canonical, frozen source of implementation scope for this Plan. Once
+`Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
+`plan-to-implementation-procedure` document MUST reference file paths only from this
+table — no other file may be treated as a modification target.
+
+Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
+Freeze) for the full validation procedure):
+- One row per file. A directory, glob pattern (`*`, `**`), component/module name, file
+  group, or a vague phrase (e.g. "related files", "as necessary", "etc.") MUST NOT
+  appear as a row — list each file individually by its exact repository-relative path.
+- Record a test, configuration, schema, migration, deployment, or documentation file as
+  its own row when it requires modification — do not fold it into the row for the
+  source file it accompanies.
+- `Validation Status` is `Verified` or `Needs confirmation` per row; every row must be
+  `Verified` before this section may be marked `Frozen`.
+- Write every `File Path` cell, every `tests/...py` path in `Related Tests`, and every path in
+  `Implementation steps` in backticks: `tools/close_procedures_batch.py` and the companion check read
+  only backticked paths. `uv run python tools/backtick_plan_related_tests.py plans/{filename}.md`
+  normalizes a Plan, and `tools/check_workitem_structure.py` reports a plain path
+  (`plain-path-citation`).
+- Order rows by implementation sequence: row N is the Nth implementation unit, and
+  `plan-to-implementation-procedure` derives each procedure's `seq` from this 1-indexed
+  position, so the rows of a `Frozen` table MUST NOT be reordered. Canonical
+  implementation order lives in this table.
+
+### Reference Files
+
+Files that must be read to implement the targets above, but MUST NOT be modified. Same
+one-file-per-row discipline as `Implementation Target Files` above — no directories,
+glob patterns, components, file groups, or vague phrases.
+
+### Affected areas
+
+`rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
+columns. The `File` column here MUST be a subset of `Implementation Target Files`'
+rows — this table analyzes change-impact risk for those same files; it is not a
+separate scope-of-record.
+
+### Implementation steps
+
+Each step description MUST cite the exact file path(s) it touches by referencing rows
+of `Implementation Target Files` above — do not restate file-level detail
+independently of that frozen table. Write each cited path in backticks. A step is a top-level numbered item (a Phase); its
+checklist items are sub-tasks, and the Execution Status table has one row per step.
+Cite rows of `Implementation Target Files` in 1-indexed row order; the step sequence MUST
+match the table's row order.
+Declare a release unit (see `### Release units` below) when a phase breaks existing callers or
+tests until another phase lands (for example a `NOT NULL` column added before its write path):
+one line per unit, `**Unit**: {name} | **Phases**: {N, N} | **Reason**: {why the members cannot be
+validated alone}`. Phases that land together in one commit cannot be validated alone: declare them
+as a unit; `N/A` is only for a Plan whose every phase passes validation alone.
+
+A step that can be carried out only after the change is pushed, such as reading the CI run of the
+pushed commit, is not a Plan step: an archived Plan's unfinished row is detected by no gate, so
+it would stay `Pending`. Report that check as a next step of the cycle instead.
+
+### Execution Status
+
+Table structure, status/type vocabulary, and general guidance: see
+`templates/execution-status.md`. The default rows are for a freshly generated Plan: replace
+them with the Plan's actual steps once Implementation steps are broken down.
 
 ## Notes on filling "Implementation Target Files" and "Reference Files"
 

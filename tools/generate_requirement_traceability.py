@@ -43,8 +43,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
+from tools._workitem_markdown import acceptance_ids_for, target_rows
 from tools._workitem_markdown import section_bounds as _md_section_bounds
-from tools._workitem_markdown import target_rows
 
 TRACE_HEADING = "### Requirement Traceability"
 TRACE_HEADER = (
@@ -129,13 +129,7 @@ def acceptance_for(lines: list[str], requirement: str) -> list[str]:
         start, end = section_bounds(lines, "## Acceptance Criteria")
     except Refusal:
         return []
-    pattern = re.compile(rf"(?<![\w-]){re.escape(requirement)}(?![\w-])")
-    found: list[str] = []
-    for line in lines[start:end]:
-        match = re.match(r"^\s*[-*]\s*(AC-\d+)\b", line)
-        if match and pattern.search(line):
-            found.append(match.group(1))
-    return found
+    return acceptance_ids_for(lines[start:end], requirement)
 
 
 def build_rows(lines: list[str]) -> tuple[list[str], list[str]]:
