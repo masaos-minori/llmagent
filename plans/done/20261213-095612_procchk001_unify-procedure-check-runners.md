@@ -24,7 +24,7 @@ Verified against master at `39ce3a226` (the Issue itself was verified at `7f6e7e
 - `tools/run_procedure_cycle_checks.py` (one document; prints `name: pass` or `name: exit N`; adds a note for a `new_target_exists` finding on the document's own Target file; optional `--gates`), `tools/check_procedure_batch.py` (many documents; `--only`; prints `[name] path: exit N` or `clean: path`), and `tools/check_procedure_stale_references.py` (stale check only; documents selected from a Plan's pass timestamp marker or `--pattern`) each start the same checkers as subprocesses. The first two each keep their own copy of the same three-entry check table (`tools/run_procedure_cycle_checks.py:36-40` `CHECKS`; `tools/check_procedure_batch.py:31` `CHECKERS`; citations run with `--quiet` only in the latter) (checked in Step 2).
 - `tools/_inprocess_checks.py` `run_checker` runs `detect_stale_references.py` and `check_workitem_structure.py` in process (`_IN_PROCESS` map at `tools/_inprocess_checks.py:33-36`) and falls back to a subprocess for any other tool. `finalize_procedures.py`, `mark_procedure_new_symbols.py`, `generate_repeated_procedures.py`, `generate_procedures_from_spec.py`, and `generate_issue_batch.py` use in-process checks; the three runners above do not (they import `subprocess` directly) (checked in Step 2).
 - No test file references any of the three runners by name; none is referenced in `skills/`, `prompts/`, `rules/`, `docs/`, `AGENTS.md`, `routing.md`, `.github/workflows/`, `.pre-commit-config.yaml`, `tox.ini`, or the tracked memos. They are registered only in `tools/TOOL_DESCRIPTIONS.md` and in `WEAK_VERB_TOOLS` in `tools/check_tool_descriptions_sync.py:52-62` (checked in Step 2).
-- `tools/detect_stale_references.py` is 40812 B against a 40884 B baseline entry in `tools/check_module_size_tools_baseline.txt`, so it cannot grow; `tools/check_workitem_structure.py` (18637 B) has no baseline entry but the Issue constrains it too (checked in Step 2).
+- `tools/detect_stale_references.py` is 40812 B against a 40812 B baseline entry in `tools/check_module_size_tools_baseline.txt` (tightened from 40884 B by `sizebase001` after this Plan was written; corrected in plan-to-implementation-procedure Step 3a), so it cannot grow; `tools/check_workitem_structure.py` (18637 B) has no baseline entry but the Issue constrains it too (checked in Step 2).
 - Related archived work: `issues/done/20261130-135033_wfinproc001_in-process-procedure-checks.md` (introduced the in-process helper for four other tools) and `issues/done/20261130-094857_wiio003_workitem-status-close-consolidation.md` (same consolidation approach).
 
 ## Problem
@@ -94,7 +94,7 @@ glob patterns, components, file groups, or vague phrases.
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
 | `tools/check_procedure_line_citations.py` | Its CLI contract (`--quiet`, exit codes) is what the check table must call unchanged; `main(argv)` shape gates the `_IN_PROCESS` entry | REQ-002, REQ-004 |
-| `tools/detect_stale_references.py` | Called unchanged through the check table; 40884 B baseline entry forbids growth | REQ-004 |
+| `tools/detect_stale_references.py` | Called unchanged through the check table; 40812 B baseline entry (equal to its size) forbids growth | REQ-004 |
 | `tools/check_workitem_structure.py` | Called unchanged (`--file`) through the check table | REQ-004 |
 | `tools/run_validation_gates.py` | `--gates` composes it exactly as `run_procedure_cycle_checks.py` does today | REQ-003 |
 | `tests/tools/test_inprocess_checks.py` | Existing temporary-repository and monkeypatch fixture pattern for testing `run_checker` behavior | REQ-005 |
@@ -186,7 +186,7 @@ Path classification: Path B. Nine target rows, a new private module, a new publi
 - Generated blocks: `tools/` is not a generated-reference-table domain and no `docs/` content names the runners (checked in Step 2). Not affected.
 
 ## Implementation steps
-1. **Phase 1: Additive unification** (rows 1-4; independently validatable — nothing existing changes behavior, so every current consumer keeps working until Phase 3)
+1. **Phase 1: Additive unification** (rows 1-4; behavior-additive, so every current consumer keeps working until Phase 3, but not independently validatable: the two new tool files fail `tools/check_tool_descriptions_sync.py` as `exists in tools/ but is not mentioned in TOOL_DESCRIPTIONS.md` until Phase 3 adds their rows — probed in plan-to-implementation-procedure Step 3a — so Phases 1-3 are one release unit)
    - [ ] Write `tests/tools/test_procedure_checks.py` red-first for the helper and the CLI contract (clean / stale / structurally incomplete / `new_target_exists` note / Plan selection / `--only` / `--quiet` / `--gates` wiring / in-process proof) (`REQ-005`; `tests/tools/test_procedure_checks.py`)
    - [ ] Create `tools/_procedure_checks.py`: single check table, `run_checker`-based per-document loop, `new_target_exists` note, Plan-timestamp selection (`REQ-001`, `REQ-002`, `REQ-003`; `tools/_procedure_checks.py`)
    - [ ] Add the `check_procedure_line_citations.py` entry to the `_IN_PROCESS` map in `tools/_inprocess_checks.py`, gated by the equivalence test (revert the one line on divergence, UNK-02) (`REQ-002`; `tools/_inprocess_checks.py`)
@@ -202,7 +202,7 @@ Path classification: Path B. Nine target rows, a new private module, a new publi
 No deploy step: no `scripts/` or `config/` file changes (`skills/deploy` hand-off not needed).
 
 ### Release units
-**Unit**: retire-and-inventory | **Phases**: 3 | **Reason**: rows 5-9 cannot be validated alone — `check_tool_descriptions_sync.py` fails if a `tools/TOOL_DESCRIPTIONS.md` row names a deleted tool, if the `WEAK_VERB_TOOLS` entry is removed while the tool exists (or kept after deletion), or if the pinned prose count diverges from the dict length; they must land in one commit.
+**Unit**: retire-and-inventory | **Phases**: 1, 2, 3 | **Reason**: the new tool files of Phase 1 cannot be validated alone because `check_tool_descriptions_sync.py` reports a live tool without a `tools/TOOL_DESCRIPTIONS.md` row until Phase 3 adds it, and rows 5-9 cannot be validated alone — `check_tool_descriptions_sync.py` fails if a `tools/TOOL_DESCRIPTIONS.md` row names a deleted tool, if the `WEAK_VERB_TOOLS` entry is removed while the tool exists (or kept after deletion), or if the pinned prose count diverges from the dict length; they must land in one commit.
 
 ## Validation plan
 Baseline (Step 5, commands run without `--fail-under`): `radon cc` on the four current files (results recorded in Problem); `uv run vulture scripts/ tools/run_procedure_cycle_checks.py tools/check_procedure_batch.py tools/check_procedure_stale_references.py tools/_inprocess_checks.py --min-confidence 80` (eight pre-existing findings in `scripts/`, none in the targets); `uv run bandit -r scripts/ -c pyproject.toml` (43 pre-existing Low, 0 Medium/High) and bandit over the four target files (four pre-existing High-confidence subprocess findings); `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan"` then `uv run coverage xml` then `uv run diff-cover coverage.xml --compare-branch=master` — recorded baseline at clean HEAD `39ce3a226`: the suite ran 4 failed / 19465 passed / 1 skipped, all four failures registered in `tools/known_test_failures_baseline.txt` (the fifth registered `legacy_memory_surface_inventory` fence carries `@pytest.mark.repo_scan` and is deselected by the marker filter); diff-cover reported "No lines with coverage information in this diff" because the working tree matched `master`. The Plan raises diff-cover coverage to the `rules/toolchain.md` section 7 threshold (`--fail-under=90`): the new helper and CLI are fully covered by `tests/tools/test_procedure_checks.py`.
@@ -232,9 +232,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: add `tests/tools/test_procedure_checks.py`, `tools/_procedure_checks.py`, the `_IN_PROCESS` entry in `tools/_inprocess_checks.py`, and `tools/check_procedures.py` | Pending | — | — | |
+| 1 | Phase 1: add `tests/tools/test_procedure_checks.py`, `tools/_procedure_checks.py`, the `_IN_PROCESS` entry in `tools/_inprocess_checks.py`, and `tools/check_procedures.py` | In Progress | — | — |  |
 | 2 | Phase 2: parity comparison over live `implementations/` documents and one Plan with several procedures | Pending | — | — | |
-| 3 | Phase 3: delete the three runners; update `tools/check_tool_descriptions_sync.py` and `tools/TOOL_DESCRIPTIONS.md`; full validation and smoke run | Pending | — | — | Release unit 1 |
+| 3 | Phase 3: delete the three runners; update `tools/check_tool_descriptions_sync.py` and `tools/TOOL_DESCRIPTIONS.md`; full validation and smoke run | In Progress | — | — | Release unit 1 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -244,7 +244,15 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-114839_01_tools__procedure_checks.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-114839_02_tools__inprocess_checks.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-114839_03_tools_check_procedures.py.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261213-114839_04_tests_tools_test_procedure_checks.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-114839_05_tools_run_procedure_cycle_checks.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-114839_06_tools_check_procedure_batch.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-114839_07_tools_check_procedure_stale_references.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-114839_08_tools_check_tool_descriptions_sync.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-114839_09_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -276,5 +284,7 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Required Changes / Documentation Impact | `tools/check_procedure_stale_references.py` | 3 | AC-1, AC-5 | `tests/tools/test_check_tool_descriptions_sync.py` | Confirmed by repository evidence |
 | REQ-006 | Required Changes ("Update ... the weak-verb table entry"); `WEAK_VERB_TOOLS` at `tools/check_tool_descriptions_sync.py:52-62` (Step 2) | `tools/check_tool_descriptions_sync.py` | 3 | AC-5 | `tests/tools/test_check_tool_descriptions_sync.py` | Confirmed by repository evidence |
 | REQ-006 | Documentation Impact; pinned prose count at `tests/tools/test_check_tool_descriptions_sync.py:95-103` (Step 3) | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-5 | `uv run python tools/check_tool_descriptions_sync.py` | Confirmed by repository evidence |
-| REQ-004 | Constraints; `detect_stale_references.py` 40812 B vs 40884 B baseline entry (Step 2) | N/A: constraint on reference files, no modification target | 1, 2, 3 | AC-6 | `tools/check_module_size_tools_baseline.txt` gate; ruff/mypy/bandit runs in the Validation plan | Confirmed by repository evidence |
+| REQ-004 | Constraints; `detect_stale_references.py` 40812 B vs 40812 B baseline entry (Step 2; Step 3a of plan-to-implementation-procedure re-read the baseline row) | N/A: constraint on reference files, no modification target | 1, 2, 3 | AC-6 | `tools/check_module_size_tools_baseline.txt` gate; ruff/mypy/bandit runs in the Validation plan | Confirmed by repository evidence |
 | REQ-008 | Acceptance Criteria | N/A: repository-wide validation gate run, no file target | 3 | AC-6 | `uv run python tools/run_validation_gates.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-114839 -->
