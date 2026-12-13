@@ -74,6 +74,16 @@ Medium
   which confirms the Issue's `AC-2` baseline as a statement about that ref, not about HEAD.
   `uv run python .github/run_cited_adr_tests.py` at HEAD reports `All 137 cited ADR invariant tests passed`
   (exit 0), not the Issue's `136 groups passing` with one failing group.
+- Step 3a re-verification in the 20261213 procedure pass re-ran every measurement at HEAD `5500478af`:
+  `repository_state.py` 32,618 B byte-identical to `98094f3b6`, `check_module_size.py` `ALL OK`,
+  `lint-imports` `Contracts: 10 kept, 0 broken`, `check_mock_patch_targets.py` no finding, the census
+  `581 passed, 0 failed`, and every `path:LINE` citation of this Plan printed back to its cited text
+  (`check_plan_citations.py`; the bare `repository_state.py:LINE` cites were checked against both
+  revisions by hand). The only corrections: the verdict-family sum is 2,405 B, not 2,399 B, so the move
+  total is 9,336 B (the per-block figures are exact); `REQ-001` reads three exported names because
+  `repository_state.py.__all__` holds exactly three moved public names, and the private helpers were never
+  exported; `Background`, `Design`, and the row-1 evidence state the corrected values. Nothing under `scripts/mcp_servers/git/`, `tests/mcp_servers/git/`, or
+  `docs/22_mcp/mcp_04_05_git.md` changed between `98094f3b6` and this HEAD, so all cited text stands.
 - A preserved alternative shape of this split exists on the local branch
   `wip/gitreview003-local-landing` (`aac9022ab`): `scripts/mcp_servers/git/write_reconciliation.py` plus
   `implementations/done/20261211-095110_20_scripts_mcp_servers_git_write_reconciliation.py.md` and
@@ -148,8 +158,9 @@ Medium
   `_reconcile_push`, `query_remote_ref_shas`, `_resolve_remote_url`, `_redact_remote_url`,
   `PostconditionResult`, `_postcondition_passed`, `_evidence_gap`, and `_evidence_contradiction`, moved
   verbatim: signatures, keyword-only shapes, verdict values, condition codes, and message text unchanged,
-  and the module exports through `__all__` exactly the four names the package already exported
-  (`reconcile_write`, `query_remote_ref_shas`, `PostconditionResult`, plus the moved module's own list).
+  and the module exports through `__all__` exactly the three moved names the package already exported
+  (`reconcile_write`, `query_remote_ref_shas`, `PostconditionResult`); the underscore-prefixed helpers stay
+  unexported.
 - `REQ-002`: `scripts/mcp_servers/git/repository_state.py` keeps `RepositoryState`, `RepositoryState.snapshot()`,
   `normalize_path`, `_query_or_default`, `_capture_merge_in_progress`, `_capture_rebase_in_progress`,
   `_head_is_detached`, `_matches_protected`, `_is_protected_branch`, `_validate_ref`, `_normalize_branch_name`,
@@ -195,7 +206,7 @@ Validation (Plan Freeze) — Initial validation ran on every row at Step 8b; the
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/mcp_servers/git/write_reconciliation.py` | Create | New leaf module that receives the moved reconcile trio, the bounded remote-query helpers, `PostconditionResult`, and the three evidence helpers, with a module docstring, the `if TYPE_CHECKING: RepositoryState` read, and `__all__` | `REQ-001`, `REQ-003`, `REQ-004`, `AC-1`, `AC-3`, `AC-7` | Measured block sizes at HEAD: trio 5,281 B, query helpers 1,650 B, verdict vocabulary and evidence helpers 2,399 B (9,330 B total before imports); `scripts/mcp_servers/git/` holds no file of this name | `tests/mcp_servers/git/test_git_write_postconditions.py`, `tests/mcp_servers/git/test_repository_state.py` | Verified |
+| `scripts/mcp_servers/git/write_reconciliation.py` | Create | New leaf module that receives the moved reconcile trio, the bounded remote-query helpers, `PostconditionResult`, and the three evidence helpers, with a module docstring, the `if TYPE_CHECKING: RepositoryState` read, and `__all__` | `REQ-001`, `REQ-003`, `REQ-004`, `AC-1`, `AC-3`, `AC-7` | Measured block sizes at HEAD: trio 5,281 B, query helpers 1,650 B, verdict vocabulary and evidence helpers 2,405 B (9,336 B total before imports); `scripts/mcp_servers/git/` holds no file of this name | `tests/mcp_servers/git/test_git_write_postconditions.py`, `tests/mcp_servers/git/test_repository_state.py` | Verified |
 | `scripts/mcp_servers/git/repository_state.py` | Modify | Remove the moved symbols, import `reconcile_write`, `PostconditionResult`, `_postcondition_passed`, `_evidence_gap`, and `_evidence_contradiction` from the new module, trim `__all__` and `subprocess`, and restate the module docstring so the component is no longer described as owned here | `REQ-002`, `REQ-003`, `REQ-004`, `AC-1`, `AC-3` | 32,618 B at HEAD, `DEFAULT_LIMIT = 32768` at `tools/check_module_size.py:43`, `tools/check_module_size_baseline.txt` is 0 bytes; `verify_postcondition()` delegates at `:288`; `_query_or_default` is called at `:106-138`, `:330`, `:473`, `:482`, `:677`, `:709`; the capture helpers are called at `:141-142` | `tests/mcp_servers/git/test_repository_state.py` | Verified |
 | `scripts/mcp_servers/git/format_output.py` | Modify | Split one import block: keep `RepositoryState` from `repository_state.py`, read `reconcile_write`, `_resolve_remote_url`, and `_redact_remote_url` from the new module; call arguments and verdict handling unchanged | `REQ-005`, `AC-3` | `:42-47` imports all four names from `repository_state.py`; calls at `:415` (`format_pull`) and `:449-456` (`format_push`, with `cfg.query_window(timeout)`); `_resolve_remote_url`/`_redact_remote_url` used at `:286-287` | `tests/mcp_servers/git/test_format_output.py`, `tests/mcp_servers/git/test_git_write_postconditions.py` | Verified |
 | `scripts/mcp_servers/git/write_protection_pipeline.py` | Modify | Read `reconcile_write` from the new module, keeping `RepositoryState` from `repository_state.py`; the Stage 6 timeout call keeps `interrupted=True` and every other argument | `REQ-005`, `AC-3` | `:29` imports `RepositoryState, reconcile_write`; the Stage 6 timeout branch calls `reconcile_write(..., interrupted=True)` inside the per-repository lock | `tests/mcp_servers/git/test_git_write_postconditions.py`, `tests/mcp_servers/git/test_git_service_dispatch.py` | Verified |
@@ -224,7 +235,7 @@ Validation (Plan Freeze) — Initial validation ran on every row at Step 8b; the
 ## Acceptance Criteria
 - `AC-1` (`REQ-004`): `uv run python tools/check_module_size.py` reports `ALL OK`,
   `scripts/mcp_servers/git/repository_state.py` is at most 28,000 B (HEAD 32,618 B; expected about 23.5 KB
-  after a 9,330 B move), and `scripts/mcp_servers/git/write_reconciliation.py` is at most 16,000 B
+  after a 9,336 B move), and `scripts/mcp_servers/git/write_reconciliation.py` is at most 16,000 B
   (expected about 10.5 KB).
 - `AC-2` (`REQ-009`): `uv run pytest tests/mcp_servers/git/ -p no:randomly` reports the same totals as at
   HEAD `98094f3b6a54f428e54212f63597bedf538d9db9`: `581 passed`, `0 failed`, with no case deleted or renamed.
@@ -320,7 +331,7 @@ Validation (Plan Freeze) — Initial validation ran on every row at Step 8b; the
 - Boundary: the new module owns the reconcile trio, the bounded remote query (`query_remote_ref_shas`,
   `_resolve_remote_url`, `_redact_remote_url`), the verdict vocabulary (`PostconditionResult`), and the three
   evidence helpers (`_postcondition_passed`, `_evidence_gap`, `_evidence_contradiction`). The measured move is
-  9,330 B; `repository_state.py` keeps `RepositoryState` (15,804 B), `normalize_path`, `_query_or_default`,
+  9,336 B; `repository_state.py` keeps `RepositoryState` (15,804 B), `normalize_path`, `_query_or_default`,
   the two capture helpers, and the guards, and imports the verdict vocabulary and `reconcile_write` from the
   new module.
 - Cycle control: `repository_state.py`, `format_output.py`, and `write_protection_pipeline.py` import from
@@ -456,9 +467,9 @@ Validation (Plan Freeze) — Initial validation ran on every row at Step 8b; the
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Characterization baseline: record the HEAD census and module size, confirm the moved-component cases are green | Pending | — | — | REQ-009 |
-| 2 | Extract into `scripts/mcp_servers/git/write_reconciliation.py`, trim `scripts/mcp_servers/git/repository_state.py`, rewire the two callers, update `scripts/mcp_servers/git/errors.py` | Pending | — | — | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-007 |
-| 3 | Follow the move through the test modules' imports and patch targets | Pending | — | — | REQ-006 |
-| 4 | Remove the named-file implementation statement in `docs/22_mcp/mcp_04_05_git.md` | Pending | — | — | REQ-008 |
+| 2 | Extract into `scripts/mcp_servers/git/write_reconciliation.py`, trim `scripts/mcp_servers/git/repository_state.py`, rewire the two callers, update `scripts/mcp_servers/git/errors.py` | In Progress | — | — | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-007 |
+| 3 | Follow the move through the test modules' imports and patch targets | In Progress | — | — | REQ-006 |
+| 4 | Remove the named-file implementation statement in `docs/22_mcp/mcp_04_05_git.md` | In Progress | — | — | REQ-008 |
 | 5 | Full validation, mutation check, and `deploy/deploy.sh` sync | Pending | — | — | REQ-003, REQ-004, REQ-006, REQ-008, REQ-009, REQ-010 |
 
 ### Blocker Log
@@ -469,7 +480,16 @@ Validation (Plan Freeze) — Initial validation ran on every row at Step 8b; the
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261213-134308_01_scripts_mcp_servers_git_write_reconciliation.py.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261213-134308_02_scripts_mcp_servers_git_repository_state.py.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261213-134308_03_scripts_mcp_servers_git_format_output.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-134308_04_scripts_mcp_servers_git_write_protection_pipeline.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-134308_05_scripts_mcp_servers_git_errors.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-134308_06_tests_mcp_servers_git_test_repository_state.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261213-134308_08_tests_mcp_servers_git_test_git_write_postconditions.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261213-134308_10_tests_mcp_servers_git_test_git_security_compliance.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-134308_11_tests_agent_test_secrets_masker.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-134308_12_docs_22_mcp_mcp_04_05_git.md.md | 4,5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -478,8 +498,7 @@ Validation (Plan Freeze) — Initial validation ran on every row at Step 8b; the
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-073522
-- **Evidence revision**: 98094f3b6a54f428e54212f63597bedf538d9db9 — the 40-hex HEAD at which the evidence was
-  verified; printed by `uv run python tools/check_evidence_freshness.py record plans/20261213-073522_gitrecon001_extract-git-write-reconciliation.md`
+- **Evidence revision**: 5500478af47ebd3bd4e73aa9fc20fa1f86cb40c9
 - **Related target files**: `scripts/mcp_servers/git/write_reconciliation.py`,
   `scripts/mcp_servers/git/repository_state.py`, `scripts/mcp_servers/git/format_output.py`,
   `scripts/mcp_servers/git/write_protection_pipeline.py`, `scripts/mcp_servers/git/errors.py`,
@@ -513,3 +532,5 @@ Validation (Plan Freeze) — Initial validation ran on every row at Step 8b; the
 | REQ-009 | census on the caller-facing modules | `tests/mcp_servers/git/test_git_write_postconditions.py` | Phase 1, Phase 5 | AC-2, AC-4 | `uv run pytest tests/mcp_servers/git/ -p no:randomly -q` | Confirmed by repository evidence |
 | REQ-009 | suite-wide totals against the 6 registered baseline entries | `scripts/mcp_servers/git/write_reconciliation.py` | Phase 5 | AC-4 | `uv run pytest tests/ -n logical -m "not repo_scan"`, `uv run diff-cover coverage.xml --compare-branch=master --fail-under=90` | Confirmed by repository evidence |
 | REQ-010 | Issue `Acceptance Criteria` `AC-5` | `scripts/mcp_servers/git/write_reconciliation.py` | Phase 5 | AC-5 | `uv run pytest tests/mcp_servers/git/test_git_write_postconditions.py::TestPushPostcondition::test_fails_when_the_remote_ref_differs_from_local_head -q` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-134308 -->
