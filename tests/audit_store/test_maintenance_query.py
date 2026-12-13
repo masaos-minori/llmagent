@@ -64,7 +64,15 @@ def _request(**arguments: str) -> protocol.MaintenanceRequest:
     )
 
 
-def _event(event_seq: int, *, occurred_at: float, stream_id: str = "s1") -> AuditEvent:
+def _event(
+    event_seq: int,
+    *,
+    occurred_at: float,
+    stream_id: str = "s1",
+    outcome: str = "ok",
+    write_outcome: str = "",
+    idempotency_key_hash: str = "",
+) -> AuditEvent:
     """A stored row with the widest realistic identification-field shapes."""
     identifier = "0198f3a6-0000-7000-8000-000000000000"
     return AuditEvent(
@@ -83,7 +91,9 @@ def _event(event_seq: int, *, occurred_at: float, stream_id: str = "s1") -> Audi
         task_id=identifier,
         operation_id=identifier,
         request_id=identifier,
-        outcome="ok",
+        idempotency_key_hash=idempotency_key_hash,
+        outcome=outcome,
+        write_outcome=write_outcome,
     )
 
 
@@ -104,7 +114,7 @@ class TestProjection:
     def test_projection_names_are_the_reply_contract_fields(self) -> None:
         # The statement's projection and the reply shape cannot drift apart.
         assert set(mod.ROW_FIELDS) == protocol.QUERY_ROW_FIELDS
-        assert len(mod.ROW_FIELDS) == 17
+        assert len(mod.ROW_FIELDS) == 19
         assert "details_json" not in mod.ROW_FIELDS
         assert "previous_hash" not in mod.ROW_FIELDS
         assert "record_hash" not in mod.ROW_FIELDS
@@ -145,6 +155,7 @@ class TestProjection:
             "error_code",
             "actor_id_hash",
             "target_id",
+            "idempotency_key_hash",
         }
 
 
@@ -288,9 +299,10 @@ class TestRun:
         assert set(row) == protocol.QUERY_ROW_FIELDS
         assert row["event_seq"] == 1
         assert row["schema_version"] == 1
-        assert (
-            "outcome" not in row
-        )  # `outcome` is a filter column, not a projection field
+        # The two outcome fields are reply fields now, not filter columns only: they are
+        # the evidence the Writer outage rule reads.
+        assert row["outcome"] == "ok"
+        assert row["write_outcome"] == ""
         assert result.truncated is False
         event = EMITTED[0]
         assert event.event_type == "maintenance_op"
@@ -300,6 +312,31 @@ class TestRun:
             "truncated": "false",
             "path_hash": "",
         }
+
+    def test_filter_on_the_call_key_hash_returns_the_rows_for_one_call(
+        self, granted: tuple[store_mod.AuditStore, MaintenanceStore]
+    ) -> None:
+        runtime, maintenance = granted
+        runtime.append(_event(1, occurred_at=NOW, idempotency_key_hash="b" * 64))
+        runtime.append(_event(2, occurred_at=NOW, idempotency_key_hash="c" * 64))
+        request = _request(
+            period_start=str(NOW - 3600),
+            period_end=str(NOW),
+            filter_column="idempotency_key_hash",
+            filter_value="b" * 64,
+        )
+        result = mod.run_query(
+            maintenance.connection, append=_record, config=_config(), request=request
+        )
+        # One logical call: only the row whose hash was asked for comes back, and the hash
+        # itself is not a reply field.
+        assert len(result.rows) == 1
+        assert result.rows[0]["event_seq"] == 1
+        assert "idempotency_key_hash" not in result.rows[0]
+        # The value is bound, never read as statement text.
+        statement = mod.build_statement("idempotency_key_hash")
+        assert statement.endswith("AND idempotency_key_hash = ? LIMIT ?")
+        assert "b" * 64 not in statement
 
     def test_a_run_that_reaches_the_cap_reports_truncation(
         self, granted: tuple[store_mod.AuditStore, MaintenanceStore]

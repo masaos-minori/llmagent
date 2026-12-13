@@ -135,6 +135,8 @@ The result fields the Agent reads from a response are `output`, `is_error`, `req
 | `partially_applied` | the operation ran and part of it landed, or it ended with the evidence of a partial run, so a run that spawned is never read as proof that nothing landed | never automatic |
 | `termination_unconfirmed` | the parent did not confirm how the process ended, so the record carries no proof that the process stopped | never automatic |
 
+A tool that declares `reconciliation_policy` `not_required` has nothing to resolve, so the control path reports `not_reconcilable` even when a reconciler is registered for it. The audit-side result for a lost response is produced by the audit reconciler, as stated in [the per-call step](../41_db/db_10_audit_store.md#per-call-resolution-after-a-writer-outage).
+
 `execution_mode` and `side_effect_applied` distinguish a preview (`preview`, nothing applied), an applied call, and a no-op (`no_op`, for example a refused call): a preview never reports `side_effect_applied`.
 
 The CI/CD server's status-to-error-code classification is described in `mcp_04_03_rag-pipeline-and-cicd.md` and is not duplicated here. Transport behavior (retry, timeout, health accounting): [mcp_03_03](./mcp_03_03_transport-and-health.md#httptransport).

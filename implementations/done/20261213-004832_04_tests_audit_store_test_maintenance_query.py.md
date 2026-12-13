@@ -69,9 +69,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the projection, whitelist, and `outcome` pins | Pending | — | — | the `outcome`-exclusion assertion contradicts REQ-001 before the change |
-| 2 | Add the filter-by-hash test | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the projection, whitelist, and `outcome` pins | Completed | 20261213-090517 | 20261213-090517 | Files: tests/audit_store/test_maintenance_query.py. Count pin 17 to 19, whitelist pin gained idempotency_key_hash, the outcome-exclusion assertion was replaced by assertions that the run row carries outcome and write_outcome. The helper _event gained keyword-only arguments outcome, write_outcome and idempotency_key_hash with the previous defaults, so the new case can seed two different hashes without a new fixture. |
+| 2 | Add the filter-by-hash test | Completed | 20261213-090517 | 20261213-090517 | Files: tests/audit_store/test_maintenance_query.py. New test test_filter_on_the_call_key_hash_returns_the_rows_for_one_call seeds two events with different hashes, filters on idempotency_key_hash, and asserts only the matching row is returned, that the hash is not a reply field, and that the statement keeps the value as a bound parameter. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-101111 | 20261213-101111 | Verification at revision 9346491e3a82: structure and stale-reference checks clean, evidence freshness unchanged 4 changed 0. Targeted runs: this module 19 passed; test_maintenance_export.py, test_writer_server.py and tests/integration/test_audit_maintenance_roundtrip.py 87 passed, confirming the Compatibility note that the derived consumers need no change. ruff format and check Pass. mypy on the changed file Pass; the 23 findings under tests/audit_store are in modules this row did not change. End-of-batch full suite with coverage and diff-cover still pending, so the row stays In Progress per Batch mode plan batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

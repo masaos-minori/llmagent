@@ -168,20 +168,20 @@ Cite rows of `Implementation Target Files` in 1-indexed row order; the step sequ
 match the table's row order.
 
 1. **Phase 1: Extend the audit query contract**
-   - [ ] Add `outcome` and `write_outcome` to the reply field set in `scripts/audit_store/maintenance_protocol.py` (REQ-001)
-   - [ ] Add the `idempotency_key_hash` filter and the two projection fields in `scripts/audit_store/maintenance_query.py` (REQ-001)
-   - [ ] Update the pinned set, count, and full-cap size test in `tests/audit_store/test_maintenance_protocol.py` (REQ-001)
-   - [ ] Update the projection and whitelist pins and add the filter-by-hash test in `tests/audit_store/test_maintenance_query.py` (REQ-001)
+   - [x] Add `outcome` and `write_outcome` to the reply field set in `scripts/audit_store/maintenance_protocol.py` (REQ-001)
+   - [x] Add the `idempotency_key_hash` filter and the two projection fields in `scripts/audit_store/maintenance_query.py` (REQ-001)
+   - [x] Update the pinned set, count, and full-cap size test in `tests/audit_store/test_maintenance_protocol.py` (REQ-001)
+   - [x] Update the projection and whitelist pins and add the filter-by-hash test in `tests/audit_store/test_maintenance_query.py` (REQ-001)
 2. **Phase 2: Add the reconciler**
-   - [ ] Create `scripts/mcp_servers/audit_reconciler.py` with the classification, the unverifiable cases, and the registration helper (REQ-002, REQ-003, REQ-004)
-   - [ ] Create `tests/mcp_servers/test_audit_reconciler.py` for each result, the unverifiable cases, the no-replay guarantee, the key-hash agreement, and the helper (REQ-002, REQ-003, REQ-004)
+   - [x] Create `scripts/mcp_servers/audit_reconciler.py` with the classification, the unverifiable cases, and the registration helper (REQ-002, REQ-003, REQ-004)
+   - [x] Create `tests/mcp_servers/test_audit_reconciler.py` for each result, the unverifiable cases, the no-replay guarantee, the key-hash agreement, and the helper (REQ-002, REQ-003, REQ-004)
 3. **Phase 3: Make the control API policy-aware**
-   - [ ] Report `not_reconcilable` by declared policy, expose the creation-time lookup and the registered-tool check, and offload the build in `scripts/mcp_servers/control_api.py` (REQ-005)
-   - [ ] Add the control API tests in `tests/mcp_servers/test_call_state_api.py` (REQ-005)
+   - [x] Report `not_reconcilable` by declared policy, expose the creation-time lookup and the registered-tool check, and offload the build in `scripts/mcp_servers/control_api.py` (REQ-005)
+   - [x] Add the control API tests in `tests/mcp_servers/test_call_state_api.py` (REQ-005)
 4. **Phase 4: Register at the bootstrap**
-   - [ ] Call the registration helper and the policy configuration from `scripts/mcp_servers/server.py` (REQ-004, REQ-005)
+   - [x] Call the registration helper and the policy configuration from `scripts/mcp_servers/server.py` (REQ-004, REQ-005)
 5. **Phase 5: Documentation**
-   - [ ] Update `docs/41_db/db_10_audit_store.md`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, and `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` (REQ-006)
+   - [x] Update `docs/41_db/db_10_audit_store.md`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, and `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` (REQ-006)
 6. **Phase 6: Deployment and verification**
    - [ ] Run the validation sequence and `tools/run_validation_gates.py`; hand off to `skills/deploy/SKILL.md` once the change is committed and pushed (deploying is the user's decision); check UNK-02 against the deployed `config/audit_writer.toml` (REQ-001 to REQ-006; all rows)
 
@@ -216,11 +216,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend the audit query contract (`scripts/audit_store/maintenance_protocol.py`, `scripts/audit_store/maintenance_query.py`, and their two contract test modules) | In Progress | — | — |  |
-| 2 | Add the reconciler (`scripts/mcp_servers/audit_reconciler.py`, `tests/mcp_servers/test_audit_reconciler.py`) | In Progress | — | — |  |
-| 3 | Make the control API policy-aware (`scripts/mcp_servers/control_api.py`, `tests/mcp_servers/test_call_state_api.py`) | In Progress | — | — |  |
-| 4 | Register at the bootstrap (`scripts/mcp_servers/server.py`) | In Progress | — | — |  |
-| 5 | Update the three documents | In Progress | — | — |  |
+| 1 | Extend the audit query contract (`scripts/audit_store/maintenance_protocol.py`, `scripts/audit_store/maintenance_query.py`, and their two contract test modules) | Completed | — | 20261213-101122 |  |
+| 2 | Add the reconciler (`scripts/mcp_servers/audit_reconciler.py`, `tests/mcp_servers/test_audit_reconciler.py`) | Completed | — | 20261213-101122 |  |
+| 3 | Make the control API policy-aware (`scripts/mcp_servers/control_api.py`, `tests/mcp_servers/test_call_state_api.py`) | Completed | — | 20261213-101122 |  |
+| 4 | Register at the bootstrap (`scripts/mcp_servers/server.py`) | Completed | — | 20261213-101122 |  |
+| 5 | Update the three documents | Completed | — | 20261213-101122 |  |
 | 6 | Deployment hand-off and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -231,18 +231,18 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-004832_01_scripts_audit_store_maintenance_protocol.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-004832_02_scripts_audit_store_maintenance_query.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-004832_03_tests_audit_store_test_maintenance_protocol.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-004832_04_tests_audit_store_test_maintenance_query.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-004832_05_scripts_mcp_servers_audit_reconciler.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-004832_06_tests_mcp_servers_test_audit_reconciler.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-004832_07_scripts_mcp_servers_control_api.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-004832_08_tests_mcp_servers_test_call_state_api.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-004832_09_scripts_mcp_servers_server.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261213-004832_10_docs_41_db_db_10_audit_store.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261213-004832_11_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261213-004832_12_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261213-004832_01_scripts_audit_store_maintenance_protocol.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-004832_02_scripts_audit_store_maintenance_query.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-004832_03_tests_audit_store_test_maintenance_protocol.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-004832_04_tests_audit_store_test_maintenance_query.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-004832_05_scripts_mcp_servers_audit_reconciler.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-004832_06_tests_mcp_servers_test_audit_reconciler.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-004832_07_scripts_mcp_servers_control_api.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-004832_08_tests_mcp_servers_test_call_state_api.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-004832_09_scripts_mcp_servers_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261213-004832_10_docs_41_db_db_10_audit_store.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261213-004832_11_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261213-004832_12_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

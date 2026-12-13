@@ -9,12 +9,13 @@ opens its own store handle from the validated `[dedup]` config and never imports
 `mcp_servers.server` or `mcp_servers.dispatch`.
 """
 
+import asyncio
 import dataclasses
 import hmac
 import logging
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Protocol
 
 from fastapi import Request
@@ -54,6 +55,11 @@ _control_server = ""
 _control_store: DedupStore | None = None
 _reconcilers: dict[str, Reconciler] = {}
 
+# The declared-policy map written by configure_reconciliation_policies; a tool with no
+# entry has no policy, and the policy is read before the registry (REQ-005). The
+# vocabulary is the closed set in `scripts/shared/resource_scope.py`.
+_reconciliation_policies: dict[str, str] = {}
+
 
 def configure_control(
     token: str, dedup_config: DedupStoreConfig | None, server_name: str
@@ -89,6 +95,40 @@ def register_reconciler(tool_name: str, reconciler: Reconciler) -> None:
 def clear_reconcilers() -> None:
     """Drop the reconciler registry; used by fixtures between tests."""
     _reconcilers.clear()
+
+
+def configure_reconciliation_policies(entries: Iterable[Mapping[str, Any]]) -> None:
+    """Inject this process's declared reconciliation_policy metadata (bootstrap seam).
+
+    The declared policy is read before the registry (REQ-005); tools absent from the
+    map have no policy. Entries without a name or reconciliation_policy are skipped,
+    mirroring `configure_tool_retry_policies` in `scripts/mcp_servers/dispatch.py`.
+    """
+    global _reconciliation_policies
+    _reconciliation_policies = {
+        str(entry["name"]): str(entry["reconciliation_policy"])
+        for entry in entries
+        if entry.get("name") and entry.get("reconciliation_policy")
+    }
+
+
+def reconciled_tools() -> list[str]:
+    """The tool names present in the reconciler registry."""
+    return list(_reconcilers)
+
+
+def created_epoch_for(key: str) -> float | None:
+    """The row's creation time, read through the store handle this module already opens.
+
+    None when the store is not configured or the row is absent; this is the lookup the
+    registration helper binds into the audit reconciler (Plan D-3). It never opens a
+    second store handle.
+    """
+    store = _control_store
+    if store is None:
+        return None
+    row = store.get_execution(key)
+    return row.created_epoch if row is not None else None
 
 
 class _ControlApp(Protocol):
@@ -129,7 +169,9 @@ def attach_control_api(app: _ControlApp) -> None:
         if store is None:
             return _respond(503, _error_payload(key, "store_unavailable"), req_id)
         if (request.method, reconcile) == ("POST", True):
-            status, body = build_reconcile(store, key)
+            # The build can reach the maintenance socket through a registered
+            # reconciler, so it runs on a worker thread and not the event loop (REQ-005).
+            status, body = await asyncio.to_thread(build_reconcile, store, key)
         elif (request.method, reconcile) == ("GET", False):
             status, body = build_call_state(store, key)
         else:
@@ -233,6 +275,19 @@ def build_reconcile(store: DedupStore, key: str) -> tuple[int, dict[str, Any]]:
             review=True,
             digest="",
             code="attempts_exhausted",
+        )
+
+    if _reconciliation_policies.get(view.tool_name) == "not_required":
+        # The declared policy is read before the registry (REQ-005): a tool that
+        # declares nothing to resolve is reported without consulting the registry and
+        # without moving the row.
+        return 200, _reconcile_payload(
+            view,
+            decision="operator_review",
+            outcome="none",
+            review=True,
+            digest="",
+            code="not_reconcilable",
         )
 
     reconciler = _reconcilers.get(view.tool_name)

@@ -79,15 +79,15 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two fields to `QUERY_ROW_FIELDS` and update its comment | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 3 pins the set and count) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A for this document; docs rows 10-12 own the text |
+| 1 | Add the two fields to `QUERY_ROW_FIELDS` and update its comment | Completed | 20261213-082209 | 20261213-084447 | Files: scripts/audit_store/maintenance_protocol.py |
+| 2 | Add or update tests per Validation plan (row 3 pins the set and count) | Completed | 20261213-083615 | 20261213-085350 | targeted tests running (testmon select) targeted run: 19056 passed, 9 failed. 4 failures are baselined amem008 fence entries, reproduced at HEAD in a clean worktree, not caused by this change. 5 audit_store red pins are attributed to later procedures in the same batch and recorded in the Blocker Log. adversarial verification: check_evidence_freshness reported tests/audit_store/test_maintenance_cli.py changed since the evidence revision; its cited construction builds rows from QUERY_ROW_FIELDS dynamically, so the claim still holds |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-101111 | 20261213-101111 | gates pass on the changed file; fast-mode gates, ruff, mypy, lint-imports, bandit all Pass. End-of-batch full suite with coverage and diff-cover still pending, so the row stays In Progress per Batch mode plan batch. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A - no test or doc work owned by this procedure; the pins are owned by procedures 03 and 04 and the docs text by procedures 10-12. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | Targeted run left 5 audit_store tests red, each attributed to a later member of this batch: `test_maintenance_export.py` and `test_writer_server.py` derive their sets from the projection, which row 2 owns; `test_maintenance_protocol.py` pins the field set and count, which row 3 owns; `test_maintenance_query.py` pins the projection, which row 4 owns. Recorded per the plan-batch decision of 2026-12-13: the red states are carried to the end-of-batch full-suite run rather than stopping the cycle. | No | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

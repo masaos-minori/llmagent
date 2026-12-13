@@ -75,9 +75,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the imports and the two bootstrap calls after `configure_control` | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (covered by row 6) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the imports and the two bootstrap calls after `configure_control` | Completed | 20261213-095419 | 20261213-095419 | Files: scripts/mcp_servers/server.py. Local imports added in the bootstrap local-import group: register_audit_reconcilers from mcp_servers.audit_reconciler and configure_reconciliation_policies plus created_epoch_for from mcp_servers.control_api, cited by block name because the mcpgate001 overlap moves line numbers. After the configure_control call, the policy map is configured from getattr(self, mcp_tools, ()) first, then the reconciler is registered for every declared tool bound to created_epoch_for, which reads the store handle configure_control opened. The existing audit-client bootstrap and the retry-policy call are unchanged. The lookup is passed as the imported name created_epoch_for, the same construct the procedure cites as control_api.created_epoch_for. |
+| 2 | Add or update tests per Validation plan (covered by row 6) | Completed | 20261213-095419 | 20261213-095419 | Files: no new tests; covered by row 6's helper tests, which pass. The helper does not raise for an entry without a name or policy, as row 6's skip tests assert. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-101111 | 20261213-101111 | Files: scripts/mcp_servers/server.py. ruff format and check Pass; mypy on scripts Pass, 514 source files; lint-imports 10 contracts kept. Targeted run 39 passed; the bootstrap regression run tests/mcp_servers -q passed, 4739 passed 4 skipped, 4 skipped. The end-of-batch full suite with coverage and diff-cover is still pending, so the row stays In Progress per Batch mode plan batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -76,15 +76,15 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the filter column and the two projection fields, update the projection comment | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 4 is the companion pin owner) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A for this document; docs rows 10-12 own the text |
+| 1 | Add the filter column and the two projection fields, update the projection comment | Completed | 20261213-085548 | 20261213-085548 | Files: scripts/audit_store/maintenance_query.py |
+| 2 | Add or update tests per Validation plan (row 4 is the companion pin owner) | Completed | 20261213-085548 | 20261213-085548 | No test edit owned by this row. Targeted run of the Validation plan modules: 91 passed, 3 failed; the 3 are pins owned by procedure 04. The derived consumers in test_maintenance_export.py and test_writer_server.py are green now, as the Compatibility note predicted. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-101111 | 20261213-101111 | Verification at revision 9346491e3a82: structure and stale-reference checks clean, evidence freshness unchanged 7 changed 0. Fast-mode gates Pass on the changed file; ruff check Pass. End-of-batch full suite with coverage and diff-cover still pending, so the row stays In Progress per Batch mode plan batch. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A - no test or doc work owned by this row; the pins belong to procedure 04 and the docs text to procedures 10-12. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | Three pins in `tests/audit_store/test_maintenance_query.py` are red: `TestProjection::test_projection_names_are_the_reply_contract_fields`, `TestProjection::test_filter_columns_are_the_closed_whitelist`, `TestRun::test_a_run_projects_the_confirmed_fields_and_keeps_value_types`. They are owned by procedure 04 and are green once its pins are updated. Recorded per the plan-batch decision of 2026-12-13. | No | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

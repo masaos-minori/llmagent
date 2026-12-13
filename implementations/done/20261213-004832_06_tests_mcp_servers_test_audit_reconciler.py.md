@@ -75,14 +75,14 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the test module with the fixtures and the outcome tests | Pending | — | — | |
-| 2 | Add the no-replay, key-hash, and registration-helper tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Create the test module with the fixtures and the outcome tests | Completed | 20261213-093028 | 20261213-093028 | Files: tests/mcp_servers/test_audit_reconciler.py. Fixture row builds a reply row from protocol.QUERY_ROW_FIELDS plus the two outcome fields; stub_reply returns the run_command reply shape; outcome tests cover evidence_found, no_evidence, ambiguous, unverifiable, and the intent split by event_type and outcome allowed. 13 passed on the targeted run. |
+| 2 | Add the no-replay, key-hash, and registration-helper tests | Completed | 20261213-094035 | 20261213-094035 | Files: tests/mcp_servers/test_audit_reconciler.py. Unverifiable cases covered for MaintenanceUnreachableError, a refused query reply, a ProtocolError period beyond the bound, a truncated reply, and an unknown creation time asserted before the socket is reached. Key-hash pin asserts request filter_column idempotency_key_hash and sha256 of the call key equals idempotency_key_hash. No-replay test uses the control-API seam and asserts the ledger row is unchanged. The three registration-helper tests pass once procedure 07 added control_api.reconciled_tools; the Blocker Log entry is resolved. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-101111 | 20261213-101111 | Files: tests/mcp_servers/test_audit_reconciler.py. Targeted run 16 passed, 0 failed after procedure 07 landed; the fixture resets the reconciler registry and the policy map for every test. ruff format and check Pass; mypy on the changed file Pass. The stale-reference Fail on procedure 05 is new_target_exists for its own created target, the expected post-implementation state per tools/run_procedure_cycle_checks.py. End-of-batch full suite with coverage and diff-cover, which this row's Validation plan requires, still pending, so the row stays In Progress per Batch mode plan batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | The three registration-helper tests call control_api.reconciled_tools, which procedure 07 adds; expected red until row 7 lands | Yes | 2026-12-13 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

@@ -63,8 +63,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the policy, lookup, and offload tests | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the policy, lookup, and offload tests | Completed | 20261213-094333 | 20261213-094333 | Files: tests/mcp_servers/test_call_state_api.py. Three new tests added to TestReconcileFlow after the existing four, which are unchanged. The policy test asserts error_code not_reconcilable, that the stub was never called, and that the row stayed pending. The lookup test asserts created_epoch_for equals the seeded row created_epoch and None for an unknown key. The offload test asserts the stub records the thread name and that no running event loop is visible on the thread the build reached it on, which proves the middleware ran the build on a worker thread. _setup now also resets the new policy map, and the stub gained the thread recording per the Design decision. Targeted run 23 passed, no regression. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-101111 | 20261213-101111 | Files: tests/mcp_servers/test_call_state_api.py. ruff format and check Pass; check_mock_patch_targets Pass; gates Pass. mypy reports 6 findings on unchanged lines of this module, unchanged from before the cycle, and the new lines are clean; the module-level mypy run over tests/mcp_servers carries pre-existing findings in other unchanged modules. diff-cover against the 90% threshold is the end-of-batch run, so the row stays In Progress per Batch mode plan batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

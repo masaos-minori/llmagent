@@ -66,8 +66,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two sentences in the write-outcomes section | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Add the two sentences in the write-outcomes section | Completed | 20261213-095759 | 20261213-095759 | Files: docs/22_mcp/mcp_02_03_audit-logging-and-errors.md. Two sentences added in the write-outcomes section after the outcome table: a tool declaring reconciliation_policy not_required reports not_reconcilable even when a reconciler is registered because there is nothing to resolve, and the audit-side result for a lost response is produced by the audit reconciler, pointing to the per-call resolution step already linked for applied_audit_failed. The outcome-to-result mapping table is not restated and the never automatic column values are unchanged. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261213-095759 | 20261213-095759 | Files: docs/22_mcp/mcp_02_03_audit-logging-and-errors.md. All four documentation checkers Pass: check_docs_quality, check_docs_structure for this file, check_docs_content_policy, check_docs_consistency --domain mcp. Documentation-only row, so the end-of-batch code suite and diff-cover do not apply; the wording agrees with the db_10 statement read by the consistency checker. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -8,7 +8,9 @@ and the control module state is reset for every test.
 
 from __future__ import annotations
 
+import asyncio
 import sqlite3
+import threading
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -51,6 +53,7 @@ def _setup(
 ) -> tuple[TestClient, DedupStore]:
     """Build the app and the store the control API reads, with state reset."""
     control_api.clear_reconcilers()
+    control_api.configure_reconciliation_policies([])
     config = _config(tmp_path, lease_seconds=lease_seconds, max_attempts=max_attempts)
     store = open_dedup_store(config)
     app = FastAPI()
@@ -98,14 +101,30 @@ def _reconcile_history(
 
 
 class _StubReconciler:
-    """Fixed-outcome reconciler registered through the registry seam."""
+    """Fixed-outcome reconciler registered through the registry seam.
+
+    The stub records the thread name it ran on and whether a running event loop was
+    visible on that thread, so the offload assertion is deterministic.
+    """
 
     def __init__(self, outcome: str) -> None:
         self._outcome = outcome
+        self.calls = 0
+        self.thread_name = ""
+        self.on_event_loop_thread = False
 
     def reconcile(
         self, tool_name: str, call_key: str, snapshot: Mapping[str, str]
     ) -> ReconcileEvidence:
+        self.calls += 1
+        self.thread_name = threading.current_thread().name
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            # A worker thread sees no running loop; the event-loop thread does.
+            self.on_event_loop_thread = False
+        else:
+            self.on_event_loop_thread = True
         return ReconcileEvidence(outcome=self._outcome, digest="stub-digest")
 
 
@@ -346,6 +365,52 @@ class TestReconcileFlow:
         assert body["decision"] == "operator_review"
         assert body["error_code"] == "reconciler_failed"
         assert store.get_execution("call-reconciler-error").status == "pending"
+
+    def test_not_required_policy_reports_not_reconcilable_even_when_registered(
+        self, tmp_path: Path
+    ) -> None:
+        client, store = _setup(tmp_path, lease_seconds=1)
+        _seed(store, "call-not-required", now_epoch=_PAST)
+        control_api.configure_reconciliation_policies(
+            [{"name": TOOL_NAME, "reconciliation_policy": "not_required"}]
+        )
+        stub = _StubReconciler("ambiguous")
+        control_api.register_reconciler(TOOL_NAME, stub)
+        body = client.post(
+            "/v1/call_state/call-not-required/reconcile", headers=_headers()
+        ).json()
+        assert body["error_code"] == "not_reconcilable"
+        # The policy branch answers before the registry is read, so the stub never ran
+        # and the row stayed pending.
+        assert stub.calls == 0
+        row = store.get_execution("call-not-required")
+        assert row is not None
+        assert row.status == "pending"
+
+    def test_created_epoch_lookup_returns_the_seeded_row_time(
+        self, tmp_path: Path
+    ) -> None:
+        _client, store = _setup(tmp_path)
+        _seed(store, "call-created", now_epoch=_PAST)
+        row = store.get_execution("call-created")
+        assert row is not None
+        assert control_api.created_epoch_for("call-created") == row.created_epoch
+        assert control_api.created_epoch_for("call-unknown") is None
+
+    def test_reconcile_build_runs_off_the_event_loop(self, tmp_path: Path) -> None:
+        client, store = _setup(tmp_path, lease_seconds=1)
+        _seed(store, "call-offload", now_epoch=_PAST)
+        stub = _StubReconciler("ambiguous")
+        control_api.register_reconciler(TOOL_NAME, stub)
+        body = client.post(
+            "/v1/call_state/call-offload/reconcile", headers=_headers()
+        ).json()
+        assert body["outcome"] == "ambiguous"
+        # The build reached the stub on a worker thread, not on the thread the event
+        # loop runs on, which is what the offload in the middleware guarantees.
+        assert stub.calls == 1
+        assert stub.thread_name != ""
+        assert stub.on_event_loop_thread is False
 
 
 class TestUnknownAndMalformedKey:

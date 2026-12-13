@@ -442,6 +442,11 @@ class MCPServer:
         # fails side-effecting calls closed in dispatch.
         from shared.mcp_dedup import load_dedup_section
 
+        from mcp_servers.audit_reconciler import register_audit_reconcilers
+        from mcp_servers.control_api import (
+            configure_reconciliation_policies,
+            created_epoch_for,
+        )
         from mcp_servers.dispatch import (
             configure_audit_client,
             configure_dedup,
@@ -473,6 +478,15 @@ class MCPServer:
             (control_table or {}).get("auth_token", "")
         )
         configure_control(control_token, dedup_cfg, self.server_name)
+
+        # Audit-backed reconciler bootstrap (audout002 REQ-004, REQ-005): the declared
+        # policy map is configured first, then the reconciler is registered for every
+        # tool this server declares that needs reconciliation, bound to the
+        # creation-time lookup that reads the store handle `configure_control` just
+        # opened. Entries without a name or policy are skipped, matching the fail-safe
+        # shape of the retry-policy call below.
+        configure_reconciliation_policies(getattr(self, "mcp_tools", ()))
+        register_audit_reconcilers(getattr(self, "mcp_tools", ()), created_epoch_for)
 
         # Audit bootstrap (plan auditsql003 row 24, REQ-009): the process client is built once
         # here from this server's key, which is the `service` value the client stamps at append,

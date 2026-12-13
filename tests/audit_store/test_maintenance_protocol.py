@@ -243,8 +243,8 @@ class TestReplies:
             "truncated",
         }
         assert mod.FINDING_FIELDS == {"stream_id", "event_seq", "reason"}
-        # REQ-003 (owner decision of 2026-12-08): the 17 identification fields, with
-        # `details_json` and the hash-chain fields excluded.
+        # The reply shape is the identification fields plus the two outcome fields the Writer
+        # outage rule reads, with `details_json` and the hash-chain fields excluded.
         assert mod.QUERY_ROW_FIELDS == {
             "event_id",
             "schema_version",
@@ -263,8 +263,10 @@ class TestReplies:
             "task_id",
             "operation_id",
             "request_id",
+            "outcome",
+            "write_outcome",
         }
-        assert len(mod.QUERY_ROW_FIELDS) == 17
+        assert len(mod.QUERY_ROW_FIELDS) == 19
 
     def test_hold_and_release_replies_use_their_count_fields(self) -> None:
         # `created` and `released` are the write results of the two hold kinds.
@@ -325,12 +327,13 @@ class TestReplies:
             mod.maintenance_reply(mod.KIND_QUERY, rows=[], truncated=1)
 
     def test_largest_reply_fits_the_amended_maintenance_frame_limit(self) -> None:
-        """AC-4: the full-cap reply (1000 rows, 17 fields) encodes inside 1048576 B.
+        """AC-4: the full-cap reply (1000 rows, 19 fields) encodes inside 1048576 B.
 
-        Measured 2026-12-08 at the realistic maximum row shape: 650 B per row, so the
-        1000-row reply is 651,056 B, which is inside the amended maintenance frame limit
+        Measured 2026-12-13 at the realistic maximum row shape: 713 B per row, so the
+        1000-row reply is 714,056 B, which is inside the amended maintenance frame limit
         (owner decision of 2026-12-08) and outside the value the Plan first recorded
-        (524288 B). The runtime limit stays 16384 B.
+        (524288 B). The two outcome fields add 63 B per row over the 17-field shape. The
+        runtime limit stays 16384 B.
         """
         row = {
             "event_id": "0198f3a6-0000-7000-8000-000000000000",
@@ -350,10 +353,12 @@ class TestReplies:
             "task_id": "0198f3a6-0000-7000-8000-000000000000",
             "operation_id": "0198f3a6-0000-7000-8000-000000000000",
             "request_id": "0198f3a6-0000-7000-8000-000000000000",
+            "outcome": "rejected",
+            "write_outcome": "termination_unconfirmed",
         }
         reply = mod.maintenance_reply(mod.KIND_QUERY, rows=[row] * 1000, truncated=True)
         frame = ipc_protocol.encode_frame(reply, max_bytes=1048576)
-        assert len(frame) == 651056
+        assert len(frame) == 714056
         # The limit the Plan first recorded cannot carry this reply.
         with pytest.raises(ipc_protocol.FrameTooLargeError):
             ipc_protocol.encode_frame(reply, max_bytes=524288)

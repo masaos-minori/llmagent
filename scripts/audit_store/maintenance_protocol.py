@@ -98,10 +98,10 @@ REPLY_FIELDS = frozenset(
 )
 FINDING_FIELDS = frozenset({"stream_id", "event_seq", "reason"})
 
-# Query row payload (REQ-003, owner decision of 2026-12-08): the 17 identification fields,
-# `details_json` and the hash-chain fields excluded. The filter columns `tool_name`,
-# `outcome`, `error_code` and `target_id` sit outside this set, so a query can filter on
-# them without returning them.
+# Query row payload: the identification fields, plus `outcome` and `write_outcome` as the
+# evidence fields the Writer outage rule reads. `details_json` and the hash-chain fields
+# stay excluded. Filter columns such as `tool_name`, `error_code` and `target_id` may sit
+# outside this set, so a query can filter on them without returning them.
 QUERY_ROW_FIELDS = frozenset(
     {
         "event_id",
@@ -121,6 +121,8 @@ QUERY_ROW_FIELDS = frozenset(
         "task_id",
         "operation_id",
         "request_id",
+        "outcome",
+        "write_outcome",
     }
 )
 

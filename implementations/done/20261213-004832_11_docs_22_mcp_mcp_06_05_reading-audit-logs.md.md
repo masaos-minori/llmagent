@@ -67,8 +67,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the reply and filter sentences | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Update the reply and filter sentences | Completed | 20261213-095655 | 20261213-095655 | Files: docs/22_mcp/mcp_06_05_reading-audit-logs.md. The query reply bullet adds that the reply also carries outcome and write_outcome, which lets an operator tell an intent record from a completion record without details_json, and states that idempotency_key_hash is a filter column the operator can name and not a returned field. The frame-limit sentence is kept. The identifying-fields table stayed the identification view, the field contract ownership sentence is not restated, and the reconcile outcome mapping is not stated here; the rule lives in db_10. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261213-095655 | 20261213-095655 | Files: docs/22_mcp/mcp_06_05_reading-audit-logs.md. All four documentation checkers Pass: check_docs_quality, check_docs_structure for this file, check_docs_content_policy, check_docs_consistency --domain mcp. Documentation-only row, so the end-of-batch code suite and diff-cover do not apply; the reply fields agree with the db_10 text written by procedure row 10. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

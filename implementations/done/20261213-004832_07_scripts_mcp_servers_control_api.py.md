@@ -89,11 +89,11 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the policy map and the policy-aware branch in `build_reconcile` | Pending | — | — | |
-| 2 | Add `created_epoch_for` (new) and `reconciled_tools` (new) | Pending | — | — | |
-| 3 | Offload the middleware call to a worker thread | Pending | — | — | |
-| 4 | Add or update tests per Validation plan (row 8) | Pending | — | — | |
-| 5 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the policy map and the policy-aware branch in `build_reconcile` | Completed | 20261213-093828 | 20261213-093828 | Files: scripts/mcp_servers/control_api.py. Module state _reconciliation_policies and configure_reconciliation_policies mirror configure_tool_retry_policies, skipping entries without a name or policy. The policy-aware branch in build_reconcile runs on the pending path after the completed, non-pending, live-lease, and attempts-exhausted branches and before the registry lookup, reporting not_reconcilable without moving the row. radon keeps build_reconcile at C, 12 to 13. |
+| 2 | Add `created_epoch_for` (new) and `reconciled_tools` (new) | Completed | 20261213-093828 | 20261213-093828 | Files: scripts/mcp_servers/control_api.py. created_epoch_for reads store.get_execution(key).created_epoch through the module's own store handle and returns None when the store is not configured or the row is absent, never opening a second handle. reconciled_tools returns the tool names present in _reconcilers. Both resolve the expected red recorded in the Blocker Logs of procedures 05 and 06, whose helper tests now pass. |
+| 3 | Offload the middleware call to a worker thread | Completed | 20261213-093828 | 20261213-093828 | Files: scripts/mcp_servers/control_api.py. The middleware POST reconcile branch calls await asyncio.to_thread(build_reconcile, store, key); build_reconcile stays synchronous so the existing tests call it directly. |
+| 4 | Add or update tests per Validation plan (row 8) | N/A | 20261213-093828 | — | no documentation row matched this procedure's scope |
+| 5 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-101111 | 20261213-101111 | Files: scripts/mcp_servers/control_api.py. Gates Pass; ruff format and check Pass; mypy on scripts Pass, 514 source files; lint-imports 10 contracts kept; bandit -ll reports only the pre-existing B105 Medium-confidence finding on the unchanged _control_token line, identical at HEAD, no new finding; radon C(13) is not above the existing C. The 6 mypy findings in tests/mcp_servers/test_call_state_api.py are pre-existing in unchanged lines. End-of-batch full suite with coverage and diff-cover still pending, so the row stays In Progress per Batch mode plan batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

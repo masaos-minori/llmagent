@@ -68,8 +68,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the pinned set, the count, and the size test | Pending | — | — | UNK-01 is answered by this step |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the pinned set, the count, and the size test | Completed | 20261213-090025 | 20261213-090025 | Files: tests/audit_store/test_maintenance_protocol.py. UNK-01 answered by the measurement: the 1000-row 19-field reply encodes to 714056 B, inside the 1048576 B maintenance frame limit and outside 524288 B; no limit was changed. The fixture row uses the longest vocabulary values, outcome rejected and write_outcome termination_unconfirmed. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-101111 | 20261213-101111 | Verification at revision 9346491e3a82: structure and stale-reference checks clean, evidence freshness unchanged 4 changed 0. Targeted run 37 passed. ruff format and check Pass; mypy on the changed file Pass, and the 23 mypy findings under tests/audit_store are in modules this row did not change. End-of-batch full suite with coverage and diff-cover still pending, so the row stays In Progress per Batch mode plan batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -234,9 +234,11 @@ What the trail shows when the Writer cannot be reached depends on when the appen
 | Intent recorded, completion missing, and the caller's response also lost | The state is `outcome_unknown`; the audit trail alone cannot decide it. |
 | Tools with no intent phase (file write, git, shell) | A completion record is the only audit evidence; without it nothing is shown. |
 
-The audit-side reconcile result uses the reconcile vocabulary of the call-state contract. A completion
-record with an applied-type outcome is `evidence_found`. An intent record only, or no record, is
-`no_evidence`. Conflicting completion records for one operation are `ambiguous`. A state in which the
+The audit-side reconcile result uses the reconcile vocabulary of the call-state contract. It is
+produced by the audit reconciler from the query rows for one call: the reconciler reads `outcome` and
+`write_outcome` and looks the call up by `idempotency_key_hash`. A completion record with an
+applied-type outcome is `evidence_found`. An intent record only, or no record, is `no_evidence`.
+Conflicting completion records for one operation are `ambiguous`. A state in which the
 query cannot be made, such as an unreachable Writer or a period beyond the query bound, is
 `unverifiable`. No result authorizes re-execution of a side-effecting tool. A call with no registered
 reconciler, or whose tool declares no reconciliation, reports `not_reconcilable`; a reconciler that
@@ -286,7 +288,8 @@ A no-auto-retry outcome (`applied_audit_failed`, `outcome_unknown`) is resolved 
 
 1. Take the `request_id` from the caller's result and look the operation up with `query`, filtering on
    `request_id` or `operation_id` for the period of the call.
-2. Classify the result with the table in [Writer outage evidence](#writer-outage-evidence).
+2. Classify the result with the table in [Writer outage evidence](#writer-outage-evidence). For a lost
+   response, the audit reconciler answers this step from the query rows of the call.
 3. When no completion record exists, check the target by the tool's declared `reconciliation_policy`:
    the local state for `local_state`, the external system's own records for `external_state`. A tool
    declared `not_required` has nothing to resolve.
@@ -294,6 +297,9 @@ A no-auto-retry outcome (`applied_audit_failed`, `outcome_unknown`) is resolved 
    confirmed not applied.
 5. Record the resolution in the operator's own change record. The audit store is append-only and no code
    path rewrites a stored outcome, so the store holds no record of the resolution.
+
+The lookup is auditable: a query run appends one `maintenance_op` record, as stated in
+[Maintenance socket](#maintenance-socket).
 
 ## Append-only guarantees
 
@@ -375,9 +381,10 @@ serves, and a finding there stops the process with the integrity exit code.
 - The bounds a read runs under are configuration, not request fields: `query_max_period_days` bounds the
   period and `query_row_cap` bounds the rows, so a request argument cannot widen either. A reply that filled
   the cap says so through `truncated` rather than presenting itself as the whole period.
-- A query reply carries the contract identification fields only: `details_json` and the hash-chain fields are
-  not read, which is what keeps the largest bounded reply inside the configured maintenance frame limit. The
-  filter columns sit outside that projection, so a caller can filter on a column the reply does not return.
+- A query reply carries the contract identification fields plus `outcome` and `write_outcome`:
+  `details_json` and the hash-chain fields are not read, which is what keeps the largest bounded reply
+  inside the configured maintenance frame limit. The filter columns sit outside that projection, so a
+  caller can filter on a column the reply does not return.
 - Export answers through `manifest` rather than `rows`: the export projection is the query projection plus
   `details_json`, which the reply contract's `rows` cannot carry, so the file is the evidence for the rows and
   the reply reports the same facts the audit record carries.

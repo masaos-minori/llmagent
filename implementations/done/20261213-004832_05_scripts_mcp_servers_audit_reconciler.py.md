@@ -101,15 +101,15 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module: reconciler class, `classify_rows` (new), `register_audit_reconcilers` (new) | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 6 is its companion test module) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A for this document; docs rows 10-12 own the text |
+| 1 | Create the module: reconciler class, `classify_rows` (new), `register_audit_reconcilers` (new) | Completed | 20261213-094035 | 20261213-094035 | Files: scripts/mcp_servers/audit_reconciler.py. Final shape: the intent split reads the documented intent definition through INTENT_EVENT_TYPES and INTENT_OUTCOME imported from audit_store.writer_server, so an intent row is an intent-type event with outcome allowed per Plan D-5. classify_rows keeps the documented table: completion rows that all say landed give evidence_found, disagreement gives ambiguous, a row the table names no case for gives unverifiable, and intent-only or no rows give no_evidence. digest is sha256 hex of the comma-joined sorted event_seq values of the reply rows. The helper registers tools declaring local_state or external_state only when the registry has no entry yet, skips entries without a name or policy, and returns the registration count. The Blocker Log entry for control_api.reconciled_tools is resolved by procedure 07. |
+| 2 | Add or update tests per Validation plan (row 6 is its companion test module) | Completed | 20261213-101111 | 20261213-101111 | Files: scripts/mcp_servers/audit_reconciler.py. The companion test module tests/mcp_servers/test_audit_reconciler.py is created by procedure row 6 and its targeted run passes, 16 tests; the module-level completion awaits the end-of-batch full suite, so the row stays In Progress per Batch mode plan batch. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-101111 | 20261213-101111 | Files: scripts/mcp_servers/audit_reconciler.py. Verification at revision 9346491e3a82: structure and stale-reference checks clean, evidence freshness unchanged 8 changed 0. ruff format and check Pass; bandit 0 findings; lint-imports 10 contracts kept; radon reports no C or higher. The earlier mypy attr-defined finding is resolved after procedure 07 landed. End-of-batch full suite with coverage and diff-cover still pending, so the row stays In Progress per Batch mode plan batch. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A for this document; docs rows 10-12 own the text. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 1 | mypy attr-defined: the helper reads the registry through control_api.reconciled_tools, which procedure 07 adds; the helper test in row 6 is expected red until row 7 lands | Yes | 2026-12-13 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

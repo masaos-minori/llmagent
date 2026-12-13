@@ -52,12 +52,13 @@ FILTER_COLUMNS = frozenset(
         "error_code",
         "actor_id_hash",
         "target_id",
+        "idempotency_key_hash",
     }
 )
 
 # The projection in contract field order. The tests pin that these names are the reply
-# contract's 17 identification fields, so the statement's column list and the reply shape
-# cannot drift apart.
+# contract's 17 identification fields plus the two outcome fields the Writer outage rule
+# reads, so the statement's column list and the reply shape cannot drift apart.
 ROW_FIELDS = (
     "event_id",
     "schema_version",
@@ -76,6 +77,8 @@ ROW_FIELDS = (
     "task_id",
     "operation_id",
     "request_id",
+    "outcome",
+    "write_outcome",
 )
 
 # Fixed statement template (AC-8). The projection list is a literal built from `ROW_FIELDS`,
