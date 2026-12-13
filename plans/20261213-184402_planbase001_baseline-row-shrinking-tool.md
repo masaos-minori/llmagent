@@ -146,7 +146,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-184402
-- **Evidence revision**: 031af8ff2f10d70422243f7c4997ec5c92c63e13
+- **Evidence revision**: 0c8d18ddbb92bffab8ed8dcba404fe1dc5d43246
 - **Related target files**: `templates/plan.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
