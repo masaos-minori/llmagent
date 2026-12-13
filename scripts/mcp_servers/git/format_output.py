@@ -39,8 +39,8 @@ from mcp_servers.git.git_models import (
     GitPushRequest,
     GitShowRequest,
 )
-from mcp_servers.git.repository_state import (
-    RepositoryState,
+from mcp_servers.git.repository_state import RepositoryState
+from mcp_servers.git.write_reconciliation import (
     _redact_remote_url,
     _resolve_remote_url,
     reconcile_write,

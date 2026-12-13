@@ -18,9 +18,10 @@ as owned elsewhere (REQ-002: what stays here; REQ-003: one-way imports; REQ-004:
 - Measurements verified at HEAD `5500478af`: module 32,618 B; `RepositoryState` block 15,804 B; expected
   after-trim size about 23.5 KB against the 28,000 B cap (AC-1); `tools/check_module_size_baseline.txt` is 0
   bytes and stays 0 bytes (REQ-004).
-- `verify_postcondition()` builds `PostconditionResult` values directly in its non-pull/push branches
-  (`repository_state.py:305`, `:320`, `:342`, `:365`), which is why it imports the verdict vocabulary and
-  evidence helpers rather than only `reconcile_write` (Plan row-2 evidence).
+- `verify_postcondition()` builds `PostconditionResult` values directly in its non-pull/push branches, which
+  is why it imports the verdict vocabulary and evidence helpers rather than only `reconcile_write`
+  (Plan row-2 evidence). The build sites are `scripts/mcp_servers/git/repository_state.py:305`, `:320`, `:342`,
+  `:365`.
 
 ## Design decisions
 
@@ -31,13 +32,18 @@ as owned elsewhere (REQ-002: what stays here; REQ-003: one-way imports; REQ-004:
 - `__all__` trims to `["RepositoryState", "normalize_path"]`: the three moved exported names
   (`PostconditionResult`, `query_remote_ref_shas`, `reconcile_write`) leave the module's export surface, and
   consumers name the new module for them (documents `_03`, `_04`, `_08`, `_10`); no re-export is added.
-- `import subprocess` (`:21`) and `import re` (`:18`) are removed: their only runtime use was
-  `query_remote_ref_shas` (`:502-:510`) and `_redact_remote_url` (`:754`). Keep `os` (used by
-  `normalize_path` at `:432`), `git`, `Path`, `Callable`, `dataclass`/`field`, the pydantic schema imports,
-  and the `mcp_servers.git.errors` import (`OK_REJECTION` is used by the guards at `:209`, `:214`, `:230`,
-  `:240`). Keep `CONFIRMED_NOT_APPLIED` and `OUTCOME_UNKNOWN` from `shared.write_outcome` (used at `:305`,
-  `:320`, `:342`, `:365`); drop the `WriteOutcome` name only if the trimmed module no longer references it —
-  `ruff check` (F401) is the arbiter.
+- `import subprocess` and `import re` at `scripts/mcp_servers/git/repository_state.py:20-21` are removed: their
+  only runtime use was inside the moved blocks. `subprocess` was used at
+  `scripts/mcp_servers/git/repository_state.py:502-510`.
+  `re` was used at `scripts/mcp_servers/git/repository_state.py:754`.
+  Keep `os` (`normalize_path()` uses it), `git`, `Path`, `Callable`, `dataclass`/`field`, the pydantic schema
+  imports, and the `mcp_servers.git.errors` import.
+  `os` is used inside `scripts/mcp_servers/git/repository_state.py:423-432`.
+  `OK_REJECTION` is used by the guards at `scripts/mcp_servers/git/repository_state.py:209`, `:214`, `:230`, `:240`.
+  `CONFIRMED_NOT_APPLIED` and `OUTCOME_UNKNOWN` from `shared.write_outcome` stay, used at
+  `scripts/mcp_servers/git/repository_state.py:305`, `scripts/mcp_servers/git/repository_state.py:320`,
+  `scripts/mcp_servers/git/repository_state.py:342`, `scripts/mcp_servers/git/repository_state.py:365`.
+  `WriteOutcome` is dropped only if the trimmed module no longer references it; `ruff check` (F401) is the arbiter.
 - `_normalize_branch_name` stays (REQ-002 lists it): the guards (`:210`) and the `git_checkout` branch use
   it; only the moved `_reconcile_push` switches to the direct `normalize_branch_name` call (document `_01`).
 
@@ -60,7 +66,8 @@ as owned elsewhere (REQ-002: what stays here; REQ-003: one-way imports; REQ-004:
    `_redact_remote_url` `:751`), leaving `__all__` in place for step 3.
 2. Add the import `from mcp_servers.git.write_reconciliation import` with the five names (REQ-002), inside
    the `mcp_servers.git` import group in alphabetical order after `git_ref_validation`.
-3. Trim `__all__` (`:412-:418`) to `["RepositoryState", "normalize_path"]`.
+3. Trim `__all__` (`scripts/mcp_servers/git/repository_state.py:412-418`) to the two names that stay:
+   `RepositoryState` and `normalize_path`.
 4. Remove `import subprocess` and `import re`; adjust the `shared.write_outcome` import as decided above.
 5. Restate the module docstring: the sentence "It also owns the package's one write-reconciliation
    component, `reconcile_write()` (REQ-001), which the formatter, the Stage 7 branches, and the Stage 6
@@ -137,10 +144,10 @@ as owned elsewhere (REQ-002: what stays here; REQ-003: one-way imports; REQ-004:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the moved symbols and add the `write_reconciliation` import per Procedure/Method/Details | Pending | — | — | REQ-002, REQ-003 |
-| 2 | No new tests in this document: the moved cases stay in their modules via documents `_06`, `_08`, `_10` | Pending | — | — | REQ-006 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) with the size gate at 28,000 B | Pending | — | — | REQ-004 |
-| 4 | No documentation edit in this document: the spec citation removal is document `_12` | Pending | — | — | N/A: docs row has its own document |
+| 1 | Remove the moved symbols and add the `write_reconciliation` import per Procedure/Method/Details | Completed | 20261213-190030 | 20261213-190030 | REQ-002, REQ-003 REQ-002 REQ-003, 23306 B, WriteOutcome dropped per F401, __all__ two names |
+| 2 | No new tests in this document: the moved cases stay in their modules via documents `_06`, `_08`, `_10` | N/A | — | — | REQ-006 REQ-006 no new tests, moved cases stay via _06 _08 _10 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) with the size gate at 28,000 B | Completed | 20261213-190030 | 20261213-190030 | REQ-004 REQ-004 gates pass, census 581 passed 0 failed |
+| 4 | No documentation edit in this document: the spec citation removal is document `_12` | N/A | — | — | N/A: docs row has its own document |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

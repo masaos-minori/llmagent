@@ -106,7 +106,8 @@ def _snapshot_returns(state: RepositoryState):
 def _query_returns(answer: dict[str, str] | None):
     """Patch the bounded remote query so it answers with `answer`; None is the query failure."""
     return patch(
-        "mcp_servers.git.repository_state.query_remote_ref_shas", return_value=answer
+        "mcp_servers.git.write_reconciliation.query_remote_ref_shas",
+        return_value=answer,
     )
 
 
@@ -842,7 +843,7 @@ class TestFormatPostconditionFailures:
             patch("subprocess.Popen", return_value=proc),
             _snapshot_returns(post_state),
             patch(
-                "mcp_servers.git.repository_state.query_remote_ref_shas",
+                "mcp_servers.git.write_reconciliation.query_remote_ref_shas",
                 return_value={"refs/heads/main": _HEAD_SHA},
             ) as query,
         ):

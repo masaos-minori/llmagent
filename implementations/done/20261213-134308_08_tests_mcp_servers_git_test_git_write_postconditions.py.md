@@ -90,10 +90,10 @@ it patches the caller's own attribute (REQ-006: test-side follow-through; AC-2, 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Split the import at `:43` and repoint the patch string at `:610` | Pending | — | — | REQ-006 |
-| 2 | No new tests: the moved-component cases stay in this file | Pending | — | — | AC-2, AC-5 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) plus the mock-patch gate | Pending | — | — | AC-7 |
-| 4 | No documentation edit in this document: the spec citation removal is document `_12` | Pending | — | — | N/A: docs row has its own document |
+| 1 | Split the import at `:43` and repoint the patch string at `:610` | Completed | 20261213-190030 | 20261213-190030 | REQ-006 REQ-006 import split and target at 610 repointed, spy block untouched |
+| 2 | No new tests: the moved-component cases stay in this file | N/A | — | — | AC-2, AC-5 AC-2 AC-5 no new tests, moved cases stay in this file |
+| 3 | Run the validation sequence (`rules/toolchain.md`) plus the mock-patch gate | Completed | 20261213-190030 | 20261213-190030 | AC-7 AC-7 pass, 23 passed, AC-5 mutation check caught |
+| 4 | No documentation edit in this document: the spec citation removal is document `_12` | N/A | — | — | N/A: docs row has its own document |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

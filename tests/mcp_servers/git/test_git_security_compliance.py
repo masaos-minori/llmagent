@@ -30,7 +30,8 @@ from mcp_servers.git.git_ref_validation import (
 )
 from mcp_servers.git.git_security import _resolve_repo_path, is_within_allowed_paths
 from mcp_servers.git.git_service import GitService
-from mcp_servers.git.repository_state import PostconditionResult, RepositoryState
+from mcp_servers.git.repository_state import RepositoryState
+from mcp_servers.git.write_reconciliation import PostconditionResult
 from pydantic import ValidationError
 from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN
 
@@ -2986,7 +2987,7 @@ class TestRemoteAuthorizationViaHTTP:
     ) -> None:
         """REQ-006: the reconciliation query reads the authorized remote, not the second
         remote that is configured in the repository but outside the authorized set."""
-        from mcp_servers.git import format_output, git_server, repository_state
+        from mcp_servers.git import format_output, git_server, write_reconciliation
 
         authorized, unauthorized, facts, _ = self._two_real_remotes(repo_dir, tmp_path)
         repo = git.Repo(str(repo_dir))
@@ -3009,7 +3010,7 @@ class TestRemoteAuthorizationViaHTTP:
             return facts.get(url, {})
 
         monkeypatch.setattr(
-            repository_state, "query_remote_ref_shas", answer, raising=False
+            write_reconciliation, "query_remote_ref_shas", answer, raising=False
         )
 
         original_allowed_remote_urls = getattr(
@@ -3040,7 +3041,7 @@ class TestRemoteAuthorizationViaHTTP:
     ) -> None:
         """AC-6: the unauthorized remote reports the SHA the push expected, so a verdict
         that read it would pass; the authorized remote's answer is the evidence instead."""
-        from mcp_servers.git import format_output, git_server, repository_state
+        from mcp_servers.git import format_output, git_server, write_reconciliation
 
         authorized, unauthorized, facts, expected = self._two_real_remotes(
             repo_dir, tmp_path
@@ -3058,7 +3059,7 @@ class TestRemoteAuthorizationViaHTTP:
             raising=False,
         )
         monkeypatch.setattr(
-            repository_state,
+            write_reconciliation,
             "query_remote_ref_shas",
             lambda url, ref_pattern, timeout: facts.get(url, {}),
             raising=False,

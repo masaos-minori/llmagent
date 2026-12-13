@@ -40,11 +40,12 @@ from mcp_servers.git.git_models import (
     GitPullRequest,
 )
 from mcp_servers.git.git_service import GitService, WriteOutcomeError
-from mcp_servers.git.repository_state import PostconditionResult, RepositoryState
+from mcp_servers.git.repository_state import RepositoryState
 from mcp_servers.git.write_protection_pipeline import (
     PipelineResult,
     WriteProtectionPipeline,
 )
+from mcp_servers.git.write_reconciliation import PostconditionResult
 from shared.write_outcome import (
     CONFIRMED_NOT_APPLIED,
     OUTCOME_UNKNOWN,
@@ -607,7 +608,7 @@ class TestRemoteAuthorizationComposedWithRealRepositories:
             # captured, so the ref-equality verdict passes.
             head_sha = git.Repo(repo_dir).head.commit.hexsha
             with patch(
-                "mcp_servers.git.repository_state.query_remote_ref_shas",
+                "mcp_servers.git.write_reconciliation.query_remote_ref_shas",
                 return_value={"refs/heads/master": head_sha},
             ) as remote_query:
                 pushed = await svc.git_push(

@@ -34,7 +34,8 @@ component (`reconcile_write`, `_reconcile_pull`, `_reconcile_push`, `query_remot
   this module (`write_reconciliation` (new)); this module imports at runtime only `scripts/mcp_servers/git/errors.py` (`Rejection`),
   `scripts/shared/write_outcome.py` (`CONFIRMED_NOT_APPLIED`, `OUTCOME_UNKNOWN`, `WriteOutcome`), and
   `scripts/mcp_servers/git/git_ref_validation.py` (`normalize_branch_name`), plus stdlib `re`, `subprocess`,
-  and `dataclasses.dataclass`; it reads `RepositoryState` only under `if TYPE_CHECKING:`, the pattern at
+  `dataclasses.dataclass`, and third-party `git` for the `git.Repo` annotation on the moved `_resolve_remote_url`.
+  It reads `RepositoryState` only under `if TYPE_CHECKING:`, the pattern at
   `scripts/mcp_servers/audit.py:45` (REQ-003).
 - `__all__` exports exactly `reconcile_write`, `query_remote_ref_shas`, `PostconditionResult` — the three
   names `repository_state.py.__all__` currently exports that move; underscore-prefixed helpers are not
@@ -43,8 +44,9 @@ component (`reconcile_write`, `_reconcile_pull`, `_reconcile_push`, `query_remot
   stays in `repository_state.py` per REQ-002 (the guards and the `git_checkout` branch use it), and a
   runtime import of it would recreate the cycle this Plan exists to remove.
 - `_capture_merge_in_progress`, `_capture_rebase_in_progress`, and `_query_or_default` do not move: their
-  only callers are `RepositoryState.snapshot()` and the guards (`repository_state.py:141-142`, 12
-  `_query_or_default` call sites), and `query_remote_ref_shas()` never uses it.
+  only callers are `RepositoryState.snapshot()` and the guards, and `query_remote_ref_shas()` never uses it.
+  The guard call sites are `scripts/mcp_servers/git/repository_state.py:141-142`,
+  and the origin module has 12 `_query_or_default` call sites.
 
 ## Alternatives considered
 
@@ -70,12 +72,14 @@ component (`reconcile_write`, `_reconcile_pull`, `_reconcile_push`, `query_remot
    file path, the component it owns (the one write-reconciliation component, REQ-001), and the leaf reason
    (the size and cycle facts recorded in the Plan's `Design`), mirroring the docstring density of the
    sibling modules.
-2. Write the import block: `from __future__ import annotations`; stdlib `re`, `subprocess` (carrying the
-   `# nosec B404` rationale comment from `repository_state.py:21`, reworded to this module),
-   `dataclasses.dataclass`; then `from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN,
-   WriteOutcome`, `from mcp_servers.git.errors import Rejection`, and
+2. Write the import block: `from __future__ import annotations`; stdlib `re`, `subprocess`, and
+   `dataclasses.dataclass`; then third-party `git`, needed for the `git.Repo` annotation on the moved
+   `_resolve_remote_url`; then the package imports `from shared.write_outcome import CONFIRMED_NOT_APPLIED,
+   OUTCOME_UNKNOWN, WriteOutcome`, `from mcp_servers.git.errors import Rejection`, and
    `from mcp_servers.git.git_ref_validation import normalize_branch_name`; then `if TYPE_CHECKING: from
    mcp_servers.git.repository_state import RepositoryState`.
+   The `# nosec B404` rationale comment travels from `scripts/mcp_servers/git/repository_state.py:21`,
+   reworded to this module.
 3. Move the ten blocks verbatim in this order: `PostconditionResult` (origin `:385`, with its `rejection`
    property), `_postcondition_passed` (`:435`), `_evidence_gap` (`:440`), `_evidence_contradiction` (`:454`),
    `query_remote_ref_shas` (`:491`), `reconcile_write` (`:522`), `_reconcile_pull` (`:557`), `_reconcile_push`
@@ -170,10 +174,10 @@ component (`reconcile_write`, `_reconcile_pull`, `_reconcile_push`, `query_remot
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module with the moved blocks, import block, and `__all__` per Procedure/Method/Details | Pending | — | — | REQ-001, REQ-003 |
-| 2 | No new test file in this document: coverage is carried by the moved cases in documents `_06`, `_08`, `_10` | Pending | — | — | REQ-006 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) for the new file | Pending | — | — | REQ-004 |
-| 4 | No documentation edit in this document: the spec citation removal is document `_12` | Pending | — | — | N/A: docs row has its own document |
+| 1 | Create the module with the moved blocks, import block, and `__all__` per Procedure/Method/Details | Completed | 20261213-180948 | 20261213-181342 | REQ-001, REQ-003 Files: scripts/mcp_servers/git/write_reconciliation.py |
+| 2 | No new test file in this document: coverage is carried by the moved cases in documents `_06`, `_08`, `_10` | N/A | — | — | REQ-006 REQ-006 no new test file, coverage carried by documents _06 _08 _10 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) for the new file | Completed | 20261213-181342 | 20261213-190030 | REQ-004 REQ-004 gates pass, 10769 B, baseline still 0 B, import-order smoke both ways, lint-imports 10 kept |
+| 4 | No documentation edit in this document: the spec citation removal is document `_12` | N/A | — | — | N/A: docs row has its own document REQ-008 docs row has its own document _12 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

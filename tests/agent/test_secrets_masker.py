@@ -293,7 +293,7 @@ class TestExtendedShapeMasking:
 
     def test_username_only_userinfo_is_masked(self) -> None:
         """Accepted over-mask: username-only userinfo is masked too, matching
-        _redact_remote_url in mcp_servers/git/repository_state.py."""
+        _redact_remote_url in mcp_servers/git/write_reconciliation.py."""
         assert (
             _mask_secrets("ssh://git@github.com/o/r.git")
             == "ssh://***MASKED***@github.com/o/r.git"

@@ -16,7 +16,8 @@ renamed, deleted, or re-parametrized (REQ-006: every test-side reference follows
 
 ## Assumptions
 
-- Anchors verified at HEAD `5500478af` (file 69,015 B): module-level import block at `:23-:28` imports
+- Anchors verified at HEAD `5500478af` (file 69,015 B).
+  The module-level import block at `tests/mcp_servers/git/test_repository_state.py:23-28` imports
   `RepositoryState`, `_is_protected_branch`, `_validate_ref`, `query_remote_ref_shas`, `reconcile_write`; the
   module does not name `PostconditionResult` anywhere, so no import of it is added here.
 - This document lands with the Phase 2 documents in the same unit; before they land the module does not
@@ -43,7 +44,8 @@ renamed, deleted, or re-parametrized (REQ-006: every test-side reference follows
 `tests/mcp_servers/git/test_repository_state.py`
 
 ### Procedure
-1. Split the import block at `:23-:28`: keep `RepositoryState`, `_is_protected_branch`, `_validate_ref` from
+1. Split the import block at `tests/mcp_servers/git/test_repository_state.py:23-28`: keep `RepositoryState`,
+   `_is_protected_branch`, `_validate_ref` from
    `mcp_servers.git.repository_state`; import `query_remote_ref_shas` and `reconcile_write` from
    `mcp_servers.git.write_reconciliation`.
 2. Repoint the three string targets `mcp_servers.git.repository_state.query_remote_ref_shas` at `:1366`,
@@ -59,9 +61,10 @@ renamed, deleted, or re-parametrized (REQ-006: every test-side reference follows
   module and the gate; `ruff check` confirms no unused import is left.
 
 ### Details
-- The patched behavior of each case is unchanged: the `return_value=None`/`{}`/`{ref: expected}` answers at
-  `:1366-:1397` and the `TimeoutExpired`/`CompletedProcess` side effects at `:1527-:1555` keep their exact
-  values; only the dotted prefix changes.
+- The patched behavior of each case is unchanged: the `return_value=None`/`{}`/`{ref: expected}` answers and the
+  `TimeoutExpired`/`CompletedProcess` side effects keep their exact values; only the dotted prefix changes.
+  The answers are at `tests/mcp_servers/git/test_repository_state.py:1366-1397`.
+  The side effects are at `tests/mcp_servers/git/test_repository_state.py:1527-1555`.
 - `TestRemoteQueryShape` cases call `query_remote_ref_shas(...)` directly through the module-level import
   (step 1), so their assertions keep pinning the moved implementation's argv/timeout/parse behavior (REQ-001).
 
@@ -104,10 +107,10 @@ renamed, deleted, or re-parametrized (REQ-006: every test-side reference follows
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the 11 import/patch sites per Procedure/Details | Pending | — | — | REQ-006 |
-| 2 | No new tests: the moved cases stay in this file | Pending | — | — | AC-2 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) plus census, baseline compare, and mock-patch gate | Pending | — | — | AC-2, AC-7 |
-| 4 | No documentation edit in this document: the spec citation removal is document `_12` | Pending | — | — | N/A: docs row has its own document |
+| 1 | Repoint the 11 import/patch sites per Procedure/Details | Completed | 20261213-190030 | 20261213-190030 | REQ-006 REQ-006 all 11 sites repointed |
+| 2 | No new tests: the moved cases stay in this file | N/A | — | — | AC-2 AC-2 no new tests, moved cases stay in this file |
+| 3 | Run the validation sequence (`rules/toolchain.md`) plus census, baseline compare, and mock-patch gate | Completed | 20261213-190030 | 20261213-190030 | AC-2, AC-7 AC-2 AC-7 pass, 145 passed, census 581 passed 0 failed, taxonomy clean |
+| 4 | No documentation edit in this document: the spec citation removal is document `_12` | N/A | — | — | N/A: docs row has its own document |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

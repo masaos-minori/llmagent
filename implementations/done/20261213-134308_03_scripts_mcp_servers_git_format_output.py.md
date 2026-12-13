@@ -16,9 +16,13 @@ reconciliation component through its new module: keep `RepositoryState` from `re
 
 ## Assumptions
 
-- The current block at `format_output.py:42-47` imports all four names from `repository_state.py`
-  (verified at HEAD `5500478af`); the calls at `:415` (`format_pull`) and `:449-456` (`format_push`, passing
-  `cfg.query_window(timeout)`) and the URL helpers at `:286-287` need no change once the names resolve.
+- The current block at `scripts/mcp_servers/git/format_output.py:42-47` imports `RepositoryState`,
+  `_redact_remote_url`, `_resolve_remote_url`, and `reconcile_write` (verified at HEAD `5500478af`),
+  so the names resolve after the move without touching the call sites.
+  `format_pull` and `format_push` call `reconcile_write`, and `format_push` passes `cfg.query_window(timeout)`.
+  The pull call site is `scripts/mcp_servers/git/format_output.py:415`.
+  The push call site is `scripts/mcp_servers/git/format_output.py:449-456`.
+  The URL helpers are used at `scripts/mcp_servers/git/format_output.py:286-287`.
 - This document lands in the same batch as documents `_01`/`_02` (Release unit `extraction-and-follow`):
   between `_02` and this change the package does not import, so validation runs after both.
 
@@ -108,10 +112,10 @@ reconciliation component through its new module: keep `RepositoryState` from `re
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Split the import block per Procedure/Details | Pending | — | — | REQ-005 |
-| 2 | Repoint the 2 patch targets in the companion `tests/mcp_servers/git/test_format_output.py` | Pending | — | — | REQ-006 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) plus the mock-patch gate | Pending | — | — | AC-2, AC-7 |
-| 4 | No documentation edit in this document: the spec citation removal is document `_12` | Pending | — | — | N/A: docs row has its own document |
+| 1 | Split the import block per Procedure/Details | Completed | 20261213-190030 | 20261213-190030 | REQ-005 REQ-005 import split, call sites byte-identical |
+| 2 | Repoint the 2 patch targets in the companion `tests/mcp_servers/git/test_format_output.py` | Completed | 20261213-190030 | 20261213-190030 | REQ-006 REQ-006 companion targets at 109 and 845 repointed, 64 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) plus the mock-patch gate | Completed | 20261213-190030 | 20261213-190030 | AC-2, AC-7 AC-2 AC-7 pass, mock-patch gate reports no finding |
+| 4 | No documentation edit in this document: the spec citation removal is document `_12` | N/A | — | — | N/A: docs row has its own document |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

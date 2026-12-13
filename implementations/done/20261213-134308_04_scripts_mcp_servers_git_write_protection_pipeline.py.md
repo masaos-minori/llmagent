@@ -15,12 +15,14 @@ call keeping `interrupted=True` and every other argument unchanged (REQ-005: cal
 
 ## Assumptions
 
-- The current line `write_protection_pipeline.py:29` is
+- The current line `scripts/mcp_servers/git/write_protection_pipeline.py:29` is
   `from mcp_servers.git.repository_state import RepositoryState, reconcile_write` (verified at HEAD
-  `5500478af`); the Stage 6 timeout branch calls `reconcile_write(..., interrupted=True)` inside the
-  per-repository lock (call site `:261`), and no other call of `reconcile_write` exists in this file.
-- The file's other imports from `mcp_servers.git.errors` (`GitServiceError`, `Rejection`,
-  `TerminationResult`, `:21-:28`) are untouched by this Plan (REQ-007 keeps errors.py vocabulary in place).
+  `5500478af`). The Stage 6 timeout branch calls `reconcile_write(..., interrupted=True)` inside the
+  per-repository lock. `reconcile_write` is the call site at
+  `scripts/mcp_servers/git/write_protection_pipeline.py:261`, and no other call of it exists in this file.
+- The file's other imports, from `mcp_servers.git.errors`, are untouched by this Plan (REQ-007 keeps the
+  errors vocabulary in place). `GitServiceError`, `Rejection`, and `TerminationResult` are inside
+  `scripts/mcp_servers/git/write_protection_pipeline.py:23-28`.
 
 ## Design decisions
 
@@ -106,10 +108,10 @@ call keeping `interrupted=True` and every other argument unchanged (REQ-005: cal
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Split the import line at `:29` per Procedure/Details | Pending | — | — | REQ-005 |
-| 2 | Repoint the import and the 1 patch target in the companion `tests/mcp_servers/git/test_git_service_dispatch.py` | Pending | — | — | REQ-006 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) plus the mock-patch gate | Pending | — | — | AC-2, AC-7 |
-| 4 | No documentation edit in this document: the spec citation removal is document `_12` | Pending | — | — | N/A: docs row has its own document |
+| 1 | Split the import line at `:29` per Procedure/Details | Completed | 20261213-190030 | 20261213-190030 | REQ-005 REQ-005 import split, Stage 6 timeout call keeps interrupted=True |
+| 2 | Repoint the import and the 1 patch target in the companion `tests/mcp_servers/git/test_git_service_dispatch.py` | Completed | 20261213-190030 | 20261213-190030 | REQ-006 REQ-006 companion import split and target at 1584 repointed, 105 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) plus the mock-patch gate | Completed | 20261213-190030 | 20261213-190030 | AC-2, AC-7 AC-2 AC-7 pass |
+| 4 | No documentation edit in this document: the spec citation removal is document `_12` | N/A | — | — | N/A: docs row has its own document |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

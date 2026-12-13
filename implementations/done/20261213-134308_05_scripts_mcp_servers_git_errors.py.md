@@ -8,7 +8,8 @@ condition is decided after the move (REQ-007: errors.py documents the move witho
 ## Scope
 **Release unit**: extraction-and-follow
 
-- In scope: the docstring of `WriteOutcomeError` at `errors.py:77-:85` — one citation path changes
+- In scope: the docstring of `WriteOutcomeError` at `scripts/mcp_servers/git/errors.py:76-85` — one citation
+  path changes
   (`:83`: "the postcondition condition decided at the attribution point
   (`scripts/mcp_servers/git/repository_state.py`)").
 - Out of scope: every symbol, code, and constant in the file — `GIT_DOMAIN_ERROR_CODES`, `Rejection`,
@@ -84,8 +85,8 @@ condition is decided after the move (REQ-007: errors.py documents the move witho
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the attribution-point citation in the `WriteOutcomeError` docstring | Pending | — | — | REQ-007 |
-| 2 | Run the validation: `tools/check_docstrings.py`, `mypy`, and the unchanged error-code pins | Pending | — | — | AC-4, AC-6 |
+| 1 | Change the attribution-point citation in the `WriteOutcomeError` docstring | Completed | 20261213-190030 | 20261213-190030 | REQ-007 REQ-007 citation re-pointed, symbols unchanged |
+| 2 | Run the validation: `tools/check_docstrings.py`, `mypy`, and the unchanged error-code pins | Completed | 20261213-190030 | 20261213-190030 | AC-4, AC-6 AC-4 AC-6 pass, check_docstrings OK, mypy clean, error-code pins unchanged |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

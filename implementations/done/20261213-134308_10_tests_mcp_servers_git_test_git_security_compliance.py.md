@@ -11,7 +11,7 @@ two-remote authorization cases keep intercepting the real query (REQ-006: test-s
 - In scope: the module-level import at `:33` and the two patch sites at `:3012` and `:3061-3065`, plus the two
   function-local import lines that bind the module objects (`:2989`, `:3043`).
 - Out of scope: every other case — the file's error-code pins (`GIT_DOMAIN_ERROR_CODES` inventory), the 19
-  cases ADR-012 cites, and the 17 function-local `from mcp_servers.git.repository_state import RepositoryState`
+  cases ADR-012 cites, and the 11 function-local `from mcp_servers.git.repository_state import RepositoryState`
   lines (e.g. `:1126`, `:1206`, `:3190`), which stay because `RepositoryState` stays (REQ-002).
 
 ## Assumptions
@@ -55,8 +55,9 @@ two-remote authorization cases keep intercepting the real query (REQ-006: test-s
   remote the identity gate already accepted, so re-run them in isolation before the full census.
 
 ### Details
-- The surrounding neutralizations at `format_output`/`git_server` (`:2998-3000` etc.) stay untouched: only the
-  query interception point moves.
+- The surrounding neutralizations stay untouched: only the query interception point moves.
+  `format_output` is patched at `tests/mcp_servers/git/test_git_security_compliance.py:2999-3004`.
+  `format_output` is patched again at `tests/mcp_servers/git/test_git_security_compliance.py:3054-3059`.
 - `PostconditionResult` is named by these classes' assertions (the `postcondition_unverifiable` gap for an
   unauthorized remote name); the repointed import keeps those pins identical.
 
@@ -99,10 +100,10 @@ two-remote authorization cases keep intercepting the real query (REQ-006: test-s
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Split `:33`, extend the two local imports, and repoint the two `monkeypatch.setattr` targets | Pending | — | — | REQ-006 |
-| 2 | No new tests: the moved-component cases stay in this file | Pending | — | — | AC-2 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) plus the mock-patch gate | Pending | — | — | AC-7 |
-| 4 | No documentation edit in this document: the spec citation removal is document `_12` | Pending | — | — | N/A: docs row has its own document |
+| 1 | Split `:33`, extend the two local imports, and repoint the two `monkeypatch.setattr` targets | Completed | 20261213-190030 | 20261213-190030 | REQ-006 REQ-006 import split at 33, both monkeypatch sites repointed onto write_reconciliation |
+| 2 | No new tests: the moved-component cases stay in this file | N/A | — | — | AC-2 AC-2 no new tests, moved cases stay in this file |
+| 3 | Run the validation sequence (`rules/toolchain.md`) plus the mock-patch gate | Completed | 20261213-190030 | 20261213-190030 | AC-7 AC-7 pass, 83 passed, no mock-patch finding and no dismissal added |
+| 4 | No documentation edit in this document: the spec citation removal is document `_12` | N/A | — | — | N/A: docs row has its own document |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

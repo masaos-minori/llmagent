@@ -80,7 +80,7 @@ class WriteOutcomeError(GitServiceError):
     it before the generic `GitServiceError` handler to read `outcome`. `outcome` is a
     member of the closed write-outcome vocabulary (`scripts/shared/write_outcome.py`);
     `condition` names the postcondition condition decided at the attribution point
-    (`scripts/mcp_servers/git/repository_state.py`), a member of the closed code
+    (`scripts/mcp_servers/git/write_reconciliation.py`), a member of the closed code
     vocabulary (`scripts/shared/error_codes.py`). Message text is detail, not a contract.
 
     A stage rejection is the `Rejection` shape, so `condition` falls back to the rejection's

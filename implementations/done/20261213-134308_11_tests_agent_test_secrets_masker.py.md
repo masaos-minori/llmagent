@@ -74,8 +74,8 @@ after the move that statement is false), keeping the secrets-masking contract st
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the `:296` citation comment | Pending | — | — | REQ-006 |
-| 2 | Run the validation: the file's own pytest run and the stale-reference check | Pending | — | — | AC-6 |
+| 1 | Update the `:296` citation comment | Completed | 20261213-190030 | 20261213-190030 | REQ-006 REQ-006 citation comment repointed, sentence unchanged |
+| 2 | Run the validation: the file's own pytest run and the stale-reference check | Completed | 20261213-190030 | 20261213-190030 | AC-6 AC-6 pass, 99 passed, stale-reference check clean on the file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -24,10 +24,12 @@ from mcp_servers.git.repository_state import (
     RepositoryState,
     _is_protected_branch,
     _validate_ref,
+)
+from mcp_servers.git.write_protection_pipeline import WriteProtectionPipeline
+from mcp_servers.git.write_reconciliation import (
     query_remote_ref_shas,
     reconcile_write,
 )
-from mcp_servers.git.write_protection_pipeline import WriteProtectionPipeline
 from shared.write_outcome import (
     CONFIRMED_NOT_APPLIED,
     OUTCOME_UNKNOWN,
@@ -515,14 +517,14 @@ class TestPostconditionChecks:
 
 class TestResolveRemoteUrl:
     def test_resolves_existing_remote(self, working_repo: str) -> None:
-        from mcp_servers.git.repository_state import _resolve_remote_url
+        from mcp_servers.git.write_reconciliation import _resolve_remote_url
 
         repo = git.Repo(working_repo)
         repo.create_remote("origin", "https://example.com/repo.git")
         assert _resolve_remote_url(repo, "origin") == "https://example.com/repo.git"
 
     def test_unknown_remote_returns_none(self, working_repo: str) -> None:
-        from mcp_servers.git.repository_state import _resolve_remote_url
+        from mcp_servers.git.write_reconciliation import _resolve_remote_url
 
         repo = git.Repo(working_repo)
         assert _resolve_remote_url(repo, "nonexistent") is None
@@ -530,7 +532,7 @@ class TestResolveRemoteUrl:
 
 class TestRedactRemoteUrl:
     def test_redacts_user_and_token(self) -> None:
-        from mcp_servers.git.repository_state import _redact_remote_url
+        from mcp_servers.git.write_reconciliation import _redact_remote_url
 
         assert (
             _redact_remote_url("https://user:token@host/repo.git")
@@ -538,7 +540,7 @@ class TestRedactRemoteUrl:
         )
 
     def test_redacts_user_only(self) -> None:
-        from mcp_servers.git.repository_state import _redact_remote_url
+        from mcp_servers.git.write_reconciliation import _redact_remote_url
 
         assert (
             _redact_remote_url("https://user@host/repo.git")
@@ -546,7 +548,7 @@ class TestRedactRemoteUrl:
         )
 
     def test_no_credential_unchanged(self) -> None:
-        from mcp_servers.git.repository_state import _redact_remote_url
+        from mcp_servers.git.write_reconciliation import _redact_remote_url
 
         assert _redact_remote_url("https://host/repo.git") == "https://host/repo.git"
 
@@ -1363,7 +1365,8 @@ class TestPostconditionEvidenceGaps:
         """REQ-002: a remote that cannot be queried is the evidence gap."""
         state = RepositoryState.snapshot(working_repo)
         with patch(
-            "mcp_servers.git.repository_state.query_remote_ref_shas", return_value=None
+            "mcp_servers.git.write_reconciliation.query_remote_ref_shas",
+            return_value=None,
         ):
             verdict = state.verify_postcondition(
                 state, "git_push", requested_branch="main", requested_remote="origin"
@@ -1378,7 +1381,8 @@ class TestPostconditionEvidenceGaps:
         """An empty answer is a decided fact, not a gap: the write is confirmed not applied."""
         state = RepositoryState.snapshot(working_repo)
         with patch(
-            "mcp_servers.git.repository_state.query_remote_ref_shas", return_value={}
+            "mcp_servers.git.write_reconciliation.query_remote_ref_shas",
+            return_value={},
         ):
             verdict = state.verify_postcondition(
                 state, "git_push", requested_branch="main", requested_remote="origin"
@@ -1394,7 +1398,7 @@ class TestPostconditionEvidenceGaps:
         state = RepositoryState.snapshot(working_repo)
         expected = state.head_commit_hexsha
         with patch(
-            "mcp_servers.git.repository_state.query_remote_ref_shas",
+            "mcp_servers.git.write_reconciliation.query_remote_ref_shas",
             return_value={"refs/heads/main": expected},
         ):
             verdict = state.verify_postcondition(
@@ -1524,7 +1528,7 @@ class TestRemoteQueryShape:
 
     def test_query_failure_is_the_gap_marker(self) -> None:
         with patch(
-            "mcp_servers.git.repository_state.subprocess.run",
+            "mcp_servers.git.write_reconciliation.subprocess.run",
             side_effect=subprocess.TimeoutExpired("git", 1),
         ):
             assert (
@@ -1537,7 +1541,8 @@ class TestRemoteQueryShape:
     def test_a_confirmed_absence_is_an_empty_answer_not_a_gap(self) -> None:
         completed = SimpleNamespace(returncode=0, stdout="", stderr="")
         with patch(
-            "mcp_servers.git.repository_state.subprocess.run", return_value=completed
+            "mcp_servers.git.write_reconciliation.subprocess.run",
+            return_value=completed,
         ):
             assert (
                 query_remote_ref_shas(
@@ -1552,7 +1557,8 @@ class TestRemoteQueryShape:
             returncode=0, stdout=f"{sha}\trefs/heads/main\n", stderr=""
         )
         with patch(
-            "mcp_servers.git.repository_state.subprocess.run", return_value=completed
+            "mcp_servers.git.write_reconciliation.subprocess.run",
+            return_value=completed,
         ):
             assert query_remote_ref_shas(
                 "https://example.invalid/x.git", "refs/heads/main", 1.0

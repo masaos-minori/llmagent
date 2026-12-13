@@ -26,7 +26,8 @@ from mcp_servers.git.errors import (
     Rejection,
     TerminationResult,
 )
-from mcp_servers.git.repository_state import RepositoryState, reconcile_write
+from mcp_servers.git.repository_state import RepositoryState
+from mcp_servers.git.write_reconciliation import reconcile_write
 
 logger = logging.getLogger(__name__)
 

@@ -466,11 +466,11 @@ Validation (Plan Freeze) — Initial validation ran on every row at Step 8b; the
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterization baseline: record the HEAD census and module size, confirm the moved-component cases are green | Pending | — | — | REQ-009 |
-| 2 | Extract into `scripts/mcp_servers/git/write_reconciliation.py`, trim `scripts/mcp_servers/git/repository_state.py`, rewire the two callers, update `scripts/mcp_servers/git/errors.py` | In Progress | — | — | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-007 |
-| 3 | Follow the move through the test modules' imports and patch targets | In Progress | — | — | REQ-006 |
-| 4 | Remove the named-file implementation statement in `docs/22_mcp/mcp_04_05_git.md` | In Progress | — | — | REQ-008 |
-| 5 | Full validation, mutation check, and `deploy/deploy.sh` sync | Pending | — | — | REQ-003, REQ-004, REQ-006, REQ-008, REQ-009, REQ-010 |
+| 1 | Characterization baseline: record the HEAD census and module size, confirm the moved-component cases are green | Completed | 20261213-190030 | 20261213-190030 | REQ-009 REQ-009 HEAD baseline 581 passed 0 failed recorded before the move, 32618 B, zero delta after the move |
+| 2 | Extract into `scripts/mcp_servers/git/write_reconciliation.py`, trim `scripts/mcp_servers/git/repository_state.py`, rewire the two callers, update `scripts/mcp_servers/git/errors.py` | Completed | 20261213-190030 | 20261213-190030 | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-007 REQ-001 REQ-002 REQ-003 REQ-004 REQ-005 REQ-007, new module 10769 B, repository_state 23306 B, both callers rewired, errors citation re-pointed, moved bodies byte-identical except the normalize_branch_name swap |
+| 3 | Follow the move through the test modules' imports and patch targets | Completed | 20261213-190030 | 20261213-190030 | REQ-006 REQ-006 12 patch sites, 5 in-test imports, 4 module import statements repointed, no mock-patch finding, no dismissal added |
+| 4 | Remove the named-file implementation statement in `docs/22_mcp/mcp_04_05_git.md` | Completed | 20261213-190030 | 20261213-190030 | REQ-008 REQ-008 the parenthetical path citation removed, remaining citations resolve |
+| 5 | Full validation, mutation check, and `deploy/deploy.sh` sync | Completed | 20261213-190030 | 20261213-190030 | REQ-003, REQ-004, REQ-006, REQ-008, REQ-009, REQ-010 REQ-004 REQ-006 REQ-009 REQ-010, full suite 19575 passed 0 new failures against the 6-entry baseline, diff-cover 98 percent, 10 contracts kept, AC-5 mutation caught. Deploy not run per the operator decision, the deploy step is left to the user after commit and push |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -480,16 +480,16 @@ Validation (Plan Freeze) — Initial validation ran on every row at Step 8b; the
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-134308_01_scripts_mcp_servers_git_write_reconciliation.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261213-134308_02_scripts_mcp_servers_git_repository_state.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261213-134308_03_scripts_mcp_servers_git_format_output.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-134308_04_scripts_mcp_servers_git_write_protection_pipeline.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-134308_05_scripts_mcp_servers_git_errors.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-134308_06_tests_mcp_servers_git_test_repository_state.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261213-134308_08_tests_mcp_servers_git_test_git_write_postconditions.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261213-134308_10_tests_mcp_servers_git_test_git_security_compliance.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-134308_11_tests_agent_test_secrets_masker.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-134308_12_docs_22_mcp_mcp_04_05_git.md.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261213-134308_01_scripts_mcp_servers_git_write_reconciliation.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261213-134308_02_scripts_mcp_servers_git_repository_state.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261213-134308_03_scripts_mcp_servers_git_format_output.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-134308_04_scripts_mcp_servers_git_write_protection_pipeline.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-134308_05_scripts_mcp_servers_git_errors.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-134308_06_tests_mcp_servers_git_test_repository_state.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261213-134308_08_tests_mcp_servers_git_test_git_write_postconditions.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261213-134308_10_tests_mcp_servers_git_test_git_security_compliance.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-134308_11_tests_agent_test_secrets_masker.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-134308_12_docs_22_mcp_mcp_04_05_git.md.md | 4,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

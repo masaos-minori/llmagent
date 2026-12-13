@@ -38,11 +38,12 @@ from mcp_servers.git.errors import (
 from mcp_servers.git.git_models import GitConfig, GitPullRequest, GitPushRequest
 from mcp_servers.git.git_ref_validation import validate_ref_allowlist, validate_remote
 from mcp_servers.git.git_service import GitService, build_service
-from mcp_servers.git.repository_state import PostconditionResult, RepositoryState
+from mcp_servers.git.repository_state import RepositoryState
 from mcp_servers.git.write_protection_pipeline import (
     PipelineResult,
     WriteProtectionPipeline,
 )
+from mcp_servers.git.write_reconciliation import PostconditionResult
 from pydantic import ValidationError
 from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN
 
@@ -1582,7 +1583,7 @@ class TestGitPullPushBranchRequired:
             # function; the postcondition verdict compares the query answer with the
             # expected SHA captured before the write.
             patch(
-                "mcp_servers.git.repository_state.query_remote_ref_shas",
+                "mcp_servers.git.write_reconciliation.query_remote_ref_shas",
                 return_value={"refs/heads/main": "abc123"},
             ),
         ):
