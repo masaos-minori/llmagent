@@ -117,9 +117,9 @@ prose prefix `Validation error: ` that carries no registered code (REQ-004, AC-2
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Render both validation rejections through `_rejection_text("validation_error", ...)` | Pending | — | — | |
+| 1 | Render both validation rejections through `_rejection_text("validation_error", ...)` | Completed | 20261213-233447 | 20261213-233447 | Files: `scripts/mcp_servers/git/git_server.py`. Both `call_tool` validation branches now render `_rejection_text` with `validation_error` and the exception text; the detail text is unchanged. Step 3a confirmed `_rejection_text` is defined in the module and used by the audit path, so the code token reaches the response text that `reported_codes()` reads. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | rows 3, 4, and 14 own the tests |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-233447 | 20261213-233447 | ruff format and check, mypy, lint-imports, bandit, ast-grep, check_module_size, pre-commit green. Full suite 19636 passed / 1 skipped, diff-cover 100 percent on the changed scripts lines. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | docs are rows 10-13 |
 
 ### Blocker Log

@@ -122,9 +122,9 @@ name (REQ-005, REQ-006).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `branch` to the `git_push` valid-args set | Pending | — | — | |
-| 2 | Add the handwritten-then-model order test class with registry cleanup | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `branch` to the `git_push` valid-args set | Completed | 20261213-233447 | 20261213-233447 | Files: `tests/mcp_servers/test_mcp_tool_validators.py`. Added `branch` to the `git_push` valid-args set, the value the registered `GitPushRequest` requires. |
+| 2 | Add the handwritten-then-model order test class with registry cleanup | Completed | 20261213-233447 | 20261213-233447 | Files: `tests/mcp_servers/test_mcp_tool_validators.py`. Added `TestHandwrittenValidatorRunsBeforeModel` with registry cleanup, pinning that the handwritten `git_commit` and `git_push` validators still run and that the model does not get the call first. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-233447 | 20261213-233447 | Module green in the default random order and with `-p no:randomly`. Gates green. Full suite 19636 passed / 1 skipped, diff-cover 100 percent on the changed scripts lines. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | docs are rows 10-13 |
 
 ### Blocker Log

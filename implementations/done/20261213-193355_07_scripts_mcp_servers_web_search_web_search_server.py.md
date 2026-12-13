@@ -87,10 +87,10 @@ refuses is audited once as `rejected`/`validation_error` (REQ-003, AC-3).
   is now refused at the boundary instead of being clamped by the service.
 
 ### Companion test files
-- `tests/mcp_servers/web_search/test_call_tool_validation.py` (new)
+- `tests/mcp_servers/web_search/test_web_search_call_tool_validation.py` (new)
   - Procedure: create the module in the shape of `tests/mcp_servers/file/test_call_tool_validation.py`, posting through `POST /v1/call_tool` with `tests/mcp_servers/_auth_headers.py::MCP_TEST_AUTH_HEADERS` and a `TestClient` over `mcp_servers.web_search.web_search_server.app`, with the `audit_stub` pattern from `tests/mcp_servers/web_search/test_web_search_audit.py`: one unknown top-level field on `search_web` and one on `browser_fetch`, each sent as the minimal valid argument set plus that one key; one mistyped `max_results` on `search_web`; one `max_results` above `max_results_limit` (the config-bound case); and one ordering case that spies on `mcp_servers.web_search.web_search_server._dispatch_web_tool` and asserts it is never called for a rejected call.
   - Procedure: assert `is_error=True` with HTTP 200, that the result text names the request model and the offending field (`model SearchRequest: invalid fields: bogus_key`, `scripts/mcp_servers/tool_validators.py:83-85`) with no query or URL value echoed, that exactly one audit record carries `outcome="rejected"` and `error_code="validation_error"`, and that the `/health` and metrics counters the `tests/mcp_servers/web_search/test_web_search_health.py` fixtures read are unmoved by a rejected call.
-  - Validation: `uv run pytest tests/mcp_servers/web_search/test_call_tool_validation.py -q`, run both in the default random order and with `-p no:randomly` (Plan Validation plan).
+  - Validation: `uv run pytest tests/mcp_servers/web_search/test_web_search_call_tool_validation.py -q`, run both in the default random order and with `-p no:randomly` (Plan Validation plan).
 
 ## Compatibility considerations
 
@@ -142,9 +142,9 @@ refuses is audited once as `rejected`/`validation_error` (REQ-003, AC-3).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `req.validate_args()` guard with the `rejected`/`validation_error` assignment | Pending | — | — | |
+| 1 | Add the `req.validate_args()` guard with the `rejected`/`validation_error` assignment | Completed | 20261213-233447 | 20261213-233447 | Files: `scripts/mcp_servers/web_search/web_search_server.py`. Added the `req.validate_args()` guard after the tool-disabled gate and before `extract_execution_context`, assigning `outcome` rejected and `error_code` validation_error so the existing `finally` guard writes exactly one audit record. Step 3b corrected the `rules/quality-gates.md` citation to `rules/toolchain-extras.md`; `call_tool()` is grade B (9), below the grade C threshold. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | rows 8 and 9 own the tests |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-233447 | 20261213-233447 | ruff format and check, mypy, lint-imports, bandit, pre-commit green. `tests/mcp_servers/web_search` green ordered and shuffled, `test_web_search_health.py` green. Full suite 19636 passed / 1 skipped, diff-cover 100 percent on the changed scripts lines. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | docs are rows 10-13 |
 
 ### Blocker Log
@@ -165,4 +165,4 @@ refuses is audited once as `rejected`/`validation_error` (REQ-003, AC-3).
 - **Source plan**: `plans/20261213-144240_gitreq001_request-model-registration-gap.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261213-193355
-- **Related target files**: `scripts/mcp_servers/web_search/web_search_server.py`, `tests/mcp_servers/web_search/test_call_tool_validation.py`
+- **Related target files**: `scripts/mcp_servers/web_search/web_search_server.py`, `tests/mcp_servers/web_search/test_web_search_call_tool_validation.py`

@@ -76,9 +76,9 @@ undeclared or mistyped arguments reach the handler (REQ-001, AC-1).
   is the current behavior (Plan Design).
 
 ### Companion test files
-- `tests/mcp_servers/git/test_call_tool_validation.py` (new)
+- `tests/mcp_servers/git/test_git_call_tool_validation.py` (new)
   - Procedure: create the module in the shape of `tests/mcp_servers/file/test_call_tool_validation.py`, posting through `POST /v1/call_tool` with `tests/mcp_servers/_auth_headers.py::MCP_TEST_AUTH_HEADERS` and a `TestClient` over `mcp_servers.git.git_server.app`: one unknown top-level field on `git_status` (read) and one on `git_commit` (write), each sent as the minimal valid argument set plus that one key so the rejection is attributable to the extra field alone; one mistyped `message` on `git_commit`; the `dry_run`-on-`git_pull` case of AC-2; and one ordering case asserting that a rejected call reaches neither the dedup ledger nor the service handler (`scripts/mcp_servers/dispatch.py`); assert `is_error=True` with HTTP 200 in every case, that the result text names the request model and the offending field name (`model GitPullRequest: invalid fields: dry_run`, `scripts/mcp_servers/tool_validators.py:83-85`) with no argument value echoed, that exactly one audit record carries `outcome="rejected"` and `error_code="validation_error"`, and that no `git` subprocess runs (spy on the `GitService` entry point, following the `mock_repo_state_snapshot_dynamic` pattern in `tests/mcp_servers/git/test_git_security_compliance.py`).
-  - Validation: `uv run pytest tests/mcp_servers/git/test_call_tool_validation.py -q`, run both in the default random order and with `-p no:randomly` (Plan Validation plan).
+  - Validation: `uv run pytest tests/mcp_servers/git/test_git_call_tool_validation.py -q`, run both in the default random order and with `-p no:randomly` (Plan Validation plan).
 
 ## Compatibility considerations
 
@@ -107,7 +107,7 @@ undeclared or mistyped arguments reach the handler (REQ-001, AC-1).
 
 - `uv run pytest tests/mcp_servers/git -n logical -m "not repo_scan"` — all Git tests green once rows
   2, 3, and 14 land (Plan Validation plan).
-- `uv run pytest tests/mcp_servers/git/test_call_tool_validation.py -q` (the companion module).
+- `uv run pytest tests/mcp_servers/git/test_git_call_tool_validation.py -q` (the companion module).
 - `grep -n "register_model_validator(" scripts/` reports the three File servers plus this file, and
   the loop covers all ten `TOOL_LIST` names (AC-1).
 - `uv run ruff format --check`, `uv run ruff check`, `uv run mypy --no-namespace-packages scripts/ tests/ tools`,
@@ -129,9 +129,9 @@ undeclared or mistyped arguments reach the handler (REQ-001, AC-1).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `_MODELS` table and the import-time `register_model_validator` loop | Pending | — | — | |
-| 2 | Create `tests/mcp_servers/git/test_call_tool_validation.py` per the Companion test files section | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the `_MODELS` table and the import-time `register_model_validator` loop | Completed | 20261213-233447 | 20261213-233447 | Files: `scripts/mcp_servers/git/git_tools.py`. Added the `_MODELS` table for the ten names and the import-time `register_model_validator` loop. Step 3a verified every claim against current source, no correction needed. Moves 2 of 581 Git tests plus `TestGitPushValidator::test_valid_args_pass` and the git case of `tests/mcp_servers/test_write_dangerous_audit.py`. |
+| 2 | Create `tests/mcp_servers/git/test_git_call_tool_validation.py` per the Companion test files section | Completed | 20261213-233447 | 20261213-233447 | Created `tests/mcp_servers/git/test_git_call_tool_validation.py` (5 tests, green in the default random order and with `-p no:randomly`). Basename made unique, `test_git_call_tool_validation.py` rather than the frozen `test_call_tool_validation.py`, because `tests/mcp_servers/` is not a package and both modules resolve to one module name at collection; the user chose the unique name and this document and the plan were updated (Step 3b). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-233447 | 20261213-233447 | ruff format and check, mypy, lint-imports, bandit, ast-grep, check_module_size, check_docstrings, check_test_taxonomy, pre-commit green. Full suite 19636 passed / 1 skipped, diff-cover 100 percent on the 12 changed scripts lines. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | docs are rows 10-13 |
 
 ### Blocker Log
@@ -152,4 +152,4 @@ undeclared or mistyped arguments reach the handler (REQ-001, AC-1).
 - **Source plan**: `plans/20261213-144240_gitreq001_request-model-registration-gap.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261213-193355
-- **Related target files**: `scripts/mcp_servers/git/git_tools.py`, `tests/mcp_servers/git/test_call_tool_validation.py`
+- **Related target files**: `scripts/mcp_servers/git/git_tools.py`, `tests/mcp_servers/git/test_git_call_tool_validation.py`

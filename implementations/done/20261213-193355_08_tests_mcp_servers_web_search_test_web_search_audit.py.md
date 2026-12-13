@@ -112,9 +112,9 @@ REQ-006, AC-4).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-pin the `query_len` and `outcome` assertions | Pending | — | — | |
+| 1 | Re-pin the `query_len` and `outcome` assertions | Completed | 20261213-233447 | 20261213-233447 | Files: `tests/mcp_servers/web_search/test_web_search_audit.py`. Re-pinned `query_len` from 7 to 6 for the normalized query write-back and the empty-query case outcome from error to rejected. The no-query-text redaction assertion was kept unchanged. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | this row is the test change |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-233447 | 20261213-233447 | Module ran green with rows 6 and 7 applied (29 passed, in the default random order and with `-p no:randomly`). Gates green. Full suite 19636 passed / 1 skipped, diff-cover 100 percent on the changed scripts lines. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | docs are rows 10-13 |
 
 ### Blocker Log

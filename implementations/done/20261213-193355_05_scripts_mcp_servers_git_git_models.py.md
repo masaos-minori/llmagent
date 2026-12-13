@@ -57,7 +57,7 @@ not perform (REQ-009, AC-5).
   changes no test outcome.
 - No size or complexity gate moves: `scripts/mcp_servers/git/git_models.py` keeps its recorded
   `radon` values and its size (the module-size gate is byte-based; a docstring rewrite must be checked
-  against it in `rules/quality-gates.md`).
+  against it in `rules/toolchain-extras.md`; the module is under 32768 B after the rewrite).
 
 ## Security considerations
 
@@ -90,9 +90,9 @@ not perform (REQ-009, AC-5).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the `RepoPathMixin` docstring | Pending | — | — | |
+| 1 | Rewrite the `RepoPathMixin` docstring | Completed | 20261213-233447 | 20261213-233447 | Files: `scripts/mcp_servers/git/git_models.py`. Rewrote the `RepoPathMixin` docstring to state the boundary check that registration now performs, no field or model change. Step 3b corrected the `rules/quality-gates.md` citation to `rules/toolchain-extras.md`, the real location of the complexity and module-size gates. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | no test change is in scope |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-233447 | 20261213-233447 | `check_module_size.py` green, the module is 15074 B, under the 32768 B byte gate. `tests/mcp_servers/git/test_git_models.py` green, it pins no docstring text. Gates green. Full suite 19636 passed / 1 skipped, diff-cover 100 percent on the changed scripts lines. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | docs are rows 10-13 |
 
 ### Blocker Log

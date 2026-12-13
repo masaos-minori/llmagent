@@ -104,9 +104,9 @@ boundary did not perform (REQ-007, AC-5).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Restate `:64` and `:97` against the registered validator | Pending | — | — | |
+| 1 | Restate `:64` and `:97` against the registered validator | Completed | 20261213-233447 | 20261213-233447 | Files: `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`. Restated the two lines so the claim cites the registered validator on `POST /v1/call_tool` instead of promising a rejection the boundary did not perform, the boundary bullet and the Input contract paragraph. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | documentation-only row |
-| 3 | Run the documentation checks listed in Validation plan | Pending | — | — | |
+| 3 | Run the documentation checks listed in Validation plan | Completed | 20261213-233447 | 20261213-233447 | N/A, documentation-only change, replaced by `run_validation_gates.py`. `check_docs_structure.py`, `check_docs_consistency.py --domain mcp`, `check_docs_quality.py` and `pytest tests/docs -q` green. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this row is the documentation |
 
 ### Blocker Log

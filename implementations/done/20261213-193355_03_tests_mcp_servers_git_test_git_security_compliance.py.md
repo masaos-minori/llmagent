@@ -119,9 +119,9 @@ that produced it reports (REQ-006, AC-4).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the `"dry_run"` entry from the three `git_pull` argument blocks | Pending | — | — | |
+| 1 | Delete the `"dry_run"` entry from the three `git_pull` argument blocks | Completed | 20261213-233447 | 20261213-233447 | Files: `tests/mcp_servers/git/test_git_security_compliance.py`. Removed the `dry_run` entry from the three `git_pull` argument blocks and rewrote the stale module docstring that claimed `dry_run` was accepted on `git_pull` (Step 3b finding, the claim does not hold under `extra=forbid`). Fixtures, config save and restore blocks, and the assertions were not touched. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | this row is the test change |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-233447 | 20261213-233447 | Module ran green with the row 1 registration in place (18 passed, in the default random order and with `-p no:randomly`). Gates green. Full suite 19636 passed / 1 skipped, diff-cover 100 percent on the changed scripts lines. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | docs are rows 10-13 |
 
 ### Blocker Log

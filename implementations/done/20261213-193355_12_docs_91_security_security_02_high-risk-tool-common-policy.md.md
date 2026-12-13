@@ -108,9 +108,9 @@ request-model registry, and record that web-search-mcp now runs it (REQ-007, AC-
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the Direct HTTP path bullet with the server list | Pending | — | — | |
+| 1 | Rewrite the Direct HTTP path bullet with the server list | Completed | 20261213-233447 | 20261213-233447 | Files: `docs/91_security/security_02_high-risk-tool-common-policy.md`. Rewrote the Direct HTTP path bullet to name the five servers whose route handlers run the registry check, file-read, file-write, file-delete, git, and web-search, adding web-search now that row 7 landed. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | documentation-only row |
-| 3 | Run the documentation checks listed in Validation plan | Pending | — | — | |
+| 3 | Run the documentation checks listed in Validation plan | Completed | 20261213-233447 | 20261213-233447 | N/A, documentation-only change, replaced by `run_validation_gates.py`. `check_docs_structure.py`, `check_docs_quality.py` and `pytest tests/docs -q` green. The bullet lists the servers `grep -ln validate_args scripts/mcp_servers/` reports. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this row is the documentation |
 
 ### Blocker Log

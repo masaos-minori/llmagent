@@ -97,9 +97,9 @@ so the table records the identifier the server actually stores (REQ-008, AC-5).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Correct the `target_id` and `canonical_target` cells | Pending | — | — | |
+| 1 | Correct the `target_id` and `canonical_target` cells | Completed | 20261213-233447 | 20261213-233447 | Files: `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`. Corrected the `target_id` row to name git-mcp in the `path_identifier()` group and restated the `canonical_target` row as the same `path_identifier()` value `target_id` carries. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | documentation-only row |
-| 3 | Run the documentation checks listed in Validation plan | Pending | — | — | |
+| 3 | Run the documentation checks listed in Validation plan | Completed | 20261213-233447 | 20261213-233447 | N/A, documentation-only change, replaced by `run_validation_gates.py`. `check_docs_structure.py`, `check_docs_consistency.py --domain mcp`, `check_docs_quality.py` and `pytest tests/docs -q` green. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this row is the documentation |
 
 ### Blocker Log

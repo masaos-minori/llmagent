@@ -111,9 +111,9 @@ the two web-search tools have a request model in the shared registry that the bo
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and the `_MODELS` table with the import-time registration loop | Pending | — | — | |
+| 1 | Add the import and the `_MODELS` table with the import-time registration loop | Completed | 20261213-233447 | 20261213-233447 | Files: `scripts/mcp_servers/web_search/web_search_tools.py`. Added the `BaseModel` and `register_model_validator` imports, the `_MODELS` table for `search_web` and `browser_fetch`, and the import-time loop, following the shape `scripts/mcp_servers/file/read_tools.py` establishes. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | rows 8 and 9 own the tests |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261213-233447 | 20261213-233447 | ruff format and check, mypy, lint-imports, bandit, pre-commit green. Registration alone moves no test, the boundary call of row 7 does. Full suite 19636 passed / 1 skipped, diff-cover 100 percent on the changed scripts lines. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | docs are rows 10-13 |
 
 ### Blocker Log
