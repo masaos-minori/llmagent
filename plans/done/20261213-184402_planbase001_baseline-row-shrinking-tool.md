@@ -54,7 +54,7 @@ Add one bullet to `templates/plan.md`, as a placement rule rather than a tool ch
 ## Acceptance Criteria
 - AC-1 (`REQ-001`): `templates/plan.md`'s `### Implementation Target Files` rules list contains one added bullet naming the baseline-row rule, in the guidance section rather than the skeleton.
 - AC-2 (`REQ-002`): `git diff` shows one added bullet in `templates/plan.md` and no other file change; `rg -F "MUST tighten the row" templates/ skills/ rules/ prompts/ routing.md` matches only `templates/plan.md`.
-- AC-3 (`REQ-003`): `uv run python tools/check_skill_size.py --headroom templates/plan.md` reports positive headroom against the 20480 B ceiling, `uv run python tools/check_skill_size.py` exits 0, `uv run python tools/check_workitem_structure.py --file templates/plan.md` reports no findings, and `uv run python tools/generate_workitem.py --kind plan --source-issue issues/20261213-001008_planbase001_baseline-row-shrinking-tool.md --dry-run` writes nothing and prints the same skeleton as before the change.
+- AC-3 (`REQ-003`): `uv run python tools/check_skill_size.py --headroom templates/plan.md` reports positive headroom against the 20480 B ceiling, `uv run python tools/check_skill_size.py` exits 0, `uv run python tools/check_workitem_structure.py --file templates/plan.md` reports no findings, and `uv run python tools/generate_workitem.py --kind plan --source-issue issues/done/20261213-001008_planbase001_baseline-row-shrinking-tool.md --dry-run` writes nothing and prints the same skeleton as before the change.
 - AC-4 (`REQ-004`): `git diff --stat` lists no baseline file and no file under `tools/`, and the two gates' exit codes are unchanged (both exit 0).
 
 ## Tests
@@ -96,7 +96,7 @@ N/A: no `docs/*.md` change. `tools/TOOL_DESCRIPTIONS.md` is unchanged because no
 2. **Phase 2: Validate the gate, the generated skeleton, and the untouched files**
    - [ ] Run `uv run python tools/check_skill_size.py --headroom templates/plan.md` and report the headroom against the before number, then `uv run python tools/check_skill_size.py` and `uv run python tools/check_workitem_structure.py --file templates/plan.md` (`REQ-003`; `templates/plan.md`)
    - [ ] Run `uv run pytest tests/tools/test_generate_workitem.py tests/tools/test_check_skill_size.py tests/tools/test_check_workitem_structure.py -q -p no:randomly`, then `uv run pytest tests/tools/ -q -p no:randomly` (`REQ-003`; `tests/tools/test_generate_workitem.py`, `tests/tools/test_check_skill_size.py`, `tests/tools/test_check_workitem_structure.py`)
-   - [ ] Run `uv run python tools/generate_workitem.py --kind plan --source-issue issues/20261213-001008_planbase001_baseline-row-shrinking-tool.md --dry-run` and confirm nothing is written and the printed skeleton matches the pre-change skeleton (`REQ-003`; `templates/plan.md`)
+   - [ ] Run `uv run python tools/generate_workitem.py --kind plan --source-issue issues/done/20261213-001008_planbase001_baseline-row-shrinking-tool.md --dry-run` and confirm nothing is written and the printed skeleton matches the pre-change skeleton (`REQ-003`; `templates/plan.md`)
    - [ ] Run `git diff --stat` and `rg -F "MUST tighten the row" templates/ skills/ rules/ prompts/ routing.md`, and confirm only `templates/plan.md` changed and only it matches (`REQ-002`, `REQ-004`; `templates/plan.md`)
    - [ ] No deploy step applies: no file under `scripts/` or `config/` changes, and `Affected areas` records `not applicable (rsynced)` (`REQ-004`)
 
@@ -110,7 +110,7 @@ N/A: no release unit
 | `templates/plan.md` | Gate (whole covered set) | `uv run python tools/check_skill_size.py` | exit 0; the four advisory `IMPROVED BASELINE ENTRIES` lines stay advisory and are not tightened here (AC-3, AC-4) |
 | `templates/plan.md` | Structure | `uv run python tools/check_workitem_structure.py --file templates/plan.md` | `No findings.` (AC-3) |
 | `templates/plan.md` | Regression guard on generated Plans | `uv run pytest tests/tools/test_generate_workitem.py -q -p no:randomly` | exit 0, fenced-skeleton headings unchanged (AC-3) |
-| `templates/plan.md` | Dry-run generation check | `uv run python tools/generate_workitem.py --kind plan --source-issue issues/20261213-001008_planbase001_baseline-row-shrinking-tool.md --dry-run` | exit 0, no file written, skeleton identical to before the change (AC-3) |
+| `templates/plan.md` | Dry-run generation check | `uv run python tools/generate_workitem.py --kind plan --source-issue issues/done/20261213-001008_planbase001_baseline-row-shrinking-tool.md --dry-run` | exit 0, no file written, skeleton identical to before the change (AC-3) |
 | `templates/plan.md` | Scope check | `git diff --stat` and `rg -F "MUST tighten the row" templates/ skills/ rules/ prompts/ routing.md` | one added bullet, no other file, single match (AC-2, AC-4) |
 | `tests/tools/` | Suite | `uv run pytest tests/tools/ -q -p no:randomly` | exit 0 (T-003) |
 | repository | Gates for the changed file | `uv run python tools/run_validation_gates.py` | all selected gates Pass |
@@ -126,7 +126,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the baseline-row rule bullet to `templates/plan.md`'s guidance rules list | Pending | — | — | guidance section, outside the ```markdown fence |
+| 1 | Add the baseline-row rule bullet to `templates/plan.md`'s guidance rules list | In Progress | — | — | guidance section, outside the ```markdown fence |
 | 2 | Run the size gate, structure check, generator guard, dry-run generation check, and scope checks | Pending | — | — | |
 
 ### Blocker Log
@@ -137,17 +137,17 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-074920_01_templates_plan.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261213-001008_planbase001_baseline-row-shrinking-tool.md`
+- **Source issue**: `issues/done/20261213-001008_planbase001_baseline-row-shrinking-tool.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-184402
 - **Evidence revision**: 0c8d18ddbb92bffab8ed8dcba404fe1dc5d43246
-- **Related target files**: `templates/plan.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
+- **Related target files**: `templates/plan.md`
 
 ### Requirement Traceability
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
@@ -156,3 +156,5 @@ N/A: no release unit
 | REQ-002 | Issue `Required Changes` ("Do not restate the rule in the workflow") and `Out of Scope`; `skills/issue-to-plan/workflow.md` headroom 0 B measured in Step 3 | `templates/plan.md` | 1, 2 | AC-2 | T-003, Validation plan row 6 | Explicit in issue |
 | REQ-003 | Issue `Constraints` (20480 B ceiling) and `Acceptance Criteria`; `check_skill_size.py --headroom` 13879 B / 6601 B and the fenced-skeleton reads in `tests/tools/test_generate_workitem.py:44,170` and `tools/check_workitem_structure.py:136-140` (checked in Step 3) | `templates/plan.md` | 1, 2 | AC-3 | T-001, T-002, Validation plan rows 1-5 | Confirmed by repository evidence |
 | REQ-004 | Issue `Constraints` ("No tool behavior, no gate, and no exit-code change") and `Documentation Impact`; `tools/check_module_size_tools_baseline.txt` and `tools/check_skill_size_baseline.txt` measured through both gates at exit 0 (checked in Step 3) | `templates/plan.md` | 2 | AC-4 | T-001, Validation plan rows 2, 6 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-074920 -->
