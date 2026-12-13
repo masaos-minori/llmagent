@@ -13,8 +13,12 @@
 ## Assumptions
 - The file's pattern is a `tmp_path` fixture with direct function calls (the `_write()` helper at line 33 and
   `_discover()` at line 38); the new tests follow it and assert through the discovery functions, not a hand-built file
-  list, which is why they are red before the change: the existing dangling-reference class at lines 355-385 passes an
+  list, which is why they are red before the change: the existing dangling-reference class `TestDanglingGeneralReferences` at lines 338-388 passes an
   explicit file list and never exercises discovery.
+- Re-verified at HEAD `fab008110` (2026-12-13): the module collects 25 tests; it imports neither
+  `discover_canonical_docs` nor `discover_reference_docs` today, so the added imports are red at collection
+  time; the live tool runs with canonical 177 and reference 2 (only `docs/00_index.md` and
+  `docs/test_audit_report.md` pass the unfiltered derivation).
 - The tests must not depend on live `docs/` contents, so each builds its own fixture tree under `tmp_path` and passes it
   as the `docs_dir` parameter (row 2).
 - The guard test asserts an ERROR finding whose message names the counts, and the exit code is asserted through the
@@ -27,7 +31,9 @@
 
 ## Alternatives considered
 - Monkeypatching the module-level `DOCS_DIR`: rejected, the Plan's contract is the parameter form, and a monkeypatch
-  would make the test pass without the production signature.
+  would make the test pass without the production signature. `TestMainEntryWiring` instead patches the discovery
+  functions themselves to feed fixture data into `main()`, which tests the entry-point composition, not the discovery
+  contract.
 
 ## Implementation
 ### Target file
@@ -44,6 +50,10 @@
 - Add `test_approval_record_region_is_skipped` (new): a fixture with a dangling ID inside `### Approval Record` is
   reported before the exclusion lands and is not reported after it, while a dangling ID outside that region is still
   reported.
+- Add `TestMainEntryWiring` (new): a text-mode test and a JSON-mode test that patch the module's discovery functions
+  and `collect_issues()` with fixture values and assert `main()` prints the counts line in text mode only, applies the
+  guard ERROR, and keeps the exit codes. Added after the first diff-cover run (77%, the new `main()` lines uncovered)
+  to satisfy the `--fail-under=90` gate.
 - Keep every existing test unchanged.
 
 ### Method
@@ -73,7 +83,7 @@
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- The three new tests exist, are asserted through the discovery functions, are red before the source change and green
+- The five new tests exist, are asserted through the discovery functions, are red before the source change and green
   after it, and the 25 existing tests still pass.
 
 ## Out of Scope
@@ -84,8 +94,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the three tests and record the red results against the unfixed tool | Pending | — | — | |
-| 2 | Re-run the module after row 2 lands and run the mutation check | Pending | — | — | |
+| 1 | Add the three tests and record the red results against the unfixed tool | Completed | 2026-12-13 | 2026-12-13 | Red recorded 2026-12-13: `uv run pytest tests/tools/test_check_known_deviation_sync.py -q` exit 2, ImportError on `empty_scan_guard_issues` (collection) |
+| 2 | Re-run the module after row 2 lands and run the mutation check | Completed | 2026-12-13 | 2026-12-13 | Green: 30 passed. Mutations: filter revert -> nested test fails; guard revert -> guard test fails. diff-cover 100% (wiring tests added after a first run at 77%) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

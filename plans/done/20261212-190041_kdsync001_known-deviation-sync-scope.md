@@ -169,10 +169,10 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the failing fixture tests (`tests/tools/test_check_known_deviation_sync.py`) | In Progress | — | — | procedure document generated; red-before results recorded at revision 329a048 |
-| 2 | Discovery fix: suffix filter, `docs_dir` parameter, count print, empty-scan guard (`tools/check_known_deviation_sync.py`) | In Progress | — | — | procedure document generated |
-| 3 | Live-corpus measurement and follow-up record; `### Approval Record` exclusion and the `GV-022` Accepted Limits entry (`tools/check_known_deviation_sync.py`, `docs/00_governance/governance_04_documentation-checks.md`) | In Progress | — | — | procedure documents generated; UNK-01 recommended option adopted, live finding SHARED-007 recorded as follow-up item |
-| 4 | Validation sequence and the catalog row (`tools/TOOL_DESCRIPTIONS.md`) | In Progress | — | — | procedure document generated; gates pass at revision 329a048 |
+| 1 | Add the failing fixture tests (`tests/tools/test_check_known_deviation_sync.py`) | Completed | — | 2026-12-13 | procedure document generated; red-before results recorded at revision 329a048 implemented 2026-12-13; live run canonical 1 reference 178 exit 0 |
+| 2 | Discovery fix: suffix filter, `docs_dir` parameter, count print, empty-scan guard (`tools/check_known_deviation_sync.py`) | Completed | — | 2026-12-13 | procedure document generated implemented 2026-12-13; live run canonical 1 reference 178 exit 0 |
+| 3 | Live-corpus measurement and follow-up record; `### Approval Record` exclusion and the `GV-022` Accepted Limits entry (`tools/check_known_deviation_sync.py`, `docs/00_governance/governance_04_documentation-checks.md`) | Completed | — | 2026-12-13 | procedure documents generated; UNK-01 recommended option adopted, live finding SHARED-007 recorded as follow-up item implemented 2026-12-13; live run canonical 1 reference 178 exit 0 |
+| 4 | Validation sequence and the catalog row (`tools/TOOL_DESCRIPTIONS.md`) | Completed | — | 2026-12-13 | procedure document generated; gates pass at revision 329a048 implemented 2026-12-13; live run canonical 1 reference 178 exit 0 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -182,10 +182,10 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-015324_01_tests_tools_test_check_known_deviation_sync.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261213-015324_02_tools_check_known_deviation_sync.py.md | 2,3,4 | Procedure | Pending | — | — |
-| implementations/20261213-015324_03_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261213-015324_04_docs_00_governance_governance_04_documentation-checks.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-015324_01_tests_tools_test_check_known_deviation_sync.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261213-015324_02_tools_check_known_deviation_sync.py.md | 2,3,4 | Procedure | Completed | — | — |
+| implementations/20261213-015324_03_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261213-015324_04_docs_00_governance_governance_04_documentation-checks.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

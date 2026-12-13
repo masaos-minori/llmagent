@@ -7,14 +7,16 @@
 
 - In scope: `tools/_workitem_markdown.py` — the `TargetRow` fields (lines 75-83), the `_DEFAULT_COLUMNS` template
   positions (line 40), and the column resolution and construction in `target_rows()` (lines 255-301).
-- Out of scope: every other shared-base function (`parse_table()`, `table_data_range()`, `split_cells()`), the fourteen
+- Out of scope: every other shared-base function (`parse_table()`, `table_data_range()`, `split_cells()`), the other
   consumers listed in `tools/TOOL_DESCRIPTIONS.md` row 100, and the overlap tool itself (row 3).
 
 ## Assumptions
-- `target_rows()` is the only `Implementation Target Files` table parser and fourteen tools read it, so exposing the
-  cell here is the recommended option the Plan adopts (UNK-01); a local parse in the overlap tool would duplicate the
-  header resolution this module already owns.
-- No consumer enumerates the dataclass fields at HEAD: eleven read named attributes, `tools/check_plan_target_rows.py`
+- `target_rows()` is the only `Implementation Target Files` table parser and every consumer tool reads it (fourteen at
+  the recorded revision; re-verified at HEAD `fab008110`: ten modules import it), so exposing the cell here is the
+  recommended option the Plan adopts (UNK-01); a local parse in the overlap tool would duplicate the header resolution
+  this module already owns.
+- No consumer enumerates the dataclass fields (re-confirmed at HEAD `fab008110`: `view_workitem.py`'s `asdict`/`fields`
+  apply only to its own `Item`): the remaining consumers read named attributes, `tools/check_plan_target_rows.py`
   32-35 builds its own dict from `seq`/`path`/`tests`/`requirement`, and `tools/view_workitem.py` 325,358 serializes its
   own `Item`, so a field with a default changes no existing output.
 - The only construction site is line 292, inside this module, so the field is added at one place.
@@ -47,8 +49,9 @@
   place.
 
 ### Details
-- Field order keeps `seq` and `line_index` first, then the cell fields in template column order, so the positional
-  construction at line 292 gains one argument at the matching position.
+- Field order keeps `seq` and `line_index` first, then the cell fields. `reason` carries the only default, and a
+  dataclass requires defaulted fields after non-defaulted ones, so `reason` is last in the field list and the positional
+  construction at line 292 appends the reason cell last.
 
 ## Compatibility considerations
 - Consumers read named attributes only, so no consumer output changes; the corpus test in
@@ -86,8 +89,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `reason` field, the template position, and the header-resolved lookup | Pending | — | — | |
-| 2 | Run the module test, the tool sequence, the mutation check, and the gates | Pending | — | — | |
+| 1 | Add the `reason` field, the template position, and the header-resolved lookup | Completed | 2026-12-13 | 2026-12-13 | reason field last (dataclass default order); `_DEFAULT_COLUMNS` reason: 2; header `reason for modification` |
+| 2 | Run the module test, the tool sequence, the mutation check, and the gates | Completed | 2026-12-13 | 2026-12-13 | 39 passed; ruff/mypy/bandit clean; mutation (constructor arg removed) -> only the two reason tests fail; module 100% covered |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

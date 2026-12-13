@@ -177,10 +177,10 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: the four failing tests in the three test modules, recorded red against the unfixed tools | In Progress | — | — | procedure documents generated; red-before results recorded against the unfixed tools |
-| 2 | Phase 2: the `reason` field and header-resolved position in the shared parser (`tools/_workitem_markdown.py`) | In Progress | — | — | procedure document generated |
-| 3 | Phase 3: `--show-rows` and the text-mode print path (`tools/check_plan_target_overlaps.py`), and the keyword-defaulted pass-through (`tools/finalize_plan.py`) | In Progress | — | — | procedure documents generated |
-| 4 | Phase 4: validation sequence, the five catalog rows (`tools/TOOL_DESCRIPTIONS.md`), mutation check, coverage, and the gates | In Progress | — | — | procedure documents generated; gates pass at revision 329a048; tool validation sequence of routing.md Adding a new tool with live smoke runs recorded |
+| 1 | Phase 1: the four failing tests in the three test modules, recorded red against the unfixed tools | Completed | — | 2026-12-13 | procedure documents generated; red-before results recorded against the unfixed tools implemented 2026-12-13; red runs: parser 2, overlaps 2, finalize 1; green 13+39+12 tests; diff-cover 100%; gates exit 0 |
+| 2 | Phase 2: the `reason` field and header-resolved position in the shared parser (`tools/_workitem_markdown.py`) | Completed | — | 2026-12-13 | procedure document generated implemented 2026-12-13; red runs: parser 2, overlaps 2, finalize 1; green 13+39+12 tests; diff-cover 100%; gates exit 0 |
+| 3 | Phase 3: `--show-rows` and the text-mode print path (`tools/check_plan_target_overlaps.py`), and the keyword-defaulted pass-through (`tools/finalize_plan.py`) | Completed | — | 2026-12-13 | procedure documents generated implemented 2026-12-13; red runs: parser 2, overlaps 2, finalize 1; green 13+39+12 tests; diff-cover 100%; gates exit 0 |
+| 4 | Phase 4: validation sequence, the five catalog rows (`tools/TOOL_DESCRIPTIONS.md`), mutation check, coverage, and the gates | Completed | — | 2026-12-13 | procedure documents generated; gates pass at revision 329a048; tool validation sequence of routing.md Adding a new tool with live smoke runs recorded implemented 2026-12-13; red runs: parser 2, overlaps 2, finalize 1; green 13+39+12 tests; diff-cover 100%; gates exit 0 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -190,13 +190,13 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-020357_01_tools__workitem_markdown.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-020357_02_tests_tools_test_workitem_markdown.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261213-020357_03_tools_check_plan_target_overlaps.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261213-020357_04_tests_tools_test_check_plan_target_overlaps.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261213-020357_05_tools_finalize_plan.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261213-020357_06_tests_tools_test_finalize_plan.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261213-020357_07_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261213-020357_01_tools__workitem_markdown.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-020357_02_tests_tools_test_workitem_markdown.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261213-020357_03_tools_check_plan_target_overlaps.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261213-020357_04_tests_tools_test_check_plan_target_overlaps.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261213-020357_05_tools_finalize_plan.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261213-020357_06_tests_tools_test_finalize_plan.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261213-020357_07_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

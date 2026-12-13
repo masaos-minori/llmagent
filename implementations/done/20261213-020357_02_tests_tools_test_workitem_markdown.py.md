@@ -6,7 +6,8 @@
 **Release unit**: red tests, shared field, and option
 
 - In scope: `tests/tools/test_workitem_markdown.py` — the reason-cell test and the header-less fallback case.
-- Out of scope: the 34 existing tests, the corpus test at line 286, and the shared-base implementation (row 1).
+- Out of scope: the 38 existing tests (re-counted at HEAD `fab008110`; 34 at the recorded revision), the corpus test at
+  line 286, and the shared-base implementation (row 1).
 
 ## Assumptions
 - `test_target_rows_reads_paths_cells_and_sequence` at lines 195-203 asserts the three exposed cells and nothing else,
@@ -61,7 +62,7 @@
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- The reason-cell test and the header-less fallback case exist, are red before row 1 and green after it, and the 34
+- The reason-cell test and the header-less fallback case exist, are red before row 1 and green after it, and the 38
   existing tests still pass.
 
 ## Out of Scope
@@ -72,8 +73,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the reason-cell test and the header-less fallback assertions, record the red results | Pending | — | — | |
-| 2 | Re-run the module after row 1 lands and run the mutation check | Pending | — | — | |
+| 1 | Add the reason-cell test and the header-less fallback assertions, record the red results | Completed | 2026-12-13 | 2026-12-13 | Red run: `uv run pytest tests/tools/test_workitem_markdown.py -q` exit 1, 2 failed (`AttributeError: 'TargetRow' object has no attribute 'reason'`), 37 passed |
+| 2 | Re-run the module after row 1 lands and run the mutation check | Completed | 2026-12-13 | 2026-12-13 | Green: 39 passed; mutation (reason cell removed from the construction) -> only these two tests fail |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

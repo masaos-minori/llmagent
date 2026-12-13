@@ -54,7 +54,8 @@
   the rule text itself.
 
 ### Details
-- The document is 33 KB and gains one entry; the docs quality checkers read this section as rule text.
+- The document is 37 KB (37903 B re-verified at HEAD `fab008110`; 33 KB at the recorded revision) and gains one entry;
+  the docs quality checkers read this section as rule text.
 
 ## Compatibility considerations
 - `check_docs_quality.py` and `check_docs_content_policy.py --strict` pass at the recorded revision, so any new finding
@@ -86,8 +87,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read the file and write the scan-scope sentence and the Accepted Limits entry | Pending | — | — | |
-| 2 | Run the documentation checkers and the live re-run | Pending | — | — | |
+| 1 | Re-read the file and write the scan-scope sentence and the Accepted Limits entry | Completed | 2026-12-13 | 2026-12-13 | Section 11 scope sentence + Accepted Limits entry (Approval-record exclusion) |
+| 2 | Run the documentation checkers and the live re-run | Completed | 2026-12-13 | 2026-12-13 | `check_docs_quality.py` exit 0; the procedure's `check_docs_consistency.py --domain governance` is not a valid choice at HEAD (no `governance` domain) — the gate suite's docs gates ran instead, all Pass; live re-run exit 0 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

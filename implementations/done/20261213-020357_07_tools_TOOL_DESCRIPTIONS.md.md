@@ -34,9 +34,10 @@
 ### Procedure
 - Row 100: name the `Reason for Modification` column among the columns `target_rows()` resolves, matching the field
   row 1 adds.
-- Rows 140 and 379: name `--show-rows` as a `finalize_plan.py` option and state that the post-freeze stage passes it
-  to the overlap tool only when the flag is set.
-- Rows 152 and 388: name `--show-rows` as a `check_plan_target_overlaps.py` option, state that it prints each
+- Rows 140 and 380 (379 at the recorded revision): name `--show-rows` as a `finalize_plan.py` option and state that the
+  post-freeze stage passes it to the overlap tool only when the flag is set.
+- Rows 152 and 389 (388 at the recorded revision): name `--show-rows` as a `check_plan_target_overlaps.py` option,
+  state that it prints each
   overlapping Plan's `Change Responsibility` and `Reason for Modification` cells in text mode only, and that the
   default output and the JSON and CSV formats are unchanged.
 - Change nothing in the other rows and keep the generated blocks untouched.
@@ -75,8 +76,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read the catalog and extend the five named rows | Pending | — | — | |
-| 2 | Run `check_tool_descriptions_sync.py` and the validation gates | Pending | — | — | |
+| 1 | Re-read the catalog and extend the five named rows | Completed | 2026-12-13 | 2026-12-13 | Rows 100, 140, 152, 380, 389 extended at HEAD `fab008110` line positions (row 152 summary row, finalize rows 140/380, overlaps rows 152/389) |
+| 2 | Run `check_tool_descriptions_sync.py` and the validation gates | Completed | 2026-12-13 | 2026-12-13 | Sync check exit 0 (\"No issues found.\"); `run_validation_gates.py` exit 0 (all gates Pass) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

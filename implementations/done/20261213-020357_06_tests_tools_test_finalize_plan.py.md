@@ -37,6 +37,9 @@
   stage and assert the recorded call tuple is the pinned tuple plus `--show-rows`.
 - Add `test_post_freeze_omits_show_rows_when_unset` (new): call `run()` with the default and assert the pinned tuple
   unchanged, keeping the stage's exit code 0.
+- Add `test_main_forwards_show_rows_to_the_overlap_call` (new): a `main()`-level test that runs the post-freeze stage on
+  a tmp Plan file with `--show-rows` and asserts the stubbed call tuple. Added after the first diff-cover run (88.9%, the
+  new `main()` forwarding line uncovered) to satisfy the `--fail-under=90` gate.
 - Keep every existing test unchanged.
 
 ### Method
@@ -62,7 +65,8 @@
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- The two pass-through tests exist, are red before row 5 and green after it, and the 9 existing tests still pass.
+- The three pass-through tests exist, the flag-set one is red before row 5 and green after it, and the 9 existing tests
+  still pass.
 
 ## Out of Scope
 - The tool implementation and the live smoke run (row 5 and the Plan's Phase 4).
@@ -72,8 +76,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two pass-through tests and record the red results against the unfixed tool | Pending | — | — | |
-| 2 | Re-run the module after row 5 lands and run the mutation check | Pending | — | — | |
+| 1 | Add the two pass-through tests and record the red results against the unfixed tool | Completed | 2026-12-13 | 2026-12-13 | Red run: `uv run pytest tests/tools/test_finalize_plan.py -q` exit 1, 1 failed (`TypeError: run() got an unexpected keyword argument 'show_rows'`), 10 passed; the flag-unset test pins the existing default behavior and was green from the start |
+| 2 | Re-run the module after row 5 lands and run the mutation check | Completed | 2026-12-13 | 2026-12-13 | Green: 12 passed (with the wiring test); mutation (`if False:`) -> only the flag-set test fails; ruff/mypy clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

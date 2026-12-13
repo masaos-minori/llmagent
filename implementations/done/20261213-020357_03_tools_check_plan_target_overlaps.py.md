@@ -6,8 +6,8 @@
 ## Scope
 **Release unit**: red tests, shared field, and option
 
-- In scope: the option in `build_arg_parser()` (`tools/check_plan_target_overlaps.py`:178-200), the row-cell lookup
-  inside `find_cross_plan_target_overlaps()` (102-127), and the indented print path of `render_text()` (154-160).
+- In scope: the option in `build_arg_parser()` (`tools/check_plan_target_overlaps.py`:178-200), the `collect_row_cells()`
+  cells lookup, and the indented print path of `render_text()` (154-160).
 - Out of scope: `render_json()` (162) and `render_csv()` (168), the three-key finding shape of `make_finding()` (98),
   the exit-code contract (`main()` 202-222, always 0), the `detail` string, and the shared parser (row 1).
 
@@ -43,11 +43,15 @@
 
 ### Procedure
 - Add `--show-rows` to `build_arg_parser()`, default off.
-- Pass the flag into `find_cross_plan_target_overlaps()`; when it is set, build for each finding the two cells
-  (`Change Responsibility` and `Reason for Modification`) of every overlapping Plan's row for the shared file, read
-  through `target_rows()`, as a separate lookup rather than a finding key.
-- In `render_text()`, when the flag is set, print the cells as indented lines under each finding; without the flag the
-  output is byte-identical to today's, including the total line.
+- `PlanDocument` gains a `rows` field (`list[TargetRow]`, empty default) filled by `discover_plan_documents()` from
+  `target_rows()`, so the cells are available without re-parsing; the `rows` default keeps the
+  `compute_plan_dependency_order.py` construction site unchanged.
+- Read the flag in `main()`: a `collect_row_cells()` helper builds the `(plan rel_path, file) -> (responsibility,
+  reason)` lookup for each run when the flag is set, and `render_text()` gains an optional `row_cells` argument. The
+  flag is not passed into `find_cross_plan_target_overlaps()`: its list-of-findings return shape and three-key finding
+  dicts are pinned by the existing tests, which the Plan keeps unchanged.
+- In `render_text()`, when cells are provided, print them as indented lines under each finding in the detail's
+  already-sorted plan order; without them the output is byte-identical to today's, including the total line.
 - Read the cells through the returned `TargetRow` fields; do not resolve the header or the template position in this
   module.
 - Keep `render_json()` and `render_csv()` unchanged, keep `detail` unchanged, and keep the exit codes as `main()`
@@ -66,7 +70,7 @@
   the flag is set (row 5 of this Plan), so the hook and the default runner output are unchanged.
 - `tests/tools/test_check_plan_target_overlaps.py` format tests at 138 pin the JSON and CSV shapes; they pass
   unchanged.
-- `tools/TOOL_DESCRIPTIONS.md` row 388 must name the option in the same change (row 7 of this Plan).
+- `tools/TOOL_DESCRIPTIONS.md` row 389 must name the option in the same change (row 7 of this Plan).
 
 ## Security considerations
 - N/A: a read-only report printer; no path, service, or configuration surface changes. `bandit` stays clean.
@@ -99,8 +103,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the option, the cells lookup, and the text-mode print path | Pending | — | — | |
-| 2 | Run the tool sequence, the mutation check, coverage, and the live smoke runs | Pending | — | — | |
+| 1 | Add the option, the cells lookup, and the text-mode print path | Completed | 2026-12-13 | 2026-12-13 | `collect_row_cells()` helper + `PlanDocument.rows` (defaulted, keeps `compute_plan_dependency_order.py` unchanged); flag read in `main()` |
+| 2 | Run the tool sequence, the mutation check, coverage, and the live smoke runs | Completed | 2026-12-13 | 2026-12-13 | 13 passed; ruff/mypy/bandit clean; mutation (`if False` on the print path) -> only the two new tests fail; diff-cover 100%; live runs: default and `--show-rows` both exit 0, `--show-rows` prints both cells for the current 1 finding |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

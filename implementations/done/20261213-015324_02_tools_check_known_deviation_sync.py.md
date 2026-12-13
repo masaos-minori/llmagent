@@ -7,17 +7,20 @@
 **Release unit**: red fixture and fix
 
 - In scope: the subdirectory loop of `discover_canonical_docs()` (lines 155-186), the reference set of
-  `discover_reference_docs()` (lines 193-201), the text-mode output and the exit path of `main()` (lines 582-607),
+  `discover_reference_docs()` (lines 193-201), the text-mode output and the exit path of `main()` (lines 582-608),
   the region skipped by `find_dangling_general_references()` (lines 494-530), and the two discovery functions' docs
   root parameter.
 - Out of scope: severity levels and the exit-code contract (`report_and_exit()` in `tools/_docs_consistency_lib.py`
-  538-553, read only), the `--format json` payload shape, the existing check names, a numeric scan-size threshold, and
+  664-679, read only), the `--format json` payload shape, the existing check names, a numeric scan-size threshold, and
   `cross_check()`'s first-token-only anchor (lines 433-453, recorded as a follow-up item, not fixed).
 
 ## Assumptions
 - No file in the live corpus matches `_CANONICAL_SUFFIX` (0 measured at revision `329a048b09b3db9a600515ad5f93bbbe059c33fc`),
   so the corrected canonical set is the explicit ledger add alone: canonical 1, reference 178 against the 179-file
-  corpus. The suffix scan is kept so a future per-area ledger is picked up without another change.
+  corpus. The suffix scan is kept so a future per-area ledger is picked up without another change. Re-verified at HEAD `fab008110` (2026-12-13): the same 0 suffix
+  matches and the same corrected set (canonical 1, reference 178 of 179); the unfiltered code today scans
+  canonical 177 and reference 2 (`docs/00_index.md` and `docs/test_audit_report.md`), the vacuous state this
+  change fixes.
 - `parse_canonical_statuses()`, `parse_canonical_adr_targets()`, `collect_governance_heading_counts()`, and
   `discover_known_issue_prefixes()` produce identical results under the corrected set (measured at the revision), so
   only the input of `find_dangling_general_references()` changes.
@@ -62,7 +65,9 @@
 - In `main()`, print one line stating the canonical and the reference document counts in text mode only, before the
   findings; the `--format json` branch prints only the findings.
 - Append an ERROR finding when the reference scan covers no document, naming both counts, and keep the exit codes as
-  `report_and_exit()` derives them.
+  `report_and_exit()` derives them. The guard is exposed as `empty_scan_guard_issues(canonical_count, reference_count)`,
+  called from `main()` after `collect_issues()`, so the counts come from the two discovery calls in `main()` and the
+  guard test can exercise it with counts instead of a fixture corpus.
 
 ### Method
 - One filter in the existing scanner rather than a second scanner; `discover_canonical_docs()` keeps sole ownership of
@@ -78,13 +83,13 @@
 - Existing severity vocabulary is unchanged: the guard uses `ERROR` only.
 
 ## Compatibility considerations
-- The pre-commit hook `known-deviation-sync` (`.pre-commit-config.yaml` line 92) and the
+- The pre-commit hook `known-deviation-sync` (`.pre-commit-config.yaml` line 90) and the
   `check_known_deviation_sync` gate (`tools/_validation_gate_defs.py` 624-625) invoke the entry point only, so the
   added text line reaches the gate report and no parser.
 - `tests/tools/test_run_validation_gates.py` asserts the gate mapping, not the output, so it is unaffected.
 - The corrected scan activates a previously silent ERROR class; at the recorded revision the live run reports one
   ERROR for `SHARED-007` before the exclusion lands and no finding after it, recorded as a follow-up item, not fixed.
-- `tools/TOOL_DESCRIPTIONS.md` row 276 must be extended in the same change (row 3 of this Plan).
+- `tools/TOOL_DESCRIPTIONS.md` rows 126 and 277 must be extended in the same change (row 3 of this Plan).
 
 ## Security considerations
 - N/A: a read-only docs checker; no path, service, or configuration surface changes. `bandit` stays clean.
@@ -121,10 +126,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Filter the subdirectory scan and add the `docs_dir` parameter to both discovery functions | Pending | — | — | |
-| 2 | Add the text-mode count print and the empty-reference-scan ERROR guard | Pending | — | — | |
-| 3 | Skip the `### Approval Record` region in the dangling-reference scan | Pending | — | — | |
-| 4 | Run the tool validation sequence, the mutation check, coverage, and the live smoke run | Pending | — | — | |
+| 1 | Filter the subdirectory scan and add the `docs_dir` parameter to both discovery functions | Completed | 2026-12-13 | 2026-12-13 | Nested fixture test green |
+| 2 | Add the text-mode count print and the empty-reference-scan ERROR guard | Completed | 2026-12-13 | 2026-12-13 | Guard exposed as `empty_scan_guard_issues()`; guard and wiring tests green |
+| 3 | Skip the `### Approval Record` region in the dangling-reference scan | Completed | 2026-12-13 | 2026-12-13 | Exclusion test green |
+| 4 | Run the tool validation sequence, the mutation check, coverage, and the live smoke run | Completed | 2026-12-13 | 2026-12-13 | ruff/mypy/bandit clean; mutations confirmed; module 82%, diff-cover 100%; live smoke: "Scanned 1 canonical and 178 reference documents.", exit 0; JSON payload `[]` |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

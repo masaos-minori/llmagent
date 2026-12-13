@@ -74,8 +74,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two tests and record the red results against the unfixed tool | Pending | — | — | |
-| 2 | Re-run the module after row 3 lands and run the mutation check | Pending | — | — | |
+| 1 | Add the two tests and record the red results against the unfixed tool | Completed | 2026-12-13 | 2026-12-13 | Red run: `uv run pytest tests/tools/test_check_plan_target_overlaps.py -q` exit 1, 2 failed (argparse "unrecognized arguments: --show-rows"), 11 passed |
+| 2 | Re-run the module after row 3 lands and run the mutation check | Completed | 2026-12-13 | 2026-12-13 | Green: 13 passed; mutation (print path reverted) -> only these two tests fail; a Draft fixture was added to the shared setup to cover the frozen-only guard, asserting its cell is not printed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

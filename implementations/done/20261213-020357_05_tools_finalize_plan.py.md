@@ -51,7 +51,7 @@
   green (row 6 adds the flag-true case).
 - `rules/tool-gates.md` row 63 and the workflow's Step 8 runner invoke the tool without the option, so the gate
   behavior is unchanged.
-- `tools/TOOL_DESCRIPTIONS.md` rows 140 and 379 must name the option in the same change (row 7 of this Plan).
+- `tools/TOOL_DESCRIPTIONS.md` rows 140 and 380 must name the option in the same change (row 7 of this Plan).
 
 ## Security considerations
 - N/A: argument forwarding only; no shell, no path writes. `bandit` stays clean.
@@ -82,8 +82,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the keyword argument, the conditional forwarding, and the CLI option | Pending | — | — | |
-| 2 | Run the tool sequence, the mutation check, coverage, and the live smoke run | Pending | — | — | |
+| 1 | Add the keyword argument, the conditional forwarding, and the CLI option | Completed | 2026-12-13 | 2026-12-13 | `run(..., show_rows=False)` after the five positional parameters; `run_post_freeze()` one conditional list build; `main()` forwards the parsed value |
+| 2 | Run the tool sequence, the mutation check, coverage, and the live smoke run | Completed | 2026-12-13 | 2026-12-13 | ruff/mypy/bandit clean; mutation (`if False:` on the flag branch) -> only the flag-set test fails; diff-cover 100%; live smoke: the Plan is archived, the run used `plans/done/20261212-192638_ovlap001_show-overlap-row-details.md --stage post-freeze --show-rows` -> `OK: ... has no overlap`, exit 0 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
