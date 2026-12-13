@@ -344,7 +344,7 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-151930
-- **Evidence revision**: 43f827d898cff2af4a8b508418e750e98f6e5cc2
+- **Evidence revision**: 031af8ff2f10d70422243f7c4997ec5c92c63e13
 - **Related target files**: `tests/mcp_servers/mdq/test_mdq_search_cancellation.py`, `rules/toolchain.md`
 
 ### Requirement Traceability

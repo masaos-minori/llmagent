@@ -11,9 +11,10 @@ Medium
 ## Scope
 - **In-Scope**: registration of the ten Git request models and the two web-search request models;
   the missing boundary validation call in web-search-mcp; the git-mcp validation rejection text
-  that carries the registered `validation_error` code; the two Git live-call tests that send an
-  undeclared `dry_run` to `git_pull`; the web-search audit detail re-pin that query normalization
-  forces; two new rejection-shape test modules; the `RepoPathMixin` docstring; the four stale doc
+  that carries the registered `validation_error` code; the three Git live-call tests that send an
+  undeclared `dry_run` to `git_pull`; the shared-registry unit test whose `git_push` arguments omit
+  a field the registered model requires; the web-search audit re-pins that query normalization and the
+  new boundary rejection force; two new rejection-shape test modules; the `RepoPathMixin` docstring; the four stale doc
   statements the Issue lists plus the shared security-policy claim.
 - **Out-of-Scope**: registering models for `mdq-mcp`, `shell-mcp`, `cicd-mcp`, `github-mcp`, or
   `rag-pipeline-mcp`; any change to `_ACCEPTED_REMOTE_SCHEMES` or other Git security policy; any
@@ -65,7 +66,7 @@ servers.
 - Add an import-time `register_model_validator(tool_name, Model)` loop to `git_tools.py` and
   `web_search_tools.py`, in the shape `scripts/mcp_servers/file/read_tools.py:224` already uses.
 - Add the boundary call `req.validate_args()` to `web_search_server.py::call_tool`, in the position
-  and shape `git_server.py:421-425` already uses: after the tool-availability gate, before the
+  and shape `scripts/mcp_servers/git/git_server.py:421-425` already uses: after the tool-availability gate, before the
   execution-context, dedup, and dispatch path, emitting `outcome="rejected"` with
   `error_code="validation_error"` and exactly one audit record.
 - Keep the two handwritten Git validators, and render the git-mcp validation rejection text through
@@ -113,17 +114,18 @@ Validation (Plan Freeze) — Initial validation ran on every row at Step 8b; the
 |---|---|---|---|---|---|---|
 | `scripts/mcp_servers/git/git_tools.py` | Modify | add the import-time `register_model_validator` loop for the ten Git request models | REQ-001, AC-1 | `scripts/mcp_servers/file/read_tools.py:224` precedent; no Git model registered today | `tests/mcp_servers/git/test_call_tool_validation.py`, `tests/mcp_servers/git/test_tools_endpoint.py` | Verified |
 | `scripts/mcp_servers/git/git_server.py` | Modify | render the argument-validation rejection through `_rejection_text()` so the code token reaches the response and the audit record keeps its shape | REQ-004, AC-2 | `scripts/mcp_servers/git/git_server.py:421-425` returns `f"Validation error: {exc}"`; the probe made `test_pull_implicit_target_denied` fail on `reported_codes()` | `tests/mcp_servers/git/test_git_security_compliance.py`, `tests/mcp_servers/git/test_mcp_git.py` | Verified |
-| `tests/mcp_servers/git/test_git_security_compliance.py` | Modify | remove the undeclared `dry_run` argument from the two `git_pull` live-call tests and keep their denial codes pinned at the stage that produced them | REQ-006, AC-4 | probe run: `test_pull_protected_branch_denied` and `test_pull_implicit_target_denied` are the only two failures out of 581 once the models are registered | `tests/mcp_servers/git/test_git_security_compliance.py` | Verified |
+| `tests/mcp_servers/git/test_git_security_compliance.py` | Modify | remove the undeclared `dry_run` argument from the three `git_pull` live-call tests and keep their denial codes pinned at the stage that produced them | REQ-006, AC-4 | HEAD re-probe (a pytest plugin injecting the ten registrations, no repository file modified): `test_pull_protected_branch_denied` (`:1891`) and `test_pull_implicit_target_denied` (`:2123`) are the only two Git failures; `test_pull_non_protected_branch_allowed` (`:1938`) stays green but asserts only the absence of `protected_branch_denied`, so it stops exercising the allow path until its `dry_run` is removed too | `tests/mcp_servers/git/test_git_security_compliance.py` | Verified |
 | `tests/mcp_servers/git/test_call_tool_validation.py` | Create | rejection-shape coverage for one Git read tool and one Git write tool: unknown field, mistyped field, no subprocess, one audit record | REQ-001, REQ-004, REQ-005, AC-2 | the file does not exist at HEAD (`ls tests/mcp_servers/git/`); `tests/mcp_servers/file/test_call_tool_validation.py` is the established shape for the File servers | `tests/mcp_servers/git/test_call_tool_validation.py` (this row) | Verified |
 | `scripts/mcp_servers/git/git_models.py` | Modify | restate what `RepoPathMixin` enforces once its models are registered at the boundary; docstring text only, no field or model change | REQ-009, AC-5 | `scripts/mcp_servers/git/git_models.py:246-251` claims handler-side enforcement that does not exist today | `tests/mcp_servers/git/test_git_models.py` | Verified |
 | `scripts/mcp_servers/web_search/web_search_tools.py` | Modify | add the import-time `register_model_validator` calls for `search_web` and `browser_fetch` | REQ-002, AC-1 | `scripts/mcp_servers/web_search/web_search_tools.py:24,46` already build both `inputSchema` values from the models | `tests/mcp_servers/web_search/test_web_search_tool_schema.py` | Verified |
 | `scripts/mcp_servers/web_search/web_search_server.py` | Modify | add the `req.validate_args()` boundary call with a `rejected`/`validation_error` emission, before the execution-context and dispatch path | REQ-003, AC-3 | `scripts/mcp_servers/web_search/web_search_server.py:336-376` never calls `validate_args()`; probe: registration alone left all 397 web-search tests green | `tests/mcp_servers/web_search/test_call_tool_validation.py`, `tests/mcp_servers/web_search/test_web_search_health.py` | Verified |
-| `tests/mcp_servers/web_search/test_web_search_audit.py` | Modify | re-pin `query_len` (and the `max_results` detail) to the values the validated-args write-back produces | REQ-003, REQ-006, AC-4 | probe: `SearchRequest` normalizes `"Python "` to `"Python"`, and `CallToolRequest.validate_args()` writes the dump back to `req.args` (`scripts/mcp_servers/models.py:47-59`) | `tests/mcp_servers/web_search/test_web_search_audit.py` | Verified |
-| `tests/mcp_servers/web_search/test_call_tool_validation.py` | create (new file) | rejection-shape coverage for `search_web` and `browser_fetch`: unknown field, mistyped field, config-bound violation, one audit record, health counters unmoved | REQ-002, REQ-003, AC-3 | `scripts/mcp_servers/web_search/web_search_models.py:279-341` declares the bounds the boundary will now enforce | `tests/mcp_servers/web_search/test_call_tool_validation.py` | Needs confirmation: filename is proposed, not yet created |
+| `tests/mcp_servers/web_search/test_web_search_audit.py` | Modify | re-pin `query_len` to the value the validated-args write-back produces, and re-pin the empty-query case's audit outcome from `error` to `rejected` now that the boundary refuses that call | REQ-003, REQ-006, AC-4 | HEAD probe with rows 6-7 applied (`uv run pytest tests/mcp_servers/web_search -q -p no:randomly`: 2 failures in 397): `test_audit_success_target_is_a_hash_and_detail_has_no_query_text` (`:176`) records `query_len` 6 because `SearchRequest` normalizes `"Python "` to `"Python"` and `CallToolRequest.validate_args()` writes the dump back to `req.args` (`scripts/mcp_servers/models.py:47-59`); `test_audit_emitted_on_validation_error` (`:213`) records `rejected` instead of `error` because the empty query is refused at the boundary instead of inside the service | `itself` | Verified |
+| `tests/mcp_servers/web_search/test_call_tool_validation.py` | Create | rejection-shape coverage for `search_web` and `browser_fetch`: unknown field, mistyped field, config-bound violation, one audit record, health counters unmoved | REQ-002, REQ-003, AC-3 | the file does not exist at HEAD (`ls tests/mcp_servers/web_search/`); `scripts/mcp_servers/web_search/web_search_models.py:279-341` declares the bounds the boundary will now enforce | `itself` | Verified |
 | `docs/22_mcp/mcp_04_05_git.md` | Modify | restate `:33` and `:57` as the registered-model contract instead of the gap | REQ-007, AC-5 | `docs/22_mcp/mcp_04_05_git.md:57` states "no request model is registered for a Git tool" | `uv run python tools/check_docs_consistency.py --domain mcp`, `uv run python tools/check_docs_quality.py` | Verified |
 | `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | Modify | restate `:64` and `:97` so the claim cites the registered validator on `/v1/call_tool` | REQ-007, AC-5 | `docs/22_mcp/mcp_04_01_web-search-file-read-github.md:64` promises "unknown arguments are rejected" that the boundary does not perform today | `uv run pytest tests/mcp_servers/web_search/test_web_search_tool_schema.py -q`, `uv run python tools/check_docs_consistency.py --domain mcp` | Verified |
 | `docs/91_security/security_02_high-risk-tool-common-policy.md` | Modify | scope the Direct HTTP path claim to the servers whose route handlers run the registry check, and record that web-search now runs it | REQ-007, AC-5 | `docs/91_security/security_02_high-risk-tool-common-policy.md:88-93` claims the registry runs in the route handler for every MCP server; `grep -ln validate_args scripts/mcp_servers/` lists only the file and git servers at HEAD | `uv run python tools/check_docs_quality.py`, `uv run pytest tests/docs -q` | Verified |
 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Modify | correct the git-mcp `target_id` and `canonical_target` rows to the `path_identifier()` identity | REQ-008, AC-5 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md:50,58` versus `scripts/mcp_servers/audit.py::path_identifier()` and `docs/22_mcp/mcp_04_05_git.md:156` | `uv run python tools/check_docs_consistency.py --domain mcp`, `uv run python .github/run_cited_adr_tests.py` | Verified |
+| `tests/mcp_servers/test_mcp_tool_validators.py` | Modify | add the `branch` value `GitPushRequest` requires to `TestGitPushValidator::test_valid_args_pass`, and pin that `git_commit` and `git_push` keep their handwritten rejection text when the models are registered alongside them | REQ-005, REQ-006 | HEAD re-probe: `TestGitPushValidator::test_valid_args_pass` (`:157`) fails with `model GitPushRequest: invalid fields: branch` (`scripts/mcp_servers/git/git_models.py:354-362`) once `git_push` is registered; it was not in the original probe's `tests/mcp_servers/git/` scope | `itself` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -190,9 +192,12 @@ Freeze) for the full validation procedure):
   an unknown field on `search_web` and on `browser_fetch` is rejected with `is_error: true`, a
   `max_results` value above the configured bound is rejected at the boundary, and health/metrics
   counters do not move for a rejected call.
-- `REQ-006`: regression over `tests/mcp_servers/git/` and `tests/mcp_servers/web_search/`, ordered
-  and shuffled; the two `git_pull` live-call tests keep their original denial codes after their
-  arguments are corrected, so the Stage-5 denial coverage is not lost.
+- `REQ-006`: regression over `tests/mcp_servers/git/`, `tests/mcp_servers/web_search/`, and
+  `tests/mcp_servers/test_mcp_tool_validators.py`, ordered and shuffled; the three `git_pull`
+  live-call tests keep their original denial codes after their arguments are corrected, so the
+  Stage-5 denial coverage is not lost, and `tests/mcp_servers/web_search/test_web_search_audit.py`
+  re-pins the two audit expectations the boundary changes (`query_len`, and the `rejected` outcome
+  of an empty-query call) rather than deleting either assertion.
 - `REQ-005`: a pin that `git_commit` and `git_push` rejections from the handwritten validators keep
   their current result text and codes when the models are also registered.
 - Full CI: `uv run pytest tests/ -n logical -m "not repo_scan"` with
@@ -222,8 +227,8 @@ driven by `REQ-007` and `REQ-008`. Target docs are the ones `docs/00_index.md`'s
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
 | UNK-01 | Whether `shell-mcp` and `cicd-mcp` should also run the boundary call: their handwritten validators `shell_run` and `trigger_workflow` are registered (`scripts/mcp_servers/tool_validators.py:129,138`) but `grep -ln validate_args scripts/mcp_servers/` shows no route handler in those servers calls it | No measurement of shell-mcp or cicd-mcp call sites beyond the grep | Resolve after this Plan lands: file a follow-up Issue for the inert-registry finding; out of this Plan's scope | False |
-| UNK-02 | Whether the web-search audit `query_len`/`max_results` details should report the caller's raw value or the normalized validated value once the boundary runs | No product decision recorded; probe shows the dump normalizes (`"Python "` to `"Python"`, `max_results` default `5`) | Phase 3 pins the normalized value (the value the provider actually receives); confirm with the owner during Phase 3 review | False |
-| UNK-03 | Whether the injected model defaults (`dry_run=False`, `max_entries`, `remote="origin"`, `ref="HEAD"`, `branch=""`) must appear in the audit `details_json` for Git write tools | Current Git audit details carry condition snapshots only | Phase 1 pins the audit record shape for one write tool and records whether details change | False |
+| UNK-02 | Whether the web-search audit `query_len`/`max_results` details should report the caller's raw value or the normalized validated value once the boundary runs | No product decision recorded; probe shows the dump normalizes (`"Python "` to `"Python"`, `max_results` default `5`) | Resolved with the recommended option at procedure-generation time: pin the normalized value (the value the provider actually receives), which is what `tests/mcp_servers/web_search/test_web_search_audit.py:176` then records as `query_len` 6 | False |
+| UNK-03 | Whether the injected model defaults (`dry_run=False`, `max_entries`, `remote="origin"`, `ref="HEAD"`, `branch=""`) must appear in the audit `details_json` for Git write tools | Current Git audit details carry condition snapshots only | Resolved with the recommended option at procedure-generation time: no Git audit detail changes — the write-back normalizes no `repo_path` value (`RepoPathMixin` declares no normalizer, `scripts/mcp_servers/git/git_models.py:246-256`) and Git `details_json` carries condition snapshots, not arguments | False |
 
 ## Affected areas
 `rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
@@ -235,7 +240,7 @@ separate scope-of-record.
 |---|---|---|---|---|---|
 | `scripts/mcp_servers/git/git_tools.py` | Modify | Medium: changes delivered argument validation for all ten Git tools | 4 | High (90% single author) | none for `deploy/deploy.sh` (rsynced); rebuild `mcp_git` and restart port 8014 |
 | `scripts/mcp_servers/git/git_server.py` | Modify | Medium: one response-text branch in the write-capable route handler; size headroom 6221 B under the 32768 B gate | 10 | High (97% single author) | none for `deploy/deploy.sh` (rsynced); rebuild `mcp_git` and restart port 8014 |
-| `tests/mcp_servers/git/test_git_security_compliance.py` | Modify | Low: two live-call tests | 12 | High (100% single author) | none |
+| `tests/mcp_servers/git/test_git_security_compliance.py` | Modify | Low: three live-call tests | 12 | High (100% single author) | none |
 | `tests/mcp_servers/git/test_call_tool_validation.py` | Create | Low: new coverage | N/A (new) | N/A (new) | none |
 | `scripts/mcp_servers/git/git_models.py` | Modify | Low: docstring only | 5 | High (95% single author) | none for `deploy/deploy.sh` (rsynced); rebuild `mcp_git` |
 | `scripts/mcp_servers/web_search/web_search_tools.py` | Modify | Medium: registration for both web-search tools | 2 | High (90% single author) | none for `deploy/deploy.sh` (rsynced); rebuild `mcp_web_search` and restart port 8004 |
@@ -246,6 +251,7 @@ separate scope-of-record.
 | `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | Modify | Low: documentation | 13 | High (100% single author) | docs sync only |
 | `docs/91_security/security_02_high-risk-tool-common-policy.md` | Modify | Low: documentation | 4 | High (100% single author) | docs sync only |
 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Modify | Low: documentation | 20 | High (100% single author) | docs sync only |
+| `tests/mcp_servers/test_mcp_tool_validators.py` | Modify | Low: one unit-test argument set and two pins | 3 | High (100% single author) | none |
 
 ## Design
 Grounded in the Step 5 analyses (architecture, dependency, historical, operational) and two
@@ -262,7 +268,10 @@ read-only probe runs that injected the proposed registration without modifying a
 - Contract decision (correction to the Issue's Implementation Intent). Registering the web-search
   models is necessary but not sufficient: the probe (both models registered, no boundary call) left
   all 397 web-search tests green. `web_search_server.py::call_tool` must call `req.validate_args()`
-  for the Issue's AC-3 to be reachable. Row 7 carries that call.
+  for the Issue's AC-3 to be reachable. Row 7 carries that call, and the measured blast radius of
+  rows 6 and 7 together is 2 failures in 397 (HEAD probe, both rows applied in the working tree and
+  then reverted): the `query_len` pin and the audit outcome of an empty-query call, both in
+  `tests/mcp_servers/web_search/test_web_search_audit.py` and both carried by row 8.
 - Measured Git blast radius. With the ten models registered through the probe, 2 of 581
   `tests/mcp_servers/git/` tests fail, both in
   `tests/mcp_servers/git/test_git_security_compliance.py::TestLiveCallToolAuthorization`:
@@ -273,7 +282,17 @@ read-only probe runs that injected the proposed registration without modifying a
   `scripts/mcp_servers/git/git_server.py:425` renders `f"Validation error: {exc}"`, whose tokens do
   not include `validation_error`). Rows 2 and 3 are the pair that closes this: the rejection text
   goes through `_rejection_text("validation_error", ...)`, and the two tests drop the undeclared
-  argument and keep their original denial codes.
+  argument and keep their original denial codes. A re-probe at HEAD (plugin injection over
+  `tests/mcp_servers/git/`, `tests/mcp_servers/web_search/`, and
+  `tests/mcp_servers/test_mcp_tool_validators.py`: 3 failures in 1002 tests) adds a third
+  failure the first probe did not cover:
+  `tests/mcp_servers/test_mcp_tool_validators.py::TestGitPushValidator::test_valid_args_pass`
+  calls `validate_tool_args("git_push", {"repo_path": "/repo", "remote": "origin"})` and now
+  raises for the missing `branch`, so that file is row 14. The re-probe also shows a third
+  `git_pull` live-call test, `test_pull_non_protected_branch_allowed` (`:1938`), keeps sending
+  the undeclared `dry_run`: it stays green only because it asserts the absence of
+  `protected_branch_denied`, which a validation rejection also satisfies, so it no longer covers
+  the allow path and row 3 corrects it as well.
 - Defaults and normalization reach the handler. `CallToolRequest.validate_args()` writes the
   validated dump back (`scripts/mcp_servers/models.py:57-59`). Probe results: `git_commit` args
   gain `dry_run: False`; `search_web` args gain `max_results` (the configured default) and the
@@ -313,19 +332,23 @@ read-only probe runs that injected the proposed registration without modifying a
   `deploy/build_binaries.sh`/`tools/manage_binaries.py` and a service restart, not only the
   `rsync` of `scripts/`.
 - No release unit is declared: each Phase lands as a whole and passes the validation gates on its
-  own. The Git registration row would leave 2 tests red on its own, so rows 1-5 are one commit,
+  own. The Git registration row would leave tests red on its own, so rows 1-5 and 14 are one
+  commit,
   and the web-search registration row is inert without the boundary call, so rows 6-9 are one
   commit.
 
 ## Implementation steps
-1. **Phase 1: Git boundary (rows 1-5)**
+1. **Phase 1: Git boundary (rows 1-5, 14)**
    - [ ] Add the import-time `register_model_validator` loop for the ten Git tool names and models
       (REQ-001; `scripts/mcp_servers/git/git_tools.py`)
    - [ ] Render the argument-validation rejection through `_rejection_text("validation_error", ...)`
       while keeping the existing detail text (REQ-004; `scripts/mcp_servers/git/git_server.py`)
-   - [ ] Remove the undeclared `dry_run` argument from the two `git_pull` live-call tests and keep
+   - [ ] Remove the undeclared `dry_run` argument from the three `git_pull` live-call tests and keep
       their `protected_branch_denied` / `validation_error` codes pinned (REQ-006;
       `tests/mcp_servers/git/test_git_security_compliance.py`)
+   - [ ] Add the `branch` value the registered `GitPushRequest` requires to the registry unit test,
+      and pin the handwritten `git_commit`/`git_push` rejection texts (REQ-005, REQ-006;
+      `tests/mcp_servers/test_mcp_tool_validators.py`, row 14)
    - [ ] Add the rejection-shape module for one Git read tool and one Git write tool, including the
       handwritten-validator pins (REQ-001, REQ-004, REQ-005;
       `tests/mcp_servers/git/test_call_tool_validation.py`)
@@ -369,6 +392,7 @@ N/A: no release unit
 |---|---|---|---|
 | `scripts/mcp_servers/git/git_tools.py` | Integration | `uv run pytest tests/mcp_servers/git -n logical -m "not repo_scan"` | all Git tests green after rows 1-4 land (probe measured 2 reds before row 2 and row 3 land) |
 | `scripts/mcp_servers/git/git_server.py` | Integration | `uv run pytest tests/mcp_servers/git/test_git_security_compliance.py tests/mcp_servers/git/test_mcp_git.py` | rejection text carries `validation_error`; one audit record per rejected call |
+| `tests/mcp_servers/test_mcp_tool_validators.py` | Unit | `uv run pytest tests/mcp_servers/test_mcp_tool_validators.py -q` | all green once row 14 corrects the `git_push` case |
 | `scripts/mcp_servers/web_search/web_search_server.py` | Integration | `uv run pytest tests/mcp_servers/web_search -n logical` | 397+ tests green; rejected call leaves health and metrics counters unchanged |
 | `tests/mcp_servers/git/test_call_tool_validation.py`, `tests/mcp_servers/web_search/test_call_tool_validation.py` | Unit | `uv run pytest tests/mcp_servers/git/test_call_tool_validation.py tests/mcp_servers/web_search/test_call_tool_validation.py` | new rejection-shape coverage passes, ordered and shuffled |
 | whole diff | Static | `uv run ruff format --check <changed files>`, `uv run ruff check <changed files>`, `uv run mypy --no-namespace-packages scripts/ tests/ tools`, `uv run lint-imports`, `uv run bandit -q -c pyproject.toml scripts/` | no new finding; 10 import contracts kept |
@@ -387,6 +411,13 @@ N/A: no release unit
   `tests/mcp_servers/web_search/test_web_search_audit.py:176` pins → **Mitigation**: re-pin
   deliberately in row 8 to the normalized value the provider receives, and keep the redaction
   assertion that no query text appears in the record.
+- **Risk**: a web-search call the service rejected today (`query: ""`) is refused at the boundary
+  instead, so its audit `outcome` moves from `error` to `rejected` → **Mitigation**: row 8 re-pins
+  `tests/mcp_servers/web_search/test_web_search_audit.py::TestAuditAlwaysFires::test_audit_emitted_on_validation_error`
+  deliberately to the `rejected` outcome the boundary produces, which is the outcome
+  `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` already records for a call refused before
+  execution (git-mcp records the same `rejected`/`validation_error` pair today), and the
+  `error_code` stays `validation_error`.
 - **Risk**: `SearchRequest` config-derived bounds move rejection from the service to the boundary,
   which could move a health or metrics counter that a rejection must not move → **Mitigation**: row
   9 asserts the counters are unchanged for a boundary rejection, mirroring
@@ -395,10 +426,10 @@ N/A: no release unit
   current `Validation error: ` prefix → **Mitigation**: keep the detail text and add the code token
   through `_rejection_text()`; grep the suite for the prefix before landing, and run the whole Git
   module suite (581 tests) ordered and shuffled.
-- **Risk**: correcting the two `git_pull` tests could silently drop Stage-5 denial coverage →
-  **Mitigation**: both tests keep asserting their original denial code (`protected_branch_denied`,
+- **Risk**: correcting the three `git_pull` tests could silently drop Stage-5 denial coverage →
+  **Mitigation**: each test keeps asserting its original denial code (`protected_branch_denied`,
   `validation_error`) after the undeclared argument is removed, so the pipeline denial is still
-  exercised.
+  exercised, and `test_pull_non_protected_branch_allowed` still reaches the dispatch path.
 - **Risk**: `web_search_server.py::call_tool` is already the highest-complexity symbol in the
   module (radon B, 8) and row 7 adds a branch → **Mitigation**: reuse the existing guard and
   rejection helper rather than a new helper; re-run `radon cc` after the change and record the
@@ -416,9 +447,9 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Git boundary (rows 1-5) | Pending | — | — | |
-| 2 | Phase 2: web-search boundary (rows 6-9) | Pending | — | — | |
-| 3 | Phase 3: documentation (rows 10-13) | Pending | — | — | |
+| 1 | Phase 1: Git boundary (rows 1-5, 14) | In Progress | — | — |  |
+| 2 | Phase 2: web-search boundary (rows 6-9) | In Progress | — | — |  |
+| 3 | Phase 3: documentation (rows 10-13) | In Progress | — | — |  |
 | 4 | Phase 4: deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -430,6 +461,18 @@ Table structure, status/type vocabulary, and general guidance: see
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | WI-001 | 4 | Follow-up Issue (recommended) | Proposed | repo owner | — |
+| implementations/20261213-193355_01_scripts_mcp_servers_git_git_tools.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-193355_02_scripts_mcp_servers_git_git_server.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-193355_03_tests_mcp_servers_git_test_git_security_compliance.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-193355_05_scripts_mcp_servers_git_git_models.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261213-193355_06_scripts_mcp_servers_web_search_web_search_tools.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-193355_07_scripts_mcp_servers_web_search_web_search_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-193355_08_tests_mcp_servers_web_search_test_web_search_audit.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261213-193355_10_docs_22_mcp_mcp_04_05_git.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-193355_11_docs_22_mcp_mcp_04_01_web-search-file-read-github.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-193355_12_docs_91_security_security_02_high-risk-tool-common-policy.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-193355_13_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261213-193355_14_tests_mcp_servers_test_mcp_tool_validators.py.md | 1 | Procedure | Pending | — | — |
 
 WI-001 is the UNK-01 recommendation: file a separate Issue for the inert registry entries
 `shell_run` and `trigger_workflow`, whose servers never call `req.validate_args()`. It is proposed,
@@ -437,13 +480,13 @@ not created by this Plan.
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261212-172109_gitreq001_request-model-registration-gap.md`
+- **Source issue**: `issues/done/20261212-172109_gitreq001_request-model-registration-gap.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-144240
-- **Evidence revision**: 43f827d898cff2af4a8b508418e750e98f6e5cc2
-- **Related target files**: `scripts/mcp_servers/git/git_tools.py`, `scripts/mcp_servers/git/git_server.py`, `tests/mcp_servers/git/test_git_security_compliance.py`, `tests/mcp_servers/git/test_call_tool_validation.py`, `scripts/mcp_servers/git/git_models.py`, `scripts/mcp_servers/web_search/web_search_tools.py`, `scripts/mcp_servers/web_search/web_search_server.py`, `tests/mcp_servers/web_search/test_web_search_audit.py`, `tests/mcp_servers/web_search/test_call_tool_validation.py`, `docs/22_mcp/mcp_04_05_git.md`, `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`, `docs/91_security/security_02_high-risk-tool-common-policy.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`
+- **Evidence revision**: 4895d1cd23e5299222abb3d803e410f764ffb2ec
+- **Related target files**: `scripts/mcp_servers/git/git_tools.py`, `scripts/mcp_servers/git/git_server.py`, `tests/mcp_servers/git/test_git_security_compliance.py`, `tests/mcp_servers/git/test_call_tool_validation.py`, `scripts/mcp_servers/git/git_models.py`, `scripts/mcp_servers/web_search/web_search_tools.py`, `scripts/mcp_servers/web_search/web_search_server.py`, `tests/mcp_servers/web_search/test_web_search_audit.py`, `tests/mcp_servers/web_search/test_call_tool_validation.py`, `docs/22_mcp/mcp_04_05_git.md`, `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`, `docs/91_security/security_02_high-risk-tool-common-policy.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `tests/mcp_servers/test_mcp_tool_validators.py`
 
 ### Requirement Traceability
 
@@ -455,6 +498,8 @@ not created by this Plan.
 | REQ-001 | Issue `Required Changes` row 1 and `Implementation Intent` row 1; probe registration run over `tests/mcp_servers/git/` | `tests/mcp_servers/git/test_call_tool_validation.py` | 1 | AC-2 | `tests/mcp_servers/git/test_call_tool_validation.py` | Explicit in issue |
 | REQ-004 | Probe failure of `test_pull_implicit_target_denied`; `scripts/mcp_servers/git/git_server.py:421-425` renders no code token | `tests/mcp_servers/git/test_call_tool_validation.py` | 1 | AC-2 | `tests/mcp_servers/git/test_call_tool_validation.py` | Derived from confirmed evidence |
 | REQ-005 | Issue `Constraints` row 2; `scripts/mcp_servers/tool_validators.py:113,121` | `tests/mcp_servers/git/test_call_tool_validation.py` | 1 | AC-2 | `tests/mcp_servers/git/test_call_tool_validation.py` | Explicit in issue |
+| REQ-005 | HEAD re-probe: `TestGitPushValidator::test_valid_args_pass` raises once `git_push` is registered | `tests/mcp_servers/test_mcp_tool_validators.py` | 1 | AC-4 | `tests/mcp_servers/test_mcp_tool_validators.py` | Derived from confirmed evidence |
+| REQ-006 | HEAD re-probe: the same unit test is currently green only because no Git model is registered | `tests/mcp_servers/test_mcp_tool_validators.py` | 1 | AC-4 | `tests/mcp_servers/test_mcp_tool_validators.py` | Derived from confirmed evidence |
 | REQ-009 | Issue `Required Changes` row 7; `scripts/mcp_servers/git/git_models.py:246-251` | `scripts/mcp_servers/git/git_models.py` | 1 | AC-5 | `tests/mcp_servers/git/test_git_models.py` | Explicit in issue |
 | REQ-002 | Issue `Required Changes` row 2; probe showing registration is inert without a boundary call | `scripts/mcp_servers/web_search/web_search_tools.py` | 2 | AC-1 | `tests/mcp_servers/web_search/test_web_search_tool_schema.py` | Confirmed by repository evidence |
 | REQ-003 | Plan verification correction: `scripts/mcp_servers/web_search/web_search_server.py:336-376` never calls `validate_args()`; Issue `Acceptance Criteria` row 3 | `scripts/mcp_servers/web_search/web_search_server.py` | 2 | AC-3 | `tests/mcp_servers/web_search/test_call_tool_validation.py`, `tests/mcp_servers/web_search/test_web_search_health.py` | Derived from confirmed evidence |
@@ -466,3 +511,5 @@ not created by this Plan.
 | REQ-007 | Issue `Required Changes` rows 3-4; `docs/91_security/security_02_high-risk-tool-common-policy.md:88-93` measured against `grep -ln validate_args scripts/mcp_servers/` | `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | 3 | AC-5 | `tests/mcp_servers/web_search/test_web_search_tool_schema.py` | Confirmed by repository evidence |
 | REQ-007 | Issue `Required Changes` rows 3-4; `docs/91_security/security_02_high-risk-tool-common-policy.md:88-93` measured against `grep -ln validate_args scripts/mcp_servers/` | `docs/91_security/security_02_high-risk-tool-common-policy.md` | 3 | AC-5 | `uv run python tools/check_docs_quality.py` | Confirmed by repository evidence |
 | REQ-008 | Issue `Required Changes` row 5; `scripts/mcp_servers/audit.py::path_identifier()` and `docs/22_mcp/mcp_04_05_git.md:156` | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | 3 | AC-5 | `uv run python .github/run_cited_adr_tests.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261213-193355 -->

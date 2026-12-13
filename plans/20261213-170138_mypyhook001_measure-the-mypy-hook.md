@@ -212,7 +212,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261213-170138
-- **Evidence revision**: 43f827d898cff2af4a8b508418e750e98f6e5cc2
+- **Evidence revision**: 031af8ff2f10d70422243f7c4997ec5c92c63e13
 - **Related target files**: `rules/toolchain.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
