@@ -54,6 +54,8 @@ _CREATED_ROOT: Path | None = None
 _PRODUCTION_DB_DIR = Path(_PRODUCTION_ROOT) / "db"
 # Fingerprints of the production database files, or None when the directory is absent.
 _db_baseline: dict[str, tuple[int, int, str]] | None = None
+# Set by tools/run_tests_isolated.py when the writable roots are its private tmpfs mounts.
+_ISOLATED_RUN_ENV = "LLMAGENT_ISOLATED_RUN"
 
 
 def _cleanup_isolated_root(root: Path) -> None:
@@ -291,6 +293,20 @@ def _assert_production_db_unchanged() -> None:
         )
 
 
+def _compare_production_db_baseline() -> None:
+    """Compare the fingerprints, unless the isolated-run tool set its env var.
+
+    Inside the namespace the tool creates the db directory is an empty tmpfs mount, so
+    the baseline recorded at session start is empty and every production-path write
+    would be reported as added by the guard, which cannot be attributed to a test. The
+    open guard `_forbid_production_paths` stays active during an isolated run; only this
+    session-level comparison is skipped, and only when the tool's env var is set.
+    """
+    if os.environ.get(_ISOLATED_RUN_ENV):
+        return
+    _assert_production_db_unchanged()
+
+
 def _production_file_handlers() -> list[logging.FileHandler]:
     """Return FileHandlers of registered loggers whose file is under /opt/llm."""
     loggers: list[logging.Logger] = [logging.getLogger()]
@@ -484,10 +500,12 @@ def _guard_production_db_files() -> Generator[None]:
     The per-test guard patches sqlite3 and logging in the test process only; a test
     that runs a subprocess bypasses it. This check compares byte-level fingerprints
     taken at session start and finish, and is skipped when the directory is absent.
+    The comparison is also skipped for an isolated run, where the db directory is the
+    tool's empty tmpfs mount.
     """
     _refresh_db_baseline()
     yield
-    _assert_production_db_unchanged()
+    _compare_production_db_baseline()
 
 
 @pytest.fixture

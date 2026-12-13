@@ -7,6 +7,7 @@ fail to open instead of creating anything.
 
 from __future__ import annotations
 
+import ast
 import logging
 import os
 import sqlite3
@@ -308,6 +309,55 @@ def test_refresh_accepts_prior_change(
     (directory / "a.sqlite").write_bytes(b"main-v2")
     conftest_module._refresh_db_baseline()
     conftest_module._assert_production_db_unchanged()
+
+
+def test_fingerprint_guard_skips_isolated_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """REQ-006, AC-6: the comparison is skipped only when the tool's env var is set.
+
+    The same stand-in directory that gains a file is reported without the env var and
+    not reported with it, so the skip cannot regress into a permanently disabled guard.
+    """
+    from tests import conftest as conftest_module
+
+    directory = _stand_in(tmp_path, monkeypatch)
+    (directory / "a.sqlite-shm").write_bytes(b"shm")
+
+    monkeypatch.setenv(conftest_module._ISOLATED_RUN_ENV, "1")
+    conftest_module._compare_production_db_baseline()
+
+    monkeypatch.delenv(conftest_module._ISOLATED_RUN_ENV)
+    with pytest.raises(pytest.fail.Exception, match=r"a\.sqlite-shm \(added\)"):
+        conftest_module._compare_production_db_baseline()
+
+
+def test_autouse_fixture_calls_the_isolated_run_seam() -> None:
+    """REQ-006: the fixture keeps its name and calls the seam."""
+    from tests import conftest as conftest_module
+
+    names = {"_guard_production_db_files", "_compare_production_db_baseline"}
+    tree = ast.parse(Path(conftest_module.__file__).read_text(encoding="utf-8"))
+    nodes = {
+        node.name: node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name in names
+    }
+    fixture = nodes["_guard_production_db_files"]
+    seam = nodes["_compare_production_db_baseline"]
+    fixture_calls = [
+        node.func.id
+        for node in ast.walk(fixture)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    ]
+    assert "_compare_production_db_baseline" in fixture_calls
+    assert "_refresh_db_baseline" in fixture_calls
+    seam_calls = [
+        node.func.attr
+        for node in ast.walk(seam)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+    ]
+    assert "get" in seam_calls, "the seam must read the env var at call time"
 
 
 def test_fingerprint_does_not_create_sidecars(tmp_path: Path) -> None:

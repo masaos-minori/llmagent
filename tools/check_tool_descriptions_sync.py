@@ -58,6 +58,7 @@ WEAK_VERB_TOOLS = {
     "run_refactor_validation.py": "runs a fixed validation sequence; referenced by the skills",
     "run_validation_gates.py": "runs the gates a change needs; referenced by rules and hooks",
     "run_tests_at_ref.py": "runs named test node IDs in a temporary worktree at a ref; ad hoc baseline check",
+    "run_tests_isolated.py": "ad hoc: runs the documented selection in its own namespace",
 }
 
 

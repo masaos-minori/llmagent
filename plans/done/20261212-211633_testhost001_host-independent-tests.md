@@ -178,13 +178,13 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write `tests/tools/test_run_tests_isolated.py` against the contract | In Progress | — | — | red before row 2 exists |
-| 2 | Implement `tools/run_tests_isolated.py` | In Progress | — | — | no-shell, fixed argv, refusal outside its own namespace |
-| 3 | Add the conftest gate test in `tests/test_production_isolation.py` | In Progress | — | — | red before row 4 |
-| 4 | Add the skip condition in `tests/conftest.py` | In Progress | — | — | manifest unchanged |
-| 5 | Add the `WEAK_VERB_TOOLS` entry | In Progress | — | — | `run` is not an allowed verb |
-| 6 | Add the tool row and reconcile the pinned count | In Progress | — | — | count goes 7 to 8 |
-| 7 | Run the new-tool sequence, coverage, conftest integrity, and the validation gates | Pending | — | — | record commands and exit codes |
+| 1 | Write `tests/tools/test_run_tests_isolated.py` against the contract | Completed | 20261213-150038 | 20261213-150038 | red-first module, red at import because the tool did not exist; green after row 2, 19 passed |
+| 2 | Implement `tools/run_tests_isolated.py` | Completed | 20261213-150038 | 20261213-150038 | implemented at HEAD; bandit clean after one justified B108 suppression on the pinned /tmp/opencode default |
+| 3 | Add the conftest gate test in `tests/test_production_isolation.py` | Completed | 20261213-150038 | 20261213-150038 | gate test red before row 4 and green after it; the fixture needed a module-level seam because pytest refuses a direct fixture call |
+| 4 | Add the skip condition in `tests/conftest.py` | Completed | 20261213-150038 | 20261213-150038 | skip condition added inside the fixture through the seam it calls; fixture name and manifest unchanged, open guard still active |
+| 5 | Add the `WEAK_VERB_TOOLS` entry | Completed | 20261213-150038 | 20261213-150038 | entry added after run_tests_at_ref.py; count 6 to 7 at HEAD, this row's 7 to 8 claim was stale at the evidence revision because 3521c9bd6 retired one entry |
+| 6 | Add the tool row and reconcile the pinned count | Completed | 20261213-150038 | 20261213-150038 | row added in the Validation runner group and the pinned prose count reconciled six to seven, the same stale-count correction |
+| 7 | Run the new-tool sequence, coverage, conftest integrity, and the validation gates | Completed | 20261213-150038 | 20261213-150038 | ruff, mypy, and bandit clean; tool coverage 94% and diff-cover 94% exit 0 at fail-under 90; check_conftest_integrity, check_test_taxonomy, check_tool_descriptions_sync, check_module_size, and run_validation_gates all exit 0; end-of-batch full suite 4 known failures / 19556 passed / 1 skipped, compare_test_baseline exit 0; live smoke run exit 0 and the mount path outside a namespace refused with exit 2, /opt/llm unchanged |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -194,10 +194,10 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-075927_02_tools_run_tests_isolated.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261213-075927_04_tests_conftest.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261213-075927_05_tools_check_tool_descriptions_sync.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261213-075927_06_tools_TOOL_DESCRIPTIONS.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261213-075927_02_tools_run_tests_isolated.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261213-075927_04_tests_conftest.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261213-075927_05_tools_check_tool_descriptions_sync.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261213-075927_06_tools_TOOL_DESCRIPTIONS.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
