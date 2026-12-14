@@ -97,7 +97,7 @@ Sequence: decision first, then one commit for code (Option A) or one commit for 
 ## Dependencies
 - `memrev002` and `memrev003` are only actionable after this decision: the config keys become meaningful under Option A, and under Option B their correct disposition is removal rather than wiring.
 - `memrev005` and `memrev008` describe symptoms of the same unwired state; land this decision first so they do not restate it.
-- `mcprev010` (open) edits `scripts/agent/shared/enums.py` and `agent/shared/exceptions.py`, whose docstring pointer text (`shared/enums.py:4`, `shared/exceptions.py:6`) names `agent.memory.enums` and `agent.memory.exceptions`. If this issue changes those homes, coordinate the ordering.
+- `mcprev010` (open) edits `scripts/agent/shared/enums.py` and `agent/shared/exceptions.py`, whose docstring pointer text (`shared/enums.py:4`, `shared/exceptions.py:10`) names `agent.memory.enums` and `agent.memory.exceptions`. If this issue changes those homes, coordinate the ordering.
 
 ## Unresolved Questions
 - Whether the missing wiring is an intentional deferral or an oversight left by `amem008`: `不明`. No ADR, docs line, or done issue states the intent.
