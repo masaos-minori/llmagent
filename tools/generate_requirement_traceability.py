@@ -10,8 +10,17 @@ backticks, and the `## Acceptance Criteria` bullets, and prints one row per requ
 target file in the seven-column template format. The `Source Issue section or evidence`
 and `Status` columns stay empty: they are the author's judgment.
 
-A cell with no `REQ` id, a file no phase cites, and a requirement no acceptance criterion
-names are reported as `unmapped:` lines on standard error, never guessed. The default run
+The whole table is printed: a Requirement that no target row cites still gets a row at the
+end of the table, in ascending Requirement order, with `N/A: verification only, no file row`
+in the `Target file` cell, the phases that cite the Requirement id, and the acceptance bullets
+that name it, and an empty test cell for `--columns` to fill. The literal `itself` in a
+`Related Tests` cell resolves to the row's own path when that path is a test module under
+`tests/`; the other paths the cell names keep their order.
+
+A cell with no `REQ` id, a file no phase cites, a requirement no acceptance criterion
+names, a `## Requirements` section with no parseable id, a Requirement no phase cites, and
+an `itself` on a row whose own path is not a test module are reported as `unmapped:` lines on
+standard error, never guessed. The default run
 writes nothing; `--insert` replaces the placeholder-only table of the Plan or, when the
 section holds no table, writes the template header and separator followed by the rows, and
 refuses a table that already holds another row. `--columns FILE` reads a JSON map of
@@ -59,6 +68,12 @@ _RANGE_RE = re.compile(
 )
 _PATH_RE = re.compile(r"`([^`\s]+/[^`\s]*)`")
 _TEST_RE = re.compile(r"(tests/[^\s`;,|]+)")
+_BACKTICKED_REQ_RE = re.compile(r"`(REQ-\d+)`")
+_SELF_RE = re.compile(r"\bitself\b")
+# A Requirement bullet starts with its id, written plain (`- REQ-001 ...`) or in backticks
+# (`` - `REQ-001` ... ``), the same dual grammar `_ACCEPTANCE_BULLET` accepts.
+_REQUIREMENT_BULLET = re.compile(r"^\s*[-*]\s*`?(REQ-\d+)`?(?![\w-])")
+_VERIFICATION_ONLY_TARGET = "N/A: verification only, no file row"
 
 
 class Refusal(Exception):
@@ -132,21 +147,71 @@ def acceptance_for(lines: list[str], requirement: str) -> list[str]:
     return acceptance_ids_for(lines[start:end], requirement)
 
 
+def requirement_ids(body: list[str]) -> list[str]:
+    """Return the ordered, de-duplicated `REQ-n` ids of a `## Requirements` section body."""
+    found: list[str] = []
+    for line in body:
+        match = _REQUIREMENT_BULLET.match(line)
+        if match and match.group(1) not in found:
+            found.append(match.group(1))
+    return sorted(found, key=lambda req: int(req.split("-")[1]))
+
+
+def requirement_phases(lines: list[str]) -> dict[str, list[int]]:
+    """Map each backticked Requirement id to the phase numbers that cite it."""
+    start, end = section_bounds(lines, "## Implementation steps")
+    cited: dict[str, list[int]] = {}
+    current = 0
+    for line in lines[start + 1 : end]:
+        if line.startswith("#"):
+            break
+        match = re.match(r"^ ?(\d+)\. \*\*Phase", line)
+        if match:
+            current = int(match.group(1))
+            continue
+        if not current:
+            continue
+        for requirement in _BACKTICKED_REQ_RE.findall(line):
+            if current not in cited.setdefault(requirement, []):
+                cited[requirement].append(current)
+    return cited
+
+
+def test_paths(cell: str, own_path: str) -> tuple[list[str], bool]:
+    """Return the test paths the cell names in cell order, and whether `itself` is unresolved."""
+    found = [(match.start(), match.group(1)) for match in _TEST_RE.finditer(cell)]
+    unresolved = False
+    for match in _SELF_RE.finditer(cell):
+        if own_path.startswith("tests/") and own_path.endswith(".py"):
+            found.append((match.start(), own_path))
+        else:
+            unresolved = True
+    return [path for _, path in sorted(found, key=lambda pair: pair[0])], unresolved
+
+
 def build_rows(lines: list[str]) -> tuple[list[str], list[str]]:
     """Return the table rows and the `unmapped:` reasons."""
     steps = phase_citations(lines)
+    req_steps = requirement_phases(lines)
     rows: list[str] = []
     unmapped: list[str] = []
+    cited: set[str] = set()
     for number, (path, cell, tests_cell) in enumerate(parse_target_rows(lines), 1):
         requirements = expand_ids(cell, "REQ")
         if not requirements:
             unmapped.append(f"row {number} {path}: no REQ id in the requirement cell")
             continue
-        tests = ", ".join(f"`{t}`" for t in _TEST_RE.findall(tests_cell)) or "N/A"
+        paths, unresolved = test_paths(tests_cell, path)
+        if unresolved:
+            unmapped.append(
+                f"{path}: itself in the Related Tests cell is not a test module"
+            )
+        tests = ", ".join(f"`{t}`" for t in paths) or "N/A"
         phases = ", ".join(str(n) for n in sorted(steps.get(path, []))) or "—"
         if phases == "—":
             unmapped.append(f"{path}: no Implementation step cites the file")
         for requirement in requirements:
+            cited.add(requirement)
             criteria = expand_ids(cell, "AC") or acceptance_for(lines, requirement)
             if not criteria:
                 unmapped.append(
@@ -156,6 +221,32 @@ def build_rows(lines: list[str]) -> tuple[list[str], list[str]]:
             rows.append(
                 f"| {requirement} |  | `{path}` | {phases} | {ac} | {tests} |  |"
             )
+    try:
+        start, end = section_bounds(lines, "## Requirements")
+        section_ids = requirement_ids(lines[start:end])
+        if not section_ids:
+            unmapped.append(
+                "no parseable Requirement id in the ## Requirements section"
+            )
+        for requirement in section_ids:
+            if requirement in cited:
+                continue
+            phases = ", ".join(str(n) for n in sorted(req_steps.get(requirement, [])))
+            if not phases:
+                unmapped.append(
+                    f"{requirement}: no Implementation step cites the requirement"
+                )
+            criteria = acceptance_for(lines, requirement)
+            if not criteria:
+                unmapped.append(
+                    f"{requirement}: no acceptance criterion names the requirement"
+                )
+            rows.append(
+                f"| {requirement} |  | {_VERIFICATION_ONLY_TARGET} | "
+                f"{phases or '—'} | {', '.join(criteria) or '—'} |  |  |"
+            )
+    except Refusal:
+        pass
     return rows, unmapped
 
 

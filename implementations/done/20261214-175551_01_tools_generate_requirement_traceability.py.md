@@ -140,11 +140,11 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: `requirement_ids` (new) and the appended verification-only row | Pending | — | — | REQ-001, REQ-002, REQ-004 |
-| 2 | Phase 2: the `itself` resolution and its report | Pending | — | — | REQ-003, REQ-004 |
-| 3 | Phase 3: the new `unmapped:` line, unchanged contracts, docstring | Pending | — | — | REQ-004, REQ-005, REQ-006 |
-| 4 | Companion tests: T-001 to T-004, existing 16 functions unchanged | Pending | — | — | REQ-001 to REQ-005 |
-| 5 | Run the validation sequence (`rules/toolchain.md`), the comparison run, and the manual run | Pending | — | — | T-005, T-006 |
+| 1 | Phase 1: `requirement_ids` (new) and the appended verification-only row | Completed | 20261215-071840 | 20261215-071840 | REQ-001, REQ-002, REQ-004 requirement_ids added; appended verification-only row with the fixed cell text, ascending REQ order, phases and ACs derived, empty author cell for --columns |
+| 2 | Phase 2: the `itself` resolution and its report | Completed | 20261215-071840 | 20261215-071840 | REQ-003, REQ-004 itself resolves to the row path when it is a tests/*.py module; other named paths keep cell order; unresolvable itself reported as unmapped |
+| 3 | Phase 3: the new `unmapped:` line, unchanged contracts, docstring | Completed | 20261215-071840 | 20261215-071840 | REQ-004, REQ-005, REQ-006 new unmapped lines for no parseable section id, no phase citing a requirement, and itself on a non-test row; existing reports, refusals, exit codes, --columns and --dry-run rules unchanged; docstring states the whole-table behavior |
+| 4 | Companion tests: T-001 to T-004, existing 16 functions unchanged | Completed | 20261215-071849 | 20261215-071849 | REQ-001 to REQ-005 T-001 to T-004 added as eight functions; the existing 16 functions and the PLAN fixture are unchanged; 27 nodes pass with -p no:randomly |
+| 5 | Run the validation sequence (`rules/toolchain.md`), the comparison run, and the manual run | Completed | 20261215-071849 | 20261215-071849 | T-005, T-006 ruff format/check, mypy, module size OK (15,150 B, no baseline row needed), gates pass; comparison run over probe.md reproduces the hand-written rows of shellci002 and shellci001 in target and step cells; manual --insert --columns run fills the derived test cell; full suite 19701 passed 1 skipped; check_plan_target_rows.py takes a positional path and reports no empty-cell findings, so the plain-path rule was checked through tools/_workitem_citation_check.py and check_workitem_structure.py --file reports No findings on a Plan the tool wrote |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -185,10 +185,10 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Requirements reading and the verification-only row in `tools/generate_requirement_traceability.py` (row 1) | In Progress | — | — | appended rows, target order kept |
-| 2 | Phase 2: the `itself` test cell in `tools/generate_requirement_traceability.py` (row 1) | In Progress | — | — | test-module rows only |
-| 3 | Phase 3: `unmapped:` reports, unchanged contracts, docstring in `tools/generate_requirement_traceability.py` (row 1) | In Progress | — | — | exit codes unchanged |
-| 4 | Phase 4: tests in `tests/tools/test_generate_requirement_traceability.py` (row 2) | In Progress | — | — | existing 16 functions unchanged |
+| 1 | Phase 1: Requirements reading and the verification-only row in `tools/generate_requirement_traceability.py` (row 1) | Completed | — | 20261215-071857 | appended rows, target order kept |
+| 2 | Phase 2: the `itself` test cell in `tools/generate_requirement_traceability.py` (row 1) | Completed | — | 20261215-071857 | test-module rows only |
+| 3 | Phase 3: `unmapped:` reports, unchanged contracts, docstring in `tools/generate_requirement_traceability.py` (row 1) | Completed | — | 20261215-071857 | exit codes unchanged |
+| 4 | Phase 4: tests in `tests/tools/test_generate_requirement_traceability.py` (row 2) | Completed | — | 20261215-071857 | existing 16 functions unchanged |
 | 5 | Phase 5: records in `tools/TOOL_DESCRIPTIONS.md` and `skills/issue-to-plan/workflow.md` (rows 3-4) | In Progress | — | — | 0 B headroom measured |
 | 6 | Phase 6: verification (no target row) | Pending | — | — | no deploy step applies |
 
@@ -200,7 +200,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-175551_01_tools_generate_requirement_traceability.py.md | 1,2,3,6 | Procedure | Pending | — | — |
+| implementations/20261214-175551_01_tools_generate_requirement_traceability.py.md | 1,2,3,6 | Procedure | Completed | — | — |
 | implementations/20261214-175551_03_tools_TOOL_DESCRIPTIONS.md.md | 5,6 | Procedure | Pending | — | — |
 | implementations/20261214-175551_04_skills_issue-to-plan_workflow.md.md | 5,6 | Procedure | Pending | — | — |
 

@@ -1,6 +1,7 @@
 """tests/tools/test_generate_requirement_traceability.py
 Tests for tools/generate_requirement_traceability.py: the mechanical columns, the range
-forms, the unmapped reports, the read-only default, table skeletons, and `--columns`.
+forms, the unmapped reports, the whole-table output from the `## Requirements` section, the
+`itself` cell, the read-only default, table skeletons, and `--columns`.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+import tools._workitem_citation_check as wcc
 import tools.generate_requirement_traceability as tool
 
 PLAN = """## Requirements
@@ -252,3 +254,169 @@ def test_invalid_columns_file_is_refused(
 
     assert "refused:" in capsys.readouterr().err
     assert plan.read_text(encoding="utf-8") == PLAN
+
+
+WHOLE_TABLE_PLAN = """## Requirements
+- `REQ-001`: one
+- `REQ-003`: three
+- `REQ-004`: four
+
+## Implementation Target Files
+
+| File Path | Change Responsibility | Reason | Related Requirement / Acceptance Criterion | Evidence | Related Tests | Validation Status |
+|---|---|---|---|---|---|---|
+| `tools/a.py` | Modify | r | `REQ-001` | e | `tests/tools/test_a.py` | Verified |
+
+## Acceptance Criteria
+- AC-1 (`REQ-001`): first
+- AC-3 (`REQ-003`): third
+- AC-4 (`REQ-004`): fourth
+
+## Implementation steps
+1. **Phase 1: Tool**
+   - [ ] Edit `tools/a.py` (`REQ-001`).
+2. **Phase 2: Test**
+   - [ ] Create `tests/tools/test_a.py` (`REQ-003`, `REQ-004`).
+
+### Requirement Traceability
+"""
+
+
+def test_requirements_section_adds_a_row_for_an_uncited_requirement(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert tool.main([str(_plan(tmp_path, WHOLE_TABLE_PLAN))]) == 0
+
+    captured = capsys.readouterr()
+    assert (
+        "| REQ-003 |  | N/A: verification only, no file row | 2 | AC-3 |  |  |"
+        in captured.out.splitlines()
+    )
+    assert captured.err == ""
+
+
+def test_uncited_requirement_rows_append_after_the_target_rows(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert tool.main([str(_plan(tmp_path, WHOLE_TABLE_PLAN))]) == 0
+
+    assert capsys.readouterr().out.splitlines() == [
+        "| REQ-001 |  | `tools/a.py` | 1 | AC-1 | `tests/tools/test_a.py` |  |",
+        "| REQ-003 |  | N/A: verification only, no file row | 2 | AC-3 |  |  |",
+        "| REQ-004 |  | N/A: verification only, no file row | 2 | AC-4 |  |  |",
+    ]
+
+
+SELF_PLAN = """## Requirements
+- `REQ-001`: one
+
+## Implementation Target Files
+
+| File Path | Change Responsibility | Reason | Related Requirement / Acceptance Criterion | Evidence | Related Tests | Validation Status |
+|---|---|---|---|---|---|---|
+| `tests/tools/test_a.py` | Add | new module | `REQ-001` | e | `itself` | Verified |
+
+## Acceptance Criteria
+- AC-1 (`REQ-001`): first
+
+## Implementation steps
+1. **Phase 1: Test**
+   - [ ] Create `tests/tools/test_a.py` (`REQ-001`).
+"""
+
+
+def test_itself_resolves_to_the_rows_own_test_module(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert tool.main([str(_plan(tmp_path, SELF_PLAN))]) == 0
+
+    assert capsys.readouterr().out.splitlines() == [
+        "| REQ-001 |  | `tests/tools/test_a.py` | 1 | AC-1 | `tests/tools/test_a.py` |  |"
+    ]
+
+
+NON_TEST_SELF_PLAN = PLAN.replace(
+    "`tests/tools/test_a.py` | Verified |", "`itself` | Verified |"
+)
+
+
+def test_itself_on_a_non_test_row_is_reported_unmapped(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert tool.main([str(_plan(tmp_path, NON_TEST_SELF_PLAN))]) == 0
+
+    assert "tools/a.py: itself in the Related Tests cell is not a test module" in (
+        capsys.readouterr().err
+    )
+
+
+NO_ID_PLAN = PLAN.replace("- `REQ-001`: one\n- `REQ-002`: two\n", "Prose only.\n")
+
+
+def test_requirements_section_with_no_ids_is_reported(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert tool.main([str(_plan(tmp_path, NO_ID_PLAN))]) == 0
+
+    assert "no parseable Requirement id in the ## Requirements section" in (
+        capsys.readouterr().err
+    )
+
+
+NO_PHASE_PLAN = WHOLE_TABLE_PLAN.replace(
+    "   - [ ] Create `tests/tools/test_a.py` (`REQ-003`, `REQ-004`).",
+    "   - [ ] Create `tests/tools/test_a.py` (`REQ-004`).",
+)
+
+
+def test_no_phase_cites_a_requirement_is_reported(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert tool.main([str(_plan(tmp_path, NO_PHASE_PLAN))]) == 0
+
+    assert "REQ-003: no Implementation step cites the requirement" in (
+        capsys.readouterr().err
+    )
+
+
+NO_AC_PLAN = WHOLE_TABLE_PLAN.replace("- AC-3 (`REQ-003`): third\n", "")
+
+
+def test_no_acceptance_criterion_names_a_requirement_is_reported(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert tool.main([str(_plan(tmp_path, NO_AC_PLAN))]) == 0
+
+    assert "REQ-003: no acceptance criterion names the requirement" in (
+        capsys.readouterr().err
+    )
+
+
+def test_an_inserted_table_fills_the_derived_cells(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan(tmp_path, WHOLE_TABLE_PLAN)
+    columns = tmp_path / "columns.json"
+    columns.write_text(
+        json.dumps(
+            {
+                "REQ-003": {
+                    "source": "## Requirements",
+                    "test": "`tests/tools/test_a.py`",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert tool.main([str(plan), "--insert", "--columns", str(columns)]) == 0
+
+    text = plan.read_text(encoding="utf-8")
+    assert (
+        "| REQ-003 | ## Requirements | N/A: verification only, no file row | 2 | AC-3 | "
+        "`tests/tools/test_a.py` |  |" in text
+    )
+    assert (
+        "| REQ-004 |  | N/A: verification only, no file row | 2 | AC-4 |  |  |" in text
+    )
+    assert wcc.find_plain_citations(text) == []
