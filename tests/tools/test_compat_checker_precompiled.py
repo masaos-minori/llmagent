@@ -9,17 +9,21 @@ from tools._compat_leftover_phrases import python_nodes
 
 
 def test_python_nodes_returns_every_node() -> None:
-    nodes = python_nodes("import os\nvalue = 1\n")
+    # The parse gate (plan 20261213-162301) returns () for content that contains none of
+    # AST_RULE_ANCHORS, so the fixture carries one of the guarded names; the skip path
+    # itself is proven by TestAstParseGuard in tests/tools/test_check_compat_shims.py.
+    nodes = python_nodes("import os\nvalue = 1\nWorkflowDef = value\n")
     kinds = {type(node).__name__ for node in nodes}
     assert {"Module", "Import", "Assign"} <= kinds
 
 
 def test_python_nodes_is_empty_on_a_syntax_error() -> None:
-    assert python_nodes("def broken(:\n") == ()
+    # Same gate: the content must reach the parse before the SyntaxError arm can be seen.
+    assert python_nodes("WorkflowDef def broken(:\n") == ()
 
 
 def test_python_nodes_shares_one_parse_for_the_same_content() -> None:
-    content = "x = 1  # shared-parse-probe\n"
+    content = "WorkflowDef = 1  # shared-parse-probe\n"
     first = python_nodes(content)
     before = python_nodes.cache_info().hits
     assert python_nodes(content) is first

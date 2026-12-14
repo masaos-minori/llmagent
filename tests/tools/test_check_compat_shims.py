@@ -4,23 +4,38 @@ Tests for tools/check_compat_shims.py.
 
 from __future__ import annotations
 
+import ast
 import re
+import re._parser as sre_parse
 import shutil
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
 from tools._compat_leftover_phrases import (
+    _MCP_HEALTH_REEXPORT_NAMES,
+    GUARDED_DATACLASS_DEFAULTS,
+    GUARDED_DEFAULTED_PARAMS,
     LEFTOVER_PHRASES,
     check_attempts_ddl_nullability,
     check_dataclass_field_defaults,
     check_historical_doc_phrases,
     check_optional_guarded_params,
 )
+from tools._compat_pattern_prefilter import (
+    AST_RULE_ANCHORS,
+    derive_anchors,
+    live_patterns,
+    needs_ast_parse,
+)
 from tools.check_compat_shims import (
+    _COMPAT_ANCHORS,
+    _COMPAT_RE,
     _HISTORICAL_CONTEXT_MARKERS,
     ADR_PROHIBITED_PATTERNS,
     COMPAT_PATTERNS,
@@ -29,6 +44,7 @@ from tools.check_compat_shims import (
     check_all,
     check_compat_patterns,
     check_doc_symbols,
+    check_file_for_issues,
     check_gateless_discovery_construction,
     check_mcp_health_reexport_import,
     check_removed_name_reintroduction,
@@ -610,6 +626,10 @@ class TestLeftoverPhrases:
             ROOT_DIR / "tools" / "_compat_leftover_phrases.py",
             tools_dir / "_compat_leftover_phrases.py",
         )
+        shutil.copy(
+            ROOT_DIR / "tools" / "_compat_pattern_prefilter.py",
+            tools_dir / "_compat_pattern_prefilter.py",
+        )
         doc = self._write_in_scope(tmp_path, "Extracted from")
         result = subprocess.run(
             [sys.executable, str(tools_dir / "check_compat_shims.py"), str(doc)],
@@ -878,11 +898,16 @@ class TestProductionCategoryZero:
         self._manifest(tmp_path, "migration")
         checker = tmp_path / "tools" / "check_compat_shims.py"
         shutil.copy(ROOT_DIR / "tools" / "check_compat_shims.py", checker)
-        # The checker imports the leftover-phrase helper at module load, so the
-        # copied tools/ dir must carry it too (plan 20261112-122408).
+        # The checker imports the leftover-phrase and prefilter helpers at module
+        # load, so the copied tools/ dir must carry both (plan 20261112-122408;
+        # the prefilter is the import added by plan 20261213-162301).
         shutil.copy(
             ROOT_DIR / "tools" / "_compat_leftover_phrases.py",
             tmp_path / "tools" / "_compat_leftover_phrases.py",
+        )
+        shutil.copy(
+            ROOT_DIR / "tools" / "_compat_pattern_prefilter.py",
+            tmp_path / "tools" / "_compat_pattern_prefilter.py",
         )
         docs_dir = tmp_path / "docs"
         docs_dir.mkdir(exist_ok=True)
@@ -1352,3 +1377,370 @@ class TestContractGuardsWiring:
         doc.write_text(f"The {phrase} applies.\n", encoding="utf-8")
         issues = check_all(doc.read_text(encoding="utf-8"), doc, allowlist=set())
         assert any(phrase in i for i in issues)
+
+
+# One string per character class the pattern does not fix, so a sample built from the
+# parse is a match for the pattern. A required quantified or grouped item contributes its
+# content once; an optional one contributes nothing; an alternation contributes its first
+# branch. Building positives from the tables at test time keeps coverage from shrinking
+# when a pattern is added later. The keys are the parser's category codes, not their names.
+_CATEGORY_SAMPLE: dict[int, str] = {
+    getattr(sre_parse, name): ch
+    for name, ch in {
+        "CATEGORY_DIGIT": "1",
+        "CATEGORY_SPACE": " ",
+        "CATEGORY_WORD": "a",
+        "CATEGORY_NOT_DIGIT": "x",
+        "CATEGORY_NOT_SPACE": "x",
+        "CATEGORY_NOT_WORD": " ",
+        "CATEGORY_NONE": "x",
+    }.items()
+    if hasattr(sre_parse, name)
+}
+
+
+def _sample_items(items: Sequence[tuple[Any, Any]], pick: int = 0) -> str:
+    parts: list[str] = []
+    for op, arg in items:
+        name = op.name
+        if name == "LITERAL":
+            parts.append(chr(arg))
+        elif name == "RANGE":
+            parts.append(chr(arg[0]))
+        elif name == "IN":
+            first_op, first_arg = arg[0]
+            if first_op.name == "LITERAL":
+                parts.append(chr(first_arg))
+            else:
+                parts.append(_CATEGORY_SAMPLE.get(first_arg, "x"))
+        elif name == "BRANCH":
+            parts.append("".join(_sample_items(arg[1][pick], pick)))
+        elif name == "ANY":
+            parts.append("x")
+        elif name in ("MAX_REPEAT", "MIN_REPEAT"):
+            parts.append("".join(_sample_items(arg[2])) * max(arg[0], 1))
+        elif name in ("SUBPATTERN", "MATCH"):
+            parts.append("".join(_sample_items(arg[-1])))
+    return "".join(parts)
+
+
+def _pattern_positive(pattern: str, pick: int = 0) -> str:
+    """A string that matches `pattern`, built from the parse prefilter uses."""
+    return "".join(_sample_items(sre_parse.parse(pattern), pick))
+
+
+def _top_branch_count(pattern: str) -> int:
+    """How many alternative matches the pattern's top-level alternation offers, 1 if none."""
+    for op, arg in sre_parse.parse(pattern):
+        if op.name == "BRANCH":
+            return len(arg[1])
+    return 1
+
+
+def _literal_chars(pattern: str) -> set[str]:
+    """Every character the pattern fixes, read from its parse (nested groups included)."""
+    chars: set[str] = set()
+
+    def walk(items: Sequence[tuple[Any, Any]]) -> None:
+        for op, arg in items:
+            name = op.name
+            if name == "LITERAL":
+                chars.add(chr(arg).lower())
+            elif name == "RANGE":
+                chars.update(chr(c).lower() for c in range(arg[0], arg[1] + 1))
+            elif name == "IN":
+                for sub_op, sub_arg in arg:
+                    if sub_op.name == "LITERAL":
+                        chars.add(chr(sub_arg).lower())
+                    elif sub_op.name == "RANGE":
+                        chars.update(
+                            chr(c).lower() for c in range(sub_arg[0], sub_arg[1] + 1)
+                        )
+            elif name == "BRANCH":
+                for branch in arg[1]:
+                    walk(branch)
+            elif name in ("MAX_REPEAT", "MIN_REPEAT", "SUBPATTERN", "MATCH"):
+                walk(arg[-1])
+
+    walk(sre_parse.parse(pattern))
+    return chars
+
+
+class TestCompatPrefilterEquivalence:
+    """REQ-001: the prefiltered pattern loop must report what the unfiltered loop reports.
+
+    The live corpus reports 0 findings, so an equivalence claim is only meaningful over
+    planted text. Positives are generated from COMPAT_PATTERNS at test time, so a pattern
+    added later is covered without editing this class; no unfiltered production path is
+    shipped, the reference below lives only in this test module.
+    """
+
+    def _reference_issues(self, content: str, filepath: Path) -> list[str]:
+        """The unfiltered loop, mirroring the production per-line shape (strip, 1-based)."""
+        issues: list[str] = []
+        for i, line in enumerate(content.split("\n"), 1):
+            stripped = line.strip()
+            for pattern_name, regex in _COMPAT_RE:
+                if regex.search(stripped):
+                    issues.append(
+                        f"{filepath}:{i}: backward compatibility leftover "
+                        f"— '{pattern_name}': {stripped}"
+                    )
+        return issues
+
+    def _positives(self) -> dict[str, str]:
+        """One planted positive per compat pattern category, verified to match itself."""
+        positives: dict[str, str] = {}
+        for name, pattern in sorted(COMPAT_PATTERNS.items()):
+            positive = _pattern_positive(pattern).strip()
+            assert positive, (name, pattern)
+            assert re.search(pattern, positive, re.IGNORECASE), (name, positive)
+            positives[name] = positive
+        return positives
+
+    def test_prefilter_reports_identical_ordered_findings_on_mixed_corpus(
+        self, tmp_path: Path
+    ) -> None:
+        """A mixed file is where a narrowed loop could hide a finding: both loops must
+        return the same strings in the same order."""
+        positives = self._positives()
+        content = "\n".join(positives.values()) + "\n"
+        path = tmp_path / "mixed.py"
+        issues = check_compat_patterns(content, path, allowlist=set())
+        assert issues == self._reference_issues(content, path)
+        assert len(issues) >= len(positives)
+
+    def test_prefilter_reports_identical_ordered_findings_per_planted_positive(
+        self, tmp_path: Path
+    ) -> None:
+        """Per pattern the narrowed loop must still report the same findings, and it must
+        actually narrow: a single-pattern file skips patterns whose anchors are absent."""
+        narrowed_files = 0
+        for name, positive in self._positives().items():
+            content = positive + "\n"
+            path = tmp_path / "single.py"
+            issues = check_compat_patterns(content, path, allowlist=set())
+            assert issues == self._reference_issues(content, path), (name, issues)
+            assert any(name in issue for issue in issues), (name, issues)
+            if len(live_patterns(_COMPAT_RE, _COMPAT_ANCHORS, content.lower())) < len(
+                _COMPAT_RE
+            ):
+                narrowed_files += 1
+        assert narrowed_files > 0, "the prefilter never narrowed the pattern loop"
+
+    def test_prefilter_never_skips_a_pattern_without_an_anchor(self) -> None:
+        """No usable literal must mean never skipped, the only permitted failure mode."""
+        no_literal = r"\w+\s+\w+"
+        anchors = derive_anchors({"no-derivable-literal": no_literal})
+        assert anchors["no-derivable-literal"] == ()
+        compiled = [("no-derivable-literal", re.compile(no_literal, re.IGNORECASE))]
+        live = live_patterns(compiled, anchors, "content with no fixed literal at all")
+        assert [name for name, _ in live] == ["no-derivable-literal"]
+
+    def test_prefilter_never_skips_an_alternation_with_an_anchor_free_branch(
+        self,
+    ) -> None:
+        """A branch that yields no anchor makes the whole alternation unanchorable."""
+        pattern = r"fixedliteral|\w+"
+        anchors = derive_anchors({"anchor-free-branch": pattern})
+        assert anchors["anchor-free-branch"] == ()
+        compiled = [("anchor-free-branch", re.compile(pattern, re.IGNORECASE))]
+        live = live_patterns(compiled, anchors, "a match for the anchor-free branch")
+        assert [name for name, _ in live] == ["anchor-free-branch"]
+
+    def test_prefilter_anchor_is_contained_in_every_match(self) -> None:
+        """Soundness: every match satisfies at least one anchor group. One planted positive
+        per top-level branch, so each group is checked against a match that can satisfy it."""
+        anchors = derive_anchors(COMPAT_PATTERNS)
+        for name, pattern in sorted(COMPAT_PATTERNS.items()):
+            for pick in range(_top_branch_count(pattern)):
+                positive = _pattern_positive(pattern, pick).strip()
+                match = re.search(pattern, positive, re.IGNORECASE)
+                assert match is not None, (name, positive)
+                groups = anchors[name]
+                if not groups:
+                    continue
+                satisfied = [
+                    group
+                    for group in groups
+                    if all(literal in match.group(0).lower() for literal in group)
+                ]
+                assert satisfied, (name, positive, match.group(0), groups)
+
+    def test_prefilter_anchor_comes_only_from_literal_chars(self) -> None:
+        """Conservatism: an accepted anchor is built only from characters the pattern fixes."""
+        for name, pattern in COMPAT_PATTERNS.items():
+            fixed = _literal_chars(pattern)
+            for group in derive_anchors(COMPAT_PATTERNS)[name]:
+                for literal in group:
+                    assert literal == literal.lower(), (name, literal)
+                    assert set(literal) <= fixed, (name, literal, sorted(fixed))
+
+    def test_prefilter_accepts_only_the_literal_shapes_it_can_prove(self) -> None:
+        """A class with one alternative fixes a character, so it joins the run; a required
+        quantifier over literals is an anchor on its own; a class with alternatives never is,
+        and the literals after it stay required."""
+        anchors = derive_anchors(
+            {
+                "single-class": r"[a]b",
+                "required-quantifier": r"a+b",
+                "multi-class": r"[ab]c",
+            }
+        )
+        assert anchors["single-class"] == (("ab",),)
+        assert anchors["required-quantifier"] == (("a", "b"),)
+        assert anchors["multi-class"] == (("c",),)
+
+
+class TestAstParseGuard:
+    """REQ-002: needs_ast_parse may skip a parse only for content no AST rule can react to."""
+
+    def _paths(self, name: str) -> Path:
+        return Path(f"scripts/{name}.py")
+
+    def test_ast_guard_anchor_set_covers_every_ast_rule_name(self) -> None:
+        """A future AST rule added without its literal would silently lose findings, so the
+        anchor set must cover every name the parse-gated rules react to. The attempts DDL
+        guard is regex-based and never depends on the parse, so its table name is not here."""
+        names = (
+            set(GUARDED_DATACLASS_DEFAULTS)
+            | set(GUARDED_DEFAULTED_PARAMS)
+            | set(_MCP_HEALTH_REEXPORT_NAMES)
+            | {"McpToolDiscoveryService"}
+        )
+        missing = {name for name in names if name.lower() not in AST_RULE_ANCHORS}
+        assert missing == set()
+
+    def test_ast_guard_reports_mcp_health_reexport_positive(self) -> None:
+        content = (
+            "from shared.mcp_config import (\n"
+            "    McpServerConfig,\n"
+            "    McpServerHealthRegistry,\n"
+            ")\n"
+        )
+        assert needs_ast_parse(content)
+        issues = check_mcp_health_reexport_import(content, self._paths("health"))
+        assert len(issues) == 1
+
+    def test_ast_guard_reports_gateless_discovery_positive(self) -> None:
+        content = "svc = McpToolDiscoveryService(ctx)\n"
+        assert needs_ast_parse(content)
+        issues = check_gateless_discovery_construction(content, self._paths("gate"))
+        assert len(issues) == 1
+
+    def test_ast_guard_reports_dataclass_default_positive(self) -> None:
+        content = "class WorkflowDef:\n    stages: list = field(default_factory=list)\n"
+        assert needs_ast_parse(content)
+        issues = check_dataclass_field_defaults(content, self._paths("defaults"))
+        assert len(issues) == 1
+
+    def test_ast_guard_reports_defaulted_lease_param_positive(self) -> None:
+        content = "def begin_stage_if_new(task_id, lease_duration_sec: int = 30): ...\n"
+        assert needs_ast_parse(content)
+        issues = check_optional_guarded_params(content, self._paths("lease"))
+        assert len(issues) == 1
+
+    def test_ast_guard_reports_nullable_attempts_column_positive(self) -> None:
+        """The attempts guard reacts to text, not to a parse, so its name is not in the
+        anchor set; its planted positive must still report."""
+        content = "CREATE TABLE IF NOT EXISTS attempts (\n    owner_id TEXT\n);\n"
+        issues = check_attempts_ddl_nullability(content, self._paths("ddl"))
+        assert len(issues) == 1
+
+    def test_ast_guard_skips_a_parseable_file_with_none_of_the_anchor_names(
+        self,
+    ) -> None:
+        """A file no rule can react to is skipped rather than parsed, and must report nothing."""
+        content = "def helper(value: int) -> int:\n    return value * 2\n"
+        assert ast.parse(content) is not None
+        assert not needs_ast_parse(content)
+        path = self._paths("plain")
+        for stage in (
+            check_mcp_health_reexport_import,
+            check_gateless_discovery_construction,
+            check_dataclass_field_defaults,
+            check_optional_guarded_params,
+        ):
+            assert stage(content, path) == []
+
+
+class TestJobsParity:
+    """REQ-003 / AC-7: --jobs changes how the scan runs, not what it reports."""
+
+    def _run(self, args: list[str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(ROOT_DIR / "tools" / "check_compat_shims.py"), *args],
+            cwd=ROOT_DIR,
+            capture_output=True,
+            text=True,
+        )
+
+    def _planted_corpus(self, tmp_path: Path) -> tuple[list[Path], list[str]]:
+        """Three planted files with findings, in the sorted order main() processes them."""
+        picked: list[Path] = []
+        expected: list[str] = []
+        for name in sorted(COMPAT_PATTERNS)[:3]:
+            positive = _pattern_positive(COMPAT_PATTERNS[name]).strip()
+            path = tmp_path / f"{name.replace('/', '_')}.py"
+            path.write_text(positive + "\n", encoding="utf-8")
+            picked.append(path)
+            expected.append(
+                f"{path}:1: backward compatibility leftover — '{name}': {positive}"
+            )
+        return sorted(picked), expected
+
+    def test_jobs_one_and_two_agree_on_planted_findings(self, tmp_path: Path) -> None:
+        files, expected = self._planted_corpus(tmp_path)
+        assert expected
+        in_process = self._run([str(tmp_path), "--jobs", "1"])
+        pooled = self._run([str(tmp_path), "--jobs", "2"])
+        assert in_process.returncode == 1 and pooled.returncode == 1
+        assert in_process.stderr == pooled.stderr
+        for issue in expected:
+            assert issue in pooled.stderr
+        headers = [
+            line[4:-4] for line in pooled.stderr.splitlines() if line.startswith("--- ")
+        ]
+        assert headers == [str(path) for path in files], "findings lost file order"
+        assert f"{len(expected)} issue(s) found" in pooled.stderr
+
+    @pytest.mark.repo_scan
+    def test_jobs_one_and_two_agree_on_live_corpus(self) -> None:
+        """The live corpus reports 0 findings, so parity here is the exit code and output."""
+        in_process = self._run(["--jobs", "1"])
+        pooled = self._run(["--jobs", "2"])
+        assert in_process.returncode == 0 and pooled.returncode == 0
+        assert in_process.stderr == pooled.stderr
+
+    def test_worker_reports_nothing_for_a_missing_file(self, tmp_path: Path) -> None:
+        """The worker is the picklable Path -> findings shape run_files maps over, and a
+        file that is gone before a worker reaches it reports nothing rather than raising."""
+        assert check_file_for_issues(tmp_path / "gone.py") == []
+
+    def test_worker_failure_exits_one_and_prints_the_failure_end_to_end(
+        self, tmp_path: Path
+    ) -> None:
+        """An undecodable byte makes the worker raise; a crash must not look like a pass."""
+        (tmp_path / "broken.py").write_bytes(
+            b"# re-export stub for compatibility \xff\n"
+        )
+        for jobs in ("1", "2"):
+            result = self._run([str(tmp_path), "--jobs", jobs])
+            assert result.returncode == 1, (jobs, result.stderr)
+            assert "checker failure:" in result.stderr, (jobs, result.stderr)
+
+    def test_worker_failure_exits_one_and_prints_the_failure_in_process(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """Same claim through main() in this process, so the in-process arm is exercised."""
+        (tmp_path / "broken.py").write_bytes(
+            b"# re-export stub for compatibility \xff\n"
+        )
+        monkeypatch.setattr(
+            sys, "argv", ["check_compat_shims", str(tmp_path), "--jobs", "1"]
+        )
+        assert main() == 1
+        assert "checker failure:" in capsys.readouterr().err

@@ -160,10 +160,15 @@ class TestCheckerBlocking:
         (tmp_path / "tools").mkdir(parents=True, exist_ok=True)
         (tmp_path / "docs").mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO_ROOT / "tools" / "check_compat_shims.py", tmp_path / "tools")
-        # check_compat_shims.py imports the leftover-phrase helper at module load,
-        # so the copied tools/ dir must carry it too (plan 20261112-122408).
+        # check_compat_shims.py imports the leftover-phrase helper and the prefilter at
+        # module load, so the copied tools/ dir must carry both (plan 20261112-122408;
+        # plan 20261213-162301 adds the prefilter import).
         shutil.copy(
             REPO_ROOT / "tools" / "_compat_leftover_phrases.py",
+            tmp_path / "tools",
+        )
+        shutil.copy(
+            REPO_ROOT / "tools" / "_compat_pattern_prefilter.py",
             tmp_path / "tools",
         )
         shutil.copy(MANIFEST, tmp_path / "tools" / "compat_exceptions.toml")
