@@ -30,6 +30,7 @@ Copy `PromptSetup` into `startup.py` unchanged (keep `ctx: Any`; its imports fol
 
 ## Implementation Target Files
 **Freeze status**: Frozen
+Amended 2026-12-14 (fallout): added registry/manifests/agent_api.yaml — generate_reference_table.py --manifests writes this manifest and then renders agent_13 from it; Step 3c found it lists PromptSetup under the deleted module
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -39,6 +40,7 @@ Copy `PromptSetup` into `startup.py` unchanged (keep `ctx: Any`; its imports fol
 | `tests/agent/test_startup_prompt_setup.py` | Import `PromptSetup` from `agent.startup`; update the module docstring path | `REQ-003` | `REQ-003` / AC-3 | Import at `:20`; 101 lines, 3 test functions (checked in Step 3) | itself | Verified |
 | `tools/check_docstrings_baseline.txt` | Remove the row of the deleted module | `REQ-004` | `REQ-004` / AC-4 | Row at `:77` (`agent/startup_prompt_setup.py	missing separator`) (checked in Step 3) | N/A: baseline data file, checked by `tools/run_validation_gates.py` | Verified |
 | `docs/23_agent/agent_13_reference-api-generated.md` | Regenerate; the `PromptSetup` row moves under `scripts/agent/startup.py` | `REQ-004` | `REQ-004` / AC-4 | Row at `:174` lists the old path (checked in Step 3) | N/A: generated file, checked by the docs gate | Verified |
+| `registry/manifests/agent_api.yaml` | Regenerate the agent API manifest: the PromptSetup entry moves from scripts/agent/startup_prompt_setup.py to scripts/agent/startup.py; it is the source of the generated reference table | generate_reference_table.py --manifests writes this manifest and then renders agent_13 from it; Step 3c found it lists PromptSetup under the deleted module | REQ-004 / AC-4 | registry/manifests/agent_api.yaml:1903-1907 lists PromptSetup under scripts/agent/startup_prompt_setup.py (checked in Step 3c) | N/A: generated manifest, checked by generate_reference_table.py --check | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -81,6 +83,7 @@ Copy `PromptSetup` into `startup.py` unchanged (keep `ctx: Any`; its imports fol
 | `tests/agent/test_startup_prompt_setup.py` | Modify | Low | 3 | High (100% single author) | not applicable (rsynced) |
 | `tools/check_docstrings_baseline.txt` | Delete | Low | 6 | High (100% single author) | not applicable (not rsynced) |
 | `docs/23_agent/agent_13_reference-api-generated.md` | Modify | Low | 30 | High (100% single author) | not applicable (rsynced) |
+| `registry/manifests/agent_api.yaml` | Modify | Low: generated manifest | N/A | N/A | not applicable (not rsynced) |
 
 ## Design
 **Dependency graph** (Step 3): `rg "startup_prompt_setup|PromptSetup"` over `scripts/` and `tests/` lists `scripts/agent/startup.py:23,70`, `scripts/agent/prompt_source.py:6` (docstring), `tests/agent/test_startup_prompt_setup.py` and a historical comment in `tests/agent/test_startup.py:573`. **Architecture**: `agent.prompt_source` becomes a direct import of `agent.startup`; `agent.prompt_source` does not import `agent.startup` (imports stdlib and the shared resolver only, per its docstring), so no cycle appears. **Alternatives**: fold the test file into `tests/agent/test_startup.py` (rejected: renames nodes and touches a taxonomy-baselined 800-line file); keep the module (rejected, Issue goal). **Consumer scan**: a symbol relocation; the consumers are the rows above. **Predictable fallout**: module size `scripts/agent/startup.py` 9,666 B plus about 1,000 B, no gate; docstring baseline row removed; generated reference regenerated; no pinned count, inventory or skill text.
@@ -95,6 +98,7 @@ Copy `PromptSetup` into `startup.py` unchanged (keep `ctx: Any`; its imports fol
 3. **Phase 3: Baseline and reference**
    - [ ] Remove the stale docstring-baseline row (`REQ-004`; `tools/check_docstrings_baseline.txt`)
    - [ ] Regenerate the reference table (`REQ-004`; `docs/23_agent/agent_13_reference-api-generated.md`)
+   - [ ] Regenerate the agent API manifest: the PromptSetup entry moves from `scripts/agent/startup_prompt_setup.py` to `scripts/agent/startup.py`; it is the source of the generated reference table (REQ-004; `registry/manifests/agent_api.yaml`) — amendment 2026-12-14
 4. **Phase 4: Validation and deployment hand-off**
    - [ ] Run the validation commands; commit and push; deploying `scripts/` is a hand-off to `skills/deploy/SKILL.md` and the user's decision (`REQ-001`..`REQ-004`)
 
@@ -132,7 +136,13 @@ Copy `PromptSetup` into `startup.py` unchanged (keep `ctx: Any`; its imports fol
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-192011_01_scripts_agent_startup.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261214-192011_02_scripts_agent_startup_prompt_setup.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261214-192011_03_scripts_agent_prompt_source.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261214-192011_04_tests_agent_test_startup_prompt_setup.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-192011_05_tools_check_docstrings_baseline.txt.md | 3 | Procedure | Pending | — | — |
+| implementations/20261214-192011_06_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261214-192011_07_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -142,7 +152,7 @@ Copy `PromptSetup` into `startup.py` unchanged (keep `ctx: Any`; its imports fol
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261214-174918
 - **Evidence revision**: b36d524a6d3a25928db8fa73336405767b7546ef
-- **Related target files**: `scripts/agent/startup.py`, `scripts/agent/startup_prompt_setup.py`, `scripts/agent/prompt_source.py`, `tests/agent/test_startup_prompt_setup.py`, `tools/check_docstrings_baseline.txt`, `docs/23_agent/agent_13_reference-api-generated.md`
+- **Related target files**: `scripts/agent/startup.py`, `scripts/agent/startup_prompt_setup.py`, `scripts/agent/prompt_source.py`, `tests/agent/test_startup_prompt_setup.py`, `tools/check_docstrings_baseline.txt`, `docs/23_agent/agent_13_reference-api-generated.md`, `registry/manifests/agent_api.yaml`
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
@@ -156,3 +166,6 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue `Required Changes` row 3, `Acceptance Criteria` row 2 | `tests/agent/test_startup_prompt_setup.py` | 2 | AC-3 | N/A | Explicit in issue |
 | REQ-004 | Issue `Documentation Impact`; Step 2 found the stale baseline row | `tools/check_docstrings_baseline.txt` | 3 | AC-4 | N/A | Derived from confirmed evidence |
 | REQ-004 | Issue `Documentation Impact`; Step 2 found the stale baseline row | `docs/23_agent/agent_13_reference-api-generated.md` | 3 | AC-4 | N/A | Derived from confirmed evidence |
+| REQ-004 | Amendment 2026-12-14: generate_reference_table.py --manifests writes this manifest and then renders agent_13 from it; Step 3c found it lists PromptSetup under the deleted module | registry/manifests/agent_api.yaml | Phase 3 | AC-4 | N/A: generated manifest, checked by generate_reference_table.py --check | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-192011 -->
