@@ -144,7 +144,11 @@ Separating construction from config acquisition makes the startup wiring testabl
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-191432_01_scripts_agent_context.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261214-191432_02_scripts_agent_repl.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261214-191432_05_tests_agent_test_startup.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-191432_07_docs_10_adr_adr_02_01_002_platform-config-isolation.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261214-191432_08_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -170,3 +174,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue `Testing Expectations`; Step 2 found `tests/agent/test_repl.py:902` and dropped `test_config_permission_cross_server.py` | `tests/agent/test_startup_config_error.py` | 2 | AC-4 | N/A | Derived from confirmed evidence |
 | REQ-005 | Issue `Documentation Impact`; Step 2 found the quoting statements in the ADR, not in `agent_08_01` | `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | 3 | AC-5 | N/A | Derived from confirmed evidence |
 | REQ-005 | Issue `Documentation Impact`; Step 2 found the quoting statements in the ADR, not in `agent_08_01` | `docs/23_agent/agent_13_reference-api-generated.md` | 3 | AC-5 | N/A | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-191432 -->
