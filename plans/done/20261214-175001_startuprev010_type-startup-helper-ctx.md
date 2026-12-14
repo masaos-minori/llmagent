@@ -112,7 +112,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-192321_01_scripts_agent_startup.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261214-192321_02_scripts_agent_startup_reporter.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -133,3 +134,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue `Acceptance Criteria` rows 1-2; scratch mypy run in Step 3 | `scripts/agent/startup.py` | 1, 2 | AC-2, AC-3 | `tests/agent/test_startup_prompt_setup.py` | Confirmed by repository evidence |
 | REQ-001 | Issue `Required Changes` rows 1-2, `Constraints` row 1 | `scripts/agent/startup_reporter.py` | 1, 2 | AC-1, AC-3 | `tests/agent/test_startup_reporter.py` | Confirmed by repository evidence |
 | REQ-003 | Issue `Acceptance Criteria` rows 1-2; scratch mypy run in Step 3 | `scripts/agent/startup_reporter.py` | 1, 2 | AC-1, AC-3 | `tests/agent/test_startup_reporter.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-192321 -->
