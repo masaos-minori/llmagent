@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import os
 import re
 import sys
 import tomllib
@@ -27,11 +28,9 @@ if TYPE_CHECKING:
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
-# Allow running as a bare script (`python tools/check_compat_shims.py`) in
-# addition to `python -m tools.check_compat_shims`: make the repo root
-# importable so the `from tools._docs_consistency_lib import ...` in
-# check_doc_symbols() resolves when the script's own directory (not the repo
-# root) is sys.path[0].
+# Both `python tools/check_compat_shims.py` and `python -m tools.check_compat_shims`
+# work: the repo root must be importable so the `tools.*` imports resolve when the
+# script's own directory, not the repo root, is sys.path[0].
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
@@ -41,6 +40,7 @@ from tools._compat_leftover_phrases import (
     check_mcp_health_reexport_import,
     python_nodes,
 )
+from tools._compat_pattern_prefilter import derive_anchors, live_patterns, run_files
 
 # Patterns that should not appear in active source code or docs
 COMPAT_PATTERNS = {
@@ -131,12 +131,10 @@ COMPAT_PATTERNS = {
     "from eventbus.db import": r"\bfrom eventbus\.db import\b",
     "import eventbus.db": r"\bimport eventbus\.db\b",
     "from eventbus import db": r"\bfrom eventbus import db\b",
-    # compatrm004 patterns — final no-compatibility removed-name set (plan
-    # 20261107-064415). The marker-table names (schema_migrations,
-    # workflow_schema_version, WORKFLOW_SCHEMA_VERSION) deliberately live in
-    # _REMOVED_NAME_PATTERNS instead of here: adrrev005 deleted the
-    # LEGACY_MARKER_TABLES detectors (fingerprint matching is the only
-    # mechanism now) and COMPAT_PATTERNS has no historical-context exemption.
+    # compatrm004 patterns, the final no-compatibility removed-name set (plan
+    # 20261107-064415). The marker-table names stay in _REMOVED_NAME_PATTERNS:
+    # adrrev005 deleted the LEGACY_MARKER_TABLES detectors, and COMPAT_PATTERNS
+    # carries no historical-context exemption.
     "verify_backup_by_path reference": r"\bverify_backup_by_path\b",
     "shared.db_migrations reference": r"\bshared[./]db_migrations\b",
     "db.migrations_workflow reference": r"\bdb\.migrations_workflow\b|migrations_workflow\.py",
@@ -148,15 +146,16 @@ COMPAT_PATTERNS = {
 _COMPAT_RE = [
     (name, re.compile(p, re.IGNORECASE)) for name, p in COMPAT_PATTERNS.items()
 ]
+# Lowercased literal runs every match of a pattern must contain, derived once from
+# the pattern text (see tools/_compat_pattern_prefilter.py), so a file without one
+# cannot produce that pattern's finding.
+_COMPAT_ANCHORS = derive_anchors(COMPAT_PATTERNS)
 
-# Patterns an Accepted ADR phrases as an explicit prohibition, keyed by name,
-# each mapped to (adr_id, regex). Seeded only from a prohibition an
-# implementer can point at verbatim in ADR text — not speculative rules (see
+# Prohibitions an Accepted ADR states verbatim, keyed by name and mapped to
+# (adr_id, regex) — no speculative rules (see
 # docs/00_governance/governance_04_documentation-checks.md GV-012). Identifier-shaped
-# (snake_case with underscores), not natural-language phrasing, so this does
-# not also match the ADR's own prose describing the prohibition (e.g.
-# ADR-001's Japanese "Workflow無効化モードを設けない" / "Workflowを迂回する
-# 直接実行経路を設けない" text is not itself flagged).
+# rather than natural language, so the ADR's own prose describing a prohibition
+# is not flagged by it.
 ADR_PROHIBITED_PATTERNS: dict[str, tuple[str, str]] = {
     "workflow disable/bypass flag or function": (
         "ADR-001",
@@ -172,19 +171,17 @@ _ADR_RE = [
 # Compatibility-exceptions manifest (replaces the former static DEFAULT_ALLOWLIST)
 # ---------------------------------------------------------------------------
 #
-# The allowlist is now a data file (`tools/compat_exceptions.toml`) rather than
-# an inline set: each entry carries an `id`, `owner`, `expires` review-by date,
-# `removal_condition`, and `category` so CI can fail on an expired or incomplete
-# exception instead of silently tolerating a stale path. `load_exceptions` reads
-# it and `validate_exceptions` enforces the schema; both are exercised by
-# tests/tools/test_check_compat_shims.py.
+# Each `tools/compat_exceptions.toml` entry carries id, owner, expires,
+# removal_condition and category, so CI fails on an expired or incomplete exception
+# instead of silently tolerating a stale path. load_exceptions reads it and
+# validate_exceptions enforces the schema.
 
 _VALID_CATEGORIES: frozenset[str] = frozenset(
     {"compatibility", "migration", "fallback", "fixture"}
 )
-# Categories that encode "the repository tolerates a retired mechanism".
-# The no-compatibility policy (plan 20261107-064415 REQ-003) forbids them:
-# only `fixture` (negative-test data) may appear as an exception entry.
+# Categories that encode "the repository tolerates a retired mechanism". The
+# no-compatibility policy (plan 20261107-064415 REQ-003) forbids them: only `fixture`
+# (negative-test data) may appear as an exception entry.
 _PRODUCTION_CATEGORIES: frozenset[str] = frozenset(
     {"compatibility", "migration", "fallback"}
 )
@@ -204,14 +201,11 @@ def load_exceptions(
 ) -> tuple[list[dict[str, str]], set[Path], frozenset[str]]:
     """Load the compatibility-exceptions manifest and resolve its paths.
 
-    Returns ``(entries, allowlist, symbol_allowances)``: *entries* is the raw
-    list of ``[[compatibility_exceptions]]`` tables (each a ``str``->``str``
-    dict), *allowlist* is those entries' ``path`` values resolved against
-    ``ROOT_DIR`` (so it matches the absolute paths ``main()`` scans, mirroring
-    the old ``DEFAULT_ALLOWLIST``), and *symbol_allowances* is the set of names
-    the report-only ``--check-doc-symbols`` stage must not flag. A missing
-    ``path`` on an entry is tolerated here (it is reported by
-    ``validate_exceptions``) so validation, not parsing, owns the error message.
+    Returns ``(entries, allowlist, symbol_allowances)``: the raw
+    ``[[compatibility_exceptions]]`` tables, their ``path`` values resolved against
+    ``ROOT_DIR`` to match the paths main() scans, and the names report-only
+    ``--check-doc-symbols`` must not flag. A missing ``path`` is tolerated here because
+    validate_exceptions owns the error message.
     """
     data = tomllib.load(manifest_path.open("rb"))
     entries: list[dict[str, str]] = list(data.get("compatibility_exceptions", []))
@@ -235,10 +229,9 @@ def load_exceptions(
 def validate_exceptions(entries: list[dict[str, str]]) -> None:
     """Validate manifest entries; raise ``SystemExit(1)`` naming the first bad id.
 
-    Enforces, per entry: all required fields present, a known ``category``, a
-    parseable non-past ``expires`` ISO date, and a unique ``id``. Each defect is
-    printed to stderr before raising, so CI reports exactly which id is at fault
-    (REQ-002).
+    Per entry: required fields present, a known ``category``, a parseable non-past
+    ``expires`` ISO date, a unique ``id``. Each defect is printed to stderr before
+    raising, so CI names the id at fault (REQ-002).
     """
     today = date.today()
     seen_ids: set[str] = set()
@@ -310,10 +303,9 @@ def check_doc_symbols(
 ) -> list[Issue]:
     """Warn about `func()` refs in docs with no def under scripts/.
 
-    Reuses `tools/_docs_consistency_lib.check_function_references`, then drops
-    (a) names defined under tools/ (never scanned by that helper) and (b) the
-    manifest's symbol-stage allowances. Returns the remaining WARNING Issues;
-    main() prints them and counts each one toward the exit code.
+    Reuses `tools/_docs_consistency_lib.check_function_references`, then drops names
+    defined under tools/ (that helper scans scripts/ only) and the manifest's symbol
+    allowances. The remaining WARNING Issues are printed and counted by main().
     """
     from tools._docs_consistency_lib import check_function_references
     from tools._docs_markdown import discover_md_files
@@ -340,16 +332,11 @@ def check_doc_symbols(
 # Check: removed-name reintroduction in current specifications (docs/ only)
 # ---------------------------------------------------------------------------
 #
-# `plans/20260903-090945_plan.md` (compatterms) REQ-003 designs an asymmetric
-# rule: a name confirmed fully absent from source needs only a simple
-# grep-vs-source-absence check (implemented here); a name that remains in
-# source but is no longer the current production path (for example a function
-# that is still defined but superseded)
-# needs a harder, context-aware "is this presented as current?" check that
-# this function does not attempt — see that Plan's Design section for why the
-# two cases are not the same check. Scoped to docs/ only (this checks
-# documentation claims, not source code, which is where check_compat_patterns
-# above already looks for the removed identifiers themselves).
+# `plans/20260903-090945_plan.md` (compatterms) REQ-003's asymmetric rule: a name
+# fully absent from source needs only this grep-vs-absence check, while a name still
+# in source but no longer the production path needs a context-aware "presented as
+# current?" check this function does not attempt (see that Plan's Design section).
+# Docs/ only: source is check_compat_patterns' scope.
 
 _HISTORICAL_CONTEXT_MARKERS: frozenset[str] = frozenset({"legacy", "removed"})
 # Only `legacy` and `removed` still report a live finding after the migration
@@ -361,14 +348,10 @@ def _removed_slash_command(name: str) -> re.Pattern[str]:
     r"""Compile a removed slash-command pattern that matches ONLY the command
     form, never a path or filename substring.
 
-    GV-017's four removed names (`/diff`, `/system`, `/audit`, `/workflow`) were
-    previously matched with `/<name>\b`, which also matched inside file paths
-    (`scripts/mcp_servers/audit.py`), filenames (`<log_dir>/audit.log`,
-    `dict/system.dic`), and path segments (`Routing/audit/Config`,
-    `agent/workflow/`). The leading `(?<!\w)` requires the `/` to begin a token
-    rather than continue a path; the trailing `(?![\w/])(?!\.\w)` rejects a
-    following path separator, identifier character, or file extension while
-    still allowing a sentence-ending period.
+    GV-017's names were first matched with `/<name>\b`, which also matched inside
+    paths (`scripts/mcp_servers/audit.py`, `Routing/audit/Config`). `(?<!\w)` makes
+    the `/` start a token instead of continuing a path; `(?![\w/])(?!\.\w)` rejects
+    a following separator or extension but keeps a sentence-ending period.
     """
     return re.compile(rf"(?<!\w)/{name}(?![\w/])(?!\.\w)")
 
@@ -464,11 +447,10 @@ _REMOVED_NAME_PATTERNS: dict[str, re.Pattern[str]] = {
 
 _TOOL_ROUTE_RESOLVER_RE = re.compile(r"\bToolRouteResolver\b")
 _SERVER_CONFIGS_RE = re.compile(r"\bserver_configs\b")
-# A `server_configs` mention that DENIES the stale resolver argument
-# ("no server_configs parameter", "server_configs does not exist") documents
-# the absence rather than reintroducing the claim, so it must not be flagged.
-# Exempt such lines to avoid false-positives on the corrections made by
-# plans/20260903-090104_plan.md.
+# A `server_configs` mention that DENIES the stale resolver argument ("no
+# server_configs parameter", "server_configs does not exist") documents an absence
+# rather than reintroducing the claim, so it must not be flagged — the false-positives
+# `plans/20260903-090104_plan.md` corrected.
 _NEGATED_SERVER_CONFIGS_RE = re.compile(
     r"\bno\b[^.\n]*\bserver_configs\b"
     r"|\bserver_configs\b[^.\n]*(?:does not|has no|never)\b",
@@ -478,11 +460,9 @@ _HEADING_RE = re.compile(r"^#{1,6}\s")
 
 
 def _is_historical_context(lines: list[str], line_idx: int) -> bool:
-    """True if *line_idx* itself, or any of the preceding 10 lines, carries an
-    explicit historical/resolved marker — mirrors
-    tools/check_docs_quality.py's `_is_historical_context` helper so both
-    tools recognize "this is a historical reference, not a current claim" the
-    same way."""
+    """True if *line_idx* or any of the preceding 10 lines carries a historical
+    marker — mirrors tools/check_docs_quality.py's `_is_historical_context` so both
+    tools read "historical reference, not current claim" the same way."""
     start = max(0, line_idx - 10)
     for i in range(start, line_idx + 1):
         if any(marker in lines[i].lower() for marker in _HISTORICAL_CONTEXT_MARKERS):
@@ -535,11 +515,9 @@ def check_removed_name_reintroduction(content: str, filepath: Path) -> list[str]
                     f"{description}: {line.strip()}"
                 )
 
-    # ToolRouteResolver+server_configs: section-scoped, not line-adjacent —
-    # a `## <Heading>` mentioning ToolRouteResolver may describe its
-    # constructor's arguments (including the stale server_configs claim)
-    # several bullets below the heading itself, with no repeated mention of
-    # the class name on that specific line.
+    # ToolRouteResolver+server_configs is section-scoped, not line-adjacent: a
+    # `## <Heading>` naming the class can describe its constructor's arguments,
+    # including the stale claim, several bullets below on lines that do not name it.
     section_start = 0
     for i in range(len(lines) + 1):
         at_boundary = i == len(lines) or _HEADING_RE.match(lines[i])
@@ -582,10 +560,13 @@ def check_compat_patterns(
     if is_allowlisted(filepath, allowlist):
         return issues
 
+    # Only the patterns that can fire on this content; a pattern with no derivable
+    # anchor stays in the list, so narrowing can only save time.
+    patterns = live_patterns(_COMPAT_RE, _COMPAT_ANCHORS, content.lower())
     lines = content.split("\n")
     for i, line in enumerate(lines, 1):
         stripped = line.strip()
-        for pattern_name, regex in _COMPAT_RE:
+        for pattern_name, regex in patterns:
             if regex.search(stripped):
                 issues.append(
                     f"{filepath}:{i}: backward compatibility leftover — '{pattern_name}': {stripped}"
@@ -620,29 +601,21 @@ def check_all(
 ) -> list[str]:
     """Run all checks and return combined issues.
 
-    `include_removed_names` defaults to `False` so this tool's existing
-    default invocation (a bare `python -m tools.check_compat_shims` with no
-    flags) keeps its current pass/fail behavior unchanged; CI and pre-commit
-    pass `--check-removed-names` explicitly.
-    `check_removed_name_reintroduction()` reports zero findings in the live
-    corpus today: the section-scoped `ToolRouteResolver`+`server_configs`
-    matcher was tightened to exempt lines that deny the stale argument
-    (the corrections made by `plans/20260903-090104_plan.md`). The
-    check is opt-in via the flag and blocking wherever the flag is passed
-    (CI and pre-commit).
+    `include_removed_names` defaults to `False` so the bare default invocation keeps its
+    behavior; CI and pre-commit pass `--check-removed-names`, where
+    `check_removed_name_reintroduction()` is blocking. It reports zero findings today:
+    the section-scoped `ToolRouteResolver`+`server_configs` matcher exempts lines that
+    deny the stale argument (`plans/20260903-090104_plan.md`).
 
-    Two syntax-tree rules are always on: a Health-name import from the removed
-    `shared.mcp_config` re-export (helper-supplied), and a
-    `McpToolDiscoveryService` construction without `posture_gates`. The
-    compat004 contract guards dispatched through the helper's
-    `check_contract_guards` are always on too: reintroduced defaults on
-    `RetryPolicy.retry_on` / `WorkflowDef.stages` / `WorkflowDef.retry_policy`,
-    an optional or defaulted `lease_duration_sec` in `begin_stage_if_new`,
-    nullable `owner_id` / `lease_expires_at` in the canonical `attempts` DDL,
-    and current-tense `legacy age threshold` wording in `docs/` outside the
-    `removed`/`historical`/`withdrawn` allowance. Eleven path-scoped leftover
-    phrases from `tools._compat_leftover_phrases` are always on too; re-adding
-    any phrase in its scope makes `main()` exit non-zero by default.
+    Always-on rules: the syntax-tree rules for the removed `shared.mcp_config` Health
+    re-export import and a `McpToolDiscoveryService` without `posture_gates`; the
+    compat004 contract guards dispatched through `check_contract_guards` (reintroduced
+    defaults on `RetryPolicy.retry_on`, `WorkflowDef.stages`, `WorkflowDef.retry_policy`,
+    a defaulted `lease_duration_sec` in `begin_stage_if_new`, nullable `owner_id` and
+    `lease_expires_at` in the canonical `attempts` DDL, current-tense `legacy age
+    threshold` wording in `docs/` outside the removed/historical/withdrawn allowance);
+    and eleven path-scoped phrases from `tools._compat_leftover_phrases`, so re-adding
+    one in its scope makes main() exit non-zero.
     """
     if is_allowlisted(filepath, allowlist):
         return []
@@ -656,6 +629,31 @@ def check_all(
     if include_removed_names:
         issues += check_removed_name_reintroduction(content, filepath)
     return issues
+
+
+# Per-process state for pool workers, which re-import this module and cannot see
+# main()'s locals.
+_worker_allowlist: set[Path] = set()
+_worker_include_removed_names = False
+
+
+def init_worker(allowlist: set[Path], include_removed_names: bool) -> None:
+    """Install the caller's configuration in one worker process."""
+    global _worker_allowlist, _worker_include_removed_names
+    _worker_allowlist = allowlist
+    _worker_include_removed_names = include_removed_names
+
+
+def check_file_for_issues(filepath: Path) -> list[str]:
+    """One file's findings, the Path -> findings shape run_files maps over."""
+    if not filepath.exists():
+        return []
+    return check_all(
+        filepath.read_text(encoding="utf-8"),
+        filepath,
+        _worker_allowlist,
+        include_removed_names=_worker_include_removed_names,
+    )
 
 
 def main() -> int:
@@ -687,6 +685,12 @@ def main() -> int:
             "matching definition under scripts/ (reuses "
             "check_function_references; each finding counts toward the exit code)."
         ),
+    )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=os.cpu_count() or 1,
+        help="Worker processes for the per-file checks (1 runs in-process)",
     )
     parser.add_argument(
         "files",
@@ -734,11 +738,9 @@ def main() -> int:
                 files.append(p)
         files = sorted(set(files))
 
-    # Skip `*.md` under any `done/` directory component: archived procedure
-    # and plan documents (implementations/done/, plans/done/) legitimately
-    # quote removed names as historical record and are not active docs
-    # (plan 20261107-064415 doc 01 step 6; a guard — no docs/**/done/ exists
-    # today).
+    # Skip `*.md` under any `done/` component: archived procedure and plan documents
+    # (implementations/done/, plans/done/) quote removed names as historical record, not
+    # current spec (plan 20261107-064415 doc 01 step 6; no docs/**/done/ exists today).
     files = [f for f in files if not (f.suffix == ".md" and "done" in f.parts)]
 
     # Symbol stage: the live corpus has zero findings, so each remaining
@@ -755,22 +757,32 @@ def main() -> int:
             )
         total_issues += len(symbol_warnings)
 
-    for filepath in files:
-        if not filepath.exists():
-            continue
-        content = filepath.read_text(encoding="utf-8")
-        issues = check_all(
-            content, filepath, allowlist, include_removed_names=args.check_removed_names
+    # The in-process path runs no initializer, so install the state here as well;
+    # pool workers get it through init_worker.
+    init_worker(allowlist, args.check_removed_names)
+    try:
+        results = run_files(
+            files,
+            check_file_for_issues,
+            jobs=args.jobs,
+            initializer=init_worker,
+            initargs=(allowlist, args.check_removed_names),
         )
-        if issues:
-            total_issues += len(issues)
-            try:
-                display_path = filepath.relative_to(ROOT_DIR)
-            except ValueError:
-                display_path = filepath
-            print(f"\n--- {display_path} ---", file=sys.stderr)
-            for issue in issues:
-                print(issue, file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001 — a worker crash must not look like a pass
+        print(f"checker failure: {exc}", file=sys.stderr)
+        return 1
+
+    for filepath, issues in zip(files, results, strict=True):
+        if not issues:
+            continue
+        total_issues += len(issues)
+        try:
+            display_path = filepath.relative_to(ROOT_DIR)
+        except ValueError:
+            display_path = filepath
+        print(f"\n--- {display_path} ---", file=sys.stderr)
+        for issue in issues:
+            print(issue, file=sys.stderr)
 
     if total_issues > 0:
         print(f"\n{total_issues} issue(s) found", file=sys.stderr)

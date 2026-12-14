@@ -31,6 +31,8 @@ import re
 from functools import cache, lru_cache
 from pathlib import Path
 
+from tools._compat_pattern_prefilter import needs_ast_parse
+
 # Skip the helper's own source: its pattern-name labels are the leftover
 # phrases themselves and would match their own regexes. This mirrors the
 # checker's ``[checker_self_reference]`` allowance without widening
@@ -116,7 +118,16 @@ def python_nodes(content: str) -> tuple[ast.AST, ...]:
 
     ``check_all`` runs several AST checkers over the same file in a row, so a
     one-entry cache lets them share one parse and one tree walk.
+
+    Content containing none of the names an AST rule can react to returns ``()``
+    without parsing: no rule can report a finding for it, so the parse is
+    provably wasted work. The literal set is ``AST_RULE_ANCHORS`` in
+    ``tools/_compat_pattern_prefilter.py``, the place a future AST rule adds its
+    name; the parity test in ``tests/tools/test_check_compat_shims.py`` asserts
+    every guard name this module reacts to is in that set.
     """
+    if not needs_ast_parse(content):
+        return ()
     try:
         return tuple(ast.walk(ast.parse(content)))
     except SyntaxError:
