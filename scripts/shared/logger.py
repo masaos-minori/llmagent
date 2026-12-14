@@ -48,6 +48,9 @@ def _redact(text: str) -> str:
 LOG_DIR_ENV = "LLMAGENT_LOG_DIR"
 _PRODUCTION_LOG_PREFIX = "/opt/llm/logs/"
 
+# The production agent log path the startup modules pass to Logger.
+AGENT_LOG_PATH = "/opt/llm/logs/agent.log"
+
 
 def _apply_log_dir_override(log_file: str) -> str:
     """Redirect a /opt/llm/logs/ path into LLMAGENT_LOG_DIR when that variable is set.

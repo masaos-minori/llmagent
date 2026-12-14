@@ -52,8 +52,8 @@ Docstring example lines, the entry-point-only contract wording (Plan UNK-01), a 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the constant (Method above) | Pending | — | — | REQ-001 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | ruff, mypy, lint-imports, test_logger |
+| 1 | Add the constant (Method above) | Completed | 20261215-080030 | 20261215-080030 | REQ-001 constant added directly after _PRODUCTION_LOG_PREFIX with a one-line comment; the value equals the literal and starts with the prefix; the file diff is the comment and the constant only |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-080030 | 20261215-080030 | ruff, mypy, lint-imports, test_logger ruff format/check, mypy, lint-imports (10 contracts kept), tests/shared/test_logger.py 35 passed, run_validation_gates passes; plan step 1 stays open because its second sub-step is the value-and-prefix test owned by procedure 20261214-182850_08 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
