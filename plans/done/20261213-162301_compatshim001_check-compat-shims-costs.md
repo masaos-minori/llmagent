@@ -267,13 +267,13 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: prefilter helper in `tools/_compat_pattern_prefilter.py` (row 1) | Pending | — | — | |
-| 2 | Phase 2: AST parse guard in `tools/_compat_leftover_phrases.py` (row 2) | Pending | — | — | |
-| 3 | Phase 3: checker call site and `--jobs` in `tools/check_compat_shims.py` (row 3) | Pending | — | — | |
-| 4 | Phase 4: tool inventory in `tools/TOOL_DESCRIPTIONS.md` (row 4) | Pending | — | — | |
-| 5 | Phase 5: equivalence and parity tests in `tests/tools/test_check_compat_shims.py` (row 5) | Pending | — | — | |
-| 6 | Phase 6: records in `docs/00_governance/governance_04_documentation-checks.md` and `rules/tool-gates.md` (rows 6-7) | Pending | — | — | |
-| 7 | Phase 7: verification (no target row) | Pending | — | — | |
+| 1 | Phase 1: prefilter helper in `tools/_compat_pattern_prefilter.py` (row 1) | Completed | 20261214-094000 | 20261214-094000 | Procedure 01 completed. Literals are derived from the maximal literal runs of each pattern source text, a pattern with no usable run is never prefiltered, and the per-file live-pattern lookup plus the AST anchor set are exposed. Measured at execution time on the current 1,641-file corpus, mean 0.78 patterns survive per file, the loop is 14.32 s unfiltered against 1.40 s prefiltered with the same 210 findings, and 8 patterns have no usable literal. Module 197 lines and 7,827 B. |
+| 2 | Phase 2: AST parse guard in `tools/_compat_leftover_phrases.py` (row 2) | Completed | 20261214-094100 | 20261214-094100 | Procedure 02 completed. python_nodes returns no nodes for a .py file containing none of the anchors while keeping the one-entry cache and the syntax-error behavior. AST stage 4.29 s to 0.85 s with the same 3 findings, 119 of the 1,460 .py files carry an anchor, module 14,880 B. One correction, the alternation rule returns no anchor when any top-level branch yields none, so an anchor satisfied only by other branches is not required by every match, and the soundness node asserts at least one anchor group per top-level branch. |
+| 3 | Phase 3: checker call site and `--jobs` in `tools/check_compat_shims.py` (row 3) | Completed | 20261214-094200 | 20261214-094200 | Procedure 03 completed. check_compat_patterns calls the prefiltered list and the emitted issue strings are unchanged. --jobs added with default os.cpu_count or 1, per-file work runs through the helper ordered pool with a worker initializer that loads the allowlist, findings are collected in sorted-file order before printing, and a worker exception prints a checker failure line and exits 1. The hook entry, default scan set, done exclusion, both opt-in flags and the help text CI sentence are unchanged. File 35,513 B, inside the baselined band, and the baseline file is untouched. Tool 4 s against the 24.58 s baseline, hook 2 s against 24.95 to 25.11 s. |
+| 4 | Phase 4: tool inventory in `tools/TOOL_DESCRIPTIONS.md` (row 4) | Completed | 20261214-094300 | 20261214-094300 | Procedure 04 completed. The Shared base row names the new helper and the checker row names --jobs and the prefilter. check_tool_descriptions_sync.py exit 0. |
+| 5 | Phase 5: equivalence and parity tests in `tests/tools/test_check_compat_shims.py` (row 5) | Completed | 20261214-094400 | 20261214-094400 | Procedure 05 completed, 210 nodes against 191 before. Equivalence against an unfiltered reference over planted positives, the no-anchor-never-skipped case, a planted positive per AST rule plus a none-of-the-literals case, --jobs 1 against --jobs 2 parity for the live and planted corpora, and the forced worker failure exit 1 node. Both selector rows hold 7 nodes because the method names carry the selector word. The live-corpus parity node carries the repo_scan marker. Diff coverage 98 percent against the 90 percent gate. |
+| 6 | Phase 6: records in `docs/00_governance/governance_04_documentation-checks.md` and `rules/tool-gates.md` (rows 6-7) | Completed | 20261214-094500 | 20261214-094500 | Procedures 06 and 07 completed. Section 4 records which stage needs the whole tree with measured shares of the 4.05 s serial stage total, the trigger set versus the scan set, and the dated baseline, tool 24.58 s and hook 25.04 s measured 2026-12-13 at 06fdd8112, the 19.83 s figure stated as not reproducible, plus the post-change 1.67 s and 1.92 s. The counts moved since the plan recorded them, 1,467 matched and 1,466 scanned with 175 never triggered, and 120 .py files carry an AST anchor. Row 40 is byte-negative, 138 B to 134 B, file 20,465 B with 15 B headroom, no baseline entry and no ceiling change. The GV-017 paragraph was read and left untouched because nothing in it became false. |
+| 7 | Phase 7: verification (no target row) | Completed | 20261214-094600 | 20261214-094600 | Verification, every command exit 0. Hook measured twice, 1.918 s and 1.922 s, against the 12 s target. Tool with both flags, 1.673 s and 1.677 s against the 11 s target, All checks passed. pytest 349 passed over the four named modules. ruff format --check reports 1,461 files already formatted, ruff check clean, mypy --no-namespace-packages tools clean on 175 files, module size gate exit 0 with the baseline file unchanged, skill size headroom 15 B, tool descriptions sync clean, run_validation_gates 18 gates pass, pre-commit run --all-files exit 0. Deployment check, no scripts or config file is touched so deploy.sh needs no change. Recorded deviation, the plan assumed Python 3.14 with forkserver while the uv interpreter here is 3.13.13 with fork, so the worker initializer is a correctness constraint for the documented 3.14 default rather than an observed local failure. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -283,13 +283,13 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261213-222718_01_tools__compat_pattern_prefilter.py.md | 1,7 | Procedure | Pending | — | — |
-| implementations/20261213-222718_02_tools__compat_leftover_phrases.py.md | 2,7 | Procedure | Pending | — | — |
-| implementations/20261213-222718_03_tools_check_compat_shims.py.md | 3,7 | Procedure | Pending | — | — |
-| implementations/20261213-222718_04_tools_TOOL_DESCRIPTIONS.md.md | 4,7 | Procedure | Pending | — | — |
-| implementations/20261213-222718_05_tests_tools_test_check_compat_shims.py.md | 5,7 | Procedure | Pending | — | — |
-| implementations/20261213-222718_06_docs_00_governance_governance_04_documentation-checks.md.md | 6,7 | Procedure | Pending | — | — |
-| implementations/20261213-222718_07_rules_tool-gates.md.md | 6,7 | Procedure | Pending | — | — |
+| implementations/20261213-222718_01_tools__compat_pattern_prefilter.py.md | 1,7 | Procedure | Completed | — | — |
+| implementations/20261213-222718_02_tools__compat_leftover_phrases.py.md | 2,7 | Procedure | Completed | — | — |
+| implementations/20261213-222718_03_tools_check_compat_shims.py.md | 3,7 | Procedure | Completed | — | — |
+| implementations/20261213-222718_04_tools_TOOL_DESCRIPTIONS.md.md | 4,7 | Procedure | Completed | — | — |
+| implementations/20261213-222718_05_tests_tools_test_check_compat_shims.py.md | 5,7 | Procedure | Completed | — | — |
+| implementations/20261213-222718_06_docs_00_governance_governance_04_documentation-checks.md.md | 6,7 | Procedure | Completed | — | — |
+| implementations/20261213-222718_07_rules_tool-gates.md.md | 6,7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
