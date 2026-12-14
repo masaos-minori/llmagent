@@ -117,7 +117,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-182130_01_scripts_agent_startup_mcp_starter.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -138,3 +138,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue `Problem` 2; shutdown check at `:70` found in Step 2 (not in the Issue) | `scripts/agent/startup_mcp_starter.py` | 1 | AC-1, AC-2, AC-3 | `tests/agent/test_startup_mcp_starter.py`, `tests/agent/test_startup_mcp_lifecycle.py` | Derived from confirmed evidence |
 | REQ-003 | Issue `Problem` 3, `Required Changes` rows 3-4 | `scripts/agent/startup_mcp_starter.py` | 1 | AC-1, AC-2, AC-3 | `tests/agent/test_startup_mcp_starter.py`, `tests/agent/test_startup_mcp_lifecycle.py` | Confirmed by repository evidence |
 | REQ-004 | Issue `Testing Expectations` row 2; Step 2 correction of the degrade claim | `tests/agent/test_startup_mcp_starter.py` | 2 | AC-4 | N/A | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-182130 -->
