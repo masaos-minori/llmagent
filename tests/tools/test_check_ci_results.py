@@ -10,6 +10,7 @@ filter and the report's skill pointer.
 from __future__ import annotations
 
 import json
+import pathlib
 import subprocess
 
 import pytest
@@ -67,6 +68,7 @@ class FakeGh:
         list_stderr: str = "",
         view_rc: int = 0,
         missing_binary: bool = False,
+        views: dict[int, dict[str, object]] | None = None,
     ) -> None:
         self.calls: list[list[str]] = []
         self.list_stdout = runs if isinstance(runs, str) else json.dumps(runs or [])
@@ -75,6 +77,7 @@ class FakeGh:
         self.list_stderr = list_stderr
         self.view_rc = view_rc
         self.missing_binary = missing_binary
+        self.views = views or {}
 
     def __call__(self, args: list[str]) -> subprocess.CompletedProcess[str]:
         self.calls.append(list(args))
@@ -87,6 +90,8 @@ class FakeGh:
         if (args[0], args[1]) == ("run", "view"):
             if self.view_rc:
                 return _completed("", "gh: could not fetch log", self.view_rc)
+            if "--json" in args:
+                return _completed(json.dumps(self.views.get(int(args[2]), {})), "", 0)
             return _completed(self.logs.get(int(args[2]), ""), "", 0)
         raise AssertionError(f"unexpected vector reached the tool layer: {args}")
 
@@ -392,4 +397,398 @@ class TestBeforeFilter:
     def test_limit_below_one_is_a_usage_error(self) -> None:
         with pytest.raises(SystemExit) as excinfo:
             ccr.main(["--limit", "0"])
+        assert excinfo.value.code == 2
+
+
+def _view(
+    run_id: int, status: str, conclusion: str, jobs: list[dict[str, object]]
+) -> dict[str, object]:
+    """One `gh run view --json status,conclusion,jobs` payload."""
+    return {"status": status, "conclusion": conclusion, "jobs": jobs}
+
+
+def _job(name: str, failed_steps: list[str]) -> dict[str, object]:
+    """One failed job entry with the failed steps the payload reports."""
+    return {
+        "name": name,
+        "conclusion": "failure",
+        "steps": [{"name": step, "conclusion": "failure"} for step in failed_steps],
+    }
+
+
+def _write_baseline(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, entries: list[str]
+) -> pathlib.Path:
+    """Point the tool's baseline name at a scratch file; the real one stays read-only."""
+    path = tmp_path / "scratch_baseline.txt"
+    path.write_text("\n".join(entries) + "\n", encoding="utf-8")
+    monkeypatch.setattr(ccr, "DEFAULT_BASELINE", path)
+    return path
+
+
+def _fake_clock(monkeypatch: pytest.MonkeyPatch) -> tuple[list[float], list[float]]:
+    """Patch the tool's clock so the wait bound advances without real time."""
+    clock: list[float] = [0.0]
+    sleeps: list[float] = []
+
+    def fake_sleep(seconds: float) -> None:
+        clock.append(clock[-1] + seconds)
+        sleeps.append(seconds)
+
+    monkeypatch.setattr(ccr.time, "sleep", fake_sleep)
+    monkeypatch.setattr(ccr.time, "monotonic", lambda: clock[-1])
+    return clock, sleeps
+
+
+class TestSummaryGrouping:
+    def test_parse_summary_lines_extracts_nodeid_and_message(self) -> None:
+        log = _log(
+            "test",
+            "Run tests",
+            [
+                "FAILED tests/agent/test_agent.py::test_builds_request - AssertionError: 1 != 2"
+            ],
+        )
+        assert ccr.parse_summary_lines(log) == [
+            (
+                "FAILED",
+                "tests/agent/test_agent.py::test_builds_request",
+                "AssertionError: 1 != 2",
+            )
+        ]
+
+    def test_parse_summary_lines_dedupes_and_keeps_first_message(self) -> None:
+        log = _log(
+            "test",
+            "Run tests",
+            [
+                "FAILED tests/x.py::t1 - first message",
+                "FAILED tests/x.py::t1 - second message",
+            ],
+        )
+        assert ccr.parse_summary_lines(log) == [
+            ("FAILED", "tests/x.py::t1", "first message")
+        ]
+
+    def test_parse_summary_lines_includes_the_error_form(self) -> None:
+        log = _log("test", "Run tests", ["ERROR tests/x.py::t1 - collection failure"])
+        assert ccr.parse_summary_lines(log) == [
+            ("ERROR", "tests/x.py::t1", "collection failure")
+        ]
+
+    def test_parse_summary_lines_excludes_the_detail_block(self) -> None:
+        log = _log(
+            "test",
+            "Run tests",
+            [
+                "tests/x.py::t1 FAILED [ 50%]",
+                "short test summary info",
+                "FAILED tests/x.py::t1 - assert 1 == 2",
+                "  Detail: a following line is never part of the key",
+            ],
+        )
+        assert ccr.parse_summary_lines(log) == [
+            ("FAILED", "tests/x.py::t1", "assert 1 == 2")
+        ]
+
+    def test_group_by_error_message_sorts_by_count_then_text(self) -> None:
+        entries = [
+            ("FAILED", "tests/agent/test_agent.py::test_a", "AssertionError: 1 != 2"),
+            ("FAILED", "tests/mcp/test_s.py::test_b", "ConnectionError: timeout"),
+            ("FAILED", "tests/agent/test_agent.py::test_c", "AssertionError: 1 != 2"),
+        ]
+        assert ccr.group_by_error_message(entries) == [
+            ("AssertionError: 1 != 2", 2, "tests/agent/test_agent.py::test_a"),
+            ("ConnectionError: timeout", 1, "tests/mcp/test_s.py::test_b"),
+        ]
+
+
+class TestCommitResolution:
+    def test_resolve_commit_runs_matches_full_sha(self) -> None:
+        # A full sha is filtered by `gh run list --commit`, so the response is
+        # returned as it came back.
+        server_rows = [
+            _run_json(
+                101,
+                "failure",
+                "completed",
+                _TS_NEWEST,
+                "9b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c",
+            )
+        ]
+        assert ccr._resolve_commit_runs(server_rows, _SHA) == server_rows
+
+    def test_resolve_commit_runs_prefix_matches_only_one(self) -> None:
+        runs = [
+            _run_json(
+                101,
+                "failure",
+                "completed",
+                _TS_NEWEST,
+                "abcdef1234567890abcdef1234567890abcdef1234",
+            ),
+            _run_json(
+                100,
+                "success",
+                "completed",
+                _TS_MID,
+                "abcdef5678901234567890abcdef1234567890123456",
+            ),
+        ]
+        assert ccr._resolve_commit_runs(runs, "abcdef1") == [runs[0]]
+
+    def test_resolve_commit_runs_returns_everything_for_ambiguous_prefix(self) -> None:
+        runs = [
+            _run_json(
+                101,
+                "failure",
+                "completed",
+                _TS_NEWEST,
+                "abcdef1234567890abcdef1234567890abcdef1234",
+            ),
+            _run_json(
+                100,
+                "success",
+                "completed",
+                _TS_MID,
+                "abcdef5678901234567890abcdef1234567890123456",
+            ),
+        ]
+        assert ccr._resolve_commit_runs(runs, "abcdef") == [runs[0], runs[1]]
+
+    def test_resolve_commit_runs_reports_no_match(self) -> None:
+        runs = [_run_json(101, "success", "completed", _TS_NEWEST, _SHA)]
+        assert ccr._resolve_commit_runs(runs, "zzzznotacommit") == []
+
+    def test_normalize_nodeid_matches_nodeid_to_baseline_id(self) -> None:
+        assert ccr._normalize_nodeid("tests/agent/test_agent.py::test_a") == (
+            "tests.agent.test_agent::test_a"
+        )
+        assert ccr._normalize_nodeid("tests/agent/test_agent.py::test_b[x]") == (
+            "tests.agent.test_agent::test_b[x]"
+        )
+
+
+class TestHookIds:
+    def test_hook_ids_by_job_collects_in_order(self) -> None:
+        log = _log(
+            "lint",
+            "Pre-commit",
+            [
+                "- hook id: ruff-check",
+                "exit code: 1",
+                "- hook id: mypy",
+                "exit code: 1",
+            ],
+        )
+        assert ccr._hook_ids_by_job(log) == {"lint": ["ruff-check", "mypy"]}
+
+    def test_hook_ids_by_job_is_empty_without_hook_lines(self) -> None:
+        log = _log("lint", "Pre-commit", ["ruff failed: 2 errors found"])
+        assert ccr._hook_ids_by_job(log) == {}
+
+
+class TestBaselineMarking:
+    def test_per_commit_report_marks_known_tests(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: pathlib.Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _write_baseline(
+            monkeypatch,
+            tmp_path,
+            [
+                "tests.agent.test_agent::test_a\tissues/done/20261213-170615_ciresult001_ci-results-per-commit.md"
+            ],
+        )
+        fake = FakeGh(
+            runs=[_run_json(101, "failure", "completed", _TS_NEWEST, _SHA)],
+            logs={
+                101: _log(
+                    "test",
+                    "Run tests",
+                    [
+                        "FAILED tests/agent/test_agent.py::test_a - AssertionError: 1 != 2"
+                    ],
+                )
+            },
+            views={
+                101: _view(101, "completed", "failure", [_job("test", ["Run tests"])])
+            },
+        )
+        _install(monkeypatch, fake)
+        assert ccr.main(["--commit", _SHA]) == 1
+        out = capsys.readouterr().out
+        assert "tests.agent.test_agent::test_a  known" in out
+
+    def test_per_commit_report_marks_new_tests_not_in_baseline(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: pathlib.Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _write_baseline(monkeypatch, tmp_path, [])
+        fake = FakeGh(
+            runs=[_run_json(101, "failure", "completed", _TS_NEWEST, _SHA)],
+            logs={
+                101: _log(
+                    "test",
+                    "Run tests",
+                    [
+                        "FAILED tests/agent/test_agent.py::test_a - AssertionError: 1 != 2"
+                    ],
+                )
+            },
+            views={
+                101: _view(101, "completed", "failure", [_job("test", ["Run tests"])])
+            },
+        )
+        _install(monkeypatch, fake)
+        assert ccr.main(["--commit", _SHA]) == 1
+        out = capsys.readouterr().out
+        assert "tests.agent.test_agent::test_a  not in baseline" in out
+
+    def test_baseline_error_exits_two_and_names_the_line(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: pathlib.Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        path = tmp_path / "scratch_baseline.txt"
+        path.write_text("# header\nno tab separator here\n", encoding="utf-8")
+        monkeypatch.setattr(ccr, "DEFAULT_BASELINE", path)
+        fake = FakeGh(
+            runs=[_run_json(101, "failure", "completed", _TS_NEWEST, _SHA)],
+            logs={101: _log("test", "Run tests", ["FAILED tests/x.py::a - boom"])},
+            views={
+                101: _view(101, "completed", "failure", [_job("test", ["Run tests"])])
+            },
+        )
+        _install(monkeypatch, fake)
+        assert ccr.main(["--commit", _SHA]) == 2
+        assert "line 2" in capsys.readouterr().err
+
+
+class TestBoundedWait:
+    def test_wait_reports_unfinished_at_the_bound(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _fake_clock(monkeypatch)
+        fake = FakeGh(
+            runs=[_run_json(101, None, "in_progress", _TS_NEWEST, _SHA)],
+            views={101: _view(101, "in_progress", "", [])},
+        )
+        _install(monkeypatch, fake)
+        assert (
+            ccr.main(["--commit", _SHA, "--wait", "--interval", "1", "--timeout", "2"])
+            == 1
+        )
+        assert "unfinished" in capsys.readouterr().out
+
+    def test_wait_sleeps_only_between_allowlisted_vectors(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _, sleeps = _fake_clock(monkeypatch)
+        fake = FakeGh(
+            runs=[_run_json(101, None, "in_progress", _TS_NEWEST, _SHA)],
+            views={101: _view(101, "in_progress", "", [])},
+        )
+        _install(monkeypatch, fake)
+        assert (
+            ccr.main(["--commit", _SHA, "--wait", "--interval", "1", "--timeout", "2"])
+            == 1
+        )
+        capsys.readouterr()
+        # one list call, then one poll per sleep plus the poll that hits the bound
+        assert sleeps == [1.0, 1.0]
+        assert [(args[0], args[1]) for args in fake.calls] == [
+            ("run", "list"),
+            ("run", "view"),
+            ("run", "view"),
+            ("run", "view"),
+        ]
+        assert all(
+            (args[0], args[1]) in (("run", "list"), ("run", "view"))
+            for args in fake.calls
+        )
+
+
+class TestPerCommitExitCodes:
+    def test_per_commit_green_run_exits_zero(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: pathlib.Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _write_baseline(monkeypatch, tmp_path, [])
+        fake = FakeGh(
+            runs=[_run_json(101, "success", "completed", _TS_NEWEST, _SHA)],
+            views={
+                101: _view(101, "completed", "success", [_job("test", ["Run tests"])])
+            },
+        )
+        _install(monkeypatch, fake)
+        assert ccr.main(["--commit", _SHA]) == 0
+        out = capsys.readouterr().out
+        assert "run 101" in out
+        assert _POINTER not in out
+
+    def test_per_commit_red_run_exits_one_with_grouped_report(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: pathlib.Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _write_baseline(monkeypatch, tmp_path, [])
+        fake = FakeGh(
+            runs=[_run_json(101, "failure", "completed", _TS_NEWEST, _SHA)],
+            logs={
+                101: _log(
+                    "test",
+                    "Run tests",
+                    [
+                        "FAILED tests/agent/test_agent.py::test_a - AssertionError: 1 != 2",
+                        "FAILED tests/mcp/test_s.py::test_b - AssertionError: 1 != 2",
+                        "- hook id: ruff-check",
+                    ],
+                )
+            },
+            views={
+                101: _view(101, "completed", "failure", [_job("test", ["Run tests"])])
+            },
+        )
+        _install(monkeypatch, fake)
+        assert ccr.main(["--commit", _SHA]) == 1
+        out = capsys.readouterr().out
+        assert "failed tests grouped by error text:" in out
+        assert (
+            "  2  AssertionError: 1 != 2  example: tests/agent/test_agent.py::test_a"
+            in out
+        )
+        assert "    hook: ruff-check" in out
+        assert _POINTER in out
+
+    def test_per_commit_unmatched_selector_exits_two(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: pathlib.Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _write_baseline(monkeypatch, tmp_path, [])
+        fake = FakeGh(
+            runs=[_run_json(101, "success", "completed", _TS_NEWEST, _SHA)],
+            views={101: _view(101, "completed", "success", [])},
+        )
+        _install(monkeypatch, fake)
+        assert ccr.main(["--commit", "zzzznotacommit"]) == 2
+        assert "matched no run" in capsys.readouterr().err
+
+    def test_per_commit_bad_interval_is_a_usage_error(self) -> None:
+        with pytest.raises(SystemExit) as excinfo:
+            ccr.main(["--commit", _SHA, "--interval", "0"])
         assert excinfo.value.code == 2
