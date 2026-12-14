@@ -11,7 +11,7 @@ import logging
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from agent.startup import StartupInterrupted
+from agent.shared.exceptions import StartupInterrupted
 from agent.startup_component_init import ComponentInitializer
 
 _UNSET: object = object()

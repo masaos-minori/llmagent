@@ -53,8 +53,8 @@ Other exception classes; any behavior change; the docs reference regeneration (d
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the class and rewrite the docstring | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | docstring baseline row: Plan UNK-01 |
+| 1 | Add the class and rewrite the docstring | Completed | 20261214-194343 | 20261214-194343 | Implemented in this batch; validated: ruff, mypy, lint-imports, bandit; 213 targeted tests, full suite 19674 passed; two unrelated tests flaked under parallel run and pass alone; diff-cover 100% |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261214-194343 | 20261214-194343 | docstring baseline row: Plan UNK-01 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

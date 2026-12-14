@@ -1232,7 +1232,7 @@ class TestRunStartupInterrupted:
     @pytest.mark.asyncio
     async def test_startup_interrupted_warns_and_reraises(self, tmp_path) -> None:
         """REQ-002: StartupInterrupted gives a non-fatal message and re-raises."""
-        from agent.startup import StartupInterrupted
+        from agent.shared.exceptions import StartupInterrupted
 
         repl = _make_bare_repl()
         view = cast(MagicMock, repl._view)
@@ -1280,7 +1280,7 @@ class TestMainEntry:
 
     def test_interrupted_startup_returns_quietly(self) -> None:
         """REQ-001: main() returns None when startup raises StartupInterrupted."""
-        from agent.startup import StartupInterrupted
+        from agent.shared.exceptions import StartupInterrupted
 
         with patch("agent.repl.AgentREPL") as MockREPL:
             MockREPL.return_value.run = AsyncMock(

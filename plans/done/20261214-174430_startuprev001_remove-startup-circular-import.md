@@ -141,9 +141,9 @@ Amended 2026-12-14 (fallout): added docs/23_agent/agent_13_reference-api-generat
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Define the class in `scripts/agent/shared/exceptions.py` | Pending | — | — | REQ-001 |
-| 2 | Repoint production consumers | Pending | — | — | REQ-001..003 |
-| 3 | Repoint tests and add the cycle guard | Pending | — | — | REQ-004 |
+| 1 | Define the class in `scripts/agent/shared/exceptions.py` | Completed | — | 20261214-194352 | REQ-001 |
+| 2 | Repoint production consumers | Completed | — | 20261214-194352 | REQ-001..003 |
+| 3 | Repoint tests and add the cycle guard | Completed | — | 20261214-194352 | REQ-004 |
 | 4 | Validate, regenerate docs, hand off deploy | Pending | — | — | REQ-001..004 |
 
 ### Blocker Log
@@ -154,17 +154,17 @@ Amended 2026-12-14 (fallout): added docs/23_agent/agent_13_reference-api-generat
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-181800_01_scripts_agent_shared_exceptions.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261214-181800_02_scripts_agent_startup.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261214-181800_03_scripts_agent_shared_retry_helper.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261214-181800_04_scripts_agent_startup_mcp_starter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261214-181800_05_scripts_agent_repl.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261214-181800_06_tests_agent_test_startup_rollback.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261214-181800_07_tests_agent_test_startup_component_init.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261214-181800_09_tests_agent_test_startup_mcp_lifecycle.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261214-181800_12_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261214-181800_13_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261214-181800_14_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261214-181800_01_scripts_agent_shared_exceptions.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261214-181800_02_scripts_agent_startup.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261214-181800_03_scripts_agent_shared_retry_helper.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261214-181800_04_scripts_agent_startup_mcp_starter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261214-181800_05_scripts_agent_repl.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261214-181800_06_tests_agent_test_startup_rollback.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261214-181800_07_tests_agent_test_startup_component_init.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261214-181800_09_tests_agent_test_startup_mcp_lifecycle.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261214-181800_12_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261214-181800_13_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261214-181800_14_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

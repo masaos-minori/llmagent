@@ -1778,6 +1778,11 @@ entries:
   name: SessionPersister
   signature: class SessionPersister
   summary: Handles persistence of session-level data at shutdown.
+- file: scripts/agent/shared/exceptions.py
+  kind: class
+  name: StartupInterrupted
+  signature: class StartupInterrupted
+  summary: Raised when a SIGINT/SIGTERM shutdown request interrupts the startup sequence.
 - file: scripts/agent/shared/health_models.py
   kind: class
   name: ServiceWarning
@@ -1874,11 +1879,6 @@ entries:
   name: SignalHandler
   signature: class SignalHandler
   summary: Encapsulates platform-specific signal handling for the REPL.
-- file: scripts/agent/startup.py
-  kind: class
-  name: StartupInterrupted
-  signature: class StartupInterrupted
-  summary: Raised when a SIGINT/SIGTERM shutdown request interrupts the startup sequence.
 - file: scripts/agent/startup.py
   kind: class
   name: StartupOrchestrator

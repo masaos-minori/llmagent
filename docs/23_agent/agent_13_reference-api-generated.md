@@ -166,8 +166,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `ShutdownReport` | `class ShutdownReport` | The whole sequence: one record per step plus the counts the report step |
 |  | `ShutdownBudget` | `class ShutdownBudget` | One global shutdown deadline, armed by the first shutdown request. |
 | `scripts/agent/signal_handler.py` | `SignalHandler` | `class SignalHandler` | Encapsulates platform-specific signal handling for the REPL. |
-| `scripts/agent/startup.py` | `StartupInterrupted` | `class StartupInterrupted` | Raised when a SIGINT/SIGTERM shutdown request interrupts the startup sequence. |
-|  | `StartupOrchestrator` | `class StartupOrchestrator` | Runs the full agent startup sequence before the REPL input loop begins. |
+| `scripts/agent/startup.py` | `StartupOrchestrator` | `class StartupOrchestrator` | Runs the full agent startup sequence before the REPL input loop begins. |
 | `scripts/agent/startup_banner.py` | `StartupBanner` | `class StartupBanner` | Handles startup display and banner printing. |
 | `scripts/agent/startup_component_init.py` | `ComponentInitializer` | `class ComponentInitializer` | Owns DI wiring, command registry init, orchestrator construction, and workflow preflight. |
 | `scripts/agent/startup_mcp_starter.py` | `McpServerStarter` | `class McpServerStarter` | Owns MCP subprocess startup, health verification, and retry-once-with-delay. |

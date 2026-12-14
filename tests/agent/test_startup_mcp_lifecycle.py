@@ -20,11 +20,9 @@ from agent.http_lifecycle_errors import (
 )
 from agent.http_lifecycle_process_record import ManagedProcessRecord
 from agent.lifecycle import LifecycleState
+from agent.shared.exceptions import StartupInterrupted
 from agent.shared.retry_helper import retry_once_with_delay
-from agent.startup import (
-    StartupInterrupted,
-    StartupOrchestrator,
-)
+from agent.startup import StartupOrchestrator
 from agent.startup_mcp_starter import RETRY_DELAY_SEC
 from shared.mcp_config import (
     McpServerConfig,

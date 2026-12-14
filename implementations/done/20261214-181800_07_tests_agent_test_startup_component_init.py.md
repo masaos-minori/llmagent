@@ -16,13 +16,13 @@ N/A: the Plan's Design section records the rejected alternatives; none apply at 
 
 ## Implementation
 ### Target file
-`tests/agent/test_startup_mcp_lifecycle.py`
+`tests/agent/test_startup_component_init.py`
 
 ### Procedure
-Edit the import block of `tests/agent/test_startup_mcp_lifecycle.py`.
+Edit the import block of `tests/agent/test_startup_component_init.py`.
 
 ### Method
-`:22-25`: the `from agent.startup import (StartupInterrupted, StartupOrchestrator,)` block. Reduce the block to `from agent.startup import StartupOrchestrator` and add `from agent.shared.exceptions import StartupInterrupted` (new), in isort order.
+`:14`: `from agent.startup import StartupInterrupted`. Replace it with `from agent.shared.exceptions import StartupInterrupted` (new).
 
 ### Details
 No test is added or removed; assertions are untouched.
@@ -37,7 +37,7 @@ N/A: no input handling, credential or permission surface changes; an import move
 N/A: revert the commit; the release unit members revert together.
 
 ## Validation plan
-`uv run pytest tests/agent/test_startup_mcp_lifecycle.py` and `uv run ruff check tests/agent/test_startup_mcp_lifecycle.py`; node count unchanged.
+`uv run pytest tests/agent/test_startup_component_init.py` and `uv run ruff check tests/agent/test_startup_component_init.py`; node count unchanged.
 
 ## Completion criteria
 - No `from agent.startup import StartupInterrupted` remains in the file.
@@ -51,8 +51,8 @@ Test body edits; the wrapper repointing of the startuprev002 Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the import | Pending | — | — | `REQ-004` |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | pytest and ruff of the file |
+| 1 | Repoint the import | Completed | 20261214-194343 | 20261214-194343 | Implemented in this batch; validated: ruff, mypy, lint-imports, bandit; 213 targeted tests, full suite 19674 passed; two unrelated tests flaked under parallel run and pass alone; diff-cover 100% |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261214-194343 | 20261214-194343 | pytest and ruff of the file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,4 +72,4 @@ Test body edits; the wrapper repointing of the startuprev002 Plan.
 - **Source plan**: plans/20261214-174430_startuprev001_remove-startup-circular-import.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261214-181800
-- **Related target files**: `tests/agent/test_startup_mcp_lifecycle.py`
+- **Related target files**: `tests/agent/test_startup_component_init.py`

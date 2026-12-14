@@ -17,6 +17,7 @@ from shared.logger import Logger
 
 from agent.context import AgentContext
 from agent.orchestrator import Orchestrator
+from agent.shared.exceptions import StartupInterrupted
 from agent.shared.health_models import StartupCheckStatus, StartupValidationResult
 from agent.startup_component_init import ComponentInitializer
 from agent.startup_mcp_starter import McpServerStarter
@@ -25,10 +26,6 @@ from agent.startup_reporter import ReadinessReporter
 from agent.startup_validation import StartupValidationPipeline
 
 T = TypeVar("T")
-
-
-class StartupInterrupted(BaseException):
-    """Raised when a SIGINT/SIGTERM shutdown request interrupts the startup sequence."""
 
 
 if TYPE_CHECKING:

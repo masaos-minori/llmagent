@@ -256,6 +256,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/services/workflow_schema.py` | `check_workflow_definition` | `def check_workflow_definition(workflows_dir) -> None` | Raise RuntimeError if the workflow definition file is missing or invalid. |
 |  | `SchemaCheckResult` | `class SchemaCheckResult` | Result of a workflow schema check. |
 |  | `check_workflow_schema` | `def check_workflow_schema(db_config, db_path) -> SchemaCheckResult` | Return SchemaCheckResult indicating whether the workflow DB schema is valid. |
+| `scripts/agent/shared/exceptions.py` | `StartupInterrupted` | `class StartupInterrupted` | Raised when a SIGINT/SIGTERM shutdown request interrupts the startup sequence. |
 | `scripts/agent/shared/health_models.py` | `ServiceWarning` | `class ServiceWarning` | A warning about a service during startup validation. |
 |  | `HealthCheckResult` | `class HealthCheckResult` | Aggregated health check results with warnings and errors. |
 |  | `McpHealthProbeResult` | `class McpHealthProbeResult` | Structured result of a single /health GET probe to an MCP server. |

@@ -488,7 +488,7 @@ class TestStartupRetryWithRealRouter:
     async def test_shutdown_suppressed_start_raises_startup_interrupted(self) -> None:
         from unittest.mock import AsyncMock
 
-        from agent.startup import StartupInterrupted
+        from agent.shared.exceptions import StartupInterrupted
         from agent.startup_mcp_starter import McpServerStarter
 
         ctx, router, fake_http_mgr, _proc = _real_router_ctx([])
@@ -523,3 +523,24 @@ class TestStartupRetryWithRealRouter:
         await router.shutdown_all(budget=budget)
 
         fake_http_mgr.shutdown_all.assert_awaited_once_with(budget=budget)
+
+
+def test_module_imports_without_agent_startup() -> None:
+    """REQ-001: agent.startup_mcp_starter imports in a clean interpreter without agent.startup (cycle guard)."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]); "
+        "import agent.startup_mcp_starter; "
+        "assert 'agent.startup' not in sys.modules"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code, str(scripts_dir)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr

@@ -12,6 +12,8 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from typing import TypeVar
 
+from agent.shared.exceptions import StartupInterrupted
+
 T = TypeVar("T")
 
 
@@ -50,13 +52,9 @@ async def retry_once_with_delay[T](
 
     # Interruptible sleep before retry
     if shutdown_event is not None and shutdown_event.is_set():
-        from agent.startup import StartupInterrupted
-
         raise StartupInterrupted(interrupt_msg) from None
 
     if await _interruptible_sleep(shutdown_event, delay):
-        from agent.startup import StartupInterrupted
-
         raise StartupInterrupted(interrupt_msg) from None
 
     try:

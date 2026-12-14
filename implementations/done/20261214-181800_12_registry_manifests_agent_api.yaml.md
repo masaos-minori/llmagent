@@ -54,8 +54,8 @@ Hand edits; other generated files.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the generator and inspect the diff (Method 1-3) | Pending | — | — | REQ-001, REQ-002 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | generator --check, gates |
+| 1 | Run the generator and inspect the diff (Method 1-3) | Completed | 20261214-194343 | 20261214-194343 | Implemented in this batch; validated: ruff, mypy, lint-imports, bandit; 213 targeted tests, full suite 19674 passed; two unrelated tests flaked under parallel run and pass alone; diff-cover 100% |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261214-194343 | 20261214-194343 | generator --check, gates |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

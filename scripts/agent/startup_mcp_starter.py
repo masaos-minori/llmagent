@@ -30,6 +30,7 @@ from agent.http_lifecycle_health_checker import HealthChecker
 from agent.lifecycle_router import StartSuppressedError
 from agent.output_tags import OutputTag
 from agent.secrets_masker import _mask_secrets
+from agent.shared.exceptions import StartupInterrupted
 from agent.shared.retry_helper import retry_once_with_delay
 
 if TYPE_CHECKING:
@@ -63,12 +64,8 @@ class McpServerStarter:
         if ctx.services_required.lifecycle is None:
             raise RuntimeError("lifecycle service not initialized")
         last_startup_time = 0.0
-        from agent.startup import StartupInterrupted
-
         for key, cfg in ctx.cfg.mcp.mcp_servers.items():
             if self._shutdown_event is not None and self._shutdown_event.is_set():
-                from agent.startup import StartupInterrupted
-
                 raise StartupInterrupted(
                     f"shutdown requested before starting MCP subprocess {key!r}"
                 )
@@ -81,8 +78,6 @@ class McpServerStarter:
                     stagger_delay = max(0.0, cfg.startup_stagger_delay_sec - elapsed)
                     if stagger_delay > 0:
                         if await self._interruptible_sleep(stagger_delay):
-                            from agent.startup import StartupInterrupted
-
                             raise StartupInterrupted(
                                 f"shutdown requested during startup stagger delay for {key!r}"
                             )
@@ -145,8 +140,6 @@ class McpServerStarter:
 
         for server_key, cfg in subprocess_servers:
             if self._shutdown_event is not None and self._shutdown_event.is_set():
-                from agent.startup import StartupInterrupted
-
                 raise StartupInterrupted(
                     f"shutdown requested before health check for {server_key!r}"
                 )
@@ -189,8 +182,6 @@ class McpServerStarter:
                 key, cfg, shutdown_event=self._shutdown_event
             )
         except StartSuppressedError as e:
-            from agent.startup import StartupInterrupted
-
             raise StartupInterrupted(str(e)) from e
         if proc is not None:
             self._spawned_subprocesses.append(proc)

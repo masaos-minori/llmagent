@@ -56,9 +56,9 @@ The function-local `Logger` construction; retry semantics.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | `uv run ruff check`, `uv run mypy --no-namespace-packages`, `lint-imports` |
-| 3 | Update the companion test `tests/agent/test_retry_helper.py` | Pending | — | — | two `import agent.startup` and two `agent.startup.StartupInterrupted` uses |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261214-194343 | 20261214-194343 | Implemented in this batch; validated: ruff, mypy, lint-imports, bandit; 213 targeted tests, full suite 19674 passed; two unrelated tests flaked under parallel run and pass alone; diff-cover 100% |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261214-194343 | 20261214-194343 | `uv run ruff check`, `uv run mypy --no-namespace-packages`, `lint-imports` |
+| 3 | Update the companion test `tests/agent/test_retry_helper.py` | Completed | 20261214-194343 | 20261214-194343 | two `import agent.startup` and two `agent.startup.StartupInterrupted` uses |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

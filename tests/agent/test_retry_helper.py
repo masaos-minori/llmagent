@@ -3,6 +3,7 @@ import time
 
 import pytest
 from agent.http_lifecycle_errors import HttpStartupError, StartupFailure
+from agent.shared.exceptions import StartupInterrupted
 from agent.shared.retry_helper import retry_once_with_delay
 
 
@@ -189,8 +190,6 @@ class TestRetryHelperSkipFirstAttempt:
     @pytest.mark.asyncio
     async def test_skip_first_attempt_shutdown_before_delay_raises(self):
         """REQ-003: a shutdown event already set raises StartupInterrupted without calling fn."""
-        import agent.startup
-
         call_count = 0
 
         async def failing_func():
@@ -200,7 +199,7 @@ class TestRetryHelperSkipFirstAttempt:
         event = asyncio.Event()
         event.set()
 
-        with pytest.raises(agent.startup.StartupInterrupted):
+        with pytest.raises(StartupInterrupted):
             await retry_once_with_delay(
                 failing_func,
                 delay=0.01,
@@ -215,8 +214,6 @@ class TestRetryHelperSkipFirstAttempt:
     @pytest.mark.asyncio
     async def test_skip_first_attempt_shutdown_during_delay_raises(self):
         """REQ-003: a shutdown event set during the delay raises StartupInterrupted without calling fn."""
-        import agent.startup
-
         call_count = 0
 
         async def failing_func():
@@ -230,7 +227,7 @@ class TestRetryHelperSkipFirstAttempt:
         event = asyncio.Event()
         asyncio.ensure_future(set_later())
 
-        with pytest.raises(agent.startup.StartupInterrupted):
+        with pytest.raises(StartupInterrupted):
             await retry_once_with_delay(
                 failing_func,
                 delay=0.1,

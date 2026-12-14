@@ -35,9 +35,10 @@ from agent.output_tags import OutputTag
 from agent.repl_input_loop import ReplInputLoop
 from agent.resource_shutdown_coordinator import ResourceShutdownCoordinator
 from agent.session_persister import SessionPersister
+from agent.shared.exceptions import StartupInterrupted
 from agent.shutdown_budget import ShutdownBudget
 from agent.signal_handler import SignalHandler
-from agent.startup import StartupInterrupted, StartupOrchestrator
+from agent.startup import StartupOrchestrator
 from agent.startup_banner import StartupBanner
 from agent.wal_checkpoint_manager import WalCheckpointManager
 

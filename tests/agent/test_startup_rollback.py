@@ -14,8 +14,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent.http_lifecycle_errors import TerminationOutcome
+from agent.shared.exceptions import StartupInterrupted
 from agent.shutdown_budget import ShutdownBudget
-from agent.startup import StartupInterrupted, StartupOrchestrator
+from agent.startup import StartupOrchestrator
 from agent.startup_component_init import ComponentInitializer
 from shared.mcp_config import (
     McpServerConfig,
