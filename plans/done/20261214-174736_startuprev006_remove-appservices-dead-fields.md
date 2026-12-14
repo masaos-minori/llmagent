@@ -105,7 +105,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-190854_01_scripts_agent_context.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -124,3 +124,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue `Required Changes` row 1, `Acceptance Criteria` row 1 | `scripts/agent/context.py` | 1, 2 | AC-1, AC-2, AC-3 | `tests/agent/test_context.py`, `tests/agent/test_tool_runner.py`, `tests/agent/test_tool_run_recorder.py` | Confirmed by repository evidence |
 | REQ-002 | Issue `Problem`, `Constraints`, `Acceptance Criteria` rows 2-3 | `scripts/agent/context.py` | 1, 2 | AC-1, AC-2, AC-3 | `tests/agent/test_context.py`, `tests/agent/test_tool_runner.py`, `tests/agent/test_tool_run_recorder.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-190854 -->
