@@ -94,7 +94,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the two assignments in `scripts/agent/context.py` | Pending | — | — | REQ-001 |
+| 1 | Delete the two assignments in `scripts/agent/context.py` | Completed | — | 20261215-082105 | REQ-001 |
 | 2 | Run scans and tests, hand off deploy | Pending | — | — | REQ-001, REQ-002 |
 
 ### Blocker Log
@@ -105,7 +105,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-190854_01_scripts_agent_context.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261214-190854_01_scripts_agent_context.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

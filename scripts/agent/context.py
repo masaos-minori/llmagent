@@ -395,8 +395,6 @@ class AppServices:
         # factory._wire_plain_repl_intent_store; closed by
         # ResourceShutdownCoordinator with the other AppServices resources.
         self.session_intent_close: Callable[[], None] | None = None
-        self.serialization_events: int = 0
-        self.serialization_tools_affected: int = 0
 
 
 # ---------------------------------------------------------------------------
