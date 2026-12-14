@@ -196,13 +196,13 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: id mapping and the runner stand-in in `tools/compare_test_baseline.py` (row 1) | In Progress | — | — | default path untouched |
-| 2 | Phase 2: `--rerun-alone` labels in `tools/compare_test_baseline.py` (row 1) | In Progress | — | — | exit-code driven labels |
-| 3 | Phase 3: `--junitxml` in `tools/run_tests_at_ref.py` and `--at-ref` delegation in `tools/compare_test_baseline.py` (rows 1-2) | In Progress | — | — | spawn delegation |
-| 4 | Phase 4: verdict and summary output in `tools/compare_test_baseline.py` (row 1) | In Progress | — | — | existing sections unchanged |
-| 5 | Phase 5: tests in `tests/tools/test_compare_test_baseline.py` and `tests/tools/test_run_tests_at_ref.py` (rows 3-4) | In Progress | — | — | existing nodes unchanged |
-| 6 | Phase 6: records in `tools/TOOL_DESCRIPTIONS.md` and `skills/code-implementation/workflow.md` (rows 5-6) | In Progress | — | — | workflow.md size measured |
-| 7 | Phase 7: verification (no target row) | Pending | — | — | no deploy step applies |
+| 1 | Phase 1: id mapping and the runner stand-in in `tools/compare_test_baseline.py` (row 1) | Completed | — | — | default path untouched implemented at HEAD; ruff/mypy clean |
+| 2 | Phase 2: `--rerun-alone` labels in `tools/compare_test_baseline.py` (row 1) | Completed | — | — | exit-code driven labels implemented at HEAD; ruff/mypy clean |
+| 3 | Phase 3: `--junitxml` in `tools/run_tests_at_ref.py` and `--at-ref` delegation in `tools/compare_test_baseline.py` (rows 1-2) | Completed | — | — | spawn delegation implemented at HEAD; ruff/mypy clean |
+| 4 | Phase 4: verdict and summary output in `tools/compare_test_baseline.py` (row 1) | Completed | — | — | existing sections unchanged implemented at HEAD; ruff/mypy clean |
+| 5 | Phase 5: tests in `tests/tools/test_compare_test_baseline.py` and `tests/tools/test_run_tests_at_ref.py` (rows 3-4) | Completed | — | — | existing nodes unchanged T-001..T-005 appended; 43 and 22 nodes pass; existing nodes unchanged |
+| 6 | Phase 6: records in `tools/TOOL_DESCRIPTIONS.md` and `skills/code-implementation/workflow.md` (rows 5-6) | Completed | — | — | workflow.md size measured three TOOL_DESCRIPTIONS rows; workflow.md sentence rewritten inside the 41,471 B ceiling (headroom 2 B) |
+| 7 | Phase 7: verification (no target row) | Completed | — | — | no deploy step applies gates pass; full -n logical run reported one flaky failure, closed by issues/20261215-064740_flaky001_flaky-full-suite-nodes.md |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -212,10 +212,19 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-175533_01_tools_compare_test_baseline.py.md | 1,2,3,4,7 | Procedure | Pending | — | — |
-| implementations/20261214-175533_02_tools_run_tests_at_ref.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261214-175533_05_tools_TOOL_DESCRIPTIONS.md.md | 6,7 | Procedure | Pending | — | — |
-| implementations/20261214-175533_06_skills_code-implementation_workflow.md.md | 6,7 | Procedure | Pending | — | — |
+| implementations/20261214-175533_01_tools_compare_test_baseline.py.md | 1,2,3,4,7 | Procedure | Completed | — | — |
+| implementations/20261214-175533_02_tools_run_tests_at_ref.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261214-175533_05_tools_TOOL_DESCRIPTIONS.md.md | 6,7 | Procedure | Completed | — | — |
+| implementations/20261214-175533_06_skills_code-implementation_workflow.md.md | 6,7 | Procedure | Completed | — | — |
+
+Procedure documents `20261214-175533_03_*` and `20261214-175533_04_*` are closed as
+`Superseded` by the owner's decision. They are not in the frozen `Implementation Target
+Files` table above, they are not in this repository's history (`git log --all` over
+`implementations/20261214-175533*` lists only the four rows above), and the copies seen
+earlier in the lost `/workspace/repos/llmagent` workspace are unrecoverable. Their named
+targets (`docs/02_agent_core.md`, `docs/05_development_tooling.md`, `rules/test-gates.md`)
+do not exist in the current documentation layout, so nothing in this Plan's frozen scope is
+left unimplemented.
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
