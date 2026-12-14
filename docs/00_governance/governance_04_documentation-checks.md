@@ -99,6 +99,52 @@ Checks for stale compatibility layers left behind after API migrations.
 - `tests/`
 - `tools/`
 
+**Why the scan cannot be narrowed:**
+
+Every stage is whole-tree by design, and the live corpus reports zero findings, so narrowing the
+scan would remove coverage instead of cost. Shares below are of the serial stage total (4.05 s),
+measured 2026-12-14 at `62bfeb160` over the default scan set `main()` builds, 1,641 files and
+505,761 lines. Narrowing is permitted only per pattern inside a file, never per file.
+
+- `check_doc_symbols` (`tools/check_compat_shims.py:299-302`) cannot be scoped at all: it takes the
+  repository root and the docs directory and ignores file arguments, because it collects definitions
+  from `tools/` and resolves references against `scripts/`. Measured 0.25 s, 6%.
+- `check_compat_patterns` (`tools/check_compat_shims.py:555`) must see every scanned file, since a
+  pattern hit can appear in any of them and a corpus with zero findings cannot show which file a
+  narrowed scan would have missed. Measured 1.34 s, 33%. Its narrowing is per pattern, not per file:
+  `live_patterns` keeps only the patterns whose required literals appear in that file.
+- The AST rules share one parse through `python_nodes` (`tools/_compat_leftover_phrases.py:116`) and
+  must see every scanned file, because each rule reacts to its own guarded name wherever it is
+  defined. Measured 0.85 s for the three rules together, 21%. The parse itself is skipped for a file
+  that contains none of `AST_RULE_ANCHORS` (`tools/_compat_pattern_prefilter.py:65`), which is a
+  per-file skip proven safe by the anchor set, not a narrowing of the scan set.
+- `check_removed_name_reintroduction` (`tools/check_compat_shims.py:493`) is the narrowest scope in
+  the checker, `*.md` files only, but the whole corpus is still its baseline: a name is presented as
+  current only when it is confirmed absent from source, which is a whole-tree fact. Measured 0.97 s,
+  24%.
+- `check_leftover_phrases` (`tools/_compat_leftover_phrases.py:163`) is path-scoped by prefix, yet a
+  prefix is a directory, so scope means every file under it. Measured 0.26 s, 6%.
+- `check_adr_prohibited_patterns` (`tools/check_compat_shims.py:577`) is content-keyed to an ADR and
+  has no path scope. Measured 0.34 s, 8%.
+
+**Trigger set versus scan set:** the `check-compat-shims` hook's `files:` regex
+(`.pre-commit-config.yaml:41`) matches 1,467 tracked paths, of which 1,466 are scanned files
+(`tools/compat_exceptions.toml` matches the regex but is neither `.py` nor `.md`), while the tool's
+default scan set is 1,641 files, so 175 scanned files are checked by the CI job yet never trigger
+the hook: 173 `tools/*.py` beyond the two tool files the regex names (including the helper
+`tools/_compat_pattern_prefilter.py`), `scripts/eventbus/README.md`, and
+`tools/TOOL_DESCRIPTIONS.md`. The hook's set is the narrower one, so the CI scan is the broader
+gate, not the weaker one.
+
+**Measured wall time** (measurement, not a rule; dated so a later reader can tell it from the
+policy above): on 2026-12-13 the tool run measured 24.58 s and the hook run 25.04 s, 24.95-25.11 s
+across repeats. The `19.83 s` figure quoted for this checker on 2026-12-12 is not reproducible: the
+checker source is byte-identical between the revision that recorded it and `06fdd8112`, and that
+revision's checker run against that revision's corpus on the same host measures 24.76 s today, so the
+difference is measurement conditions rather than a behaviour change. After the per-pattern literal
+prefilter and the shared-parse guard, the same two commands measure 1.67 s and 1.92 s at
+`62bfeb160` on 2026-12-14, with identical findings.
+
 **Removed-name reintroduction detection** (`check_removed_name_reintroduction()`,
 opt-in via `--check-removed-names`, default off): flags a name confirmed absent
 from source code being presented as current in `docs/*.md`, outside historical
