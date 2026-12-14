@@ -29,12 +29,14 @@ Delete `_logger`, `import logging` and `HistoryManagerResult`; return `HistoryMa
 
 ## Implementation Target Files
 **Freeze status**: Frozen
+Amended 2026-12-14 (fallout): added registry/manifests/agent_api.yaml — generate_reference_table.py --manifests writes this manifest and then renders agent_13 from it; Step 3c found it lists both symbols
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `scripts/agent/factory.py` | Delete `_logger`, `import logging`, `HistoryManagerResult`; return `HistoryManager`; annotate `init_tracer`; comment the factory URL derivation | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004` | `REQ-001`..`REQ-004` / AC-1..AC-4 | `:17`, `:41`, `:62-65`, `:142-160`, `:164`, `:193-202`; `build_agent_context` runs before `conv.llm_url` is set (checked in Step 3) | `tests/agent/test_agent_factory.py` | Verified |
 | `scripts/agent/services/session_title.py` | Comment the per-request `build_llm_url(ctx.cfg.llm.llm_url)` at `:63` | `REQ-004` | `REQ-004` / AC-4 | Per-request derivation at `:63`; reload can change `ctx.cfg.llm.llm_url` while `conv.llm_url` is not re-synced (checked in Step 3) | `tests/agent/test_agent_factory.py` | Verified |
 | `docs/23_agent/agent_13_reference-api-generated.md` | Regenerate; drops the `HistoryManagerResult` row and updates the `init_tracer` signature | `REQ-001`, `REQ-003` | `REQ-001`, `REQ-003` / AC-1, AC-3 | Rows at `:80`, `:81` (checked in Step 3) | N/A: generated file, checked by the docs gate | Verified |
+| `registry/manifests/agent_api.yaml` | Regenerate the agent API manifest (drops the HistoryManagerResult entry, updates the init_tracer signature); it is the source of the generated reference table | generate_reference_table.py --manifests writes this manifest and then renders agent_13 from it; Step 3c found it lists both symbols | REQ-001 / AC-1 | registry/manifests/agent_api.yaml:381-387 lists HistoryManagerResult and init_tracer(ctx) -> object (checked in Step 3c) | N/A: generated manifest, checked by generate_reference_table.py --check | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -77,6 +79,7 @@ Delete `_logger`, `import logging` and `HistoryManagerResult`; return `HistoryMa
 | `scripts/agent/factory.py` | Modify | Medium: wiring hub of the startup path; local helper and annotation edits | 9 | High (94% single author) | not applicable (rsynced) |
 | `scripts/agent/services/session_title.py` | Modify | Low: comment only | 1 | High (95% single author) | not applicable (rsynced) |
 | `docs/23_agent/agent_13_reference-api-generated.md` | Modify | Low | 30 | High (100% single author) | not applicable (rsynced) |
+| `registry/manifests/agent_api.yaml` | Modify | Low: generated manifest | N/A | N/A | not applicable (not rsynced) |
 
 ## Design
 **Dependency graph** (Step 3): consumers of `init_tracer` are `scripts/agent/startup_component_init.py:118` and tests; `HistoryManagerResult` is local to `factory.py`; `build_llm_url` has three agent call sites. **Alternatives for the URL item**: (a) consume `ctx.conv.llm_url` in both sites (rejected: factory runs before the assignment; session title would stop following a reload); (b) move the assignment into `build_agent_context` (rejected: changes when `conv.llm_url` is set and does not fix the reload staleness); (c) a derived property on `AgentContext` (rejected: new public surface for a Low-priority cleanup). Chosen: keep the derivations and document them, per the Issue's fallback. **Fallout**: `scripts/agent/factory.py` is 8,848 B and shrinks; the generated reference changes; no pinned count, tool inventory or skill text is touched.
@@ -89,6 +92,7 @@ Delete `_logger`, `import logging` and `HistoryManagerResult`; return `HistoryMa
 3. **Phase 3: Regenerate and validate**
    - [ ] Regenerate the reference table (`REQ-001`, `REQ-003`; `docs/23_agent/agent_13_reference-api-generated.md`)
    - [ ] Run the validation commands; commit and push; deploying `scripts/` is a hand-off to `skills/deploy/SKILL.md` and the user's decision (`REQ-001`..`REQ-004`)
+   - [ ] Regenerate the agent API manifest (drops the HistoryManagerResult entry, updates the init_tracer signature); it is the source of the generated reference table (REQ-001; `registry/manifests/agent_api.yaml`) — amendment 2026-12-14
 
 ### Release units
 N/A: no release unit
@@ -123,7 +127,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-191227_01_scripts_agent_factory.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261214-191227_02_scripts_agent_services_session_title.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-191227_03_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261214-191227_04_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -133,7 +140,7 @@ N/A: no release unit
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261214-175114
 - **Evidence revision**: b36d524a6d3a25928db8fa73336405767b7546ef
-- **Related target files**: `scripts/agent/factory.py`, `scripts/agent/services/session_title.py`, `docs/23_agent/agent_13_reference-api-generated.md`
+- **Related target files**: `scripts/agent/factory.py`, `scripts/agent/services/session_title.py`, `docs/23_agent/agent_13_reference-api-generated.md`, `registry/manifests/agent_api.yaml`
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
@@ -145,3 +152,6 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue `Required Changes` row 4 fallback clause and `Constraints` rows 1-2; Step 2/3 ordering and reload evidence | `scripts/agent/services/session_title.py` | 2 | AC-4 | `tests/agent/test_agent_factory.py` | Derived from confirmed evidence |
 | REQ-001 | Issue `Required Changes` rows 1-2, `Acceptance Criteria` rows 1-2 | `docs/23_agent/agent_13_reference-api-generated.md` | 3 | AC-1, AC-3 | N/A | Confirmed by repository evidence |
 | REQ-003 | Issue `Required Changes` row 3, `Acceptance Criteria` row 3 | `docs/23_agent/agent_13_reference-api-generated.md` | 3 | AC-1, AC-3 | N/A | Confirmed by repository evidence |
+| REQ-001 | Amendment 2026-12-14: generate_reference_table.py --manifests writes this manifest and then renders agent_13 from it; Step 3c found it lists both symbols | registry/manifests/agent_api.yaml | Phase 3 | AC-1 | N/A: generated manifest, checked by generate_reference_table.py --check | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-191227 -->
