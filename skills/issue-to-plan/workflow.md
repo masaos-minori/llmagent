@@ -476,10 +476,10 @@ raising it to the threshold defined in `rules/toolchain.md` section 7.
   target files = the affected paths; Evidence revision = the line `uv run python
   tools/check_evidence_freshness.py record {plan_path}` prints.
 - Add the "Requirement Traceability" subsection right after those fields, in the column
-  format of `templates/requirement-traceability.md` (Requirement ID, Source Issue section
-  or evidence, Target file, Implementation step, Acceptance criterion, Test or validation
-  item, Status); Status is the Step 2 evidence classification of the Requirement.
-  The mechanical columns come from `uv run python tools/generate_requirement_traceability.py {plan_path}`.
+  format of `templates/requirement-traceability.md`; Status is the Step 2 evidence
+  classification of the Requirement. The mechanical columns come from `uv run python
+  tools/generate_requirement_traceability.py {plan_path}`: `--insert` writes the table,
+  and `--columns FILE` fills only empty author cells, which stay empty for the author.
 
 ---
 

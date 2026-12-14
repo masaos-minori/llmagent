@@ -189,8 +189,8 @@ Table structure, status/type vocabulary, and general guidance: see
 | 2 | Phase 2: the `itself` test cell in `tools/generate_requirement_traceability.py` (row 1) | Completed | — | 20261215-071857 | test-module rows only |
 | 3 | Phase 3: `unmapped:` reports, unchanged contracts, docstring in `tools/generate_requirement_traceability.py` (row 1) | Completed | — | 20261215-071857 | exit codes unchanged |
 | 4 | Phase 4: tests in `tests/tools/test_generate_requirement_traceability.py` (row 2) | Completed | — | 20261215-071857 | existing 16 functions unchanged |
-| 5 | Phase 5: records in `tools/TOOL_DESCRIPTIONS.md` and `skills/issue-to-plan/workflow.md` (rows 3-4) | In Progress | — | — | 0 B headroom measured |
-| 6 | Phase 6: verification (no target row) | Pending | — | — | no deploy step applies |
+| 5 | Phase 5: records in `tools/TOOL_DESCRIPTIONS.md` and `skills/issue-to-plan/workflow.md` (rows 3-4) | Completed | — | 20261215-073025 | 0 B headroom measured |
+| 6 | Phase 6: verification (no target row) | Completed | 20261215-073028 | 20261215-073028 | no deploy step applies gates pass; comparison run over the probe fixture reproduces the hand-written rows of the two archived precedent Plans; full suite 19701 passed 1 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -202,7 +202,7 @@ Table structure, status/type vocabulary, and general guidance: see
 |---------|--------------|------|--------|-------|----------|
 | implementations/20261214-175551_01_tools_generate_requirement_traceability.py.md | 1,2,3,6 | Procedure | Completed | — | — |
 | implementations/20261214-175551_03_tools_TOOL_DESCRIPTIONS.md.md | 5,6 | Procedure | Completed | — | — |
-| implementations/20261214-175551_04_skills_issue-to-plan_workflow.md.md | 5,6 | Procedure | Pending | — | — |
+| implementations/20261214-175551_04_skills_issue-to-plan_workflow.md.md | 5,6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

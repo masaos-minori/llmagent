@@ -39,8 +39,7 @@
 - At line 482, state that the mechanical columns come from the tool with `--insert` and `--columns`, and that the
   two author columns stay empty for the author to fill.
 - Remove the duplicated column list at lines 479 to 481 and keep the reference to the canonical column-format
-  template as the source of the format.
-  as the canonical source of the format.
+  template as the canonical source of the format.
 - Measure with `uv run python tools/check_skill_size.py --headroom skills/issue-to-plan/workflow.md` before and
   after; the file must end at or under 40,003 B.
 
@@ -81,8 +80,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the sentence at line 482 and remove the duplicated column list, then measure the headroom before and after | Pending | — | — | REQ-006; report if the fallback branch is needed |
-| 2 | Run the documentation checkers: `tools/check_skill_size.py --headroom skills/issue-to-plan/workflow.md` and `tools/run_validation_gates.py` | Pending | — | — | `git add -N` the untracked procedure docs first |
+| 1 | Rewrite the sentence at line 482 and remove the duplicated column list, then measure the headroom before and after | Completed | 20261215-073014 | 20261215-073014 | REQ-006; report if the fallback branch is needed bullet rewritten in place, the duplicated column list removed, the template reference kept; measured before 40,003 B and after 39,977 B; this procedure's Method had a duplicated fragment on its third line, removed |
+| 2 | Run the documentation checkers: `tools/check_skill_size.py --headroom skills/issue-to-plan/workflow.md` and `tools/run_validation_gates.py` | Completed | 20261215-073014 | 20261215-073014 | `git add -N` the untracked procedure docs first check_skill_size.py --headroom reports 39,977 B against the 40,003 B ceiling (26 B headroom), check_skill_size.py exits 0, tests/tools/test_check_skill_size.py 27 passed, run_validation_gates.py passes on the changed file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
