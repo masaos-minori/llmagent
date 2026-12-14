@@ -118,7 +118,7 @@ Path A direct verification (Step 3): the harness patches `agent.startup_validati
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-192833_01_tests_agent__startup_check_harness.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -141,3 +141,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue `Required Changes` rows 1-2, `Acceptance Criteria` rows 1, 3; AST comparison in Step 3 | `tests/agent/test_startup.py` | 3 | AC-1, AC-2, AC-3 | N/A | Confirmed by repository evidence |
 | REQ-002 | Issue `Required Changes` row 3, `Acceptance Criteria` row 2; Step 2 found a third copy `_run_check_config` | `tests/agent/test_startup.py` | 3 | AC-1, AC-2, AC-3 | N/A | Derived from confirmed evidence |
 | REQ-003 | Issue `Constraints` rows 1-3, `Acceptance Criteria` row 3 | `tests/agent/test_startup.py` | 3 | AC-1, AC-2, AC-3 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-192833 -->
