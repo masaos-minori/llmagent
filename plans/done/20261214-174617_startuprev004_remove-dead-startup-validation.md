@@ -96,7 +96,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the helper and move the logger in `scripts/agent/startup_validation.py` | Pending | — | — | REQ-001..003 |
+| 1 | Delete the helper and move the logger in `scripts/agent/startup_validation.py` | Completed | — | 20261215-075828 | REQ-001..003 |
 | 2 | Validate and hand off deploy | Pending | — | — | REQ-001..003 |
 
 ### Blocker Log
@@ -107,7 +107,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-182646_01_scripts_agent_startup_validation.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261214-182646_01_scripts_agent_startup_validation.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

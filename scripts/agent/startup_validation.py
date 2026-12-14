@@ -21,6 +21,7 @@ from shared.component_mandatoriness import (
     ComponentMandatorinessError,
     load_component_mandatoriness,
 )
+from shared.logger import Logger
 
 from agent.context import AgentContext
 from agent.production_config_validator import ProductionConfigValidator
@@ -34,6 +35,7 @@ from agent.shared.health_models import StartupCheckStatus, StartupValidationResu
 if TYPE_CHECKING:
     from agent.cli_view import CLIView
 
+logger = Logger(__name__, "/opt/llm/logs/agent.log")
 
 RAG_CONSISTENCY_TIMEOUT_SEC: float = 30.0
 
@@ -52,17 +54,6 @@ def _classify_rag_failure(exc: Exception) -> str:
     ):
         return "PROGRAMMING_ERROR"
     return "UNKNOWN"
-
-
-def _record_drift_check_failure(
-    pipeline: StartupValidationResult, exc: Exception
-) -> None:
-    """Record an unexpected failure of the routing-drift check itself.
-
-    An unknown result is not a clean result: the failure is always FATAL.
-    """
-    message = f"Routing drift check failed: {exc}"
-    pipeline.add_fatal("routing_drift", message)
 
 
 def _rag_unverified_status(state: str) -> StartupCheckStatus:
@@ -240,9 +231,6 @@ class StartupValidationPipeline:
 
     async def check_services(self) -> StartupValidationResult:
         """Probe LLM/Embed health, validate MCP readiness and Security Posture, discover tools, and check RAG consistency."""
-        from shared.logger import Logger
-
-        logger = Logger(__name__, "/opt/llm/logs/agent.log")
 
         ctx = self._ctx
         pipeline = StartupValidationResult()

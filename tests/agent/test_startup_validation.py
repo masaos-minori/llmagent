@@ -89,8 +89,9 @@ async def _run_check_services(
     with ExitStack() as stack:
         for name, mock_obj in mocks.items():
             stack.enter_context(patch(f"agent.startup_validation.{name}", mock_obj))
-        # check_services() builds its own Logger; keep it from touching log files.
-        stack.enter_context(patch("shared.logger.Logger", MagicMock()))
+        # startup_validation builds its logger at module level; keep it from touching
+        # log files.
+        stack.enter_context(patch("agent.startup_validation.logger", MagicMock()))
         if wait_for_side_effect is not None:
             stack.enter_context(
                 patch(
@@ -368,8 +369,9 @@ async def test_runtime_registry_published_after_posture_gate() -> None:
                 side_effect=_collect_posture,
             )
         )
-        # check_services() builds its own Logger; keep it from touching log files.
-        stack.enter_context(patch("shared.logger.Logger", MagicMock()))
+        # startup_validation builds its logger at module level; keep it from touching
+        # log files.
+        stack.enter_context(patch("agent.startup_validation.logger", MagicMock()))
         # Config-only stage runs the mandatoriness cross-check before the runtime stage.
         StartupValidationPipeline(ctx, MagicMock()).check_config()
         result = await StartupValidationPipeline(ctx, MagicMock()).check_services()
