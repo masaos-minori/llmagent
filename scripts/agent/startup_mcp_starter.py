@@ -16,7 +16,7 @@ import tomllib
 from typing import TYPE_CHECKING
 
 import httpx
-from shared.logger import Logger
+from shared.logger import AGENT_LOG_PATH, Logger
 from shared.mcp_config import (
     McpServerConfig,
     StartupMode,
@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 # Retry delay constant (moved from startup.py module level)
 RETRY_DELAY_SEC = 1.0
 
-logger = Logger(__name__, "/opt/llm/logs/agent.log")
+logger = Logger(__name__, AGENT_LOG_PATH)
 
 
 def _is_subprocess_http(cfg: McpServerConfig) -> bool:
