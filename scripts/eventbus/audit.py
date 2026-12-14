@@ -44,7 +44,7 @@ TOPIC_AUTHORIZATION_REJECTED = "topic_authorization_rejected"
 
 
 class AuditRecord(TypedDict):
-    """Structured payload for one EventBus audit record."""
+    """Structured payload for one EventBus audit log line."""
 
     event: str
     source: str
@@ -60,7 +60,7 @@ class AuditRecord(TypedDict):
 
 
 class AuthzChangeRecord(AuditRecord):
-    """Audit record for an authorization change; both generations are required."""
+    """Audit log-line payload for an authorization change; both generations are required."""
 
     previous_generation: int
     new_generation: int
@@ -112,7 +112,9 @@ def log_auth_failure(
     error_type: str = AUTHORIZATION_FAILED,
     detail: str = "",
 ) -> None:
-    """Emit one JSON-lines audit record for an authorization failure.
+    """Write one structured EventBus audit log line to the application log for an authorization failure.
+
+    The audit line is an operational log entry written to the application log, not a record appended to the audit store.
 
     Args:
         consumer_id: Caller's consumer identity (if available).
@@ -143,7 +145,9 @@ def log_privileged_action(
     detail: str = "",
     actor: str = "",
 ) -> None:
-    """Emit one JSON-lines audit record for a privileged action.
+    """Write one structured EventBus audit log line to the application log for a privileged action.
+
+    The audit line is an operational log entry written to the application log, not a record appended to the audit store.
 
     Args:
         consumer_id: Caller's consumer identity (if available).
@@ -180,10 +184,11 @@ def log_authorization_change(
     previous_generation: int,
     new_generation: int,
 ) -> None:
-    """Emit one JSON-lines audit record for an authorization change.
+    """Write one structured EventBus audit log line to the application log for an authorization change.
 
-    The record keeps the "privileged_action" event type and every audit key,
-    plus the two required generation fields.
+    The audit line is an operational log entry written to the application log, not a record
+    appended to the audit store. The payload keeps the "privileged_action" event type and
+    every audit key, plus the two required generation fields.
 
     Args:
         consumer_id: Caller's consumer identity (if available).

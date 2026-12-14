@@ -53,11 +53,11 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 | `scripts/eventbus/admin_route.py` | `update_topics_authorization` | `async def update_topics_authorization(request, principal) -> dict[str, Any] \| JSONResponse` | Update `consumer_authorization` at runtime and publish it as a new AuthzGeneration. |
 |  | `decommission_consumer` | `async def decommission_consumer(request, consumer_id, principal) -> dict[str, Any]` | Decommission a retention participant (ADR-006 Decision Detail 18). |
 | `scripts/eventbus/app.py` | `lifespan` | `async def lifespan(app) -> AsyncGenerator[None]` | FastAPI lifespan: initialize broker/db/lifecycle on startup; clean up on shutdown. |
-| `scripts/eventbus/audit.py` | `AuditRecord` | `class AuditRecord` | Structured payload for one EventBus audit record. |
-|  | `AuthzChangeRecord` | `class AuthzChangeRecord` | Audit record for an authorization change; both generations are required. |
-|  | `log_auth_failure` | `def log_auth_failure(consumer_id, request_id, route, target, error_type, detail) -> None` | Emit one JSON-lines audit record for an authorization failure. |
-|  | `log_privileged_action` | `def log_privileged_action(consumer_id, request_id, route, target, detail, actor) -> None` | Emit one JSON-lines audit record for a privileged action. |
-|  | `log_authorization_change` | `def log_authorization_change(consumer_id, request_id, route, target, detail, actor, *, previous_generation, new_generation) -> None` | Emit one JSON-lines audit record for an authorization change. |
+| `scripts/eventbus/audit.py` | `AuditRecord` | `class AuditRecord` | Structured payload for one EventBus audit log line. |
+|  | `AuthzChangeRecord` | `class AuthzChangeRecord` | Audit log-line payload for an authorization change; both generations are required. |
+|  | `log_auth_failure` | `def log_auth_failure(consumer_id, request_id, route, target, error_type, detail) -> None` | Write one structured EventBus audit log line to the application log for an authorization failure. |
+|  | `log_privileged_action` | `def log_privileged_action(consumer_id, request_id, route, target, detail, actor) -> None` | Write one structured EventBus audit log line to the application log for a privileged action. |
+|  | `log_authorization_change` | `def log_authorization_change(consumer_id, request_id, route, target, detail, actor, *, previous_generation, new_generation) -> None` | Write one structured EventBus audit log line to the application log for an authorization change. |
 | `scripts/eventbus/auth.py` | `Role` | `class Role` | Roles a bearer token can grant: publisher, consumer, operator, monitoring, admin. |
 |  | `Principal` | `class Principal` | Authenticated identity carrying roles, consumer grants, and token fingerprint. |
 |  | `AuthzGeneration` | `class AuthzGeneration` | Immutable authorization generation snapshot. |

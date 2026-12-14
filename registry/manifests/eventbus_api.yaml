@@ -39,30 +39,34 @@ entries:
   kind: class
   name: AuditRecord
   signature: class AuditRecord
-  summary: Structured payload for one EventBus audit record.
+  summary: Structured payload for one EventBus audit log line.
 - file: scripts/eventbus/audit.py
   kind: class
   name: AuthzChangeRecord
   signature: class AuthzChangeRecord
-  summary: Audit record for an authorization change; both generations are required.
+  summary: Audit log-line payload for an authorization change; both generations are
+    required.
 - file: scripts/eventbus/audit.py
   kind: function
   name: log_auth_failure
   signature: def log_auth_failure(consumer_id, request_id, route, target, error_type,
     detail) -> None
-  summary: Emit one JSON-lines audit record for an authorization failure.
+  summary: Write one structured EventBus audit log line to the application log for
+    an authorization failure.
 - file: scripts/eventbus/audit.py
   kind: function
   name: log_privileged_action
   signature: def log_privileged_action(consumer_id, request_id, route, target, detail,
     actor) -> None
-  summary: Emit one JSON-lines audit record for a privileged action.
+  summary: Write one structured EventBus audit log line to the application log for
+    a privileged action.
 - file: scripts/eventbus/audit.py
   kind: function
   name: log_authorization_change
   signature: def log_authorization_change(consumer_id, request_id, route, target,
     detail, actor, *, previous_generation, new_generation) -> None
-  summary: Emit one JSON-lines audit record for an authorization change.
+  summary: Write one structured EventBus audit log line to the application log for
+    an authorization change.
 - file: scripts/eventbus/auth.py
   kind: class
   name: Role
