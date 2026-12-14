@@ -129,7 +129,14 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-182850_01_scripts_shared_logger.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261214-182850_02_scripts_agent_startup.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-182850_03_scripts_agent_startup_mcp_starter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-182850_04_scripts_agent_startup_validation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-182850_05_scripts_agent_startup_component_init.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-182850_06_scripts_agent_startup_reporter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-182850_07_scripts_agent_shared_retry_helper.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-182850_08_tests_shared_test_logger.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -156,3 +163,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue `Required Changes` rows 2-3; Step 2 corrections (a)-(c) | `scripts/agent/shared/retry_helper.py` | 2 | AC-2 | `tests/shared/test_logger.py` | Confirmed by repository evidence |
 | REQ-001 | Issue `Implementation Intent`, `Required Changes` row 1 | `tests/shared/test_logger.py` | 1 | AC-1, AC-3 | N/A | Explicit in issue |
 | REQ-003 | Issue `Constraints` rows 2-3, `Acceptance Criteria` row 3 | `tests/shared/test_logger.py` | 1 | AC-1, AC-3 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-182850 -->
