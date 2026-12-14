@@ -45,6 +45,12 @@ reported as a new failure.
   labels it `passes alone`, `--at-ref HEAD` labels it `passes at HEAD`, and the module
   passed twice with `-n logical`. It passed the second full run at the same commit, so the
   single occurrence has not been reproduced. Confirmed by repository evidence.
+  Second occurrence recorded 2026-12-15 at commit `c425ddd28`: a full `-n logical` run reported
+  19704 passed, 1 skipped and this node failed, and `compare_test_baseline.py --rerun-alone` labelled
+  it `passes alone` with three consecutive solo re-runs passing. It is the first of the four nodes to
+  occur in two separate runs, so it is reproduced as an order- or load-dependent node, while the
+  mechanism stays `Needs confirmation`. Three full runs have been recorded in total, so the five-run
+  criterion is not met yet.
 - `TestOwnerConditionalLease::test_heartbeat_blocks_stale_recovery` failed once in an
   earlier full-suite run and was labelled `passes alone` and `passes at HEAD` by the
   classification options. `Needs confirmation`: that failure is a session record, not a
