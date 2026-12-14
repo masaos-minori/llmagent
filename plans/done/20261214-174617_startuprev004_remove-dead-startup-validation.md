@@ -107,7 +107,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-182646_01_scripts_agent_startup_validation.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -127,3 +127,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue `Problem` bullet 1, `Required Changes` row 1 | `scripts/agent/startup_validation.py` | 1, 2 | AC-1, AC-2, AC-3 | `tests/agent/test_startup_severity_classification.py`, `tests/agent/test_startup.py` | Confirmed by repository evidence |
 | REQ-002 | Issue `Problem` bullet 2, `Required Changes` rows 2-3 | `scripts/agent/startup_validation.py` | 1, 2 | AC-1, AC-2, AC-3 | `tests/agent/test_startup_severity_classification.py`, `tests/agent/test_startup.py` | Confirmed by repository evidence |
 | REQ-003 | Issue `Constraints` row 1; Step 2 found the two messages differ | `scripts/agent/startup_validation.py` | 1, 2 | AC-1, AC-2, AC-3 | `tests/agent/test_startup_severity_classification.py`, `tests/agent/test_startup.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-182646 -->
