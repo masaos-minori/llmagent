@@ -13,7 +13,7 @@ import subprocess
 from collections.abc import Awaitable
 from typing import TYPE_CHECKING, TypeVar
 
-from shared.logger import Logger
+from shared.logger import AGENT_LOG_PATH, Logger
 
 from agent.context import AgentContext
 from agent.orchestrator import Orchestrator
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from agent.commands.registry import CommandRegistry
     from agent.shutdown_budget import ShutdownBudget
 
-logger = Logger(__name__, "/opt/llm/logs/agent.log")
+logger = Logger(__name__, AGENT_LOG_PATH)
 
 
 class StartupOrchestrator:
