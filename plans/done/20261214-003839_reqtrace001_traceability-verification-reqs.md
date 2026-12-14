@@ -201,7 +201,7 @@ Table structure, status/type vocabulary, and general guidance: see
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | implementations/20261214-175551_01_tools_generate_requirement_traceability.py.md | 1,2,3,6 | Procedure | Completed | — | — |
-| implementations/20261214-175551_03_tools_TOOL_DESCRIPTIONS.md.md | 5,6 | Procedure | Pending | — | — |
+| implementations/20261214-175551_03_tools_TOOL_DESCRIPTIONS.md.md | 5,6 | Procedure | Completed | — | — |
 | implementations/20261214-175551_04_skills_issue-to-plan_workflow.md.md | 5,6 | Procedure | Pending | — | — |
 
 ## Traceability

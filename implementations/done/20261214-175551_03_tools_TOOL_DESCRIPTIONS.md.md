@@ -72,8 +72,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the two rows this Plan owns (by tool name, not line number) | Pending | — | — | REQ-006 |
-| 2 | Run the documentation checkers: `tools/check_tool_descriptions_sync.py` and `tools/run_validation_gates.py` | Pending | — | — | `git add -N` the untracked procedure docs first |
+| 1 | Rewrite the two rows this Plan owns (by tool name, not line number) | Completed | 20261215-072744 | 20261215-072744 | REQ-006 both rows rewritten in place, located by tool name; only these two rows changed (git diff: 2 insertions, 2 deletions) |
+| 2 | Run the documentation checkers: `tools/check_tool_descriptions_sync.py` and `tools/run_validation_gates.py` | Completed | 20261215-072744 | 20261215-072744 | `git add -N` the untracked procedure docs first check_tool_descriptions_sync.py exits 0 after each row edit; run_validation_gates.py passes on the changed file; rows match the behavior implemented by 20261214-175551_01 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
