@@ -53,8 +53,8 @@ The six runtime-path modules, the log location, and the logging port.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend the import and substitute the path argument (Method 1-3) | Pending | — | — | REQ-002 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | ruff, mypy, lint-imports, tests |
+| 1 | Extend the import and substitute the path argument (Method 1-3) | Completed | 20261215-080922 | 20261215-080922 | REQ-002 import extended to from shared.logger import AGENT_LOG_PATH, Logger at line 14 and the module-level construction path argument replaced at line 22; construction scope unchanged; rg -F finds no literal copy |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-080922 | 20261215-080922 | ruff, mypy, lint-imports, tests ruff format/check, mypy, lint-imports (10 kept), bandit, run_validation_gates pass; tests/shared/test_logger.py and tests/agent/test_startup_reporter.py 42 passed unchanged, no test change needed; plan step 2 stays open until the last site, scripts/agent/shared/retry_helper.py, is substituted |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

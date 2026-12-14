@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Any
 
-from shared.logger import Logger
+from shared.logger import AGENT_LOG_PATH, Logger
 
 from agent.output_tags import OutputTag
 
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from agent.cli_view import CLIView
     from agent.shared.health_models import StartupValidationResult
 
-logger = Logger(__name__, "/opt/llm/logs/agent.log")
+logger = Logger(__name__, AGENT_LOG_PATH)
 
 
 def _count_by_status(
