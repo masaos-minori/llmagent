@@ -21,7 +21,7 @@ from shared.component_mandatoriness import (
     ComponentMandatorinessError,
     load_component_mandatoriness,
 )
-from shared.logger import Logger
+from shared.logger import AGENT_LOG_PATH, Logger
 
 from agent.context import AgentContext
 from agent.production_config_validator import ProductionConfigValidator
@@ -35,7 +35,7 @@ from agent.shared.health_models import StartupCheckStatus, StartupValidationResu
 if TYPE_CHECKING:
     from agent.cli_view import CLIView
 
-logger = Logger(__name__, "/opt/llm/logs/agent.log")
+logger = Logger(__name__, AGENT_LOG_PATH)
 
 RAG_CONSISTENCY_TIMEOUT_SEC: float = 30.0
 

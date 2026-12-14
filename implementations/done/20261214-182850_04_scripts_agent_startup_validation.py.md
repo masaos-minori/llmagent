@@ -53,8 +53,8 @@ The six runtime-path modules, the log location, and the logging port.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend the import and substitute the path argument (Method 1-3) | Pending | — | — | REQ-002 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | ruff, mypy, lint-imports, tests |
+| 1 | Extend the import and substitute the path argument (Method 1-3) | Completed | 20261215-080627 | 20261215-080627 | REQ-002 the startuprev004 change had already landed, so the construction is module level at line 38 with a module-level import at line 24; Method 1 and 2 applied as written and the assumed alternative of a function-local import did not apply; rg -F finds no literal copy |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-080627 | 20261215-080627 | ruff, mypy, lint-imports, tests ruff format/check, mypy, lint-imports (10 kept), bandit, module size, check_mock_patch_targets, run_validation_gates pass; tests/shared/test_logger.py plus the module tests 142 passed unchanged; plan step 2 stays open until the remaining three sites are substituted |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
