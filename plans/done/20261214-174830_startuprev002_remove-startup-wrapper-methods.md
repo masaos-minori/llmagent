@@ -120,7 +120,7 @@ N/A: `docs/23_agent/agent_02_runtime-architecture.md` and `docs/23_agent/agent_1
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-191817_01_scripts_agent_startup.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -144,3 +144,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue `Required Changes` row 4, `Acceptance Criteria` row 3 | `tests/agent/test_startup_mcp_lifecycle.py` | 2 | AC-2, AC-3 | N/A | Explicit in issue |
 | REQ-002 | Issue `Required Changes` row 3; Step 2 found two more test files than the Issue lists | `tests/agent/test_startup.py` | 2 | AC-2, AC-3 | N/A | Derived from confirmed evidence |
 | REQ-003 | Issue `Required Changes` row 4, `Acceptance Criteria` row 3 | `tests/agent/test_startup.py` | 2 | AC-2, AC-3 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-191817 -->
