@@ -67,9 +67,9 @@ The `StartupInterrupted` relocation (startuprev001), the log-path constant (star
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the baseline test outcome, then implement Method 1-6 in `scripts/agent/startup_mcp_starter.py` | Pending | — | — | REQ-001..003 |
-| 2 | Add the two companion tests in `tests/agent/test_startup_mcp_starter.py` | Pending | — | — | REQ-004 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the scans | Pending | — | — | |
+| 1 | Record the baseline test outcome, then implement Method 1-6 in `scripts/agent/startup_mcp_starter.py` | Completed | 20261214-195104 | 20261214-195104 | Implemented; ruff, mypy, lint-imports, bandit clean; two new tests also pass on the old code; full suite 19678 passed; diff-cover 100%; radon start_servers C16->C13, verify_health C11->B7 |
+| 2 | Add the two companion tests in `tests/agent/test_startup_mcp_starter.py` | Completed | 20261214-195104 | 20261214-195104 | REQ-004 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the scans | Completed | 20261214-195104 | 20261214-195104 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

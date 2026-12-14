@@ -105,8 +105,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Deduplicate guards, predicate and first probe in `scripts/agent/startup_mcp_starter.py` | Pending | — | — | REQ-001..003 |
-| 2 | Add the two characterization tests | Pending | — | — | REQ-004 |
+| 1 | Deduplicate guards, predicate and first probe in `scripts/agent/startup_mcp_starter.py` | Completed | — | 20261214-195105 | REQ-001..003 |
+| 2 | Add the two characterization tests | Completed | — | 20261214-195105 | REQ-004 |
 | 3 | Validate and hand off deploy | Pending | — | — | REQ-001..004 |
 
 ### Blocker Log
@@ -117,7 +117,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-182130_01_scripts_agent_startup_mcp_starter.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261214-182130_01_scripts_agent_startup_mcp_starter.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

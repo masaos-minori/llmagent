@@ -544,3 +544,54 @@ def test_module_imports_without_agent_startup() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def _info_messages(patched_logger: MagicMock) -> list[str]:
+    return [c.args[0] for c in patched_logger.info.call_args_list if c.args]
+
+
+@pytest.mark.asyncio
+async def test_verify_health_first_attempt_pass_logs_plain_message() -> None:
+    """REQ-003: a first-attempt pass logs the plain message, not the after-retry variant."""
+    import respx
+    from agent.startup_mcp_starter import McpServerStarter
+
+    ctx, _ = _verify_ctx()
+    starter = McpServerStarter(ctx, MagicMock())
+    with (
+        respx.mock as router,
+        patch("agent.startup_mcp_starter.logger") as patched_logger,
+    ):
+        router.get("http://localhost:9999/health").mock(
+            return_value=httpx.Response(200, json={"ready": True})
+        )
+        await starter.verify_health()
+    messages = _info_messages(patched_logger)
+    assert "Post-startup health check passed for %r" in messages
+    assert not any("(after retry)" in m for m in messages)
+
+
+@pytest.mark.asyncio
+async def test_verify_health_first_fail_then_retry_pass_logs_after_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """REQ-003: a failed first probe retries once; the retry pass logs the after-retry message."""
+    import respx
+    from agent.startup_mcp_starter import McpServerStarter
+
+    monkeypatch.setattr("agent.startup_mcp_starter.RETRY_DELAY_SEC", 0.01)
+    ctx, _ = _verify_ctx()
+    starter = McpServerStarter(ctx, MagicMock())
+    with (
+        respx.mock as router,
+        patch("agent.startup_mcp_starter.logger") as patched_logger,
+    ):
+        route = router.get("http://localhost:9999/health").mock(
+            side_effect=[
+                httpx.ConnectError("refused"),
+                httpx.Response(200, json={"ready": True}),
+            ]
+        )
+        await starter.verify_health()
+    assert route.call_count == 2
+    assert any("(after retry)" in m for m in _info_messages(patched_logger))
