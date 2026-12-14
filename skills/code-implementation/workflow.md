@@ -423,7 +423,7 @@ failure's cause is not immediately obvious, load and apply
   file's cycle ended `Blocked` without reaching this Step. Before continuing the batch, run the full test suite once against
   the current working tree (which holds the earlier file's changes) (a second run, for this case only). If it fails, report `Blocked` for that earlier file in the Final Report; its
   archived procedure is not un-archived.
-- A full run whose only failures are baselined (each entry names an issue) counts as no new failure: run it with `--junitxml=<path>`, then `uv run python tools/compare_test_baseline.py <path>` (exit 0). Note the known count and issue in Notes; MUST NOT skip, xfail, or deselect a failure.
+- A full run whose only failures are baselined is no new failure: run `--junitxml=<path>`, then `uv run python tools/compare_test_baseline.py <path>` (exit 0); `--rerun-alone`, `--at-ref [REF]`, `--python` print verdicts. Note the known count and issue; MUST NOT skip, xfail, or deselect a failure.
 - Run the test commands the procedure's `## Validation plan` lists too (a listed test
   that cannot be run is `Not run: {reason}` in Notes).
 - Make the full-suite run feed the coverage gate, so the suite still runs once, parallel through `pytest --cov` (`coverage run` does not measure worker processes); one cycle's full run is the coverage run or the plain parallel run, not both:

@@ -132,12 +132,12 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: `map_id_to_node` (new), the `Runner`/`runner` stand-in, and `--python` | Pending | — | — | REQ-001, REQ-004, REQ-006 |
-| 2 | Phase 2: `--rerun-alone` with the exit-code labels | Pending | — | — | REQ-001, REQ-005 |
-| 3 | Phase 3: `--at-ref [REF]` delegating to `tools/run_tests_at_ref.py` | Pending | — | — | REQ-002, REQ-006; after procedure `_02` |
-| 4 | Phase 4: verdict and summary output, default path unchanged | Pending | — | — | REQ-003, REQ-006 |
-| 5 | Companion tests: T-001 to T-004 in `tests/tools/test_compare_test_baseline.py` | Pending | — | — | existing 24 functions unchanged |
-| 6 | Run the validation sequence (`rules/toolchain.md`) and the two manual classifications | Pending | — | — | T-006 |
+| 1 | Phase 1: `map_id_to_node` (new), the `Runner`/`runner` stand-in, and `--python` | Completed | 20261215-010636 | 20261215-010636 | REQ-001, REQ-004, REQ-006 |
+| 2 | Phase 2: `--rerun-alone` with the exit-code labels | Completed | 20261215-010636 | 20261215-010636 | REQ-001, REQ-005 |
+| 3 | Phase 3: `--at-ref [REF]` delegating to `tools/run_tests_at_ref.py` | Completed | 20261215-010636 | 20261215-010636 | REQ-002, REQ-006; after procedure `_02`. Deviation: the delegation sends the ids mapped to node ids, because the sibling takes pytest node ids and a raw JUnit id exits 4; an unmapped id is labeled `unclassified` and never sent |
+| 4 | Phase 4: verdict and summary output, default path unchanged | Completed | 20261215-010636 | 20261215-010636 | REQ-003, REQ-006; `--at-ref` uses `nargs="?"` with `const="HEAD"` and `default=None` so the default run prints no block, as AC-3 requires |
+| 5 | Companion tests: T-001 to T-004 in `tests/tools/test_compare_test_baseline.py` | Completed | 20261215-010636 | 20261215-010636 | existing 24 functions unchanged (append-only diff); 43 items pass |
+| 6 | Run the validation sequence (`rules/toolchain.md`) and the two manual classifications | Completed | 20261215-010636 | 20261215-010636 | T-006; ruff format/check, mypy, module-size gate pass. Manual: `tests.shared.test_mcp_dedup_concurrency.TestOwnerConditionalLease::test_heartbeat_blocks_stale_recovery` is `passes alone` (exit 1) and `passes at HEAD` (exit 1); the baseline file shows no diff after the run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

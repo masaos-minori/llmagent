@@ -132,6 +132,74 @@ def test_pytest_argv_is_fixed_and_scoped_to_the_worktree(
     assert not any(call[0] == "uv" for call in git.calls)
 
 
+def test_junitxml_option_appends_to_the_recorded_pytest_argv(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    git, runner = FakeGit(), FakeRunner()
+    venv = _wire(monkeypatch, tmp_path, git, runner)
+    xml = tmp_path / "run.xml"
+    assert (
+        rtar.main(
+            ["HEAD", _NODE_A, _NODE_B, "--venv", str(venv), "--junitxml", str(xml)]
+        )
+        == rtar.EXIT_OK
+    )
+    argv, cwd = runner.runs[0]
+    assert argv == [
+        str(rtar.venv_python_path(cwd)),
+        "-m",
+        "pytest",
+        "-p",
+        "no:randomly",
+        _NODE_A,
+        _NODE_B,
+        "--junitxml",
+        str(xml),
+    ]
+
+
+def test_recorded_argv_is_unchanged_without_the_option(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    git, runner = FakeGit(), FakeRunner()
+    venv = _wire(monkeypatch, tmp_path, git, runner)
+    assert rtar.main(["HEAD", _NODE_A, "--venv", str(venv)]) == rtar.EXIT_OK
+    argv, cwd = runner.runs[0]
+    assert argv == [
+        str(rtar.venv_python_path(cwd)),
+        "-m",
+        "pytest",
+        "-p",
+        "no:randomly",
+        _NODE_A,
+    ]
+    assert "--junitxml" not in argv
+
+
+def test_cleanup_still_runs_with_the_option_on_the_failure_paths(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    git, runner = FakeGit(), FakeRunner(code=1)
+    venv = _wire(monkeypatch, tmp_path, git, runner)
+    xml = tmp_path / "run.xml"
+    assert (
+        rtar.main(["HEAD", _NODE_A, "--venv", str(venv), "--junitxml", str(xml)])
+        == rtar.EXIT_FINDINGS
+    )
+    worktree = Path(git.find("worktree", "add")[0][3])
+    assert git.find("worktree", "remove")
+    assert not worktree.exists()
+
+    git2, runner2 = FakeGit(), FakeRunner(exc=RuntimeError("boom"))
+    monkeypatch.setattr(rtar, "run_git", git2)
+    monkeypatch.setattr(rtar, "runner", runner2)
+    with pytest.raises(RuntimeError):
+        rtar.main(["HEAD", _NODE_A, "--venv", str(venv), "--junitxml", str(xml)])
+    worktree2 = Path(git2.find("worktree", "add")[0][3])
+    assert git2.find("worktree", "remove")
+    assert not worktree2.exists()
+
+
 def test_venv_is_linked_as_a_symlink_not_a_copy(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

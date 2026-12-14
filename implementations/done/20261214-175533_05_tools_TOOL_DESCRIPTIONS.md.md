@@ -73,8 +73,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the three rows this Plan owns (`:149`, `:335`, `:245` by tool name) | Pending | — | — | REQ-008 |
-| 2 | Run the documentation checkers: `tools/check_tool_descriptions_sync.py` and `tools/run_validation_gates.py` | Pending | — | — | `git add -N` the untracked procedure docs first |
+| 1 | Rewrite the three rows this Plan owns (`:149`, `:335`, `:245` by tool name) | Completed | 20261215-011200 | 20261215-011200 | REQ-008; rows located by tool name, `git diff` shows exactly these three rows changed |
+| 2 | Run the documentation checkers: `tools/check_tool_descriptions_sync.py` and `tools/run_validation_gates.py` | Completed | 20261215-011200 | 20261215-011200 | `git add -N` the untracked procedure docs first; both exit 0. Note: the `:335` row's "It never runs pytest" claim was qualified, because `--rerun-alone` does run pytest for the new ids |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

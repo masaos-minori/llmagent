@@ -105,9 +105,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `--junitxml` to the parser and to `build_pytest_argv` | Pending | — | — | REQ-006, REQ-007 |
-| 2 | Companion tests: T-005 in `tests/tools/test_run_tests_at_ref.py` | Pending | — | — | existing nodes unchanged |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the cleanup check | Pending | — | — | T-005, T-006 |
+| 1 | Add `--junitxml` to the parser and to `build_pytest_argv` | Completed | 20261215-010636 | 20261215-010636 | REQ-006, REQ-007; the recorded argv is byte-identical without the option |
+| 2 | Companion tests: T-005 in `tests/tools/test_run_tests_at_ref.py` | Completed | 20261215-010636 | 20261215-010636 | the 17 existing nodes are unchanged (append-only diff) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the cleanup check | Completed | 20261215-010636 | 20261215-010636 | T-005, T-006; 22 passed, ruff/mypy clean. Manual: `git worktree list` before and after a run at `HEAD` with `--junitxml` is unchanged, the XML has one testcase, and the sibling tool read it back |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

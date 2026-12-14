@@ -361,3 +361,268 @@ def test_dry_run_writes_nothing(
     assert code == 0
     assert baseline.read_bytes() == before
     assert "test_fixed" in capsys.readouterr().out
+
+
+# T-001 to T-004 (Plan 20261214-002207_basecmp001): the mapping, the rerun labels, the
+# delegation, and the appended verdict block. The 24 functions above are unchanged.
+
+_TESTPY = "/test/python"
+
+
+class FakeRunner:
+    """Records the runner calls; returns the code keyed by the last argv token."""
+
+    def __init__(self, codes: dict[str, int] | None = None) -> None:
+        self.codes = codes or {}
+        self.calls: list[tuple[list[str], Path]] = []
+
+    def __call__(self, argv: list[str], cwd: Path) -> int:
+        self.calls.append((argv, cwd))
+        return self.codes.get(argv[-1], 0)
+
+
+def _tree(tmp_path: Path) -> Path:
+    tree = tmp_path / "tree"
+    tools = tree / "tests/tools"
+    tools.mkdir(parents=True)
+    for stem in (
+        "test_a",
+        "test_b",
+        "test_x",
+        "test_compare_test_baseline",
+        "test_check_ci_results",
+    ):
+        (tools / f"{stem}.py").touch()
+    return tree
+
+
+def test_map_id_to_node_resolves_the_measured_shapes(tmp_path: Path) -> None:
+    tree = _tree(tmp_path)
+    tools = tree / "tests/tools"
+    assert (
+        ctb.map_id_to_node(tree, "tests.tools.test_compare_test_baseline::test_x")
+        == f"{tools / 'test_compare_test_baseline.py'}::test_x"
+    )
+    assert (
+        ctb.map_id_to_node(
+            tree, "tests.tools.test_check_ci_results.TestAllowlist::test_y"
+        )
+        == f"{tools / 'test_check_ci_results.py'}::TestAllowlist::test_y"
+    )
+    assert (
+        ctb.map_id_to_node(tree, "tests.tools.test_x::test_y[case]")
+        == f"{tools / 'test_x.py'}::test_y[case]"
+    )
+    assert ctb.map_id_to_node(tree, "tests.tools.test_x") == str(tools / "test_x.py")
+    assert ctb.map_id_to_node(tree, "tests.tools.test_missing::test_z") is None
+    assert ctb.map_id_to_node(tree, "::test_z") is None
+
+
+@pytest.mark.parametrize(
+    ("exit_code", "label"),
+    [
+        (0, "passes alone"),
+        (1, "reproduces"),
+        (2, "unclassified"),
+        (3, "unclassified"),
+        (4, "unclassified"),
+        (5, "unclassified"),
+    ],
+)
+def test_rerun_alone_label_comes_from_the_exit_code(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    exit_code: int,
+    label: str,
+) -> None:
+    tree = _tree(tmp_path)
+    node = f"{tree / 'tests/tools/test_a.py'}::test_1"
+    fake = FakeRunner({node: exit_code})
+    monkeypatch.setattr(ctb, "runner", fake)
+    monkeypatch.setattr(ctb, "REPO_ROOT", tree)
+    xml = _xml(tmp_path, [_fail("tests.tools.test_a", "test_1")])
+    baseline = _baseline(tmp_path, [])
+
+    code = _run(tmp_path, xml, baseline, "--rerun-alone", "--python", _TESTPY)
+
+    assert code == 1
+    out = capsys.readouterr().out
+    assert out.startswith(
+        "new failures:\n  tests.tools.test_a::test_1\nknown failures: 0\n"
+    )
+    assert f"verdicts (rerun alone):\n  tests.tools.test_a::test_1: {label}\n" in out
+    assert out.endswith(
+        f"classification (rerun alone): passes alone {1 if label == 'passes alone' else 0}, reproduces {1 if label == 'reproduces' else 0}, unclassified {1 if label == 'unclassified' else 0}\n"
+    )
+    assert fake.calls == [([_TESTPY, "-m", "pytest", "-p", "no:randomly", node], tree)]
+    assert baseline.read_bytes() == ("\n".join([]) + "\n").encode()
+
+
+def test_rerun_alone_runs_once_per_new_id_serially_and_writes_nothing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    tree = _tree(tmp_path)
+    node_b = f"{tree / 'tests/tools/test_b.py'}::test_2"
+    node_a = f"{tree / 'tests/tools/test_a.py'}::test_1"
+    fake = FakeRunner({node_b: 1, node_a: 0})
+    monkeypatch.setattr(ctb, "runner", fake)
+    monkeypatch.setattr(ctb, "REPO_ROOT", tree)
+    xml = _xml(
+        tmp_path,
+        [_fail("tests.tools.test_b", "test_2"), _fail("tests.tools.test_a", "test_1")],
+    )
+    baseline = _baseline(tmp_path, [])
+
+    assert _run(tmp_path, xml, baseline, "--rerun-alone", "--python", _TESTPY) == 1
+    assert [call[0][-1] for call in fake.calls] == [
+        node_a,
+        node_b,
+    ]  # sorted, one run each
+    assert all(
+        "-n" not in argv and "--deselect" not in argv and "-x" not in argv
+        for argv, _ in fake.calls
+    )
+    assert baseline.read_text(encoding="utf-8") == "\n"
+
+
+def test_at_ref_delegates_and_labels_from_the_written_xml(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    tree = _tree(tmp_path)
+
+    class DelegatingRunner(FakeRunner):
+        def __call__(self, argv: list[str], cwd: Path) -> int:
+            self.calls.append((argv, cwd))
+            xml_path = Path(argv[argv.index("--junitxml") + 1])
+            xml_path.write_text(
+                '<?xml version="1.0"?><testsuites><testsuite name="pytest">'
+                + _fail("tests.tools.test_a", "test_1")
+                + _ok("tests.tools.test_b", "test_2")
+                + "</testsuite></testsuites>",
+                encoding="utf-8",
+            )
+            return 1
+
+    fake = DelegatingRunner()
+    monkeypatch.setattr(ctb, "runner", fake)
+    monkeypatch.setattr(ctb, "REPO_ROOT", tree)
+    xml = _xml(
+        tmp_path,
+        [
+            _fail("tests.tools.test_a", "test_1"),
+            _fail("tests.tools.test_b", "test_2"),
+            _fail("tests.tools.test_missing", "test_z"),
+        ],
+        name="run.xml",
+    )
+    baseline = _baseline(tmp_path, [])
+
+    code = _run(tmp_path, xml, baseline, "--at-ref", "--python", _TESTPY)
+    out = capsys.readouterr().out
+    assert code == 1
+    argv = fake.calls[0][0]
+    node_a = f"{tree / 'tests/tools/test_a.py'}::test_1"
+    node_b = f"{tree / 'tests/tools/test_b.py'}::test_2"
+    assert argv[:3] == [_TESTPY, "tools/run_tests_at_ref.py", "HEAD"]
+    assert argv[3:5] == [node_a, node_b]  # the ids are mapped to node ids, sorted
+    assert "test_missing" not in " ".join(argv)  # an unmappable id is never sent
+    assert argv[5] == "--junitxml"
+    xml_path = Path(argv[6])
+    assert xml_path.is_absolute() and str(tree) not in str(
+        xml_path
+    )  # the scratch rule keeps it out of the tree
+    assert "  tests.tools.test_a::test_1: also fails at HEAD" in out
+    assert "  tests.tools.test_b::test_2: passes at HEAD" in out
+    assert "  tests.tools.test_missing::test_z: unclassified" in out
+    assert out.endswith(
+        "classification (at HEAD): also fails at HEAD 1, passes at HEAD 1, unclassified 1\n"
+    )
+
+
+def test_at_ref_child_environment_failure_exits_2(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    tree = _tree(tmp_path)
+    monkeypatch.setattr(ctb, "runner", lambda argv, cwd: 2)
+    monkeypatch.setattr(ctb, "REPO_ROOT", tree)
+    xml = _xml(tmp_path, [_fail("tests.tools.test_a", "test_1")])
+    baseline = _baseline(tmp_path, [])
+
+    assert _run(tmp_path, xml, baseline, "--at-ref", "--python", _TESTPY) == 2
+    assert "exited 2" in capsys.readouterr().err
+
+
+def test_default_path_prints_the_current_report_and_spawns_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def never_called(argv: list[str], cwd: Path) -> int:
+        raise AssertionError("the default run must not spawn a process")
+
+    monkeypatch.setattr(ctb, "runner", never_called)
+    xml = _xml(tmp_path, [_fail("tests.tools.test_a", "test_1")])
+    baseline = _baseline(tmp_path, [f"tests.tools.test_a::test_1\t{_REASON}"])
+
+    code = _run(tmp_path, xml, baseline)
+    assert code == 0
+    assert capsys.readouterr().out == "known failures: 1\n"
+
+
+def test_verdict_block_combinations(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    tree = _tree(tmp_path)
+    node = f"{tree / 'tests/tools/test_a.py'}::test_1"
+    fake = FakeRunner({node: 0})
+    monkeypatch.setattr(ctb, "runner", fake)
+    monkeypatch.setattr(ctb, "REPO_ROOT", tree)
+    xml = _xml(tmp_path, [_fail("tests.tools.test_a", "test_1")])
+    baseline = _baseline(tmp_path, [])
+
+    # --rerun-alone alone
+    assert _run(tmp_path, xml, baseline, "--rerun-alone", "--python", _TESTPY) == 1
+    out = capsys.readouterr().out
+    assert out == (
+        "new failures:\n  tests.tools.test_a::test_1\nknown failures: 0\n"
+        "verdicts (rerun alone):\n  tests.tools.test_a::test_1: passes alone\n"
+        "classification (rerun alone): passes alone 1, reproduces 0, unclassified 0\n"
+    )
+
+    # --at-ref alone: the delegation writes an XML the stand-in supplies
+    def writer(argv: list[str], cwd: Path) -> int:
+        if "--junitxml" not in argv:
+            return 0  # a rerun call; the XML branch below is only for the delegation
+        Path(argv[argv.index("--junitxml") + 1]).write_text(
+            '<?xml version="1.0"?><testsuites><testsuite name="pytest">'
+            + _fail("tests.tools.test_a", "test_1")
+            + "</testsuite></testsuites>",
+            encoding="utf-8",
+        )
+        return 1
+
+    monkeypatch.setattr(ctb, "runner", writer)
+    assert _run(tmp_path, xml, baseline, "--at-ref", "--python", _TESTPY) == 1
+    out = capsys.readouterr().out
+    assert (
+        "classification (at HEAD): also fails at HEAD 1, passes at HEAD 0, unclassified 0\n"
+        in out
+    )
+    assert "classification (rerun alone)" not in out
+
+    # both options: two blocks, in the order the Plan lists them
+    monkeypatch.setattr(ctb, "runner", writer)
+    assert (
+        _run(tmp_path, xml, baseline, "--rerun-alone", "--at-ref", "--python", _TESTPY)
+        == 1
+    )
+    out = capsys.readouterr().out
+    assert "verdicts (rerun alone):" in out and "verdicts (at HEAD):" in out
+    assert out.index("verdicts (rerun alone):") < out.index("verdicts (at HEAD):")

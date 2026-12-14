@@ -77,8 +77,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the sentence at line 426 and measure the headroom before and after | Pending | — | — | REQ-008; report if the fallback branch is needed |
-| 2 | Run the documentation checkers: `tools/check_skill_size.py --headroom` and `tools/run_validation_gates.py` | Pending | — | — | `git add -N` the untracked procedure docs first |
+| 1 | Rewrite the sentence at line 426 and measure the headroom before and after | Completed | 20261215-011500 | 20261215-011500 | REQ-008; before 41,459 B (headroom 12), after 41,469 B (headroom 2). The parenthetical alone was not enough: the three option names need 61 B, so the sentence also lost `it ` and `in Notes`, the only two compressions that kept the exit-code statement, the no-skip rule, and the Notes record |
+| 2 | Run the documentation checkers: `tools/check_skill_size.py --headroom` and `tools/run_validation_gates.py` | Completed | 20261215-011500 | 20261215-011500 | headroom 2 B, gate passes; `tests/tools/test_check_skill_size.py` 27 passed; the fallback to `workflow-edge.md` was not needed, so no additional-target-file discovery |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

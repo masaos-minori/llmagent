@@ -27,8 +27,11 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess  # nosec B404 — the rerun and the delegated run are trusted local CLIs, argv is a list without a shell
 import sys
+import tempfile
 import xml.etree.ElementTree as ET  # nosec B405 — reads the local XML file the caller's own pytest run wrote
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -36,9 +39,20 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
+from tools._tool_common import REPO_ROOT
 
 DEFAULT_BASELINE = Path(__file__).resolve().parent / "known_test_failures_baseline.txt"
 ISSUE_PATH_RE = re.compile(r"issues/(?:done/)?[\w.-]+\.md")
+
+# (argv, cwd) -> exit code; replaced by tests with a fake runner (no real subprocess).
+Runner = Callable[[list[str], Path], int]
+
+
+def _subprocess_runner(argv: list[str], cwd: Path) -> int:
+    return subprocess.run(argv, cwd=cwd, check=False).returncode  # nosec B603 — list argv, no shell
+
+
+runner: Runner = _subprocess_runner
 
 
 class InputError(Exception):
@@ -152,6 +166,96 @@ def render_report(result: Classification) -> str:
     return "\n".join(lines) + "\n"
 
 
+def map_id_to_node(tree_root: Path, test_id: str) -> str | None:
+    """Resolve one JUnit id to a node id in the tree, or None when no prefix names a file.
+
+    The dotted prefix is walked from longest to shortest; the segments past the module
+    file are the class part, and the name keeps its parametrization brackets.
+    """
+    head, sep, name = test_id.partition("::")
+    if not head:
+        return None
+    segments = head.split(".")
+    for i in range(len(segments), 0, -1):
+        module = tree_root.joinpath(*segments[:i]).with_suffix(".py")
+        if module.is_file():
+            parts = [str(module), *segments[i:]]
+            return "::".join([*parts, name]) if sep else "::".join(parts)
+    return None
+
+
+RERUN_LABELS = {0: "passes alone", 1: "reproduces"}
+RERUN_CLASSES = ["passes alone", "reproduces", "unclassified"]
+
+
+def rerun_verdicts(args: argparse.Namespace, ids: list[str]) -> dict[str, str]:
+    """One serial solo run per id through the module-level runner; the exit code is the label."""
+    verdicts: dict[str, str] = {}
+    for test_id in sorted(ids):
+        node = map_id_to_node(REPO_ROOT, test_id)
+        if node is None:
+            verdicts[test_id] = "unclassified"
+            continue
+        code = runner(
+            [str(args.python), "-m", "pytest", "-p", "no:randomly", node], REPO_ROOT
+        )
+        verdicts[test_id] = RERUN_LABELS.get(code, "unclassified")
+    return verdicts
+
+
+def at_ref_verdicts(args: argparse.Namespace, ids: list[str]) -> dict[str, str]:
+    """Spawn the sibling tool once and read the labels back from the JUnit XML it writes.
+
+    The ids are mapped to node ids first (REQ-004), because the sibling takes pytest node
+    ids; an id that does not map is reported `unclassified` without being sent.
+    """
+    if not ids:
+        return {}
+    nodes = {test_id: map_id_to_node(REPO_ROOT, test_id) for test_id in sorted(ids)}
+    if not any(nodes.values()):
+        return {test_id: "unclassified" for test_id in nodes}
+    scratch = Path(tempfile.mkdtemp(prefix="compare_test_baseline_"))
+    xml = scratch / "ref.xml"
+    code = runner(
+        [
+            str(args.python),
+            "tools/run_tests_at_ref.py",
+            args.at_ref,
+            *[node for node in nodes.values() if node],
+            "--junitxml",
+            str(xml),
+        ],
+        REPO_ROOT,
+    )
+    if code not in (0, 1):
+        raise InputError(f"the reference run at {args.at_ref} exited {code}")
+    ref_run = read_junit(xml)
+    return {
+        test_id: "unclassified"
+        if nodes[test_id] is None
+        else (
+            f"also fails at {args.at_ref}"
+            if test_id in ref_run.failing
+            else f"passes at {args.at_ref}"
+        )
+        for test_id in nodes
+    }
+
+
+def render_verdicts(
+    title: str, verdicts: dict[str, str], classes: list[str]
+) -> list[str]:
+    """One verdict line per id, then one summary line per verdict class with its count."""
+    lines = [f"verdicts ({title}):"]
+    lines.extend(f"  {test_id}: {verdicts[test_id]}" for test_id in verdicts)
+    counts = ", ".join(
+        f"{cls} {sum(1 for value in verdicts.values() if value == cls)}"
+        for cls in classes
+    )
+    lines.append(f"classification ({title}): {counts}")
+    return lines
+
+
 def update_baseline(text: str, fixed: list[str]) -> str:
     """Drop the lines of the fixed entries; every other line is kept byte for byte."""
     drop = set(fixed)
@@ -187,6 +291,24 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         "--add", metavar="ID", help="append an entry for a test that failed in this run"
     )
     parser.add_argument("--reason", help="reason for --add; must name an issue path")
+    parser.add_argument(
+        "--rerun-alone",
+        action="store_true",
+        help="rerun each new failure alone in the current tree and label the verdict",
+    )
+    parser.add_argument(
+        "--at-ref",
+        nargs="?",
+        const="HEAD",
+        default=None,
+        metavar="REF",
+        help="check the new failures at a ref through tools/run_tests_at_ref.py (default HEAD)",
+    )
+    parser.add_argument(
+        "--python",
+        default=sys.executable,
+        help="interpreter for the solo rerun and the delegated run (default sys.executable)",
+    )
     add_dry_run_argument(parser)
     return parser.parse_args(argv)
 
@@ -205,6 +327,25 @@ def main(argv: list[str] | None = None) -> int:
         baseline = load_baseline(args.baseline)
         result = classify(run, baseline)
         print(render_report(result), end="")
+        if args.rerun_alone or args.at_ref:
+            block: list[str] = []
+            if args.rerun_alone:
+                block += render_verdicts(
+                    "rerun alone",
+                    rerun_verdicts(args, result.new),
+                    RERUN_CLASSES,
+                )
+            if args.at_ref:
+                block += render_verdicts(
+                    f"at {args.at_ref}",
+                    at_ref_verdicts(args, result.new),
+                    [
+                        f"also fails at {args.at_ref}",
+                        f"passes at {args.at_ref}",
+                        "unclassified",
+                    ],
+                )
+            print("\n".join(block) + "\n", end="")
         if args.add is not None:
             reason = args.reason or ""
             if not ISSUE_PATH_RE.search(reason):

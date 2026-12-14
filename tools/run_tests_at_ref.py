@@ -37,9 +37,16 @@ def resolve_ref(ref: str) -> str | None:
     return result.stdout.strip()
 
 
-def build_pytest_argv(python: Path, node_ids: Sequence[str]) -> list[str]:
+def build_pytest_argv(
+    python: Path,
+    node_ids: Sequence[str],
+    junitxml: Path | None = None,
+) -> list[str]:
     """Fixed argv of the in-worktree run: the linked interpreter, pytest, no random order."""
-    return [str(python), "-m", "pytest", "-p", "no:randomly", *node_ids]
+    argv = [str(python), "-m", "pytest", "-p", "no:randomly", *node_ids]
+    if junitxml is not None:
+        argv += ["--junitxml", str(junitxml)]
+    return argv
 
 
 def venv_python_path(worktree: Path) -> Path:
@@ -106,6 +113,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="scratch directory outside the repository (default a fresh temporary directory)",
     )
+    parser.add_argument(
+        "--junitxml",
+        type=Path,
+        default=None,
+        help="JUnit XML the pytest run writes (default: no XML file)",
+    )
     args = parser.parse_args(argv)
 
     if not args.venv.is_dir():
@@ -125,7 +138,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"git worktree add failed: {add.stderr.strip()}", file=sys.stderr)
             return EXIT_ERROR
         (root / ".venv").symlink_to(args.venv.resolve())
-        code = runner(build_pytest_argv(venv_python_path(root), args.node_ids), root)
+        code = runner(
+            build_pytest_argv(venv_python_path(root), args.node_ids, args.junitxml),
+            root,
+        )
         print(f"pytest exit code: {code}")
         if code == 0:
             return EXIT_OK
