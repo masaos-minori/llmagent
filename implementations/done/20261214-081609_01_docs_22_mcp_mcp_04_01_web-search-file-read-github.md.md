@@ -36,6 +36,11 @@ N/A: the rewrite target is the sibling form fixed by the Plan; naming the counte
 - Anchor (line 130, measured 2026-12-14): "**Audit layers:** Layer1 (Agent/MCP shared): `tool_exec` / Layer2 (per-server application log): `mcp_tool_exec` / Layer3 none (the intent and completion records are appended through the audit client)".
 - The recommended line does not reuse the phrase "per-server application log" in any case, which is what makes AC-1's chapter-wide search non-vacuous.
 - The intent-and-completion wording of the current parenthetical is dropped from Layer3 (siblings state "Layer3 none" plainly) and the audit-client wording moves into the Layer2 clause (`UNK-04`); the facts about the two GitHub records stay stated by the `**Audit:**` bullet at line 122, which this edit must not change (`REQ-005`).
+- Verification results for this cycle, measured before the edit at head 17ffba811. `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`:130 read as recorded in the Anchor, `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`:122 names the audit store, `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`:129 holds the log path, and `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`:83 states no audit layer for that server.
+- Sibling form re-read before the edit at `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`:48 and `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`:71, `docs/22_mcp/mcp_04_04_mdq.md`:48, and the boundary rule at `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`:279-289.
+- Code facts re-read before the edit at `scripts/mcp_servers/github/github_server.py`:383, `scripts/mcp_servers/server.py`:485, and `scripts/mcp_servers/github/github_server.py`:222.
+- Verification results after the edit. The case-sensitive phrase search reports no hit in the chapter, the case-insensitive search over docs hits only `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`:287, and the log-path search hits only `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`:129. The counted-failure phrase is absent from the target and the diff is one line.
+- UNK-03 report for the owner, unchanged in this cycle. `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`:83 states that file-read-mcp writes no audit log with no shared or dedicated layer, which reads against the chapter rule at `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`:279-289 that every dispatched call appends one record through the audit client. The Plan keeps this as an owner decision for a follow-up Issue, so no wording change was made here.
 
 ## Compatibility considerations
 - Four documents carry the layer vocabulary: the target's `**Audit layers:**` line, `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` lines 48 and 71, and `docs/22_mcp/mcp_04_04_mdq.md` line 48. The edit aligns one of them with the other three and changes no other document (`AC-5`).
@@ -68,8 +73,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace line 130 with the sibling-form line per Procedure/Method/Details | Pending | — | — | one line; re-read lines 120-131 and the sibling form first |
-| 2 | Run the searches, the diff-scope check, and the documentation gates in the Validation plan | Pending | — | — | docs-only row: no test changes (the Plan adds none) |
+| 1 | Replace line 130 with the sibling-form line per Procedure/Method/Details | Completed | 20261214-145000 | 20261214-145000 | one line; re-read lines 120-131 and the sibling form first Line 130 replaced with the sibling-form line. Neighbour lines 122, 129, the health line, and the file-read entry at line 83 were left untouched. |
+| 2 | Run the searches, the diff-scope check, and the documentation gates in the Validation plan | Completed | 20261214-145000 | 20261214-145000 | docs-only row: no test changes (the Plan adds none) Searches read clean, the diff is one line in the target file, and content policy, docs quality, domain consistency, reference table, and validation gates all exit 0. The UNK-03 finding is reported in Details for the owner and no wording change was made for it. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

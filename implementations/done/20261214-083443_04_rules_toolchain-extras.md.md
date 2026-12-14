@@ -50,6 +50,11 @@
 - `uv run python tools/check_tool_descriptions_sync.py` — exit 0 after the paired row edit (procedure 03).
 - Consistency review against procedure 01's final `--help` output: option names and default values written in the bullet match the parser's defaults (`AC-7`).
 
+### Verification corrections applied this cycle
+- Size correction: the addition measured 773 B rather than the roughly 400 B this document recorded, so headroom is 17,309 B after the edit against the recorded 18,082 B before it; the 2,398 B pre-edit size and the 20,480 B ceiling both re-measured clean and no baseline row is needed.
+- Deviation recorded: the applied bullet names the baseline file as `tools/known_test_failures_baseline.txt`, which the Method bullet did not name, and adds a sentence for the unmatched-selector exit `2` that Method left inside the exit-code equivalences.
+- Formatting note: the read-only allowlist sentence was re-wrapped to keep the section's line width; its words are unchanged, and the schedule, owner, delivery-channel, and disable bullets plus the 2026-11-21 authentication status line are byte-identical.
+
 ## Completion criteria
 - The section names `--commit`, `--wait`, `--interval` (default 30), `--timeout` (default 1200), the per-commit exit `0`/`1`/`2` semantics including `unfinished` at the bound, the grouped failure report, hook ids, and `known`/`not in baseline` marks; the file stays under the 20,480 B ceiling; the schedule/owner/delivery/disable bullets are byte-identical.
 
@@ -63,10 +68,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | only the command bullet plus one new bullet change |
-| 2 | Add or update tests per Validation plan | Pending | — | — | gate-validated documentation; no new test node |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | `check_skill_size.py --headroom` plus `detect_stale_references.py` |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | this document is the operational note; procedure 03 is the companion |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261214-154500 | 20261214-154500 | command bullet extended plus one per-commit bullet |
+| 2 | Add or update tests per Validation plan | Completed | 20261214-154500 | 20261214-154500 | gate-validated documentation, no new test node |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261214-154500 | 20261214-154500 | skill size within ceiling, gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261214-154500 | 20261214-154500 | companion is procedure 03 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

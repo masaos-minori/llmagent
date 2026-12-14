@@ -28,7 +28,9 @@ N/A: wording is fixed by the Plan's contract-name rule; the map owner (`docs/41_
 
 ### Details
 - Current line 110 (anchor): "Correlation keys (`X-Session-Id`, `X-Request-Id`, `server_key`, `tool_name`) are defined in [mcp_02_01](mcp_02_01_endpoints-and-transport.md#correlation-keys). ... The Agent audit record stores the server request id as `mcp_request_id`."
-- Do not touch step 5 of the example (line 120) — it already names `request_id` and links `mcp_02_03`; the rewrite makes the paragraph consistent with it (AC-2).
+- Do not touch step 5 of the example, which is at line 118 rather than line 120 as the Plan wrote it. It already names the contract field and links the record-shape owner, so the rewrite makes the paragraph consistent with it (AC-2).
+- Verification results for this cycle, measured before the edit. Line 110 read as recorded in the Anchor at head 17ffba811. The search over docs/ hit six files, the four target documents plus the map and the generated reference, which matches the baseline in Assumptions.
+- Verification results after the edit. The sentence at line 110 now names the contract field and cites the record-shape owner in the existing link form, and the search over docs/ no longer hits this file. Line 118 and the rest of the file are untouched.
 
 ## Compatibility considerations
 - `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` line 95 (re-verified 2026-12-14) still states the record stores the value as `error_code`; this edit aligns the identity name with the same owner document.
@@ -57,8 +59,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the correlation-paragraph sentence per Procedure/Method/Details | Pending | — | — | one sentence, line 110 |
-| 2 | Run the searches and documentation gates in the Validation plan | Pending | — | — | docs-only row: no test changes (the Plan adds none) |
+| 1 | Rewrite the correlation-paragraph sentence per Procedure/Method/Details | Completed | 20261214-142000 | 20261214-142000 | one sentence, line 110 Sentence at line 110 rewritten to name the contract field and cite the record-shape owner in the existing link form. The Plan step-5 line number is corrected to 118 in Details. |
+| 2 | Run the searches and documentation gates in the Validation plan | Completed | 20261214-142000 | 20261214-142000 | docs-only row: no test changes (the Plan adds none) Searches and documentation gates exit 0. The file no longer holds the retired name, and the remaining docs hits are the map, the generated reference, and the three sibling targets still pending. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

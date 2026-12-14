@@ -41,6 +41,9 @@
   - `log_authorization_change`: "Write one structured EventBus audit log line to the application log for an authorization change."
 - The `file`, `kind`, `name`, and `signature` cells must not change: the signatures are unchanged by procedure 01, and the tool wraps long signature values across lines (lines 51-52, 57-58, 63-64 today) in a folded YAML scalar. A longer summary may fold the same way; folding is expected and is not hand-editing.
 - `summary` cells containing a colon or starting with a quote are YAML-quoted by the generator (compare line 36); the recommended summaries contain no colon, so no quoting change is expected.
+- Verification results for this cycle, measured before the regeneration at head 17ffba811. `registry/manifests/eventbus_api.yaml`:42, 47, 53, 59, and 65 carried the retired or stale summaries, and the five rows spanned lines 38 to 65, so the corrected range read clean.
+- Verification results after the regeneration. The changed cells in this file are the five summaries only, and the three longer ones folded onto a second line as the tool does, which is folding rather than hand editing. No file, kind, name, or signature cell changed, and no summary needed quoting because none contains a colon.
+- The run wrote four manifests and the guarded doc block, and git reports content changes only in `registry/manifests/eventbus_api.yaml` and `docs/24_eventbus/eventbus_08_reference_api.md`, so the diff-scope check reads clean.
 
 ## Compatibility considerations
 - `tools/generate_reference_table.py --check` compares the source docstrings with the committed manifest summaries and the guarded doc blocks; between procedure 01 and this regeneration the check fails by design, so procedures 01, 02 and 03 land in one commit chain (`REQ-005`, Plan Risk about the drift check).
@@ -70,8 +73,8 @@ N/A: generated metadata only; no executable behavior changes.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run `generate_reference_table.py --manifests` after procedure 01 and confirm the five summary cells | Pending | — | — | regeneration also re-renders the doc block that procedure 03 verifies |
-| 2 | Run the searches, the diff-scope check, and the `--check` gates in the Validation plan | Pending | — | — | generated file: no test change applies (the Plan adds none) |
+| 1 | Run `generate_reference_table.py --manifests` after procedure 01 and confirm the five summary cells | Completed | 20261214-152500 | 20261214-152500 | regeneration also re-renders the doc block that procedure 03 verifies The regeneration ran once after procedure 01. The five summary cells changed, three of them folding onto a second line as the tool does, and no file, kind, name, or signature cell changed. |
+| 2 | Run the searches, the diff-scope check, and the `--check` gates in the Validation plan | Completed | 20261214-152500 | 20261214-152500 | generated file: no test change applies (the Plan adds none) Phrase searches report no hit, the diff scope is the five summaries, and the reference table check exits 0 for the eventbus domain and for all domains. The run wrote four manifests and the doc block, with content changes only in this file and the file of procedure 03. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

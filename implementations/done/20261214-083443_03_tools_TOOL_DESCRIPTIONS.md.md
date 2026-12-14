@@ -49,6 +49,10 @@
 - Diff review: only the `check_ci_results.py` row changed (`git diff` shows one hunk in this file).
 - `uv run python tools/run_validation_gates.py --base <sha>` — the sync gate passes with the new row (`rules/toolchain.md` section 10).
 
+### Verification corrections applied this cycle
+- Row-number correction: the row this procedure rewrites reads at `tools/TOOL_DESCRIPTIONS.md`:196, one later than the line number the Assumptions bullet recorded; the row was located by tool name as that bullet prescribes.
+- Live measurements for this cycle: 206,433 B before the edit and 206,839 B after it, so the row grew by 406 B, and `git diff` shows one hunk in this file. `tools/check_tool_descriptions_sync.py` exits 0 after the edit, and `tools/run_validation_gates.py` reports `Pass` for it.
+
 ## Completion criteria
 - The `check_ci_results.py` row names all four new options, states the per-commit report contents (state, failed jobs/steps, error-text groups, hook ids, baseline marks) and the `0/1/2` exit contract, `check_tool_descriptions_sync.py` exits 0, and no other row in the file is touched.
 
@@ -62,10 +66,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | locate the row by tool name, not line number |
-| 2 | Add or update tests per Validation plan | Pending | — | — | gate-validated documentation; no new test node |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | `check_tool_descriptions_sync.py` plus the gates |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | this document is the inventory row; procedure 04 is the companion |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261214-154500 | 20261214-154500 | row located by tool name at line 196, description cell rewritten |
+| 2 | Add or update tests per Validation plan | Completed | 20261214-154500 | 20261214-154500 | gate-validated documentation, no new test node |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261214-154500 | 20261214-154500 | check_tool_descriptions_sync exit 0, gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261214-154500 | 20261214-154500 | companion is procedure 04 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

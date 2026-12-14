@@ -6,7 +6,7 @@
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-read the target file immediately before editing. Measured 2026-12-14: 14,322 B; helper constants `_LOG_TS`/`_SHA`/`_TS_NEWEST`/`_TS_MID`/`_TS_OLD`/`_POINTER` at lines 21-26, `_run_json` at 29-43, `_log` at 46, `FakeGh` at 59-91, `_install` at 94, `_recorded_args` at 98-110, classes `TestParsing` (112), `TestGrouping` (158), `TestAllowlist` (195), `TestExitCodes` (245), `TestBeforeFilter` (370). The Plan's class anchors were re-verified this cycle and hold.
+- Re-read the target file immediately before editing. Measured 2026-12-14 before the edit: 14,322 B; the helper constants and helpers read at `tests/tools/test_check_ci_results.py`:20 (`_LOG_TS`), `tests/tools/test_check_ci_results.py`:28 (`_run_json`), `tests/tools/test_check_ci_results.py`:46 (`_log`), `tests/tools/test_check_ci_results.py`:59 (`FakeGh`), `tests/tools/test_check_ci_results.py`:94 (`_install`), and `tests/tools/test_check_ci_results.py`:98 (`_recorded_args`). The class anchors read at line 112 (`TestParsing`), line 158 (`TestGrouping`), line 195 (`TestAllowlist`), line 245 (`TestExitCodes`), and line 370 (`TestBeforeFilter`). The Plan's class anchors were re-verified this cycle and hold.
 - `FakeGh` today answers `("run", "list")` with `list_stdout` and any `("run", "view")` vector with the `logs` dict keyed by `int(args[2])` (the `--log-failed` shape). The new tool code also calls `run view <id> --json status,conclusion,jobs`, which would reach the same branch and return a non-JSON body; the extension described in Method adds a JSON view payload branch. The `raise AssertionError` fallthrough at the end of `__call__` stays, which is what makes `T-006`'s allowlist assertion work.
 - The unmatched-selector exit (`2`) and the bounded-wait exit (`1`) are the procedure `20261214-083443_01` `Assumptions` decisions pinned here, because the Plan fixes only the `0/1/2` contract, not these two cases.
 - The Plan's `UNK-01` is covered without depending on the answer: `test_summary_grouping_includes_the_error_form` (new) proves the parser accepts `ERROR` lines regardless of whether a live run ever emits them.
@@ -58,7 +58,7 @@
     - `test_per_commit_green_run_exits_zero` (new)
     - `test_per_commit_red_run_exits_one_with_grouped_report` (new)
     - `test_per_commit_unmatched_selector_exits_two` (new)
-- Baseline-error case: build a tmp baseline containing one invalid line (no ` :: ` separator), patch `ccr.DEFAULT_BASELINE` to it, run `ccr.main(["--commit", _SHA])`, and assert exit `2` and that stderr names the line number carried by `BaselineError.line`.
+- Baseline-error case: build a tmp baseline containing one invalid line (no tab separator), patch `ccr.DEFAULT_BASELINE` to it, run `ccr.main(["--commit", _SHA])`, and assert exit `2` and that stderr names the line number carried by `BaselineError.line_no`; the exception has no `message` attribute, so the printed line is the exception text itself.
 
 ### Details
 - Fixtures build `gh run list` entries with the existing `_run_json` helper, and view payloads as plain dicts: `{"status": "completed", "conclusion": "failure", "jobs": [{"name": "lint", "conclusion": "failure", "steps": [{"name": "Pre-commit", "conclusion": "failure"}, {"name": "Install uv", "conclusion": "success"}]}]}` — the shapes measured 2026-12-14 against live run `49086513064`.
@@ -71,7 +71,7 @@
 ## Compatibility considerations
 - All 24 existing nodes, `TestParsing`, `TestGrouping`, `TestAllowlist`, `TestExitCodes`, `TestBeforeFilter`, `FakeGh`'s existing parameters, and the `--before` filter behavior must pass unchanged (`AC-6`); `FakeGh` changes are additive parameters with defaults, so existing call sites keep working.
 - The new nodes import only symbols procedure `20261214-083443_01` adds to `tools/check_ci_results.py`; land the two procedures in one commit chain (`finalize_procedures.py` enforces pairing).
-- `tests/check_test_taxonomy_baseline.txt:2354` holds a count anchor for this module's test nodes (`120 test ids` entry); re-run the taxonomy checker after adding nodes and update that baseline row only if `tools/check_test_taxonomy.py` reports drift, as that checker's workflow documents.
+- `tests/tools/test_check_ci_results.py` has no row in `tools/test_taxonomy_baseline.txt`, which held 244 lines when it was re-read 2026-12-14: the classified areas are `tests/agent` and `tests/shared`, and a module outside them is checked only when it carries a taxonomy marker, which this module does not. `tools/check_test_taxonomy.py` reported no findings after the new nodes were added, so no baseline row was updated. The count anchor the Plan recorded for this module was not confirmable against any baseline row.
 
 ## Security considerations
 - No new surface: the module runs no network, no `gh`, and writes nothing; the scratch baseline lives under pytest's `tmp_path`.
@@ -80,12 +80,20 @@
 - Revert the commit; the test module has no other consumers.
 
 ## Validation plan
-- `uv run pytest tests/tools/test_check_ci_results.py -q -p no:randomly` — exit 0 with the existing 24 nodes unchanged plus the 17 new nodes (`AC-1` to `AC-7`).
+- `uv run pytest tests/tools/test_check_ci_results.py -q -p no:randomly` — exit 0, the existing 24 test definitions unchanged, which pytest collects as 29 nodes because one of them is parametrized, plus the 21 new nodes, so 50 nodes total (`AC-1` to `AC-7`).
 - `uv run pytest tests/tools/test_check_ci_results.py -q -p randomly` — exit 0 (order independence).
 - `uv run python -m pytest tests/tools/test_check_ci_results.py --junitxml=<scratch>` — the new node ids collect.
 - Mutation check (Plan `Validation plan` row 10): break one new assertion by flipping a constant in the tool's grouping sort and confirm the matching node fails, then restore.
 - `uv run ruff format --check`, `uv run ruff check`, `uv run mypy --no-namespace-packages` on this file — exit 0 (`T-001` row requirement).
 - `uv run python tools/check_test_taxonomy.py` — baseline drift reported only for the new node count; update per the checker's documented flow.
+
+### Verification corrections applied this cycle
+- Anchor correction: the constant block reads at `tests/tools/test_check_ci_results.py`:20, one earlier than the range the Assumptions bullet recorded; the helpers listed in that bullet read clean.
+- Path correction: the taxonomy baseline is `tools/test_taxonomy_baseline.txt`, not a `tests/` file, and it has no row for this module, so the recorded count anchor could not be confirmed.
+- Attribute correction: `BaselineError` carries `line_no`; the new node asserts the number appears in stderr.
+- Node-count correction: the Method lists 21 new nodes, and pytest collected 50 nodes (29 existing + 21 new) rather than the 46 the Validation plan recorded.
+- Deviation recorded for the bounded-wait fixture: the patched clock must advance cumulatively (`clock[-1] + interval`), because a stub that adds the interval to a fixed base never reaches the bound and the poll loop never ends. The helper is `_fake_clock` (new, not named in Method), and the tool fetches the run once through `_poll_until_complete` rather than fetching it twice before the first poll.
+- Live results for this cycle: `ruff format --check`, `ruff check`, and `mypy --no-namespace-packages` exit 0 on this file; `-p no:randomly`, `-p randomly`, and the junit-xml collection run each report 50 passed; the mutation check on the grouping sort key failed `test_group_by_error_message_sorts_by_count_then_text` and the module passed again after the restore.
 
 ## Completion criteria
 - The six new classes above exist with the named nodes; the Plan's `T-001` to `T-007` each map to at least one new node; all pre-existing nodes pass unchanged; a red per-commit fixture produces grouped counts, hook ids, and `known`/`not in baseline` marks in the captured stdout; the wait test bounds polls through the patched sleep; exit `2` is asserted for the unmatched selector, the baseline error, and a bad `--interval`/`--timeout`.
@@ -100,10 +108,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | extend `FakeGh` first, then add classes after `TestBeforeFilter` |
-| 2 | Add or update tests per Validation plan | Pending | — | — | this document is the test edits |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | run with and without `-p no:randomly` |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | records are procedures 03 and 04, same commit chain |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261214-154500 | 20261214-154500 | FakeGh JSON view branch plus six new classes with 21 nodes |
+| 2 | Add or update tests per Validation plan | Completed | 20261214-154500 | 20261214-154500 | this document is the test edits, 50 nodes pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261214-154500 | 20261214-154500 | random and non-random runs, junit collect, mutation check, taxonomy clean |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261214-154500 | 20261214-154500 | records are procedures 03 and 04 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

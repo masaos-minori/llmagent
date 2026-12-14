@@ -28,6 +28,8 @@ N/A: the Plan fixes the wording; no table restructure is in scope.
 ### Details
 - Anchor (measured 2026-12-14): the table rows are `is_error`, `error_type`, `mcp_request_id`, `McpServerHealthRegistry`, `stat_tool_errors`, `stat_transport_errors`; only the third row changes.
 - The "Note:" under step 6 (line 37: "request_id is empty because no response was received") already explains the `""` value; the row rename aligns with it.
+- Verification results for this cycle, measured before the edit. Line 54 held the retired name, the six table rows read as recorded in Details, and the subsection had no record-shape owner link, so the added sentence was required by AC-7. Line 37 holds the Note that already explains the empty value.
+- Verification results after the edit. Line 54 now keys the row with the contract name and the five other rows are unchanged, and the appended sentence at line 59 cites the record-shape owner. The search over this file reports no hit, and the map-copy pattern search over the chapter reports no hit.
 
 ## Compatibility considerations
 - The stored-identity rename matches `docs/41_db/db_10_audit_store.md`'s contract row `request_id` and step 6 of this document; the `error_type` row keeps naming the result object's field, which `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` line 95 (re-verified) still describes as stored under `error_code`.
@@ -56,8 +58,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rename the identity table row and add the owner citation per Procedure/Method/Details | Pending | — | — | one table row (line 54) plus one link sentence |
-| 2 | Run the searches and documentation gates in the Validation plan | Pending | — | — | docs-only row: no test changes (the Plan adds none) |
+| 1 | Rename the identity table row and add the owner citation per Procedure/Method/Details | Completed | 20261214-142600 | 20261214-142600 | one table row (line 54) plus one link sentence Identity table row renamed to the contract name with the value cells unchanged, and one sentence citing the record-shape owner appended after the table because the subsection had no owner link. |
+| 2 | Run the searches and documentation gates in the Validation plan | Completed | 20261214-142600 | 20261214-142600 | docs-only row: no test changes (the Plan adds none) Searches show no retired-name hit in this file and no map-copy pattern in the chapter. Content policy, docs quality, domain consistency, reference table, and validation gates all exit 0. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

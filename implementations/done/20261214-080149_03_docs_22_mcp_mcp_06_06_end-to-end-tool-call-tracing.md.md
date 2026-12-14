@@ -46,6 +46,9 @@ N/A: the Plan fixes the field-name ownership; the rejected alternatives (restati
   {"event_type":"tool_exec","tool_name":"write_file","error_code":"","request_id":"req-000000000000","idempotency_key_hash":"7f3a9c1e8b52d604","details_json":"{\"dedup_state\":\"duplicate_hit\",\"execution_snapshot_json\":\"{\\\"config_hash\\\":\\\"…\\\",\\\"deployed_rev\\\":\\\"…\\\",\\\"git_sha\\\":\\\"…\\\",\\\"schema_versions\\\":{…}}\"}","occurred_at":1761900000.0}
 
 - Keep the "Example line (synthetic values) — a replayed completed hit served from the durable store:" lead-in (line 91) and every other passage, including the passages at lines 27-29 that already name the contract fields and `error_code`.
+- Verification results for this cycle, measured before the edit at head 17ffba811. The passage anchors read as recorded except the measured positions in this file. The additional-fields lead-in is at line 35 rather than 33, the table header at line 37, the raw-key paragraph at lines 42 to 46, the example lead-in at line 90, and the example line at line 93 before the edit and at line 94 after the paragraph replacement, so the Validation plan line references shifted by one.
+- Correction found during verification, applied in this cycle. The identity-fields table row at docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md:65 presented the raw key as an audit record field, which AC-4 and AC-5 forbid, while the contract names the record field as the hashed key at docs/41_db/db_10_audit_store.md:85 and scripts/audit_store/events.py:226. The row is outside the four passages the Procedure lists, so it was widened to rename that row to the hashed key and keep the raw name only as the transport header and the dedup-store key. Without this row the whole-file search in AC-2 cannot read clean.
+- Verification results after the edit. The whole-file search leaves only the hashed key, the transport header, the dedup-store citation, and the dedup error value idempotency_key_reused, which is a value rather than a record field. The example line is contract-shaped with its detail keys inside details_json, and the record-shape and dedup-store owners are cited at the rewritten passages.
 
 ## Compatibility considerations
 - Six documents cite this file and it carries the worked example other documents restate (Plan `Affected areas`): restate nothing in the citing documents in this cycle; the chapter-wide search in the Validation plan is the drift guard.
@@ -76,8 +79,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the four passages per Procedure/Method/Details | Pending | — | — | lines 17, 27, 33-45, 93 |
-| 2 | Run the searches and documentation gates in the Validation plan | Pending | — | — | docs-only row: no test changes (the Plan adds none) |
+| 1 | Edit the four passages per Procedure/Method/Details | Completed | 20261214-143400 | 20261214-143400 | lines 17, 27, 33-45, 93 Four passages edited. The identity-fields row at line 65 was also renamed to the hashed key, a widening recorded in Details because the whole-file search in AC-2 cannot read clean while a raw key is presented as a record field. |
+| 2 | Run the searches and documentation gates in the Validation plan | Completed | 20261214-143400 | 20261214-143400 | docs-only row: no test changes (the Plan adds none) Searches show no retired name and no map copy. The surviving hits are the hashed key, the transport header, the dedup-store citation, and the dedup error value, which is a value not a field. Example keys match the contract table and the events allow-list, and all documentation gates exit 0. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

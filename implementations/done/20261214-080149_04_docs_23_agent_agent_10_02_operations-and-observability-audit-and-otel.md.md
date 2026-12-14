@@ -36,6 +36,8 @@ N/A: the Plan fixes the wording through `UNK-01`; the rejected alternative (nami
 - Anchor (line 85, measured 2026-12-14): "the call identity (`mcp_request_id` or `source`), the logical call id (`idempotency_key`), or the workflow context is missing".
 - Keep one line per sentence only where the bullet already wraps; do not re-flow the two bullets below it (Best-effort and the approved-exception bullet).
 - Do not add a `Needs confirmation` marker: the Plan records `UNK-01` as non-blocking and the owner confirms at procedure review.
+- Verification results for this cycle, measured before the edit at head 17ffba811. Line 85 read as recorded in the Anchor, and the two bullets below it were single long lines, so the recommended clause was applied as one line rather than the wrapped form shown in Method, which is the file style.
+- Verification results after the edit. Line 85 names the contract field, keeps the source name and the logical-call-id wording attributed to the dedup-store owner, and cites the record shape owner at the same passage. The search over the file reports no retired-name hit, the map-copy pattern search over the MCP chapter reports no hit, and both relative links resolve to existing files.
 
 ## Compatibility considerations
 - The wording must stay consistent with the fail-closed behavior the same document states elsewhere (the bullet's `AuditUnavailableError` clause) and with `docs/22_mcp/mcp_05_03_fail-open-fail-closed-and-risk-tiers.md`; neither is edited by this Plan (`AC-9` restricts the diff to the four doc001 targets).
@@ -63,8 +65,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the fail-closed identity clause per Procedure/Method/Details | Pending | — | — | one sentence, line 85 |
-| 2 | Run the searches and documentation gates in the Validation plan | Pending | — | — | docs-only row: no test changes (the Plan adds none) |
+| 1 | Rewrite the fail-closed identity clause per Procedure/Method/Details | Completed | 20261214-144200 | 20261214-144200 | one sentence, line 85 The identity clause at line 85 names the contract field and cites the record-shape and dedup-store owners. The sentence was applied on one line to match the bullet style of the file. |
+| 2 | Run the searches and documentation gates in the Validation plan | Completed | 20261214-144200 | 20261214-144200 | docs-only row: no test changes (the Plan adds none) Searches show no retired name in the file and no map copy in the MCP chapter. Content policy, docs quality, agent domain consistency, reference table, and validation gates all exit 0, and both relative links resolve to existing files. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

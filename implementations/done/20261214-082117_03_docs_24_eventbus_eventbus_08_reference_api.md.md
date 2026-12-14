@@ -42,6 +42,9 @@
 - The Signature cells must stay as they are today (the `log_authorization_change` signature keeps its full keyword-only parameters, the generator does not shorten it).
 - Each Summary stays a single sentence with no `|` character, which is what keeps the Markdown row intact (`REQ-006`).
 - Do not edit the guard comments at lines 45 and 150, the "Module Class/Function Reference (auto-generated)" heading, or the prose at line 34.
+- Verification results for this cycle, measured before the refresh at head 17ffba811. In `docs/24_eventbus/eventbus_08_reference_api.md`, the five guarded rows read at lines 56 to 60, the guard comments at lines 45 and 150, and the prose at line 34, and each of the five rows carried a retired or stale summary.
+- Verification results after the refresh. Only the five Summary cells changed inside the guard comments, each stays one sentence without a pipe character, and the Signature cells are unchanged. Both phrase searches report no hit in the file.
+- Chapter search after the refresh reports only prose owned by other documents, `docs/24_eventbus/eventbus_01_system-overview.md`:38, `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md`:56, `docs/24_eventbus/eventbus_07_configuration-and-operations.md`:94 and 101, and `docs/24_eventbus/eventbus_09_publish_durability.md`:21. None describes the helper output as a store record.
 
 ## Compatibility considerations
 - Until both generated files are refreshed, `tools/generate_reference_table.py --check` reports drift between the reworded source and the committed copies, so procedures 01, 02 and 03 must land in the same commit (`REQ-005`).
@@ -72,8 +75,8 @@ N/A: documentation-only regeneration.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Refresh the guarded block with `generate_reference_table.py --manifests` after procedures 01 and 02, and inspect the diff | Pending | — | — | same command as procedure 02; idempotent |
-| 2 | Run the searches, the diff-scope check, and the documentation gates in the Validation plan | Pending | — | — | generated block: no test change applies (the Plan adds none) |
+| 1 | Refresh the guarded block with `generate_reference_table.py --manifests` after procedures 01 and 02, and inspect the diff | Completed | 20261214-152500 | 20261214-152500 | same command as procedure 02; idempotent The guarded block refreshed to the new summaries. Only the five Summary cells changed inside the guard comments, and the guard comments, heading, and prose at line 34 were not edited. |
+| 2 | Run the searches, the diff-scope check, and the documentation gates in the Validation plan | Completed | 20261214-152500 | 20261214-152500 | generated block: no test change applies (the Plan adds none) Searches report no retired phrase in the file, the chapter search returns only prose owned by other documents, and the docs quality, content policy, eventbus consistency, and reference table checks all exit 0. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

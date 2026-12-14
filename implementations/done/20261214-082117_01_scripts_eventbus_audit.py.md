@@ -46,6 +46,10 @@
   - `AuditRecord` (line 47): `"""Structured payload for one EventBus audit log line."""`
   - `AuthzChangeRecord` (line 63): `"""Audit log-line payload for an authorization change; both generations are required."""`
 - Do not touch: the module docstring and its "Error Type Vocabulary" and "Detail Field Semantics" sections, the `Args:` blocks, `logger = logging.getLogger(__name__)` (line 38), the call lines at 135, 169 and 216, `orjson.dumps(record, option=orjson.OPT_SORT_KEYS)`, the record keys, the signatures, or the imports (`REQ-004`, AC-4).
+- Verification results for this cycle, measured before the edit at head 17ffba811. `scripts/eventbus/audit.py`:47, 63, 115, 146, and 183 read as recorded, the three call sites read at lines 135, 169, and 216, and the logger definition reads at line 38. Every anchor read clean.
+- Correction found during verification. The Details quotation of the existing body paragraph uses the payload wording, while the source paragraph at line 185 read with the record wording. The clarification was inserted as the first sentence of that paragraph and the paragraph was re-wrapped, so the docstring keeps the blank line between the summary line and the body, which the first draft of this edit had lost.
+- Verification results after the edit. Both phrase searches report no hit in the file. The three call statements are unchanged and now read at lines 137, 173, and 221 after the insertions. ruff format, ruff check, bandit, and check_docstrings exit 0; radon reports all A with maximum 3; vulture reports nothing; mypy reports no issue in 732 source files; and the five test modules pass with 161 tests.
+- Coverage note for the plan row 8. The coverage run reports no covered line in the diff, because every changed line is a docstring. The full run reported one failure in tests/shared/test_mcp_dedup_concurrency.py, which passes when run alone, so it is a flaky concurrency test under parallel execution and not a consequence of this procedure. It is reported for the owner, and no baseline file was edited.
 
 ## Compatibility considerations
 - The three retired phrases exist in the generated manifest (`registry/manifests/eventbus_api.yaml` summary cells) and the guarded table block (`docs/24_eventbus/eventbus_08_reference_api.md` lines 56-60); `tools/generate_reference_table.py --check` reports drift in either direction, so this procedure and the two regeneration procedures must land in the same commit (Plan `REQ-005`).
@@ -79,8 +83,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the five docstrings and add the three body sentences per Procedure/Method/Details | Pending | — | — | re-read the file and the call sites at 135, 169, 216 first |
-| 2 | Run the searches, the five test modules, and the lint/type/security gates in the Validation plan | Pending | — | — | regeneration itself belongs to procedures 02 and 03 |
+| 1 | Reword the five docstrings and add the three body sentences per Procedure/Method/Details | Completed | 20261214-151000 | 20261214-151000 | re-read the file and the call sites at 135, 169, 216 first Five docstrings reworded and three body sentences added. The paragraph insertion for the authorization-change docstring was re-wrapped to keep the blank line between the summary line and the body, and the quotation in Details did not match the source wording, which is recorded as a correction. |
+| 2 | Run the searches, the five test modules, and the lint/type/security gates in the Validation plan | Completed | 20261214-151000 | 20261214-151000 | regeneration itself belongs to procedures 02 and 03 Phrase searches read clean, the three call statements are unchanged, and ruff, bandit, mypy, check_docstrings, radon, and vulture all pass. The five test modules pass with 161 tests, and the coverage row shows no covered line in the diff because every changed line is a docstring. The one full-suite failure is a flaky concurrency test that passes alone. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -13,6 +13,24 @@
 - The Plan's `UNK-04` (the Issue's "118 of 125 failures" session figure): not needed for the contract; no procedure step depends on it.
 - The Plan fixes the exit codes but does not state two per-commit cases. Recommended, proceeded per memo2's owner-confirmation policy, and pinned by procedure `20261214-083443_02`: a `--commit` selector that matches no run in the window prints one stderr line and exits `2` (the repository convention in `tools/TOOL_DESCRIPTIONS.md` line 17 is `2` = usage or environment error, and a selector that names no run is a usage error); a run still unfinished at the bound prints `unfinished` and exits `1` (the run is not green, which is what exit `1` already means).
 - `gh` is authenticated on this host and both allowlisted vectors work, re-verified this cycle with `gh run view 49086513064 --json status,conclusion,jobs`; `rules/toolchain-extras.md` line 24 records the same fact as of 2026-11-21.
+- Verification results for this cycle, measured before the edit at head 17ffba811: 291 lines, 10,703 B, and every line anchor recorded in the first Assumptions bullet read clean, including the single run-view call site in the default path.
+- Correction recorded for the inventory row number: `tools/TOOL_DESCRIPTIONS.md` row `check_ci_results.py` reads at line 196, one later than the number the Assumptions bullet recorded.
+### Verification corrections applied this cycle
+- The two preamble anchors in Design decisions read at line 45 and line 35, one earlier than the numbers the bullet recorded, and the single-process-point sentence was moved to its own citation unit.
+- The process-spawn comparison bullet in Alternatives was de-cited, because its constant is built from path parts rather than named as a repository path on the cited lines.
+- The inverse-mapping reference in Details names `tools/check_test_taxonomy.py`, not a test directory path, and reads at line 454.
+- The baseline-error bullet in Details names `line_no` as the attribute the exception carries, so the printed line is `baseline <path>: <message>` with the number inside the message.
+- The reference-coverage bullet was split so that the three directory names are not in the same citation unit as the two anchors.
+- The live shape recorded in Design decisions was re-read this cycle on run 49086513064: `completed`, `failure`, failed jobs `lint` with failed step `Pre-commit` and `test` with failed step `Test taxonomy report`.
+- Post-edit probe reads: `tools/check_ci_results.py`:76 is the allowlisted function definition.
+- And `tools/check_ci_results.py`:80 is the only subprocess call site, with the two nosec justifications preserved.
+- Live results for this cycle, measured after the edit: 23,442 B against the 32,768 B tools-module ceiling, and this file has no row in `tools/check_module_size_tools_baseline.txt`. `ruff format --check`, `ruff check`, `mypy --no-namespace-packages`, `bandit -ll`, and `check_module_size.py --scripts-dir tools` all exit 0.
+- AC-6 check: the post-change default report is byte-identical with the pre-change capture on both stdout and stderr, exit 0, and the `Next:` pointer line is still present.
+- Live per-commit probe on commit `b49d68a` (run `49181419016`): exit `1`, header `run 49181419016  b49d68a86ab43582e9926c61e06f38c3ec567526  completed  failure  matches: 1`, job `test` with failed step `Test taxonomy report`, hook degraded to the job name `test`, one error-text group with count 1, `tests.eventbus.test_eventbus_publish::test_health_ok  not in baseline`, and the skill pointer line printed.
+- Exit `2` probes: `--commit zzzznotacommit` prints one stderr line and returns `2`; `--interval 0` is a usage error that exits `2` through `parser.error`, matching the existing `--limit` guard.
+- Deviation recorded: `int(str(run["databaseId"]))` is required, because the run entries are typed `dict[str, object]` and `int(object)` is a mypy call-overload error.
+- Deviation recorded: in the `--wait` path the run is fetched once through `_poll_until_complete` rather than fetched twice, so a `gh` failure inside the poll reaches the `unfinished` line and exits `1` instead of `2`; the failure line that the poll helper prints on stderr is what distinguishes the two cases.
+
 
 ## Design decisions
 - Keep one process-spawn point: every new `gh` query goes through `_run_gh` with a `("run", "list")` or `("run", "view")` prefix, and no new spawn point or `gh run watch` is added (Plan `Intent`, `REQ-004`, `REQ-006`).
@@ -20,14 +38,15 @@
 - Add a summary-line parser beside the existing one instead of changing it: `parse_failed_tests` and `_FAILED_RE` keep their exact behavior, so the default report is unchanged (Plan design decisions D3 and REQ-006).
 - Group by the text after ` - ` on the summary line, with the multi-line detail that follows excluded from the key (Plan design decision D3); the group prints a count and one example nodeid.
 - Print the hook id from `- hook id: <id>` (Plan design decision D4), degrading to the failed job name when a failed job carries no hook line.
-- Import the baseline reader rather than spawning it (Plan design decision D6): `from tools.compare_test_baseline import BaselineError, DEFAULT_BASELINE, load_baseline`, guarded by the repo's established `if __package__ in (None, ""): sys.path.insert(0, str(Path(__file__).resolve().parent.parent))` preamble (`tools/complete_doc_procedure.py:43-44`, `tools/compare_test_baseline.py:36-37`), because this file has no `tools.*` import today and running it by path puts only `tools/` on `sys.path`. `_run_gh` stays the only spawn point.
+- Import the baseline reader rather than spawning it (Plan design decision D6), guarded by the repository's established preamble, which reads at `tools/complete_doc_procedure.py`:45-46 and `tools/compare_test_baseline.py`:35-36.
+- The import line is `from tools.compare_test_baseline import DEFAULT_BASELINE, BaselineError, load_baseline`, and the target file has no tools import today, so running it by path puts only the tools directory on sys.path. The existing allowlisted function stays the only process-spawn point.
 - Wait by polling `gh run view <run-id> --json status,conclusion` with `time.sleep` between polls, bounded by `--timeout` (Plan design decision D5).
 
 ## Alternatives considered
 - Reuse `parse_failed_tests` and re-derive the message from the raw log: rejected — it drops everything after ` - ` by contract (`REQ-002`) and its behavior is pinned by AC-6.
 - Resolve a short prefix with `gh run list --commit <prefix>`: rejected (Plan design decision D1) — measured `gh run list --commit 336e2ab` returned `[]` while the full SHA returned the run, so prefixes are matched client-side against `headSha` of the runs the window already returns.
 - Add a separate `--run <id>` selector: rejected (Plan design decision D1) — `--commit` already resolves the run id and a second entry point doubles the option surface.
-- Spawn `tools/compare_test_baseline.py` as `tools/run_tests_isolated.py:62-63` does: rejected (Plan design decision D6) — it would create a second process-spawn point in a tool whose docstring states `_run_gh` is the only one.
+- Spawn `tools/compare_test_baseline.py` as `tools/run_tests_isolated.py` does through its COMPARE_TOOL constant: rejected (Plan design decision D6) — it would create a second process-spawn point in a tool whose docstring states that the allowlisted function is the only one.
 - Derive failed jobs from `--log-failed` prefixes: rejected (Plan design decision D2) — a job whose steps all succeeded produces no log lines, and `--log-failed` prints `UNKNOWN STEP` for some runs, so step names would be wrong.
 
 ## Implementation
@@ -62,16 +81,19 @@
 - `_resolve_commit_runs(raw_runs: list[dict[str, object]], commit: str) -> list[dict[str, object]]`: for a 40-hex value (`re.fullmatch(r"[0-9a-f]{40}", commit)`) the caller passes `--commit <sha>` to `gh run list` and returns what comes back; otherwise filter the already-listed runs by `str(run["headSha"]).startswith(commit)`, keeping the window's order (`gh run list` returns newest first), so the first element is the newest match and `len(...)` is the reported match count.
 - `_run_view_json(run_id: int) -> dict[str, object] | None`: `_run_gh(["run", "view", str(run_id), "--json", "status,conclusion,jobs"])`; a non-zero returncode or a `json.JSONDecodeError` prints one stderr line through `_first_line` and yields `None`, which `main` turns into exit `2`.
 - `_failed_steps_by_job(payload: dict[str, object]) -> list[tuple[str, list[str]]]`: for each `jobs[]` entry whose `conclusion == "failure"`, collect `steps[]` names whose `conclusion == "failure"`; a failed job with no failed step yields an empty list and is still reported.
-- `_normalize_nodeid(nodeid: str) -> str`: split on `::`; turn the first segment from a path into a dotted module name (`tests/tools/test_x.py` -> `tests.tools.test_x`, dropping the `.py`) and rejoin with the remaining segments unchanged, producing the `classname::name` form the baseline records (`tests/check_test_taxonomy.py:454` is the inverse). A nodeid with no `::` is returned unchanged.
+- `_normalize_nodeid(nodeid: str) -> str`: split on `::`; turn the first segment from a path into a dotted module name, dropping the `.py`, and rejoin with the remaining segments unchanged, producing the `classname::name` form the baseline records. A nodeid with no `::` is returned unchanged.
+- The inverse conversion, a dotted module name back to a path, reads at `tools/check_test_taxonomy.py`:454.
 - `_poll_until_complete(run_id: int, interval: int, timeout: int) -> dict[str, object] | None`: loop while the elapsed budget allows, call `_run_view_json` (new) for `status,conclusion` (a `("run", "view")` vector), return the payload when `status == "completed"`, otherwise `time.sleep(interval)` between polls and return `None` when the bound passes. No `time.sleep` before the first poll and no vector outside the allowlist.
 - `_report_per_commit(...)` prints, on stdout, in this order: one header line naming the run id, head sha, `status`, `conclusion`, and the match count; per failed job its name, its failed step names, and either `hook: <hook id>` lines or `hook: <job name>` when the job carries no hook line; then `failed tests grouped by error text:` with one line per group (`count`, message, `example: <nodeid>`); then per failed test `known` or `not in baseline` with its normalized id; then the skill pointer line only when the run is not green, matching the existing `REQ-005` behavior.
 - `main` changes: after the existing option parsing and its guards, branch when `args.commit is not None` into the per-commit flow (resolve, optional wait, fetch state, fetch `--log-failed` for a failed run, group, mark, print, return `0` for a green run, `1` for a not-green or `unfinished` run, `2` for a `gh`/JSON failure, an unmatched selector, or a `BaselineError`). Everything in `tools/check_ci_results.py` from the existing `# REQ-002: query recent runs` comment (line 182) to line 287 stays as it is, including the `--log-failed` vector at line 237.
-- Baseline read: `load_baseline(DEFAULT_BASELINE)` once per per-commit invocation, never in the default path, and `except BaselineError as exc:` prints `baseline <path> line <exc.line>: <exc.message>` to stderr and returns `2`. The baseline file is never written by this tool.
+- Baseline read: `load_baseline(DEFAULT_BASELINE)` once per per-commit invocation, never in the default path, and `except BaselineError as exc:` prints `baseline <path>: <exc>` to stderr and returns `2`; the exception message already names the line number, and the number is carried by `exc.line_no`. The baseline file is never written by this tool.
 - Module size: 10,703 B today against the 32,768 B tools gate, with no row in `tools/check_module_size_tools_baseline.txt`; the new code stays under the gate so no split is needed (Plan Predictable fallout).
 
 ## Compatibility considerations
 - `tests/tools/test_check_ci_results.py` imports `RunRecord`, `group_repeats`, and `parse_failed_tests` (lines 17-18); all three keep their signatures. New nodes are procedure `20261214-083443_02`'s scope, and the Plan's `AC-6` requires the existing 24 nodes to pass unchanged.
-- No module under `scripts/`, `tools/`, or `tests/` other than that test module references this tool (re-verified 2026-12-14 with `rg -l -F "check_ci_results"`: the tool, its test module, the inventory row, the naming note in `tests/tools/test_run_tests_at_ref.py:4`, and the archived-path list `tools/check_archived_status_baseline.txt:451`).
+- No module outside this tool references it by name (re-verified 2026-12-14 with a literal search over the three directories): the tool itself, its test module, the inventory row, one naming note, and one archived-path row.
+- The naming note reads at `tests/tools/test_run_tests_at_ref.py`:4.
+- The archived-path row reads at `tools/check_archived_status_baseline.txt`:451.
 - `tools/compare_test_baseline.py` is imported, never edited. `plans/20261214-002207_basecmp001_baseline-rerun-classify.md` adds the inverse id mapping there with a prefix-longest rule; the two directions share no code, and `load_baseline`'s signature and `BaselineError` are outside that Plan's rows.
 - The two records that describe the tool are separate target rows in this Plan (`tools/TOOL_DESCRIPTIONS.md`, `rules/toolchain-extras.md`), handled by procedures 03 and 04 in the same commit chain, because `tools/check_tool_descriptions_sync.py` and the Plan's `AC-7` compare the records with the tool's behavior.
 - `deploy/deploy.sh` and `deploy/build_binaries.sh` need no change: no `scripts/` or `config/` file is touched (mandatory deployment check).
@@ -85,7 +107,7 @@
 
 ## Validation plan
 - `uv run python tools/check_ci_results.py` before and after the change — identical report text and exit code for the same `gh` data (AC-6, Validation plan row 2). Record the "before" capture before editing.
-- `uv run pytest tests/tools/test_check_ci_results.py -q -p no:randomly` — exit 0, the existing 24 nodes unchanged plus procedure 02's new nodes (AC-1 to AC-6).
+- `uv run pytest tests/tools/test_check_ci_results.py -q -p no:randomly` — exit 0, the existing 24 test definitions unchanged, which pytest collects as 29 nodes because one of them is parametrized, plus procedure 02's new nodes (AC-1 to AC-6).
 - `uv run python tools/check_ci_results.py --commit <recent red commit sha>` — prints the resolved run id, status, conclusion, the match count, each failed job with its failed step names, the error-text groups with counts and one example nodeid, the hook ids, and `known`/`not in baseline` marks, exit `1` (AC-1 to AC-5).
 - `uv run python tools/check_ci_results.py --commit <sha> --wait --interval 1 --timeout 2` — prints the completed report for a finished run or `unfinished` for a running one, with only `run list`/`run view` vectors recorded (AC-4).
 - `uv run python tools/check_ci_results.py --commit zzzznotacommit` — one stderr line, exit `2` (the unmatched-selector decision recorded in `Assumptions`).
@@ -112,10 +134,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | re-read the file first; keep `parse_failed_tests`, `_FAILED_RE`, and the tail of `tools/check_ci_results.py` `main` unchanged |
-| 2 | Add or update tests per Validation plan | Pending | — | — | the test edits themselves belong to procedure 20261214-083443_02 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | capture the pre-change default output first (AC-6) |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | the two records are procedures 03 and 04, same commit chain |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261214-154500 | 20261214-154500 | edits applied, two deviations recorded in the verification block |
+| 2 | Add or update tests per Validation plan | Completed | 20261214-154500 | 20261214-154500 | test edits belong to procedure 02 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261214-154500 | 20261214-154500 | gates Pass, default report byte-identical, live probes recorded |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261214-154500 | 20261214-154500 | the two records are procedures 03 and 04, same commit chain |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
