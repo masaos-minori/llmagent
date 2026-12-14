@@ -171,6 +171,9 @@ Freeze) for the full validation procedure):
   `plan-to-implementation-procedure` derives each procedure's `seq` from this 1-indexed
   position, so the rows of a `Frozen` table MUST NOT be reordered. Canonical
   implementation order lives in this table.
+- Write `itself` in a test file's `Related Tests` cell when that test file is its own target:
+  a test file is never its own companion, so a cell that names only itself contributes no
+  reference, whether it holds `itself` or the row's own path.
 
 ### Reference Files
 
