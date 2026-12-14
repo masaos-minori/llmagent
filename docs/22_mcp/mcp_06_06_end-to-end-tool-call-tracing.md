@@ -14,7 +14,7 @@ related:
 
 To trace a failed tool call through agent, transport, and server logs, follow these steps:
 
-1. The Agent records the call identity as `request_id` (the contract field renamed from `mcp_request_id`) on its audit records. Records are read through the store by the bounded read path the canonical audit runbook [mcp_06_05](./mcp_06_05_reading-audit-logs.md) states; the record shape is owned by [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#audit-log-format), so this step names the identifier to join on rather than a command to run.
+1. The Agent records the call identity as `request_id` on its audit records. Records are read through the store by the bounded read path the canonical audit runbook [mcp_06_05](./mcp_06_05_reading-audit-logs.md) states; the record shape is owned by [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#audit-log-format), so this step names the identifier to join on rather than a command to run.
 2. The server-side `mcp_tool_exec` record for the same call carries the same `request_id`, so the Agent-side record and the server-side record join on it.
 3. The same value is returned as the `X-Request-Id` response header, which is the header the server read for its record.
 4. Check the health status of the `server_key` at that time in `<log_dir>/agent.log`.
@@ -24,7 +24,7 @@ To trace a failed tool call through agent, transport, and server logs, follow th
 
 ## Error Type Distinction in Audit Records (Agent Side)
 
-**Regarding cross-layer correlation:** every audit record is one contract event appended through the single client entry point to one store, owned by the Audit Writer (ADR-018), so all records carry the same correlation fields — `session_id`, `task_id`, `request_id`, and the hashed logical call key — and join to each other on them (see [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#approval-correlation)). The GitHub writer additionally binds the call identifiers in its record fields (`session`, `request`, `call`) through `build_write_audit_fields()` (`scripts/shared/write_outcome.py`, `tests/shared/test_write_outcome.py::test_field_order_is_op_phase_session_request_call`), so a GitHub record can be joined to the Agent-side record on `call` (`idempotency_key`).
+**Regarding cross-layer correlation:** every audit record is one contract event appended through the single client entry point to one store, owned by the Audit Writer (ADR-018), so all records carry the same correlation fields — `session_id`, `task_id`, `request_id`, and the hashed logical call key — and join to each other on them (see [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#approval-correlation)). The GitHub writer additionally binds the call identifiers in its record fields (`session`, `request`, `call`) through `build_write_audit_fields()` (`scripts/shared/write_outcome.py`, `tests/shared/test_write_outcome.py::test_field_order_is_op_phase_session_request_call`), so a GitHub record can be joined to the Agent-side record on `call`, which the contract names `operation_id` and this document's join passages below name by its hashed key ([mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#approval-correlation)).
 
 The agent-side audit event carries the error classification in `error_code` — `error_type` is the argument name in `scripts/agent/tool_audit.py`, which records it as the contract field. See `scripts/agent/tool_audit.py` for the exact values and their assignment logic.
 
@@ -32,18 +32,19 @@ The agent-side audit event carries the error classification in `error_code` — 
 
 ## Idempotency and Dedup Fields in the Audit Trace
 
-Every agent-side `tool_exec` record carries two additional fields:
+The `details_json` of the agent-side `tool_exec` record carries two allow-listed keys:
 
-| Field | Presence | Content |
+| details_json key | Presence | Content |
 |---|---|---|
 | `execution_snapshot_json` | always | Canonical JSON of the deployment fingerprint captured at call start: `deployed_rev`, `git_sha`, `config_hash`, per-DB `schema_versions`. Values are hashes only — never config contents or result bodies. |
 | `dedup_state` | only when non-empty | The dispatcher dedup branch taken: `duplicate_hit`, `in_progress`, `outcome_unknown`, `replay_unavailable`, `replayed`, `store_error`, `lease_conflict`, `reconciliation_required`, `interrupted`. Empty for freshly executed or non-dispatch-originated calls. |
 
-The record also carries `idempotency_key`: the uuid7 logical call id generated once at tool-call
-preparation (`tool_runner._logical_call_id`). It is the same value the call is dispatched under as
-`X-Idempotency-Key`, so the audit line, the durable store row, and the workflow `tool_call_state`
-row can all be matched on it. To follow one call, join on `mcp_request_id` as described at the top
-of this document, or on `idempotency_key`.
+The call is dispatched under the uuid7 logical call id generated once at tool-call preparation
+(`tool_runner._logical_call_id`), the same value the transport carries as `X-Idempotency-Key`. The
+audit record carries the hashed key as `idempotency_key_hash`, never the raw value; the durable
+store that keys on the raw id is [db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md). To
+follow one call, join on `request_id` and `idempotency_key_hash` as described at the top of this
+document.
 
 Two records of one operation join on the logical call id, `args_hash`, and `call`. `call` is
 `operation_id` in the contract (`scripts/audit_store/events.py`), and the GitHub writer passes the
@@ -61,7 +62,7 @@ operation are the record shape described in
 
 | Field | Content |
 |---|---|
-| `idempotency_key` | The uuid7 logical call id generated at preparation; the wire `X-Idempotency-Key`. |
+| `idempotency_key_hash` | Hash of the uuid7 logical call id, carried hashed and never raw. The transport carries the raw id as `X-Idempotency-Key` and the durable store keys on it ([db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md)). |
 | `call_id` | The same logical call id, named `call_id` on the preparation-phase execution context (`tool_call_identity._logical_call_id()` in `scripts/agent/tool_call_identity.py`). It is the sole key of the `tool_call_state` row and the `call` field of a GitHub dedicated audit record; nothing is derived from other ids. |
 | `turn_id` | The turn id the call belongs to. |
 | `task_id` | On audit events, the turn id (INV-11). On the `transport_failure` diagnostic record, the workflow task id. |
@@ -90,7 +91,7 @@ from a code-revision change. Tolerant readers record `"unknown"` (missing revisi
 Example line (synthetic values) — a replayed completed-hit served from the durable store:
 
 ``` text
-{"event":"tool_exec","tool":"write_file","is_error":false,"error_type":"","mcp_request_id":"req-000000000000","idempotency_key":"0194f3c2-7b1e-7c3a-9d52-5a8e1f0b6c47","dedup_state":"duplicate_hit","execution_snapshot_json":"{\"config_hash\":\"…\",\"deployed_rev\":\"…\",\"git_sha\":\"…\",\"schema_versions\":{…}}","ts":1761900000.0}
+{"event_type":"tool_exec","tool_name":"write_file","error_code":"","request_id":"req-000000000000","idempotency_key_hash":"7f3a9c1e8b52d604","details_json":"{\"dedup_state\":\"duplicate_hit\",\"execution_snapshot_json\":\"{\\\"config_hash\\\":\\\"…\\\",\\\"deployed_rev\\\":\\\"…\\\",\\\"git_sha\\\":\\\"…\\\",\\\"schema_versions\\\":{…}}\"}","occurred_at":1761900000.0}
 ```
 
 ## Per-Server Error Counters

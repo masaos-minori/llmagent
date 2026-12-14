@@ -51,12 +51,12 @@ related:
 |---|---|---|
 | `is_error` | `True` | `True` |
 | `error_type` | `"tool"` | `"transport"` |
-| `mcp_request_id` | Set (server responded) | `""` (no response received) |
+| `request_id` | Set (server responded) | `""` (no response received) |
 | `McpServerHealthRegistry` | `record_success()` (server responded) | `record_failure()` (unable to reach server) |
 | `stat_tool_errors` | Incremented | No change |
 | `stat_transport_errors` | No change | Incremented |
 
-A tool error means the server processed the request but returned an error. A transport error means the agent never received a response from the server.
+A tool error means the server processed the request but returned an error. A transport error means the agent never received a response from the server. The stored record shape and its correlation fields are defined in [mcp_02_03](mcp_02_03_audit-logging-and-errors.md).
 
 For operational tracing procedures, see [mcp_06 End-to-End Tool Call Tracing](mcp_06_06_end-to-end-tool-call-tracing.md#end-to-end-tool-call-tracing).
 

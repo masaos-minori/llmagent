@@ -107,7 +107,7 @@ Semantics: `record_failure` increments the failure count (`HALF_OPEN` goes strai
 
 ## End-to-End Tool Call Tracing
 
-Correlation keys (`X-Session-Id`, `X-Request-Id`, `server_key`, `tool_name`) are defined in [mcp_02_01](mcp_02_01_endpoints-and-transport.md#correlation-keys). To trace a single tool call, combine `X-Request-Id` (unique per call) and `X-Session-Id` (spans the entire session). The Agent audit record stores the server request id as `mcp_request_id`.
+Correlation keys (`X-Session-Id`, `X-Request-Id`, `server_key`, `tool_name`) are defined in [mcp_02_01](mcp_02_01_endpoints-and-transport.md#correlation-keys). To trace a single tool call, combine `X-Request-Id` (unique per call) and `X-Session-Id` (spans the entire session). The Agent audit record stores the server request id as `request_id` (record shape: [mcp_02_03](mcp_02_03_audit-logging-and-errors.md)).
 
 ### Example Success Path
 

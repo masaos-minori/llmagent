@@ -154,6 +154,12 @@ Freeze) for the full validation procedure):
 - Record a test, configuration, schema, migration, deployment, or documentation file as
   its own row when it requires modification — do not fold it into the row for the
   source file it accompanies.
+- Record a checker baseline file whose rows record a size ceiling (for example
+  `tools/check_module_size_tools_baseline.txt`, `tools/check_skill_size_baseline.txt`) as its
+  own row when a change moves a baselined file's size in either direction; a shrink
+  MUST tighten the row in the same change rather than leave the checker's advisory report
+  unactioned. The rule covers a recorded size ceiling, not an allow-list baseline its owning
+  tool gates by owner approval.
 - `Validation Status` is `Verified` or `Needs confirmation` per row; every row must be
   `Verified` before this section may be marked `Frozen`.
 - Write every `File Path` cell, every `tests/...py` path in `Related Tests`, and every path in

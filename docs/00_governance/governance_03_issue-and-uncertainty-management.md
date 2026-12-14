@@ -457,6 +457,24 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Resolution Target:** the confirmed meaning recorded through an approved ADR change referenced from the admission section of this page
 - **Blocking:** None
 
+#### NC-022
+
+- **ID:** NC-022
+- **Source File:** `rules/toolchain.md`
+- **Section:** Standard validation sequence > 2. Type check (the `--no-incremental` measurement paragraphs)
+- **Line Number:** 72
+- **Question:** Is the cost of keeping `--no-incremental` in the pre-commit mypy hook approved as the price of a verdict independent of cache state, or should the flag be removed so the hook runs mypy the way CI and the gate already do?
+- **Evidence:** Four runs on 2026-12-14 at HEAD `17ffba811` on the 4-thread `Intel(R) N100` host with mypy 2.1.0: 20.85 s incremental with a fresh `--cache-dir`, 0.43 s incremental warm, 20.73 s with `--no-incremental` against a fresh cache dir, and 20.87 s with `--no-incremental` against a warm one, all exit 0 with `Success: no issues found in 732 source files`. The mypy hook took 21.09 s for the 27-hook `--all-files` run. A content change that preserves both mtime and size yields a clean verdict from a warm incremental run and `Unused "type: ignore" comment  [unused-ignore]` with exit 1 from `--no-incremental`, while a change to either mtime or size is detected by a warm run. The gate path (`tools/_validation_gate_toolchain.py`) and CI (`.github/workflows/ci.yml`) run mypy incrementally. The flag was added by commit `56f41cc4f3b4c02934dd07c59984bb56e94d1155` with the stated reason "without incremental cache". The undetected-change case has only been produced by an artificially mtime-and-size-preserving write, and pre-commit's own staged-files-only path reported the change with exit 1 and `unused-ignore` in 1.37 s, because that path restores with `git checkout -- .` in `pre_commit/staged_files_only.py` under the dev venv, which rewrites the file and advances its mtime. The earlier hookperf001 plan recorded this question as `UNK-05`.
+- **Impact:** Keeping the flag costs about 20.4 s on every commit that triggers the mypy hook, against a stale-verdict class measured only through an artificial write and not reproduced by this repository's own tooling; removing it would make the hook, CI and the gate three identical invocations, at the price of a verdict that depends on cache mtime and size state. `types: [python]` makes every staged `.py` change a trigger.
+- **Required Action:** The owner chooses one of the two options and records it. Keeping the flag leaves `.pre-commit-config.yaml` unchanged and this entry is taken out of the inventory. Removing it edits only the hook `entry` line, rewrites the measurement paragraphs in `rules/toolchain.md` section 2, and updates the parametrized non-tool-hook fixture at lines 471-484 of `tests/tools/test_run_validation_gates.py`. Until the choice is recorded, the hook entry and the documented command stay as they are.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-14
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** the owner's decision recorded in `rules/toolchain.md` section 2 and, if the flag is dropped, in the hook entry of `.pre-commit-config.yaml`
+- **Blocking:** None
+
 ## Part 3: Canonical Source Conflict
 
 ### Purpose

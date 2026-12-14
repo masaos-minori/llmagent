@@ -127,7 +127,7 @@ See also: [security_02_high-risk-tool-common-policy.md](../91_security/security_
 
 **Health:** `dependencies.github_token="not_set"` when the token is missing (`degraded`, HTTP 503); otherwise `ok`. The details report `audit_failure_count`, the number of audit-write failures since startup.
 **Logs:** `<log_dir>/github-mcp.log`
-**Audit layers:** Layer1 (Agent/MCP shared): `tool_exec` / Layer2 (per-server application log): `mcp_tool_exec` / Layer3 none (the intent and completion records are appended through the audit client)
+**Audit layers:** Layer1 `tool_exec`, Layer2 `mcp_tool_exec` (one shared audit record per dispatched tool call, appended through the audit client, which stamps `service` as `github` for this server and writes to the single audit store), Layer3 none. There is no dedicated audit log file: this server's application log is not audit evidence ([mcp_06_10](mcp_06_10_health-reasons-and-error-kinds.md)); the record shape and how to read these records are owned by [mcp_02_03](mcp_02_03_audit-logging-and-errors.md) and [mcp_06_05](mcp_06_05_reading-audit-logs.md).
 
 ---
 
