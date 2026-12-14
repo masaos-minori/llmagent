@@ -143,7 +143,14 @@ Move the class verbatim (name, `BaseException` base, docstring), declare it in t
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261214-181800_01_scripts_agent_shared_exceptions.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261214-181800_02_scripts_agent_startup.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-181800_03_scripts_agent_shared_retry_helper.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-181800_04_scripts_agent_startup_mcp_starter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-181800_05_scripts_agent_repl.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261214-181800_06_tests_agent_test_startup_rollback.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261214-181800_07_tests_agent_test_startup_component_init.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261214-181800_09_tests_agent_test_startup_mcp_lifecycle.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -172,3 +179,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue `Required Changes` row 4, `Testing Expectations` (optional cycle guard) | `tests/agent/test_startup_mcp_lifecycle.py` | 3 | AC-4 | N/A | Explicit in issue |
 | REQ-004 | Issue `Required Changes` row 4, `Testing Expectations` (optional cycle guard) | `tests/agent/test_retry_helper.py` | 3 | AC-4 | N/A | Explicit in issue |
 | REQ-004 | Issue `Required Changes` row 4, `Testing Expectations` (optional cycle guard) | `tests/agent/test_startup_mcp_starter.py` | 3 | AC-4 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261214-181800 -->
