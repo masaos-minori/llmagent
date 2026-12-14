@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from shared.logger import Logger
+from shared.logger import AGENT_LOG_PATH, Logger
 
 from agent.context import AgentContext
 from agent.factory import build_agent_context, init_tracer
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from agent.cli_view import CLIView
     from agent.commands.registry import CommandRegistry
 
-logger = Logger(__name__, "/opt/llm/logs/agent.log")
+logger = Logger(__name__, AGENT_LOG_PATH)
 
 
 class ComponentInitializer:
