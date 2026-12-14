@@ -40,9 +40,9 @@ async def retry_once_with_delay[T](
     exactly one attempt after the delay. StartupInterrupted is raised without
     calling *fn* when shutdown is already set or fires during the delay.
     """
-    from shared.logger import Logger
+    from shared.logger import AGENT_LOG_PATH, Logger
 
-    logger = Logger(__name__, "/opt/llm/logs/agent.log")
+    logger = Logger(__name__, AGENT_LOG_PATH)
 
     if not skip_first_attempt:
         try:
