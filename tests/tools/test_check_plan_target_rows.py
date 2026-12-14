@@ -106,6 +106,49 @@ def test_the_itself_marker_is_ignored(
     assert "companion test rows: 0" in out
 
 
+def test_a_row_naming_its_own_path_is_not_its_companion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = [
+        _row("tests/tools/test_a.py", "`tests/tools/test_a.py`"),
+        _row("tests/tools/test_b.py", "itself"),
+    ]
+
+    out = _run(tmp_path, rows, monkeypatch, capsys)
+
+    assert "companion test rows: 0" in out
+    assert "documents to generate: 2" in out
+
+
+def test_a_self_naming_cell_does_not_stop_another_row_naming_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = [
+        _row("tools/a.py", "`tests/tools/test_x.py`"),
+        _row("tests/tools/test_x.py", "`tests/tools/test_x.py`"),
+    ]
+
+    out = _run(tmp_path, rows, monkeypatch, capsys)
+
+    assert "companion: seq 2 tests/tools/test_x.py <- row 1" in out
+    assert "documents to generate: 1" in out
+
+
+def test_itself_adds_no_reference_next_to_a_real_companion_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = [
+        _row("tools/a.py", "`tests/tools/test_x.py`"),
+        _row("tests/tools/test_x.py", "itself"),
+    ]
+
+    out = _run(tmp_path, rows, monkeypatch, capsys)
+
+    assert "companion: seq 2 tests/tools/test_x.py <- row 1" in out
+    assert "companion test rows: 1" in out
+    assert "documents to generate: 1" in out
+
+
 def test_a_semicolon_list_names_both_tests(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

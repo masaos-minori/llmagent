@@ -109,9 +109,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: skip a token equal to the row's own path and update the docstring bullet | Pending | — | — | REQ-001 to REQ-003 |
-| 2 | Companion tests: T-001 to T-003 through `_row`/`_run`, seven existing functions unedited | Pending | — | — | REQ-005 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the characterization diff against `pre_*.txt` | Pending | — | — | T-005, T-006 |
+| 1 | Phase 1: skip a token equal to the row's own path and update the docstring bullet | Completed | 20261215-074407 | 20261215-074407 | REQ-001 to REQ-003 condition added inside the existing loop; docstring bullet states the own-path exclusion; printed prefixes, cell split, duplicate detection and exit 0 unchanged; main stays radon C |
+| 2 | Companion tests: T-001 to T-003 through `_row`/`_run`, seven existing functions unedited | Completed | 20261215-074407 | 20261215-074407 | REQ-005 three nodes added through _row/_run; git diff shows 43 insertions and no deletions, so the seven existing functions are unedited; 10 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the characterization diff against `pre_*.txt` | Completed | 20261215-074407 | 20261215-074417 | T-005, T-006 ruff format/check, mypy, module size (2681 B, not baselined), bandit, run_validation_gates, check_tool_descriptions_sync all pass; characterization: rowself001, ciparity001, testsel001, doc003, planbase001, replrev001 byte-identical, basecmp001 0->2 companions (documents 6->4), reqtrace001 0->1 (documents 4->3); probe4 row 1 no longer self-companion, companion test rows 1, documents 3 full suite 19703 passed 1 skipped, one new failure: tests/mcp_servers/test_mcp_dispatch_concurrency.py::TestLeaseHeartbeat::test_lease_renewed_while_the_handler_runs, passes alone three times and compare_test_baseline reports passes alone, so it is recorded as a flaky occurrence under issues/20261215-064740_flaky001_flaky-full-suite-nodes.md class 2, not entered in the baseline |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

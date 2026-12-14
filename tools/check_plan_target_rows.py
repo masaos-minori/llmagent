@@ -4,7 +4,9 @@
 Reads a plan's `Implementation Target Files` table and reports, per row:
 - its position (seq), file path, and Related Tests cell,
 - whether the test row qualifies as a companion of exactly one code row
-  (`plan-to-implementation-procedure` Core Execution Rules),
+  (`plan-to-implementation-procedure` Core Execution Rules); a row's own `File Path` never
+  makes it its own companion, so a cell naming only itself contributes no reference,
+  whether it is written as `itself` or as the row's own path,
 - rows that name the same file more than once.
 
 Read-only analysis tool for plan-to-implementation-procedure Step 3.
@@ -43,7 +45,12 @@ def main() -> int:
     named_by: dict[str, list[str]] = {}
     for row in rows:
         for test in [t.strip().strip("`") for t in re.split(r"[,;]", row["tests"])]:
-            if test and test != "itself" and test.startswith("tests/"):
+            if (
+                test
+                and test != "itself"
+                and test != row["path"]
+                and test.startswith("tests/")
+            ):
                 named_by.setdefault(test, []).append(row["seq"])
 
     print(f"rows: {len(rows)}")

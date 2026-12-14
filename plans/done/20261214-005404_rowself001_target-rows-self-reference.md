@@ -165,8 +165,8 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: companion counting and docstring in `tools/check_plan_target_rows.py` (row 1) | In Progress | — | — | own-path skip only |
-| 2 | Phase 2: tests in `tests/tools/test_check_plan_target_rows.py` (row 2) | In Progress | — | — | seven existing functions unedited |
+| 1 | Phase 1: companion counting and docstring in `tools/check_plan_target_rows.py` (row 1) | Completed | — | 20261215-074422 | own-path skip only |
+| 2 | Phase 2: tests in `tests/tools/test_check_plan_target_rows.py` (row 2) | Completed | — | 20261215-074422 | seven existing functions unedited |
 | 3 | Phase 3: convention bullet in `templates/plan.md` (row 3) | In Progress | — | — | appended after the order-rows bullet |
 | 4 | Phase 4: verification (no target row) | Pending | — | — | no deploy step applies |
 
@@ -178,7 +178,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-175552_01_tools_check_plan_target_rows.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261214-175552_01_tools_check_plan_target_rows.py.md | 1,4 | Procedure | Completed | — | — |
 | implementations/20261214-175552_03_templates_plan.md.md | 3,4 | Procedure | Pending | — | — |
 
 ## Traceability
