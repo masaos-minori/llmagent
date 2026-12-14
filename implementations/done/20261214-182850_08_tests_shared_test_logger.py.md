@@ -50,8 +50,8 @@ Tests for the six agent modules (covered by their existing tests and the `rg` sc
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the test and imports (Method above) | Pending | — | — | REQ-001, REQ-003 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | pytest and ruff of the file |
+| 1 | Add the test and imports (Method above) | Completed | 20261215-081404 | 20261215-081404 | REQ-001, REQ-003 test added as a new class TestAgentLogPath at the end of the file with the single function test_agent_log_path_is_production_agent_log; both names are new; the import list gained AGENT_LOG_PATH and _PRODUCTION_LOG_PREFIX, and ruff isort placed _PRODUCTION_LOG_PREFIX before AGENT_LOG_PATH in that block, so the sorted order the procedure asked for is the one ruff produces; assumption 8 confirmed, no test mentioned agent.log before this cycle |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-081404 | 20261215-081404 | pytest and ruff of the file pytest 36 passed (35 existing nodes unchanged plus the new one), ruff check and format pass, check_test_taxonomy pass, run_validation_gates pass; the Detail step that runs the test before seq 01 was skipped because the constant already exists, so the ImportError check cannot be observed; mypy reports 6 pre-existing errors in this test file, unchanged by this cycle; plan step 1 is completed because this test was its second sub-step |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -12,6 +12,8 @@ from unittest.mock import MagicMock, patch
 import orjson
 import pytest
 from shared.logger import (
+    _PRODUCTION_LOG_PREFIX,
+    AGENT_LOG_PATH,
     Logger,
     _ContextFilter,
     _fallback_logger,
@@ -387,3 +389,9 @@ class TestExceptionRedaction:
         with pytest.raises(ValueError, match="must be a non-empty str") as exc_info:
             _require_str(12345, "param_name")
         assert "12345" not in str(exc_info.value)
+
+
+class TestAgentLogPath:
+    def test_agent_log_path_is_production_agent_log(self) -> None:
+        assert AGENT_LOG_PATH == "/opt/llm/logs/agent.log"
+        assert AGENT_LOG_PATH.startswith(_PRODUCTION_LOG_PREFIX)

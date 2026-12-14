@@ -117,7 +117,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `AGENT_LOG_PATH` and its test | Pending | — | — | REQ-001, REQ-003 |
+| 1 | Add `AGENT_LOG_PATH` and its test | Completed | — | 20261215-081405 | REQ-001, REQ-003 |
 | 2 | Substitute the six construction sites | Completed | — | 20261215-081106 | REQ-002 |
 | 3 | Validate and hand off deploy | Pending | — | — | REQ-001..003 |
 
@@ -136,7 +136,7 @@ N/A: no release unit
 | implementations/20261214-182850_05_scripts_agent_startup_component_init.py.md | 2 | Procedure | Completed | — | — |
 | implementations/20261214-182850_06_scripts_agent_startup_reporter.py.md | 2 | Procedure | Completed | — | — |
 | implementations/20261214-182850_07_scripts_agent_shared_retry_helper.py.md | 2 | Procedure | Completed | — | — |
-| implementations/20261214-182850_08_tests_shared_test_logger.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261214-182850_08_tests_shared_test_logger.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
