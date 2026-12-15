@@ -61,9 +61,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none required (private method) | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-172923 | 20261215-172923 | Step2 clean; Files: scripts/agent/repl_input_loop.py, tests/agent/test_repl.py (seven test-local loop variables removed, the one used by the run_in_executor spy kept; 104 nodes before and after) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-172923 | 20261215-172923 |  |
+| 3 | Update documentation: none required (private method) | Completed | 20261215-172923 | 20261215-172923 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

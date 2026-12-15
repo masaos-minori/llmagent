@@ -831,14 +831,13 @@ class TestReadInputShutdownRace:
     async def test_shutdown_event_set_before_input_returns_none(self):
         repl = _make_repl_for_shutdown()
         repl._shutdown_event.set()
-        loop = asyncio.get_event_loop()
         release = threading.Event()
         try:
             # Keep the executor thread from reading the real (captured) stdin.
             with patch(
                 "builtins.input", side_effect=lambda p: (release.wait(5), "never")[1]
             ):
-                result = await repl._input_loop._read_input(loop)
+                result = await repl._input_loop._read_input()
         finally:
             release.set()
         assert result is None
@@ -846,7 +845,6 @@ class TestReadInputShutdownRace:
     @pytest.mark.asyncio
     async def test_shutdown_event_fires_while_awaiting_input(self):
         repl = _make_repl_for_shutdown()
-        loop = asyncio.get_event_loop()
 
         async def set_event_soon():
             await asyncio.sleep(0.05)
@@ -854,9 +852,7 @@ class TestReadInputShutdownRace:
 
         asyncio.ensure_future(set_event_soon())
         with patch("builtins.input", side_effect=lambda p: (time.sleep(5), "never")[1]):
-            result = await asyncio.wait_for(
-                repl._input_loop._read_input(loop), timeout=1.0
-            )
+            result = await asyncio.wait_for(repl._input_loop._read_input(), timeout=1.0)
         assert result is None
 
     @pytest.mark.asyncio
@@ -864,8 +860,7 @@ class TestReadInputShutdownRace:
         repl = _make_repl_for_shutdown()
         repl._shutdown_event = None
         monkeypatch.setattr("builtins.input", lambda p: "hello")
-        loop = asyncio.get_event_loop()
-        result = await repl._input_loop._read_input(loop)
+        result = await repl._input_loop._read_input()
         assert result == "hello"
 
     @pytest.mark.asyncio
@@ -874,8 +869,7 @@ class TestReadInputShutdownRace:
         monkeypatch.setattr(
             "builtins.input", lambda p: (_ for _ in ()).throw(EOFError())
         )
-        loop = asyncio.get_event_loop()
-        result = await repl._input_loop._read_input(loop)
+        result = await repl._input_loop._read_input()
         assert result is None
 
     @pytest.mark.asyncio
@@ -884,10 +878,9 @@ class TestReadInputShutdownRace:
         (independent of shutdown_event), so input_coro.result() raises
         asyncio.CancelledError rather than shutdown_coro winning the race."""
         repl = _make_repl_for_shutdown()
-        loop = asyncio.get_event_loop()
 
         with patch("builtins.input", side_effect=lambda p: (time.sleep(5), "never")[1]):
-            read_task = asyncio.ensure_future(repl._input_loop._read_input(loop))
+            read_task = asyncio.ensure_future(repl._input_loop._read_input())
             await asyncio.sleep(0.05)
             assert repl._input_loop._input_coro is not None
             repl._input_loop._input_coro.cancel()
@@ -910,7 +903,7 @@ class TestPromptReadDoesNotUseAnExecutor:
             patch("builtins.input", return_value="hello"),
             patch.object(loop, "run_in_executor") as spy,
         ):
-            result = await repl._input_loop._read_input(loop)
+            result = await repl._input_loop._read_input()
         spy.assert_not_called()
         assert result == "hello"
         assert {t for t in threading.enumerate() if not t.daemon} == non_daemon_before
@@ -923,7 +916,6 @@ class TestPromptInterruptAndEofUnchanged:
         self, error: type[BaseException]
     ) -> None:
         repl = _make_repl_for_shutdown()
-        loop = asyncio.get_running_loop()
         with (
             patch("builtins.input", side_effect=error),
             patch.object(
@@ -932,7 +924,7 @@ class TestPromptInterruptAndEofUnchanged:
                 wraps=repl._input_loop._abort_input,
             ) as abort,
         ):
-            assert await repl._input_loop._read_input(loop) is None
+            assert await repl._input_loop._read_input() is None
         abort.assert_called_once()
 
     @pytest.mark.asyncio
@@ -942,9 +934,8 @@ class TestPromptInterruptAndEofUnchanged:
     ) -> None:
         repl = _make_repl_for_shutdown()
         repl._input_loop._shutdown_event = None
-        loop = asyncio.get_running_loop()
         with patch("builtins.input", side_effect=error):
-            assert await repl._input_loop._read_input(loop) is None
+            assert await repl._input_loop._read_input() is None
         repl._view.write_turn_end.assert_called_once()
 
 

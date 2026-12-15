@@ -33,8 +33,6 @@ if TYPE_CHECKING:
     from agent.context import AgentContext
     from agent.orchestrator import Orchestrator
 
-_REPL_RESERVED_COMMANDS = frozenset(["/exit"])
-
 
 class _TurnFlow(StrEnum):
     """How the REPL loop goes on after a turn."""
@@ -206,7 +204,7 @@ class ReplInputLoop:
         )
         return ""
 
-    async def _read_input(self, loop: asyncio.AbstractEventLoop) -> str | None:
+    async def _read_input(self) -> str | None:
         """Read a single input line through the controller, with multiline continuation."""
         request = InputRequest(PromptKind.NORMAL, "> ")
         shutdown_event = self._shutdown_event
@@ -424,7 +422,6 @@ class ReplInputLoop:
             raise RuntimeError("_repl_loop called before _init_components()")
         if self._orchestrator is None:
             raise RuntimeError("_repl_loop called before _init_components()")
-        loop = asyncio.get_running_loop()
         while True:
             if not self._accepts_work():
                 # Shutdown began: stop offering prompts, release any pending approval
@@ -432,7 +429,7 @@ class ReplInputLoop:
                 self._report_shutdown_refusal()
                 self._stop_accepting_input()
                 break
-            line = await self._read_input(loop)
+            line = await self._read_input()
             if line is None:
                 break
             if not line:
