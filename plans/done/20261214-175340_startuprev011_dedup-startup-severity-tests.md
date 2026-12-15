@@ -105,9 +105,9 @@ Path A direct verification (Step 3): the harness patches `agent.startup_validati
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tests/agent/_startup_check_harness.py` | Pending | — | — | REQ-002 |
-| 2 | Repoint `tests/agent/test_startup_severity_classification.py` | Pending | — | — | REQ-002, REQ-003 |
-| 3 | Delete the duplicate class and harness in `tests/agent/test_startup.py` | Pending | — | — | REQ-001..003 |
+| 1 | Create `tests/agent/_startup_check_harness.py` | Completed | — | 20261215-141026 | REQ-002 |
+| 2 | Repoint `tests/agent/test_startup_severity_classification.py` | Completed | — | 20261215-141026 | REQ-002, REQ-003 |
+| 3 | Delete the duplicate class and harness in `tests/agent/test_startup.py` | Completed | — | 20261215-141026 | REQ-001..003 |
 | 4 | Compare node ids, run tests and gates | Pending | — | — | REQ-001..003 |
 
 ### Blocker Log
@@ -118,7 +118,7 @@ Path A direct verification (Step 3): the harness patches `agent.startup_validati
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-192833_01_tests_agent__startup_check_harness.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261214-192833_01_tests_agent__startup_check_harness.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
