@@ -77,8 +77,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/error_injection_service.py` | `ErrorInjectionService` | `class ErrorInjectionService` | Service for handling synthetic error injection in agent turns. |
 | `scripts/agent/factory.py` | `LlmClientResult` | `class LlmClientResult` | Result of building httpx.AsyncClient and LLMClient. |
 |  | `ToolExecutorResult` | `class ToolExecutorResult` | Result of building ToolExecutor, lifecycle manager, and health registry. |
-|  | `HistoryManagerResult` | `class HistoryManagerResult` | Result of building HistoryManager. |
-|  | `init_tracer` | `def init_tracer(ctx) -> object` | Build and return an OTel tracer; returns a NoOp stub when otel_enabled=False. |
+|  | `init_tracer` | `def init_tracer(ctx) -> TracerProtocol` | Build and return an OTel tracer; returns a NoOp stub when otel_enabled=False. |
 |  | `build_agent_context` | `def build_agent_context(ctx, view, *, on_client_created) -> None` | Inject all services into ctx.services. |
 | `scripts/agent/history.py` | `is_conversation_summary` | `def is_conversation_summary(message) -> bool` | Return True when *message* is a canonical conversation-summary row. |
 |  | `HistoryCompressionError` | `class HistoryCompressionError` | Raised when LLM-based history compression fails. |

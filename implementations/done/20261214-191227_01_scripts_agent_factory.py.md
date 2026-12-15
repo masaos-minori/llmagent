@@ -59,8 +59,8 @@ Making the factory or `session_title.py` consume `ctx.conv.llm_url`, moving its 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit `scripts/agent/factory.py` (Method 1-7) | Pending | — | — | REQ-001..004 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | ruff, mypy, bandit, pytest |
+| 1 | Edit `scripts/agent/factory.py` (Method 1-7) | Completed | 20261215-084123 | 20261215-084123 | REQ-001..004 Method 1 as written cannot confirm the claim: the pattern also matches unrelated names, Logger._logger in scripts/shared/logger.py, module-level _logger in scripts/agent/lifecycle_router.py, and test helper names such as _capture_logger; the name-bounded scan found only the factory definition for both names plus the generated docs and manifest rows, so the delete proceeded; dataclass stays used by the two remaining result dataclasses; no comment above the deleted lines described only them |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-084123 | 20261215-084123 | ruff, mypy, bandit, pytest ruff format/check, mypy, bandit, check_mock_patch_targets, check_docstrings, run_validation_gates pass; scans match nothing; tests/agent/test_agent_factory.py, test_startup_component_init.py and test_orchestrator.py 205 passed unchanged; the consumer at scripts/agent/startup_component_init.py:118 is clean because Orchestrator takes tracer as Any, so no typing defect to report; the generator run that procedures 03 and 04 own had to be part of this cycle because the pre-commit hook and the reference gate compare scripts/agent/ against the committed manifest, so docs/23_agent/agent_13_reference-api-generated.md and registry/manifests/agent_api.yaml are committed here with the expected diff only, the HistoryManagerResult row or entry removed and the init_tracer signature updated |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

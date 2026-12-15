@@ -115,7 +115,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Clean helpers and annotate `init_tracer` in `scripts/agent/factory.py` | Pending | — | — | REQ-001..004 |
+| 1 | Clean helpers and annotate `init_tracer` in `scripts/agent/factory.py` | Completed | 20261215-093828 | 20261215-093828 | REQ-001..004 the generated reference row and manifest entry that procedures 03 and 04 own were produced in this cycle by the generator run the reference gate requires, so docs/23_agent/agent_13_reference-api-generated.md and registry/manifests/agent_api.yaml are committed with the factory change; procedures 02, 03 and 04 remain open and step 3 stays pending |
 | 2 | Comment the session-title derivation | Pending | — | — | REQ-004 |
 | 3 | Regenerate the reference, validate, hand off deploy | Pending | — | — | REQ-001..004 |
 
@@ -127,7 +127,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-191227_01_scripts_agent_factory.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261214-191227_01_scripts_agent_factory.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261214-191227_02_scripts_agent_services_session_title.py.md | 2 | Procedure | Pending | — | — |
 | implementations/20261214-191227_03_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
 | implementations/20261214-191227_04_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |

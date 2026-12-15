@@ -377,14 +377,9 @@ entries:
   signature: class ToolExecutorResult
   summary: Result of building ToolExecutor, lifecycle manager, and health registry.
 - file: scripts/agent/factory.py
-  kind: class
-  name: HistoryManagerResult
-  signature: class HistoryManagerResult
-  summary: Result of building HistoryManager.
-- file: scripts/agent/factory.py
   kind: function
   name: init_tracer
-  signature: def init_tracer(ctx) -> object
+  signature: def init_tracer(ctx) -> TracerProtocol
   summary: Build and return an OTel tracer; returns a NoOp stub when otel_enabled=False.
 - file: scripts/agent/factory.py
   kind: function

@@ -14,7 +14,6 @@ Both implement LifecycleManagerProtocol.
 
 from __future__ import annotations
 
-import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -24,7 +23,7 @@ from audit_store.client import AuditClient
 from audit_store.socket_writer import SocketWriter, resolve_socket_path
 from shared.llm_client import LLMClient, build_llm_url
 from shared.mcp_health import McpServerHealthRegistry
-from shared.otel_tracer import build_tracer
+from shared.otel_tracer import TracerProtocol, build_tracer
 from shared.tool_executor import ToolExecutor
 
 from agent.cli_view import CLIView
@@ -37,8 +36,6 @@ from agent.repository_gateway import RepositoryGateway
 from agent.services.config_pending_state import PendingConfigState
 from agent.services.maintenance_jobs import MaintenanceJobRegistry
 from agent.workflow.state_store import StateStore
-
-_logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -56,13 +53,6 @@ class ToolExecutorResult:
     tools: ToolExecutor
     lifecycle: LifecycleManagerProtocol
     health_registry: McpServerHealthRegistry
-
-
-@dataclass(frozen=True)
-class HistoryManagerResult:
-    """Result of building HistoryManager."""
-
-    history_manager: HistoryManager
 
 
 def _build_audit_client(ctx: AgentContext) -> AuditClient:
@@ -143,25 +133,24 @@ def _build_history_manager(
     ctx: AgentContext,
     view: CLIView,
     http: httpx.AsyncClient,
-) -> HistoryManagerResult:
+) -> HistoryManager:
     """Build and return HistoryManager."""
-    return HistoryManagerResult(
-        history_manager=HistoryManager(
-            http,
-            llm_url=build_llm_url(ctx.cfg.llm.llm_url),
-            char_limit=ctx.cfg.llm.context_char_limit,
-            compress_turns=ctx.cfg.llm.context_compress_turns,
-            compress_temperature=ctx.cfg.llm.llm_compress_temperature,
-            compress_max_tokens=ctx.cfg.llm.llm_compress_max_tokens,
-            on_compress=view.write_compress_notice,
-            protect_turns=ctx.cfg.llm.history_protect_turns,
-            token_limit=ctx.cfg.llm.context_token_limit,
-            tokenize_url=ctx.cfg.llm.tokenize_url,
-        )
+    return HistoryManager(
+        http,
+        # Derived here: ctx.conv.llm_url is assigned by ComponentInitializer only after build_agent_context returns.
+        llm_url=build_llm_url(ctx.cfg.llm.llm_url),
+        char_limit=ctx.cfg.llm.context_char_limit,
+        compress_turns=ctx.cfg.llm.context_compress_turns,
+        compress_temperature=ctx.cfg.llm.llm_compress_temperature,
+        compress_max_tokens=ctx.cfg.llm.llm_compress_max_tokens,
+        on_compress=view.write_compress_notice,
+        protect_turns=ctx.cfg.llm.history_protect_turns,
+        token_limit=ctx.cfg.llm.context_token_limit,
+        tokenize_url=ctx.cfg.llm.tokenize_url,
     )
 
 
-def init_tracer(ctx: AgentContext) -> object:
+def init_tracer(ctx: AgentContext) -> TracerProtocol:
     """Build and return an OTel tracer; returns a NoOp stub when otel_enabled=False."""
     return build_tracer(
         enabled=ctx.cfg.obs.otel_enabled,
@@ -190,7 +179,7 @@ def build_agent_context(
     llm_result = _build_llm_client(ctx, view, on_client_created=on_client_created)
     http = llm_result.http
     tools_result = _build_tool_executor(ctx, http)
-    hist_result = _build_history_manager(ctx, view, http)
+    hist_mgr = _build_history_manager(ctx, view, http)
     job_registry = MaintenanceJobRegistry()
     pending_config = PendingConfigState()
 
@@ -199,7 +188,7 @@ def build_agent_context(
         llm=llm_result.llm,
         tools=tools_result.tools,
         lifecycle=tools_result.lifecycle,
-        hist_mgr=hist_result.history_manager,
+        hist_mgr=hist_mgr,
         audit_client=audit_client,
         job_registry=job_registry,
         gateway=RepositoryGateway(executor=tools_result.tools, cfg=ctx.cfg),
