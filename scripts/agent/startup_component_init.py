@@ -109,7 +109,7 @@ class ComponentInitializer:
             CommandRegistry,  # lazy: deferred to avoid circular import at module level
         )
 
-        self._cmds = CommandRegistry(self._ctx)
+        self._cmds = CommandRegistry(self._ctx, self._view.port)
 
     def _init_orchestrator(self) -> None:
         """Construct the Orchestrator with command registry, view, and tracing."""

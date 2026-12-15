@@ -1,10 +1,10 @@
 ## Goal
-Delete `WriterBase` and the ten dead forwarders; document the spinner bypass (``REQ-001`, `REQ-002`, `REQ-005``).
+Regenerate the guarded block (``REQ-006``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Delete `WriterBase` and the ten dead forwarders; document the spinner bypass. Not in scope: the retained forwarders and the other documents of this Plan.
+In scope: Regenerate the guarded block. Not in scope: the retained forwarders and the other documents of this Plan.
 
 ## Assumptions
 - Option A (decided in the Plan): `OutputPort` is the single interface; `WriterBase` is deleted.
@@ -21,21 +21,16 @@ Option B (keep `WriterBase`, delete `OutputPort`) was rejected: `OutputPort` is 
 
 ## Implementation
 ### Target file
-`scripts/agent/cli_view.py`
+`docs/23_agent/agent_13_reference-api-generated.md`
 
 ### Procedure
-1. Complete the companion test changes first. 2. Delete `class WriterBase(ABC)` (lines 24-69) and remove `from abc import ABC`. 3. Make `class CLIView:` a plain class. 4. Delete the ten forwarder methods listed in Assumptions (`write_table` through `write_stderr` at lines 211-247, and `clear_progress` at line 159). 5. Keep `write_token`, `write_progress`, `write_compress_notice`, `write_turn_start`, `write_turn_end`, `write_llm_error`, `write_warning`, `write_fatal`, `write_turn_not_persisted`, `write_startup_banner`, `port`, `setup_readline`, `write_history`, `start_spinner`, `stop_spinner`. 6. Update the class docstring: the view owns terminal management; spinner frames and the clear sequence are terminal control and bypass the port; the remaining writers forward to the injected `OutputPort`. 7. Remove the `# --- OutputPort methods (delegated) ---` comment.
+1. Confirm the generator run rewrote this file. 2. Run `--check`.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Current lines `cli_view.py:24-69,133-247`. Before deleting each forwarder run `rg -n "(_view|view)\.<name>\b" scripts` and confirm zero production hits.
-
-### Companion test files
-- `tests/test_cli_view.py`
-  - Procedure: Delete `PartialWriter`, `FullWriter`, and the tests `test_partial_writer_satisfies_writer_base`, `test_full_writer_satisfies_writer_base`, `test_partial_writer_raises_on_unimplemented_method`; replace `test_cliview_inherits_writerbase` with an assertion that `view.port` satisfies the runtime-checkable `OutputPort`; remove the `WriterBase` import; repoint `test_clear_progress` to `view.port.clear_progress()`; delete the nine delegation tests listed in Assumptions. Keep every other test.
-  - Validation: `uv run pytest tests/test_cli_view.py tests/test_output_port.py -q` passes.
+Line `agent_13...:44`.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -64,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: the `agent_07_02` and generated documents of this Plan | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-183915 | 20261215-183915 | Step2 clean; Files: docs/23_agent/agent_13_reference-api-generated.md (regenerated) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-183915 | 20261215-183915 |  |
+| 3 | Update documentation: the `agent_07_02` and generated documents of this Plan | Completed | 20261215-183915 | 20261215-183915 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -80,10 +75,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-002`, `REQ-005`
+- **Requirement ID**: `REQ-006`
 - **Source issue**: issues/20261214-102127_replrev009_collapse-cli-view-delegation.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-115154_replrev009_collapse-cli-view-delegation.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-121126
-- **Related target files**: `scripts/agent/cli_view.py`, `tests/test_cli_view.py`
+- **Related target files**: `docs/23_agent/agent_13_reference-api-generated.md`

@@ -1,10 +1,10 @@
 ## Goal
-Regenerate the guarded block (``REQ-006``).
+Replace the Test Protocols line and describe the shared port (``REQ-006``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Regenerate the guarded block. Not in scope: the retained forwarders and the other documents of this Plan.
+In scope: Replace the Test Protocols line and describe the shared port. Not in scope: the retained forwarders and the other documents of this Plan.
 
 ## Assumptions
 - Option A (decided in the Plan): `OutputPort` is the single interface; `WriterBase` is deleted.
@@ -21,16 +21,16 @@ Option B (keep `WriterBase`, delete `OutputPort`) was rejected: `OutputPort` is 
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_13_reference-api-generated.md`
+`docs/23_agent/agent_07_02_cli-and-commands-cliview.md`
 
 ### Procedure
-1. Confirm the generator run rewrote this file. 2. Run `--check`.
+1. Replace the `Test Protocols` bullet (the `Writer` base and `WriterBase`) with one stating that `OutputPort` is the single writer interface and that `CLIView` and the command registry share one `CliOutputPort` instance. 2. Keep the callback-injection paragraph. 3. Run the doc gates.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Line `agent_13...:44`.
+Line `agent_07_02...:47`; English only; edits follow `skills/python-documentation/SKILL.md`.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: the `agent_07_02` and generated documents of this Plan | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-183915 | 20261215-183915 | Step2 clean; Files: docs/23_agent/agent_07_02_cli-and-commands-cliview.md |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-183915 | 20261215-183915 |  |
+| 3 | Update documentation: the `agent_07_02` and generated documents of this Plan | Completed | 20261215-183915 | 20261215-183915 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -81,4 +81,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261215-115154_replrev009_collapse-cli-view-delegation.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-121126
-- **Related target files**: `docs/23_agent/agent_13_reference-api-generated.md`
+- **Related target files**: `docs/23_agent/agent_07_02_cli-and-commands-cliview.md`

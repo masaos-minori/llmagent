@@ -145,10 +145,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: tests first (rows 1, 3) | In Progress | — | — |  |
-| 2 | Phase 2: wiring (row 4) | In Progress | — | — |  |
-| 3 | Phase 3: deletion (rows 1-2) | In Progress | — | — |  |
-| 4 | Phase 4: documentation and generated files (rows 5-7) | In Progress | — | — |  |
+| 1 | Phase 1: tests first (rows 1, 3) | Completed | — | 20261215-183915 |  |
+| 2 | Phase 2: wiring (row 4) | Completed | — | 20261215-183915 |  |
+| 3 | Phase 3: deletion (rows 1-2) | Completed | — | 20261215-183915 |  |
+| 4 | Phase 4: documentation and generated files (rows 5-7) | Completed | — | 20261215-183915 |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -159,11 +159,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-121126_02_scripts_agent_cli_view.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-121126_04_scripts_agent_startup_component_init.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-121126_05_docs_23_agent_agent_07_02_cli-and-commands-cliview.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-121126_06_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-121126_07_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-121126_02_scripts_agent_cli_view.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-121126_04_scripts_agent_startup_component_init.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-121126_05_docs_23_agent_agent_07_02_cli-and-commands-cliview.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-121126_06_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-121126_07_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

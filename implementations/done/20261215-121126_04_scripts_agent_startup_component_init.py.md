@@ -1,10 +1,10 @@
 ## Goal
-Regenerate the manifest (``REQ-006``).
+Pass the view's port to the registry (``REQ-003``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Regenerate the manifest. Not in scope: the retained forwarders and the other documents of this Plan.
+In scope: Pass the view's port to the registry. Not in scope: the retained forwarders and the other documents of this Plan.
 
 ## Assumptions
 - Option A (decided in the Plan): `OutputPort` is the single interface; `WriterBase` is deleted.
@@ -21,16 +21,21 @@ Option B (keep `WriterBase`, delete `OutputPort`) was rejected: `OutputPort` is 
 
 ## Implementation
 ### Target file
-`registry/manifests/agent_api.yaml`
+`scripts/agent/startup_component_init.py`
 
 ### Procedure
-1. Run `uv run python tools/generate_reference_table.py --manifests`. 2. Confirm only `WriterBase` disappears.
+1. Complete the companion test first. 2. Change `CommandRegistry(self._ctx)` in `_init_command_registry` to `CommandRegistry(self._ctx, self._view.port)`. 3. Leave the readline and history lifecycle untouched.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Lines `agent_api.yaml:44-45`.
+Current lines `startup_component_init.py:106-112`; `CommandRegistry.__init__(ctx, out)` already accepts the port.
+
+### Companion test files
+- `tests/agent/test_startup_component_init.py`
+  - Procedure: Add a test that after `_init_command_registry` the registry's `_out` is the view's `port` (`initializer._cmds._out is view.port`), using the file's existing fixtures; a `MagicMock` view with a `port` attribute is acceptable if the real `CLIView` is not used there.
+  - Validation: `uv run pytest tests/agent/test_startup_component_init.py tests/agent/test_orchestrator.py -q` passes.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -59,9 +64,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: the `agent_07_02` and generated documents of this Plan | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-183915 | 20261215-183915 | Step2 clean; Files: scripts/agent/startup_component_init.py, tests/agent/test_startup_component_init.py (TestCommandRegistryPort, 2 tests) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-183915 | 20261215-183915 |  |
+| 3 | Update documentation: the `agent_07_02` and generated documents of this Plan | Completed | 20261215-183915 | 20261215-183915 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,10 +80,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-006`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261214-102127_replrev009_collapse-cli-view-delegation.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-115154_replrev009_collapse-cli-view-delegation.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-121126
-- **Related target files**: `registry/manifests/agent_api.yaml`
+- **Related target files**: `scripts/agent/startup_component_init.py`, `tests/agent/test_startup_component_init.py`

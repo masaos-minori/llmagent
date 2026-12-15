@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, patch
 
 import pytest
-from agent.cli_view import CLIView, WriterBase
+from agent.cli_view import CLIView
 from agent.commands.output_port import CliOutputPort, OutputPort
 
 if TYPE_CHECKING:
@@ -144,7 +144,7 @@ class TestDisplayHelpers:
         assert "searching..." in captured.out
 
     def test_clear_progress(self, view: CLIView, capsys: CaptureFixture[str]) -> None:
-        view.clear_progress()
+        view.port.clear_progress()
         captured = capsys.readouterr()
         assert len(captured.out) >= 32
 
@@ -205,12 +205,6 @@ class TestDelegationVerification:
         view_with_mock_port.write_progress("searching...")
         mock_port.write_progress.assert_called_once_with("searching...")
 
-    def test_delegates_clear_progress_to_outputport(
-        self, view_with_mock_port: CLIView, mock_port: MagicMock
-    ) -> None:
-        view_with_mock_port.clear_progress()
-        mock_port.clear_progress.assert_called_once()
-
     def test_delegates_write_warning_to_outputport(
         self, view_with_mock_port: CLIView, mock_port: MagicMock
     ) -> None:
@@ -234,57 +228,6 @@ class TestDelegationVerification:
     ) -> None:
         view_with_mock_port.write_startup_banner("12345", 10)
         mock_port.write_startup_banner.assert_called_once_with("12345", 10, "", None)
-
-    def test_delegates_write_table_to_outputport(
-        self, view_with_mock_port: CLIView, mock_port: MagicMock
-    ) -> None:
-        headers = ["A", "B"]
-        rows = [["1", "2"]]
-        view_with_mock_port.write_table(headers, rows)
-        mock_port.write_table.assert_called_once_with(headers, rows)
-
-    def test_delegates_write_kv_to_outputport(
-        self, view_with_mock_port: CLIView, mock_port: MagicMock
-    ) -> None:
-        pairs = [("key", "val")]
-        view_with_mock_port.write_kv(pairs)
-        mock_port.write_kv.assert_called_once_with(pairs, 22)
-
-    def test_delegates_write_stderr_to_outputport(
-        self, view_with_mock_port: CLIView, mock_port: MagicMock
-    ) -> None:
-        view_with_mock_port.write_stderr("stderr msg")
-        mock_port.write_stderr.assert_called_once_with("stderr msg")
-
-    def test_delegates_write_error_to_outputport(
-        self, view_with_mock_port: CLIView, mock_port: MagicMock
-    ) -> None:
-        view_with_mock_port.write_error("fail")
-        mock_port.write_error.assert_called_once_with("fail")
-
-    def test_delegates_write_success_to_outputport(
-        self, view_with_mock_port: CLIView, mock_port: MagicMock
-    ) -> None:
-        view_with_mock_port.write_success("ok")
-        mock_port.write_success.assert_called_once_with("ok")
-
-    def test_delegates_write_no_data_to_outputport(
-        self, view_with_mock_port: CLIView, mock_port: MagicMock
-    ) -> None:
-        view_with_mock_port.write_no_data("empty")
-        mock_port.write_no_data.assert_called_once_with("empty")
-
-    def test_delegates_write_validation_error_to_outputport(
-        self, view_with_mock_port: CLIView, mock_port: MagicMock
-    ) -> None:
-        view_with_mock_port.write_validation_error("bad input")
-        mock_port.write_validation_error.assert_called_once_with("bad input")
-
-    def test_delegates_write_file_to_outputport(
-        self, view_with_mock_port: CLIView, mock_port: MagicMock
-    ) -> None:
-        view_with_mock_port.write_file("content", "/tmp/out.json", 10)
-        mock_port.write_file.assert_called_once_with("content", "/tmp/out.json", 10)
 
     def test_cliview_uses_default_cliooutputport_when_none_provided(
         self, mock_rl: MagicMock
@@ -415,72 +358,9 @@ class TestSpinner:
         assert "Second" in captured.out
 
 
-# ── WriterBase / partial test double ──────────────────────────────────────────
+# ── Output port protocol ──────────────────────────────────────────────────────
 
 
-class PartialWriter(WriterBase):
-    """Partial test double: only implements write_token."""
-
-    def write_token(self, token: str) -> None:
-        print(f"[partial] {token}")
-
-
-class FullWriter(WriterBase):
-    """Full implementation satisfying all Writer methods."""
-
-    def write_token(self, token: str) -> None:
-        print(token)
-
-    def write_compress_notice(self, n: int) -> None:
-        print(n)
-
-    def write_turn_start(self) -> None:
-        pass
-
-    def write_turn_end(self) -> None:
-        pass
-
-    def write_llm_error(self, e: Exception) -> None:
-        print(e)
-
-    def write_progress(self, msg: str) -> None:
-        print(msg)
-
-    def clear_progress(self) -> None:
-        pass
-
-    def write_warning(self, msg: str) -> None:
-        print(msg)
-
-    def write_fatal(self, msg: str) -> None:
-        print(msg)
-
-    def write_startup_banner(
-        self,
-        chunk_count: str,
-        n_tools: int,
-        workflow_status: str = "",
-        memory_mode: str | None = None,
-    ) -> None:
-        print(chunk_count)
-
-
-def test_partial_writer_satisfies_writer_base() -> None:
-    pw = PartialWriter()
-    assert isinstance(pw, WriterBase)
-
-
-def test_full_writer_satisfies_writer_base() -> None:
-    fw = FullWriter()
-    assert isinstance(fw, WriterBase)
-
-
-def test_partial_writer_raises_on_unimplemented_method() -> None:
-    pw = PartialWriter()
-    with pytest.raises(NotImplementedError, match="write_compress_notice"):
-        pw.write_compress_notice(10)
-
-
-def test_cliview_inherits_writerbase() -> None:
+def test_the_view_port_satisfies_the_output_port_protocol() -> None:
     view = CLIView([])
-    assert isinstance(view, WriterBase)
+    assert isinstance(view.port, OutputPort)

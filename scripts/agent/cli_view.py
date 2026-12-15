@@ -11,7 +11,6 @@ OutputPort instance.
 import asyncio
 import logging
 import readline
-from abc import ABC
 from pathlib import Path
 
 from agent.commands.output_port import CliOutputPort, OutputPort
@@ -21,59 +20,14 @@ logger = logging.getLogger(__name__)
 _SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
 
 
-class WriterBase(ABC):
-    """Base class providing default implementations for output methods.
-
-    Allows partial test doubles to satisfy the output interface without
-    implementing all methods. Calling an unimplemented method raises
-    NotImplementedError with a clear message.
-    """
-
-    def write_token(self, token: str) -> None:
-        raise NotImplementedError("write_token must be implemented")
-
-    def write_compress_notice(self, n: int) -> None:
-        raise NotImplementedError("write_compress_notice must be implemented")
-
-    def write_turn_start(self) -> None:
-        raise NotImplementedError("write_turn_start must be implemented")
-
-    def write_turn_end(self) -> None:
-        raise NotImplementedError("write_turn_end must be implemented")
-
-    def write_llm_error(self, e: Exception) -> None:
-        raise NotImplementedError("write_llm_error must be implemented")
-
-    def write_progress(self, msg: str) -> None:
-        raise NotImplementedError("write_progress must be implemented")
-
-    def clear_progress(self) -> None:
-        raise NotImplementedError("clear_progress must be implemented")
-
-    def write_warning(self, msg: str) -> None:
-        raise NotImplementedError("write_warning must be implemented")
-
-    def write_fatal(self, msg: str) -> None:
-        raise NotImplementedError("write_fatal must be implemented")
-
-    def write_turn_not_persisted(self) -> None:
-        raise NotImplementedError("write_turn_not_persisted must be implemented")
-
-    def write_startup_banner(
-        self,
-        chunk_count: str,
-        n_tools: int,
-        workflow_status: str = "",
-        memory_mode: str | None = None,
-    ) -> None:
-        raise NotImplementedError("write_startup_banner must be implemented")
-
-
-class CLIView(WriterBase):
+class CLIView:
     """Manages terminal output: readline history, tab completion, and progress status line.
 
-    Delegates output operations to an OutputPort instance for separation of
-    concerns between terminal management and output formatting.
+    Owns the terminal management: readline, history, and the spinner. The spinner frames
+    and their clear sequence are terminal control and write to stdout directly, bypassing
+    the port. The remaining writers forward to the injected OutputPort, which is the one
+    interface of the writer surface and is shared with the command registry through
+    `port`.
     """
 
     HISTORY_FILE = Path.home() / ".agent_history"
@@ -156,10 +110,6 @@ class CLIView(WriterBase):
         self.stop_spinner()
         self._port.write_progress(msg)
 
-    def clear_progress(self) -> None:
-        """Erase the progress line."""
-        self._port.clear_progress()
-
     async def start_spinner(self, msg: str = "Thinking") -> None:
         """Start an async spinner animation on the current line."""
         self.stop_spinner()
@@ -207,41 +157,3 @@ class CLIView(WriterBase):
         self._port.write_startup_banner(
             chunk_count, n_tools, workflow_status, memory_mode
         )
-
-    # --- OutputPort methods (delegated) ---
-
-    def write(self, text: str) -> None:
-        """Write plain text output."""
-        self._port.write(text)
-
-    def write_table(self, headers: list[str], rows: list[list[str]]) -> None:
-        """Write a formatted table with aligned columns."""
-        self._port.write_table(headers, rows)
-
-    def write_error(self, text: str) -> None:
-        """Write an error message prefixed with '[error]'."""
-        self._port.write_error(text)
-
-    def write_success(self, text: str) -> None:
-        """Write a success message prefixed with a space."""
-        self._port.write_success(text)
-
-    def write_no_data(self, text: str) -> None:
-        """Write a no-data message prefixed with a space."""
-        self._port.write_no_data(text)
-
-    def write_validation_error(self, text: str) -> None:
-        """Write a validation error message prefixed with '[usage]'."""
-        self._port.write_validation_error(text)
-
-    def write_kv(self, pairs: list[tuple[str, str]], key_width: int = 22) -> None:
-        """Write key-value pairs as aligned lines."""
-        self._port.write_kv(pairs, key_width)
-
-    def write_file(self, content: str, path: str, n_messages: int) -> None:
-        """Write exported content to a file."""
-        self._port.write_file(content, path, n_messages)
-
-    def write_stderr(self, text: str) -> None:
-        """Write text to stderr."""
-        self._port.write_stderr(text)

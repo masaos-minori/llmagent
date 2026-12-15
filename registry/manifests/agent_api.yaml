@@ -41,11 +41,6 @@ entries:
   summary: Monitors background task failures and enforces threshold-based policies.
 - file: scripts/agent/cli_view.py
   kind: class
-  name: WriterBase
-  signature: class WriterBase
-  summary: Base class providing default implementations for output methods.
-- file: scripts/agent/cli_view.py
-  kind: class
   name: CLIView
   signature: class CLIView
   summary: 'Manages terminal output: readline history, tab completion, and progress

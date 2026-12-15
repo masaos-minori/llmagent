@@ -17,6 +17,33 @@ from agent.startup_component_init import ComponentInitializer
 _UNSET: object = object()
 
 
+class TestCommandRegistryPort:
+    """The registry writes through the view's port, so there is one port instance."""
+
+    def test_the_registry_shares_the_view_port(self) -> None:
+        ctx = MagicMock()
+        view = MagicMock()
+        init = ComponentInitializer(ctx, view)
+
+        with patch("agent.commands.registry.CommandRegistry") as registry_cls:
+            init._init_command_registry()
+
+        registry_cls.assert_called_once_with(ctx, view.port)
+
+    def test_a_real_registry_output_is_the_view_port(self) -> None:
+        from agent.cli_view import CLIView
+
+        ctx = MagicMock()
+        ctx.cfg.tool.tool_definitions = []
+        view = CLIView([])
+        init = ComponentInitializer(ctx, view)
+
+        init._init_command_registry()
+
+        assert init._cmds is not None
+        assert init._cmds._out is view.port
+
+
 class TestExposedClientCleanup:
     """initialize() closes the exposed client on a pre-assignment failure."""
 
