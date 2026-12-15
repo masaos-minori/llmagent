@@ -81,10 +81,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 5: the two Step 4 bullets and the edge-file pointer | Pending | — | — | REQ-004 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the size gate |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | T-004 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Phase 5: the two Step 4 bullets and the edge-file pointer | Completed | — | — | REQ-004 verified at HEAD 141df7ea0. Size drift: the file is 41,469 B here, not 41,459 B, so headroom is 2 B, not 12 B; commit ce64b426e added 10 B to this file after the procedure was written. The two bullet anchors still resolve (targeted-scope bullet at :399, run-unit bullet at :413) and the baseline row is still :11. Deviation from Details: the literal -m filter string could not stay in the bullet with a pointer line inside 2 B, so the bullet cites the filter as rules/toolchain.md section 6, which is where row 8 documents the filtered full suite; that citation resolves only after row 8's cycle. The pointer line names the edge file's Cycle scope section, which row 5 must create under that name, so the two rows must agree on the heading. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | covered by the size gate no test node owns instruction text; the Validation plan assigns the size gate as the checker for this change, so no test was added |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | T-004 headroom before 2 B, after 9 B (the rewrite is 9 B shorter), check_skill_size.py exit 0; run_validation_gates.py exit 0 with check_skills_references, check_skills_heading_cycles, check_skill_size, and the three ADR gates passing. The heading-cycle gate does not resolve the pointer to the Cycle scope heading because row 5 has not created it yet. Manual read: the bullet matches the tool's implemented behavior (change set, fixed argv, freshness default 24 h, escalation table, serial selection run) and keeps the filter as the documented one. The file is now below its recorded ceiling, so row 9 can tighten its row from 41,471 B to 41,462 B; no new baseline row is needed and none was added here. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

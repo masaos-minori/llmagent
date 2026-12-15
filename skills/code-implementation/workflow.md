@@ -396,12 +396,11 @@ failure's cause is not immediately obvious, load and apply
   documentation-only change; replaced by run_validation_gates.py` in the Notes of procedure
   row 3. A cycle whose
   changed files include any other path follows the bullets below unchanged.
-- Determine the targeted test scope via `uv run pytest --testmon-forceselect -m "not
-  integration and not production_paths_allowed and not repo_scan" tests/` (impact-based selection that
-  survives the `-m` filter, see `skills/python-test-and-fix/workflow.md` Step 10). Only
-  when testmon cannot run, use tests under the same module path as each changed file,
-  plus any test found via `rg` to import a changed symbol, and record the reason in the
-  row's Notes.
+- Determine the targeted test scope with `tools/select_cycle_tests.py`, which delegates the run
+  with the documented filter of `rules/toolchain.md` section 6. Only when the tool cannot run, use
+  tests under the same module path as each changed file, plus any test found via `rg` to import a
+  changed symbol, and record the reason in the row's Notes. Detail: the edge file's `Cycle scope`
+  section (escalation, freshness, fallback).
 - Run targeted tests during implementation; confirm the run collected at least
   one test (a 0-collected, exit-0 run is not a pass — `rules/ai-execution.md`
   Repository Tool Usage #8); fix all related
@@ -414,7 +413,7 @@ failure's cause is not immediately obvious, load and apply
   procedure, or the end of a plan batch or release unit (Multi-file processing > Batch mode
   (plan batch), Batch mode (release unit)). Run it after the targeted tests pass (at least one collected), using the parallel command of `rules/toolchain.md`
   section 6 (`-n logical`, with `repo_scan` deselected as that section states); Step 6 MUST NOT
-  run tests again. In a batch a member's Step 4 ends at its targeted tests. A fix and
+  run tests again. In a batch a member's Step 4 ends at the tool's selection; CI runs everything. A fix and
   re-run after a failure follow Step 3e's Attempt policy (at the limit: Rollback on Failure
   (below), not a fourth attempt). A re-run follows only a passing targeted
   run that includes the previously failing tests.

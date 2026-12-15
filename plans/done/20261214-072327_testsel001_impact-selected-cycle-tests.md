@@ -182,7 +182,7 @@ N/A: no release unit (each phase validates alone: the tool and its tests before 
 | 2 | Write `tests/tools/test_select_cycle_tests.py` | Completed | — | — | REQ-001..003, REQ-007 |
 | 3 | Add the `tools/TOOL_DESCRIPTIONS.md` row | Completed | — | — | REQ-006 |
 | 4 | Update `rules/toolchain.md` section 6 | In Progress | — | — | REQ-005 |
-| 5 | Rewrite `skills/code-implementation/workflow.md` Step 4 and move detail to its edge file | In Progress | — | — | REQ-004 |
+| 5 | Rewrite `skills/code-implementation/workflow.md` Step 4 and move detail to its edge file | In Progress | — | — | REQ-004 row 4 landed: the targeted-scope bullet names the tool and cites the filter through rules/toolchain.md section 6, and the run-unit bullet states the cycle/end-of-batch split plus CI; row 5 still has to create the Cycle scope section that the pointer names, and must use that heading name |
 | 6 | Update `skills/python-test-and-fix/workflow.md` Step 10, create its edge file, re-record baselines | In Progress | — | — | REQ-004 |
 | 7 | Record the three representative measurements plus the config escalation in a scratch worktree; run the gates | In Progress | — | — | REQ-007 row 1's procedure recorded the before-and-after measurements (leaf tools/ module and the config/ escalation, 1.10 s against the 60 s bound); the shared tools/ base module and the scripts/ module with its tests are not recorded yet, and the gate list cannot go green until rows 3 and 10 land the gate list is green on the combined state (rows 1, 3, and 10); the remaining measurements are the shared tools/ base module and the scripts/ module with its tests |
 | 8 | Hand-off verification: no deploy step applies (no `scripts/` or `config/` change) | Pending | — | — | N/A row |
@@ -197,7 +197,7 @@ N/A: no release unit (each phase validates alone: the tool and its tests before 
 |---------|--------------|------|--------|-------|----------|
 | implementations/20261214-191435_01_tools_select_cycle_tests.py.md | 1,7 | Procedure | Completed | — | — |
 | implementations/20261214-191435_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
-| implementations/20261214-191435_04_skills_code-implementation_workflow.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261214-191435_04_skills_code-implementation_workflow.md.md | 5 | Procedure | Completed | — | — |
 | implementations/20261214-191435_05_skills_code-implementation_workflow-edge.md.md | 5 | Procedure | Pending | — | — |
 | implementations/20261214-191435_06_skills_python-test-and-fix_workflow.md.md | 6 | Procedure | Pending | — | — |
 | implementations/20261214-191435_07_skills_python-test-and-fix_workflow-edge.md.md | 6 | Procedure | Pending | — | — |
