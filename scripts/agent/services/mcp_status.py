@@ -172,8 +172,7 @@ class McpStatusService:
         health = _resolve_health_state(ctx, key).value.upper()
         lifecycle = ctx.services_required.lifecycle
         lifecycle_state = lifecycle.get_transport_state(key).value
-        snapshot_fn = getattr(lifecycle, "get_process_snapshot", None)
-        snapshot = snapshot_fn(key) if snapshot_fn is not None else None
+        snapshot = lifecycle.get_process_info(key)
         # A retained record (exit not confirmed) names a live process: the row
         # shows its outcome and asks for operator action (REQ-009, AC-1).
         unconfirmed_state = lifecycle_state in (
@@ -181,7 +180,7 @@ class McpStatusService:
             LifecycleState.SIGNAL_NOT_DELIVERED.value,
         )
         termination_outcome = (
-            snapshot.get("termination_outcome") if snapshot is not None else None
+            snapshot.termination_outcome if snapshot is not None else None
         )
         restart_recommended = (
             lifecycle_state == LifecycleState.FAILED.value or unconfirmed_state
@@ -219,10 +218,10 @@ class McpStatusService:
             endpoint=redact_url(cfg.url) if cfg.transport == TransportType.HTTP else "",
             sandbox_backend=sandbox_backend,
             managed=snapshot is not None,
-            pid=snapshot.get("pid") if snapshot else None,
-            pgid=snapshot.get("pgid") if snapshot else None,
-            running=snapshot.get("running") if snapshot else None,
-            last_exit_code=snapshot.get("last_exit_code") if snapshot else None,
+            pid=snapshot.pid if snapshot else None,
+            pgid=snapshot.pgid if snapshot else None,
+            running=snapshot.running if snapshot else None,
+            last_exit_code=snapshot.last_exit_code if snapshot else None,
             lifecycle_state=lifecycle_state,
             restart_recommended=restart_recommended,
             operator_action_required=operator_action_required,

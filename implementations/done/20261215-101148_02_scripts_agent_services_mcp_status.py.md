@@ -64,10 +64,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the `getattr` read with `get_process_info` in `scripts/agent/services/mcp_status.py` | Pending | — | — |  |
-| 2 | Migrate the three lifecycle stubs in `tests/agent/commands/test_cmd_mcp.py` to `ProcessInfoSnapshot` | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: N/A | Pending | — | — |  |
+| 1 | Replace the `getattr` read with `get_process_info` in `scripts/agent/services/mcp_status.py` | Completed | — | — | getattr dance replaced by snapshot = lifecycle.get_process_info(key); all five dict .get reads (termination_outcome, pid, pgid, running, last_exit_code) became attribute reads, so the no-match completion scan holds for snapshot.get(. last_shutdown_result kept its or "" normalization. Static proof reproduced: in a scratch mirror tree (needed package __init__.py files so mypy resolved agent.services.models to the scratch rename), the field rename made mypy report ProcessInfoSnapshot has no attribute termination_outcome at mcp_status.py:183, proving the reads are now checked, not Any. |
+| 2 | Migrate the three lifecycle stubs in `tests/agent/commands/test_cmd_mcp.py` to `ProcessInfoSnapshot` | Completed | — | — | three stubs migrated on the same MagicMock lifecycle: the default None and the two retained-record dicts became ProcessInfoSnapshot values with the same field values (exit_unconfirmed at pid 4242, signal_not_delivered at pid 4343); assertions on the rendered row unchanged. Work order per the procedure: tests first, then source. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | validation green: test_cmd_mcp + test_agent_mcp_status 78 passed, mypy scripts/agent clean (174 files), ruff clean over scripts/agent tests/agent, tests/agent 5737 passed. Full filtered suite confirmation: 19,744 passed, 1 skipped, green, no flaky occurrence in this run. Completion scans: getattr(lifecycle no match in scripts, snapshot.get( no match in the file, no type: ignore. |
+| 4 | Update documentation: N/A | N/A | — | — | confirmed no document names the getattr fallback or the status snapshot read: rg over docs matches only unrelated words. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

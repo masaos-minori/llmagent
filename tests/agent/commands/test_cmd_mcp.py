@@ -16,7 +16,7 @@ from agent.lifecycle import LifecycleState
 from agent.services.config_pending_state import PendingConfigState, PendingMcpRecord
 from agent.services.enums import McpAvailability, McpTier
 from agent.services.mcp_status import McpStatusService
-from agent.services.models import McpProbeResult
+from agent.services.models import McpProbeResult, ProcessInfoSnapshot
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.mcp_health import McpServerHealthState
 from shared.runtime_tool import RuntimeTool, build_runtime_tool
@@ -49,7 +49,7 @@ class _Ctx:
         self.services_required.lifecycle.get_transport_state.return_value = (
             LifecycleState.UNKNOWN
         )
-        self.services_required.lifecycle.get_process_snapshot.return_value = None
+        self.services_required.lifecycle.get_process_info.return_value = None
         self.stats = MagicMock()
         self.stats.stat_serialization_events = []
 
@@ -338,16 +338,18 @@ class TestCmdMcpStatus:
         ctx.services_required.lifecycle.get_transport_state.return_value = (
             LifecycleState.EXIT_UNCONFIRMED
         )
-        ctx.services_required.lifecycle.get_process_snapshot.return_value = {
-            "server_key": "svc",
-            "managed": True,
-            "pid": 4242,
-            "pgid": 4242,
-            "running": True,
-            "last_exit_code": None,
-            "stderr_log": "",
-            "termination_outcome": "exit_unconfirmed",
-        }
+        ctx.services_required.lifecycle.get_process_info.return_value = (
+            ProcessInfoSnapshot(
+                server_key="svc",
+                managed=True,
+                pid=4242,
+                pgid=4242,
+                running=True,
+                last_exit_code=None,
+                stderr_log="",
+                termination_outcome="exit_unconfirmed",
+            )
+        )
         mcp = _Mcp(ctx)
 
         with patch(
@@ -378,16 +380,18 @@ class TestCmdMcpStatus:
         ctx.services_required.lifecycle.get_transport_state.return_value = (
             LifecycleState.SIGNAL_NOT_DELIVERED
         )
-        ctx.services_required.lifecycle.get_process_snapshot.return_value = {
-            "server_key": "svc",
-            "managed": True,
-            "pid": 4343,
-            "pgid": 4343,
-            "running": True,
-            "last_exit_code": None,
-            "stderr_log": "",
-            "termination_outcome": "signal_not_delivered",
-        }
+        ctx.services_required.lifecycle.get_process_info.return_value = (
+            ProcessInfoSnapshot(
+                server_key="svc",
+                managed=True,
+                pid=4343,
+                pgid=4343,
+                running=True,
+                last_exit_code=None,
+                stderr_log="",
+                termination_outcome="signal_not_delivered",
+            )
+        )
 
         with patch(
             "agent.services.mcp_status.httpx.AsyncClient", return_value=_mock_client()
