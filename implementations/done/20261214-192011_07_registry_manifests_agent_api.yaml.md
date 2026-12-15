@@ -52,8 +52,8 @@ Hand edits; other manifests.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate and inspect the diff (Method 1-3) | Pending | — | — | REQ-004 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | generator --check, gates |
+| 1 | Regenerate and inspect the diff (Method 1-3) | Completed | — | — | REQ-004 written by the same generator run as procedure 06; the PromptSetup entry now has file: scripts/agent/startup.py; --check exit 0. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | generator --check, gates generate_reference_table.py --check exit 0; contract manifest gate green in run_validation_gates.py. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

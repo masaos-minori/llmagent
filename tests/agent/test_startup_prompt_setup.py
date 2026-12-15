@@ -1,6 +1,6 @@
 """tests/agent/test_startup_prompt_setup.py
 
-Behavior-lock tests for agent/startup_prompt_setup.py: PromptSetup class.
+Behavior-lock tests for agent/startup.py: PromptSetup class.
 
 Migrated from TestStartupOrchestratorSetupPrompt and TestStartupMemoryFailures
 in tests/test_startup.py when _setup_prompt + _classify_memory_failure were
@@ -17,7 +17,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from agent.context import ConversationState
-from agent.startup_prompt_setup import PromptSetup
+from agent.startup import PromptSetup
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 

@@ -1876,6 +1876,12 @@ entries:
   summary: Encapsulates platform-specific signal handling for the REPL.
 - file: scripts/agent/startup.py
   kind: class
+  name: PromptSetup
+  signature: class PromptSetup
+  summary: 'Owns the initial system prompt. System prompt setup: resolve the initial
+    prompt from the typed source.'
+- file: scripts/agent/startup.py
+  kind: class
   name: StartupOrchestrator
   signature: class StartupOrchestrator
   summary: Runs the full agent startup sequence before the REPL input loop begins.
@@ -1895,11 +1901,6 @@ entries:
   name: McpServerStarter
   signature: class McpServerStarter
   summary: Owns MCP subprocess startup, health verification, and retry-once-with-delay.
-- file: scripts/agent/startup_prompt_setup.py
-  kind: class
-  name: PromptSetup
-  signature: class PromptSetup
-  summary: Owns the initial system prompt.
 - file: scripts/agent/startup_reporter.py
   kind: class
   name: ReadinessReporter

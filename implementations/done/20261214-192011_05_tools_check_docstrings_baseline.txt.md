@@ -50,8 +50,8 @@ Changes to other rows.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the row and run the gate (Method above) | Pending | — | — | REQ-004 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | docstring baseline gate |
+| 1 | Remove the row and run the gate (Method above) | Completed | — | — | REQ-004 the single row agent/startup_prompt_setup.py + tab + missing separator deleted between the startup_mcp_starter.py and startup_reporter.py rows; sort order and trailing newline kept; the gate named no further row, closing Plan UNK-01. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | docstring baseline gate run_validation_gates.py green with the file staged (git add -N for the untracked-file limitation). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

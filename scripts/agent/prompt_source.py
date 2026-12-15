@@ -3,7 +3,7 @@ reader for prompt content.
 
 Encodes the agentcfg005 single-source contract: prompt content lives only in
 ``registry/manifests/prompt_source.toml``, and both the startup path
-(``agent.startup_prompt_setup``) and the reload path
+(``agent.startup``) and the reload path
 (``agent.services.config_reload``) read it through this module. The reader is a
 read boundary: a missing file or a missing ``default`` entry raises at the read
 boundary rather than substituting a silent default. Imports stdlib and the

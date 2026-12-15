@@ -52,8 +52,8 @@ The deletion of other modules.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the module (Method 1-2) | Pending | — | — | REQ-001, REQ-002 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | import scan, mypy |
+| 1 | Delete the module (Method 1-2) | Completed | — | — | REQ-001, REQ-002 file deleted with git rm, no stub or re-export; ran after procedure 01 as required. Commit gate note: the unit members land in one commit because deleting the module breaks the test import until procedure 04 repoints it. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-135505 | 20261215-135505 | archived; the seven rows of release unit merge land in one commit (work order 01-07; procedure 01's Execute order 01-04-05-06-02 was not followed because memo3 processes rows in listed order and the commit gate for procedure 02 cannot pass before procedure 04 repoints the import; owner-confirmed practice, recorded in procedure 02 Notes) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

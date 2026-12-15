@@ -74,7 +74,6 @@ agent/shared/retry_helper.py	missing separator
 agent/startup.py	missing separator
 agent/startup_component_init.py	missing separator
 agent/startup_mcp_starter.py	missing separator
-agent/startup_prompt_setup.py	missing separator
 agent/startup_reporter.py	missing separator
 agent/startup_validation.py	missing separator
 agent/tool_approval.py	missing separator

@@ -165,11 +165,11 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `ShutdownReport` | `class ShutdownReport` | The whole sequence: one record per step plus the counts the report step |
 |  | `ShutdownBudget` | `class ShutdownBudget` | One global shutdown deadline, armed by the first shutdown request. |
 | `scripts/agent/signal_handler.py` | `SignalHandler` | `class SignalHandler` | Encapsulates platform-specific signal handling for the REPL. |
-| `scripts/agent/startup.py` | `StartupOrchestrator` | `class StartupOrchestrator` | Runs the full agent startup sequence before the REPL input loop begins. |
+| `scripts/agent/startup.py` | `PromptSetup` | `class PromptSetup` | Owns the initial system prompt. System prompt setup: resolve the initial prompt from the typed source. |
+|  | `StartupOrchestrator` | `class StartupOrchestrator` | Runs the full agent startup sequence before the REPL input loop begins. |
 | `scripts/agent/startup_banner.py` | `StartupBanner` | `class StartupBanner` | Handles startup display and banner printing. |
 | `scripts/agent/startup_component_init.py` | `ComponentInitializer` | `class ComponentInitializer` | Owns DI wiring, command registry init, orchestrator construction, and workflow preflight. |
 | `scripts/agent/startup_mcp_starter.py` | `McpServerStarter` | `class McpServerStarter` | Owns MCP subprocess startup, health verification, and retry-once-with-delay. |
-| `scripts/agent/startup_prompt_setup.py` | `PromptSetup` | `class PromptSetup` | Owns the initial system prompt. |
 | `scripts/agent/startup_reporter.py` | `ReadinessReporter` | `class ReadinessReporter` | Owns pipeline result display and readiness reporting. |
 | `scripts/agent/startup_validation.py` | `StartupValidationPipeline` | `class StartupValidationPipeline` | Owns the full service-validation pipeline. |
 | `scripts/agent/stdin_reader.py` | `StdinReader` | `class StdinReader` | Owns one daemon thread that performs one blocking read per request. |

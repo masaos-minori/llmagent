@@ -123,10 +123,10 @@ Amended 2026-12-14 (fallout): added registry/manifests/agent_api.yaml — genera
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move `PromptSetup` into `scripts/agent/startup.py`, delete the module, fix the docstring | Pending | — | — | REQ-001, REQ-002 |
-| 2 | Repoint `tests/agent/test_startup_prompt_setup.py` | Pending | — | — | REQ-003 |
-| 3 | Remove the baseline row and regenerate the reference | Pending | — | — | REQ-004 |
-| 4 | Validate and hand off deploy | Pending | — | — | REQ-001..004 |
+| 1 | Move `PromptSetup` into `scripts/agent/startup.py`, delete the module, fix the docstring | Completed | — | 20261215-135505 | REQ-001, REQ-002 |
+| 2 | Repoint `tests/agent/test_startup_prompt_setup.py` | Completed | — | 20261215-135505 | REQ-003 |
+| 3 | Remove the baseline row and regenerate the reference | Completed | — | 20261215-135505 | REQ-004 |
+| 4 | Validate and hand off deploy | Completed | — | — | REQ-001..004 validation per procedure: targeted pytest 228 passed, ruff, mypy 731 files, import-linter 10 kept, bandit 0, gates pass; full filtered suite 19,731 passed 1 skipped, one clock-bound flaky first occurrence recorded in procedure 01 Notes only. Deploy handoff: no deploy executed in the memo3 cycle; the scripts/ change is committed for the next deploy sync. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -136,13 +136,13 @@ Amended 2026-12-14 (fallout): added registry/manifests/agent_api.yaml — genera
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-192011_01_scripts_agent_startup.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261214-192011_02_scripts_agent_startup_prompt_setup.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261214-192011_03_scripts_agent_prompt_source.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261214-192011_04_tests_agent_test_startup_prompt_setup.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261214-192011_05_tools_check_docstrings_baseline.txt.md | 3 | Procedure | Pending | — | — |
-| implementations/20261214-192011_06_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261214-192011_07_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261214-192011_01_scripts_agent_startup.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261214-192011_02_scripts_agent_startup_prompt_setup.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261214-192011_03_scripts_agent_prompt_source.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261214-192011_04_tests_agent_test_startup_prompt_setup.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261214-192011_05_tools_check_docstrings_baseline.txt.md | 3 | Procedure | Completed | — | — |
+| implementations/20261214-192011_06_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261214-192011_07_registry_manifests_agent_api.yaml.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

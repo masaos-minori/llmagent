@@ -53,8 +53,8 @@ Hand edits.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the generator and inspect the diff (Method 1-3) | Pending | — | — | REQ-004 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | generator --check, docs gates |
+| 1 | Run the generator and inspect the diff (Method 1-3) | Completed | — | — | REQ-004 generator run after procedures 01-02; the reference diff is exactly the PromptSetup row moving from startup_prompt_setup.py to startup.py, no unrelated drift; the summary reflects the Method 4 two-sentence class docstring. Other manifests the generator wrote showed no diff. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | generator --check, docs gates generate_reference_table.py --check exit 0; check_docs_structure.py pass; rg startup_prompt_setup over docs matches nothing; gates pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

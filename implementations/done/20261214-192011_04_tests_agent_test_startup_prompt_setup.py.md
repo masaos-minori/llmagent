@@ -51,8 +51,8 @@ Folding the file into another test module.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the import and docstring (Method above) | Pending | — | — | REQ-003 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | pytest and ruff |
+| 1 | Repoint the import and docstring (Method above) | Completed | — | — | REQ-003 import repointed to agent.startup (isort order after agent.context), module docstring path updated to agent/startup.py; file name, the historical migrated-tests sentence, and all three test functions kept, so the 3 node ids are unchanged; the test_taxonomy baseline row stays as assumed. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | pytest and ruff the same 3 tests collect and pass; ruff pass. Completion criterion met only with procedures 01-02 in the same commit. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

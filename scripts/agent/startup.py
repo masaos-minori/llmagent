@@ -10,17 +10,17 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from shared.logger import AGENT_LOG_PATH, Logger
 
 from agent.context import AgentContext
 from agent.orchestrator import Orchestrator
+from agent.prompt_source import load_prompt_source
 from agent.shared.exceptions import StartupInterrupted
 from agent.shared.health_models import StartupCheckStatus, StartupValidationResult
 from agent.startup_component_init import ComponentInitializer
 from agent.startup_mcp_starter import McpServerStarter
-from agent.startup_prompt_setup import PromptSetup
 from agent.startup_reporter import ReadinessReporter
 from agent.startup_validation import StartupValidationPipeline
 
@@ -33,6 +33,24 @@ if TYPE_CHECKING:
     from agent.shutdown_budget import ShutdownBudget
 
 logger = Logger(__name__, AGENT_LOG_PATH)
+
+
+class PromptSetup:
+    """Owns the initial system prompt. System prompt setup: resolve the initial prompt from the typed source."""
+
+    def __init__(self, ctx: Any, view: CLIView) -> None:
+        self._ctx = ctx
+        self._view = view
+
+    async def setup_prompt(self) -> None:
+        """Resolve the initial system prompt from the typed source."""
+        ctx = self._ctx
+        # Read boundary of the single source (agent.prompt_source): a missing
+        # source or missing default entry raises here, at the read, with no
+        # code-level fallback.
+        initial_prompt = load_prompt_source().content(ctx.conv.system_prompt_name)
+        ctx.conv.system_prompt_content = initial_prompt
+        await ctx.conv.replace_history([{"role": "system", "content": initial_prompt}])
 
 
 class StartupOrchestrator:

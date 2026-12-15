@@ -50,8 +50,8 @@ Any change to prompt resolution.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the docstring phrase (Method above) | Pending | — | — | REQ-002 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | ruff and the scan |
+| 1 | Edit the docstring phrase (Method above) | Completed | — | — | REQ-002 the one docstring phrase replaced, (agent.startup_prompt_setup) -> (agent.startup); no code touched, other claims kept. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | ruff and the scan ruff pass; rg startup_prompt_setup over scripts returns nothing. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
