@@ -1,10 +1,10 @@
 ## Goal
-Add the startup-path tests (``REQ-003``).
+Replace the inline condition with the helper call (``REQ-001`, `REQ-004``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Add the startup-path tests. Not in scope: the other documents of this Plan.
+In scope: Replace the inline condition with the helper call. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - The import is permitted: the import-linter contracts constrain only package roots and two `mcp_servers` rules; `agent.commands.mixin_base` loads only `agent.commands`, `agent.output_tags`, and `agent.commands.output_port`, so there is no cycle (Plan Step 2).
@@ -20,16 +20,16 @@ Relocating the helper to a services module was rejected: the contract permits th
 
 ## Implementation
 ### Target file
-`tests/agent/test_session_correlation_refresh.py`
+`scripts/agent/repl_input_loop.py`
 
 ### Procedure
-1. Build a `MagicMock` context as `_make_corr_ctx` does and a `ReplInputLoop(ctx, MagicMock(), shutdown_event=None)` (as `tests/agent/test_repl_error_handling.py:97` does). 2. Patch `_repl_loop` with an `AsyncMock` and `await loop.run(lambda: None)`. 3. Assert `ctx.services_required.tools.set_session_id` is called once with the session id as a string. 4. Add two no-op cases: session id `None`, and `tools` `None`. 5. Run them green against the current inline code first.
+1. Add `from agent.commands.mixin_base import refresh_session_correlation` to the module-level imports (keep the import block sorted). 2. Replace the five-line `if ctx.services_required.tools is not None and ctx.session.session_id is not None: ... set_session_id(...)` block with `refresh_session_correlation(ctx)` at the same position. 3. Run `PYTHONPATH=scripts uv run lint-imports`.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Existing helper tests at lines `:34-60`; the new tests live in a new class `TestStartupCorrelation` (new).
+Current lines `repl_input_loop.py:122-126`; the other `repl_input_loop` edits (residue Plan) are in other hunks.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -57,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none expected (no hand-written document treats startup as an exception) | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-182830 | 20261215-182830 | Step2 clean; Files: scripts/agent/repl_input_loop.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-182830 | 20261215-182830 |  |
+| 3 | Update documentation: none expected (no hand-written document treats startup as an exception) | Completed | 20261215-182830 | 20261215-182830 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -73,10 +73,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`
+- **Requirement ID**: `REQ-001`, `REQ-004`
 - **Source issue**: issues/20261214-102126_replrev008_dedup-session-correlation-refresh.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-115012_replrev008_dedup-session-correlation-refresh.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-121053
-- **Related target files**: `tests/agent/test_session_correlation_refresh.py`
+- **Related target files**: `scripts/agent/repl_input_loop.py`

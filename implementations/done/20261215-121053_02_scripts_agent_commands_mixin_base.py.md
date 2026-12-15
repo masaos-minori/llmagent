@@ -1,10 +1,10 @@
 ## Goal
-Replace the inline condition with the helper call (``REQ-001`, `REQ-004``).
+Reword the helper docstring (``REQ-002``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Replace the inline condition with the helper call. Not in scope: the other documents of this Plan.
+In scope: Reword the helper docstring. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - The import is permitted: the import-linter contracts constrain only package roots and two `mcp_servers` rules; `agent.commands.mixin_base` loads only `agent.commands`, `agent.output_tags`, and `agent.commands.output_port`, so there is no cycle (Plan Step 2).
@@ -20,16 +20,16 @@ Relocating the helper to a services module was rejected: the contract permits th
 
 ## Implementation
 ### Target file
-`scripts/agent/repl_input_loop.py`
+`scripts/agent/commands/mixin_base.py`
 
 ### Procedure
-1. Add `from agent.commands.mixin_base import refresh_session_correlation` to the module-level imports (keep the import block sorted). 2. Replace the five-line `if ctx.services_required.tools is not None and ctx.session.session_id is not None: ... set_session_id(...)` block with `refresh_session_correlation(ctx)` at the same position. 3. Run `PYTHONPATH=scripts uv run lint-imports`.
+1. Replace the sentence "MUST be called by every flow that changes the active session id outside the one-time startup wiring in repl_input_loop (session restore, new-session clear)" with a statement that every flow that sets or changes the active session id calls it, including startup (`ReplInputLoop.run`), session restore, and new-session clear. 2. Keep the no-op conditions sentence.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Current lines `repl_input_loop.py:122-126`; the other `repl_input_loop` edits (residue Plan) are in other hunks.
+Current lines `mixin_base.py:30-39`.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -57,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none expected (no hand-written document treats startup as an exception) | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-182830 | 20261215-182830 | Step2 clean; Files: scripts/agent/commands/mixin_base.py (docstring) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-182830 | 20261215-182830 |  |
+| 3 | Update documentation: none expected (no hand-written document treats startup as an exception) | Completed | 20261215-182830 | 20261215-182830 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -73,10 +73,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-004`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261214-102126_replrev008_dedup-session-correlation-refresh.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-115012_replrev008_dedup-session-correlation-refresh.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-121053
-- **Related target files**: `scripts/agent/repl_input_loop.py`
+- **Related target files**: `scripts/agent/commands/mixin_base.py`

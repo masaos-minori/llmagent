@@ -14,6 +14,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, cast
 
+from agent.commands.mixin_base import refresh_session_correlation
 from agent.output_tags import OutputTag
 from agent.repl_input_controller import (
     InputOutcome,
@@ -118,11 +119,7 @@ class ReplInputLoop:
                 raise RuntimeError(
                     f"Database unavailable ({e.__class__.__name__}): {e}"
                 ) from None
-            if (
-                ctx.services_required.tools is not None
-                and ctx.session.session_id is not None
-            ):
-                ctx.services_required.tools.set_session_id(str(ctx.session.session_id))
+            refresh_session_correlation(ctx)
             await self._repl_loop()
         except RuntimeError as e:
             if not reported:

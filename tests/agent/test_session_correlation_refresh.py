@@ -106,3 +106,39 @@ class TestFlowRefresh:
         ):
             await clear_conversation(ctx, new_session=True)
         tools.set_session_id.assert_called_once_with("8")
+
+
+class TestStartupCorrelation:
+    """`ReplInputLoop.run` pins the correlation id once, after a successful start."""
+
+    @staticmethod
+    async def _run(ctx: MagicMock) -> None:
+        from agent.repl_input_loop import ReplInputLoop
+
+        loop = ReplInputLoop(ctx, MagicMock(), shutdown_event=None)
+        with patch.object(loop, "_repl_loop", new=AsyncMock()) as repl_loop:
+            await loop.run(lambda: None)
+        repl_loop.assert_awaited_once()
+
+    async def test_startup_pins_the_started_session_id(self) -> None:
+        ctx = _make_corr_ctx(session_id=7)
+        tools = ctx.services_required.tools
+
+        await self._run(ctx)
+
+        ctx.session.start.assert_called_once()
+        tools.set_session_id.assert_called_once_with("7")
+
+    async def test_no_session_id_pins_nothing(self) -> None:
+        ctx = _make_corr_ctx(session_id=None)
+        tools = ctx.services_required.tools
+
+        await self._run(ctx)
+
+        tools.set_session_id.assert_not_called()
+
+    async def test_disabled_tools_pin_nothing(self) -> None:
+        ctx = _make_corr_ctx(session_id=7)
+        ctx.services_required.tools = None
+
+        await self._run(ctx)  # must not raise

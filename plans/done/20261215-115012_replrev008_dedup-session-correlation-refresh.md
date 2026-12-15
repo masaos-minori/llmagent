@@ -116,8 +116,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: test first (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: production change (rows 2-3) | In Progress | — | — |  |
+| 1 | Phase 1: test first (row 1) | Completed | — | 20261215-182830 |  |
+| 2 | Phase 2: production change (rows 2-3) | Completed | — | 20261215-182830 |  |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -128,9 +128,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-121053_01_tests_agent_test_session_correlation_refresh.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-121053_02_scripts_agent_commands_mixin_base.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-121053_03_scripts_agent_repl_input_loop.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-121053_01_tests_agent_test_session_correlation_refresh.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-121053_02_scripts_agent_commands_mixin_base.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-121053_03_scripts_agent_repl_input_loop.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
