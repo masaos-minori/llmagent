@@ -9,7 +9,6 @@ FATAL paths in the validation pipeline; environment name must not weaken them.
 from __future__ import annotations
 
 import asyncio
-import subprocess
 from collections.abc import Awaitable
 from typing import TYPE_CHECKING, TypeVar
 
@@ -74,13 +73,13 @@ class StartupOrchestrator:
         self._check_config()
         try:
             self._raise_if_shutdown_requested("at startup")
-            await self._start_servers()
+            await self._mcp_starter.start_servers()
             self._raise_if_shutdown_requested("after MCP subprocess start")
-            await self._verify_mcp_health()
+            await self._mcp_starter.verify_health()
             self._raise_if_shutdown_requested("after MCP health validation")
             await self._run_stage("service validation", self._check_services())
             self._raise_if_shutdown_requested("after service validation")
-            await self._run_stage("prompt setup", self._setup_prompt())
+            await self._run_stage("prompt setup", self._prompt_setup.setup_prompt())
             self._raise_if_shutdown_requested("after prompt setup")
         except StartupInterrupted:
             await self._rollback_servers("startup interrupted")
@@ -161,20 +160,6 @@ class StartupOrchestrator:
                 f"and they may be orphaned: {keys} (after {cause})"
             )
 
-    async def _start_servers(self) -> list[subprocess.Popen]:
-        """Spawn subprocesses for HTTP subprocess MCP servers.
-
-        Delegates to McpServerStarter.start_servers().
-        """
-        return await self._mcp_starter.start_servers()
-
-    async def _verify_mcp_health(self) -> None:
-        """Verify health of all MCP subprocess servers after startup.
-
-        Delegates to McpServerStarter.verify_health().
-        """
-        await self._mcp_starter.verify_health()
-
     def _check_config(self) -> None:
         """Run the config-only validation stage before any MCP subprocess is spawned."""
         self._finish_validation_stage(
@@ -190,9 +175,9 @@ class StartupOrchestrator:
         self, pipeline: StartupValidationResult, *, report_readiness: bool
     ) -> None:
         """Display a stage's outcomes, optionally report readiness, and abort on a FATAL."""
-        self._display_pipeline_results(pipeline)
+        self._reporter.display_pipeline_results(pipeline)
         if report_readiness:
-            self._report_readiness(pipeline)
+            self._reporter.report_readiness(pipeline)
 
         if pipeline.has_fatal:
             fatal_parts: list[str] = []
@@ -208,15 +193,3 @@ class StartupOrchestrator:
                 [(o.source, o.status, o.message) for o in pipeline.outcomes],
             )
             raise RuntimeError(f"Startup validation failed: {fatal_str}")
-
-    def _display_pipeline_results(self, pipeline: StartupValidationResult) -> None:
-        """Display startup validation warnings and fatal errors via the CLI view."""
-        self._reporter.display_pipeline_results(pipeline)
-
-    def _report_readiness(self, pipeline: StartupValidationResult) -> None:
-        """Report aggregated readiness status after startup checks complete."""
-        self._reporter.report_readiness(pipeline)
-
-    async def _setup_prompt(self) -> None:
-        """Inject semantic memories into the initial system prompt."""
-        await self._prompt_setup.setup_prompt()

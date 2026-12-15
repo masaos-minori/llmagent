@@ -1,7 +1,7 @@
 """tests/test_startup.py
 Behavior-lock tests for agent/startup.py: StartupOrchestrator.
 
-_start_servers()/_verify_mcp_health() coverage lives in
+McpServerStarter.start_servers()/verify_health() coverage lives in
 tests/agent/test_startup_mcp_lifecycle.py, run()-rollback
 coverage in tests/agent/test_startup_rollback.py, and workflow-preflight
 coverage in tests/agent/test_startup_workflow_preflight.py — all three were
@@ -41,8 +41,9 @@ from tests.agent._config_test_defaults import SHIPPED_DB_PATH_KEYS
 def prompt_source_env(tmp_path, monkeypatch) -> None:
     """Point the prompt reader at a temporary typed source (row 19).
 
-    ``_setup_prompt()`` resolves the prompt through ``agent.prompt_source``; tests
-    must not depend on the committed ``registry/manifests/prompt_source.toml``, so
+    ``PromptSetup.setup_prompt()`` resolves the prompt through
+    ``agent.prompt_source``; tests must not depend on the committed
+    ``registry/manifests/prompt_source.toml``, so
     the resolved directory is redirected to a per-test fixture. Its ``default``
     entry carries the prompt content these assertions check. Scoped to the
     prompt-class cases only, so other startup tests keep the default registry
@@ -56,23 +57,24 @@ def prompt_source_env(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("LLMAGENT_REGISTRY_DIR", str(tmp_path))
 
 
-# ── _setup_prompt() regression tests ────────────────────────────────────────────
+# ── PromptSetup.setup_prompt() regression tests ─────────────────────────────────
 
 
 @pytest.mark.usefixtures("prompt_source_env")
 class TestStartupOrchestratorSetupPrompt:
-    """Regression tests for _setup_prompt(): the prompt is the typed source content."""
+    """Regression tests for PromptSetup.setup_prompt(): the prompt is the
+    typed source content."""
 
     @pytest.mark.asyncio
     async def test_history_set_to_system_message(self) -> None:
-        """conv.history is set to [system message] after _setup_prompt."""
+        """conv.history is set to [system message] after PromptSetup.setup_prompt."""
         ctx = MagicMock()
         ctx.conv = ConversationState()
         ctx.conv.system_prompt_name = "default"
         view = MagicMock()
         startup = StartupOrchestrator(ctx, view)
 
-        await startup._setup_prompt()
+        await startup._prompt_setup.setup_prompt()
 
         assert len(ctx.conv.history) == 1
         assert ctx.conv.history[0] == {"role": "system", "content": "Initial prompt"}
@@ -563,11 +565,11 @@ class TestRagConsistencySeverityStartup:
         assert "DATABASE_OR_IO" in outcomes[0].message
 
 
-# ── StartupOrchestrator._setup_prompt() memory failure ─────────────────────────
+# ── PromptSetup.setup_prompt() memory failure ──────────────────────────────────
 
 
 class TestStartupMemoryFailures:
-    """Tests for StartupOrchestrator._report_readiness() warning content.
+    """Tests for ReadinessReporter.report_readiness() warning content.
 
     The file's former memory-failure cases (the exception-class -> log-level matrix)
     were migrated to tests/agent/test_startup_prompt_setup.py when _setup_prompt()
@@ -602,7 +604,7 @@ class TestStartupMemoryFailures:
         ctx.services_required.runtime_tools = runtime_tools_mock
         pipeline = MagicMock()
         pipeline.outcomes = []
-        startup._report_readiness(pipeline)
+        startup._reporter.report_readiness(pipeline)
         warn_call = str(view.write_warning.call_args[0][0])
         assert "Excluded tools (unavailable)" in warn_call
         assert "srv1" in warn_call
@@ -632,7 +634,7 @@ class TestStartupMemoryFailures:
         ctx.services_required.runtime_tools = runtime_tools_mock
         pipeline = MagicMock()
         pipeline.outcomes = []
-        startup._report_readiness(pipeline)
+        startup._reporter.report_readiness(pipeline)
         warn_call = str(view.write_warning.call_args[0][0])
         assert "Unreachable servers: 1" in warn_call
 
@@ -657,7 +659,7 @@ class TestStartupMemoryFailures:
         ctx.services_required.runtime_tools = runtime_tools_mock
         pipeline = MagicMock()
         pipeline.outcomes = []
-        startup._report_readiness(pipeline)
+        startup._reporter.report_readiness(pipeline)
         warn_call = str(view.write_warning.call_args[0][0])
         assert "Unreachable servers:" not in warn_call
 

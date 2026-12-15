@@ -1,7 +1,8 @@
 """tests/agent/test_startup_mcp_lifecycle.py
 
-Behavior-lock tests for agent/startup.py: StartupOrchestrator._start_servers() and
-StartupOrchestrator._verify_mcp_health() (MCP server start and health checks).
+Behavior-lock tests for agent/startup.py: StartupOrchestrator's collaborators
+McpServerStarter.start_servers() and verify_health() (MCP server start and health
+checks).
 """
 
 from __future__ import annotations
@@ -37,7 +38,8 @@ def _make_startup(
     mcp_servers: dict[str, McpServerConfig],
     shutdown_event: asyncio.Event | None = None,
 ) -> StartupOrchestrator:
-    """Return a StartupOrchestrator with mocked ctx/view for _start_servers() tests."""
+    """Return a StartupOrchestrator with mocked ctx/view for
+    McpServerStarter.start_servers() tests."""
     ctx = MagicMock()
     ctx.cfg.mcp.mcp_servers = mcp_servers
     ctx.services_required.tools = MagicMock()
@@ -91,18 +93,18 @@ def _make_http_mock(resp_status: int, body: dict | None = None) -> MagicMock:
     return resp
 
 
-# ── StartupOrchestrator._start_servers ────────────────────────────────────────
+# ── McpServerStarter.start_servers ────────────────────────────────────
 
 
 class TestStartupOrchestratorStartServers:
-    """Tests for StartupOrchestrator._start_servers()."""
+    """Tests for McpServerStarter.start_servers()."""
 
     @pytest.mark.asyncio
     async def test_http_subprocess_calls_lifecycle(self) -> None:
         cfg = _http_subprocess_cfg()
         startup = _make_startup({"web": cfg})
 
-        await startup._start_servers()
+        await startup._mcp_starter.start_servers()
 
         startup._ctx.services_required.lifecycle.start_http_subprocess.assert_called_once_with(
             "web", cfg, shutdown_event=None
@@ -117,7 +119,7 @@ class TestStartupOrchestratorStartServers:
         )
 
         with pytest.raises(RuntimeError, match=r"\[fatal\]"):
-            await startup._start_servers()
+            await startup._mcp_starter.start_servers()
 
     @pytest.mark.asyncio
     async def test_production_profile_raises_on_start_failure(self) -> None:
@@ -128,7 +130,7 @@ class TestStartupOrchestratorStartServers:
         )
 
         with pytest.raises(RuntimeError, match=r"\[fatal\]"):
-            await startup._start_servers()
+            await startup._mcp_starter.start_servers()
 
     @pytest.mark.asyncio
     async def test_production_failure_message_contains_server_key(self) -> None:
@@ -139,7 +141,7 @@ class TestStartupOrchestratorStartServers:
         )
 
         with pytest.raises(OSError) as exc_info:
-            await startup._start_servers()
+            await startup._mcp_starter.start_servers()
 
         assert "web" in str(exc_info.value)
 
@@ -155,7 +157,7 @@ class TestStartupOrchestratorStartServers:
             side_effect=[RuntimeError("port busy"), retried_proc]
         )
 
-        result = await startup._start_servers()
+        result = await startup._mcp_starter.start_servers()
 
         assert result == [retried_proc]
 
@@ -169,14 +171,15 @@ class TestStartupOrchestratorStartServers:
             return_value=None
         )
 
-        result = await startup._start_servers()
+        result = await startup._mcp_starter.start_servers()
 
         assert result == []
 
     @pytest.mark.asyncio
     async def test_pre_set_shutdown_event_stops_before_second_server(self) -> None:
-        """A shutdown_event set before _start_servers() is called must stop the
-        per-server loop's pre-loop check before any further server is started."""
+        """A shutdown_event set before McpServerStarter.start_servers() is called
+        must stop the per-server loop's pre-loop check before any further server is
+        started."""
         cfg = _http_subprocess_cfg()
         shutdown_event = asyncio.Event()
         shutdown_event.set()
@@ -186,7 +189,7 @@ class TestStartupOrchestratorStartServers:
         )
 
         with pytest.raises(StartupInterrupted):
-            await startup._start_servers()
+            await startup._mcp_starter.start_servers()
 
         assert (
             startup._ctx.services_required.lifecycle.start_http_subprocess.call_count
@@ -214,7 +217,7 @@ class TestStartupOrchestratorStartServers:
         fire_task = asyncio.ensure_future(_fire_shutdown())
         start = time.monotonic()
         with pytest.raises(StartupInterrupted):
-            await startup._start_servers()
+            await startup._mcp_starter.start_servers()
         elapsed = time.monotonic() - start
         await fire_task
 
@@ -222,8 +225,8 @@ class TestStartupOrchestratorStartServers:
 
     @pytest.mark.asyncio
     async def test_shutdown_event_passed_but_never_set_is_no_op(self) -> None:
-        """A real, never-set shutdown_event must not change _start_servers()
-        behavior relative to shutdown_event=None."""
+        """A real, never-set shutdown_event must not change
+        McpServerStarter.start_servers() behavior relative to shutdown_event=None."""
         cfg = _http_subprocess_cfg()
         shutdown_event = asyncio.Event()
         startup = _make_startup(
@@ -231,7 +234,7 @@ class TestStartupOrchestratorStartServers:
             shutdown_event=shutdown_event,
         )
 
-        result = await startup._start_servers()
+        result = await startup._mcp_starter.start_servers()
 
         startup._ctx.services_required.lifecycle.start_http_subprocess.assert_called_once_with(
             "web", cfg, shutdown_event=shutdown_event
@@ -252,7 +255,7 @@ class TestStartupOrchestratorStartServers:
             "agent.startup_mcp_starter.retry_once_with_delay", new=AsyncMock()
         ) as retry_mock:
             with pytest.raises(StartupInterrupted, match="shutdown requested"):
-                await startup._start_servers()
+                await startup._mcp_starter.start_servers()
 
         retry_mock.assert_not_awaited()
 
@@ -277,7 +280,7 @@ class TestStartupOrchestratorStartServers:
             return await real_retry(*args, **kwargs)
 
         with patch("agent.startup_mcp_starter.retry_once_with_delay", new=_spy):
-            result = await startup._start_servers()
+            result = await startup._mcp_starter.start_servers()
 
         assert retry_calls["n"] == 1
         assert result == [retried_proc]
@@ -358,7 +361,7 @@ class TestStartupOrchestratorStartServers:
             patch("agent.startup_mcp_starter.RETRY_DELAY_SEC", 0.05),
         ):
             with pytest.raises(HttpStartupError) as exc_info:
-                await startup._start_servers()
+                await startup._mcp_starter.start_servers()
 
         assert isinstance(exc_info.value.failure, StartupFailure)
         assert exc_info.value.failure.server_key == "web"
@@ -395,17 +398,17 @@ class TestStartupOrchestratorStartServers:
 
         with patch("agent.startup_mcp_starter.RETRY_DELAY_SEC", 0.05):
             with pytest.raises(RuntimeError, match=r"\[fatal\]"):
-                await startup._start_servers()
+                await startup._mcp_starter.start_servers()
 
         assert len(calls) == 2
         assert calls[1] - calls[0] >= 0.05
 
 
-# ── StartupOrchestrator._verify_mcp_health ────────────────────────────────────
+# ── McpServerStarter.verify_health ────────────────────────────────────────────
 
 
 class TestStartupVerifyMcpHealth:
-    """Tests for StartupOrchestrator._verify_mcp_health()."""
+    """Tests for McpServerStarter.verify_health()."""
 
     @pytest.mark.asyncio
     async def test_health_check_passes_for_all_servers(self) -> None:
@@ -418,7 +421,7 @@ class TestStartupVerifyMcpHealth:
         with patch(
             "agent.startup_mcp_starter.httpx.AsyncClient", return_value=mock_client
         ):
-            await startup._verify_mcp_health()
+            await startup._mcp_starter.verify_health()
 
     @pytest.mark.asyncio
     async def test_health_check_failure_production_raises(self) -> None:
@@ -432,7 +435,7 @@ class TestStartupVerifyMcpHealth:
             return_value=_AsyncClientMock(get_return=mock_resp_fail),
         ):
             with pytest.raises(RuntimeError, match=r"\[fatal\]"):
-                await startup._verify_mcp_health()
+                await startup._mcp_starter.verify_health()
 
     @pytest.mark.asyncio
     async def test_health_check_passes_after_retry(self) -> None:
@@ -453,7 +456,7 @@ class TestStartupVerifyMcpHealth:
         with patch(
             "agent.startup_mcp_starter.httpx.AsyncClient", side_effect=client_factory
         ):
-            await startup._verify_mcp_health()
+            await startup._mcp_starter.verify_health()
 
         startup._view.write_warning.assert_not_called()
 
@@ -469,7 +472,7 @@ class TestStartupVerifyMcpHealth:
         startup = _make_startup({"persistent": cfg_persistent})
 
         with patch("agent.startup_mcp_starter.httpx.AsyncClient") as MockClient:
-            await startup._verify_mcp_health()
+            await startup._mcp_starter.verify_health()
 
         MockClient.assert_not_called()
 
@@ -484,7 +487,7 @@ class TestStartupVerifyMcpHealth:
         startup = StartupOrchestrator(ctx, view)
 
         with pytest.raises(RuntimeError, match="tools service not initialized"):
-            await startup._verify_mcp_health()
+            await startup._mcp_starter.verify_health()
 
     @pytest.mark.asyncio
     async def test_lifecycle_service_none_raises(self) -> None:
@@ -497,15 +500,15 @@ class TestStartupVerifyMcpHealth:
         startup = StartupOrchestrator(ctx, view)
 
         with pytest.raises(RuntimeError, match="lifecycle service not initialized"):
-            await startup._verify_mcp_health()
+            await startup._mcp_starter.verify_health()
 
     @pytest.mark.asyncio
     async def test_shutdown_event_during_health_retry_delay_raises_promptly(
         self,
     ) -> None:
         """shutdown_event firing mid-health-retry-delay must interrupt
-        _interruptible_sleep() promptly, mirroring the _start_servers() retry-delay
-        interruption behavior."""
+        _interruptible_sleep() promptly, mirroring the
+        McpServerStarter.start_servers() retry-delay interruption behavior."""
         cfg = _http_subprocess_cfg()
         shutdown_event = asyncio.Event()
         startup = _make_startup(
@@ -525,7 +528,7 @@ class TestStartupVerifyMcpHealth:
             return_value=_AsyncClientMock(get_return=mock_resp_fail),
         ):
             with pytest.raises(StartupInterrupted):
-                await startup._verify_mcp_health()
+                await startup._mcp_starter.verify_health()
         elapsed = time.monotonic() - start
         await fire_task
 
@@ -554,7 +557,7 @@ class TestStartupVerifyMcpHealth:
             ),
         ):
             with pytest.raises(RuntimeError, match=r"\[fatal\]"):
-                await startup._verify_mcp_health()
+                await startup._mcp_starter.verify_health()
 
         assert len(calls) == 2
         assert calls[1] - calls[0] >= 0.05

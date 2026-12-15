@@ -108,9 +108,9 @@ N/A: `docs/23_agent/agent_02_runtime-architecture.md` and `docs/23_agent/agent_1
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Inline collaborator calls and delete wrappers in `scripts/agent/startup.py` | Pending | — | — | REQ-001 |
-| 2 | Repoint the rollback, lifecycle and startup tests | Pending | — | — | REQ-002, REQ-003 |
-| 3 | Compare node ids, run suite, hand off deploy | Pending | — | — | REQ-001..003 |
+| 1 | Inline collaborator calls and delete wrappers in `scripts/agent/startup.py` | Completed | — | 20261215-133629 | REQ-001 |
+| 2 | Repoint the rollback, lifecycle and startup tests | Completed | — | 20261215-133629 | REQ-002, REQ-003 |
+| 3 | Compare node ids, run suite, hand off deploy | Completed | — | — | REQ-001..003 node id sets identical (78), three test files pass, full filtered suite green, static checks green; deploy handoff: no deploy executed in the memo3 cycle, the scripts/ change is committed for the next deploy sync |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +120,7 @@ N/A: `docs/23_agent/agent_02_runtime-architecture.md` and `docs/23_agent/agent_1
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-191817_01_scripts_agent_startup.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261214-191817_01_scripts_agent_startup.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
