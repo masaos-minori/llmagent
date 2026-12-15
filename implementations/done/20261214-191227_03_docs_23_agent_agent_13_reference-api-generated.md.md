@@ -53,8 +53,8 @@ Hand edits; other generated documents.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the generator after seq 01 and inspect the diff (Method 1-3) | Pending | — | — | REQ-001, REQ-003 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | generator --check, docs gates |
+| 1 | Run the generator after seq 01 and inspect the diff (Method 1-3) | Completed | 20261215-095738 | 20261215-095738 | REQ-001, REQ-003 the generator run that this step owns was performed in the seq 01 cycle, because the reference gate and the pre-commit hook compare scripts/agent/ against the committed manifest; the diff was exactly the expected scope, the HistoryManagerResult row removed and the init_tracer signature changed to -> TracerProtocol, with no unrelated drift, so Method 3 required no report and nothing was withheld; completion criteria verified against current source: rg "HistoryManagerResult" docs matches nothing and the docs row shows def init_tracer(ctx) -> TracerProtocol |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-095738 | 20261215-095738 | generator --check, docs gates generate_reference_table.py --check exits 0 with No drift found; check_docs_structure.py on the generated file passes; run_validation_gates passes; this cycle added no content change because the generated file was committed in the seq 01 cycle |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
