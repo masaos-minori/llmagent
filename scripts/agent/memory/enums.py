@@ -44,15 +44,6 @@ class RelationType(StrEnum):
     EVIDENCE_OF = "evidence_of"
 
 
-class ExtractionDecision(StrEnum):
-    """Decisions made during memory extraction."""
-
-    ACCEPT = "accept"
-    REJECT_TOO_SHORT = "reject_too_short"
-    REJECT_NO_KEYWORDS = "reject_no_keywords"
-    REJECT_DEDUP = "reject_dedup"
-
-
 class DedupAction(StrEnum):
     """Actions taken when a near-duplicate is detected."""
 

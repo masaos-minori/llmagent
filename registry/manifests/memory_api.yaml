@@ -36,11 +36,6 @@ entries:
   summary: Canonical episodic relation types.
 - file: scripts/agent/memory/enums.py
   kind: class
-  name: ExtractionDecision
-  signature: class ExtractionDecision
-  summary: Decisions made during memory extraction.
-- file: scripts/agent/memory/enums.py
-  kind: class
   name: DedupAction
   signature: class DedupAction
   summary: Actions taken when a near-duplicate is detected.
@@ -221,11 +216,6 @@ entries:
   name: MemoryStore
   signature: class MemoryStore
   summary: Canonical event read accessors on the store's connection.
-- file: scripts/agent/memory/types.py
-  kind: class
-  name: SourceType
-  signature: class SourceType
-  summary: Taxonomy of memory source types.
 - file: scripts/agent/memory/types.py
   kind: class
   name: EmbeddingErrorKind

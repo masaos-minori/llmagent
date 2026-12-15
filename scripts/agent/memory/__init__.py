@@ -12,7 +12,7 @@ Sub-modules:
   retriever         : FTS5/KNN/Hybrid search
   services          : MemoryServices facade
   store             : CRUD layer for the canonical episodic tables
-  types             : Runtime types (SourceType, EmbeddingResult)
+  types             : Runtime types (EmbeddingResult, EmbeddingErrorKind)
 """
 
 from agent.memory.embedding_client import EmbeddingClient, EmbeddingClientConfig
@@ -35,14 +35,12 @@ from agent.memory.store import MemoryStore
 from agent.memory.types import (
     EmbeddingErrorKind,
     EmbeddingResult,
-    SourceType,
 )
 
 __all__ = [
     # types
     "EmbeddingErrorKind",
     "EmbeddingResult",
-    "SourceType",
     # enums
     "DedupAction",
     "DedupPolicy",

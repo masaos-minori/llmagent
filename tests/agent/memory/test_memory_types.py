@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 """tests/test_memory_types.py
-Unit tests for agent/memory/types.py — SourceType and EmbeddingResult.
+Unit tests for agent/memory/types.py — EmbeddingResult.
 
 The retired DTOs this file used to assert (`MemoryEntry`, `MemoryQuery`, `MemoryHit`) have no
 canonical replacement shape, so the retained coverage is the vocabulary and the embedding outcome.
@@ -9,31 +9,7 @@ canonical replacement shape, so the retained coverage is the vocabulary and the 
 
 from __future__ import annotations
 
-import pytest
-from agent.memory.types import EmbeddingResult, SourceType
-
-# ── SourceType ──
-
-
-class TestSourceType:
-    def test_source_type_values(self):
-        assert SourceType.CONVERSATION == "conversation"
-        assert SourceType.DECISION == "decision"
-        assert SourceType.RULE == "rule"
-        assert SourceType.FAILURE == "failure"
-
-    def test_source_type_str_comparison(self):
-        assert SourceType.RULE is not None
-        assert str(SourceType.RULE) == "rule"
-
-    def test_source_type_from_string_valid(self):
-        val = SourceType("conversation")
-        assert val == SourceType.CONVERSATION
-
-    def test_source_type_from_string_invalid_raises(self):
-        with pytest.raises(ValueError):
-            SourceType("nonexistent")
-
+from agent.memory.types import EmbeddingResult
 
 # ── EmbeddingResult ──
 

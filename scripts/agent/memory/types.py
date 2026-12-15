@@ -10,19 +10,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 
-class SourceType(StrEnum):
-    """Taxonomy of memory source types.
-
-    StrEnum allows: SourceType.RULE == "rule" → True, enabling comparison
-    with string literals without explicit .value access.
-    """
-
-    CONVERSATION = "conversation"
-    DECISION = "decision"
-    RULE = "rule"
-    FAILURE = "failure"
-
-
 class EmbeddingErrorKind(StrEnum):
     """Enumeration of embedding failure reasons.
 
