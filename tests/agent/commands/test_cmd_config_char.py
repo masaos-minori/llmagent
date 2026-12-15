@@ -5,6 +5,8 @@ Captures exact current output strings to preserve behavior during refactoring.
 
 from __future__ import annotations
 
+import os
+import tempfile
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -72,6 +74,46 @@ def _make_stats_ctx(*, enabled: bool, snapshot: Any) -> Any:
 
 class TestPrintConfigValues:
     """Characterization: _print_config_values output must not change."""
+
+    def test_sse_settings_section_is_printed(self, capsys: Any) -> None:
+        cmd = _Config(_make_ctx())
+        cmd._print_config_values()
+        out = capsys.readouterr().out
+        assert "SSE stream settings" in out
+        assert "sse_heartbeat_timeout" in out
+        assert "sse_malformed_retry" in out
+        assert "sse_reconnect_max" in out
+        assert "llm_stream_retry_on_heartbeat_timeout" in out
+        assert "llm_stream_retry_on_malformed_chunk" in out
+
+    def test_llm_url_prints_without_credentials(self, capsys: Any) -> None:
+        """Display boundary: a credential-bearing URL renders without userinfo, query, or fragment."""
+        url = "https://admin:s3cr3tpw@llm.example.com:8443/v1?key=abc#frag"
+        llm = LLMConfig(llm_url=url)
+        ctx = _make_ctx(llm=llm)
+        cmd = _Config(ctx)
+        cmd._print_config_values()
+        out = capsys.readouterr().out
+        assert "https://llm.example.com:8443/v1" in out
+        assert "s3cr3tpw" not in out
+        assert "key=abc" not in out
+        # The config model itself is not modified.
+        assert ctx.cfg.llm.llm_url == url
+
+    def test_protected_paths_print_as_logical_identifiers(self, capsys: Any) -> None:
+        """Display boundary: configured absolute paths render as logical identifiers, not as paths."""
+        root = os.path.join(tempfile.gettempdir(), "mcp_server_logs")
+        approval = ApprovalConfig()
+        approval.approval_protected_paths = [
+            os.path.join(root, "srv", "srv.stderr.log"),
+            "/etc/hosts",
+        ]
+        cmd = _Config(_make_ctx(approval=approval))
+        cmd._print_config_values()
+        out = capsys.readouterr().out
+        assert "srv/srv.stderr.log, hosts" in out
+        assert root not in out
+        assert "/etc/hosts" not in out
 
     def test_default_output(self, capsys: Any) -> None:
         ctx = _make_ctx()

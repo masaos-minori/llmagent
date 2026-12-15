@@ -1,10 +1,10 @@
 ## Goal
-Create the shared MCP stub module (``REQ-004``).
+Import the shared stubs and delete the local pair (``REQ-004``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Create the shared MCP stub module. Not in scope: the other documents of this Plan.
+In scope: Import the shared stubs and delete the local pair. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - Baseline: `uv run pytest tests/agent/commands --collect-only -q` collects 461 nodes; the target after the change is 456, the five removals being the three duplicate `TestTokenSourceLabel` methods, `test_dry_run_tools_not_printed`, and `test_risk_rules_not_printed`. Capture the node list before editing (Plan Phase 1).
@@ -21,16 +21,16 @@ Merging the two config classes wholesale was rejected: only two tests are redund
 
 ## Implementation
 ### Target file
-`tests/agent/commands/_mcp_stubs.py` (new)
+`tests/agent/commands/test_cmd_mcp.py`
 
 ### Procedure
-1. Create the module with a `path — description` docstring. 2. Move the parameterized `MagicMock` `_Ctx` from `test_cmd_mcp.py:26-55` into it and add `self.session = SimpleNamespace(session_id="test-session")`. 3. Add `_Mcp(_McpMixin)` with `__init__(self, ctx, out=None)` that sets `self._ctx = ctx` and sets `self._out = out` only when `out` is given. 4. Keep the `# type: ignore[assignment]` already used for `_ctx`.
+1. Delete the local `_Ctx` and `_Mcp` (lines 26-59). 2. Add `from tests.agent.commands._mcp_stubs import _Ctx, _Mcp`. 3. Remove imports left unused (`LifecycleState` and others only if now unused; check with ruff). 4. Run the file.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Precedent: `tests/agent/_config_test_defaults.py`; importable as `tests.agent.commands._mcp_stubs` (namespace package). Names created here: `_Ctx` (new here), `_Mcp` (new here).
+83 uses of `_Ctx(`/`_Mcp(` keep their call shapes.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none required | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-191818 | 20261215-191818 | Step2 clean; Files: tests/agent/commands/test_cmd_mcp.py; nodes 474 before, 469 after (config 56 to 51, char 13 to 16, context 70 to 67) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-191818 | 20261215-191818 |  |
+| 3 | Update documentation: none required | Completed | 20261215-191818 | 20261215-191818 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -80,4 +80,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261215-115535_replrev011_dedup-command-test-harnesses.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-121325
-- **Related target files**: `tests/agent/commands/_mcp_stubs.py`
+- **Related target files**: `tests/agent/commands/test_cmd_mcp.py`

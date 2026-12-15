@@ -134,9 +134,9 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
 | 1 | Phase 1: baseline (no target row) | In Progress | — | — |  |
-| 2 | Phase 2: shared stubs (rows 1-3) | In Progress | — | — |  |
-| 3 | Phase 3: config display tests (rows 4-5) | In Progress | — | — |  |
-| 4 | Phase 4: token label test (row 6) | In Progress | — | — |  |
+| 2 | Phase 2: shared stubs (rows 1-3) | Completed | — | 20261215-191818 |  |
+| 3 | Phase 3: config display tests (rows 4-5) | Completed | — | 20261215-191818 |  |
+| 4 | Phase 4: token label test (row 6) | Completed | — | 20261215-191818 |  |
 | 5 | Phase 5: verification (no target row) | Pending | — | — | tests are not deployed |
 
 ### Blocker Log
@@ -147,12 +147,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-121325_01_tests_agent_commands__mcp_stubs.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-121325_02_tests_agent_commands_test_cmd_mcp.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-121325_03_tests_agent_commands_test_cmd_registry_note_removal.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-121325_04_tests_agent_commands_test_cmd_config_char.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-121325_05_tests_agent_commands_test_agent_cmd_config.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-121325_06_tests_agent_commands_test_agent_cmd_context.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-121325_01_tests_agent_commands__mcp_stubs.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-121325_02_tests_agent_commands_test_cmd_mcp.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-121325_03_tests_agent_commands_test_cmd_registry_note_removal.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-121325_04_tests_agent_commands_test_cmd_config_char.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-121325_05_tests_agent_commands_test_agent_cmd_config.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-121325_06_tests_agent_commands_test_agent_cmd_context.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

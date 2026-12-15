@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-from agent.commands.cmd_mcp import _McpMixin, llm_visible_tool_count
+from agent.commands.cmd_mcp import llm_visible_tool_count
 from agent.commands.exceptions import UnknownSubcommandError
 from agent.config_dataclasses import MCPConfig
 from agent.lifecycle import LifecycleState
@@ -22,41 +22,7 @@ from shared.mcp_health import McpServerHealthState
 from shared.runtime_tool import RuntimeTool, build_runtime_tool
 from shared.runtime_tool_registry import RuntimeToolRegistry
 
-
-class _Ctx:
-    """Minimal stub for AgentContext."""
-
-    def __init__(
-        self,
-        mcp_servers: dict[str, McpServerConfig] | None = None,
-        tool_defs: list | None = None,
-        stdio_procs: dict | None = None,
-        tool_safety_tiers: dict | None = None,
-    ) -> None:
-        self.cfg = MagicMock()
-        self.cfg.tool.tool_definitions = tool_defs or []
-        self.cfg.mcp.mcp_servers = mcp_servers or {}
-        self.cfg.approval.tool_safety_tiers = (
-            tool_safety_tiers if tool_safety_tiers is not None else {}
-        )
-        self.services = MagicMock()
-        self.services.stdio_procs = stdio_procs or {}
-        self.services_required = MagicMock()
-        self.services_required.health_registry = None
-        self.services_required.audit_client = None
-        self.services_required.runtime_tools = None
-        self.services_required.lifecycle = MagicMock()
-        self.services_required.lifecycle.get_transport_state.return_value = (
-            LifecycleState.UNKNOWN
-        )
-        self.services_required.lifecycle.get_process_info.return_value = None
-        self.stats = MagicMock()
-        self.stats.stat_serialization_events = []
-
-
-class _Mcp(_McpMixin):
-    def __init__(self, ctx: _Ctx) -> None:
-        self._ctx = ctx  # type: ignore[assignment]
+from tests.agent.commands._mcp_stubs import _Ctx, _Mcp
 
 
 def _http(url: str = "http://127.0.0.1:8000") -> McpServerConfig:

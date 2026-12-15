@@ -6,44 +6,10 @@ and that the retired `/memory` name now behaves like an unknown command.
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import pytest
-from agent.commands.cmd_mcp import _McpMixin
 from agent.commands.exceptions import UnknownSubcommandError
 
-
-class _Ctx:
-    """Minimal stub for AgentContext."""
-
-    def __init__(self) -> None:
-        self.cfg = SimpleNamespace()
-        self.cfg.tool = SimpleNamespace()
-        self.cfg.tool.tool_definitions = []
-        self.cfg.mcp = SimpleNamespace()
-        self.cfg.mcp.mcp_servers = {}
-        self.cfg.approval = SimpleNamespace()
-        self.cfg.approval.tool_safety_tiers = {}
-        self.services = SimpleNamespace()
-        self.services.stdio_procs = {}
-        self.services.health_registry = None
-        self.services_required = SimpleNamespace()
-        self.stats = SimpleNamespace()
-        self.stats.stat_serialization_events = []
-        self.session = SimpleNamespace()
-        self.session.session_id = "test-session"
-
-
-class _Mcp(_McpMixin):
-    """Concrete mixin for testing."""
-
-    def __init__(self, ctx: _Ctx) -> None:
-        self._ctx = ctx  # type: ignore[assignment]
-        self._out = SimpleNamespace(
-            write=lambda msg: None,
-            write_success=lambda msg: None,
-        )
-
+from tests.agent.commands._mcp_stubs import _Ctx, _Mcp
 
 # ── CommandRegistry dispatch-level tests ────────────────────────────────────────
 

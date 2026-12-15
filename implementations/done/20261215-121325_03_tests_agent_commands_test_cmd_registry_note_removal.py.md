@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none required | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-191818 | 20261215-191818 | Step2 clean; Files: tests/agent/commands/test_cmd_registry_note_removal.py (the strict SimpleNamespace stub is replaced by the permissive shared one; the removed _out lambdas were never called); nodes 474 before, 469 after (config 56 to 51, char 13 to 16, context 70 to 67) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-191818 | 20261215-191818 |  |
+| 3 | Update documentation: none required | Completed | 20261215-191818 | 20261215-191818 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

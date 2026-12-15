@@ -6,9 +6,7 @@ and ConfigReloadService.apply_config_dict (SSE hot-reload).
 
 from __future__ import annotations
 
-import os
 import re
-import tempfile
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -293,96 +291,31 @@ class TestCmdStats:
 # ── _print_config_values ──────────────────────────────────────────────────────
 
 
-class TestPrintConfigValues:
-    def _make_cfg_ctx(self) -> MagicMock:
-        ctx = _make_ctx()
-        ctx.cfg.llm.llm_url = "http://llm"
-        ctx.cfg.tool.max_tool_turns = 5
-        ctx.cfg.llm.http_timeout = 30.0
-        ctx.cfg.llm.context_char_limit = 8000
-        ctx.cfg.llm.context_compress_turns = 4
-        ctx.cfg.tool.tool_cache_ttl = 300.0
-        ctx.cfg.llm.llm_retry_base_delay = 1.0
-        ctx.cfg.llm.llm_temperature = 0.2
-        ctx.cfg.llm.llm_max_tokens = 1024
-        ctx.cfg.llm.sse_heartbeat_timeout = 30.0
-        ctx.cfg.llm.sse_malformed_retry = 2
-        ctx.cfg.llm.sse_reconnect_max = 1
-        ctx.cfg.llm.llm_stream_retry_on_heartbeat_timeout = True
-        ctx.cfg.llm.llm_stream_retry_on_malformed_chunk = False
-        ctx.cfg.tool.serial_tool_calls = False
-        ctx.cfg.approval.approval_risk_rules = {}
-        ctx.cfg.approval.approval_protected_paths = []
-        ctx.cfg.approval.approval_high_risk_branches = []
-        ctx.cfg.approval.approval_dry_run_tools = ["write_file"]
-        ctx.cfg.tool.masked_fields = []
-        ctx.cfg.tool.plan_blocked_tools = []
-        ctx.cfg.memory.use_memory_layer = False
-        ctx.cfg.memory.memory_embed_enabled = False
-        ctx.cfg.memory.memory_max_inject_episodic = 3
-        return ctx
-
-    def test_sse_settings_section_is_printed(self, capsys: Any) -> None:
-        ctx = self._make_cfg_ctx()
-        cmd = _FakeCmd(ctx)
-        cmd._print_config_values()
-        out = capsys.readouterr().out
-        assert "SSE stream settings" in out
-        assert "sse_heartbeat_timeout" in out
-        assert "sse_malformed_retry" in out
-        assert "sse_reconnect_max" in out
-        assert "llm_stream_retry_on_heartbeat_timeout" in out
-        assert "llm_stream_retry_on_malformed_chunk" in out
-
-    def test_dry_run_tools_not_printed(self, capsys: Any) -> None:
-        """Agentcfg003 REQ-005: dry-run capability is declared per tool; the
-        config display no longer prints a dry-run tool list."""
-        ctx = self._make_cfg_ctx()
-        cmd = _FakeCmd(ctx)
-        cmd._print_config_values()
-        out = capsys.readouterr().out
-        assert "dry_run_tools" not in out
-
-    def test_risk_rules_not_printed(self, capsys: Any) -> None:
-        """REQ-005: the removed approval_risk_rules line is gone from the display."""
-        ctx = self._make_cfg_ctx()
-        cmd = _FakeCmd(ctx)
-        cmd._print_config_values()
-        out = capsys.readouterr().out
-        assert "risk_rules" not in out
-
-    def test_llm_url_prints_without_credentials(self, capsys: Any) -> None:
-        """Display boundary: a credential-bearing URL renders without userinfo, query, or fragment."""
-        ctx = self._make_cfg_ctx()
-        ctx.cfg.llm.llm_url = (
-            "https://admin:s3cr3tpw@llm.example.com:8443/v1?key=abc#frag"
-        )
-        cmd = _FakeCmd(ctx)
-        cmd._print_config_values()
-        out = capsys.readouterr().out
-        assert "https://llm.example.com:8443/v1" in out
-        assert "s3cr3tpw" not in out
-        assert "key=abc" not in out
-        # The config model itself is not modified.
-        assert (
-            ctx.cfg.llm.llm_url
-            == "https://admin:s3cr3tpw@llm.example.com:8443/v1?key=abc#frag"
-        )
-
-    def test_protected_paths_print_as_logical_identifiers(self, capsys: Any) -> None:
-        """Display boundary: configured absolute paths render as logical identifiers, not as paths."""
-        ctx = self._make_cfg_ctx()
-        root = os.path.join(tempfile.gettempdir(), "mcp_server_logs")
-        ctx.cfg.approval.approval_protected_paths = [
-            os.path.join(root, "srv", "srv.stderr.log"),
-            "/etc/hosts",
-        ]
-        cmd = _FakeCmd(ctx)
-        cmd._print_config_values()
-        out = capsys.readouterr().out
-        assert "srv/srv.stderr.log, hosts" in out
-        assert root not in out
-        assert "/etc/hosts" not in out
+def _make_cfg_ctx() -> MagicMock:
+    ctx = _make_ctx()
+    ctx.cfg.llm.llm_url = "http://llm"
+    ctx.cfg.tool.max_tool_turns = 5
+    ctx.cfg.llm.http_timeout = 30.0
+    ctx.cfg.llm.context_char_limit = 8000
+    ctx.cfg.llm.context_compress_turns = 4
+    ctx.cfg.tool.tool_cache_ttl = 300.0
+    ctx.cfg.llm.llm_retry_base_delay = 1.0
+    ctx.cfg.llm.llm_temperature = 0.2
+    ctx.cfg.llm.llm_max_tokens = 1024
+    ctx.cfg.llm.sse_heartbeat_timeout = 30.0
+    ctx.cfg.llm.sse_malformed_retry = 2
+    ctx.cfg.llm.sse_reconnect_max = 1
+    ctx.cfg.llm.llm_stream_retry_on_heartbeat_timeout = True
+    ctx.cfg.llm.llm_stream_retry_on_malformed_chunk = False
+    ctx.cfg.tool.serial_tool_calls = False
+    ctx.cfg.approval.approval_protected_paths = []
+    ctx.cfg.approval.approval_high_risk_branches = []
+    ctx.cfg.tool.masked_fields = []
+    ctx.cfg.tool.plan_blocked_tools = []
+    ctx.cfg.memory.use_memory_layer = False
+    ctx.cfg.memory.memory_embed_enabled = False
+    ctx.cfg.memory.memory_max_inject_episodic = 3
+    return ctx
 
 
 # ── _apply_config_params ──────────────────────────────────────────────────────
@@ -989,7 +922,7 @@ class TestConfigShowPendingSection:
 class TestPrintMemorySettings:
     def test_memory_settings_shown_in_config(self, capsys: Any) -> None:
         """_print_config_values() must include a memory layer section."""
-        ctx = TestPrintConfigValues()._make_cfg_ctx()
+        ctx = _make_cfg_ctx()
         cmd = _FakeCmd(ctx)
         cmd._print_config_values()
         out = capsys.readouterr().out
@@ -998,7 +931,7 @@ class TestPrintMemorySettings:
 
     def test_memory_disabled_shows_correct_value(self, capsys: Any) -> None:
         """When use_memory_layer=False, output says False."""
-        ctx = TestPrintConfigValues()._make_cfg_ctx()
+        ctx = _make_cfg_ctx()
         cmd = _FakeCmd(ctx)
         cmd._print_config_values()
         out = capsys.readouterr().out
@@ -1006,7 +939,7 @@ class TestPrintMemorySettings:
 
     def test_memory_enabled_shows_correct_value(self, capsys: Any) -> None:
         """When use_memory_layer=True, output says True."""
-        ctx = TestPrintConfigValues()._make_cfg_ctx()
+        ctx = _make_cfg_ctx()
         ctx.cfg.memory.use_memory_layer = True
         cmd = _FakeCmd(ctx)
         cmd._print_config_values()

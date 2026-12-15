@@ -1,10 +1,10 @@
 ## Goal
-Receive the three unique display tests (``REQ-002``).
+Delete the class, keep the helper at module level, repoint callers (``REQ-002`, `REQ-003``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Receive the three unique display tests. Not in scope: the other documents of this Plan.
+In scope: Delete the class, keep the helper at module level, repoint callers. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - Baseline: `uv run pytest tests/agent/commands --collect-only -q` collects 461 nodes; the target after the change is 456, the five removals being the three duplicate `TestTokenSourceLabel` methods, `test_dry_run_tools_not_printed`, and `test_risk_rules_not_printed`. Capture the node list before editing (Plan Phase 1).
@@ -21,16 +21,16 @@ Merging the two config classes wholesale was rejected: only two tests are redund
 
 ## Implementation
 ### Target file
-`tests/agent/commands/test_cmd_config_char.py`
+`tests/agent/commands/test_agent_cmd_config.py`
 
 ### Procedure
-1. Add to `TestPrintConfigValues` `test_sse_settings_section_is_printed` (assert the section header and the five SSE key names), `test_llm_url_prints_without_credentials` (use `LLMConfig(llm_url="https://admin:s3cr3tpw@llm.example.com:8443/v1?key=abc#frag")` via `_make_ctx(llm=...)`; assert the redacted URL appears, `s3cr3tpw` and `key=abc` do not, and the config value is unmodified), and `test_protected_paths_print_as_logical_identifiers` (set `approval_protected_paths` on a real `ApprovalConfig`; assert `srv/srv.stderr.log, hosts` appears and the temp root and `/etc/hosts` do not). 2. Copy the assertions verbatim; stop and report if one must be weakened.
+1. Move `_make_cfg_ctx` out of `TestPrintConfigValues` to a module-level function (drop its two dead assignments of the removed `approval_risk_rules` and `approval_dry_run_tools`). 2. Delete the class `TestPrintConfigValues` with its five tests (`test_sse_settings_section_is_printed`, `test_llm_url_prints_without_credentials`, `test_protected_paths_print_as_logical_identifiers` now live in the characterization file; `test_dry_run_tools_not_printed` and `test_risk_rules_not_printed` are covered by `test_with_risk_rules_empty`). 3. Replace `TestPrintConfigValues()._make_cfg_ctx()` in the three `TestPrintMemorySettings` tests with `_make_cfg_ctx()`. 4. Run the file.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Current lines `test_cmd_config_char.py:74-175`; source tests at `test_agent_cmd_config.py:245-300`. Run before deleting the originals.
+Current lines `test_agent_cmd_config.py:215-300,905-935`.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none required | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-191818 | 20261215-191818 | Step2 clean; Files: tests/agent/commands/test_agent_cmd_config.py (class removed, _make_cfg_ctx kept at module level, dead approval_risk_rules and approval_dry_run_tools assignments dropped); nodes 474 before, 469 after (config 56 to 51, char 13 to 16, context 70 to 67) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-191818 | 20261215-191818 |  |
+| 3 | Update documentation: none required | Completed | 20261215-191818 | 20261215-191818 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -74,10 +74,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-002`, `REQ-003`
 - **Source issue**: issues/20261214-102129_replrev011_dedup-command-test-harnesses.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-115535_replrev011_dedup-command-test-harnesses.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-121325
-- **Related target files**: `tests/agent/commands/test_cmd_config_char.py`
+- **Related target files**: `tests/agent/commands/test_agent_cmd_config.py`

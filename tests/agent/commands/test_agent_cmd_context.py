@@ -13,7 +13,6 @@ from agent.commands.cmd_context import _ContextMixin
 from agent.commands.command_defs_list import _COMMANDS
 from agent.commands.output_port import CliOutputPort
 from agent.commands.registry import CommandRegistry
-from agent.commands.token_display import _token_source_label
 from agent.repl import completion_command_names
 from agent.services.context_view import _build_budget
 from agent.services.context_view import budget_breakdown as _budget_breakdown
@@ -549,23 +548,6 @@ class TestTokenBreakdown:
         assert result.token_system == 15
         assert result.token_history == 28
         assert result.token_tool_messages == 50
-
-
-# ── _token_source_label ───────────────────────────────────────────────────────
-
-
-class TestTokenSourceLabel:
-    def test_token_source_label_exact(self) -> None:
-        result = _token_source_label(True, False)
-        assert result == "LLM usage"
-
-    def test_token_source_label_tokenize(self) -> None:
-        result = _token_source_label(False, True)
-        assert result == "/tokenize (next turn)"
-
-    def test_token_source_label_chars_div_4(self) -> None:
-        result = _token_source_label(False, False)
-        assert result == "category-aware estimate"
 
 
 # ── _cmd_history ──────────────────────────────────────────────────────────────
