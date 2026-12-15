@@ -220,7 +220,7 @@ Table structure, status/type vocabulary, and general guidance: see
 | implementations/20261214-191428_01_tools__validation_gate_toolchain.py.md | 1,5 | Procedure | Completed | — | — |
 | implementations/20261214-191428_02_tools_run_validation_gates.py.md | 2,5 | Procedure | Completed | — | — |
 | implementations/20261214-191428_03_tests_tools_test_run_validation_gates.py.md | 3,5 | Procedure | Completed | — | — |
-| implementations/20261214-191428_04_rules_toolchain.md.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261214-191428_04_rules_toolchain.md.md | 4,5 | Procedure | Completed | — | — |
 | implementations/20261214-191428_05_tools_TOOL_DESCRIPTIONS.md.md | 4,5 | Procedure | Pending | — | — |
 
 ## Traceability
