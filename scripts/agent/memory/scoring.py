@@ -49,7 +49,6 @@ def recency_boost(created_at: str, recency_days: float = _RECENCY_DAYS) -> float
 def score(
     bm25_rank: float,
     hit: EpisodicHit,
-    project: str,
     repo: str,
     recency_days: float = _RECENCY_DAYS,
     branch: str = "",
@@ -65,8 +64,7 @@ def score(
             + recency_factor        # 0.0–0.2 based on event_time age (newer = higher)
             + context_factor        # 0.1 for repository match, 0.15 for branch match
 
-    `project` has no canonical field to compare against, so it stays only as the argument the caller
-    passes; the canonical context factor reads repository and branch. An empty event_time contributes
+    The canonical context factor reads repository and branch. An empty event_time contributes
     no recency factor rather than raising, because the recency helper keeps its unchanged contract.
     """
     event = hit.event

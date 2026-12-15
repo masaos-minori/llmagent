@@ -62,10 +62,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Define the five constants and use them in `scripts/agent/memory/write_ops.py` | Pending | — | — |  |
-| 2 | Re-point the DDL-shape test imports and statement list (companion test file) | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: N/A, no document names the constants | Pending | — | — |  |
+| 1 | Define the five constants and use them in `scripts/agent/memory/write_ops.py` | Completed | 20261215-123106 | 20261215-123133 | Step2 clean; Files: scripts/agent/memory/write_ops.py, tests/db/test_db_store_impl.py targeted 90 passed; mutation check (FTS table name) fails the shape test, restored |
+| 2 | Re-point the DDL-shape test imports and statement list (companion test file) | Completed | — | 20261215-123133 | targeted 90 passed; mutation check (FTS table name) fails the shape test, restored |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-123133 | 20261215-123928 | ruff, mypy, lint-imports, bandit, check_docstrings, module size clean; batch full suite 19717 passed, diff-cover 100% |
+| 4 | Update documentation: N/A, no document names the constants | Completed | 20261215-123928 | 20261215-123928 | N/A: no docs/00_index.md task-scope mapping for the changed files |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

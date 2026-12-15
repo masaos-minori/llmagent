@@ -283,7 +283,6 @@ def extract_memories(
     history: list[HistoryMessage],
     session_id: int | None = None,
     turn_id: str | None = None,
-    project: str = "",
     repo: str = "",
     branch: str = "",
     max_content_chars: int = CONTENT_MAX_CHARS,

@@ -20,13 +20,16 @@ from agent.memory.enums import EventType, RelationType, ResolutionState
 from agent.memory.exceptions import MemoryStorageError
 from agent.memory.mapper import row_to_event
 from agent.memory.models import EpisodicEvent
-from agent.memory.sql_constants import (
+from agent.memory.write_ops import (
+    _EPISODIC_FTS_DELETE_SQL,
     _EPISODIC_FTS_INSERT_SQL,
     _EPISODIC_UPSERT_SQL,
     _EPISODIC_VEC_INSERT_SQL,
     _RELATION_INSERT_SQL,
+    increment_recurrence,
+    save_event,
+    write_relation,
 )
-from agent.memory.write_ops import increment_recurrence, save_event, write_relation
 from db.config import DbConfig
 from db.schema_sql import build_session_schema_sql
 from db.store_impl import (
@@ -609,6 +612,7 @@ class TestCanonicalShape:
         canonical_used = _statement_table_names(
             [
                 _EPISODIC_UPSERT_SQL,
+                _EPISODIC_FTS_DELETE_SQL,
                 _EPISODIC_FTS_INSERT_SQL,
                 _EPISODIC_VEC_INSERT_SQL,
                 _RELATION_INSERT_SQL,

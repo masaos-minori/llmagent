@@ -112,7 +112,6 @@ class FtsRetriever:
         self,
         query: str,
         limit: int = 10,
-        project: str = "",
         repo: str = "",
         branch: str = "",
         session_id: int | None = None,
@@ -123,7 +122,7 @@ class FtsRetriever:
             return []
 
         sql, params = self._build_search_query(fts_query, repo, branch, session_id)
-        hits = self._fetch_hits(sql, tuple(params), query, project, repo, branch)
+        hits = self._fetch_hits(sql, tuple(params), query, repo, branch)
         hits.sort(key=lambda h: h.score, reverse=True)
         return hits[:limit]
 
@@ -154,7 +153,6 @@ class FtsRetriever:
         sql: str,
         params: tuple[object, ...],
         query: str,
-        project: str,
         repo: str,
         branch: str = "",
     ) -> list[EpisodicHit]:
@@ -170,7 +168,7 @@ class FtsRetriever:
             bm25_rank = float(d.pop("bm25_rank", 0.0))
             event = row_to_event(d)
             hit = EpisodicHit(event=event, score=0.0)
-            s = score(bm25_rank, hit, project, repo, self._recency_days, branch, query)
+            s = score(bm25_rank, hit, repo, self._recency_days, branch, query)
             hits.append(EpisodicHit(event=event, score=s))
         return hits
 
@@ -281,7 +279,6 @@ class HybridRetriever:
         query: str,
         limit: int = 10,
         embedding: list[float] | None = None,
-        project: str = "",
         repo: str = "",
         branch: str = "",
         session_id: int | None = None,
@@ -292,7 +289,7 @@ class HybridRetriever:
         When embedding is supplied, merges FTS5 and KNN results via RRF.
         """
 
-        fts_hits = self._fts.search(query, limit, project, repo, branch, session_id)
+        fts_hits = self._fts.search(query, limit, repo, branch, session_id)
         if embedding is None:
             logger.info("retrieval: fts_only (reason=embedding_disabled_or_none)")
             self.last_retrieval_mode = "fts_only"

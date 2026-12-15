@@ -87,8 +87,8 @@ entries:
 - file: scripts/agent/memory/extract.py
   kind: function
   name: extract_memories
-  signature: def extract_memories(history, session_id, turn_id, project, repo, branch,
-    max_content_chars, policy, tool_call_id) -> list[EpisodicEvent]
+  signature: def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars,
+    policy, tool_call_id) -> list[EpisodicEvent]
   summary: Extract canonical episodic events from a conversation history list.
 - file: scripts/agent/memory/fts_query.py
   kind: function
@@ -174,8 +174,7 @@ entries:
 - file: scripts/agent/memory/scoring.py
   kind: function
   name: score
-  signature: def score(bm25_rank, hit, project, repo, recency_days, branch, query)
-    -> float
+  signature: def score(bm25_rank, hit, repo, recency_days, branch, query) -> float
   summary: Combined score for one canonical event; higher is better.
 - file: scripts/agent/memory/services.py
   kind: class

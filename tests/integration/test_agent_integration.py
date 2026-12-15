@@ -73,7 +73,7 @@ class TestMemoryScoringWithRealDB:
             event_time="2026-01-01T00:00:00Z",
         )
         hit = EpisodicHit(event=event, score=0.0)
-        scores = score(bm25_rank=1.0, hit=hit, project="test-project", repo="test-repo")
+        scores = score(bm25_rank=1.0, hit=hit, repo="test-repo")
 
         assert isinstance(scores, float)
 
@@ -105,9 +105,8 @@ class TestMemoryScoringWithRealDB:
         )
         hit = EpisodicHit(event=event, score=0.0)
         bm25_rank = 1.0
-        project = "test-project"
         repo_name = "test-repo"
         branch = "main"
 
-        result = score(bm25_rank, hit, project, repo_name, branch=branch)
+        result = score(bm25_rank, hit, repo_name, branch=branch)
         assert isinstance(result, float)

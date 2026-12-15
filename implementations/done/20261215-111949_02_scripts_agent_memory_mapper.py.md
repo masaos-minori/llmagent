@@ -63,10 +63,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the layout test to `TestFloatsToBlob` and run it green (companion test file) | Pending | — | — |  |
-| 2 | Change the format string in `scripts/agent/memory/mapper.py` | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: N/A | Pending | — | — |  |
+| 1 | Add the layout test to `TestFloatsToBlob` and run it green (companion test file) | Completed | 20261215-122252 | 20261215-122301 | Step2 stale check clean; Files: tests/agent/memory/test_mapper.py, scripts/agent/memory/mapper.py |
+| 2 | Change the format string in `scripts/agent/memory/mapper.py` | Completed | — | 20261215-122301 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-122301 | 20261215-123008 | ruff, mypy, lint-imports, bandit, check_docstrings, gates clean; targeted 2121 passed; full suite 19717 passed, diff-cover 100% |
+| 4 | Update documentation: N/A | Completed | 20261215-123008 | 20261215-123008 | N/A: no docs/00_index.md task-scope mapping for the changed files |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

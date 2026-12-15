@@ -54,9 +54,9 @@ Restore the file from git history.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Verify no importer remains and delete `scripts/agent/memory/sql_constants.py` | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: N/A | Pending | — | — |  |
+| 1 | Verify no importer remains and delete `scripts/agent/memory/sql_constants.py` | Completed | 20261215-123133 | 20261215-123142 | Files: scripts/agent/memory/sql_constants.py (deleted) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-123142 | 20261215-123928 | ruff, mypy, lint-imports, bandit, check_docstrings, module size clean; batch full suite 19717 passed, diff-cover 100% |
+| 3 | Update documentation: N/A | Completed | 20261215-123928 | 20261215-123928 | N/A: no docs/00_index.md task-scope mapping for the changed files |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

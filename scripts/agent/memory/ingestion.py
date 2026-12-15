@@ -58,7 +58,6 @@ class MemoryIngestionService:
         retriever: HybridRetriever,
         embed_client: EmbeddingClient,
         dedup_policy: DedupPolicy | None = None,
-        project: str = "",
         repo: str = "",
         branch: str = "",
         max_content_chars: int = 500,
@@ -73,7 +72,6 @@ class MemoryIngestionService:
         self._embed_client = embed_client
         self._dedup_policy = dedup_policy or DedupPolicy()
         self._extraction_policy = extraction_policy or ExtractionPolicy()
-        self._project = project
         self._repo = repo
         self._branch = branch
         self._max_content_chars = max_content_chars
@@ -95,7 +93,6 @@ class MemoryIngestionService:
             history=history,
             session_id=session_id,
             turn_id=turn_id,
-            project=self._project,
             repo=self._repo,
             branch=self._branch,
             max_content_chars=self._max_content_chars,

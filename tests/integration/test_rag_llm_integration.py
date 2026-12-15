@@ -96,7 +96,6 @@ async def test_c03_embedding_failure_increments_stat_embed_skip():
         store=store,
         retriever=retriever,
         embed_client=embed_client,
-        project="p",
         repo="r",
         branch="main",
         db_config=MIN_DB_CONFIG,

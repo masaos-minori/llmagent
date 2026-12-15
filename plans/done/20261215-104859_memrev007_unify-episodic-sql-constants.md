@@ -111,9 +111,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: move the constants into `write_ops.py` (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: re-point the DDL-shape test (row 2) | In Progress | — | — |  |
-| 3 | Phase 3: delete `sql_constants.py` (row 3) | In Progress | — | — |  |
+| 1 | Phase 1: move the constants into `write_ops.py` (row 1) | Completed | — | 20261215-123949 |  |
+| 2 | Phase 2: re-point the DDL-shape test (row 2) | Completed | — | 20261215-123949 |  |
+| 3 | Phase 3: delete `sql_constants.py` (row 3) | Completed | — | 20261215-123949 |  |
 | 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -124,8 +124,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-111953_01_scripts_agent_memory_write_ops.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-111953_03_scripts_agent_memory_sql_constants.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-111953_01_scripts_agent_memory_write_ops.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-111953_03_scripts_agent_memory_sql_constants.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

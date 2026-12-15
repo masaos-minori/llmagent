@@ -6,6 +6,7 @@ Unit tests for memory/mapper.py: row_to_event conversion.
 from __future__ import annotations
 
 import sqlite3
+import struct
 from typing import cast
 
 import pytest
@@ -148,6 +149,11 @@ class TestFloatsToBlob:
 
     def _valid_floats(self) -> list[float]:
         return [0.1] * get_embedding_dims()
+
+    def test_blob_uses_explicit_little_endian_float32_layout(self) -> None:
+        blob = _floats_to_blob([1.0, 2.0], expected_dim=2)
+        assert blob == struct.pack("<2f", 1.0, 2.0)
+        assert struct.unpack("<2f", blob) == (1.0, 2.0)
 
     def test_wrong_length_raises_dimension_mismatch(self) -> None:
         with pytest.raises(ValueError, match="Embedding dimension mismatch"):

@@ -111,7 +111,6 @@ class MemoryInjectionService:
         policy: InjectionPolicy,
         retriever: HybridRetriever,
         embed_client: EmbeddingClient,
-        project: str = "",
         repo: str = "",
         branch: str = "",
     ) -> None:
@@ -119,7 +118,6 @@ class MemoryInjectionService:
         self._policy = policy
         self._retriever = retriever
         self._embed_client = embed_client
-        self._project = project
         self._repo = repo
         self._branch = branch
 
@@ -198,7 +196,6 @@ class MemoryInjectionService:
             query,
             limit=self._policy.max_episodic,
             embedding=embedding,
-            project=self._project,
             repo=self._repo,
             branch=self._branch,
         )

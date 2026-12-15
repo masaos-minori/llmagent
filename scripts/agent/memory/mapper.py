@@ -41,7 +41,7 @@ def _floats_to_blob(values: list[float], expected_dim: int | None = None) -> byt
         raise ValueError(
             f"Embedding {violation.fault} at index {violation.index} ({violation.value_repr})",
         )
-    return struct.pack(f"{expected}f", *values)
+    return struct.pack(f"<{expected}f", *values)
 
 
 def _opt_str_default(

@@ -328,8 +328,8 @@ class TestScore:
 
     def test_negative_bm25_rank_raises_score(self) -> None:
         # FTS5 BM25 rank is negative; more negative = better match → score = -rank
-        s_good = _score(-10.0, _make_hit("id"), "", "")
-        s_bad = _score(-1.0, _make_hit("id"), "", "")
+        s_good = _score(-10.0, _make_hit("id"), "")
+        s_bad = _score(-1.0, _make_hit("id"), "")
         assert s_good > s_bad
 
     def test_resolved_state_scores_higher_than_unresolved(self) -> None:
@@ -338,7 +338,7 @@ class TestScore:
             event=_make_event(event_id="id", resolution_state=ResolutionState.RESOLVED),
             score=0.0,
         )
-        assert _score(0.0, resolved, "", "") > _score(0.0, unresolved, "", "")
+        assert _score(0.0, resolved, "") > _score(0.0, unresolved, "")
 
     def test_verified_state_scores_higher_than_unresolved(self) -> None:
         unresolved = _make_hit("id")
@@ -346,57 +346,52 @@ class TestScore:
             event=_make_event(event_id="id", resolution_state=ResolutionState.VERIFIED),
             score=0.0,
         )
-        assert _score(0.0, verified, "", "") > _score(0.0, unresolved, "", "")
+        assert _score(0.0, verified, "") > _score(0.0, unresolved, "")
 
     def test_higher_recurrence_scores_higher(self) -> None:
         once = _make_hit("id")
         repeated = EpisodicHit(
             event=_make_event(event_id="id", recurrence=4), score=0.0
         )
-        assert _score(0.0, repeated, "", "") > _score(0.0, once, "", "")
+        assert _score(0.0, repeated, "") > _score(0.0, once, "")
 
     def test_recurrence_boost_is_capped(self) -> None:
         capped = EpisodicHit(event=_make_event(event_id="id", recurrence=10), score=0.0)
         # 10 occurrences at 0.05 each would be 0.5; the cap is _RECENCY_MAX_BOOST.
-        assert _score(0.0, capped, "", "") == pytest.approx(0.2)
+        assert _score(0.0, capped, "") == pytest.approx(0.2)
 
     def test_newer_event_time_scores_higher(self) -> None:
         old = _make_hit("id")
         recent = EpisodicHit(
             event=_make_event(event_id="id", event_time=_recent_time()), score=0.0
         )
-        assert _score(0.0, recent, "", "") > _score(0.0, old, "", "")
+        assert _score(0.0, recent, "") > _score(0.0, old, "")
 
     def test_empty_event_time_contributes_no_recency(self) -> None:
         no_time = EpisodicHit(
             event=_make_event(event_id="id", event_time=""), score=0.0
         )
-        assert _score(0.0, no_time, "", "") == pytest.approx(_BASE_SCORE)
+        assert _score(0.0, no_time, "") == pytest.approx(_BASE_SCORE)
 
     def test_branch_match_beats_repository_match(self) -> None:
         event = _make_event(event_id="id", repository="llmagent", branch="master")
         hit = EpisodicHit(event=event, score=0.0)
-        repo_only = _score(0.0, hit, "", "llmagent", 7.0, "", "")
-        branch_match = _score(0.0, hit, "", "llmagent", 7.0, "master", "")
+        repo_only = _score(0.0, hit, "llmagent", 7.0, "", "")
+        branch_match = _score(0.0, hit, "llmagent", 7.0, "master", "")
         assert repo_only == pytest.approx(_BASE_SCORE + 0.10)
         assert branch_match == pytest.approx(_BASE_SCORE + 0.15)
 
-    def test_project_contributes_no_canonical_context(self) -> None:
-        # The canonical event shape has no project field, so the argument matches nothing.
-        hit = _make_hit("id")
-        assert _score(0.0, hit, project="proj", repo="") == pytest.approx(_BASE_SCORE)
-
     def test_unresolved_failure_is_boosted_for_a_matching_query(self) -> None:
         hit = _make_hit("id")
-        assert _score(0.0, hit, "", "", 7.0, "", "why the run failed") == pytest.approx(
+        assert _score(0.0, hit, "", 7.0, "", "why the run failed") == pytest.approx(
             _BASE_SCORE + 0.15
         )
 
     def test_unresolved_failure_is_not_boosted_for_an_unrelated_query(self) -> None:
         hit = _make_hit("id")
-        assert _score(
-            0.0, hit, "", "", 7.0, "", "what is the weather"
-        ) == pytest.approx(_BASE_SCORE)
+        assert _score(0.0, hit, "", 7.0, "", "what is the weather") == pytest.approx(
+            _BASE_SCORE
+        )
 
     def test_resolved_state_is_boosted_for_an_unrelated_query(self) -> None:
         # The query-intent rule applies only to the unresolved case, not to a resolved event.
@@ -405,7 +400,7 @@ class TestScore:
             score=0.0,
         )
         assert _score(
-            0.0, resolved, "", "", 7.0, "", "what is the weather"
+            0.0, resolved, "", 7.0, "", "what is the weather"
         ) == pytest.approx(_BASE_SCORE + 0.15)
 
 

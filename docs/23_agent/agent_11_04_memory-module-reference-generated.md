@@ -55,7 +55,7 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `ExtractionError` | `class ExtractionError` | Raised when memory extraction from conversation history fails. |
 |  | `InjectionValidationError` | `class InjectionValidationError` | Raised when injection inputs fail validation (e.g. empty query). |
 | `scripts/agent/memory/extract.py` | `ExtractionPolicy` | `class ExtractionPolicy` | Configurable thresholds for memory extraction. |
-|  | `extract_memories` | `def extract_memories(history, session_id, turn_id, project, repo, branch, max_content_chars, policy, tool_call_id) -> list[EpisodicEvent]` | Extract canonical episodic events from a conversation history list. |
+|  | `extract_memories` | `def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars, policy, tool_call_id) -> list[EpisodicEvent]` | Extract canonical episodic events from a conversation history list. |
 | `scripts/agent/memory/fts_query.py` | `build_fts_query` | `def build_fts_query(text) -> str` | Build FTS5 MATCH query with token quoting to escape reserved terms. |
 | `scripts/agent/memory/ingestion.py` | `MemoryIngestionService` | `class MemoryIngestionService` | Extracts, deduplicates, and persists canonical events from session history. |
 | `scripts/agent/memory/injection.py` | `TrimResult` | `class TrimResult` | What one Episodic Memory reduction stage decided: the kept set and one aggregate count. |
@@ -72,7 +72,7 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `HybridRetriever` | `class HybridRetriever` | FTS5 + optional KNN hybrid search with RRF merge. |
 | `scripts/agent/memory/rrf.py` | `rrf_merge` | `def rrf_merge(hit_lists, k) -> list[EpisodicHit]` | Reciprocal Rank Fusion: merge multiple ranked hit lists by rank position. |
 | `scripts/agent/memory/scoring.py` | `recency_boost` | `def recency_boost(created_at, recency_days) -> float` | Return 0.0–_RECENCY_MAX_BOOST based on age in days (newer = higher). |
-|  | `score` | `def score(bm25_rank, hit, project, repo, recency_days, branch, query) -> float` | Combined score for one canonical event; higher is better. |
+|  | `score` | `def score(bm25_rank, hit, repo, recency_days, branch, query) -> float` | Combined score for one canonical event; higher is better. |
 | `scripts/agent/memory/services.py` | `MemoryServices` | `class MemoryServices` | Facade over memory sub-services; injected into AppServices.memory. |
 | `scripts/agent/memory/snippet_filter.py` | `FilteredSnippet` | `class FilteredSnippet` | Result of PII filtering on a snippet. |
 |  | `TruncatedSnippet` | `class TruncatedSnippet` | Result of length enforcement on a snippet. |

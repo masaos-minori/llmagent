@@ -17,7 +17,6 @@ from agent.memory.enums import RelationType
 from agent.memory.exceptions import MemoryStorageError
 from agent.memory.mapper import _floats_to_blob
 from agent.memory.models import EpisodicEvent
-from agent.memory.sql_constants import _EPISODIC_UPSERT_SQL, _RELATION_INSERT_SQL
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +24,45 @@ logger = logging.getLogger(__name__)
 # `db.config.CAPACITY_STORE_PATH_KEYS`. Only the write entries in this module refuse at
 # critical; the read and retention paths keep running so a critical store stays recoverable.
 MEMORY_STORE_KEY = "session"
+
+_EPISODIC_UPSERT_SQL = (
+    "INSERT INTO episodic_events"
+    " (event_id, event_type, resolution_state, repository, branch,"
+    "  session_id, turn_id, tool_call_id, content, summary, entities,"
+    "  recurrence, importance, event_time, created_at, updated_at)"
+    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    " ON CONFLICT(event_id) DO UPDATE SET"
+    "   event_type=excluded.event_type,"
+    "   resolution_state=excluded.resolution_state,"
+    "   content=excluded.content,"
+    "   summary=excluded.summary,"
+    "   entities=excluded.entities,"
+    "   recurrence=excluded.recurrence,"
+    "   importance=excluded.importance,"
+    "   updated_at=excluded.updated_at"
+)
+
+# The FTS entry is required, so it is part of every canonical save. FTS5 has no upsert, so
+# the entry is synced by deleting the old row and inserting the new one.
+_EPISODIC_FTS_DELETE_SQL = "DELETE FROM episodic_events_fts WHERE event_id = ?"
+_EPISODIC_FTS_INSERT_SQL = (
+    "INSERT INTO episodic_events_fts (event_id, content, summary, entities)"
+    " VALUES (?,?,?,?)"
+)
+
+# The Vector entry is optional: it is used only when the caller has an embedding, so an
+# FTS-only event survives an embedding failure.
+_EPISODIC_VEC_INSERT_SQL = (
+    "INSERT OR REPLACE INTO episodic_events_vec (event_id, embedding) VALUES (?,?)"
+)
+
+# The relation table carries the two event references, the relation kind, and its own
+# timestamp; the other event attributes are read from episodic_events.
+_RELATION_INSERT_SQL = (
+    "INSERT INTO episodic_relations"
+    " (source_event_id, target_event_id, relation_type, created_at)"
+    " VALUES (?,?,?,?)"
+)
 
 
 def _refuse_if_critical(operation: str, capacity: RevalidationTracker | None) -> None:
@@ -117,15 +155,15 @@ def _insert_event(
     db.execute(_EPISODIC_UPSERT_SQL, _build_event_params(event))
     # FTS5 has no upsert, so the required entry is synced by deleting the old row then re-inserting
     # it.
-    db.execute("DELETE FROM episodic_events_fts WHERE event_id = ?", (event.event_id,))
+    db.execute(_EPISODIC_FTS_DELETE_SQL, (event.event_id,))
     db.execute(
-        "INSERT INTO episodic_events_fts (event_id, content, summary, entities) VALUES (?,?,?,?)",
+        _EPISODIC_FTS_INSERT_SQL,
         (event.event_id, event.content, event.summary, dumps(event.entities)),
     )
     if embedding is not None:
         if _vector_enabled(db):
             db.execute(
-                "INSERT OR REPLACE INTO episodic_events_vec (event_id, embedding) VALUES (?,?)",
+                _EPISODIC_VEC_INSERT_SQL,
                 (event.event_id, _floats_to_blob(embedding, embed_dim)),
             )
         else:
