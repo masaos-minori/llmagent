@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the cast and the unused `cast` import | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: N/A, no document names the function | Pending | — | — |  |
+| 1 | Delete the cast and the unused `cast` import | Completed | — | — | verified against HEAD: cast was used only at the last line of _resolve_health_state, get_state declares -> McpServerHealthState (scripts/shared/mcp_health.py:105), so the cast is derivable. Findings, the plan's annotation chain lines are off by one at HEAD: health_registry is declared at scripts/agent/context.py:362 and assigned at :388, not 361 and 387; and the Details claim that test_cmd_mcp.py covers each state at 297/319/414/436 covers three of the four enum members (UNAVAILABLE twice, DEGRADED, HEALTHY), not HALF_OPEN. Neither affects the edit, cast is a runtime no-op. The typing import line read TYPE_CHECKING, cast at edit time because the cfg procedure landed first in memo3 order and had already removed Any; after removing cast it reads from typing import TYPE_CHECKING, matching the shared-line assumption. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | validation green: mypy scripts/agent/services clean (33 files), ruff clean (no F401), rg cast\( returns no match, test_cmd_mcp + tests/agent/services 816 passed, tests/agent 5733 passed, reference table no drift. Full filtered suite confirmation: 19,740 passed, 1 skipped, green; the flaky first occurrence recorded in the cfg procedure did not recur, so it stays unregistered per the single-occurrence policy. |
+| 3 | Update documentation: N/A, no document names the function | N/A | — | — | confirmed no document names the function: rg _resolve_health_state over docs returns no match (the broad cast scan matches only unrelated words such as multicast). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

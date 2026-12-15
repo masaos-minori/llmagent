@@ -8,7 +8,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 from http import HTTPStatus
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 import httpx
 from shared.mcp_config import TransportType, get_effective_health_timeout
@@ -71,7 +71,7 @@ def _resolve_health_state(ctx: AgentContext, key: str) -> McpServerHealthState:
     registry = ctx.services_required.health_registry
     if registry is None:
         return McpServerHealthState.UNAVAILABLE
-    return cast(McpServerHealthState, registry.get_state(key))
+    return registry.get_state(key)
 
 
 @dataclasses.dataclass(frozen=True)
