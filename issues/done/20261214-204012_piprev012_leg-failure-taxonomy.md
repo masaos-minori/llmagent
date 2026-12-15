@@ -142,8 +142,208 @@ One decision, two independent cleanups.
 ## AI Implementation Instruction
 Do step 1 alone first: extract the shared tuple in `scripts/rag/stages/search.py`, run `uv run pytest tests/rag/test_rag_stages.py -q`, and confirm the test count and assertions are unchanged. Then add the two coverage-boundary tests without changing any catch site, so the current propagation behavior is captured as a regression baseline. Then stop and report the test results to the owner and ask which option (A, B, or C) they want, because Option B changes whether a corrupt-database run returns degraded results or an error, and Option C rewrites the documented `repository.py:186` contract across a module boundary. Do not touch `scripts/rag/exceptions.py`, `scripts/db/helper.py`, or `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py` in this issue.
 
+## Adversarial Verification (2026-12-15)
+Verification method: read every cited site at HEAD `7f878cd0fedc9ddde8692dce62d4445a2361b2d0`, ran a temporary
+probe test file (`tests/rag/test_tmp_probe_piprev012.py`, 8 tests, all passing, then deleted; `git status` for
+`scripts/` and `tests/` is clean), and ran `rg` over `scripts tests docs tools`. Probe results are recorded as
+measured behavior, not as inference. No production file was modified.
+
+### Confirmed as written
+- `scripts/rag/stages/search.py`: `_vector_leg` `:53-68` and `_fts_leg` `:70-85` catch verbatim-identical
+  five-type tuples (`sqlite3.OperationalError, RuntimeError, ValueError, OverflowError, struct.error` at `:61-65`
+  and `:78-82`), log a warning (`:67`, `:84`), and return `([], True)` (`:68`, `:85`). Counters accumulate at
+  `:118` and `:126`. Leg docstrings (`:56`, `:73`) already claim "never raises past its leg".
+- `scripts/rag/stage_lifecycle.py`: `except (` at `:91`, members at `:92-96` (`RuntimeError`,
+  `sqlite3.OperationalError`, `httpx.HTTPStatusError`, `httpx.RequestError`, `TimeoutError`), `) as e:` at `:97`,
+  warning at `:99`, `StageStatus.FAILURE` + `exc_msg` at `:104`. The tuple is a different five-type set from the
+  legs. Downstream `SKIPPED` records with `dependency_failed:<stage class name>` are written at `:129-136`.
+- `scripts/rag/db_connection.py:65-66` catches `(sqlite3.OperationalError, sqlite3.DatabaseError)` and re-raises
+  `RuntimeError("DB open failed (RAG unavailable): ...")`.
+- `scripts/rag/pipeline.py:230-232` is `except RuntimeError as e:` (the DB-open boundary) and
+  `raise RagPipelineError(...)`; `RagPipeline.run()` (`:150-180`) has `try`/`finally` only - it catches nothing.
+- `scripts/rag/pipeline_refiner.py:123-125` catches
+  `(httpx.HTTPStatusError, httpx.RequestError, ValueError)` and returns
+  `RefineResult(text=None, reason=f"refiner_exception: {e}")`; `scripts/rag/diagnostics.py:51-54` counts it by
+  prefix.
+- `scripts/rag/repository.py:183` is `def fts_search` and `:186` is the sentence
+  "Raises sqlite3.OperationalError on FTS syntax errors - callers must handle." `_validate_top_k` raises
+  `ValueError` at `:145-147`; `_execute_with_timing` (`:150-157`) calls `db.fetchall` at `:155` with no wrapping.
+- `scripts/db/helper.py:593-600` is `fetchall` with no error wrapping; `_require_conn` raises
+  `RuntimeError("DB not open - call open() first")` at `:166`, i.e. a closed DB during retrieval raises
+  `RuntimeError` and is absorbed by the leg tuples as a counter.
+- `scripts/rag/exceptions.py:23-24` is `SearchQueryError(RagLayerError, ValueError)` with docstring "Raised when
+  a search query cannot be executed." References repo-wide: the declaration (`:23`) plus
+  `docs/21_rag/rag_05_04-error-handling-reference.md:102,105`; 0 in `tests/`, 0 raise sites, 0 catch sites.
+- Hierarchy measured by import: `RagLayerError(Exception)` base; `ValueError` subclasses are
+  `EmbeddingSchemaError`, `SearchQueryError`, `ChunkFormatError`, `UnknownMetadataError`; `RuntimeError` subclasses
+  are `PipelineValidationError`, `TokenizationError`; `RagRerankError`, `RagExpansionError`, `RagPipelineError`
+  mix in no builtin type.
+- `docs/21_rag/rag_03_04_query_pipeline-search-stages.md:46` quotes the two tuples' contents and the unconditional
+  "never propagated as exceptions to the caller" claim verbatim.
+- `docs/21_rag/rag_05_04-error-handling-reference.md:101-105` is the raise-guidance paragraph (`:102` names
+  `EmbeddingSchemaError`, `PipelineValidationError`, `SearchQueryError`, `TokenizationError`,
+  `UnknownMetadataError`; `:104-105` is the "use `SearchQueryError` for an unexecutable search query" sentence).
+  `:138` is the "Retrieval leg failure" row (`vector_errors` / `fts_errors`, `all search legs failed`,
+  `search leg failure`); `:139` is the "Cross-encoder failure" row.
+- `tests/rag/test_rag_utils.py:102-107`: `test_huge_int_raises_value_error_not_overflow_error` (`:102-104`), the
+  comment "out-of-float32-range values previously escaped as `OverflowError`" (`:106`), and
+  `test_out_of_range_mid_list_raises_value_error` (`:107-109`). No query-side code documents raising
+  `OverflowError` today; `struct.error` remains live (`utils.py:166-168` re-raises it).
+- `tests/rag/test_rag_stages.py` is the only file in the repository that injects leg failures
+  (`rg -l "vector_search\.side_effect|fts_search\.side_effect" tests scripts` -> that one file): 9 sites at
+  `:215,314,340,456,486,489,521,595,671`, all `sqlite3.OperationalError` or `ValueError`.
+- Baselines at HEAD: `uv run pytest tests/rag/test_rag_stages.py -q` collects 76 (18 `TestSearchStage`,
+  9 `TestSearchDiagnostics`); `uv run pytest tests/rag/test_stage_lifecycle.py -q` collects 42; the issue's impact
+  set (`test_rag_stages.py test_stage_lifecycle.py test_diagnostics.py test_rag_pipeline.py
+  test_pipeline_outcomes.py`) collects 253.
+
+### Corrections to the issue text
+- `scripts/rag/stage_lifecycle.py:85-106` should be `:83-108` (`_run_stage` starts at `:83`). `:91-97` is correct.
+- `scripts/rag/repository.py:143-149` should be `:143-148`. `scripts/rag/utils.py:150-167` should be `:151-168`
+  (`floats_to_blob` starts at `:151`); `struct.error` is re-raised at `:167-168`, not `:164-167`.
+  `utils.py:157` reads `Raises TypeError  if *values* is not a list.` with a double space in the source.
+- `scripts/rag/models_result.py:85-124` should be `:85-122`: the file ends at line 122. `SearchDiagnostics` is the
+  last class in the file (`to_dict()` keys end at `:122`).
+- `docs/21_rag/rag_03_04_query_pipeline-search-stages.md:46` contains a second false claim the issue does not
+  list: "the stage reports `fallback` only when no leg returned any hit". `SearchStage.get_status`
+  (`scripts/rag/stages/search.py:158-167`) never returns `fallback`: it returns `StageStatus.FAILURE` with reason
+  `all search legs failed` when `attempted > 0 and failed == attempted`, and `StageStatus.DEGRADED` with reason
+  `search leg failure` when `failed > 0`. `fallback` is not a `StageStatus` member - it is the `StageResult` key
+  `fallback_reason` (`scripts/rag/stage.py:30-34`) - and the condition is "every attempted leg failed", not "no
+  leg returned a hit". `docs/21_rag/rag_05_04-error-handling-reference.md:138` states both the status names and
+  the condition correctly, so the two pages contradict each other. Both claims in `:46` are in scope for this
+  issue's docs edit.
+- Background bullet 25 and Unresolved Question 3 are wrong as written: `RagExpansionError` and `RagRerankError` do
+  not reach `scripts/rag/stage_lifecycle.py`. `MqeStage.run` catches `RagExpansionError` itself
+  (`scripts/rag/stages/mqe.py:46-53`: falls back to `[ctx.query]`, records reason `mqe_exception`, `logger.info`),
+  and `RerankStage.run` catches `RagRerankError` itself (`scripts/rag/stages/rerank.py:64-69`: falls back to
+  `_rerank_fallback`, records reason `rerank_exception`). `RagPipelineError` is raised only at
+  `scripts/rag/pipeline.py:232` (DB open), which is outside the lifecycle. So the lifecycle tuple never sees a
+  rag-layer class today, and "the lifecycle catches no `RagLayerError`" has no live consequence.
+  `scripts/rag/llm_client.py` does the conversion: `expand_queries` wraps
+  `httpx.HTTPStatusError, httpx.RequestError, orjson.JSONDecodeError, MqeParseError, ValueError` into
+  `RagExpansionError` at `:166-171`; the "config defect stays loud" choice is the prompt built outside the `try`
+  (`:146-147`), and the docstring sentence is at `:140` (the issue cites `llm_client.py:144-145`).
+- New finding, not in the issue: the lifecycle tuple has no reachable raiser in the current four-stage query
+  pipeline. `MqeStage` and `RerankStage` convert their own rag-layer errors (above); `SearchStage` catches
+  `sqlite3.OperationalError` and `RuntimeError` inside its legs (including `helper.py:166`'s "DB not open"), and
+  embedding HTTP failures are captured by `asyncio.gather(..., return_exceptions=True)`
+  (`scripts/rag/stages/search.py:93-95`) into `embed_failed` (`:108-113`); `FusionStage.run`
+  (`scripts/rag/stages/fusion.py:31-39`) and `AugmentStage.run` (`scripts/rag/stages/augment.py:52-55`) touch
+  neither DB nor HTTP. So `:91-97` is defensive coverage whose behavior is pinned by tests that inject synthetic
+  stages: `tests/rag/test_stage_lifecycle.py::TestRunStageDirect::test_absorbed_exceptions_record_failure`
+  (`:535-554`, parametrized over exactly the five tuple members, asserts `status == "failure"` and
+  `fallback_reason == str(exc)`) and `test_unlisted_exception_propagates_without_result` (`:556-566`, asserts a
+  `ValueError` outside the tuple propagates and records nothing). The issue's AC that a coverage-boundary test
+  must exist is therefore already satisfied for the lifecycle layer; the missing tests are the two leg tests.
+- The `ValueError`-conversion premise at Background bullet 16/23 is finer than stated: `scripts/rag/llm_prompts.py`
+  raises `RagRerankError` for malformed rerank output (`:247,253,260,269,274,277`) and
+  `scripts/rag/ingestion/chunk_splitter.py` raises `PipelineValidationError` (`:147,170-195`) - both on the
+  ingestion/prompt side, not on the retrieval legs - so the leg tuples' `ValueError` entry is reachable only from
+  `repository.py:145-147` and `utils.py::floats_to_blob`, both measured.
+- Issue Required Changes bullet "correct `piprev004`'s Background claim before either issue is implemented" is
+  already done: `issues/done/20261214-204004_piprev004_drop-unused-rag-vocabulary.md:42` records that
+  `docs/21_rag/rag_05_04-error-handling-reference.md:102-105` mentions the three dead classes, and piprev004's
+  Frozen plan (`plans/20261215-082930_piprev004_drop-unused-rag-vocabulary.md` `REQ-010`) rewrites `:101-103` and
+  replaces the `:104-105` guidance in the same commit as the deletion, explicitly "do not pre-empt the piprev012
+  taxonomy decision". piprev012 must not re-edit `:101-105`; it sequences after piprev004 and owns `:138` (and the
+  `:46` fix in the other page).
+- Option B's premise is measured as unsound: `issubclass(sqlite3.OperationalError, sqlite3.DatabaseError)` is
+  `True`, so `scripts/rag/db_connection.py:65`'s pair is redundant (`DatabaseError` alone covers
+  `OperationalError`) and is not evidence of a whole-family policy. `issubclass(sqlite3.InterfaceError,
+  sqlite3.DatabaseError)` is `False` while `DataError` is `True`, so widening the leg set to `DatabaseError`
+  would not close the gap the issue names (`InterfaceError` is one of the two escape types the issue cites at
+  Background bullet 18).
+- Citation precision for Option B's test note: `derive_outcome` is defined at `scripts/rag/pipeline.py:52-77` (the
+  issue's `pipeline.py:174-177` is the first call site, `:172-176`); the second derivation is at `:250-254`.
+
+### Measured behavior (probe, reverted)
+All eight probe assertions passed on HEAD before deletion.
+- `sqlite3.DatabaseError("corrupt fts index")` injected into the vector leg: propagates out of `SearchStage.run`;
+  no counter moves. Same for `sqlite3.InterfaceError` on the FTS leg and `TypeError("floats_to_blob: not a list")`
+  on the vector leg. The docs' "never propagated" claim is therefore confirmed narrower than the code.
+- `OverflowError` then `struct.error` injected on the vector leg across two queries: both counted
+  (`vector_errors == 2`), i.e. the residual type in Out of Scope is still caught.
+- A stand-in class `class _FakeRagValueError(RagLayerError, ValueError)` raised on the vector leg is caught and
+  counted (`vector_errors == 1`, `fts_errors == 0`). This inverts the issue's Premise at Problem bullet 5 and at
+  piprev004's Discussion: raising the documented `SearchQueryError` would not bypass the catch sites, it would be
+  silently absorbed into a leg counter. That is a stronger argument for piprev004's deletion (REQ-007) and REQ-010's
+  replacement sentence, and it means Option C would introduce no protection - only a rename that both legs already
+  swallow.
+- `RagExpansionError` raised on a leg propagates (it mixes in no builtin type), confirming Problem bullet 3's
+  narrowness claim for the non-mixin rag-layer classes.
+- Stage level: a stage raising `ValueError` aborts `RagPipelineStageLifecycle.run()` - `last_stage_results` stays
+  empty, downstream stages never run - because `ValueError` is not in `:92-96`. A stage raising `RuntimeError`
+  records `StageStatus.FAILURE` (log line confirmed at `scripts/rag/stage_lifecycle.py:99`) and records the
+  remaining stages as `skipped` with `dependency_failed:<stage class name>` (`:129-136`), and the run completes.
+- Boundary chain verified by reading: `pipeline.py` `run()` catches nothing; `rag_query`'s `except RuntimeError`
+  (`:230`) converts only a DB-open failure; `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py:202`
+  converts only `RagLayerError`; `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py:255-269`
+  `_dispatch_rag_tool` converts only `RagPipelineServiceError`, and `:147-150` registers the handler for that class.
+  So a `TypeError` or non-`OperationalError` `sqlite3.DatabaseError` from a leg is an unhandled transport failure,
+  as the issue's Cross-layer consequence states.
+- `docs/21_rag/rag_05_04-error-handling-reference.md:139` already documents the lifecycle tuple's contents and the
+  `dependency_failed:<failed stage class name>` skip behavior, and it matches the probe measurement. The Problem
+  bullet "the taxonomy ... has no code-level definition: ... only two literal tuples and three doc sentences"
+  understates the docs: the stage-level half is documented at `:139` and test-pinned; what is missing is a named
+  set for the legs and a written statement of what escapes them.
+
+### Owner decision resolution
+- Unresolved Question 1 (is a non-`OperationalError` `sqlite3.DatabaseError` reachable during retrieval): `不明`
+  remains a fact - no test, log, or document records a query-side occurrence. What is now settled is that
+  reachability cannot be used as justification for Option B, and that `InterfaceError` is outside `DatabaseError`.
+- Unresolved Question 2 (degrade on the whole sqlite family, or abort deliberately): recommendation is
+  **Option A**, with the evidence above. Option B converts a measured loud abort into silent degradation for an
+  error class with no observed occurrence, changes `PipelineOutcome` from "exception escapes the boundary" to
+  "degraded/empty payload", and changes what `rag_pipeline_service.py:202` observes in practice - which the issue's
+  own Constraints forbid changing - while still leaving `InterfaceError` uncovered.
+- Unresolved Question 3 (is a stage rag error meant to reach the lifecycle): resolved by measurement - no. Each
+  stage converts its own rag-layer failure into a `DEGRADED` reason string. `scripts/rag/stage_lifecycle.py:91-97`
+  is not edited by this issue; step 3 of the Implementation Intent becomes documentation only.
+
+## Proposed Realization Approach
+Decision: **Option A** (declared leg set, documented escape set, behavior locked by tests). Step 1 and step 2 are
+independent cleanups and land in separate commits from the docs edit.
+
+1. `scripts/rag/stages/search.py`: define one module-level `_LEG_ERRORS: tuple[type[BaseException], ...]` holding
+   the five current members in their current order and use it in both legs (`:60-66`, `:77-83`). No member is
+   added, removed, or reordered; `OverflowError` stays (Out of Scope). Change the leg docstrings' "never raises
+   past its leg" to name `_LEG_ERRORS` so the claim is bounded by the constant. Expected `git diff`: this file
+   only in this commit.
+2. Tests in `tests/rag/test_rag_stages.py`, no catch-site change: (a) vector leg raises `sqlite3.DatabaseError`
+   -> `pytest.raises` and `vector_errors`/`fts_errors` unchanged; (b) FTS leg raises `TypeError` -> same
+   assertions on the FTS counters; (c) sync invariant: the same type (`sqlite3.OperationalError`) injected on both
+   legs in one run moves both `vector_errors` and `fts_errors` by 1. Add one lifecycle-side assertion only if the
+   existing `TestRunStageDirect` coverage is found lacking for `dependency_failed:` propagation; the probe
+   measured it already works, so record it as verified rather than re-test it.
+3. `docs/21_rag/rag_03_04_query_pipeline-search-stages.md:46`: replace the coverage sentence with the named set
+   plus an explicit escape list (`sqlite3.DatabaseError` that is not `OperationalError`, `InterfaceError`,
+   `TypeError`, rag-layer classes that mix in no builtin type), and fix the status claim to `failure` /
+   `all search legs failed` and `degraded` / `search leg failure` with the "every attempted leg failed"
+   condition, matching `:138` of the error-handling page. Do not restate `docs/21_rag/rag_04_dto-models-types.md:91`.
+4. `docs/21_rag/rag_05_04-error-handling-reference.md:138`: extend the "Retrieval leg failure" row with the
+   declared catch set and the escape set, and add one sentence recording that `MqeStage` and `RerankStage`
+   convert their own rag-layer errors before the lifecycle sees them (`mqe_exception`, `rerank_exception`), so the
+   lifecycle tuple is the defensive net documented at `:139`. Sequenced after piprev004's `:101-105` edit in the
+   same file.
+5. Record-only follow-ups (no code change here, candidate issues): removing `OverflowError` from `_LEG_ERRORS`;
+   collapsing the redundant `(sqlite3.OperationalError, sqlite3.DatabaseError)` pair at
+   `scripts/rag/db_connection.py:65` and the two ingestion pairs; the `scripts/rag/utils.py:157` double space; and
+   whether `tests/rag/test_rag_stages.py` should carry a guard that both legs reference the same constant.
+
 ## Traceability
 - Finding: four separate catch policies over one retrieval failure domain, two of them verbatim duplicates, a documented raise-guidance sentence naming a class nothing raises, and a docs coverage claim wider than the tuples.
-- Evidence: `scripts/rag/stages/search.py:53-85,94-96,118,126`; `scripts/rag/stage_lifecycle.py:85-106`; `scripts/rag/repository.py:143-149,159-200,183-186`; `scripts/rag/utils.py:150-167`; `scripts/rag/db_connection.py:60-68`; `scripts/rag/pipeline.py:228-232,150-180`; `scripts/rag/pipeline_refiner.py:123-125`; `scripts/rag/exceptions.py:23-24`; `scripts/rag/models_result.py:85-124`; `scripts/rag/stages/rerank.py:64-69`; `scripts/rag/stages/mqe.py:10`; `scripts/rag/llm_client.py:144-145,170`; `scripts/rag/ingestion/document_manager.py:136`; `scripts/rag/ingestion/http_fetcher.py:350-351`; `scripts/db/helper.py:593-600`; `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py:19,202`; `docs/21_rag/rag_03_04_query_pipeline-search-stages.md:43,46`; `docs/21_rag/rag_05_04-error-handling-reference.md:101-116,138`; `docs/21_rag/rag_04_dto-models-types.md:91`; `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md:43`; `tests/rag/test_rag_utils.py:102-107`; `tests/rag/test_rag_stages.py`.
+- Evidence: `scripts/rag/stages/search.py:53-85,94-96,118,126`; `scripts/rag/stage_lifecycle.py:85-106`; `scripts/rag/repository.py:143-149,159-200,183-186`; `scripts/rag/utils.py:150-167`; `scripts/rag/db_connection.py:60-68`; `scripts/rag/pipeline.py:228-232,150-180`; `scripts/rag/pipeline_refiner.py:123-125`; `scripts/rag/exceptions.py:23-24`; `scripts/rag/models_result.py:85-124`; `scripts/rag/stages/rerank.py:64-69`; `scripts/rag/stages/mqe.py:10`; `scripts/rag/llm_client.py:144-145,170`; `scripts/rag/ingestion/document_manager.py:136`; `scripts/rag/ingestion/http_fetcher.py:350-351`; `scripts/db/helper.py:593-600`; `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py:19,202`; `docs/21_rag/rag_03_04_query_pipeline-search-stages.md:43,46`; `docs/21_rag/rag_05_04-error-handling-reference.md:101-116,138`; `docs/21_rag/rag_04_dto-models-types.md:91`; `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md:43`; `tests/rag/test_rag_utils.py:102-107`; `tests/rag/test_rag_stages.py`; verification additions:
+`scripts/rag/stages/mqe.py:46-53`; `scripts/rag/stages/rerank.py:64-69`; `scripts/rag/stages/fusion.py:31-39`;
+`scripts/rag/stages/augment.py:52-55`; `scripts/rag/stage.py:30-34`; `scripts/rag/llm_client.py:140,146-147,166-171`;
+`scripts/rag/llm_prompts.py:247-277`; `scripts/rag/ingestion/chunk_splitter.py:147,170-195`;
+`scripts/rag/pipeline.py:52-77,172-176,230-232,250-254`; `scripts/db/helper.py:163-166,593-600`;
+`scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py:147-150,255-269`;
+`tests/rag/test_stage_lifecycle.py:535-554,556-566`; `docs/21_rag/rag_05_04-error-handling-reference.md:139`.
 - Related done work: `issues/done/20261110-170709_rmcompat002_rag-diagnostics-model.md`, `issues/done/20260825_config_validators_duplicate_range_checks_issue.md`.
-- Related open issues: `piprev004`, `piprev008`, `piprev010`.
+- Related open issues: `piprev004`, `piprev008`, `piprev010`. Frozen-plan `Implementation Target Files` row
+  overlaps measured against the Frozen plans under `plans/`:
+  `docs/21_rag/rag_03_04_query_pipeline-search-stages.md` (piprev005, piprev007, piprev011),
+  `docs/21_rag/rag_05_04-error-handling-reference.md` (piprev004, piprev009),
+  `scripts/rag/stage_lifecycle.py` (piprev001, piprev008, piprev011),
+  `scripts/rag/stages/search.py` (piprev011), `tests/rag/test_rag_stages.py` (piprev007, piprev011).
