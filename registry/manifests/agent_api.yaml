@@ -113,24 +113,9 @@ entries:
   summary: Raised when a command cannot be dispatched (e.g. unknown command name).
 - file: scripts/agent/commands/exceptions.py
   kind: class
-  name: CommandRenderingError
-  signature: class CommandRenderingError
-  summary: Raised when rendering a command result fails.
-- file: scripts/agent/commands/exceptions.py
-  kind: class
   name: UnknownSubcommandError
   signature: class UnknownSubcommandError
   summary: Raised when a slash-command subcommand name is not recognized.
-- file: scripts/agent/commands/exceptions.py
-  kind: class
-  name: UnknownPresetError
-  signature: class UnknownPresetError
-  summary: Raised when a command preset name is not recognized.
-- file: scripts/agent/commands/exceptions.py
-  kind: class
-  name: UnknownTierError
-  signature: class UnknownTierError
-  summary: Raised when a tool safety tier name is not recognized.
 - file: scripts/agent/commands/mixin_base.py
   kind: function
   name: reset_session_stats

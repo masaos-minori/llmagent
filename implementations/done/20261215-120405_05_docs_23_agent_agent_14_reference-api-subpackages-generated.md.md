@@ -1,10 +1,10 @@
 ## Goal
-Regenerate the manifest (``REQ-004``).
+Regenerate the guarded block (``REQ-004``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Regenerate the manifest. Not in scope: the other documents of this Plan.
+In scope: Regenerate the guarded block. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - The three classes have no raiser in `scripts`, `tests`, `docs`, `tools`, or `registry` apart from the definitions, one test, one doc sentence, and the manifest rows (Plan Step 2).
@@ -19,16 +19,16 @@ Keeping `UnknownPresetError` as a documented probe was rejected: a live class re
 
 ## Implementation
 ### Target file
-`registry/manifests/agent_api.yaml`
+`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 
 ### Procedure
-1. Run `uv run python tools/generate_reference_table.py --manifests`. 2. Confirm only the three class entries disappear.
+1. Confirm the generator run rewrote this file. 2. Run `uv run python tools/generate_reference_table.py --check`.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Lines `agent_api.yaml:116-132`; stop if other rows change.
+Lines `agent_14...:53-56`.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: the `agent_07_03` and generated documents of this Plan | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-162204 | 20261215-162204 | Step2 clean; Files: docs/23_agent/agent_14_reference-api-subpackages-generated.md (regenerated) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-162204 | 20261215-162204 |  |
+| 3 | Update documentation: the `agent_07_03` and generated documents of this Plan | Completed | 20261215-162204 | 20261215-162204 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -78,4 +78,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261215-114352_replrev002_trim-command-exceptions.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-120405
-- **Related target files**: `registry/manifests/agent_api.yaml`
+- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`

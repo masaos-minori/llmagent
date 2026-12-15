@@ -11,7 +11,7 @@ from typing import cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from agent.commands.exceptions import UnknownPresetError
+from agent.commands.exceptions import CommandValidationError
 from agent.commands.registry import CommandRegistry
 
 
@@ -65,7 +65,9 @@ async def test_dispatch_validation_error_uses_usage_tag(
     setattr(
         registry,
         "_cmd_mcp",
-        AsyncMock(side_effect=UnknownPresetError("gold", ("silver",))),
+        AsyncMock(
+            side_effect=CommandValidationError("Unknown preset 'gold'. Valid: silver")
+        ),
     )
     result = await registry.dispatch("/mcp extra")
     assert result is True

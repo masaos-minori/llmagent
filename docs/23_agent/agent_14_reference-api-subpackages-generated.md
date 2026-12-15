@@ -50,10 +50,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/commands/exceptions.py` | `CommandParseError` | `class CommandParseError` | Raised when a command line cannot be parsed into a valid command. |
 |  | `CommandValidationError` | `class CommandValidationError` | Raised when parsed command arguments fail domain validation. |
 |  | `CommandDispatchError` | `class CommandDispatchError` | Raised when a command cannot be dispatched (e.g. unknown command name). |
-|  | `CommandRenderingError` | `class CommandRenderingError` | Raised when rendering a command result fails. |
 |  | `UnknownSubcommandError` | `class UnknownSubcommandError` | Raised when a slash-command subcommand name is not recognized. |
-|  | `UnknownPresetError` | `class UnknownPresetError` | Raised when a command preset name is not recognized. |
-|  | `UnknownTierError` | `class UnknownTierError` | Raised when a tool safety tier name is not recognized. |
 | `scripts/agent/commands/mixin_base.py` | `reset_session_stats` | `def reset_session_stats(ctx) -> None` | Reset all per-session counters to zero. |
 |  | `refresh_session_correlation` | `def refresh_session_correlation(ctx) -> None` | Refresh the MCP transport correlation id after a session-id change. |
 |  | `MixinBase` | `class MixinBase` | Shared annotation base for CommandRegistry mixins. |

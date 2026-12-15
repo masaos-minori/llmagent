@@ -124,10 +124,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: repoint the test (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: delete the classes (row 2) | In Progress | — | — |  |
-| 3 | Phase 3: correct the document (row 3) | In Progress | — | — |  |
-| 4 | Phase 4: regenerate manifest and reference (rows 4-5) | In Progress | — | — |  |
+| 1 | Phase 1: repoint the test (row 1) | Completed | — | 20261215-162205 |  |
+| 2 | Phase 2: delete the classes (row 2) | Completed | — | 20261215-162205 |  |
+| 3 | Phase 3: correct the document (row 3) | Completed | — | 20261215-162205 |  |
+| 4 | Phase 4: regenerate manifest and reference (rows 4-5) | Completed | — | 20261215-162205 |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -138,10 +138,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-120405_02_scripts_agent_commands_exceptions.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-120405_03_docs_23_agent_agent_07_03_cli-and-commands-command-registry.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-120405_04_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-120405_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-120405_02_scripts_agent_commands_exceptions.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-120405_03_docs_23_agent_agent_07_03_cli-and-commands-command-registry.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-120405_04_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-120405_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

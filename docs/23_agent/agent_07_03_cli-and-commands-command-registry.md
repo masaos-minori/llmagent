@@ -80,7 +80,7 @@ Four REPL output tags participate in the command/turn surface. Each has exactly 
 
 - `[fatal]` — emitted by `ReplInputLoop._surface_turn_error` (`scripts/agent/repl_input_loop.py`) for turn-level failures that do **not** originate from a command handler.
 - `[error]` — emitted by `CommandRegistry` via `OutputPort.write_error` for a command-handler exception that is not a command-domain validation/parse error and not a `sqlite3.Error` (for example a runtime error raised inside a handler). A `sqlite3.Error` is also rendered here by the storage path, prefixed with a statement that the effect may be partial.
-- `[usage]` — emitted by `CommandRegistry` via `OutputPort.write_validation_error` for a command-domain validation/parse error (`CommandValidationError`, `CommandParseError`, and subclasses such as `UnknownPresetError` / `UnknownTierError`).
+- `[usage]` — emitted by `CommandRegistry` via `OutputPort.write_validation_error` for a command-domain validation/parse error (`CommandValidationError`, `CommandParseError`, `CommandDispatchError`, and subclasses such as `UnknownSubcommandError`).
 - `[non-fatal]` — emitted for non-blocking runtime notices (for example the disabled-memory warning).
 
 A command-handler error is handled at the `CommandRegistry` dispatch boundary: it renders `[error]` or `[usage]` and returns a matched result, so `_surface_turn_error` (`[fatal]`) is **not** reached. A command error is therefore not a turn failure. Tag values themselves live in `scripts/agent/output_tags.py` and are not modified by this change.
