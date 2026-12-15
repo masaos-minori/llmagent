@@ -101,8 +101,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Annotate `PromptSetup` in `scripts/agent/startup.py` and `ReadinessReporter` in `scripts/agent/startup_reporter.py` | Pending | — | — | REQ-001..003 |
-| 2 | Run mypy, ruff, tests; hand off deploy | Pending | — | — | REQ-001..003 |
+| 1 | Annotate `PromptSetup` in `scripts/agent/startup.py` and `ReadinessReporter` in `scripts/agent/startup_reporter.py` | Completed | — | 20261215-135758 | REQ-001..003 |
+| 2 | Run mypy, ruff, tests; hand off deploy | Completed | — | — | REQ-001..003 mypy 731 files green, ruff pass, 43 targeted tests passed, ctx: Any scan clean; deploy handoff: no deploy executed in the memo3 cycle, the scripts/ change is committed for the next deploy sync. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -112,8 +112,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-192321_01_scripts_agent_startup.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261214-192321_02_scripts_agent_startup_reporter.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261214-192321_01_scripts_agent_startup.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261214-192321_02_scripts_agent_startup_reporter.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

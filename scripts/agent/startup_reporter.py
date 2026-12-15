@@ -9,7 +9,7 @@ one shared _count_by_status() helper.
 from __future__ import annotations
 
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from shared.logger import AGENT_LOG_PATH, Logger
 
@@ -17,6 +17,7 @@ from agent.output_tags import OutputTag
 
 if TYPE_CHECKING:
     from agent.cli_view import CLIView
+    from agent.context import AgentContext
     from agent.shared.health_models import StartupValidationResult
 
 logger = Logger(__name__, AGENT_LOG_PATH)
@@ -59,7 +60,7 @@ def _status_word(counts: OrderedDict[str, int]) -> str:
 class ReadinessReporter:
     """Owns pipeline result display and readiness reporting."""
 
-    def __init__(self, ctx: Any, view: CLIView) -> None:
+    def __init__(self, ctx: AgentContext, view: CLIView) -> None:
         self._ctx = ctx
         self._view = view
 

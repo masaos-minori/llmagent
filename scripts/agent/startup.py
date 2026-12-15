@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 from shared.logger import AGENT_LOG_PATH, Logger
 
@@ -38,7 +38,7 @@ logger = Logger(__name__, AGENT_LOG_PATH)
 class PromptSetup:
     """Owns the initial system prompt. System prompt setup: resolve the initial prompt from the typed source."""
 
-    def __init__(self, ctx: Any, view: CLIView) -> None:
+    def __init__(self, ctx: AgentContext, view: CLIView) -> None:
         self._ctx = ctx
         self._view = view
 

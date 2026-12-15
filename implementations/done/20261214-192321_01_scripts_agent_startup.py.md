@@ -54,8 +54,8 @@ Typing any other `Any` in `scripts/agent`; restructuring `PromptSetup`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Annotate the constructor (Method 1-3) in `scripts/agent/startup.py` | Pending | — | — | REQ-002, REQ-003 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | mypy, ruff, tests |
+| 1 | Annotate the constructor (Method 1-3) in `scripts/agent/startup.py` | Completed | — | — | REQ-002, REQ-003 verified at HEAD f17dd5318: rg confirms PromptSetup lives in startup.py (moved by startuprev009), the constructor was ctx: Any, and AgentContext was already imported at module level. Any was used only by this annotation, so it was removed from the typing import; no F401 reported. Assumptions check: the manifest and the reference list only top-level class names, so no regeneration row, confirmed by the startuprev009 generator run. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | mypy, ruff, tests ruff pass, mypy green (731 files, no member-access defect reported on setup_prompt), pytest 43 passed over test_startup_prompt_setup.py test_startup.py test_startup_reporter.py, rg ctx: Any on scripts/agent/startup*.py matches nothing. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

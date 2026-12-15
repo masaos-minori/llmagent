@@ -54,8 +54,8 @@ Restructuring the reporter; other `Any` annotations.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `TYPE_CHECKING` import and annotate the constructor (Method 1-3) | Pending | — | — | REQ-001, REQ-003 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | mypy, ruff, tests |
+| 1 | Add the `TYPE_CHECKING` import and annotate the constructor (Method 1-3) | Completed | — | — | REQ-001, REQ-003 verified: postponed annotations already enabled, the TYPE_CHECKING block had cli_view then health_models, and Any was used only by the ReadinessReporter constructor. AgentContext import added under TYPE_CHECKING after agent.cli_view as isort places it, Any removed from the typing import, constructor annotated. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | mypy, ruff, tests ruff pass, mypy green, pytest 43 passed (reporter file included), rg shows agent.context only under TYPE_CHECKING. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
