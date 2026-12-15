@@ -76,10 +76,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 5: the escalation, freshness, and fallback section | Pending | — | — | REQ-004 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the size gate |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | T-004 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Phase 5: the escalation, freshness, and fallback section | Completed | — | — | REQ-004 verified at HEAD a132c924c: 16,059 B against the default 20,480 B ceiling, headroom 4,421 B, and no row in tools/check_skill_size_baseline.txt for this file. Finding: the Compatibility claim that SKILL.md's load table names this edge file is wrong — SKILL.md names only workflow.md and templates/implementation-procedure.md; the edge file is loaded by the trigger written in workflow.md, and row 4's pointer line is that trigger. No change, because SKILL.md is not a target row. Deviations: the section is named Cycle scope, the heading row 4's pointer names, and the plan's blind-set wording for pyproject.toml and uv.lock was corrected to the implemented rules (pyproject.toml by the .toml extension, uv.lock by the unrecognized-path default); the section does not name Step 4 with a file path, so the heading-cycle gate cannot build a cross-file cycle. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | covered by the size gate no test node owns instruction text; the Validation plan assigns the size gate as the checker, and the tool's unit tests are the read check for the table |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | T-004 headroom before 4,421 B, after 2,099 B (2,322 B added), check_skill_size.py exit 0; run_validation_gates.py exit 0 with check_skills_references, check_skills_heading_cycles, check_skill_size, and the three ADR gates passing. Manual read against tools/select_cycle_tests.py: filter string matches MARKER_FILTER, age bound DEFAULT_MAX_AGE_HOURS 24.0, BLIND_DIRS and BLIND_SUFFIXES as listed, SPAWNED_DIR scripts/mcp_servers, TRACKED_PYTHON_DIRS scripts/tests/tools, serial selection run with --testmon-forceselect, guard detection from the empty-collection summary line, exit codes 0/1/2. tests/tools/test_select_cycle_tests.py 21 nodes pass (T-001). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

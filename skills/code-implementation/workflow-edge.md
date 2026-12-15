@@ -121,6 +121,34 @@ with `--stage-only`, then the Plan Execution Status update.
   run `uv run python tools/sync_plan_workitem_status.py {plan_path}` so the Plan row reads
   `Superseded`.
 
+### Cycle scope
+
+Detail behind the short policy sentence in Step 4: `uv run python tools/select_cycle_tests.py`
+reads the working-tree change set (`git diff --name-only` against `--base`, default `HEAD`, plus
+untracked paths) and delegates the chosen pytest command with fixed argv and no shell. Every
+delegated run applies the documented filter of `rules/toolchain.md` section 6,
+`-m "not integration and not production_paths_allowed and not repo_scan"`, because selection
+counts depend on the filter the trace database was built with; the full-suite runs add
+`-n logical`, and the selection run is serial, because xdist is verified for testmon only in the
+build path. `--max-age-hours` overrides the age bound and `--dry-run` prints the decision without
+delegating.
+
+Rules in application order:
+
+| Rule | Condition | Chosen run |
+|---|---|---|
+| Freshness | `.testmondata` missing, or older than the age bound (default 24 h) | filtered full suite with `--testmon`, so the run also rebuilds the database |
+| Escalation | a changed path in the blind-input set: directories `config/`, `templates/`, `schemas/`, `deploy/`, `docs/`, `skills/`, `rules/`, `prompts/`, `.github/`, or extensions `.toml`, `.md`, `.json`, `.sql` (`pyproject.toml` is in it by extension); or any path under `scripts/mcp_servers/`, where a test can run the code in a spawned interpreter; or any other path the named sets do not cover, such as `uv.lock`, and any Python path outside `scripts/`, `tests/`, `tools/`, which take the unrecognized-path default | filtered full suite |
+| Selection | otherwise | serial selection run with `--testmon-forceselect`, because plain `--testmon` is deactivated by the `-m` marker |
+
+Fallback: the tool must run from the repository root, where `.gitignore` is honored, because
+caches and the venv otherwise appear as untracked paths and take the unrecognized-path rule. A run
+that collects nothing is never a pass: the tool detects the empty selection from pytest's
+empty-collection summary line, not from exit code 5, because `pytest-testmon` 2.2.0 remaps that
+code to 0 whenever it deselected anything (measured), and runs the filtered full suite once and
+reports the guard as the reason. Exit codes are 0 pass, 1 findings, 2 usage or environment error,
+and a delegated pytest code other than 0 or 1 maps to 2.
+
 ### Plan Execution Status update: manual path
 
 - **Manual path** (the command is unavailable or refused, or the procedure was already moved
