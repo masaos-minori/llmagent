@@ -203,7 +203,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: marker constant and CI-parity adaptation in `tools/_validation_gate_toolchain.py` (row 1) | In Progress | — | — | default gate table byte-identical |
+| 1 | Phase 1: marker constant and CI-parity adaptation in `tools/_validation_gate_toolchain.py` (row 1) | Completed | — | 20261215-101135 | default gate table byte-identical |
 | 2 | Phase 2: `--ci-parity` option, wiring, and summary wording in `tools/run_validation_gates.py` (row 2) | In Progress | — | — | usage error exits 2 |
 | 3 | Phase 3: usage, adaptation, and summary nodes in `tests/tools/test_run_validation_gates.py` (row 3) | In Progress | — | — | existing nodes unchanged |
 | 4 | Phase 4: records in `rules/toolchain.md` and the tool's two rows in `tools/TOOL_DESCRIPTIONS.md` (rows 4-5) | In Progress | — | — | headroom 2,566 B measured at HEAD `1a78c38db` |
@@ -217,7 +217,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-191428_01_tools__validation_gate_toolchain.py.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261214-191428_01_tools__validation_gate_toolchain.py.md | 1,5 | Procedure | Completed | — | — |
 | implementations/20261214-191428_02_tools_run_validation_gates.py.md | 2,5 | Procedure | Pending | — | — |
 | implementations/20261214-191428_03_tests_tools_test_run_validation_gates.py.md | 3,5 | Procedure | Pending | — | — |
 | implementations/20261214-191428_04_rules_toolchain.md.md | 4,5 | Procedure | Pending | — | — |

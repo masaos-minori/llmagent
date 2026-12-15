@@ -2,13 +2,23 @@
 
 Toolchain gate table and the bare-except rule of tools/run_validation_gates.py,
 transcribed from rules/toolchain.md. Moved out of tools/_validation_gate_defs.py
-so that module keeps room for the routing mappings. Not a CLI; the entry module
-imports these names.
+so that module keeps room for the routing mappings. Also holds the marker constant and
+the CI-parity adaptation of the `pytest` gate, so the marker string exists once. Not a
+CLI; the entry module imports these names.
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from tools._validation_gate_defs import MODE_FULL, SOURCE_TOOLCHAIN, Gate
+
+# The marker expression rules/toolchain.md section 7 deselects. It is a constant so the table and
+# the CI-parity adaptation read the same string; the copies in tools/run_tests_isolated.py and the
+# skill files are out of this module's scope.
+TOOLCHAIN_MARKER = "not integration and not production_paths_allowed and not repo_scan"
+
+_PYTEST_GATE = "pytest"
 
 # rules/toolchain.md section 4 bare-except check. A bare `--pattern 'except: $$$'` is not a
 # valid ast-grep pattern (it parses as several nodes), and a plain `--pattern` run exits 0 even
@@ -108,7 +118,7 @@ TOOLCHAIN_GATES: tuple[Gate, ...] = (
                 "--cov=scripts",
                 "--cov-report=",
                 "-m",
-                "not integration and not production_paths_allowed and not repo_scan",
+                TOOLCHAIN_MARKER,
             ),
             (
                 "uv",
@@ -168,3 +178,25 @@ TOOLCHAIN_GATES: tuple[Gate, ...] = (
         mode=MODE_FULL,
     ),
 )
+
+
+def adapt_ci_parity(gates: list[Gate], ci_parity: bool) -> list[Gate]:
+    """Return the gates to run, rebuilt for the CI's selection when `ci_parity` is on.
+
+    With the flag off the gates are returned as given, so the default full-mode command stays
+    byte-identical. With it on the `pytest` gate keeps every token of its first command except the
+    `-m` pair, so the `integration`, `production_paths_allowed` and `repo_scan` tests run as CI runs
+    them, and its second command is dropped because the `repo_scan` boundary tests it names already
+    run inside `tests/`. Every other gate is returned unchanged.
+    """
+    if not ci_parity:
+        return gates
+    adapted: list[Gate] = []
+    for gate in gates:
+        if gate.name == _PYTEST_GATE:
+            first = tuple(
+                arg for arg in gate.command[0] if arg not in ("-m", TOOLCHAIN_MARKER)
+            )
+            gate = replace(gate, command=(first,))
+        adapted.append(gate)
+    return adapted

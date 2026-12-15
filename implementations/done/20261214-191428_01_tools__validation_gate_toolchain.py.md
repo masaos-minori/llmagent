@@ -100,10 +100,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: `TOOLCHAIN_MARKER` (new) and `adapt_ci_parity` (new) | Pending | — | — | REQ-002 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | row 3's module |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | T-006 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Phase 1: `TOOLCHAIN_MARKER` (new) and `adapt_ci_parity` (new) | Completed | 20261215-101118 | 20261215-101118 | REQ-002 TOOLCHAIN_MARKER holds the table marker string and the table reads it, so the default command is byte-identical; adapt_ci_parity returns the gates unchanged when the flag is off, and when it is on the pytest gate keeps every token except the -m pair, drops the second mdq_rag_boundary command, and every other gate is returned unchanged; verified at runtime that the gate table is not mutated and the marker string appears once in the module source; the function has no caller yet because the option is Plan row 2, so it stays dead until that cycle; radon measures it B (6), and the vulture and radon extras apply to scripts/ only |
+| 2 | Add or update tests per Validation plan | N/A | 20261215-101118 | — | row 3's module no test node is added in this cycle: the adaptation unit nodes (Plan T-001) are procedure 20261214-191428_03, which is the next memo3 row; the existing nodes of that module pass unchanged, 133 passed with tests/tools/test_validation_gate_coverage.py |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-101118 | 20261215-101118 | T-006 ruff format/check, mypy, bandit, check_docstrings, check_tool_descriptions_sync, check_module_size with the tools baseline, run_validation_gates drift and the fast gates all pass; the full -n logical run reported 19705 passed and 1 skipped with 0 known failures |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | 20261215-101135 | — | N/A the procedure records Documentation impact as N/A, no docs/*.md change; the tool description rows are Plan row 5, procedure 20261214-191428_05 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
