@@ -79,10 +79,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 6: re-record the two rows and add the stage note | Pending | — | — | REQ-004 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the size gate |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | T-004 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Phase 6: re-record the two rows and add the stage note | Completed | — | — | REQ-004 verified at HEAD b3966d3ed: the two recorded rows were at :11 (41,471 B) and :30 (27,812 B) before the edit, matching the Assumptions. Measured at the moment of recording, so the recorded numbers match the gate's own measurement: 41,462 B and 27,804 B. Anchor drift after the edit: the rows are now at :14 and :33 because the stage note added lines above them. Deviation from Method, which asks for one stage-note comment line: the note is four comment lines in the header's own style for the first row, and two comment lines appended to the existing per-row note paragraph for the second row, which the file's format requires because each row keeps its own paragraph. The row for skills/python-test-and-fix/workflow-edge.md was not added: it is 1,371 B, below the default ceiling, as the Assumptions state. Tab-separated row format kept. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | covered by the size gate no test change expected, as Compatibility states; the companion test row's nodes cover the baseline parse and the regression rule and stay green (tests/tools/test_check_skill_size.py, 27 nodes passed) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | T-004 check_skill_size.py exit 0 after the re-recording with no stale row and no regression finding for the two rows (T-004, AC-4). It reports SHRUNK (4) for four other files, which are pre-existing tighten suggestions not owned by this cycle, not failures. run_validation_gates.py exit 0, check_tool_descriptions_sync and check_skill_size passing on the changed file. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -183,7 +183,7 @@ N/A: no release unit (each phase validates alone: the tool and its tests before 
 | 3 | Add the `tools/TOOL_DESCRIPTIONS.md` row | Completed | — | — | REQ-006 |
 | 4 | Update `rules/toolchain.md` section 6 | Completed | — | 20261215-131114 | REQ-005 |
 | 5 | Rewrite `skills/code-implementation/workflow.md` Step 4 and move detail to its edge file | Completed | — | 20261215-130429 | REQ-004 row 4 landed: the targeted-scope bullet names the tool and cites the filter through rules/toolchain.md section 6, and the run-unit bullet states the cycle/end-of-batch split plus CI; row 5 still has to create the Cycle scope section that the pointer names, and must use that heading name |
-| 6 | Update `skills/python-test-and-fix/workflow.md` Step 10, create its edge file, re-record baselines | In Progress | — | — | REQ-004 rows 6 and 7 landed in one commit because row 6's pointer needs row 7's file; row 9 still has to re-record the two baseline rows, which are now below their recorded figures (41,462 B and 27,804 B) |
+| 6 | Update `skills/python-test-and-fix/workflow.md` Step 10, create its edge file, re-record baselines | Completed | — | 20261215-131436 | REQ-004 rows 6 and 7 landed in one commit because row 6's pointer needs row 7's file; row 9 still has to re-record the two baseline rows, which are now below their recorded figures (41,462 B and 27,804 B) |
 | 7 | Record the three representative measurements plus the config escalation in a scratch worktree; run the gates | In Progress | — | — | REQ-007 row 1's procedure recorded the before-and-after measurements (leaf tools/ module and the config/ escalation, 1.10 s against the 60 s bound); the shared tools/ base module and the scripts/ module with its tests are not recorded yet, and the gate list cannot go green until rows 3 and 10 land the gate list is green on the combined state (rows 1, 3, and 10); the remaining measurements are the shared tools/ base module and the scripts/ module with its tests |
 | 8 | Hand-off verification: no deploy step applies (no `scripts/` or `config/` change) | Pending | — | — | N/A row |
 
@@ -202,7 +202,7 @@ N/A: no release unit (each phase validates alone: the tool and its tests before 
 | implementations/20261214-191435_06_skills_python-test-and-fix_workflow.md.md | 6 | Procedure | Completed | — | — |
 | implementations/20261214-191435_07_skills_python-test-and-fix_workflow-edge.md.md | 6 | Procedure | Completed | — | — |
 | implementations/20261214-191435_08_rules_toolchain.md.md | 4,8 | Procedure | Completed | — | — |
-| implementations/20261214-191435_09_tools_check_skill_size_baseline.txt.md | 6 | Procedure | Pending | — | — |
+| implementations/20261214-191435_09_tools_check_skill_size_baseline.txt.md | 6 | Procedure | Completed | — | — |
 | implementations/20261214-191435_10_tools_check_tool_descriptions_sync.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
