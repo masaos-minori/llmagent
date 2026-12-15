@@ -61,6 +61,9 @@ reported as a new failure.
   and the recorded full-suite command excludes it with `-m "not integration"`, so it was
   never reported by `compare_test_baseline.py` in the runs that produced the evidence above. It is
   not executed by the recorded full-suite command at all, so no occurrence has been observed.
+  Owner decision recorded 2026-12-15: the confirmation runs include integration tests, so this node is
+  executed by the confirmation command from now on. The earlier exclusion is a property of the recorded
+  command, not evidence about the node.
 - `test_notes_replace_is_idempotent` failed in the second full run at commit `ce64b426e` and passed
   three solo re-runs. Its cause is the confirmed wall-clock boundary described below, so this node is
   a deterministic test defect rather than an order-dependent flake.
@@ -108,7 +111,12 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
 
 - Run the full suite with `-n logical --junitxml=<path>` repeatedly and record whether each
   node fails; a node whose failure cannot be reproduced across the recorded runs is reported
-  as `Not reproducible` rather than assumed to be order-dependent.
+  as `Not reproducible` rather than assumed to be order-dependent. The confirmation runs include
+  integration tests, so they use `-m "not production_paths_allowed and not repo_scan"` instead of the
+  recorded `-m "not integration and not production_paths_allowed and not repo_scan"`, which is the only
+  change to the recorded command (`rules/toolchain.md`):
+  `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not production_paths_allowed and not repo_scan" --junitxml=<path> -q -p no:randomly`.
+  All four nodes must be executed by the same counted run.
 - For the audit_store node, make the gated store state per test rather than class-level
   (a fixture-scoped gate, or an instance-owned event), so a test cannot inherit state from an
   earlier test in the same worker.
@@ -133,8 +141,8 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
 
 ## Required Changes
 
-- Confirm reproducibility for each node with repeated full `-n logical` runs and record the
-  classification for each occurrence.
+- Confirm reproducibility for each node with repeated full `-n logical` runs that include integration
+  tests, and record the classification for each occurrence.
 - Move `_GatedStore`'s `started`, `gate`, and `threads` from class-level state to state owned
   by the test, and reset it per test.
 - Re-examine the timing budgets in the three order-dependent nodes against full-suite contention
@@ -154,13 +162,17 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
 - MUST NOT change production code under `scripts/` for this issue; the suspected cause is in the
   test harness.
 - Flaky investigation runs serially (no `-n`, or `-n 0`); the full-suite confirmation runs use `-n logical`.
+- The confirmation runs MUST NOT deselect integration tests: use `-m "not production_paths_allowed and not repo_scan"`
+  so `tests/integration/test_session_sqlite.py` is executed inside the counted run. Do not add an integration
+  node to the baseline because it is not executed by the recorded command.
 - `tests/` is synced by `deploy/deploy.sh`, so a test change is a deployed change; no other
   deployment change is needed.
 
 ## Acceptance Criteria
 
-- Each of the four nodes passes in five consecutive full `-n logical` suite runs, or the node is
-  reported `Not reproducible` with the run count stated.
+- Each of the four nodes passes in five consecutive full `-n logical` suite runs that include integration
+  tests, or the node is reported `Not reproducible` with the run count stated. The session node cannot be
+  judged before it is executed by such a run.
 - Each node has a stated mechanism with a `skills/DESIGN.md` evidence label; no node is closed as
   "flaky" without one. The confirmed node's label stays `Explicit in code`; the other three may be
   reported `Needs confirmation` if reproduction does not identify the cause.
@@ -175,7 +187,8 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
 ## Testing Expectations
 
 - Targeted serial runs of each node, then the full suite with `-n logical --junitxml=<path>`
-  and `tools/compare_test_baseline.py <path>`.
+  and `tools/compare_test_baseline.py <path>`, using the integration-included marker expression so the
+  session node is part of the same run.
 - A regression test that pins the per-test isolation of the gated store: a second test that
   asserts the gate and thread set are in the entry state a fresh test expects, so a future return
   to class-level state fails.
@@ -221,7 +234,9 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
 - For the audit_store node: is the cause state carried from an earlier test in the same module, or the
   0.5 s request timeout under contention? Both are possible; Needs confirmation.
 - Does the full-suite confirmation need `-m "not integration"` or an integration-included run to cover
-  the session node? Needs confirmation from the owner, since the recorded command excludes it.
+  the session node? Resolved 2026-12-15 by the owner: the confirmation runs include integration tests, so
+  the recorded exclusion is replaced by `-m "not production_paths_allowed and not repo_scan"`. CI already
+  runs every test, including the integration nodes, so this is the same population CI measures.
 - Whether `tests/conftest.py` needs a fixture-scoped gate, or the fix stays inside the test module.
 - Whether an existing issue already covers the withdrawn flaky failure in `docs/test_audit_report.md`.
 - Whether the two recorded runs at `ce64b426e` are enough to keep the three unconfirmed nodes open, or
