@@ -140,9 +140,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: add the failing shape tests and correct the correlation test (rows 1-2) | Pending | — | — |  |
-| 2 | Phase 2: use `_canonical_args_hash` in `build_event` (rows 3-4) | Pending | — | — |  |
-| 3 | Phase 3: record the per-store rules in three chapters (rows 5-7) | Pending | — | — |  |
+| 1 | Phase 1: add the failing shape tests and correct the correlation test (rows 1-2) | In Progress | — | — |  |
+| 2 | Phase 2: use `_canonical_args_hash` in `build_event` (rows 3-4) | In Progress | — | — |  |
+| 3 | Phase 3: record the per-store rules in three chapters (rows 5-7) | In Progress | — | — |  |
 | 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -153,7 +153,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-101937_03_scripts_agent_tool_preparation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-101937_04_scripts_agent_tool_audit.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-101937_05_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-101937_06_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-101937_07_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -180,3 +184,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Documentation Impact | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | 3 | AC-4 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact | `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` | 3 | AC-4 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact | `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md` | 3 | AC-4 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-101937 -->

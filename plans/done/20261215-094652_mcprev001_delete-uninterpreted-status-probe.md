@@ -103,8 +103,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: port the two sandbox tests to the interpreted probe (row 1) | Pending | — | — | |
-| 2 | Phase 2: delete `_get_http_status` (row 2) | Pending | — | — | |
+| 1 | Phase 1: port the two sandbox tests to the interpreted probe (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: delete `_get_http_status` (row 2) | In Progress | — | — |  |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -115,7 +115,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-100921_02_scripts_agent_services_mcp_status.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -135,3 +135,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Testing Expectations; Step 2 found no interpreted-path sandbox test | `tests/agent/services/test_agent_mcp_status.py` | 1 | AC-2 | `tests/agent/services/test_agent_mcp_status.py` | Confirmed by repository evidence |
 | REQ-001 | Issue Summary; `_get_http_status` has no caller (rg, Step 3) | `scripts/agent/services/mcp_status.py` | 2 | AC-1, AC-3 | `tests/agent/services/test_agent_mcp_status.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Constraints; interpreted probe unchanged | `scripts/agent/services/mcp_status.py` | 2 | AC-1, AC-3 | `tests/agent/services/test_agent_mcp_status.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-100921 -->

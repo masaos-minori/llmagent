@@ -98,7 +98,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: type the `cfg` parameter and drop the unused `Any` import (row 1) | Pending | — | — |  |
+| 1 | Phase 1: type the `cfg` parameter and drop the unused `Any` import (row 1) | In Progress | — | — |  |
 | 2 | Phase 2: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -109,7 +109,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-101022_01_scripts_agent_services_mcp_status.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -129,3 +129,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes; `mcp_status.py:139` is the only `cfg: Any` (rg, Step 3) | `scripts/agent/services/mcp_status.py` | 1, 2 | AC-1, AC-2, AC-3 | `tests/agent/services/test_agent_mcp_status.py`, `tests/agent/commands/test_cmd_mcp.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Constraints; `rg -n "Any"` shows the parameter as the only use (Step 3) | `scripts/agent/services/mcp_status.py` | 1, 2 | AC-1, AC-2, AC-3 | `tests/agent/services/test_agent_mcp_status.py`, `tests/agent/commands/test_cmd_mcp.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Constraints and AI Implementation Instruction | `scripts/agent/services/mcp_status.py` | 1, 2 | AC-1, AC-2, AC-3 | `tests/agent/services/test_agent_mcp_status.py`, `tests/agent/commands/test_cmd_mcp.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-101022 -->

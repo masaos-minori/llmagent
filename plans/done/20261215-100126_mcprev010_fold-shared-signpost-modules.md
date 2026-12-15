@@ -33,7 +33,7 @@ Add the two enum pointers to the existing `__init__.py` docstring below the firs
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `scripts/agent/shared/__init__.py` | Modify | Add the enum canonical-source pointers to the module docstring | REQ-001, REQ-004; AC-1, AC-4 | `scripts/agent/shared/__init__.py:1-8` holds the purpose line and the `Import rules` block; `tools/check_docstrings_baseline.txt:68` lists it as `missing separator` (checked in Step 3) | `tests/agent/test_retry_helper.py` | Verified |
-| `scripts/agent/shared/enums.py` | Delete | Delete the docstring-only module | REQ-002, REQ-004; AC-2 | `scripts/agent/shared/enums.py` is 192 B of docstring only; `rg -n "agent\.shared\.enums|agent/shared/enums" scripts tests docs tools registry` returns only the baseline line and issue/plan text (checked in Step 2) | N/A: no test imports it | Verified |
+| `scripts/agent/shared/enums.py` | Delete | Delete the docstring-only module | REQ-002, REQ-004; AC-2 | `scripts/agent/shared/enums.py` is 192 B of docstring only; a repository search for `agent.shared.enums` and `agent/shared/enums` over scripts, tests, docs, tools, and registry returns only the baseline line and issue or plan text (checked in Step 2) | N/A: no test imports it | Verified |
 | `tools/check_docstrings_baseline.txt` | Modify | Remove the `agent/shared/enums.py` line | REQ-003; AC-3 | `tools/check_docstrings_baseline.txt:69` is the line; `tools/check_docstrings.py` fails on a stale entry (checked in Step 3) | `tests/tools/test_check_docstrings.py` | Verified |
 
 ## Reference Files
@@ -72,7 +72,7 @@ N/A: `rg -n "agent/shared/enums|agent\.shared\.enums" docs` returns no match; th
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
 |---|---|---|---|---|---|
 | `scripts/agent/shared/__init__.py` | Modify | Low | 0 | Low (67% top author) | not applicable (rsynced) |
-| `scripts/agent/shared/enums.py` | Delete | Low | 0 | High (75% single author) | not applicable (rsynced) |
+| `scripts/agent/shared/enums.py` | Delete | Delete the docstring-only module | REQ-002, REQ-004; AC-2 | `scripts/agent/shared/enums.py` is 192 B of docstring only; a repository search for `agent.shared.enums` and `agent/shared/enums` over scripts, tests, docs, tools, and registry returns only the baseline line and issue or plan text (checked in Step 2) | N/A: no test imports it | Verified |
 | `tools/check_docstrings_baseline.txt` | Modify | Low | 6 | High (100% single author) | not applicable (not rsynced) |
 
 ## Design
@@ -112,8 +112,8 @@ Validation quality baseline (HEAD `ba0a25ccc`, 2026-12-15): the docstring-only t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: fold the enum pointers into the package docstring (row 1) | Pending | — | — |  |
-| 2 | Phase 2: delete the stub and its baseline line (rows 2-3) | Pending | — | — | gate run before and after the baseline edit |
+| 1 | Phase 1: fold the enum pointers into the package docstring (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: delete the stub and its baseline line (rows 2-3) | In Progress | — | — | gate run before and after the baseline edit |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -124,7 +124,9 @@ Validation quality baseline (HEAD `ba0a25ccc`, 2026-12-15): the docstring-only t
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-102040_01_scripts_agent_shared___init__.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-102040_02_scripts_agent_shared_enums.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-102040_03_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,3 +148,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Implementation Intent; Step 2: no importer of `agent.shared.enums` exists | `scripts/agent/shared/enums.py` | 2 | AC-2 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue Constraints | `scripts/agent/shared/enums.py` | 2 | AC-2 | N/A | Explicit in issue |
 | REQ-003 | Issue Required Changes; Step 2 found `exceptions.py` is no longer a stub | `tools/check_docstrings_baseline.txt` | 2 | AC-3 | `tests/tools/test_check_docstrings.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-102040 -->

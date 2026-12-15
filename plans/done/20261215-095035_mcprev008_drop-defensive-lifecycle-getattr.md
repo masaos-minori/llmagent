@@ -142,9 +142,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: protocol member, typed status read, status-test stubs (rows 1-3) | Pending | — | — |  |
-| 2 | Phase 2: migrate remaining tests off the dict accessor (rows 4-6) | Pending | — | — |  |
-| 3 | Phase 3: delete `get_process_snapshot` and the `asdict` import (rows 7-8) | Pending | — | — |  |
+| 1 | Phase 1: protocol member, typed status read, status-test stubs (rows 1-3) | In Progress | — | — |  |
+| 2 | Phase 2: migrate remaining tests off the dict accessor (rows 4-6) | In Progress | — | — |  |
+| 3 | Phase 3: delete `get_process_snapshot` and the `asdict` import (rows 7-8) | In Progress | — | — |  |
 | 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -155,7 +155,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-101148_01_scripts_agent_lifecycle_protocol.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-101148_02_scripts_agent_services_mcp_status.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-101148_06_tests_agent_test_lifecycle.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-101148_07_scripts_agent_http_lifecycle.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-101148_08_scripts_agent_lifecycle_router.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -184,3 +188,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Required Changes; Step 3 found the callers in three more test files | `tests/agent/test_lifecycle.py` | 2 | AC-2, AC-5 | `tests/agent/test_lifecycle.py` | Confirmed by repository evidence |
 | REQ-005 | Issue Implementation Intent (resolve the dict accessor's fate) | `scripts/agent/http_lifecycle.py` | 3 | AC-4 | `tests/agent/test_http_lifecycle_integration.py`, `tests/agent/test_http_lifecycle.py` | Derived from confirmed evidence |
 | REQ-005 | Issue Implementation Intent (resolve the dict accessor's fate) | `scripts/agent/lifecycle_router.py` | 3 | AC-4 | `tests/agent/test_lifecycle.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-101148 -->

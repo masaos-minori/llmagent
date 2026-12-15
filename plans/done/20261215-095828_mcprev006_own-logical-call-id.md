@@ -128,8 +128,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: rename the generator and its test import (rows 1-2) | Pending | — | — |  |
-| 2 | Phase 2: correct four documentation pointers (rows 3-6) | Pending | — | — |  |
+| 1 | Phase 1: rename the generator and its test import (rows 1-2) | In Progress | — | — |  |
+| 2 | Phase 2: correct four documentation pointers (rows 3-6) | In Progress | — | — |  |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -140,7 +140,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-101723_01_scripts_agent_tool_preparation.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-101723_03_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-101723_04_docs_23_agent_agent_06_01_tool-execution-and-approval-execution.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-101723_05_docs_22_mcp_mcp_03_03_transport-and-health.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-101723_06_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -164,3 +168,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Documentation Impact; Step 2 found four stale references, not one | `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md` | 2 | AC-3 | N/A | Confirmed by repository evidence |
 | REQ-003 | Issue Documentation Impact; Step 2 found four stale references, not one | `docs/22_mcp/mcp_03_03_transport-and-health.md` | 2 | AC-3 | N/A | Confirmed by repository evidence |
 | REQ-003 | Issue Documentation Impact; Step 2 found four stale references, not one | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 2 | AC-3 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-101723 -->

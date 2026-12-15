@@ -137,9 +137,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: add the shared helper and its tests (rows 1-2) | Pending | — | — |  |
-| 2 | Phase 2: migrate `HttpServerLifecycleManager` and its tests (rows 3-4) | Pending | — | — |  |
-| 3 | Phase 3: migrate `McpServerStarter` and its tests (rows 5-6) | Pending | — | — |  |
+| 1 | Phase 1: add the shared helper and its tests (rows 1-2) | In Progress | — | — |  |
+| 2 | Phase 2: migrate `HttpServerLifecycleManager` and its tests (rows 3-4) | In Progress | — | — |  |
+| 3 | Phase 3: migrate `McpServerStarter` and its tests (rows 5-6) | In Progress | — | — |  |
 | 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -150,7 +150,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-101430_01_scripts_shared_tool_catalog.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-101430_03_scripts_agent_http_lifecycle.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-101430_05_scripts_agent_startup_mcp_starter.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -180,3 +182,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Constraints | `scripts/agent/startup_mcp_starter.py` | 3 | AC-1, AC-3 | `tests/agent/test_startup_mcp_starter.py` | Explicit in issue |
 | REQ-003 | Issue Required Changes; `startup_mcp_starter.py:223-246` | `tests/agent/test_startup_mcp_starter.py` | 3 | AC-3, AC-4 | `tests/agent/test_startup_mcp_starter.py` | Confirmed by repository evidence |
 | REQ-005 | Issue Testing Expectations; Step 2 found the patch targets on both caller modules | `tests/agent/test_startup_mcp_starter.py` | 3 | AC-3, AC-4 | `tests/agent/test_startup_mcp_starter.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-101430 -->

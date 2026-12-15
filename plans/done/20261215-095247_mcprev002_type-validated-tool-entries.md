@@ -119,9 +119,9 @@ Validation quality baseline (HEAD `ba0a25ccc`, 2026-12-15): `radon cc -s` `_vali
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: add the `raw_definition` characterization test (row 1) | Pending | — | — |  |
-| 2 | Phase 2: declare `ValidatedToolEntry` and retype `_RawEntry` (row 2) | Pending | — | — | release unit with phase 3 |
-| 3 | Phase 3: delete the twelve suppressions (row 3) | Pending | — | — | release unit with phase 2 |
+| 1 | Phase 1: add the `raw_definition` characterization test (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: declare `ValidatedToolEntry` and retype `_RawEntry` (row 2) | In Progress | — | — | release unit with phase 3 |
+| 3 | Phase 3: delete the twelve suppressions (row 3) | In Progress | — | — | release unit with phase 2 |
 | 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -132,7 +132,9 @@ Validation quality baseline (HEAD `ba0a25ccc`, 2026-12-15): `radon cc -s` `_vali
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-101242_01_tests_agent_services_test_mcp_tool_discovery.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-101242_02_scripts_agent_services_mcp_tool_discovery_fetch.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-101242_03_scripts_agent_services_mcp_tool_discovery_registry.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -157,3 +159,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Required Changes; consumers at `mcp_tool_discovery.py:78,200-227` | `scripts/agent/services/mcp_tool_discovery_registry.py` | 3 | AC-1, AC-3 | `tests/agent/services/test_mcp_tool_discovery.py` | Confirmed by repository evidence |
 | REQ-004 | Issue Required Changes; Step 2 scratch run shows TypedDict is not `dict[str, Any]` | `scripts/agent/services/mcp_tool_discovery_registry.py` | 3 | AC-1, AC-3 | `tests/agent/services/test_mcp_tool_discovery.py` | Confirmed by repository evidence |
 | REQ-005 | Issue Constraints | `scripts/agent/services/mcp_tool_discovery_registry.py` | 3 | AC-1, AC-3 | `tests/agent/services/test_mcp_tool_discovery.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-101242 -->
