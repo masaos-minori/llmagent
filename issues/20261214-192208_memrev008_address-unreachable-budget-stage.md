@@ -49,18 +49,18 @@ Docs statements that assume reachability:
 - Consistency with `memrev001`: the reachability of this stage is decided by the same wiring question, so the decision should be recorded once.
 
 ## Implementation Intent
-Follow the `memrev001` decision; both outcomes are coherent.
+`memrev001` was decided on 2026-12-15 as Option A (wire the layer), so Option A below is chosen and Option B is rejected.
 
-Option A - make the stage reachable (only with `memrev001` Option A):
+Option A - make the stage reachable (CHOSEN 2026-12-15):
 - Build the injected message with `build_memory_block` (`snippet_filter.py:117-128`) at the injection point, append it with `_memory_injected` and `source="memory_injection"` as a system message, and keep the classifier (`llm_turn_runner.py:239-242`) unchanged so the existing header rule becomes the live attribution rule it was written for.
 - Confirm the ordering intent: Episodic Memory is sacrificed before Repository Context ranked sections, which is what `REDUCTION_ORDER` already encodes.
 
-Option B - declare the category unoccupied:
+Option B - declare the category unoccupied (REJECTED 2026-12-15; kept for the record):
 - Remove the `low_ranked_episodic_memory` stage from `REDUCTION_ORDER` and the `EPISODIC_MEMORY` member from `BudgetCategory`, together with the classifier branch at `llm_turn_runner.py:241-242` and the `snippet_filter` import at `:31` (which is the memory package's only production import, so Option B of this issue also closes the import in `memrev001`).
 - Rewrite `agent_11_01:63` and `agent_07_08:43` to the order that actually runs, and drop `agent_11_01:68`'s claim about live session-start and per-turn memory injection paths.
 - Keep `MEMORY_BLOCK_HEADER`, `build_memory_block`, and `neutralize_snippet_text` in the memory package if the layer stays dormant (`memrev001` Option B keeps the code and its tests), and state in the module docstring that the framing is not currently attached to a production injector.
 
-Reviewer's lean: decide with `memrev001` rather than here; Option B is only coherent if the layer stays unwired, and Option A only if it is wired.
+Decided with `memrev001`: the layer is wired, so Option A applies and Option B is no longer coherent.
 
 ## Target Files or Areas
 - `scripts/agent/context_budget.py` (`:47-48`, `:83-92`)
@@ -107,7 +107,7 @@ Reviewer's lean: decide with `memrev001` rather than here; Option B is only cohe
 - The trimming contract in `injection.py` and `repository_context/selector.py`, which are separate mechanisms (ADR-008 Decision Detail #24) and must not be merged.
 
 ## Dependencies
-- Must follow `memrev001`: the wiring decision determines whether the stage becomes reachable or is deleted, and `llm_turn_runner.py:31` is the import both issues touch.
+- Must follow `memrev001` (decided 2026-12-15, Option A): the stage becomes reachable once the injector builds the block; `llm_turn_runner.py:31` is the import both issues touch and it stays, as a now-legitimate dependency.
 - `memrev005` documents the same missing diagnostics surface from the `/stats` side; land one and let the other reference it rather than restating the finding.
 - Under Option A the injector edit lands in `conversation_state_manager.py`, which the session-path issues (`sessrev*`) also touch; sequence the commits so a memory block insertion is separable from an unrelated injection change.
 
@@ -116,9 +116,10 @@ Reviewer's lean: decide with `memrev001` rather than here; Option B is only cohe
 - Whether the order "Episodic Memory before Repository Context" is still the intended policy now that Repository Context carries mandatory canonical content: `不明`.
 - Under Option B, whether existing `session_diagnostics` rows that recorded `low_ranked_episodic_memory` must remain printable: `不明`.
 - Whether `/context` is expected to show the memory category once the layer is wired, which would make `agent_07_08:38`'s parenthetical the place to state it: `不明`.
+- Which turn-path point builds and appends the memory block under the chosen Option A: `不明`; this is the same open question as `memrev001` (`on_user_prompt` consumer) and must be settled there first.
 
 ## AI Implementation Instruction
-Do not start in `context_budget.py`. First prove the claim again: run `rg -n "MEMORY_BLOCK_HEADER|build_memory_block" scripts` and confirm the builder has no production caller, and `rg -n "_memory_injected" scripts` to see that the only producer is the Repository Context injector. Then take the `memrev001` decision and implement only the matching option. Under Option A, write the reachability test before changing the injector, so the test that currently uses a hand-written header literal is replaced rather than duplicated. Under Option B, delete the stage, the category member, the classifier branch, and the import in one commit, then run `rg -n "episodic" scripts/agent/context_budget.py scripts/agent/llm_turn_runner.py` to confirm nothing partial remains, and update both docs pages in the same commit.
+Do not start in `context_budget.py`. First prove the claim again: run `rg -n "MEMORY_BLOCK_HEADER|build_memory_block" scripts` and confirm the builder has no production caller, and `rg -n "_memory_injected" scripts` to see that the only producer is the Repository Context injector. Then implement Option A (the `memrev001` decision of 2026-12-15) only. Under Option A, write the reachability test before changing the injector, so the test that currently uses a hand-written header literal is replaced rather than duplicated. Under Option B, delete the stage, the category member, the classifier branch, and the import in one commit, then run `rg -n "episodic" scripts/agent/context_budget.py scripts/agent/llm_turn_runner.py` to confirm nothing partial remains, and update both docs pages in the same commit.
 
 ## Traceability
 - Finding: first reduction stage targets a category no production path can assign.

@@ -17,6 +17,7 @@ Evidence label for every bullet: `Explicit in code`, verified by repository scan
 - Writers that state the order explicitly: `scripts/rag/utils.py:165` `struct.pack(f"<{len(values)}f", *values)`. Test fixtures that construct embedding blobs also use `<`: `tests/db/test_session_consistency.py:90`, `tests/db/test_rag_consistency.py:1394`, `tests/shared/test_vector_validation.py:79`, `tests/rag/test_rag_utils.py:51,58`.
 - `scripts/agent/memory/mapper.py:44` is the only float32 vector packer in `scripts/` without a byte-order character (`rg -n "struct\.pack\(" scripts tests` output above).
 - No memory test pins the byte layout: `rg -n "struct|endian|blob" tests/agent/memory/test_mapper.py` matches only the import at `:13` and the contract-class docstring at `:142`; `test_memory_retriever.py` and `test_memory_vec_session.py` contain no `struct` or `endian` match. The existing `TestFloatsToBlobContract` (`test_mapper.py:142-147`) asserts validation behavior, not byte layout.
+- Update 2026-12-15: `memrev001` was decided as Option A (wire the layer), so once wired this packer writes blobs into the production `session.sqlite` on every episodic save, and the byte order becomes a persisted-format contract rather than a latent concern. The change stays byte-identical on x86-64.
 - Not a current production defect: the deployment platform is x86-64 Linux, where the native order is little-endian, so `@` and `<` produce identical bytes today. The finding is a latent divergence and a false docstring claim, not an observed failure. `不明` what byte order `vec0` itself expects for its serialized vector argument; the repository never decodes a vec0-produced blob, only produces one.
 
 ## Problem
@@ -75,7 +76,7 @@ Make the byte order explicit at the single pack site:
 - Whether `vec0`'s own serialization format is little-endian, which the repository never verifies.
 
 ## Dependencies
-- Independent of `memrev001`, `memrev002`, and `memrev003`: the fix is valid under both wiring options.
+- The fix is valid regardless of the wiring decision, but with `memrev001` decided as Option A (2026-12-15) it should land before that construction site ships, so the first production blob is written with an explicit byte order. Independent of `memrev002` and `memrev003`.
 - If `memrev009` (module consolidation) moves `mapper.py`, land this change first so the layout test does not have to be relocated in the same commit.
 - Shares `scripts/shared/vector_validation.py` with no other open issue in this batch, so the helper-relocation option has no ordering constraint.
 

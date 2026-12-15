@@ -45,16 +45,17 @@ Contrast - keys that do drive behavior: `memory_embed_url` (`services/mcp_health
 - Configuration truth: a key that cannot change behavior is documentation debt with a validator attached.
 - Consistency: duplicated constants drift; the repository already treats a single source of truth as a contract (see `skills/DESIGN.md` Shared Vocabulary).
 - Operational clarity: operators editing `config/agent.toml` today get no signal that their edit had no effect.
+- Production use (2026-12-15): once the layer runs in `/opt/llm`, every inert key becomes a live misconfiguration risk, because operators would believe they tuned a running subsystem.
 
 ## Implementation Intent
-Depends on the `memrev001` decision; both outcomes are legitimate, and one of them must be chosen explicitly.
+`memrev001` was decided on 2026-12-15 as Option A (wire the layer for production use). Option A (plumb) below is therefore the chosen direction, and Option B (delete) is rejected as the general direction; deletion stays available only per key for a key the wired layer has no use for (see Unresolved Questions).
 
-Option A - plumb (only if `memrev001` wires the layer):
+Option A - plumb (CHOSEN 2026-12-15; `memrev001` wires the layer):
 - Build the policy objects from `ctx.cfg.memory` at the single construction site: `InjectionPolicy(max_episodic=..., min_importance=..., max_snippet_length=...)`, `ExtractionPolicy(max_events_per_session=...)`, `DedupPolicy(threshold=...)`, `EmbeddingClientConfig(timeout=..., local_only=..., enabled=...)`, and the retriever's `fts_limit`/`rrf_k`/`recency_days` arguments.
 - Keep one source of truth for each default: the dataclass default or the package constant, not both. Delete the duplicate literal or make it read the config at the construction boundary.
 - Add the three missing keys to `config/agent.toml` with their current defaults, or drop them from `MemoryConfig` if the layer never needs them.
 
-Option B - delete:
+Option B - delete (REJECTED as the general direction on 2026-12-15; applies only to a key the wired layer does not need):
 - Remove the keys with no reader (`memory_max_content_chars`, `memory_embed_timeout_sec`, `memory_fts_limit`, `memory_rrf_k`, `memory_recency_days`, `memory_local_only`, `memory_max_events_per_session`, `agent_memory_max_startup_snippets`) from `MemoryConfig`/`AgentConfig`, their validators from `config_validators.py` and `config_field_registry.py`, their builder lines in `config_section_builders.py`/`config_builders.py`, their display rows, and their `config/agent.toml` lines in the same commit.
 - Keep the package constants as the single source, and state in `docs/23_agent/agent_08_03_configuration-tools-memory.md` which memory knobs exist.
 
@@ -105,18 +106,18 @@ Option B - delete:
 - Retention configuration, which is live.
 
 ## Dependencies
-- Must follow `memrev001`: under Option B of that issue, most of these keys should be deleted rather than plumbed.
+- Must follow `memrev001`, decided 2026-12-15 as Option A: the keys are to be plumbed at the construction site that issue adds, not deleted. Ship the plumbing in the same release as, or immediately after, that construction site, so no production process runs the layer on the package literals while the config keys stay inert.
 - `mcprev010` and the startup-path issues (`startuprev*`) touch `config_dataclasses.py` and `config_section_builders.py`; land this issue's config edits in their own commit so a memory-key removal is separable from an unrelated config change.
 - Independent of `memrev003` (dedup semantics), but the two must not both edit `enums.py:66-76` in the same commit.
 
 ## Unresolved Questions
-- Whether the twelve keys are a reserved surface for the planned wiring or leftovers of the retired memory model: `不明`.
+- Resolved 2026-12-15 (`memrev001` Option A): the twelve keys are the tuning surface of a layer now intended for production; plumb them.
 - Whether the three keys absent from `config/agent.toml` (`memory_fts_limit`, `memory_rrf_k`, `memory_recency_days`) were intentionally left unshipped or simply never added: `不明`.
-- Whether the deployment hosts carry any of these keys in a live `/opt/llm` configuration file that would break on removal: `不明`; a deployment inspection is required before Option B.
-- Whether `agent_memory_max_startup_snippets` was meant to cap Repository Context startup injection instead: `不明`.
+- Whether the deployment hosts carry any of these keys in a live `/opt/llm` configuration file that would break on removal: `不明`. Now needed only for a key still chosen for deletion (`agent_memory_max_startup_snippets`, or an unshipped key the owner drops); a deployment inspection is required before deleting any.
+- Whether `agent_memory_max_startup_snippets` was meant to cap Repository Context startup injection instead: `不明`. It has no memory-side counterpart, so it remains the default delete candidate even under the plumb direction.
 
 ## AI Implementation Instruction
-First re-derive the table in Background with `rg` against the current tree; do not trust this issue's line numbers blindly. Then, for each key, run `rg -n "<key>" scripts config tests docs` and record every hit before editing. Under Option B, delete the key everywhere in one commit and run the configuration test modules first, then the full suite. Under Option A, add the construction-site read first, prove the value reaches the policy object with a test, and only then delete the duplicate literal in the package. Never leave a key that is validated but unread.
+First re-derive the table in Background with `rg` against the current tree; do not trust this issue's line numbers blindly. Then, for each key, run `rg -n "<key>" scripts config tests docs` and record every hit before editing. Option A is chosen (2026-12-15): add the construction-site read first, prove the value reaches the policy object with a test, and only then delete the duplicate literal in the package. Delete a key (the former Option B path: everywhere in one commit, configuration test modules first, then the full suite) only for a key the owner explicitly drops. Never leave a key that is validated but unread.
 
 ## Traceability
 - Finding: configuration surface without behavior readers plus duplicated constants.

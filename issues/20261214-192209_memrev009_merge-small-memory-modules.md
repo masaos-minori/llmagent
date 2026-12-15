@@ -47,7 +47,7 @@ Size-gate context: `tools/check_module_size.py` (`DEFAULT_LIMIT = 32768`) report
 ## Problem
 - Five files carrying 18 published names mean 18 manifest rows, five docstring-baseline rows, and five import statements in every consumer that touches vocabulary; `scoring.py` alone imports three of them (`:8`, `:9`, and its `models` import at `:10`).
 - `fts_query.py` and `rrf.py` are private helpers of one class pair (`FtsRetriever`, `HybridRetriever`) published as manifest entries, so two internal helper functions sit in the same public inventory as the retrievers themselves.
-- `__init__.py:18-39` re-exports names eagerly from five files, which is how the package pulls in `types.py` and `enums.py` for every importer (the import cost problem `memrev001` raises separately) while each module is under 1.7 KB.
+- `__init__.py:18-39` re-exports names eagerly from five files, which is how the package pulls in `types.py` and `enums.py` for every importer (the import cost problem `memrev001` raised; with the layer now wired for production, decided 2026-12-15, the eager import is no longer wasted, so a lazy re-export is not required by that decision) while each module is under 1.7 KB.
 - The split is not documented anywhere: no docs page or manifest comment explains why vocabulary is spread across `enums.py`, `types.py`, and `exceptions.py` rather than one module, so the layout reads as accidental.
 
 ## Reason for Change
@@ -118,7 +118,7 @@ Rejected direction, recorded so it is not re-litigated: collapsing the whole pac
 - `memrev010` must be decided before Merge 2, because it determines which names the merged vocabulary module carries. Merge 1 has no dependency and can land immediately.
 - `mcprev010` edits `agent/shared/enums.py` and `agent/shared/exceptions.py`; if it lands first, Merge 2 updates the pointer text it leaves behind. If Merge 2 lands first, `mcprev010` must not restore the old canonical-home wording.
 - `memrev004`, `memrev006`, `memrev007` touch `mapper.py`, `scoring.py`, `extract.py`, `retriever.py`, and `write_ops.py`, which Merge 2 also edits; sequence them as separate commits so a merge's diff stays reviewable as a pure move.
-- `memrev001` decides whether the package stays wired; neither merge depends on the answer, since both are behavior-neutral.
+- `memrev001` was decided 2026-12-15 as Option A (the package is wired for production). Neither merge depends on that, since both are behavior-neutral, but the package is now production code: the merged modules must stay importable from the factory construction site without a new cross-package edge, and `__init__.py`'s re-export surface becomes a runtime contract, not only a documentation one.
 
 ## Unresolved Questions
 - Which merged module name the repository prefers (`retrieval_helpers.py`, `vocabulary.py`, or folding into the surviving `types.py`): `不明`. No naming convention for merged modules is recorded in `rules/coding.md` or `skills/DESIGN.md`.

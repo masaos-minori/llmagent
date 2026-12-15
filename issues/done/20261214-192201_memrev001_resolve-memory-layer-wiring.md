@@ -3,6 +3,12 @@
 ## Priority
 High
 
+## Decision
+- Decided 2026-12-15 by the owner: **Option A - wire the layer**. Quote: "Episodic Memoryを本番環境で利用します".
+- Scope of the decision: Episodic Memory is to be used in production. Option B (declare dormant) is rejected and its steps below are retained only as the rejected alternative.
+- Downstream issues updated on 2026-12-15 to follow this decision: `memrev002` (plumb keys), `memrev003` (threshold decision needed before first production run), `memrev004` (land before wiring), `memrev005` (connect counters), `memrev006` (remove `project` before wiring), `memrev007` (land before wiring), `memrev008` (make the stage reachable), `memrev009` and `memrev010` (production-code framing).
+- Still open: the production entry points covered (REPL only or also the workflow engine) - see Unresolved Questions.
+
 ## Summary
 Record one decision for `scripts/agent/memory/`: either wire `MemoryServices` into `AppServices` and the shutdown persistence step, or declare the layer dormant and correct the manifest, docstrings, and documents that state it is live. Today no production code constructs any memory service, yet four documents and the API manifest describe a wired subsystem.
 
@@ -30,7 +36,7 @@ Evidence label for every bullet: `Explicit in code` or `Explicit in docs`, verif
 - The manifest and five documents describe contracts the runtime does not have: no `AppServices.memory`, no startup injection, no shutdown extraction, no live write path. A reader, and any AI agent planning from `docs/`, would implement against an interface that does not exist.
 - The layer's tests are green while nothing calls the layer, so the suite certifies behavior that cannot occur in production and cannot regress if the wiring breaks.
 - Retention and five retention config keys operate on `episodic_events`, a table production never writes, so the maintenance path reports healthy work over an empty table.
-- The eager package import (`scripts/agent/memory/__init__.py:18-39`, 24 re-exported names) pulls the whole layer, including the `httpx` embedding client and the SQLite store, into every production process for one string constant at `llm_turn_runner.py:31`.
+- (Superseded by the 2026-12-15 decision: once the layer is wired, the eager import is no longer wasted.) The eager package import (`scripts/agent/memory/__init__.py:18-39`, 24 re-exported names) pulls the whole layer, including the `httpx` embedding client and the SQLite store, into every production process for one string constant at `llm_turn_runner.py:31`.
 
 ## Reason for Change
 - Truth: four documents and the API manifest make false structural claims. `docs/` and `registry/manifests/` are the project's contract surface.
@@ -38,14 +44,14 @@ Evidence label for every bullet: `Explicit in code` or `Explicit in docs`, verif
 - Operational clarity: the retention job and the diagnostics counters (`memrev005`) are judged against a layer whose state is never populated.
 
 ## Implementation Intent
-Two mutually exclusive outcomes; the owner chooses one before any code change.
+Two mutually exclusive outcomes. The owner chose Option A on 2026-12-15 (see Decision); implement Option A only.
 
-Option A - wire the layer:
+Option A - wire the layer (CHOSEN):
 - Construct `MemoryServices` in `scripts/agent/factory.py` from `ctx.cfg.memory`, inject it as an `AppServices` attribute, and pass the configured values instead of the package's module-level defaults (`memrev002`, `memrev003` are the follow-up work for that path).
 - Register episodic extraction in the existing bounded persist step (`repl.py:114-123`) rather than a new step, so the shutdown deadline and outcome record already own it.
 - Keep `use_memory_layer` (`config_dataclasses.py:228`) as the enable switch and give it a behavior reader, since today only the banner reads it (`startup_banner.py:68-74`).
 
-Option B - declare the layer dormant:
+Option B - declare the layer dormant (REJECTED 2026-12-15; kept for the record):
 - Keep the code and its tests, and state in `docs/` and `registry/manifests/memory_api.yaml` that the layer has no production construction site, so the tests are contract tests for an unwired subsystem.
 - Remove the false claims listed in Background, and decide whether `/session` retention stays registered while nothing writes episodic events.
 
@@ -95,18 +101,20 @@ Sequence: decision first, then one commit for code (Option A) or one commit for 
 - The retired JSONL surface, tracked under SHARED-003.
 
 ## Dependencies
-- `memrev002` and `memrev003` are only actionable after this decision: the config keys become meaningful under Option A, and under Option B their correct disposition is removal rather than wiring.
+- `memrev002` and `memrev003` are only actionable after this decision: with Option A chosen, the config keys become meaningful and those issues proceed as wiring work (not removal). They follow the construction site added here.
+- `memrev009` and `memrev010` (module consolidation, unused vocabulary) must treat the layer as production code, not dormant, when judging what is unused.
 - `memrev005` and `memrev008` describe symptoms of the same unwired state; land this decision first so they do not restate it.
 - `mcprev010` (open) edits `scripts/agent/shared/enums.py` and `agent/shared/exceptions.py`, whose docstring pointer text (`shared/enums.py:4`, `shared/exceptions.py:10`) names `agent.memory.enums` and `agent.memory.exceptions`. If this issue changes those homes, coordinate the ordering.
 
 ## Unresolved Questions
-- Whether the missing wiring is an intentional deferral or an oversight left by `amem008`: `不明`. No ADR, docs line, or done issue states the intent.
-- Which turn-path point would consume `on_user_prompt` under Option A: `不明`. `llm_turn_runner.py:237-247` can already attribute a memory block, but nothing builds one; `snippet_filter.build_memory_block` (`:117`) has no production caller.
-- Whether Option A is approved for the production REPL only or also for the workflow engine: `不明`.
-- Under Option B, whether `/session` retention should remain registered: `不明`.
+- Resolved 2026-12-15: whether the missing wiring was a deferral or an oversight is moot; the owner decided to use the layer in production (Option A).
+- Which turn-path point consumes `on_user_prompt` under Option A: `不明` (still open; must be settled in the plan). `llm_turn_runner.py:237-247` can already attribute a memory block, but nothing builds one; `snippet_filter.build_memory_block` (`:117`) has no production caller.
+- Whether Option A covers the production REPL only or also the workflow engine: `不明` (the decision text does not say; confirm with the owner before planning).
+- Under Option A, `/session` retention stays registered (it becomes meaningful once events are written); the Option B question is moot.
+- Production-readiness items not covered by the decision: embedding endpoint availability from the production host, and whether `use_memory_layer` defaults to enabled in `config/agent.toml`: `不明`.
 
 ## AI Implementation Instruction
-Do not start by changing code. First write down which option the owner chose, quoting the decision at the top of the implementation procedure. Then, for Option A, add the construction site and the persist-step call in one commit, and the manifest and docs corrections in a second commit. For Option B, change only docstrings, the manifest, and the four docs pages, then regenerate `agent_11_04` with `uv run python tools/generate_reference_table.py --manifests`. Verify each claim you write with `rg` against `scripts/` in the same pass; do not reuse the wording currently in `agent_11_03:92` or `agent_12:207-215`.
+Do not start by changing code. The owner chose Option A on 2026-12-15; quote the Decision section at the top of the implementation procedure. Then, for Option A, add the construction site and the persist-step call in one commit, and the manifest and docs corrections in a second commit. For Option B, change only docstrings, the manifest, and the four docs pages, then regenerate `agent_11_04` with `uv run python tools/generate_reference_table.py --manifests`. Verify each claim you write with `rg` against `scripts/` in the same pass; do not reuse the wording currently in `agent_11_03:92` or `agent_12:207-215`.
 
 ## Traceability
 - Finding: unwired production subsystem asserted as live by manifest and docs.

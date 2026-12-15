@@ -40,20 +40,21 @@ What `/stats` actually prints about memory: the three always-default fields abov
 - Operational truth: counters that are always zero are worse than no counters, because they read as evidence of health.
 - Truth: one docs page contradicts itself (`:55` not implemented vs `:56-59` documented surface) and contradicts the code.
 - Consistency with `memrev001`: whether these counters get a writer is the same wiring question, and the answer must not be decided twice.
+- Production use (2026-12-15): once the layer runs, a circuit-open or FTS-fallback outage must be visible to operators; always-zero counters would hide real outages.
 
 ## Implementation Intent
-Decide per field, together with the `memrev001` decision.
+`memrev001` was decided on 2026-12-15 as Option A (wire the layer for production), so Option A below is chosen and Option B is rejected for the memory counters. A field with no possible source (`stat_memory_consistency_failures`) remains a source-or-delete decision.
 
-Option A - connect the layer to `RuntimeStats` (requires `memrev001` Option A):
+Option A - connect the layer to `RuntimeStats` (CHOSEN 2026-12-15; `memrev001` Option A is decided):
 - Add a counter accessor to the facade (`MemoryServices`), since `retriever`, `ingestion`, and `embedding_client` are already its attributes (`services.py:36-44`), and forward `retriever.fts_fallback_count`, `ingestion.stat_embed_skip`, and `embedding_client.get_status().circuit_open` into `ctx.stats` at one defined point in the turn or shutdown path.
 - Add the missing `Mode` and `Embed skip count` lines to the `/stats` view, using `get_activation_mode()` so the docs' four labels become the implemented set, or narrow the docs to the labels the command prints.
 - Give `stat_memory_consistency_failures` a real source or delete it: today nothing counts consistency failures anywhere in `scripts/` (`db/session_consistency.py` returns its findings without a counter).
 
-Option B - delete:
+Option B - delete (REJECTED 2026-12-15; kept for the record, except for a field with no source):
 - Remove the three `RuntimeStats` fields, the three `_safe()` reads in `cmd_config_stats.py:70-74`, the corresponding fields in the `/stats` view model, and their test fixture lines.
 - Rewrite `agent_10_06:53-59` so the memory diagnostics section states what exists: `memory_mode = enabled|disabled` in the startup banner (`startup_banner.py:68-74`) and the internal counters under `scripts/agent/memory/`, and correct the "not yet implemented" claim at `:55` since `/stats` exists.
 
-Reviewer's lean: Option B until `memrev001` wires the layer, because Option A's counters measure an unwired subsystem.
+Reviewer's earlier lean (Option B while unwired) is superseded: the layer is to run in production, so the counters measure a live subsystem and must be connected.
 
 ## Target Files or Areas
 - `scripts/agent/context.py` (`:286-288`)
@@ -98,7 +99,7 @@ Reviewer's lean: Option B until `memrev001` wires the layer, because Option A's 
 - RAG-side diagnostics in the same docs page (`:44-50`), which are separate findings.
 
 ## Dependencies
-- Must follow `memrev001`: under Option B of that issue (layer dormant), Option A of this issue is meaningless.
+- Must follow `memrev001` (decided 2026-12-15, Option A): the forward point this issue adds depends on the construction site that issue adds.
 - `cmd_config_stats.py` and the `/stats` view model are also touched by the configuration and startup-path issues (`memrev002`, `startuprev*`); keep this issue's edits in their own commit.
 - `agent_10_06:67` claims the persist step runs `memory.on_session_stop()`: that claim is corrected by `memrev001`, not here, so the two edits to this page must be sequenced rather than duplicated.
 
@@ -109,7 +110,7 @@ Reviewer's lean: Option B until `memrev001` wires the layer, because Option A's 
 - Whether the startup banner's two-value `memory_mode` should become the four-label mode: `不明`.
 
 ## AI Implementation Instruction
-Do not add a counter writer before `memrev001` is decided. First run `rg -n "stat_memory_|fts_fallback_count|stat_embed_skip|get_activation_mode" scripts tests docs registry` and record every hit. Under Option B, delete in one pass: `context.py` fields, `cmd_config_stats.py` reads, view-model fields, test fixtures, and the docs bullets, then confirm `rg` is empty. Under Option A, add the facade accessor and one forward point, and write the test that makes the counter non-zero before touching `/stats`'s view model. In either option, fix `agent_10_06:55`'s "not yet implemented" claim in the same commit, because it is false today regardless of this decision.
+`memrev001` is decided (Option A, 2026-12-15), but do not add a counter writer before its construction site exists. First run `rg -n "stat_memory_|fts_fallback_count|stat_embed_skip|get_activation_mode" scripts tests docs registry` and record every hit. Under Option B, delete in one pass: `context.py` fields, `cmd_config_stats.py` reads, view-model fields, test fixtures, and the docs bullets, then confirm `rg` is empty. Under Option A, add the facade accessor and one forward point, and write the test that makes the counter non-zero before touching `/stats`'s view model. In either option, fix `agent_10_06:55`'s "not yet implemented" claim in the same commit, because it is false today regardless of this decision.
 
 ## Traceability
 - Finding: diagnostics counters with no write path plus a self-contradictory diagnostics page.

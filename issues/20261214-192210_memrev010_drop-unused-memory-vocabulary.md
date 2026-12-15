@@ -56,6 +56,8 @@ Alternative - reserve them explicitly:
 
 Reviewer's lean: delete `SourceType` (retired taxonomy, live collision risk), delete `ExtractionDecision` (no decision values exist to type), and decide `RetrievalMode` together with `memrev001`/`memrev005`, since the mode vocabulary only becomes meaningful once something computes and displays a mode.
 
+Update 2026-12-15: `memrev001` is decided as Option A (wire) and `memrev005` follows it (connect the counters and the mode display), so a computed and displayed mode will exist. The `RetrievalMode` decision is therefore a design step to land with `memrev005` (one typed mode value covering the retriever's strings and `get_activation_mode()`), no longer a deletion-only default. `SourceType` and `ExtractionDecision` stay delete candidates: wiring adds no consumer for either (`extract_memories` reports no skip reasons).
+
 ## Target Files or Areas
 - `scripts/agent/memory/enums.py` (`:12-17`, `:47-53`)
 - `scripts/agent/memory/types.py` (`:13-24`)
@@ -107,7 +109,7 @@ Reviewer's lean: delete `SourceType` (retired taxonomy, live collision risk), de
 - Should land before `memrev009`'s Merge 2: merging `enums.py`, `exceptions.py`, and `types.py` into one vocabulary module is cheaper when two of the merged files' names are already deleted, and it prevents the merged file from carrying deleted vocabulary into a new manifest layout.
 - `mcprev010` edits `scripts/agent/shared/enums.py`, whose pointer docstring (`:4`) this issue must also update; sequence the two so the docstring is rewritten once.
 - `memrev003` owns `DedupAction` and `DEDUP_THRESHOLDS`; this issue must not delete or re-key them.
-- `memrev001` and `memrev005` determine whether a typed mode value is ever needed; the `RetrievalMode` half of this decision inherits that ordering.
+- `memrev001` (decided Option A, 2026-12-15) and `memrev005` (follows it) make a typed mode value needed; the `RetrievalMode` half of this decision is sequenced with `memrev005`, not deleted ahead of it. The `SourceType`/`ExtractionDecision` half has no such dependency.
 
 ## Unresolved Questions
 - Whether the three names are deliberately reserved for planned work (mode reporting, extraction decision logging, multi-source memory) or are leftovers of the retired dual-model layer: `不明`. No ADR, docs line, manifest comment, or done issue records a reservation.

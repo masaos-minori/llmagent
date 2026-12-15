@@ -51,6 +51,7 @@ Size context for the 2 KB consolidation question: `sql_constants.py` is 2050 B (
 - Correctness: the canonical write sequence (`episodic_events`, `episodic_events_fts`, `episodic_events_vec`) is the data-integrity core of the memory layer, and its SQL should have one auditable definition.
 - Test value: the existing DDL-shape test can become a real guard if it reads the statements the write path executes.
 - Maintainability: two homes for one statement guarantee that future edits land in one and silently leave the other behind.
+- Production use (2026-12-15): the write sequence moves from test-only to production-executed, so an unguarded literal becomes an unguarded production statement.
 
 ## Implementation Intent
 Option A (reviewer's lean) - move the constants into the consuming module and delete the file:
@@ -105,7 +106,7 @@ Either option:
 ## Dependencies
 - `memrev009` (sub-2 KB module consolidation) should not also move `sql_constants.py`: this issue owns that file so the two do not race. Land this one before `memrev009`'s commit.
 - `memrev004` touches `mapper.py` and is called from `write_ops.py:129`; sequence either order, but not in the same commit.
-- No dependency on `memrev001`, `memrev002`, `memrev003`, `memrev006`: the constant set is identical under both wiring options.
+- No functional dependency on `memrev001`, `memrev002`, `memrev003`, `memrev006`: the constant set is the same either way. Ordering note: `memrev001` was decided as Option A (2026-12-15), so `write_ops.py` becomes a production write path; land this issue before that construction site so the DDL-shape guard covers the SQL production executes from its first run.
 
 ## Unresolved Questions
 - Whether `_EPISODIC_INSERT_SQL` was kept as an intentional "insert-only" escape hatch for a future non-upsert write path: `不明`. No caller, test, or document uses it.

@@ -106,13 +106,13 @@ If the owner wants to keep the parameter as a reserved hook, it must at minimum 
 - `SourceType` and the retired dual-model vocabulary (`memrev010`), even though the retired model is the likely origin of the `project` concept.
 
 ## Dependencies
-- Follows `memrev001` only weakly: under Option A of that issue a real construction site would appear, and its constructor call is the one place that could pass `project`, so the removal should land before wiring to avoid wiring an argument that gets deleted.
+- Should land before the `memrev001` construction site: that issue was decided as Option A (wire) on 2026-12-15, so a real constructor call will appear and is the one place that could pass `project`; removing the parameter first avoids wiring an argument that gets deleted.
 - `memrev009` may merge or move small memory modules; if it moves `scoring.py` or `extract.py`, order this removal first or in the same commit to avoid re-doing it.
 - Shares `registry/manifests/memory_api.yaml` and the generated table with `memrev003` and `memrev010`; regenerate once per commit that changes the manifest.
 
 ## Unresolved Questions
 - Whether `project` is a deliberate reservation for multi-project memory scoping or residue of the retired dual-model memory layout: `不明`. No docs page, ADR, or done issue names a project-scoping requirement.
-- Whether the owner wants `episodic_events` to be scoped by project at all: `不明`. The current model scopes by repository and branch only.
+- Whether the owner wants `episodic_events` to be scoped by project at all: `不明`. The current model scopes by repository and branch only. Production use (2026-12-15) may surface a real multi-project need (one `/opt/llm` memory shared across repositories); if so, the implement-it alternative becomes a product decision rather than a cleanup.
 - Whether any external caller (for example a script under `scripts/` outside the memory package) is expected to construct these services with `project=`: `不明`; the repository scan finds no such caller today.
 
 ## AI Implementation Instruction
