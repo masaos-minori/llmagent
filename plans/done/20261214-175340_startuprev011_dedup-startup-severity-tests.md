@@ -108,7 +108,7 @@ Path A direct verification (Step 3): the harness patches `agent.startup_validati
 | 1 | Create `tests/agent/_startup_check_harness.py` | Completed | — | 20261215-141026 | REQ-002 |
 | 2 | Repoint `tests/agent/test_startup_severity_classification.py` | Completed | — | 20261215-141026 | REQ-002, REQ-003 |
 | 3 | Delete the duplicate class and harness in `tests/agent/test_startup.py` | Completed | — | 20261215-141026 | REQ-001..003 |
-| 4 | Compare node ids, run tests and gates | Pending | — | — | REQ-001..003 |
+| 4 | Compare node ids, run tests and gates | Completed | — | — | REQ-001..003 node id comparison and runs per the procedure Step 3: 16 removed duplicates exactly, 17 + 20 pass, gates green including the taxonomy gate on the new helper (UNK-01 closed), full filtered suite 19,718 passed 1 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
