@@ -112,9 +112,9 @@ Validation quality baseline (HEAD `ba0a25ccc`, 2026-12-15): the docstring-only t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: fold the enum pointers into the package docstring (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: delete the stub and its baseline line (rows 2-3) | In Progress | — | — | gate run before and after the baseline edit |
-| 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 1 | Phase 1: fold the enum pointers into the package docstring (row 1) | Completed | — | 20261215-220832 |  |
+| 2 | Phase 2: delete the stub and its baseline line (rows 2-3) | Completed | — | 20261215-220832 | gate run before and after the baseline edit |
+| 3 | Phase 3: verification and deployment hand-off (no target row) | Completed | — | 20261215-220832 | Verification Pass. Resolved the hand-off check: deploy.sh rsyncs scripts/ with -av --delete (deploy/deploy.sh:76), so the deleted enums.py is removed from /opt/llm/ on deploy. Deploy remains the user's decision. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -124,9 +124,9 @@ Validation quality baseline (HEAD `ba0a25ccc`, 2026-12-15): the docstring-only t
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-102040_01_scripts_agent_shared___init__.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-102040_02_scripts_agent_shared_enums.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-102040_03_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-102040_01_scripts_agent_shared___init__.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-102040_02_scripts_agent_shared_enums.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-102040_03_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

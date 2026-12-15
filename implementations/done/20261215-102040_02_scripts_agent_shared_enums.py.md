@@ -58,10 +58,10 @@ Restore the file from git history together with the baseline line.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `scripts/agent/shared/enums.py` | Pending | — | — | release unit with the baseline document |
-| 2 | Run the docstring gate and confirm the stale entry | Pending | — | — |  |
-| 3 | Run the validation sequence | Pending | — | — |  |
-| 4 | Update documentation: N/A | Pending | — | — |  |
+| 1 | Delete `scripts/agent/shared/enums.py` | Completed | 20261215-220536 | 20261215-220536 | release unit with the baseline document Pointers confirmed present in the package docstring (procedure 01). Single-file delete via git rm, no directory removal. |
+| 2 | Run the docstring gate and confirm the stale entry | Completed | — | 20261215-220824 | Stale failure confirmed as expected: 1 stale entry for agent/shared/enums.py after the deletion. rg -n "No public" scripts returns no match; enums.py gone, exceptions.py stays. |
+| 3 | Run the validation sequence | Completed | — | 20261215-220824 | Validation sequence Pass after the baseline edit in procedure 03: import sanity ok; tests/tools/test_check_docstrings.py + tests/agent 5776 passed; lint-imports 10 kept 0 broken; module size ALL OK; reference table no drift. |
+| 4 | Update documentation: N/A | N/A | — | 20261215-220824 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

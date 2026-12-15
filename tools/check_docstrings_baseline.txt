@@ -65,7 +65,6 @@ agent/services/typed_validators.py	missing separator
 agent/services/workflow_schema.py	missing separator
 agent/session_message_repo.py	missing separator
 agent/shared/__init__.py	missing separator
-agent/shared/enums.py	missing separator
 agent/shared/exceptions.py	missing separator
 agent/shared/health_models.py	missing separator
 agent/shared/models.py	missing separator
