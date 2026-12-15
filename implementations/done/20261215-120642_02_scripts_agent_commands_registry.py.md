@@ -57,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none expected (`agent_07_03:42` already says `/exit` is REPL-reserved) | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-173846 | 20261215-173846 | Step2 clean; Files: scripts/agent/commands/registry.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-173846 | 20261215-173846 |  |
+| 3 | Update documentation: none expected (`agent_07_03:42` already says `/exit` is REPL-reserved) | Completed | 20261215-173846 | 20261215-173846 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -1,10 +1,10 @@
 ## Goal
-Use the extractor and delete the local constant (``REQ-004``).
+Add the `/help` and parity assertions (``REQ-003`, `REQ-005``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Use the extractor and delete the local constant. Not in scope: the other documents of this Plan.
+In scope: Add the `/help` and parity assertions. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - Decision recorded in the Plan: the owner is the mapping `REPL_RESERVED_COMMAND_HELP` (`{"/exit": "Exit the REPL"}`) in `command_defs_list.py`; `REPL_RESERVED_COMMANDS = frozenset(REPL_RESERVED_COMMAND_HELP)` is derived from it.
@@ -20,16 +20,16 @@ A lazy import in the checker was rejected: it would break the synthetic-reposito
 
 ## Implementation
 ### Target file
-`tools/check_docs_consistency.py`
+`tests/agent/commands/test_command_registry_consistency.py`
 
 ### Procedure
-1. Delete `_REPL_RESERVED_COMMANDS` (line 224) and its comment. 2. In `check_command_coverage` obtain `reserved = extract_reserved_command_names(repo_root)` and use it at the exemption (line 256). 3. Run `--domain agent` and compare with the result before the change.
+1. Add a test that `_cmd_help` output contains the line `"  /exit" + 23 spaces + "Exit the REPL"` under `REPL control commands:`. 2. Add a test that `reserved_repl_command_names()` equals `REPL_RESERVED_COMMANDS`. 3. Run them against the old code first where possible.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Current lines `check_docs_consistency.py:224,256`; import the new helper where the lib helpers are imported.
+Existing contract at lines `:150-165`.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -57,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none expected (`agent_07_03:42` already says `/exit` is REPL-reserved) | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-173846 | 20261215-173846 | Step2 clean; Files: tests/agent/commands/test_command_registry_consistency.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-173846 | 20261215-173846 |  |
+| 3 | Update documentation: none expected (`agent_07_03:42` already says `/exit` is REPL-reserved) | Completed | 20261215-173846 | 20261215-173846 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -73,10 +73,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-003`, `REQ-005`
 - **Source issue**: issues/20261214-102123_replrev005_single-source-reserved-commands.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-114648_replrev005_single-source-reserved-commands.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-120642
-- **Related target files**: `tools/check_docs_consistency.py`
+- **Related target files**: `tests/agent/commands/test_command_registry_consistency.py`

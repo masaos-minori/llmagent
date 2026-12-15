@@ -1,13 +1,13 @@
 ## Goal
-Write the mapping in the fixture and add extractor tests (``REQ-004`, `REQ-005``).
+Add the shared reserved-command owner (``REQ-001``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Write the mapping in the fixture and add extractor tests. Not in scope: the other documents of this Plan.
+In scope: Add the shared reserved-command owner. Not in scope: the other documents of this Plan.
 
 ## Assumptions
-- Decision recorded in the Plan: the owner is the mapping `REPL_RESERVED_COMMAND_HELP` (`{"/exit": "Exit the REPL"}`) in `command_defs_list.py`; `REPL_RESERVED_COMMANDS = frozenset(REPL_RESERVED_COMMAND_HELP)` is derived from it.
+- Decision recorded in the Plan: the owner is the mapping `REPL_RESERVED_COMMAND_HELP` (new) (`{"/exit": "Exit the REPL"}`) in `command_defs_list.py`; `REPL_RESERVED_COMMANDS = frozenset(REPL_RESERVED_COMMAND_HELP)` is derived from it.
 - The docs checker reads the owner by source text (`extract_registered_command_names` is regex-based, no import); the mapping must stay a flat literal so the regex works.
 - The legacy `/help` line is `"  /exit"` followed by 23 spaces and `Exit the REPL` (name column 28); output must be byte-identical.
 - `command_defs_list.py` gains no import.
@@ -20,16 +20,16 @@ A lazy import in the checker was rejected: it would break the synthetic-reposito
 
 ## Implementation
 ### Target file
-`tests/tools/test_check_docs_consistency_checks.py`
+`scripts/agent/commands/command_defs_list.py`
 
 ### Procedure
-1. Make `_command_repo` also write `REPL_RESERVED_COMMAND_HELP = {"/exit": "Exit the REPL"}` into the synthetic `command_defs_list.py`. 2. Add a test that `extract_reserved_command_names` on the real repository equals the imported `REPL_RESERVED_COMMANDS`. 3. Add a synthetic-repository test with two reserved names. 4. Keep `test_command_coverage_clean` passing.
+1. Add `REPL_RESERVED_COMMAND_HELP: dict[str, str] = {"/exit": "Exit the REPL"}` and `REPL_RESERVED_COMMANDS: frozenset[str] = frozenset(REPL_RESERVED_COMMAND_HELP)` after `_COMMANDS`. 2. Add a comment: reserved commands are handled by the REPL, are absent from `_COMMANDS` by design, and the mapping must stay a flat `{"/name": "help"}` literal because `tools/_docs_consistency_lib.py` reads it as text. 3. Add no import.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Fixture at lines `:92-96`.
+Names created here: `REPL_RESERVED_COMMAND_HELP` (new), `REPL_RESERVED_COMMANDS` (new). Module docstring (lines 1-22) may name the new owner.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -57,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none expected (`agent_07_03:42` already says `/exit` is REPL-reserved) | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-173846 | 20261215-173846 | Step2 clean; Files: scripts/agent/commands/command_defs_list.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-173846 | 20261215-173846 |  |
+| 3 | Update documentation: none expected (`agent_07_03:42` already says `/exit` is REPL-reserved) | Completed | 20261215-173846 | 20261215-173846 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -73,10 +73,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`, `REQ-005`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261214-102123_replrev005_single-source-reserved-commands.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-114648_replrev005_single-source-reserved-commands.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-120642
-- **Related target files**: `tests/tools/test_check_docs_consistency_checks.py`
+- **Related target files**: `scripts/agent/commands/command_defs_list.py`

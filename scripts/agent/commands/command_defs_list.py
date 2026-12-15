@@ -190,3 +190,9 @@ _COMMANDS: list[CommandDef] = [
         ],
     ),
 ]
+
+# REPL-reserved commands: handled by the REPL itself, so absent from _COMMANDS by design.
+# Keep the mapping a flat {"/name": "help"} literal: tools/_docs_consistency_lib.py reads
+# it as source text. The frozenset is derived so the names and the help cannot disagree.
+REPL_RESERVED_COMMAND_HELP: dict[str, str] = {"/exit": "Exit the REPL"}
+REPL_RESERVED_COMMANDS: frozenset[str] = frozenset(REPL_RESERVED_COMMAND_HELP)

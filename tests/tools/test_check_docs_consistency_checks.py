@@ -95,8 +95,45 @@ def _command_repo(tmp_path: Path, commands: list[str]) -> Path:
     cmd_dir = tmp_path / "scripts" / "agent" / "commands"
     cmd_dir.mkdir(parents=True)
     body = "".join(f'    CommandDef(name="{c}", prefix=False),\n' for c in commands)
-    (cmd_dir / "command_defs_list.py").write_text(f"_COMMANDS = [\n{body}]\n")
+    (cmd_dir / "command_defs_list.py").write_text(
+        f"_COMMANDS = [\n{body}]\n"
+        'REPL_RESERVED_COMMAND_HELP = {"/exit": "Exit the REPL"}\n'
+    )
     return tmp_path
+
+
+def test_reserved_names_are_read_from_the_owner_source(tmp_path: Path) -> None:
+    repo = _command_repo(tmp_path, ["/help"])
+    assert cdc.extract_reserved_command_names(repo) == frozenset({"/exit"})
+
+    src = repo / "scripts" / "agent" / "commands" / "command_defs_list.py"
+    src.write_text(
+        "REPL_RESERVED_COMMAND_HELP: dict[str, str] = {\n"
+        '    "/exit": "Exit the REPL",\n'
+        '    "/quit": "Leave",\n'
+        "}\n"
+    )
+    assert cdc.extract_reserved_command_names(repo) == frozenset({"/exit", "/quit"})
+
+
+def test_reserved_names_are_empty_without_the_owner_source(tmp_path: Path) -> None:
+    assert cdc.extract_reserved_command_names(tmp_path) == frozenset()
+
+
+def test_the_extractor_agrees_with_the_real_owner() -> None:
+    import sys
+
+    from tools._docs_consistency_lib import extract_reserved_command_names
+
+    repo_root = Path(__file__).resolve().parents[2]
+    scripts = str(repo_root / "scripts")
+    sys.path.insert(0, scripts)
+    try:
+        from agent.commands.command_defs_list import REPL_RESERVED_COMMANDS
+    finally:
+        sys.path.remove(scripts)
+
+    assert extract_reserved_command_names(repo_root) == REPL_RESERVED_COMMANDS
 
 
 def _write_agent_docs(docs: Path, index_cmds: list[str], chapter_text: str) -> None:

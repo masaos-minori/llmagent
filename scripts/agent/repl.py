@@ -42,8 +42,6 @@ from agent.startup import StartupOrchestrator
 from agent.startup_banner import StartupBanner
 from agent.wal_checkpoint_manager import WalCheckpointManager
 
-_REPL_RESERVED_COMMANDS = frozenset(["/exit"])
-
 
 def builtin_command_names() -> frozenset[str]:
     """Return names of all built-in commands from _COMMANDS."""
@@ -54,7 +52,9 @@ def builtin_command_names() -> frozenset[str]:
 
 def reserved_repl_command_names() -> frozenset[str]:
     """Return names of REPL-reserved commands."""
-    return _REPL_RESERVED_COMMANDS
+    from agent.commands.command_defs_list import REPL_RESERVED_COMMANDS
+
+    return REPL_RESERVED_COMMANDS
 
 
 def completion_command_names() -> frozenset[str]:

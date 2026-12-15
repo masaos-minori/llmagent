@@ -35,7 +35,7 @@ from agent.commands.cmd_mcp import _McpMixin
 from agent.commands.cmd_session import _SessionMixin
 from agent.commands.cmd_tooling import _ToolingMixin
 from agent.commands.command_defs import CommandDef
-from agent.commands.command_defs_list import _COMMANDS
+from agent.commands.command_defs_list import _COMMANDS, REPL_RESERVED_COMMAND_HELP
 from agent.commands.exceptions import (
     CommandDispatchError,
     CommandParseError,
@@ -120,7 +120,8 @@ class CommandRegistry(
             self._out.write(f"  {cmd.name:<22} {cmd.help}")
         self._out.write("")
         self._out.write("REPL control commands:")
-        self._out.write("  /exit                       Exit the REPL")
+        for name, text in REPL_RESERVED_COMMAND_HELP.items():
+            self._out.write(f"  {name:<28}{text}")
         self._out.write("")
         self._out.write(f"Tools: {n_tools}  |  LLM: {ctx.cfg.llm.llm_url}  |  {sid}")
 

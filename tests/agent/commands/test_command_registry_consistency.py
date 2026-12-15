@@ -10,7 +10,11 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from agent.commands.command_defs_list import _COMMANDS
+from agent.commands.command_defs_list import (
+    _COMMANDS,
+    REPL_RESERVED_COMMAND_HELP,
+    REPL_RESERVED_COMMANDS,
+)
 from agent.commands.registry import CommandRegistry
 
 
@@ -23,6 +27,31 @@ def registry() -> CommandRegistry:
         write_validation_error=lambda msg: None,
     )
     return CommandRegistry(ctx=ctx, out=out)
+
+
+class TestReservedCommandOwner:
+    """`command_defs_list` owns the REPL-reserved set; its consumers read it."""
+
+    def test_the_set_is_derived_from_the_help_mapping(self) -> None:
+        assert REPL_RESERVED_COMMANDS == frozenset(REPL_RESERVED_COMMAND_HELP)
+        assert "/exit" in REPL_RESERVED_COMMANDS
+        assert not REPL_RESERVED_COMMANDS & {cmd.name for cmd in _COMMANDS}
+
+    def test_repl_returns_the_shared_constant(self) -> None:
+        from agent.repl import reserved_repl_command_names
+
+        assert reserved_repl_command_names() == REPL_RESERVED_COMMANDS
+
+    def test_help_renders_the_reserved_lines_byte_for_byte(self) -> None:
+        lines: list[str] = []
+        ctx = MagicMock()
+        ctx.session.session_id = ""
+        ctx.services_required.runtime_tools = None
+        out = SimpleNamespace(write=lines.append)
+        CommandRegistry(ctx=ctx, out=out)._cmd_help()
+
+        start = lines.index("REPL control commands:")
+        assert lines[start + 1] == "  /exit" + " " * 23 + "Exit the REPL"
 
 
 class TestCommandRegistryConsistency:

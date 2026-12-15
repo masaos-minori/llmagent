@@ -1,10 +1,10 @@
 ## Goal
-Consume the shared constant (``REQ-002``).
+Write the mapping in the fixture and add extractor tests (``REQ-004`, `REQ-005``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Consume the shared constant. Not in scope: the other documents of this Plan.
+In scope: Write the mapping in the fixture and add extractor tests. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - Decision recorded in the Plan: the owner is the mapping `REPL_RESERVED_COMMAND_HELP` (`{"/exit": "Exit the REPL"}`) in `command_defs_list.py`; `REPL_RESERVED_COMMANDS = frozenset(REPL_RESERVED_COMMAND_HELP)` is derived from it.
@@ -20,16 +20,16 @@ A lazy import in the checker was rejected: it would break the synthetic-reposito
 
 ## Implementation
 ### Target file
-`scripts/agent/repl.py`
+`tests/tools/test_check_docs_consistency_checks.py`
 
 ### Procedure
-1. Delete the local `_REPL_RESERVED_COMMANDS` (line 45). 2. Import `REPL_RESERVED_COMMANDS` from `agent.commands.command_defs_list` (a lazy import inside `reserved_repl_command_names`, matching `builtin_command_names`, is acceptable). 3. Return it from `reserved_repl_command_names()`; `completion_command_names()` is unchanged.
+1. Make `_command_repo` also write `REPL_RESERVED_COMMAND_HELP = {"/exit": "Exit the REPL"}` into the synthetic `command_defs_list.py`. 2. Add a test that `extract_reserved_command_names` on the real repository equals the imported `REPL_RESERVED_COMMANDS`. 3. Add a synthetic-repository test with two reserved names. 4. Keep `test_command_coverage_clean` passing.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Current lines `repl.py:45,55-62`.
+Fixture at lines `:92-96`.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -57,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none expected (`agent_07_03:42` already says `/exit` is REPL-reserved) | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-173846 | 20261215-173846 | Step2 clean; Files: tests/tools/test_check_docs_consistency_checks.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-173846 | 20261215-173846 |  |
+| 3 | Update documentation: none expected (`agent_07_03:42` already says `/exit` is REPL-reserved) | Completed | 20261215-173846 | 20261215-173846 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -73,10 +73,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-004`, `REQ-005`
 - **Source issue**: issues/20261214-102123_replrev005_single-source-reserved-commands.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-114648_replrev005_single-source-reserved-commands.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-120642
-- **Related target files**: `scripts/agent/repl.py`
+- **Related target files**: `tests/tools/test_check_docs_consistency_checks.py`

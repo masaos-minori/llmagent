@@ -49,6 +49,7 @@ from tools._docs_consistency_lib import (
     check_function_references,
     check_removed_file_references,
     extract_registered_command_names,
+    extract_reserved_command_names,
     is_historical_line,
     report_and_exit,
 )
@@ -220,8 +221,6 @@ def check_schema_drift(docs_dir: Path, repo_root: Path) -> list[Issue]:
 _COMMAND_INDEX_DOC = "agent_07_03_"
 _COMMAND_CHAPTER_DOCS = ("agent_07_07_", "agent_07_08_", "agent_07_09_", "agent_07_10_")
 _INDEX_ROW_RE = re.compile(r"^\|\s*`(/[a-z][a-z0-9_]*)`\s*\|")
-# REPL-reserved: handled by the REPL itself, so absent from _COMMANDS by design.
-_REPL_RESERVED_COMMANDS = frozenset({"/exit"})
 
 
 def check_command_coverage(docs_dir: Path, repo_root: Path) -> list[Issue]:
@@ -235,6 +234,7 @@ def check_command_coverage(docs_dir: Path, repo_root: Path) -> list[Issue]:
     registered = extract_registered_command_names(repo_root)
     if registered is None:
         return []
+    reserved = extract_reserved_command_names(repo_root)
 
     agent_dir = docs_dir / DOMAIN_SUBFOLDERS["agent"]
     index_docs = discover_md_files(agent_dir, prefix=_COMMAND_INDEX_DOC)
@@ -253,7 +253,7 @@ def check_command_coverage(docs_dir: Path, repo_root: Path) -> list[Issue]:
                 continue
             name = match.group(1)
             indexed.add(name)
-            if name not in registered and name not in _REPL_RESERVED_COMMANDS:
+            if name not in registered and name not in reserved:
                 issues.append(
                     Issue(
                         file=doc.rel_path,

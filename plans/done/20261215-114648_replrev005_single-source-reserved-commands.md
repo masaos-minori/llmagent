@@ -130,8 +130,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: owner and tests (rows 1, 4, 7) | In Progress | — | — |  |
-| 2 | Phase 2: consumers (rows 2, 3, 5, 6) | In Progress | — | — |  |
+| 1 | Phase 1: owner and tests (rows 1, 4, 7) | Completed | — | 20261215-173847 |  |
+| 2 | Phase 2: consumers (rows 2, 3, 5, 6) | Completed | — | 20261215-173847 |  |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -142,13 +142,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-120642_01_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-120642_02_scripts_agent_commands_registry.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-120642_03_scripts_agent_repl.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-120642_04_tests_agent_commands_test_command_registry_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-120642_05_tools__docs_consistency_lib.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-120642_06_tools_check_docs_consistency.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-120642_07_tests_tools_test_check_docs_consistency_checks.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-120642_01_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-120642_02_scripts_agent_commands_registry.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-120642_03_scripts_agent_repl.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-120642_04_tests_agent_commands_test_command_registry_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-120642_05_tools__docs_consistency_lib.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-120642_06_tools_check_docs_consistency.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-120642_07_tests_tools_test_check_docs_consistency_checks.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

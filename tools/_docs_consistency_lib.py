@@ -445,6 +445,28 @@ def extract_registered_command_names(repo_root: Path) -> frozenset[str] | None:
     return frozenset(_COMMAND_DEF_RE.findall(content))
 
 
+_RESERVED_HELP_RE = re.compile(
+    r"REPL_RESERVED_COMMAND_HELP\b[^=]*=\s*\{(?P<body>[^}]*)\}", re.DOTALL
+)
+_RESERVED_KEY_RE = re.compile(r'"(/[a-z][a-z0-9_]*)"\s*:')
+
+
+def extract_reserved_command_names(repo_root: Path) -> frozenset[str]:
+    """Read the REPL-reserved command names from command_defs_list.py as source text.
+
+    The owner is the flat `REPL_RESERVED_COMMAND_HELP` mapping literal; its keys are the
+    names. Returns an empty set when the file or the mapping is missing, like the
+    registered-name extractor's best-effort contract.
+    """
+    src = repo_root / "scripts" / "agent" / "commands" / "command_defs_list.py"
+    if not src.is_file():
+        return frozenset()
+    match = _RESERVED_HELP_RE.search(src.read_text(encoding="utf-8"))
+    if match is None:
+        return frozenset()
+    return frozenset(_RESERVED_KEY_RE.findall(match.group("body")))
+
+
 def check_command_drift(
     docs_dir: Path, files: list[DocFile], repo_root: Path
 ) -> list[Issue]:
