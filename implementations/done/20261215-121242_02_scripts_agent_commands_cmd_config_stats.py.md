@@ -7,9 +7,9 @@ Delete `_safe`, type `_get_rag_db_configured`, drop the guard (``REQ-001`, `REQ-
 In scope: Delete `_safe`, type `_get_rag_db_configured`, drop the guard. Not in scope: the other documents of this Plan.
 
 ## Assumptions
-- No bool-safe helper: `stat_memory_circuit_open` is a plain `bool` of `RuntimeStats` and `ctx.stats` is never `None`, so a direct read is used and `context_view.py` is untouched.
-- If the memory-counters Plan has landed, the three `stat_memory_*` reads no longer exist; convert only the reads that remain and add none.
-- The `Any` import and `__init__` belong to the pass-through initializer Plan; this document must not touch line 15.
+- No bool-safe helper is needed and `context_view.py` is untouched.
+- Corrected at implementation time (Step 3b): the memory-counters Plan has landed, so the three memory reads of the old `ctx.stats` fields no longer exist; the remaining `_safe` reads are the three `llm` counters and the two `hist_mgr` counters, and no bool read remains.
+- Corrected at implementation time: the pass-through initializer Plan has landed, so `__init__` and the `Any` import are already gone and this document does not touch them.
 - `docs` and `registry` do not mention these helpers, so nothing is regenerated.
 - `AppServices.llm` and `hist_mgr` are non-optional in production; the helper's `None` default is for test doubles, so it is kept.
 
@@ -24,7 +24,7 @@ Plain typed attribute reads were rejected: the fixtures set `llm` and `hist_mgr`
 `scripts/agent/commands/cmd_config_stats.py`
 
 ### Procedure
-1. Complete the companion tests first. 2. Replace every remaining `_safe(obj, attr, default)` int read in `_collect_stats` with `_int_safe(obj, attr, default)`. 3. Read the bool `stat_memory_circuit_open` directly as `ctx.stats.stat_memory_circuit_open` (only if that field still exists). 4. Delete `_safe`. 5. Change `def _get_rag_db_configured(ctx) -> bool` to `def _get_rag_db_configured() -> bool` and the call to `_get_rag_db_configured()`; keep the lazy imports and the `except (ValueError, RuntimeError)`. 6. Build `latency=LatencySnapshot(data=ctx.stats.stat_latency)` unconditionally. 7. Add no `type: ignore`; leave the `Any` import to the other Plan.
+1. Complete the companion tests first. 2. Replace every remaining `_safe(obj, attr, default)` int read in `_collect_stats` with `_int_safe(obj, attr, default)`. 3. (No bool read remains after the memory-counters change.) 4. Delete `_safe`. 5. Change `def _get_rag_db_configured(ctx) -> bool` to `def _get_rag_db_configured() -> bool` and the call to `_get_rag_db_configured()`; keep the lazy imports and the `except (ValueError, RuntimeError)`. 6. Build `latency=LatencySnapshot(data=ctx.stats.stat_latency)` unconditionally. 7. Add no `type: ignore`.
 
 ### Method
 Edit the file, then run the focused tests after each step.
@@ -55,7 +55,7 @@ N/A: revert the commit.
 - The change is applied and the validation commands pass.
 
 ## Out of Scope
-- The pass-through `__init__`, `MaskedArgs`, caching the config read, moving `_get_rag_db_configured`, `_cmd_stats` formatting.
+- The pass-through `__init__`, the retired masked-arguments DTO, caching the config read, moving `_get_rag_db_configured`, `_cmd_stats` formatting.
 - Deployment: a hand-off to `skills/deploy/SKILL.md` after commit and push, the user's decision.
 
 ## Execution Status
@@ -63,9 +63,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none required | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-190148 | 20261215-190148 | Step3b: the procedure was corrected first (the memory-counters and pass-through changes had already landed, so no bool read and no __init__ remain). Files: scripts/agent/commands/cmd_config_stats.py, tests/agent/commands/test_agent_cmd_config.py (two tests: missing and non-integer collaborator counters) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-190148 | 20261215-190148 |  |
+| 3 | Update documentation: none required | Completed | 20261215-190148 | 20261215-190148 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

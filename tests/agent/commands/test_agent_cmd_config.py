@@ -180,6 +180,38 @@ class TestCmdStats:
         out = capsys.readouterr().out
         assert "Fallback trunc: 0" in out
 
+    def test_cmd_stats_defaults_collaborator_counters_that_are_missing(
+        self, capsys: Any
+    ) -> None:
+        from types import SimpleNamespace
+
+        ctx = _make_ctx()
+        ctx.services_required.llm = SimpleNamespace()
+        ctx.services_required.hist_mgr = SimpleNamespace()
+        _FakeCmd(ctx)._cmd_stats()
+        out = capsys.readouterr().out
+        assert "LLM reconnects: 0" in out
+        assert "HB timeouts   : 0" in out
+        assert "Parse errors  : 0" in out
+        assert "Compress      : 0" in out
+        assert "Fallback trunc: 0" in out
+
+    def test_cmd_stats_defaults_non_integer_collaborator_counters(
+        self, capsys: Any
+    ) -> None:
+        ctx = _make_ctx()
+        llm = MagicMock()
+        llm.stat_reconnects = 2.5
+        llm.stat_heartbeat_timeouts = "3"
+        llm.stat_partial_completions = 0
+        llm.stat_parse_errors = MagicMock()
+        ctx.services_required.llm = llm
+        _FakeCmd(ctx)._cmd_stats()
+        out = capsys.readouterr().out
+        assert "LLM reconnects: 0" in out
+        assert "HB timeouts   : 0" in out
+        assert "Parse errors  : 0" in out
+
     def test_cmd_stats_prints_the_live_memory_counters(self, capsys: Any) -> None:
         from agent.memory.services import MemoryCounters
 

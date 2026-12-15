@@ -26,11 +26,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _safe[T](obj: object | None, attr: str, default: T) -> T:
-    """Return getattr(obj, attr) if obj is not None, else default."""
-    return getattr(obj, attr) if obj is not None else default
-
-
 def _memory_counters(ctx: AgentContext) -> MemoryCounters | None:
     """Return the memory layer's live counters, or None when it is absent or unreadable.
 
@@ -48,7 +43,7 @@ def _memory_counters(ctx: AgentContext) -> MemoryCounters | None:
     return counters if isinstance(counters, MemoryCounters) else None
 
 
-def _get_rag_db_configured(ctx) -> bool:
+def _get_rag_db_configured() -> bool:
     """Return True when a RAG DB path is configured."""
     try:
         from db.config import build_db_config as _build_db_cfg  # lazy
@@ -77,14 +72,14 @@ class _ConfigStatsMixin(MixinBase):
             turns=ctx.stats.stat_turns,
             tool_calls=ctx.stats.stat_tool_calls,
             tool_errors=ctx.stats.stat_tool_errors,
-            llm_reconnects=_safe(llm, "stat_reconnects", 0),
-            llm_heartbeat_timeouts=_safe(llm, "stat_heartbeat_timeouts", 0),
+            llm_reconnects=_int_safe(llm, "stat_reconnects", 0),
+            llm_heartbeat_timeouts=_int_safe(llm, "stat_heartbeat_timeouts", 0),
             llm_partial_completions=_int_safe(ctx.stats, "stat_partial_completions", 0),
-            llm_parse_errors=_safe(llm, "stat_parse_errors", 0),
-            compress_count=_safe(
+            llm_parse_errors=_int_safe(llm, "stat_parse_errors", 0),
+            compress_count=_int_safe(
                 ctx.services_required.hist_mgr, "stat_compress_count", 0
             ),
-            fallback_truncate_count=_safe(
+            fallback_truncate_count=_int_safe(
                 ctx.services_required.hist_mgr, "stat_fallback_truncate_count", 0
             ),
             memory_mode=counters.mode if counters is not None else None,
@@ -100,10 +95,8 @@ class _ConfigStatsMixin(MixinBase):
             input_tokens=ctx.stats.stat_input_tokens,
             output_tokens=ctx.stats.stat_output_tokens,
             debug_mode=ctx.conv.debug_mode,
-            latency=LatencySnapshot(data=ctx.stats.stat_latency)
-            if ctx.stats is not None
-            else None,
-            rag_db_configured=_get_rag_db_configured(ctx),
+            latency=LatencySnapshot(data=ctx.stats.stat_latency),
+            rag_db_configured=_get_rag_db_configured(),
         )
 
     def _cmd_stats(self) -> None:
