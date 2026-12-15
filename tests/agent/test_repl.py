@@ -22,6 +22,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from agent.commands.registry import CommandRegistry
 from agent.context import RuntimeStats
+from agent.output_tags import OutputTag
 from agent.repl import AgentREPL, main
 from agent.repl_input_controller import reset_input_controller
 from agent.repl_input_loop import ReplInputLoop
@@ -62,6 +63,8 @@ def _make_bare_repl(budget_seconds: float = 45.0) -> AgentREPL:
     repl = AgentREPL.__new__(AgentREPL)
     ctx = MagicMock()
     ctx.conv.shutdown_requested = False
+    ctx.conv.memory_disabled = False
+    ctx.conv.memory_warning_shown = False
     ctx.session.session_id = 1
     # The turn-entry check reads the session's degraded state (cliplc010 AC-3);
     # pin it False so the fixture dispatches turns.
@@ -362,6 +365,26 @@ class TestReplLoop:
         msg = repl._view.write_warning.call_args[0][0]
         assert msg.startswith(f"Unknown command: {removed_name}")
         repl._orchestrator.handle_turn.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_memory_disabled_warning_is_shown_once(self) -> None:
+        repl = _make_bare_repl()
+        repl._ctx.conv.memory_disabled = True
+        with patch("builtins.input", side_effect=["first", "second", "/exit"]):
+            await repl._input_loop.run(MagicMock())
+        warnings = [c.args[0] for c in repl._view.write_warning.call_args_list]
+        assert warnings == [
+            f"{OutputTag.NON_FATAL} Memory is disabled for this session."
+        ]
+        assert repl._ctx.conv.memory_warning_shown is True
+        assert repl._orchestrator.handle_turn.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_no_memory_warning_when_memory_is_not_disabled(self) -> None:
+        repl = _make_bare_repl()
+        with patch("builtins.input", side_effect=["hello", "/exit"]):
+            await repl._input_loop.run(MagicMock())
+        repl._view.write_warning.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_regular_text_dispatched_to_orchestrator(self) -> None:

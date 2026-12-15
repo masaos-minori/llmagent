@@ -146,10 +146,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: restore the per-turn step (rows 1-3) | In Progress | — | — |  |
-| 2 | Phase 2: restore the one-shot warning (rows 4-5) | In Progress | — | — |  |
-| 3 | Phase 3: remove the hand-written header (row 6) | In Progress | — | — |  |
-| 4 | Phase 4: correct the document (row 7) | In Progress | — | — |  |
+| 1 | Phase 1: restore the per-turn step (rows 1-3) | Completed | — | 20261215-152511 |  |
+| 2 | Phase 2: restore the one-shot warning (rows 4-5) | Completed | — | 20261215-152511 |  |
+| 3 | Phase 3: remove the hand-written header (row 6) | Completed | — | 20261215-152511 |  |
+| 4 | Phase 4: correct the document (row 7) | Completed | — | 20261215-152511 |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -160,12 +160,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-113245_01_scripts_agent_context.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-113245_02_scripts_agent_conversation_state_manager.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-113245_03_tests_agent_test_conversation_state_manager.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-113245_04_scripts_agent_repl_input_loop.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-113245_06_tests_agent_test_llm_turn_runner.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-113245_07_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-113245_01_scripts_agent_context.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-113245_02_scripts_agent_conversation_state_manager.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-113245_03_tests_agent_test_conversation_state_manager.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-113245_04_scripts_agent_repl_input_loop.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-113245_06_tests_agent_test_llm_turn_runner.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-113245_07_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

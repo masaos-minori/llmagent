@@ -1,10 +1,10 @@
 ## Goal
-Add the two degraded-state flags to `ConversationState` (``REQ-003``).
+Add the injector tests (``REQ-001`, `REQ-002`, `REQ-005``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Add the two degraded-state flags to `ConversationState`. Not in scope: the other documents of this Plan.
+In scope: Add the injector tests. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (wire the layer) and the answers recorded in the wiring Plan: the per-turn consumer is `ConversationStateManager.handle_memory_injection`, shared by the Orchestrator and the workflow engine adapter.
@@ -19,16 +19,16 @@ The Plan records the rejected variants (forwarding into `ctx.stats` is a differe
 
 ## Implementation
 ### Target file
-`scripts/agent/context.py`
+`tests/agent/test_conversation_state_manager.py`
 
 ### Procedure
-1. Add `memory_disabled: bool = False` and `memory_warning_shown: bool = False` with one-line comments (set when a memory injection attempt failed; cleared on the next success; one-shot warning shown).
+1. Use a stub memory service returning `MemorySnippet` items. 2. Assert the appended message, its classification with `LLMTurnRunner._message_category` (no hand-written header), the empty and absent cases, the degraded transitions, and the order with the Repository Context block. 3. Assert that with both blocks in history the budget stage reduces the memory stage before Repository Context.
 
 ### Method
 Write the tests first where a companion exists; run them after each step.
 
 ### Details
-Lines `context.py:96-130`; names created: `memory_disabled` (new), `memory_warning_shown` (new).
+Lines `test_conversation_state_manager.py:120-500` cover the Repository Context half only.
 
 ## Compatibility considerations
 N/A: the step appends nothing when memory is absent or empty, so existing histories are unchanged.
@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the injector reads the optional `AppServices.memory` attribute that Plan adds |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the injector reads the optional `AppServices.memory` attribute that Plan adds |
-| 3 | Update documentation: covered by the `agent_11_01` document of this Plan | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the injector reads the optional `AppServices.memory` attribute that Plan adds |
+| 1 | Apply the change in this file | Completed | 20261215-152511 | 20261215-152511 | Gated marker was stale: the wiring plan phase 1 (AppServices.memory) had landed and compute_plan_dependency_order reported ready; Step2 clean; Files: tests/agent/test_conversation_state_manager.py (stub ctx gained memory; the failure test asserts the REPL, not the step, sets the shown flag) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-152511 | 20261215-152511 | Gated marker cleared (stale) |
+| 3 | Update documentation: covered by the `agent_11_01` document of this Plan | Completed | 20261215-152511 | 20261215-152511 | Gated marker cleared (stale) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +72,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`
+- **Requirement ID**: `REQ-001`, `REQ-002`, `REQ-005`
 - **Source issue**: issues/20261214-192208_memrev008_address-unreachable-budget-stage.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-111037_memrev008_address-unreachable-budget-stage.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-113245
-- **Related target files**: `scripts/agent/context.py`
+- **Related target files**: `tests/agent/test_conversation_state_manager.py`

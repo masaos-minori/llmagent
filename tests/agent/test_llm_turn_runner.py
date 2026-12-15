@@ -25,7 +25,7 @@ from agent.context_budget import (
     BudgetCategory,
 )
 from agent.llm_turn_runner import LLMTurnRunner
-from agent.memory.snippet_filter import MEMORY_BLOCK_HEADER
+from agent.memory.snippet_filter import MEMORY_BLOCK_HEADER, build_memory_block
 from agent.repository_context import BLOCK_END, BLOCK_START
 from agent.session import AgentSession
 from agent.session_message_repo import SessionMessageRepository
@@ -1533,7 +1533,7 @@ class TestPayloadBudgetEnforcement:
         self, runner: LLMTurnRunner
     ) -> None:
         self._set_budget(runner, 40, 20, 10)
-        memory = f"{MEMORY_BLOCK_HEADER}\nbullet"
+        memory = build_memory_block(["bullet"])
         reference = f"{BLOCK_START}\npath | canonical\nbody\n{BLOCK_END}"
         runner._ctx.conv.history.extend(
             [

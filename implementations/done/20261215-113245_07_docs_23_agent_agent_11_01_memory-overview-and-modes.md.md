@@ -55,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the sentence | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the injector reads the optional `AppServices.memory` attribute that Plan adds |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the injector reads the optional `AppServices.memory` attribute that Plan adds |
+| 1 | Edit the sentence | Completed | 20261215-152455 | 20261215-152455 | Gated marker was stale (wiring plan phase 1 had landed); Files: docs/23_agent/agent_11_01_memory-overview-and-modes.md |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261215-152455 | 20261215-152455 | Gated marker cleared (stale); full suite 19750 passed, 1 eventbus health test failed under load (passes alone); doc gates clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

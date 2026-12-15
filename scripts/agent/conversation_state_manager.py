@@ -26,6 +26,7 @@ from shared.types import LLMMessage
 
 from agent.bg_task_monitor import bind_task_identity, new_task_identity
 from agent.context_budget import REASON_TOKENIZER_FAILURE
+from agent.memory.snippet_filter import build_memory_block
 from agent.message_schema import validate_message
 from agent.repository_context import (
     RepositoryContextSnapshot,
@@ -150,13 +151,54 @@ class ConversationStateManager:
         await boundary.save("user", line)
 
     async def handle_memory_injection(self, line: str) -> None:
-        """Run the per-turn injection step: the Repository Context reference block.
+        """Run the per-turn injection step: episodic memory, then Repository Context.
 
-        The memory-injection half is removed with the retired memory services (row 59);
-        the name stays because the workflow engine caller and the orchestrator patch
-        targets name it.
+        The one hook the Orchestrator and the workflow engine adapter both call, so both
+        entry points share it. The episodic block is appended first so the budget stage
+        meets the categories in their reduction order.
         """
+        await self._inject_episodic_memory(line)
         await self._inject_repository_reference(line)
+
+    async def _inject_episodic_memory(self, line: str) -> None:
+        """Append the framed episodic memory block for this turn, if the layer is wired.
+
+        Nothing is appended when memory is absent or returns no snippets. Its own failure
+        boundary: an exception never blocks the turn. The first failure of a degraded
+        period warns, a persisting failure logs at debug, and the next success clears the
+        degraded state and logs one recovery warning.
+        """
+        ctx = self._ctx
+        memory = ctx.services_required.memory
+        if memory is None:
+            return
+        previously_degraded = ctx.conv.memory_disabled
+        try:
+            snippets = await memory.on_user_prompt(
+                query=line, session_id=ctx.session.session_id
+            )
+            if snippets:
+                block = build_memory_block([snippet.text for snippet in snippets])
+                if block:
+                    await ctx.conv.append_message(
+                        {
+                            "role": "system",
+                            "content": block,
+                            "_memory_injected": True,
+                        },
+                        source="memory_injection",
+                    )
+        except Exception as e:  # noqa: BLE001 — memory injection must never block the turn
+            if previously_degraded:
+                logger.debug("Memory injection failed: %s", e)
+            else:
+                logger.warning("Memory injection failed: %s", e)
+            ctx.conv.memory_disabled = True
+        else:
+            if previously_degraded:
+                ctx.conv.memory_disabled = False
+                ctx.conv.memory_warning_shown = False
+                logger.warning("Memory injection recovered; degraded state cleared")
 
     async def _inject_repository_reference(self, line: str) -> None:
         """Append the framed Repository Context reference block for this turn (REQ-003).

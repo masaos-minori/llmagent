@@ -1,10 +1,10 @@
 ## Goal
-Show the one-shot memory-disabled warning before the next turn (``REQ-003``).
+Add the two degraded-state flags to `ConversationState` (``REQ-003``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Show the one-shot memory-disabled warning before the next turn. Not in scope: the other documents of this Plan.
+In scope: Add the two degraded-state flags to `ConversationState`. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (wire the layer) and the answers recorded in the wiring Plan: the per-turn consumer is `ConversationStateManager.handle_memory_injection`, shared by the Orchestrator and the workflow engine adapter.
@@ -19,21 +19,16 @@ The Plan records the rejected variants (forwarding into `ctx.stats` is a differe
 
 ## Implementation
 ### Target file
-`scripts/agent/repl_input_loop.py`
+`scripts/agent/context.py`
 
 ### Procedure
-1. Before `_guarded_turn`, if `ctx.conv.memory_disabled and not ctx.conv.memory_warning_shown` set the flag and `self._view.write_warning(f"{OutputTag.NON_FATAL} Memory is disabled for this session.")`. 2. Restore the `OutputTag` import. 3. Add the companion test first.
+1. Add `memory_disabled: bool = False` and `memory_warning_shown: bool = False` with one-line comments (set when a memory injection attempt failed; cleared on the next success; one-shot warning shown).
 
 ### Method
 Write the tests first where a companion exists; run them after each step.
 
 ### Details
-Lines `repl_input_loop.py:425-445`; legacy hunk in `git show 34e285b12 -- scripts/agent/repl_input_loop.py`.
-
-### Companion test files
-- `tests/agent/test_repl.py`
-  - Procedure: Add a test that the warning is written once when the flag is set and not yet shown, and not written when the flag is clear.
-  - Validation: `uv run pytest tests/agent/test_repl.py` passes.
+Lines `context.py:96-130`; names created: `memory_disabled` (new), `memory_warning_shown` (new).
 
 ## Compatibility considerations
 N/A: the step appends nothing when memory is absent or empty, so existing histories are unchanged.
@@ -61,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the injector reads the optional `AppServices.memory` attribute that Plan adds |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the injector reads the optional `AppServices.memory` attribute that Plan adds |
-| 3 | Update documentation: covered by the `agent_11_01` document of this Plan | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the injector reads the optional `AppServices.memory` attribute that Plan adds |
+| 1 | Apply the change in this file | Completed | 20261215-152511 | 20261215-152511 | Gated marker was stale: the wiring plan phase 1 (AppServices.memory) had landed and compute_plan_dependency_order reported ready; Step2 clean; Files: scripts/agent/context.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-152511 | 20261215-152511 | Gated marker cleared (stale) |
+| 3 | Update documentation: covered by the `agent_11_01` document of this Plan | Completed | 20261215-152511 | 20261215-152511 | Gated marker cleared (stale) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -83,4 +78,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261215-111037_memrev008_address-unreachable-budget-stage.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-113245
-- **Related target files**: `scripts/agent/repl_input_loop.py`, `tests/agent/test_repl.py`
+- **Related target files**: `scripts/agent/context.py`

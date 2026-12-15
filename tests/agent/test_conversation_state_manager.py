@@ -25,12 +25,17 @@ to inject. The zero-floor case itself is asserted in
 
 from __future__ import annotations
 
+import logging
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from agent.context import ConversationState
+from agent.context_budget import REDUCTION_ORDER, BudgetCategory
 from agent.conversation_state_manager import ConversationStateManager
+from agent.llm_turn_runner import LLMTurnRunner
+from agent.memory.models import MemorySnippet
+from agent.memory.snippet_filter import build_memory_block
 from agent.repository_context import (
     BLOCK_END,
     BLOCK_START,
@@ -75,11 +80,18 @@ def _config(
 class _StubCtx:
     """A ctx stand-in with the read-only accessor AgentContext exposes (Decision D3)."""
 
-    def __init__(self, cfg: SimpleNamespace, http: object | None = None) -> None:
+    def __init__(
+        self,
+        cfg: SimpleNamespace,
+        http: object | None = None,
+        memory: object | None = None,
+    ) -> None:
         self.conv = ConversationState()
         self.session = SimpleNamespace(session_id="test-session")
         self.cfg = cfg
-        self.services = SimpleNamespace(repository_context=None, http=http)
+        self.services = SimpleNamespace(
+            repository_context=None, http=http, memory=memory
+        )
 
     @property
     def services_required(self) -> SimpleNamespace:
@@ -274,6 +286,116 @@ class TestRepositoryReferenceInjection:
             await _manager(ctx).handle_memory_injection("reference term alpha")
         assert ctx.services.repository_context is None
         assert len(ctx.conv.history) == 0
+
+
+class TestEpisodicMemoryInjection:
+    """The per-turn episodic step: it appends the framed block, attributes it to the
+    Episodic Memory category, and contains a failure as a one-shot degraded state."""
+
+    @staticmethod
+    def _memory(*texts: str) -> SimpleNamespace:
+        snippets = [MemorySnippet(text=t, source="episodic") for t in texts]
+        return SimpleNamespace(on_user_prompt=AsyncMock(return_value=snippets))
+
+    @staticmethod
+    def _ctx(memory: object | None) -> _StubCtx:
+        return _StubCtx(_config(enabled=False), memory=memory)
+
+    @pytest.mark.asyncio
+    async def test_appends_the_framed_block_attributed_to_episodic_memory(
+        self,
+    ) -> None:
+        memory = self._memory("fix the build", "rerun the gate")
+        ctx = self._ctx(memory)
+        appended: list[tuple[LLMMessage, str]] = []
+        original = ctx.conv.append_message
+
+        async def record(msg: LLMMessage, *, source: str = "") -> None:
+            appended.append((msg, source))
+            await original(msg, source=source)
+
+        ctx.conv.append_message = record
+
+        await _manager(ctx).handle_memory_injection("how do I fix the build")
+
+        memory.on_user_prompt.assert_awaited_once_with(
+            query="how do I fix the build", session_id="test-session"
+        )
+        ((msg, source),) = appended
+        assert source == "memory_injection"
+        assert msg["role"] == "system"
+        assert msg["_memory_injected"] is True
+        assert msg["content"] == build_memory_block(["fix the build", "rerun the gate"])
+        category = LLMTurnRunner._message_category(msg, 0, 99)
+        assert category is BudgetCategory.EPISODIC_MEMORY
+
+    @pytest.mark.asyncio
+    async def test_nothing_is_appended_without_memory_or_snippets(self) -> None:
+        absent = self._ctx(None)
+        await _manager(absent).handle_memory_injection("q")
+        assert absent.conv.history == []
+
+        empty = self._ctx(self._memory())
+        await _manager(empty).handle_memory_injection("q")
+        assert empty.conv.history == []
+        assert empty.conv.memory_disabled is False
+
+    @pytest.mark.asyncio
+    async def test_the_memory_block_precedes_the_repository_block(self) -> None:
+        ctx = self._ctx(self._memory("a note"))
+        manager = _manager(ctx)
+
+        async def reference(line: str) -> None:
+            await ctx.conv.append_message(
+                {"role": "system", "content": "repo", "_memory_injected": True},
+                source="memory_injection",
+            )
+
+        manager._inject_repository_reference = reference  # type: ignore[method-assign] — test double for the second half of the hook
+
+        await manager.handle_memory_injection("q")
+
+        contents = [m["content"] for m in ctx.conv.history]
+        assert contents[0].startswith("--- USER MEMORY ---")
+        assert contents[1] == "repo"
+
+    def test_the_budget_stage_reduces_memory_before_repository_context(self) -> None:
+        order = [entry.category for entry in REDUCTION_ORDER]
+        assert order.index(BudgetCategory.EPISODIC_MEMORY) < order.index(
+            BudgetCategory.REPOSITORY_CONTEXT
+        )
+
+    @pytest.mark.asyncio
+    async def test_a_failure_degrades_once_and_recovery_clears_the_state(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        memory = SimpleNamespace(
+            on_user_prompt=AsyncMock(side_effect=RuntimeError("embed down"))
+        )
+        ctx = self._ctx(memory)
+        manager = _manager(ctx)
+
+        with caplog.at_level(logging.DEBUG, logger="agent.conversation_state_manager"):
+            await manager.handle_memory_injection("q")
+            assert ctx.conv.memory_disabled is True
+            # The REPL, not this step, shows the one-shot notice and sets the flag.
+            assert ctx.conv.memory_warning_shown is False
+            ctx.conv.memory_warning_shown = True
+            first = [r for r in caplog.records if r.levelno == logging.WARNING]
+            assert len(first) == 1
+
+            await manager.handle_memory_injection("q")
+            warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+            assert len(warnings) == 1  # the persisting failure logs at debug only
+
+            memory.on_user_prompt.side_effect = None
+            memory.on_user_prompt.return_value = []
+            await manager.handle_memory_injection("q")
+
+        assert ctx.conv.memory_disabled is False
+        assert ctx.conv.memory_warning_shown is False
+        assert "recovered" in caplog.records[-1].getMessage()
+        assert ctx.conv.history == []
 
 
 class TestCallerSupplyPath:
