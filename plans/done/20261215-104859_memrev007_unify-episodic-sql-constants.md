@@ -111,9 +111,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: move the constants into `write_ops.py` (row 1) | Pending | — | — |  |
-| 2 | Phase 2: re-point the DDL-shape test (row 2) | Pending | — | — |  |
-| 3 | Phase 3: delete `sql_constants.py` (row 3) | Pending | — | — |  |
+| 1 | Phase 1: move the constants into `write_ops.py` (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: re-point the DDL-shape test (row 2) | In Progress | — | — |  |
+| 3 | Phase 3: delete `sql_constants.py` (row 3) | In Progress | — | — |  |
 | 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -124,7 +124,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-111953_01_scripts_agent_memory_write_ops.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-111953_03_scripts_agent_memory_sql_constants.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -145,3 +146,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Constraints | `scripts/agent/memory/write_ops.py` | 1 | AC-1, AC-4 | `tests/db/test_db_store_impl.py`, `tests/agent/memory/test_memory_layer.py` | Explicit in issue |
 | REQ-002 | Issue Required Changes; `test_db_store_impl.py:23-27,605-616` | `tests/db/test_db_store_impl.py` | 2 | AC-2 | `tests/db/test_db_store_impl.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Implementation Intent; no importer remains | `scripts/agent/memory/sql_constants.py` | 3 | AC-3 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-111953 -->

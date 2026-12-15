@@ -130,9 +130,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: remove `SourceType` (rows 1-3) | Pending | — | — |  |
-| 2 | Phase 2: remove `ExtractionDecision` and its pointer (rows 4-5) | Pending | — | — |  |
-| 3 | Phase 3: regenerate manifest and reference (rows 6-7) | Pending | — | — |  |
+| 1 | Phase 1: remove `SourceType` (rows 1-3) | In Progress | — | — |  |
+| 2 | Phase 2: remove `ExtractionDecision` and its pointer (rows 4-5) | In Progress | — | — |  |
+| 3 | Phase 3: regenerate manifest and reference (rows 6-7) | In Progress | — | — |  |
 | 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -143,7 +143,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-112142_02_scripts_agent_memory___init__.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-112142_03_scripts_agent_memory_types.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-112142_04_scripts_agent_memory_enums.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-112142_05_scripts_agent_shared_enums.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-112142_06_registry_manifests_memory_api.yaml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-112142_07_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -169,3 +174,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Implementation Intent; `scripts/agent/shared/enums.py:4` | `scripts/agent/shared/enums.py` | 2 | AC-3 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact; manifest `:39-40,227-228`, generated rows `:48,85` | `registry/manifests/memory_api.yaml` | 3 | AC-4 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact; manifest `:39-40,227-228`, generated rows `:48,85` | `docs/23_agent/agent_11_04_memory-module-reference-generated.md` | 3 | AC-4 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-112142 -->

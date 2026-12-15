@@ -133,10 +133,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: create `retrieval_helpers.py` (row 1) | Pending | — | — |  |
-| 2 | Phase 2: switch the three importers (rows 2-4) | Pending | — | — |  |
-| 3 | Phase 3: delete the two old modules (rows 5-6) | Pending | — | — |  |
-| 4 | Phase 4: regenerate manifest and reference (rows 7-8) | Pending | — | — |  |
+| 1 | Phase 1: create `retrieval_helpers.py` (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: switch the three importers (rows 2-4) | In Progress | — | — |  |
+| 3 | Phase 3: delete the two old modules (rows 5-6) | In Progress | — | — |  |
+| 4 | Phase 4: regenerate manifest and reference (rows 7-8) | In Progress | — | — |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -147,7 +147,14 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-113203_01_scripts_agent_memory_retrieval_helpers.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-113203_02_scripts_agent_memory_retriever.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-113203_03_tests_agent_memory_test_memory_retriever.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-113203_04_tests_agent_memory_test_memory_docs_examples.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-113203_05_scripts_agent_memory_fts_query.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-113203_06_scripts_agent_memory_rrf.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-113203_07_registry_manifests_memory_api.yaml.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-113203_08_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -174,3 +181,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Implementation Intent | `scripts/agent/memory/rrf.py` | 3 | AC-3 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact; manifest `:95,166` | `registry/manifests/memory_api.yaml` | 4 | AC-4 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue Documentation Impact; manifest `:95,166` | `docs/23_agent/agent_11_04_memory-module-reference-generated.md` | 4 | AC-4 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-113203 -->

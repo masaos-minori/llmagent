@@ -146,10 +146,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: restore the per-turn step (rows 1-3) | Pending | — | — |  |
-| 2 | Phase 2: restore the one-shot warning (rows 4-5) | Pending | — | — |  |
-| 3 | Phase 3: remove the hand-written header (row 6) | Pending | — | — |  |
-| 4 | Phase 4: correct the document (row 7) | Pending | — | — |  |
+| 1 | Phase 1: restore the per-turn step (rows 1-3) | In Progress | — | — |  |
+| 2 | Phase 2: restore the one-shot warning (rows 4-5) | In Progress | — | — |  |
+| 3 | Phase 3: remove the hand-written header (row 6) | In Progress | — | — |  |
+| 4 | Phase 4: correct the document (row 7) | In Progress | — | — |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -160,7 +160,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-113245_01_scripts_agent_context.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-113245_02_scripts_agent_conversation_state_manager.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-113245_03_tests_agent_test_conversation_state_manager.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-113245_04_scripts_agent_repl_input_loop.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-113245_06_tests_agent_test_llm_turn_runner.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-113245_07_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -188,3 +193,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Legacy fields and input-loop warning at `34e285b12^`; `agent_11_01:97-103` | `tests/agent/test_repl.py` | 2 | AC-3 | `tests/agent/test_repl.py` | Confirmed by repository evidence |
 | REQ-005 | Issue Acceptance Criteria and Testing Expectations | `tests/agent/test_llm_turn_runner.py` | 3 | AC-4 | `tests/agent/test_llm_turn_runner.py` | Confirmed by repository evidence |
 | REQ-006 | Issue Documentation Impact; Step 2 finding (4) | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 4 | AC-5 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-113245 -->

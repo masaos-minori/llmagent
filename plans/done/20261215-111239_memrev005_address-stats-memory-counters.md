@@ -153,10 +153,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: add the facade accessor and its tests (rows 1-2) | Pending | — | — |  |
-| 2 | Phase 2: regenerate manifest and reference (rows 3-4) | Pending | — | — |  |
-| 3 | Phase 3: read live in `/stats` and delete the dead fields (rows 5-9) | Pending | — | — | one commit |
-| 4 | Phase 4: correct the documents (rows 10-12) | Pending | — | — |  |
+| 1 | Phase 1: add the facade accessor and its tests (rows 1-2) | In Progress | — | — |  |
+| 2 | Phase 2: regenerate manifest and reference (rows 3-4) | In Progress | — | — |  |
+| 3 | Phase 3: read live in `/stats` and delete the dead fields (rows 5-9) | In Progress | — | — | one commit |
+| 4 | Phase 4: correct the documents (rows 10-12) | In Progress | — | — |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -167,7 +167,16 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-113355_01_scripts_agent_memory_services.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-113355_03_registry_manifests_memory_api.yaml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-113355_04_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-113355_05_scripts_agent_commands_models.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-113355_06_scripts_agent_commands_cmd_config_stats.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-113355_07_scripts_agent_context.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-113355_08_tests_agent_commands_test_agent_cmd_config.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-113355_10_docs_23_agent_agent_10_06_operations-and-observability-rag-diagnostics-and-memory.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-113355_11_docs_23_agent_agent_11_03_memory-module-reference.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-113355_12_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -201,3 +210,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Issue Documentation Impact; Step 2 finding (4) | `docs/23_agent/agent_10_06_operations-and-observability-rag-diagnostics-and-memory.md` | 4 | AC-6 | N/A | Confirmed by repository evidence |
 | REQ-006 | Issue Documentation Impact; Step 2 finding (4) | `docs/23_agent/agent_11_03_memory-module-reference.md` | 4 | AC-6 | N/A | Confirmed by repository evidence |
 | REQ-006 | Issue Documentation Impact; Step 2 finding (4) | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 4 | AC-6 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-113355 -->

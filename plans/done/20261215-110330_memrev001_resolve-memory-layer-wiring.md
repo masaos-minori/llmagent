@@ -163,10 +163,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: construct and inject the facade (rows 1-3) | Pending | — | — |  |
-| 2 | Phase 2: extract at the persist step (rows 4-7) | Pending | — | — |  |
-| 3 | Phase 3: finalize at session transitions (rows 8-9) | Pending | — | — |  |
-| 4 | Phase 4: document the wiring (row 10) | Pending | — | — |  |
+| 1 | Phase 1: construct and inject the facade (rows 1-3) | In Progress | — | — |  |
+| 2 | Phase 2: extract at the persist step (rows 4-7) | In Progress | — | — |  |
+| 3 | Phase 3: finalize at session transitions (rows 8-9) | In Progress | — | — |  |
+| 4 | Phase 4: document the wiring (row 10) | In Progress | — | — |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision; check the embedding endpoint first |
 
 ### Blocker Log
@@ -177,7 +177,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-112429_01_scripts_agent_context.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-112429_02_scripts_agent_factory.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-112429_03_tests_agent_test_agent_factory.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-112429_04_scripts_agent_session_persister.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-112429_06_scripts_agent_repl.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-112429_08_scripts_agent_services_session_transition.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-112429_10_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -212,3 +218,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Legacy `session_transition` at `34e285b12^`; current `_finalize_old_session` | `tests/agent/services/test_session_transition.py` | 3 | AC-5 | `tests/agent/services/test_session_transition.py` | Confirmed by repository evidence |
 | REQ-007 | Issue Unresolved Questions; `handle_memory_injection` callers | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 4 | AC-6 | N/A | Derived from confirmed evidence |
 | REQ-009 | Issue Documentation Impact (Option A); `agent_11_01:51-60` | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 4 | AC-6 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-112429 -->

@@ -138,10 +138,10 @@ Validation quality baseline (HEAD `24eb0ee2f`, 2026-12-15): `radon cc -s` `score
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: stop forwarding `project` (rows 1-2) | Pending | — | — |  |
-| 2 | Phase 2: remove the leaf parameter (row 3) | Pending | — | — |  |
-| 3 | Phase 3: change the scoring chain and callers (rows 4-7) | Pending | — | — | land together |
-| 4 | Phase 4: regenerate manifest and reference (rows 8-9) | Pending | — | — |  |
+| 1 | Phase 1: stop forwarding `project` (rows 1-2) | In Progress | — | — |  |
+| 2 | Phase 2: remove the leaf parameter (row 3) | In Progress | — | — |  |
+| 3 | Phase 3: change the scoring chain and callers (rows 4-7) | In Progress | — | — | land together |
+| 4 | Phase 4: regenerate manifest and reference (rows 8-9) | In Progress | — | — |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -152,7 +152,15 @@ Validation quality baseline (HEAD `24eb0ee2f`, 2026-12-15): `radon cc -s` `score
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-112104_01_scripts_agent_memory_injection.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-112104_02_scripts_agent_memory_ingestion.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-112104_03_scripts_agent_memory_extract.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-112104_04_scripts_agent_memory_scoring.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-112104_05_scripts_agent_memory_retriever.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-112104_06_tests_agent_memory_test_memory_retriever.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-112104_07_tests_integration_test_agent_integration.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-112104_08_registry_manifests_memory_api.yaml.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-112104_09_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -184,3 +192,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Step 2 found positional callers and an unlisted integration file | `tests/integration/test_agent_integration.py` | 3 | AC-2 | `tests/integration/test_agent_integration.py` | Confirmed by repository evidence |
 | REQ-006 | Issue Documentation Impact; manifest lines `:90,177` | `registry/manifests/memory_api.yaml` | 4 | AC-4 | N/A | Confirmed by repository evidence |
 | REQ-006 | Issue Documentation Impact; manifest lines `:90,177` | `docs/23_agent/agent_11_04_memory-module-reference-generated.md` | 4 | AC-4 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-112104 -->

@@ -108,8 +108,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: add the layout test (row 1) | Pending | — | — |  |
-| 2 | Phase 2: pack with `<` (row 2) | Pending | — | — |  |
+| 1 | Phase 1: add the layout test (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: pack with `<` (row 2) | In Progress | — | — |  |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -120,7 +120,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-111949_02_scripts_agent_memory_mapper.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -141,3 +141,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Constraints | `tests/agent/memory/test_mapper.py` | 1 | AC-2 | `tests/agent/memory/test_mapper.py` | Explicit in issue |
 | REQ-001 | Issue Implementation Intent; `mapper.py:44` | `scripts/agent/memory/mapper.py` | 2 | AC-1, AC-3 | `tests/agent/memory/test_mapper.py`, `tests/agent/memory/test_memory_vec_session.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Constraints | `scripts/agent/memory/mapper.py` | 2 | AC-1, AC-3 | `tests/agent/memory/test_mapper.py`, `tests/agent/memory/test_memory_vec_session.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-111949 -->
