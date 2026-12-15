@@ -206,8 +206,8 @@ Table structure, status/type vocabulary, and general guidance: see
 | 1 | Phase 1: marker constant and CI-parity adaptation in `tools/_validation_gate_toolchain.py` (row 1) | Completed | — | 20261215-101135 | default gate table byte-identical |
 | 2 | Phase 2: `--ci-parity` option, wiring, and summary wording in `tools/run_validation_gates.py` (row 2) | Completed | — | 20261215-111540 | usage error exits 2 |
 | 3 | Phase 3: usage, adaptation, and summary nodes in `tests/tools/test_run_validation_gates.py` (row 3) | Completed | — | 20261215-112915 | existing nodes unchanged |
-| 4 | Phase 4: records in `rules/toolchain.md` and the tool's two rows in `tools/TOOL_DESCRIPTIONS.md` (rows 4-5) | In Progress | — | — | headroom 2,566 B measured at HEAD `1a78c38db` |
-| 5 | Phase 5: verification, including the one manual `--full --ci-parity` run (no target row) | Pending | — | — | no deploy step applies |
+| 4 | Phase 4: records in `rules/toolchain.md` and the tool's two rows in `tools/TOOL_DESCRIPTIONS.md` (rows 4-5) | Completed | — | 20261215-113615 | headroom 2,566 B measured at HEAD `1a78c38db` |
+| 5 | Phase 5: verification, including the one manual `--full --ci-parity` run (no target row) | Completed | 20261215-113655 | 20261215-113655 | no deploy step applies Phase 5 executed across the five procedure cycles. Targeted run of the four test modules with -p no:randomly: 179 passed. ruff format --check and ruff check clean on tools/run_validation_gates.py, tools/_validation_gate_toolchain.py and tests/tools/test_run_validation_gates.py; mypy --no-namespace-packages clean on the two tool files; the tools module-size gate, check_skill_size, check_tool_descriptions_sync, and run_validation_gates drift all exit 0. The one manual run is recorded in procedure 20261214-191428_02: header "Validation gates - mode: full (ci-parity), base: master, changed files: 1", the pytest gate as run "uv run pytest tests/ -n logical" without --cov under --coverage auto, 19845 passed and 10 skipped, 302.83-348.24 s over six runs, against the Background filtered figures 19705 passed 1 skipped at 322.38 s on this host today, so the about 100 s cost is not reproduced here. The first manual run failed the pytest gate with exit 1 and wrote no JUnit XML, so that occurrence is unattributed and recorded in the flaky issue. Deploy check: deploy.sh syncs scripts/, registry/, tests/, and docs/ only, and no file under scripts/ or config/ is touched by this plan, so no deploy change applies |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -221,7 +221,7 @@ Table structure, status/type vocabulary, and general guidance: see
 | implementations/20261214-191428_02_tools_run_validation_gates.py.md | 2,5 | Procedure | Completed | — | — |
 | implementations/20261214-191428_03_tests_tools_test_run_validation_gates.py.md | 3,5 | Procedure | Completed | — | — |
 | implementations/20261214-191428_04_rules_toolchain.md.md | 4,5 | Procedure | Completed | — | — |
-| implementations/20261214-191428_05_tools_TOOL_DESCRIPTIONS.md.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261214-191428_05_tools_TOOL_DESCRIPTIONS.md.md | 4,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

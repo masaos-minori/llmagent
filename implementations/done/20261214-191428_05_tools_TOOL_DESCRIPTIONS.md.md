@@ -86,10 +86,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 4: the two `run_validation_gates.py` rows | Pending | — | — | REQ-004 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the inventory gate |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | T-006 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | this document is the record |
+| 1 | Phase 4: the two `run_validation_gates.py` rows | Completed | 20261215-113607 | 20261215-113607 | REQ-004 both rows extended, no new row and no tool added or removed. The Inventory row at :244 gained the option, the full-mode-only requirement with the exit 2 usage error, that under the option the pytest gate runs the CI single tests/ command without the marker filter and with the second boundary command dropped while every other gate is the table itself, that the default changed-file selection is unchanged, and that the header prints full (ci-parity) as the label rather than the selection key. The detail row at :406 gained the same facts plus the measured cost, and the cost sentence is placed at the end of the row so no existing sentence was rewritten. Both cells stay single-line table cells with no pipe character inside; 2,542 B and 3,078 B |
+| 2 | Add or update tests per Validation plan | N/A | 20261215-113607 | — | covered by the inventory gate no test node is added: the file is documentation and the procedure records the validation as covered by the inventory gate; the existing nodes of tests/tools/test_check_tool_descriptions_sync.py pass, 9 passed with -p no:randomly |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-113607 | 20261215-113607 | T-006 check_tool_descriptions_sync exits 0 with no finding, and run_validation_gates selects the documentation gates for the changed file and passes. Manual check: the two rows agree with the tool help text at tools/run_validation_gates.py:460-465 and the module docstring at :22-24, with adapt_ci_parity at tools/_validation_gate_toolchain.py:183-205 for the token retention and the dropped second command, and with rules/toolchain.md section 7 as written by procedure 20261214-191428_04, including the host- and day-dependent cost figures recorded there |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | 20261215-113607 | — | this document is the record this file is the documentation record for the tools task scope per docs/00_index.md, so no docs/*.md change; the rows themselves are the record |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
