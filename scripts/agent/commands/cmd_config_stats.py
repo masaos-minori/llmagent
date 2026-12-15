@@ -12,16 +12,40 @@ Import from here:  from agent.commands.cmd_config_stats import _ConfigStatsMixin
 
 from __future__ import annotations
 
-from typing import Any
+import logging
+from typing import TYPE_CHECKING, Any
 
 from agent.commands.mixin_base import MixinBase
 from agent.commands.models import LatencySnapshot, StatsViewModel
+from agent.memory.services import MemoryCounters
 from agent.services.context_view import _int_safe, format_repository_context_status
+
+if TYPE_CHECKING:
+    from agent.context import AgentContext
+
+logger = logging.getLogger(__name__)
 
 
 def _safe[T](obj: object | None, attr: str, default: T) -> T:
     """Return getattr(obj, attr) if obj is not None, else default."""
     return getattr(obj, attr) if obj is not None else default
+
+
+def _memory_counters(ctx: AgentContext) -> MemoryCounters | None:
+    """Return the memory layer's live counters, or None when it is absent or unreadable.
+
+    The read is guarded so a failing counter never breaks `/stats`; a value that is not a
+    `MemoryCounters` (a test double) is treated as absent.
+    """
+    memory = ctx.services_required.memory
+    if memory is None:
+        return None
+    try:
+        counters = memory.get_counters()
+    except Exception:  # noqa: BLE001 — a counter failure must not break /stats
+        logger.debug("Memory counters unavailable", exc_info=True)
+        return None
+    return counters if isinstance(counters, MemoryCounters) else None
 
 
 def _get_rag_db_configured(ctx) -> bool:
@@ -49,6 +73,7 @@ class _ConfigStatsMixin(MixinBase):
         """Collect session statistics from ctx and services into a typed ViewModel."""
         ctx = self._ctx
         llm = ctx.services_required.llm
+        counters = _memory_counters(ctx)
         return StatsViewModel(
             session_id=str(ctx.session.session_id)
             if ctx.session.session_id
@@ -66,12 +91,15 @@ class _ConfigStatsMixin(MixinBase):
             fallback_truncate_count=_safe(
                 ctx.services_required.hist_mgr, "stat_fallback_truncate_count", 0
             ),
-            memory_consistency_failures=_safe(
-                ctx.stats, "stat_memory_consistency_failures", 0
+            memory_mode=counters.mode if counters is not None else None,
+            memory_circuit_open=counters.circuit_open
+            if counters is not None
+            else False,
+            memory_fts_fallback_count=(
+                counters.fts_fallback_count if counters is not None else 0
             ),
-            memory_circuit_open=_safe(ctx.stats, "stat_memory_circuit_open", False),
-            memory_fts_fallback_count=_safe(
-                ctx.stats, "stat_memory_fts_fallback_count", 0
+            memory_embed_skip_count=(
+                counters.embed_skip_count if counters is not None else 0
             ),
             input_tokens=ctx.stats.stat_input_tokens,
             output_tokens=ctx.stats.stat_output_tokens,
@@ -106,14 +134,16 @@ class _ConfigStatsMixin(MixinBase):
         self._out.write(f"  Parse errors  : {stats.llm_parse_errors}")
         self._out.write(f"  Compress      : {stats.compress_count}")
         self._out.write(f"  Fallback trunc: {stats.fallback_truncate_count}")
-        if stats.memory_consistency_failures:
-            self._out.write(f"  Memory inconsist.: {stats.memory_consistency_failures}")
-        if stats.memory_circuit_open:
-            self._out.write("  Memory embed: CIRCUIT OPEN [DEGRADED]")
-        elif stats.memory_fts_fallback_count > 0:
-            self._out.write(
-                f"  Memory embed: fts_only x{stats.memory_fts_fallback_count} [degraded]"
-            )
+        if stats.memory_mode is not None:
+            self._out.write(f"  Memory mode   : {stats.memory_mode}")
+            if stats.memory_circuit_open:
+                self._out.write("  Memory embed  : CIRCUIT OPEN [DEGRADED]")
+            elif stats.memory_fts_fallback_count > 0:
+                self._out.write(
+                    f"  Memory embed  : fts_only x{stats.memory_fts_fallback_count} "
+                    "[degraded]"
+                )
+            self._out.write(f"  Embed skips   : {stats.memory_embed_skip_count}")
         # Aggregate state only: the formatter reads the read-only accessor, so the
         # line prints counts and sizes and never a path, content, or secret value
         # (REQ-004), and it renders the disabled or empty form before the first turn.

@@ -168,6 +168,12 @@ entries:
   summary: Combined score for one canonical event; higher is better.
 - file: scripts/agent/memory/services.py
   kind: class
+  name: MemoryCounters
+  signature: class MemoryCounters
+  summary: 'Live operator-facing view of the layer: mode, circuit state, and degradation
+    counts.'
+- file: scripts/agent/memory/services.py
+  kind: class
   name: MemoryServices
   signature: class MemoryServices
   summary: Facade over memory sub-services; injected into AppServices.memory.

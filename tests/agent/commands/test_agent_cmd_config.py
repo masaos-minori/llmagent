@@ -48,7 +48,6 @@ def _make_ctx(**overrides: Any) -> MagicMock:
     ctx.stats.stat_latency = {}
     ctx.stats.stat_input_tokens = 1000
     ctx.stats.stat_output_tokens = 500
-    ctx.stats.stat_memory_consistency_failures = 0
     ctx.conv.debug_mode = False
     ctx.conv.plan_mode = False
     ctx.conv.history = []
@@ -57,6 +56,7 @@ def _make_ctx(**overrides: Any) -> MagicMock:
     ctx.services_required.rag = None
     ctx.services_required.hist_mgr = None
     ctx.services_required.llm = None
+    ctx.services_required.memory = None
     # Also set services_required for _collect_stats compatibility
     ctx.services_required.tools = None
     ctx.services_required.rag = None
@@ -179,6 +179,55 @@ class TestCmdStats:
         cmd._cmd_stats()
         out = capsys.readouterr().out
         assert "Fallback trunc: 0" in out
+
+    def test_cmd_stats_prints_the_live_memory_counters(self, capsys: Any) -> None:
+        from agent.memory.services import MemoryCounters
+
+        ctx = _make_ctx()
+        ctx.services_required.memory = MagicMock()
+        ctx.services_required.memory.get_counters.return_value = MemoryCounters(
+            mode="degraded", circuit_open=True, fts_fallback_count=3, embed_skip_count=2
+        )
+        _FakeCmd(ctx)._cmd_stats()
+        out = capsys.readouterr().out
+        assert "Memory mode   : degraded" in out
+        assert "Memory embed  : CIRCUIT OPEN [DEGRADED]" in out
+        assert "Embed skips   : 2" in out
+
+    def test_cmd_stats_reports_fts_fallbacks_when_the_circuit_is_closed(
+        self, capsys: Any
+    ) -> None:
+        from agent.memory.services import MemoryCounters
+
+        ctx = _make_ctx()
+        ctx.services_required.memory = MagicMock()
+        ctx.services_required.memory.get_counters.return_value = MemoryCounters(
+            mode="hybrid", circuit_open=False, fts_fallback_count=3, embed_skip_count=0
+        )
+        _FakeCmd(ctx)._cmd_stats()
+        out = capsys.readouterr().out
+        assert "Memory mode   : hybrid" in out
+        assert "Memory embed  : fts_only x3 [degraded]" in out
+        assert "Embed skips   : 0" in out
+
+    def test_cmd_stats_prints_no_memory_lines_without_the_layer(
+        self, capsys: Any
+    ) -> None:
+        ctx = _make_ctx()
+        _FakeCmd(ctx)._cmd_stats()
+        out = capsys.readouterr().out
+        assert "Memory mode" not in out
+        assert "Memory embed" not in out
+        assert "Embed skips" not in out
+
+    def test_cmd_stats_survives_a_failing_counter_read(self, capsys: Any) -> None:
+        ctx = _make_ctx()
+        ctx.services_required.memory = MagicMock()
+        ctx.services_required.memory.get_counters.side_effect = RuntimeError("x")
+        _FakeCmd(ctx)._cmd_stats()
+        out = capsys.readouterr().out
+        assert "Session statistics:" in out
+        assert "Memory mode" not in out
 
     def test_stats_hint_references_a_registered_command(self, capsys: Any) -> None:
         """The /stats RAG-consistency hint must point at a live top-level command.

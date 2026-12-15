@@ -82,7 +82,7 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 
 ### Extraction and Facade
 
-- `/stats` reports the embedding circuit and FTS fallback state; the embed-skip count is logged in the `on_session_stop()` summary.
+- `/stats` prints the memory mode (`hybrid`, `fts-only`, `degraded`, `disabled`), the embedding circuit and FTS fallback state, and the embed-skip count, all read live through `MemoryServices.get_counters()`; the embed-skip count is also logged in the `on_session_stop()` summary.
 
 ## Retired by ADR-008
 

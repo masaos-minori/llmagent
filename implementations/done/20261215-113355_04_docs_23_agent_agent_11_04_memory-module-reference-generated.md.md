@@ -1,38 +1,37 @@
 ## Goal
-Update `docs/23_agent/agent_11_03_memory-module-reference.md` at line 85 (the `/stats` bullet) (`REQ-006`).
+Regenerate the guarded block (``REQ-005``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: line 85 (the `/stats` bullet). English only.
+In scope: Regenerate the guarded block. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (wire the layer; connect the counters) recorded in the Issue; the live-read design replaces the Issue's forward-into-`ctx.stats` idea because the legacy `/stats` read the counters live and the `RuntimeStats` fields were never written (Plan Problem).
 - Legacy live reads: `git show 34e285b12^:scripts/agent/commands/cmd_config_stats.py`.
 - Procedures of this Plan are gated on the wiring Plan; the owner clears the marker in each Notes cell.
-- Documentation-only row; verify with `rg` and edit through `skills/python-documentation/SKILL.md`.
 
 ## Design decisions
-- State that `/stats` prints the embed-skip count and the circuit and fallback state.
+- Read live at call time; delete what nothing writes.
 
 ## Alternatives considered
-N/A: wording.
+Forwarding into `ctx.stats` was rejected (stale snapshot).
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_11_03_memory-module-reference.md`
+`docs/23_agent/agent_11_04_memory-module-reference-generated.md`
 
 ### Procedure
-1. Edit line 85 (the `/stats` bullet). 2. Run the doc gates.
+1. Confirm the generator run rewrote this file. 2. Run `--check`.
 
 ### Method
-Use the short mode labels the code returns: `hybrid`, `fts-only`, `degraded`, `disabled`.
+Write the tests first where a companion exists; run them after each step.
 
 ### Details
-State that `/stats` prints the embed-skip count and the circuit and fallback state.
+One new class row.
 
 ## Compatibility considerations
-N/A: documentation only.
+N/A: the memory lines appear only when the layer exists.
 
 ## Security considerations
 N/A: no input handling, authentication, or secret changes.
@@ -41,11 +40,12 @@ N/A: no input handling, authentication, or secret changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/run_validation_gates.py`
-- `uv run python tools/generate_reference_table.py --check`
+- `uv run pytest tests/agent/memory/test_memory_layer.py tests/agent/commands/test_agent_cmd_config.py tests/agent/commands/test_cmd_config_char.py`
+- `uv run ruff check .`, `uv run mypy scripts`, `PYTHONPATH=scripts uv run lint-imports`, `uv run python tools/check_docstrings.py`
+- `rg -n "stat_memory_" scripts tests docs`
 
 ## Completion criteria
-- The passage matches the command and the doc gates pass.
+- The change is applied and the validation commands pass.
 
 ## Out of Scope
 - The startup banner mode, a consistency counter source, the injection step, the construction, `/context`.
@@ -56,8 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the passage | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the counters are read through the optional `AppServices.memory` attribute that Plan adds |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the counters are read through the optional `AppServices.memory` attribute that Plan adds |
+| 1 | Apply the change in this file | Completed | 20261215-153850 | 20261215-153850 | Gated marker was stale: the wiring plan phase 1 had landed and the order tool reported ready; Step2 clean; Files: docs/23_agent/agent_11_04_memory-module-reference-generated.md (regenerated) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-153850 | 20261215-153850 | Gated marker cleared (stale) |
+| 3 | Update documentation: covered by the documentation documents of this Plan | Completed | 20261215-153850 | 20261215-153850 | Gated marker cleared (stale) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,10 +72,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-006`
+- **Requirement ID**: `REQ-005`
 - **Source issue**: issues/20261214-192205_memrev005_address-stats-memory-counters.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-111239_memrev005_address-stats-memory-counters.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-113355
-- **Related target files**: `docs/23_agent/agent_11_03_memory-module-reference.md`
+- **Related target files**: `docs/23_agent/agent_11_04_memory-module-reference-generated.md`

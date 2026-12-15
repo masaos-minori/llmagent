@@ -9,6 +9,7 @@ retired statistics are gone, so the facade carries lifecycle and retrieval deleg
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from db.config import DbConfig
 
@@ -18,6 +19,16 @@ from agent.memory.injection import MemoryInjectionService
 from agent.memory.models import HistoryMessage, MemorySnippet
 from agent.memory.retriever import HybridRetriever
 from agent.memory.store import MemoryStore
+
+
+@dataclass(frozen=True)
+class MemoryCounters:
+    """Live operator-facing view of the layer: mode, circuit state, and degradation counts."""
+
+    mode: str
+    circuit_open: bool
+    fts_fallback_count: int
+    embed_skip_count: int
 
 
 class MemoryServices:
@@ -58,6 +69,26 @@ class MemoryServices:
         if embed_status.circuit_open:
             return "degraded"
         return "hybrid"
+
+    def get_counters(self) -> MemoryCounters:
+        """Return the live counters, read from the components at call time.
+
+        The values live on the retriever (FTS fallbacks), the ingestion service (embed
+        skips), and the embedding client (circuit state), so nothing is forwarded into
+        a second store that could go stale.
+        """
+        embed_client = self.embedding_client
+        circuit_open = (
+            embed_client.get_status().circuit_open
+            if embed_client is not None
+            else False
+        )
+        return MemoryCounters(
+            mode=self.get_activation_mode(),
+            circuit_open=circuit_open,
+            fts_fallback_count=self.retriever.fts_fallback_count,
+            embed_skip_count=self.ingestion.stat_embed_skip,
+        )
 
     async def on_session_stop(
         self,

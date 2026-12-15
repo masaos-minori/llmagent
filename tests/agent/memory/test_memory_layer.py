@@ -806,6 +806,64 @@ class TestMemoryServicesFacade:
         assert result == [MemorySnippet(text="hit")]
 
 
+class TestMemoryCounters:
+    """`get_counters` reads the live values of the layer's components (REQ-001)."""
+
+    @staticmethod
+    def _services(*, circuit_open: bool, enabled: bool = True):  # noqa: ANN205 — private test helper
+        from agent.memory.embedding_client import EmbeddingClientStatus
+        from agent.memory.services import MemoryServices
+
+        embed = MagicMock(spec=EmbeddingClient)
+        embed.get_status.return_value = EmbeddingClientStatus(
+            enabled=enabled,
+            circuit_open=circuit_open,
+            fail_count=0,
+            resets_in_sec=None,
+        )
+        retriever = MagicMock(spec=HybridRetriever)
+        retriever.fts_fallback_count = 0
+        ingestion = MagicMock(spec=MemoryIngestionService)
+        ingestion.stat_embed_skip = 0
+        services = MemoryServices(
+            injection=MagicMock(spec=MemoryInjectionService),
+            ingestion=ingestion,
+            store=MagicMock(spec=MemoryStore),
+            retriever=retriever,
+            embedding_client=embed,
+            db_config=MIN_DB_CONFIG,
+        )
+        return services, retriever, ingestion
+
+    def test_counts_are_read_live(self) -> None:
+        services, retriever, ingestion = self._services(circuit_open=False)
+        assert services.get_counters().fts_fallback_count == 0
+        retriever.fts_fallback_count = 3
+        ingestion.stat_embed_skip = 2
+
+        counters = services.get_counters()
+
+        assert counters.fts_fallback_count == 3
+        assert counters.embed_skip_count == 2
+
+    def test_mode_and_circuit_follow_the_embedding_client(self) -> None:
+        healthy, _, _ = self._services(circuit_open=False)
+        assert healthy.get_counters().mode == "hybrid"
+        assert healthy.get_counters().circuit_open is False
+
+        tripped, _, _ = self._services(circuit_open=True)
+        assert tripped.get_counters().mode == "degraded"
+        assert tripped.get_counters().circuit_open is True
+
+        fts_only, _, _ = self._services(circuit_open=False, enabled=False)
+        assert fts_only.get_counters().mode == "fts-only"
+
+    def test_the_snapshot_is_frozen(self) -> None:
+        services, _, _ = self._services(circuit_open=False)
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            services.get_counters().mode = "x"  # type: ignore[misc] — asserting immutability
+
+
 class TestCapacityAdmissionAtTheMemoryWritePath:
     """REQ-005, AC-4: the canonical event write is refused at critical."""
 

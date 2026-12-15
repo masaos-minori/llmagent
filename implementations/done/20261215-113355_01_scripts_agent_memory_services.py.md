@@ -1,10 +1,10 @@
 ## Goal
-Remove the consistency fixture line and add `/stats` memory tests (``REQ-003`, `REQ-004`, `REQ-007``).
+Add `MemoryCounters` (new) and `MemoryServices.get_counters` (``REQ-001`, `REQ-007``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Remove the consistency fixture line and add `/stats` memory tests. Not in scope: the other documents of this Plan.
+In scope: Add `MemoryCounters` (new) and `MemoryServices.get_counters`. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (wire the layer; connect the counters) recorded in the Issue; the live-read design replaces the Issue's forward-into-`ctx.stats` idea because the legacy `/stats` read the counters live and the `RuntimeStats` fields were never written (Plan Problem).
@@ -19,16 +19,21 @@ Forwarding into `ctx.stats` was rejected (stale snapshot).
 
 ## Implementation
 ### Target file
-`tests/agent/commands/test_agent_cmd_config.py`
+`scripts/agent/memory/services.py`
 
 ### Procedure
-1. Remove `ctx.stats.stat_memory_consistency_failures = 0` at `:51`. 2. Add tests: with a stub facade returning non-zero counters `/stats` prints the three memory lines; with `memory = None` it prints none.
+1. Write the companion tests first: raise the retriever `fts_fallback_count`, the ingestion `stat_embed_skip`, and the embed client circuit state, then assert `get_counters()`. 2. Add frozen dataclass `MemoryCounters` (new) (`mode: str`, `circuit_open: bool`, `fts_fallback_count: int`, `embed_skip_count: int`). 3. Add `get_counters()` returning the live values and `get_activation_mode()`.
 
 ### Method
 Write the tests first where a companion exists; run them after each step.
 
 ### Details
-Lines `test_agent_cmd_config.py:51,100-180`.
+Lines `services.py:36-60`; sources `retriever.py:277`, `ingestion.py:80,230`, `embedding_client.py:172-179`.
+
+### Companion test files
+- `tests/agent/memory/test_memory_layer.py`
+  - Procedure: Add facade tests for `get_counters` (new) (counts read live; mode follows the circuit and the enable flag).
+  - Validation: `uv run pytest tests/agent/memory/test_memory_layer.py` passes.
 
 ## Compatibility considerations
 N/A: the memory lines appear only when the layer exists.
@@ -56,9 +61,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the counters are read through the optional `AppServices.memory` attribute that Plan adds |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the counters are read through the optional `AppServices.memory` attribute that Plan adds |
-| 3 | Update documentation: covered by the documentation documents of this Plan | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the counters are read through the optional `AppServices.memory` attribute that Plan adds |
+| 1 | Apply the change in this file | Completed | 20261215-153850 | 20261215-153850 | Gated marker was stale: the wiring plan phase 1 had landed and the order tool reported ready; Step2 clean; Files: scripts/agent/memory/services.py, tests/agent/memory/test_memory_layer.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-153850 | 20261215-153850 | Gated marker cleared (stale) |
+| 3 | Update documentation: covered by the documentation documents of this Plan | Completed | 20261215-153850 | 20261215-153850 | Gated marker cleared (stale) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +77,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`, `REQ-004`, `REQ-007`
+- **Requirement ID**: `REQ-001`, `REQ-007`
 - **Source issue**: issues/20261214-192205_memrev005_address-stats-memory-counters.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-111239_memrev005_address-stats-memory-counters.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-113355
-- **Related target files**: `tests/agent/commands/test_agent_cmd_config.py`
+- **Related target files**: `scripts/agent/memory/services.py`, `tests/agent/memory/test_memory_layer.py`

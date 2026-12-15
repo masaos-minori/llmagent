@@ -75,7 +75,7 @@ The final payload is budgeted across the system prompt, Repository Context, Epis
 
 ### Memory Modes
 
-The Episodic Memory layer operates in four different retrieval modes. The diagnostics owner is `/stats`, which reports the embedding circuit and FTS fallback state.
+The Episodic Memory layer operates in four different retrieval modes. The diagnostics owner is `/stats`, which prints the short mode label (`hybrid`, `fts-only`, `degraded`, or `disabled`, matching the rows below in order) together with the embedding circuit and FTS fallback state.
 
 | Mode | Description | Retrieval Behavior |
 |---|---|---|

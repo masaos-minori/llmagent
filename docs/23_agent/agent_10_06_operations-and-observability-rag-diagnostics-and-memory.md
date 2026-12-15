@@ -52,12 +52,12 @@ The standalone ingestion pipeline prints progress and one `inserted N/M chunks: 
 
 ## Memory Diagnostics
 
-The `/memory status` command is retired by ADR-008; the diagnostics owner is `/stats`, which is not yet implemented (SHARED-003). The labels and counters below are the retrieval modes and counters of the Episodic Memory layer in the current code.
+The `/memory status` command is retired by ADR-008; the diagnostics owner is `/stats`, which prints the lines below when the memory layer is constructed and none when it is not. The values are read live from the memory facade (`MemoryServices.get_counters()`), so they are never a stale snapshot.
 
-- **Mode** label: `Hybrid mode (semantic + FTS)` | `Memory enabled, embedding disabled (FTS-only)` | `Degraded mode (circuit open, FTS fallback)` | `Memory layer disabled`
-- **Local-only**: `enabled` if `memory_local_only = true` in `config/agent.toml`
+- **Memory mode** line: `hybrid` | `fts-only` | `degraded` | `disabled`, the labels `MemoryServices.get_activation_mode()` returns.
+- **Memory embed** line: `CIRCUIT OPEN [DEGRADED]` while the embedding circuit is open, otherwise `fts_only x<n> [degraded]` when the FTS fallback count is above zero; absent when neither applies.
 - **FTS fallback count**: Number of searches since process start that used FTS only; reset on restart
-- **Embed skip count**: Number of entries saved without embedding (due to circuit open or embedding disabled)
+- **Embed skips** line: Number of entries saved without embedding (due to circuit open or embedding disabled)
 
 ## Graceful Shutdown
 

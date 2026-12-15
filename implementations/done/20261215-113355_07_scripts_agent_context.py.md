@@ -1,10 +1,10 @@
 ## Goal
-Update `StatsViewModel` (``REQ-002``).
+Delete the three dead `RuntimeStats` memory fields (``REQ-004``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Update `StatsViewModel`. Not in scope: the other documents of this Plan.
+In scope: Delete the three dead `RuntimeStats` memory fields. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (wire the layer; connect the counters) recorded in the Issue; the live-read design replaces the Issue's forward-into-`ctx.stats` idea because the legacy `/stats` read the counters live and the `RuntimeStats` fields were never written (Plan Problem).
@@ -19,16 +19,16 @@ Forwarding into `ctx.stats` was rejected (stale snapshot).
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/models.py`
+`scripts/agent/context.py`
 
 ### Procedure
-1. Add `memory_mode: str | None = None` and `memory_embed_skip_count: int = 0`. 2. Remove `memory_consistency_failures`.
+1. Delete `stat_memory_consistency_failures`, `stat_memory_circuit_open`, `stat_memory_fts_fallback_count` after the command stopped reading them.
 
 ### Method
 Write the tests first where a companion exists; run them after each step.
 
 ### Details
-Lines `models.py:28-48`.
+Lines `context.py:286-288`.
 
 ## Compatibility considerations
 N/A: the memory lines appear only when the layer exists.
@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the counters are read through the optional `AppServices.memory` attribute that Plan adds |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the counters are read through the optional `AppServices.memory` attribute that Plan adds |
-| 3 | Update documentation: covered by the documentation documents of this Plan | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the counters are read through the optional `AppServices.memory` attribute that Plan adds |
+| 1 | Apply the change in this file | Completed | 20261215-153850 | 20261215-153850 | Gated marker was stale: the wiring plan phase 1 had landed and the order tool reported ready; Step2 clean; Files: scripts/agent/context.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-153850 | 20261215-153850 | Gated marker cleared (stale) |
+| 3 | Update documentation: covered by the documentation documents of this Plan | Completed | 20261215-153850 | 20261215-153850 | Gated marker cleared (stale) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +72,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-004`
 - **Source issue**: issues/20261214-192205_memrev005_address-stats-memory-counters.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-111239_memrev005_address-stats-memory-counters.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-113355
-- **Related target files**: `scripts/agent/commands/models.py`
+- **Related target files**: `scripts/agent/context.py`

@@ -71,7 +71,8 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `HybridRetriever` | `class HybridRetriever` | FTS5 + optional KNN hybrid search with RRF merge. |
 | `scripts/agent/memory/scoring.py` | `recency_boost` | `def recency_boost(created_at, recency_days) -> float` | Return 0.0–_RECENCY_MAX_BOOST based on age in days (newer = higher). |
 |  | `score` | `def score(bm25_rank, hit, repo, recency_days, branch, query) -> float` | Combined score for one canonical event; higher is better. |
-| `scripts/agent/memory/services.py` | `MemoryServices` | `class MemoryServices` | Facade over memory sub-services; injected into AppServices.memory. |
+| `scripts/agent/memory/services.py` | `MemoryCounters` | `class MemoryCounters` | Live operator-facing view of the layer: mode, circuit state, and degradation counts. |
+|  | `MemoryServices` | `class MemoryServices` | Facade over memory sub-services; injected into AppServices.memory. |
 | `scripts/agent/memory/snippet_filter.py` | `FilteredSnippet` | `class FilteredSnippet` | Result of PII filtering on a snippet. |
 |  | `TruncatedSnippet` | `class TruncatedSnippet` | Result of length enforcement on a snippet. |
 |  | `filter_pii` | `def filter_pii(text) -> FilteredSnippet` | Redact PII from *text* using regex-based patterns. |

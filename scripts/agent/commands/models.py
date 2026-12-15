@@ -37,9 +37,10 @@ class StatsViewModel:
     llm_parse_errors: int
     compress_count: int
     fallback_truncate_count: int
-    memory_consistency_failures: int
+    memory_mode: str | None = None
     memory_circuit_open: bool = False
     memory_fts_fallback_count: int = 0
+    memory_embed_skip_count: int = 0
     input_tokens: int | None = None
     output_tokens: int | None = None
     debug_mode: bool = False
