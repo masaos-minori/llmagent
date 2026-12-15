@@ -493,11 +493,17 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse and validate the option combination, so the rejection is the parser's, exit 2."""
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.ci_parity and not args.full:
         parser.error("--ci-parity requires --full")
+    return args
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
     if args.action == "drift":
         return _run_drift()
     return _run_gates(

@@ -36,9 +36,11 @@ from tools.run_validation_gates import (
     _parse_routing_run_cells,
     _resolve_argv,
     _split_md_row,
+    adapt_ci_parity,
     build_parser,
     classify,
     drift_report,
+    parse_args,
     parse_precommit_hooks,
     run_gate,
     run_gates,
@@ -980,6 +982,110 @@ def test_ci_parity_gates_run_in_full_mode_only() -> None:
     assert not names & fast
     assert names <= full
     assert not any(g.exclusive for g in TOOLCHAIN_GATES if g.name in names)
+
+
+# --- CI-parity option (ciparity001 REQ-001 to REQ-003) ---------------------------
+
+
+def test_ci_parity_option_parses_with_full_mode() -> None:
+    """The option parses, and the default run leaves it off (REQ-001)."""
+    assert build_parser().parse_args(["--full", "--ci-parity"]).ci_parity is True
+    assert build_parser().parse_args(["--full"]).ci_parity is False
+    assert build_parser().parse_args([]).ci_parity is False
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--ci-parity"],
+        ["--ci-parity", "--coverage", "always"],
+        ["--ci-parity", "--jobs", "2"],
+    ],
+)
+def test_ci_parity_option_without_full_mode_exits_two(argv: list[str]) -> None:
+    """A usage mistake is a parser rejection with exit 2, not a gate failure (REQ-001)."""
+    with pytest.raises(SystemExit) as excinfo:
+        parse_args(argv)
+    assert excinfo.value.code == 2
+
+
+def test_ci_parity_usage_error_names_full_mode(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The rejection states the full-mode-only contract the help line carries."""
+    with pytest.raises(SystemExit):
+        parse_args(["--ci-parity"])
+    assert "--full" in capsys.readouterr().err
+
+
+def test_ci_parity_adaptation_returns_the_gates_when_the_flag_is_off() -> None:
+    """The default full-mode selection is the table itself, byte for byte (REQ-005)."""
+    gates = list(TOOLCHAIN_GATES)
+    assert adapt_ci_parity(gates, False) == gates
+
+
+def test_ci_parity_adaptation_does_not_change_the_gate_table() -> None:
+    """The adaptation rebuilds the gate instead of writing to the table it is checked against."""
+    before = next(g for g in TOOLCHAIN_GATES if g.name == "pytest").command
+    adapt_ci_parity(list(TOOLCHAIN_GATES), True)
+    assert next(g for g in TOOLCHAIN_GATES if g.name == "pytest").command == before
+
+
+def test_ci_parity_adaptation_keeps_the_table_tokens_except_the_marker_pair() -> None:
+    """Token-level assertions, so the node does not re-state the table it checks (REQ-002)."""
+    table = list(TOOLCHAIN_GATES)
+    tokens = list(next(g for g in table if g.name == "pytest").command[0])
+    marker = tokens[tokens.index("-m") + 1]
+    adapted = adapt_ci_parity(table, True)
+    pytest_gate = next(g for g in adapted if g.name == "pytest")
+    kept = list(pytest_gate.command[0])
+    assert "-m" not in kept and marker not in kept
+    assert kept == [token for token in tokens if token not in ("-m", marker)]
+    order = [
+        token
+        for token in kept
+        if token in ("tests/", "-n", "logical", "--cov=scripts", "--cov-report=")
+    ]
+    assert order == ["tests/", "-n", "logical", "--cov=scripts", "--cov-report="]
+
+
+def test_ci_parity_adaptation_drops_the_second_command_and_keeps_the_other_gates() -> (
+    None
+):
+    """The boundary file's own command is redundant once the marker pair is gone (REQ-002)."""
+    table = list(TOOLCHAIN_GATES)
+    adapted = adapt_ci_parity(table, True)
+    pytest_gate = next(g for g in adapted if g.name == "pytest")
+    assert len(pytest_gate.command) == 1
+    assert [g for g in adapted if g.name != "pytest"] == [
+        g for g in table if g.name != "pytest"
+    ]
+
+
+def test_ci_parity_summary_names_the_selection(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The header names the selection; the default header keeps its pinned bytes (REQ-003)."""
+    import tools.run_validation_gates as rvg
+
+    def fake_run_gates(gates: list[Gate], **_: object) -> list[rvg.GateResult]:
+        return []
+
+    monkeypatch.setattr(rvg, "_changed_files", lambda base: ["scripts/a.py"])
+    monkeypatch.setattr(rvg, "run_gates", fake_run_gates)
+
+    assert rvg.main(["--full", "--ci-parity"]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == (
+        "Validation gates — mode: full (ci-parity), base: master, changed files: 1"
+    )
+    assert rvg.main(["--full"]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == (
+        "Validation gates — mode: full, base: master, changed files: 1"
+    )
+    assert rvg.main([]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == (
+        "Validation gates — mode: fast, base: master, changed files: 1"
+    )
 
 
 # --- Not available reason classification (wftool006 REQ-001, AC-1) ---------------

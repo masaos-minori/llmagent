@@ -9,16 +9,17 @@ Identify the mechanism that makes test nodes fail in the full `-n logical` suite
 while passing on an isolated re-run, and fix the tests so they pass in the full run
 repeatedly. The intended outcome is a stated root cause per node and a deterministic fix;
 no test is skipped, xfailed, or deselected, and none of the nodes is entered in
-`tools/known_test_failures_baseline.txt`. Four nodes are in scope, in two mechanism
-classes: three order- or load-dependent nodes with no confirmed cause, and one node whose
+`tools/known_test_failures_baseline.txt`. Five nodes are in scope, in two mechanism
+classes: four order- or load-dependent nodes with no confirmed cause, and one node whose
 cause is confirmed as a wall-clock boundary in its own assertion.
 
-The four nodes:
+The five nodes:
 
 - `tests/audit_store/test_writer_server.py::TestCapacityState::test_the_counters_and_the_commit_time_reach_the_published_reading`
 - `tests/shared/test_mcp_dedup_concurrency.py::TestOwnerConditionalLease::test_heartbeat_blocks_stale_recovery`
 - `tests/integration/test_session_sqlite.py::test_b04_concurrent_writes_no_corruption`
 - `tests/tools/test_set_step_status_batch.py::test_notes_replace_is_idempotent`
+- `tests/mcp_servers/test_mcp_dispatch_concurrency.py::TestLeaseHeartbeat::test_lease_renewed_while_the_handler_runs`
 
 ## Background
 
@@ -83,6 +84,15 @@ Run count for the five-run criterion, recorded 2026-12-15: the CI-parity selecti
 the failing occurrence above plus five consecutive clean runs after it. That selection executes all four nodes,
 so the pass-in-five-consecutive-runs branch is met for the three unconfirmed nodes, which stay open for a stated
 mechanism; `test_notes_replace_is_idempotent` is judged by its clock-boundary test, not by the run count.
+
+- `TestLeaseHeartbeat::test_lease_renewed_while_the_handler_runs` is the fifth node, recorded 2026-12-15 at HEAD
+  `2c8af059e` with this cycle's added nodes in the working tree: it failed in the full `-n logical` run that includes
+  integration tests, which reported 1 failed, 19815 passed, 10 skipped, and `compare_test_baseline.py --rerun-alone`
+  labelled it `passes alone`. This is its first occurrence, so it stays a single-occurrence node until a second
+  occurrence is recorded. Its assertion compares the order of the renewal event and the handler end inside a 1 s
+  lease with a handler of 1.2 s (`tests/mcp_servers/test_mcp_dispatch_concurrency.py:208`), so the mechanism is
+  `Needs confirmation`, `Strongly implied by code` as a wall-clock ordering dependence under full-suite contention.
+  Its five-run count restarts at one, so the run count recorded above does not judge this node.
 
 The common shape is order- and load-dependence, not a defect in the code under test. Two
 runs of the full suite at commit `ce64b426e` produced one failure each, and neither node
@@ -153,6 +163,7 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
 - `tests/shared/test_mcp_dedup_concurrency.py`
 - `tests/integration/test_session_sqlite.py`
 - `tests/tools/test_set_step_status_batch.py`
+- `tests/mcp_servers/test_mcp_dispatch_concurrency.py`
 - `tests/conftest.py` (only if a shared fixture is the fix; `Needs confirmation`)
 
 ## Required Changes
@@ -170,9 +181,9 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
 
 ## Constraints
 
-- MUST NOT skip, xfail, deselect, or randomly re-run-mark any of the four nodes; the suite must
+- MUST NOT skip, xfail, deselect, or randomly re-run-mark any of the five nodes; the suite must
   still execute them.
-- MUST NOT enter any of the four nodes in `tools/known_test_failures_baseline.txt`; that file's
+- MUST NOT enter any of the five nodes in `tools/known_test_failures_baseline.txt`; that file's
   rules require a reason naming an issue for a deterministic defect, and the baseline is only
   updated with `--update` or `--add` with the owner's approval.
 - MUST NOT change production code under `scripts/` for this issue; the suspected cause is in the
@@ -186,9 +197,10 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
 
 ## Acceptance Criteria
 
-- Each of the four nodes passes in five consecutive full `-n logical` suite runs that include integration
+- Each of the five nodes passes in five consecutive full `-n logical` suite runs that include integration
   tests, or the node is reported `Not reproducible` with the run count stated. The session node cannot be
-  judged before it is executed by such a run.
+  judged before it is executed by such a run, and the lease-heartbeat node's count restarts at its first
+  recorded occurrence on 2026-12-15.
 - Each node has a stated mechanism with a `skills/DESIGN.md` evidence label; no node is closed as
   "flaky" without one. The confirmed node's label stays `Explicit in code`; the other three may be
   reported `Needs confirmation` if reproduction does not identify the cause.
