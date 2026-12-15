@@ -489,8 +489,8 @@ class TestMemoryConfigValidation:
         from agent.memory.extract import ExtractionPolicy
         from agent.memory.injection import InjectionPolicy
         from agent.memory.models import CONTENT_MAX_CHARS
+        from agent.memory.retrieval_helpers import RRF_K
         from agent.memory.retriever import FtsRetriever, HybridRetriever
-        from agent.memory.rrf import RRF_K
 
         cfg = MemoryConfig(memory_embed_url="http://localhost:8080")
         assert ExtractionPolicy().max_events_per_session == (

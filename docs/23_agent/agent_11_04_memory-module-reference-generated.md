@@ -54,7 +54,6 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `InjectionValidationError` | `class InjectionValidationError` | Raised when injection inputs fail validation (e.g. empty query). |
 | `scripts/agent/memory/extract.py` | `ExtractionPolicy` | `class ExtractionPolicy` | Configurable thresholds for memory extraction. |
 |  | `extract_memories` | `def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars, policy, tool_call_id) -> list[EpisodicEvent]` | Extract canonical episodic events from a conversation history list. |
-| `scripts/agent/memory/fts_query.py` | `build_fts_query` | `def build_fts_query(text) -> str` | Build FTS5 MATCH query with token quoting to escape reserved terms. |
 | `scripts/agent/memory/ingestion.py` | `MemoryIngestionService` | `class MemoryIngestionService` | Extracts, deduplicates, and persists canonical events from session history. |
 | `scripts/agent/memory/injection.py` | `TrimResult` | `class TrimResult` | What one Episodic Memory reduction stage decided: the kept set and one aggregate count. |
 |  | `trim_to_budget` | `def trim_to_budget(snippets, allowance, *, exact_count) -> TrimResult` | Trim the lowest-scoring snippets until the measured total fits *allowance*. |
@@ -65,10 +64,11 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `EpisodicHit` | `class EpisodicHit` | One ranked canonical retrieval result: the event DTO and its score. |
 |  | `HistoryMessage` | `class HistoryMessage` | Memory-local representation of one conversation message. |
 |  | `MemorySnippet` | `class MemorySnippet` | One memory snippet ready for LLM context injection. |
+| `scripts/agent/memory/retrieval_helpers.py` | `build_fts_query` | `def build_fts_query(text) -> str` | Build FTS5 MATCH query with token quoting to escape reserved terms. |
+|  | `rrf_merge` | `def rrf_merge(hit_lists, k) -> list[EpisodicHit]` | Reciprocal Rank Fusion: merge multiple ranked hit lists by rank position. |
 | `scripts/agent/memory/retriever.py` | `FtsRetriever` | `class FtsRetriever` | FTS5 BM25 search with relevance / recency / resolution / recurrence rescoring. |
 |  | `VectorRetriever` | `class VectorRetriever` | KNN search on episodic_events_vec using the sqlite-vec extension. |
 |  | `HybridRetriever` | `class HybridRetriever` | FTS5 + optional KNN hybrid search with RRF merge. |
-| `scripts/agent/memory/rrf.py` | `rrf_merge` | `def rrf_merge(hit_lists, k) -> list[EpisodicHit]` | Reciprocal Rank Fusion: merge multiple ranked hit lists by rank position. |
 | `scripts/agent/memory/scoring.py` | `recency_boost` | `def recency_boost(created_at, recency_days) -> float` | Return 0.0–_RECENCY_MAX_BOOST based on age in days (newer = higher). |
 |  | `score` | `def score(bm25_rank, hit, repo, recency_days, branch, query) -> float` | Combined score for one canonical event; higher is better. |
 | `scripts/agent/memory/services.py` | `MemoryServices` | `class MemoryServices` | Facade over memory sub-services; injected into AppServices.memory. |

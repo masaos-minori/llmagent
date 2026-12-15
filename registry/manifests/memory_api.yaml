@@ -80,11 +80,6 @@ entries:
   signature: def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars,
     policy, tool_call_id) -> list[EpisodicEvent]
   summary: Extract canonical episodic events from a conversation history list.
-- file: scripts/agent/memory/fts_query.py
-  kind: function
-  name: build_fts_query
-  signature: def build_fts_query(text) -> str
-  summary: Build FTS5 MATCH query with token quoting to escape reserved terms.
 - file: scripts/agent/memory/ingestion.py
   kind: class
   name: MemoryIngestionService
@@ -136,6 +131,16 @@ entries:
   name: MemorySnippet
   signature: class MemorySnippet
   summary: One memory snippet ready for LLM context injection.
+- file: scripts/agent/memory/retrieval_helpers.py
+  kind: function
+  name: build_fts_query
+  signature: def build_fts_query(text) -> str
+  summary: Build FTS5 MATCH query with token quoting to escape reserved terms.
+- file: scripts/agent/memory/retrieval_helpers.py
+  kind: function
+  name: rrf_merge
+  signature: def rrf_merge(hit_lists, k) -> list[EpisodicHit]
+  summary: 'Reciprocal Rank Fusion: merge multiple ranked hit lists by rank position.'
 - file: scripts/agent/memory/retriever.py
   kind: class
   name: FtsRetriever
@@ -151,11 +156,6 @@ entries:
   name: HybridRetriever
   signature: class HybridRetriever
   summary: FTS5 + optional KNN hybrid search with RRF merge.
-- file: scripts/agent/memory/rrf.py
-  kind: function
-  name: rrf_merge
-  signature: def rrf_merge(hit_lists, k) -> list[EpisodicHit]
-  summary: 'Reciprocal Rank Fusion: merge multiple ranked hit lists by rank position.'
 - file: scripts/agent/memory/scoring.py
   kind: function
   name: recency_boost

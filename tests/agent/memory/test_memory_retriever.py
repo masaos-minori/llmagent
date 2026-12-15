@@ -21,15 +21,14 @@ from unittest.mock import patch
 
 import pytest
 from agent.memory.enums import EventType, ResolutionState
-from agent.memory.fts_query import build_fts_query
 from agent.memory.models import EpisodicEvent, EpisodicHit
+from agent.memory.retrieval_helpers import build_fts_query, rrf_merge
 from agent.memory.retriever import (
     HybridRetriever,
     _build_exclusion,
     _build_filters,
     _build_query_params,
 )
-from agent.memory.rrf import rrf_merge
 from agent.memory.scoring import recency_boost as _recency_boost
 from agent.memory.scoring import score as _score
 from db.schema_sql import build_session_schema_sql

@@ -22,10 +22,9 @@ from db.helper import SQLiteHelper
 from shared.memory_defaults import MEMORY_FTS_LIMIT, MEMORY_RECENCY_DAYS
 
 from agent.memory.embedding_client import EmbeddingClient
-from agent.memory.fts_query import build_fts_query
 from agent.memory.mapper import _floats_to_blob, row_to_event
 from agent.memory.models import EpisodicHit
-from agent.memory.rrf import RRF_K, rrf_merge
+from agent.memory.retrieval_helpers import RRF_K, build_fts_query, rrf_merge
 from agent.memory.scoring import score
 
 logger = logging.getLogger(__name__)

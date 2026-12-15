@@ -19,7 +19,7 @@ from agent.memory.models import (
     EpisodicHit,
     MemorySnippet,
 )
-from agent.memory.rrf import rrf_merge
+from agent.memory.retrieval_helpers import rrf_merge
 from agent.memory.types import (
     EmbeddingErrorKind,
     EmbeddingResult,

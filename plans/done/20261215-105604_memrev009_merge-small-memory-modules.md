@@ -133,10 +133,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: create `retrieval_helpers.py` (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: switch the three importers (rows 2-4) | In Progress | — | — |  |
-| 3 | Phase 3: delete the two old modules (rows 5-6) | In Progress | — | — |  |
-| 4 | Phase 4: regenerate manifest and reference (rows 7-8) | In Progress | — | — |  |
+| 1 | Phase 1: create `retrieval_helpers.py` (row 1) | Completed | — | 20261215-151338 |  |
+| 2 | Phase 2: switch the three importers (rows 2-4) | Completed | — | 20261215-151338 |  |
+| 3 | Phase 3: delete the two old modules (rows 5-6) | Completed | — | 20261215-151338 |  |
+| 4 | Phase 4: regenerate manifest and reference (rows 7-8) | Completed | — | 20261215-151338 |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -147,14 +147,14 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-113203_01_scripts_agent_memory_retrieval_helpers.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-113203_02_scripts_agent_memory_retriever.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-113203_03_tests_agent_memory_test_memory_retriever.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-113203_04_tests_agent_memory_test_memory_docs_examples.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-113203_05_scripts_agent_memory_fts_query.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-113203_06_scripts_agent_memory_rrf.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-113203_07_registry_manifests_memory_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-113203_08_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-113203_01_scripts_agent_memory_retrieval_helpers.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-113203_02_scripts_agent_memory_retriever.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-113203_03_tests_agent_memory_test_memory_retriever.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-113203_04_tests_agent_memory_test_memory_docs_examples.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-113203_05_scripts_agent_memory_fts_query.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-113203_06_scripts_agent_memory_rrf.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-113203_07_registry_manifests_memory_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-113203_08_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
