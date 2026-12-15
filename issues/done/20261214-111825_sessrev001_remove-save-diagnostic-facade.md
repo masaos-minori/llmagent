@@ -68,6 +68,21 @@ Update required: the `AgentSession` Primary API list in `docs/23_agent/agent_12_
 ## AI Implementation Instruction
 Delete the method and the collaborator behind it; do not reimplement diagnostic persistence in the facade. Keep every change inside `AgentSession` and its tests plus the two documentation rows. If a caller that passes `diagnostics_cfg` is found, stop and report instead of changing the signature. Do not touch `DiagnosticStore` or the turn-runner diagnostic paths.
 
+## Adversarial Verification (2026-12-15)
+Verified against HEAD `e18fd3440`. The core decision stands: the facade is dead and its store is dead. One factual error and two omissions below must be carried into the plan.
+
+- Confirmed: `AgentSession.save_diagnostic()` exists at `scripts/agent/session.py:223` and has no production caller. The only production construction site is `scripts/agent/context.py:431` (`AgentSession(db_config=self.cfg.db)`); no `scripts/agent/commands/` or REPL path calls the method (Unresolved Question 1 resolved).
+- Confirmed: `__init__` runs the config fallback at `session.py:184-185` and constructs `DiagnosticStore` at `:186-187`. Imports to drop: `build_agent_config` (`:18`), `DiagnosticStore` (`:19`), and the `TYPE_CHECKING` import `DiagnosticsConfig` (`:25`). The module-level `SQLiteHelper` import (`:15`) must stay, as the Constraints state.
+- Error: the claim that a repository search "returns only `scripts/agent/session.py` and `tests/agent/test_agent_session.py`" is false. `tests/agent/test_regression_diagnostic_persist.py` also calls `session.save_diagnostic()` twice in `TestSaveDiagnosticRoutesToDiagnosticsTable` (`:155-215`), patching `agent.session.SQLiteHelper`, `agent.session_message_repo.SQLiteHelper`, and `agent.diagnostic_store.SQLiteHelper`. See the target-row section below.
+- Correction: "Two `DiagnosticStore` instances exist per process" understates the count. Current construction sites: `scripts/agent/orchestrator.py:91` (wired to `ctx.diagnostics` at `:94`), `scripts/agent/repl.py:83`, `scripts/agent/session.py:186`, and the conditional fallback in `scripts/agent/services/session_transition.py:97`. The issue's point (AgentSession's instance is the dead one) is unaffected.
+- Confirmed: the absence-guard precedent exists — `test_delete_last_turn_absent_from_facade` at `tests/agent/test_agent_session.py:863-865`. `TestSaveDiagnosticIsolation` is at `:868-897`, both tests replacing `session._diagnostic_store` with a `MagicMock`, as described.
+- Resolved: `docs/23_agent/agent_14_reference-api-subpackages-generated.md` and `agent_13_reference-api-generated.md` do not list `save_diagnostic`; the only doc listing is `docs/23_agent/agent_12_reference-api.md:182` (Primary API line). Regeneration of the `agent_13`/`agent_14` index is needed only if the docs tooling reports drift after the `agent_12` edit.
+- Resolved: `docs/23_agent/agent_09_01_data-layer-session-db.md` documents the `session_diagnostics` table role (`:27-96`) but no `AgentSession` constructor contract naming `diagnostics_cfg` (Unresolved Question 2 resolved: no conflict).
+- Dependency satisfied: `plans/done/20261114-161816_diagstore002_diagnostic-store-fail-closed.md` is now implemented — all 12 of its procedures sit in `implementations/done/`, commit `edc79f698` ("fix(diagstore002): make DiagnosticStore consume injected DiagnosticsConfig") landed the injection, and the current `session.py` docstring (`:172-176`) is the post-diagstore002 state. The stale "In Progress" wording in the Dependencies section no longer blocks this issue. No pending procedure references `AgentSession.save_diagnostic`.
+
+## Facts the issue omits that a plan must treat as target rows
+- `tests/agent/test_regression_diagnostic_persist.py`: the two tests in `TestSaveDiagnosticRoutesToDiagnosticsTable` (`:155-215`) call `session.save_diagnostic()` and must be deleted in the same commit, while the file's remaining `DiagnosticStore.fetch` / `session_id=None` tests (`:85-149`) stay untouched. The Testing Expectations list must include this file among the suites that legitimately change.
+
 ## Traceability
 - **Workflow phase**: python-code-review
 - **Source issue**: N/A: this document is the issue
