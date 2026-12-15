@@ -64,6 +64,9 @@ reported as a new failure.
   Owner decision recorded 2026-12-15: the confirmation runs include integration tests, so this node is
   executed by the confirmation command from now on. The earlier exclusion is a property of the recorded
   command, not evidence about the node.
+  Characterization run 2026-12-15 at commit `5581c5535`, serial (`-p no:randomly`, no `-n`): the node passes,
+  `tests/integration/test_session_sqlite.py` 7 passed in 1.38 s, so there is still no observed occurrence and
+  the five-run criterion has not been evaluated for it.
 - `test_notes_replace_is_idempotent` failed in the second full run at commit `ce64b426e` and passed
   three solo re-runs. Its cause is the confirmed wall-clock boundary described below, so this node is
   a deterministic test defect rather than an order-dependent flake.
