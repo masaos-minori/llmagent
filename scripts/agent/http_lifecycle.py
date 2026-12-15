@@ -26,13 +26,12 @@ import asyncio
 import logging
 import subprocess  # nosec B404 — used to launch admin-controlled MCP server processes
 import time
-import tomllib
 from collections.abc import Iterator
 from typing import IO, TYPE_CHECKING, NoReturn
 
 import httpx
 from shared.mcp_config import McpServerConfig, get_effective_health_timeout
-from shared.tool_catalog import load_tool_catalog, required_capability_for
+from shared.tool_catalog import required_capability_or_none
 
 from agent.lifecycle import LifecycleState
 from agent.secrets_masker import redact_path
@@ -338,25 +337,13 @@ class HttpServerLifecycleManager:
             poll_interval_sec=HEALTH_POLL_INTERVAL_SEC,
             request_timeout_sec=get_effective_health_timeout(cfg),
             terminate_timeout_sec=TERMINATE_TIMEOUT_SEC,
-            required_capability=self._resolve_required_capability(server_key),
+            # D-6: the shared helper resolves an unreadable catalog to None with a
+            # warning, so the poll reads the body through the legacy `ready` fallback;
+            # the fail-closed FATAL for a missing catalog stays at discovery (REQ-005).
+            required_capability=required_capability_or_none(
+                server_key, warn=logger.warning, context="Lifecycle"
+            ),
         )
-
-    def _resolve_required_capability(self, server_key: str) -> str | None:
-        """Resolve the catalog `required_capability` for *server_key*.
-
-        A missing or unreadable catalog resolves to None with a warning here, so the
-        poll reads the body through the legacy `ready` fallback (D-6). The fail-closed
-        FATAL for a missing catalog stays at discovery, which is the enforcement point
-        for REQ-005.
-        """
-        try:
-            catalog = load_tool_catalog()
-        except (OSError, tomllib.TOMLDecodeError) as exc:
-            logger.warning(
-                "Lifecycle: tool catalog unavailable for %r: %s", server_key, exc
-            )
-            return None
-        return required_capability_for(catalog, server_key)
 
     async def start(
         self,

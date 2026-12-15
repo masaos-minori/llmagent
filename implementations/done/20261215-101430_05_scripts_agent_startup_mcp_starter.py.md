@@ -35,6 +35,7 @@ Verify with ruff that the removed imports are unused. The fallback test patches 
 - `tests/agent/test_startup_mcp_starter.py`
   - Procedure: Patch `shared.tool_catalog.load_tool_catalog` instead of `starter_module.load_tool_catalog` in the capability-proof test and add the unreadable-catalog fallback test.
   - Validation: `uv run pytest tests/agent/test_startup_mcp_starter.py tests/agent/test_startup_mcp_lifecycle.py` passes.
+  - Corrected during execution: the starter's `logger` is a `shared.logger.Logger` wrapper and `_configure_logger` sets `propagate = False`, so `caplog` cannot capture its records through the root handler; the fallback test attaches `caplog.handler` directly to `starter_module.logger._logger` (the repo convention, see `tests/integration/test_production_security_regression.py`). The lifecycle test needs no change because that module uses `logging.getLogger(__name__)`.
 
 ## Compatibility considerations
 N/A: private method; startup readiness semantics are unchanged.
@@ -66,10 +67,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Call the shared helper in `_readiness_failure` and delete the method and unused imports in `scripts/agent/startup_mcp_starter.py` | Pending | — | — |  |
-| 2 | Re-point the catalog patch and add the fallback test in `tests/agent/test_startup_mcp_starter.py` (companion) | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: N/A | Pending | — | — |  |
+| 1 | Call the shared helper in `_readiness_failure` and delete the method and unused imports in `scripts/agent/startup_mcp_starter.py` | Completed | 20261215 | 20261215 | executed 2026-12-15: _readiness_failure calls required_capability_or_none with context=Post-startup health check and warn=logger.warning, D-6 comment kept, method and tomllib import removed |
+| 2 | Re-point the catalog patch and add the fallback test in `tests/agent/test_startup_mcp_starter.py` (companion) | Completed | 20261215 | 20261215 | companion re-pointed to shared.tool_catalog; new fallback test added; correction applied: the starter logger is a shared.logger.Logger wrapper with propagate=False, so caplog.handler is attached to logger._logger per the repo convention; 45 passed with test_startup_mcp_lifecycle.py |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215 | 20261215 | fast and full gate runs Pass 2026-12-15, run once for the three-procedure unit landing as one commit; flaky and stale-note details recorded in procedure 03 step 3 |
+| 4 | Update documentation: N/A | Completed | 20261215 | 20261215 | N/A per Plan Documentation Impact; ADR-002 enumeration finding recorded in procedure 03 step 4, applied batch-wide |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

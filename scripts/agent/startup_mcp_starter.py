@@ -12,7 +12,6 @@ from __future__ import annotations
 import asyncio
 import subprocess
 import time
-import tomllib
 from typing import TYPE_CHECKING
 
 import httpx
@@ -23,7 +22,7 @@ from shared.mcp_config import (
     TransportType,
     get_effective_health_timeout,
 )
-from shared.tool_catalog import load_tool_catalog, required_capability_for
+from shared.tool_catalog import required_capability_or_none
 
 from agent.context import AgentContext
 from agent.http_lifecycle_health_checker import HealthChecker
@@ -220,30 +219,16 @@ class McpServerStarter:
         report = HealthChecker.parse_report(resp)
         if report is None:
             return f"HTTP {resp.status_code}: no parseable /health body"
-        required = self._resolve_required_capability(server_key)
+        # D-6: the shared helper resolves an unreadable catalog to None with a
+        # warning, so this check reads the body through the legacy `ready` fallback;
+        # the fail-closed FATAL for a missing catalog stays at tool discovery (REQ-005).
+        required = required_capability_or_none(
+            server_key, warn=logger.warning, context="Post-startup health check"
+        )
         if HealthChecker.is_ready(report, required):
             return None
         proof = required or "ready"
         return f"HTTP {resp.status_code}: {proof} not proven"
-
-    def _resolve_required_capability(self, server_key: str) -> str | None:
-        """Resolve the catalog `required_capability` for *server_key*.
-
-        A missing or unreadable catalog resolves to None with a warning here, so the
-        post-startup check reads the body through the legacy `ready` fallback (D-6).
-        The fail-closed FATAL for a missing catalog stays at tool discovery, which is
-        the enforcement point for REQ-005.
-        """
-        try:
-            catalog = load_tool_catalog()
-        except (OSError, tomllib.TOMLDecodeError) as exc:
-            logger.warning(
-                "Post-startup health check: tool catalog unavailable for %r: %s",
-                server_key,
-                exc,
-            )
-            return None
-        return required_capability_for(catalog, server_key)
 
     async def _interruptible_sleep(self, delay: float) -> bool:
         """Sleep for `delay` seconds, racing against `_shutdown_event`.

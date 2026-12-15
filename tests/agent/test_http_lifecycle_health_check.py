@@ -35,6 +35,7 @@ import agent.http_lifecycle as hl_module
 import agent.http_lifecycle_health_checker as hc_module
 import httpx
 import pytest
+import shared.tool_catalog as tool_catalog_module
 from agent.http_lifecycle import HttpServerLifecycleManager, HttpStartupError
 from agent.http_lifecycle_errors import TerminationOutcome
 from agent.http_lifecycle_health_checker import HealthChecker
@@ -560,7 +561,7 @@ class TestReportBasedReadiness:
         with (
             respx.mock as router,
             patch.object(
-                mgr, "_resolve_required_capability", return_value="github.api"
+                hl_module, "required_capability_or_none", return_value="github.api"
             ),
             patch.object(mgr, "_cleanup_server_resources", return_value=""),
             patch.object(
@@ -640,24 +641,55 @@ class TestReportBasedReadiness:
 
 
 class TestCallerResolvesRequiredCapability:
-    """REQ-005: the caller resolves the catalog capability; the checker does not read it."""
+    """REQ-005: the caller resolves the catalog capability; the checker does not read it.
 
-    def test_catalog_entry_reaches_the_poll(self, mgr) -> None:
-        catalog = {"server": {"github": {"required_capability": "github.operations"}}}
-        with patch.object(hl_module, "load_tool_catalog", return_value=catalog):
-            assert mgr._resolve_required_capability("github") == "github.operations"
+    The helper's own behaviors (value, absent entry, unreadable catalog) are asserted in
+    `tests/shared/test_tool_catalog.py`. What is pinned here is the caller side: the poll
+    setup calls the shared helper with its own context and passes the resolved value to
+    the checker.
+    """
 
-    def test_server_without_an_entry_resolves_to_none(self, mgr) -> None:
-        with patch.object(hl_module, "load_tool_catalog", return_value={"server": {}}):
-            assert mgr._resolve_required_capability("srv") is None
+    @pytest.mark.asyncio
+    async def test_poll_setup_passes_the_helper_value_to_the_checker(self) -> None:
+        checker = Mock()
+        checker.poll_until_ready = AsyncMock()
+        mgr = HttpServerLifecycleManager(health_checker=checker)
+        cfg = _make_cfg()
+        proc = Mock(pid=1234, poll=Mock(return_value=None))
+        resolved = Mock(return_value="github.operations")
+        with patch.object(hl_module, "required_capability_or_none", resolved):
+            # The checker is mocked, so the poll loop never runs and the deadline is
+            # not read; only the value handed to it is under test.
+            await mgr._health_poll_until_ready(
+                "github", cfg, proc, deadline=0.0, shutdown_event=None
+            )
+        resolved.assert_called_once_with(
+            "github", warn=hl_module.logger.warning, context="Lifecycle"
+        )
+        assert checker.poll_until_ready.call_args.kwargs["required_capability"] == (
+            "github.operations"
+        )
 
-    def test_missing_catalog_resolves_to_none_with_a_warning(self, mgr, caplog) -> None:
+    @pytest.mark.asyncio
+    async def test_unreadable_catalog_warns_through_the_poll_setup(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """The fail-closed FATAL stays at discovery; here the poll keeps the legacy fallback."""
+        checker = Mock()
+        checker.poll_until_ready = AsyncMock()
+        mgr = HttpServerLifecycleManager(health_checker=checker)
+        cfg = _make_cfg()
+        proc = Mock(pid=1234, poll=Mock(return_value=None))
         with patch.object(
-            hl_module, "load_tool_catalog", side_effect=FileNotFoundError("no catalog")
+            tool_catalog_module,
+            "load_tool_catalog",
+            side_effect=FileNotFoundError("no catalog"),
         ):
-            assert mgr._resolve_required_capability("srv") is None
-        assert "tool catalog unavailable" in caplog.text
+            await mgr._health_poll_until_ready(
+                "srv", cfg, proc, deadline=0.0, shutdown_event=None
+            )
+        assert "Lifecycle: tool catalog unavailable for 'srv'" in caplog.text
+        assert checker.poll_until_ready.call_args.kwargs["required_capability"] is None
 
 
 class TestPerServerTimeoutAndDeadlineCap:

@@ -3,10 +3,25 @@
 from __future__ import annotations
 
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from shared.tool_catalog import TOOL_CATALOG_FILENAME, load_tool_catalog
+from shared.tool_catalog import (
+    TOOL_CATALOG_FILENAME,
+    load_tool_catalog,
+    required_capability_or_none,
+)
+
+
+def _recording_warn() -> tuple[Callable[..., None], list[str]]:
+    """Return a warn callable that records each rendered message."""
+    rendered: list[str] = []
+
+    def warn(fmt: str, *args: object) -> None:
+        rendered.append(fmt % args)
+
+    return warn, rendered
 
 
 @pytest.fixture()
@@ -37,3 +52,61 @@ class TestLoadToolCatalog:
         bad_file.write_text("not valid [[[\ntoml", encoding="utf-8")
         with pytest.raises(tomllib.TOMLDecodeError):
             load_tool_catalog(config_dir=tmp_path)
+
+
+class TestRequiredCapabilityOrNone:
+    """REQ-001 / REQ-004 / REQ-005: the single fail-open handler of the catalog read."""
+
+    def test_catalog_entry_returns_the_declared_capability(
+        self, catalog_dir: Path
+    ) -> None:
+        warn, rendered = _recording_warn()
+        assert (
+            required_capability_or_none(
+                "test_server", warn=warn, context="Shared", config_dir=catalog_dir
+            )
+            == "test_cap"
+        )
+        assert rendered == []
+
+    def test_server_without_an_entry_returns_none_without_warning(
+        self, catalog_dir: Path
+    ) -> None:
+        warn, rendered = _recording_warn()
+        assert (
+            required_capability_or_none(
+                "absent", warn=warn, context="Shared", config_dir=catalog_dir
+            )
+            is None
+        )
+        assert rendered == []
+
+    def test_missing_catalog_warns_once_and_returns_none(self, tmp_path: Path) -> None:
+        """The exact legacy text is the record the caller's warn callable receives."""
+        server_key = "srv"
+        with pytest.raises(OSError) as exc_info:
+            load_tool_catalog(config_dir=tmp_path)
+        expected = (
+            f"Shared: tool catalog unavailable for {server_key!r}: {exc_info.value}"
+        )
+        warn, rendered = _recording_warn()
+        assert (
+            required_capability_or_none(
+                server_key, warn=warn, context="Shared", config_dir=tmp_path
+            )
+            is None
+        )
+        assert rendered == [expected]
+
+    def test_invalid_toml_warns_once_and_returns_none(self, tmp_path: Path) -> None:
+        bad_file = tmp_path / TOOL_CATALOG_FILENAME
+        bad_file.write_text("not valid [[[\ntoml", encoding="utf-8")
+        warn, rendered = _recording_warn()
+        assert (
+            required_capability_or_none(
+                "srv", warn=warn, context="Shared", config_dir=tmp_path
+            )
+            is None
+        )
+        assert len(rendered) == 1
+        assert rendered[0].startswith("Shared: tool catalog unavailable for 'srv': ")

@@ -28,6 +28,8 @@ Keeping a thin wrapper method was rejected: the Issue and Plan ask for both meth
 ### Method
 Check with ruff that `tomllib`, `load_tool_catalog`, and `required_capability_for` are unused before removing them.
 
+Execution note: `tomllib` and both catalog names were used only by the method, so the import line now carries only `required_capability_or_none`. The caller-contract assertion uses `assert_called_once_with`; `from unittest.mock import call` cannot be added to this file because `_assert_no_shutdown_budget` uses `call` as a loop variable (ruff `F402`). The health checker is injected as a mock through the constructor, so the assertion is on the value the poll setup hands to `poll_until_ready`.
+
 ### Details
 `rg -n "_resolve_required_capability|TOMLDecodeError" scripts/agent/http_lifecycle.py` must return no match.
 
@@ -66,10 +68,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Call the shared helper at the poll setup and delete the method and unused imports in `scripts/agent/http_lifecycle.py` | Pending | — | — |  |
-| 2 | Re-point the patches and replace the three direct calls in `tests/agent/test_http_lifecycle_health_check.py` (companion) | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: N/A | Pending | — | — |  |
+| 1 | Call the shared helper at the poll setup and delete the method and unused imports in `scripts/agent/http_lifecycle.py` | Completed | 20261215 | 20261215 | executed 2026-12-15: poll setup calls required_capability_or_none with context=Lifecycle and warn=logger.warning, D-6 comment kept, method and tomllib/catalog imports removed |
+| 2 | Re-point the patches and replace the three direct calls in `tests/agent/test_http_lifecycle_health_check.py` (companion) | Completed | 20261215 | 20261215 | companion re-pointed; three direct method calls replaced by caller-contract tests (assert_called_once_with on the helper, value reaching poll_until_ready); caplog works as written here because the module uses logging.getLogger; 30 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215 | 20261215 | fast and full gate runs Pass 2026-12-15, run once for the three-procedure unit landing as one commit; one intermittent audit_store failure outside the baseline, green on 3 single-target and 2 parallel reruns, classified flaky and unrelated to this batch; post-execution stale note: detect_stale_references reports symbol_missing for _resolve_required_capability because the procedure documents its removal, expected post-execution state (pre-execution tool; precedents exist in implementations/done/); /health and /reload source_missing findings are false positives on backticked URL paths pre-existing at HEAD |
+| 4 | Update documentation: N/A | Completed | 20261215 | 20261215 | N/A per Plan Documentation Impact; batch finding reflected instead: ADR-002 Implementation Notes enumeration extended with the two caller test files that now patch the shared reader, tests/agent/test_http_lifecycle_health_check.py and tests/agent/test_startup_mcp_starter.py |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

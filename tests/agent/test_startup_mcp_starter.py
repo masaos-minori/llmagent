@@ -110,16 +110,17 @@ async def test_verify_single_health_liveness_only_503_raises() -> None:
 @pytest.mark.asyncio
 async def test_verify_single_health_required_capability_ok_503_does_not_raise() -> None:
     """The same live body with the required capability `ok` is proof (AC-05)."""
-    import agent.startup_mcp_starter as starter_module
     import respx
+    import shared.tool_catalog as tool_catalog_module
     from agent.startup_mcp_starter import McpServerStarter
 
     ctx, cfg = _starter_ctx("s3cret")
     starter = McpServerStarter(ctx, MagicMock())
     with (
         respx.mock as router,
+        # The lookup now lives in the shared module, so the patch targets it there.
         patch.object(
-            starter_module,
+            tool_catalog_module,
             "load_tool_catalog",
             return_value={"server": {"srv": {"required_capability": "github.api"}}},
         ),
@@ -131,6 +132,45 @@ async def test_verify_single_health_required_capability_ok_503_does_not_raise() 
         )
         # Must not raise: the catalog capability is proven `ok`.
         await starter._verify_single_health("srv", cfg)
+
+
+@pytest.mark.asyncio
+async def test_unreadable_catalog_warns_and_falls_back_to_legacy_ready(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """REQ-003 / REQ-005: the fail-open warning is emitted and `ready` is the proof."""
+    import agent.startup_mcp_starter as starter_module
+    import respx
+    import shared.tool_catalog as tool_catalog_module
+    from agent.startup_mcp_starter import McpServerStarter
+
+    ctx, cfg = _starter_ctx("s3cret")
+    starter = McpServerStarter(ctx, MagicMock())
+    # `shared.logger.Logger` sets propagate=False on its underlying stdlib logger, so
+    # caplog's handler must be attached to that logger directly; `at_level` alone only
+    # changes the threshold (see tests/integration/test_production_security_regression.py).
+    caplog_logger = starter_module.logger._logger
+    caplog_logger.addHandler(caplog.handler)
+    try:
+        with (
+            respx.mock as router,
+            patch.object(
+                tool_catalog_module,
+                "load_tool_catalog",
+                side_effect=FileNotFoundError("no catalog"),
+            ),
+        ):
+            router.get("http://localhost:9999/health").mock(
+                return_value=httpx.Response(200, json={"status": "ok", "ready": True})
+            )
+            # Must not raise: the unreadable catalog resolves to None, so the legacy
+            # `ready` field is the proof (D-6).
+            await starter._verify_single_health("srv", cfg)
+    finally:
+        caplog_logger.removeHandler(caplog.handler)
+    assert (
+        "Post-startup health check: tool catalog unavailable for 'srv'" in caplog.text
+    )
 
 
 @pytest.mark.asyncio

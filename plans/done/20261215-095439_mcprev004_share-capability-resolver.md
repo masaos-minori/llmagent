@@ -137,9 +137,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: add the shared helper and its tests (rows 1-2) | In Progress | — | — |  |
-| 2 | Phase 2: migrate `HttpServerLifecycleManager` and its tests (rows 3-4) | In Progress | — | — |  |
-| 3 | Phase 3: migrate `McpServerStarter` and its tests (rows 5-6) | In Progress | — | — |  |
+| 1 | Phase 1: add the shared helper and its tests (rows 1-2) | Completed | — | 20261215-183847 |  |
+| 2 | Phase 2: migrate `HttpServerLifecycleManager` and its tests (rows 3-4) | Completed | — | 20261215-183847 |  |
+| 3 | Phase 3: migrate `McpServerStarter` and its tests (rows 5-6) | Completed | — | 20261215-183847 |  |
 | 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -150,9 +150,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-101430_01_scripts_shared_tool_catalog.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-101430_03_scripts_agent_http_lifecycle.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-101430_05_scripts_agent_startup_mcp_starter.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-101430_01_scripts_shared_tool_catalog.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-101430_03_scripts_agent_http_lifecycle.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-101430_05_scripts_agent_startup_mcp_starter.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

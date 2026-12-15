@@ -10,14 +10,15 @@ File-authorization boundary: the tool catalog is the approved exception to
 `ConfigLoader` file-authorization; it is data read outside `ConfigLoader`, so
 no `ConfigPermissionError` check applies to that read.
 
-`shared` is a leaf layer, so this module performs no logging and imports nothing from
+`shared` is a leaf layer, so this module performs no logging itself (the resolver
+below only calls the `warn` callable its caller supplies) and imports nothing from
 `agent`, `mcp_servers`, `rag`, or `db`.
 """
 
 from __future__ import annotations
 
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -56,3 +57,42 @@ def required_capability_for(catalog: Mapping[str, Any], server_key: str) -> str 
         return None
     value = entry.get("required_capability")
     return value if isinstance(value, str) else None
+
+
+def required_capability_or_none(
+    server_key: str,
+    *,
+    warn: Callable[..., None],
+    context: str,
+    config_dir: str | Path | None = None,
+) -> str | None:
+    """Resolve the catalog `required_capability` for *server_key*, failing open.
+
+    This is the single handler of the catalog read for the readiness path: a missing
+    or unreadable catalog warns through *warn* and resolves to None, so the caller
+    reads the health body through the legacy `ready` fallback (D-6). The fail-closed
+    FATAL for a missing catalog stays at tool discovery, which is the enforcement
+    point for REQ-005. The catalog is read once per call; nothing is cached.
+
+    Args:
+        server_key: Server identifier key.
+        warn: Caller-supplied warning callable, called as
+            `warn(format, context, server_key, exc)`. The module does not log by
+            itself, so the caller owns the record.
+        context: The caller's warning prefix, e.g. `Lifecycle`.
+        config_dir: Optional config directory passed to `load_tool_catalog`.
+
+    Returns:
+        The declared capability, or None when the catalog is unreadable or *server_key*
+        declares no `required_capability`.
+
+    Raises:
+        No exception escapes: `OSError` and `tomllib.TOMLDecodeError` from
+        `load_tool_catalog` are handled here.
+    """
+    try:
+        catalog = load_tool_catalog(config_dir)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        warn("%s: tool catalog unavailable for %r: %s", context, server_key, exc)
+        return None
+    return required_capability_for(catalog, server_key)

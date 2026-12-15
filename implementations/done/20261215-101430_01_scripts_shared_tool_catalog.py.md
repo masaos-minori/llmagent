@@ -9,6 +9,8 @@ In scope: one new function and its imports in `scripts/shared/tool_catalog.py`. 
 ## Assumptions
 - The starter's `logger` is `shared.logger.Logger` (a wrapper, not a `logging.Logger`), and the module docstring promises no logging, so the helper takes `warn: Callable[..., None]` and emits `warn("%s: tool catalog unavailable for %r: %s", context, server_key, exc)` (Plan Step 2).
 - The helper calls `load_tool_catalog` through its own module global so tests patch `shared.tool_catalog.load_tool_catalog`.
+- Corrected during execution: the helper's `config_dir` defaults to None, which resolves the production config directory, so a companion test must pass `config_dir` explicitly; without it the test reads the real `config/tool_catalog.toml` instead of the fixture.
+- Corrected during execution: `tools/check_docstrings.py` splits the whole module docstring on the em-dash separator and requires exactly two parts, so the logging sentence was written parenthetical; a second em-dash in the docstring fails the gate (`empty description`).
 - Overlap with the shared interruptible sleep Plan on `scripts/agent/startup_mcp_starter.py` and `tests/agent/test_http_lifecycle_health_check.py`, and with the lifecycle snapshot Plan on `scripts/agent/http_lifecycle.py`, was judged compatible: disjoint hunks; land one at a time and re-read the import block.
 
 ## Design decisions
@@ -27,6 +29,8 @@ Passing a `logging.Logger` was rejected: the starter's logger is not one. Return
 
 ### Method
 Keep `from __future__ import annotations`; `tomllib` is already imported. Import nothing from `agent`, `mcp_servers`, `rag`, or `db`.
+
+Execution note: `Callable[..., None]` accepts both the lifecycle manager's `logging.Logger.warning` and the starter's `shared.logger.Logger` (`__getattr__` returns `Any`), so no runtime check is needed. The production call keeps the lazy logging format; in the test ruff `UP031` rejects percent formatting, so the expected record is built with an f-string.
 
 ### Details
 Companion tests exercise: value returned from a `tmp_path` catalog; absent entry returns `None` without `warn`; missing file and invalid TOML return `None` and call `warn` once with the exact format and `context`.
@@ -66,10 +70,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `required_capability_or_none` (new) to `scripts/shared/tool_catalog.py` | Pending | — | — |  |
-| 2 | Add the helper tests in `tests/shared/test_tool_catalog.py` (companion) | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: N/A, no document names the module's functions | Pending | — | — |  |
+| 1 | Add `required_capability_or_none` (new) to `scripts/shared/tool_catalog.py` | Completed | 20261215-180249 | 20261215-180249 | executed 2026-12-15: helper added after required_capability_for with the single (OSError, tomllib.TOMLDecodeError) handler; Callable imported from collections.abc; the logging sentence is parenthetical because check_docstrings.py splits the whole module docstring on the em-dash |
+| 2 | Add the helper tests in `tests/shared/test_tool_catalog.py` (companion) | Completed | 20261215-180249 | 20261215-180249 | 4 helper tests added (value, absent entry, missing file, invalid TOML) with a recording warn callable; tests/shared/test_tool_catalog.py 7 passed. Tests must pass config_dir explicitly or they read the real catalog |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-180249 | 20261215-180249 | fast and full gate runs Pass 2026-12-15 (ruff, mypy CI invocation, pyright, lint-imports 10 kept/0 broken, ast-grep, bandit, pre-commit, docs gates, pytest filtered full suite with --cov, diff-cover fail-under 90); the full run was executed once for the three-procedure unit landing as one commit |
+| 4 | Update documentation: N/A, no document names the module's functions | Completed | 20261215-180249 | 20261215 | no document changed at verification time (Plan Documentation Impact N/A confirmed); the ADR-002 finding was then applied as a minimal batch correction extending the patch-enumeration with the two caller test files |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
