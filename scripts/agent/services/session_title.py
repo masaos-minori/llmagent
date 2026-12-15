@@ -60,6 +60,8 @@ class SessionTitleService:
         prompt = _TITLE_PROMPT.format(text=first_input[:200])
         try:
             resp = await ctx.services_required.http.post(
+                # Derived per request from the live ctx.cfg: a reload can change llm_url,
+                # while ctx.conv.llm_url keeps the startup value.
                 build_llm_url(ctx.cfg.llm.llm_url),
                 json={
                     "messages": [{"role": "user", "content": prompt}],

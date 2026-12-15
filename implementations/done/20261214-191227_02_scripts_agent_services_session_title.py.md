@@ -50,8 +50,8 @@ Any behavior change of the title request.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the comment (Method above) | Pending | — | — | REQ-004 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | ruff, mypy, session-title tests |
+| 1 | Add the comment (Method above) | Completed | 20261215-095540 | 20261215-095540 | REQ-004 claims verified against current source: config_field_registry.py registers llm_url as hot-reloadable (allow_empty=True) and _LLM_SYNC_FIELDS in config_service_sync.py omits it; the call site is in SessionTitleService.generate as the procedure states; the comment was wrapped to two lines because pyproject sets line-length = 88, and the file diff is the comment only |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-095540 | 20261215-095540 | ruff, mypy, session-title tests ruff format/check, mypy, bandit and run_validation_gates pass on the changed file; targeted tests 152 passed (tests/agent/services/test_session_title.py, tests/agent/commands/test_agent_cmd_session.py, tests/agent/commands/test_command_blocking_offload.py, tests/agent/test_agent_factory.py); the full -n logical run reported 19705 passed, 1 skipped with no failure, so no baseline comparison was needed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
