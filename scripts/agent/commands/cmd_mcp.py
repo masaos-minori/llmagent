@@ -12,7 +12,7 @@ Formatting (table, next-steps) is handled in this module — not in the services
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from shared.mcp_health import (
@@ -181,6 +181,11 @@ def _format_mcp_status_rows(rows: Sequence[McpProbeResult]) -> list[list[str]]:
     return table_rows
 
 
+def llm_visible_tool_count(diag_rows: Sequence[Mapping[str, Any]]) -> int:
+    """Return how many diagnostics rows are visible to the LLM (a truthy ``enabled_for_llm``)."""
+    return sum(1 for row in diag_rows if row.get("enabled_for_llm"))
+
+
 def _format_tool_diagnostic_rows(
     diag_rows: Sequence[dict[str, Any]],
 ) -> list[list[str]]:
@@ -280,7 +285,7 @@ class _McpMixin(MixinBase):
             self._out.write("  Tools       — (no RuntimeToolRegistry available)")
             return
         diag_rows = tool_registry.diagnostics()
-        llm_visible = sum(1 for r in diag_rows if r.get("enabled_for_llm"))
+        llm_visible = llm_visible_tool_count(diag_rows)
         disabled = sum(1 for r in diag_rows if r.get("disabled_reason"))
         unavailable = sum(
             1 for r in diag_rows if r.get("disabled_reason") == "unavailable"
@@ -384,9 +389,7 @@ class _McpMixin(MixinBase):
         self._out.write("")
         self._out.write("  Tools (RuntimeToolRegistry):")
         if diag_rows:
-            self._out.write_table(
-                _TOOL_DIAGNOSTIC_HEADERS, _format_tool_diagnostic_rows(diag_rows)
-            )
+            self._write_tool_table(diag_rows)
         if excluded:
             self._out.write("    Excluded tools:")
             for name, reason in sorted(excluded.items()):
@@ -437,6 +440,10 @@ class _McpMixin(MixinBase):
         if not diag_rows:
             self._out.write("  No tools registered.")
             return
+        self._write_tool_table(diag_rows)
+
+    def _write_tool_table(self, diag_rows: Sequence[dict[str, Any]]) -> None:
+        """Render the RuntimeToolRegistry diagnostics table (shared by status and tools)."""
         self._out.write_table(
             _TOOL_DIAGNOSTIC_HEADERS, _format_tool_diagnostic_rows(diag_rows)
         )

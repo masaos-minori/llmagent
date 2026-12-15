@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-from agent.commands.cmd_mcp import _McpMixin
+from agent.commands.cmd_mcp import _McpMixin, llm_visible_tool_count
 from agent.commands.exceptions import UnknownSubcommandError
 from agent.config_dataclasses import MCPConfig
 from agent.lifecycle import LifecycleState
@@ -1296,6 +1296,23 @@ class TestCmdMcpTools:
         await mcp._cmd_mcp_tools()
 
         assert "No tools registered." in capsys.readouterr().out
+
+
+class TestLlmVisibleToolCount:
+    def test_empty_and_none_visible_rows_count_zero(self) -> None:
+        assert llm_visible_tool_count([]) == 0
+        assert llm_visible_tool_count([{"enabled_for_llm": False}]) == 0
+
+    def test_only_truthy_rows_count(self) -> None:
+        rows = [
+            {"name": "a", "enabled_for_llm": True},
+            {"name": "b", "enabled_for_llm": False},
+            {"name": "c", "enabled_for_llm": True},
+        ]
+        assert llm_visible_tool_count(rows) == 2
+
+    def test_rows_lacking_the_key_do_not_count(self) -> None:
+        assert llm_visible_tool_count([{"name": "a"}]) == 0
 
 
 # ── /mcp command definition verification ────────────────────────────────────────

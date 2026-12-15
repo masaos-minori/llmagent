@@ -38,6 +38,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 
 | File | Class/Function | Signature | Summary |
 |---|---|---|---|
+| `scripts/agent/commands/cmd_mcp.py` | `llm_visible_tool_count` | `def llm_visible_tool_count(diag_rows) -> int` | Return how many diagnostics rows are visible to the LLM (a truthy ``enabled_for_llm``). |
 | `scripts/agent/commands/command_defs.py` | `ArgSpec` | `class ArgSpec` | One argument of a command or subcommand. |
 |  | `format_usage` | `def format_usage(command, subcommand, args) -> str` | Return the usage line, e.g. "/session list [n]". |
 |  | `SubcommandSpec` | `class SubcommandSpec` | Declarative metadata for one subcommand. |

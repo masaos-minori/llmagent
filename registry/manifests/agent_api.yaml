@@ -50,6 +50,11 @@ entries:
   signature: class CLIView
   summary: 'Manages terminal output: readline history, tab completion, and progress
     status line.'
+- file: scripts/agent/commands/cmd_mcp.py
+  kind: function
+  name: llm_visible_tool_count
+  signature: def llm_visible_tool_count(diag_rows) -> int
+  summary: Return how many diagnostics rows are visible to the LLM (a truthy ``enabled_for_llm``).
 - file: scripts/agent/commands/command_defs.py
   kind: class
   name: ArgSpec

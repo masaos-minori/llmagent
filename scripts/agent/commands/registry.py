@@ -32,7 +32,7 @@ from collections.abc import Awaitable, Callable
 from agent.commands.cmd_config import _ConfigMixin
 from agent.commands.cmd_context import _ContextMixin
 from agent.commands.cmd_debug import _DebugMixin
-from agent.commands.cmd_mcp import _McpMixin
+from agent.commands.cmd_mcp import _McpMixin, llm_visible_tool_count
 from agent.commands.cmd_session import _SessionMixin
 from agent.commands.cmd_tooling import _ToolingMixin
 from agent.commands.command_defs import CommandDef
@@ -90,13 +90,7 @@ class CommandRegistry(
         ctx = self._ctx
         tool_registry = ctx.services_required.runtime_tools
         if tool_registry is not None:
-            n_tools = str(
-                sum(
-                    1
-                    for row in tool_registry.diagnostics()
-                    if row.get("enabled_for_llm")
-                )
-            )
+            n_tools = str(llm_visible_tool_count(tool_registry.diagnostics()))
         else:
             n_tools = "N/A"
         sid = (
