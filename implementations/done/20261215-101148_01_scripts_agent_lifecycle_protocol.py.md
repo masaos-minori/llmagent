@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the typed member and drop the dict declaration in `scripts/agent/lifecycle_protocol.py` | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: N/A, the generated reference lists the protocol as a class only | Pending | — | — |  |
+| 1 | Add the typed member and drop the dict declaration in `scripts/agent/lifecycle_protocol.py` | Completed | — | — | verified against HEAD: the TYPE_CHECKING block exists at scripts/agent/lifecycle_protocol.py:22-23 with only ShutdownBudget, finding, the plan cites it at 23-24, off by one at HEAD; the protocol declared only the dict form at :104, replaced in place by the typed member per the Design decision. scripts/agent/services/models.py imports no lifecycle module, the no-cycle Assumption holds. Finding, ruff isort places agent.services.models before agent.shutdown_budget inside the block, applied as ruff fixed. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | validation green: mypy scripts/agent clean (174 files), ruff clean, test_agent_factory + test_lifecycle 152 passed (the conformance node at test_agent_factory.py:454 parametrizes the three protocol members including LifecycleManagerProtocol, confirmed), lint-imports 10 contracts kept, check_module_size all under 32768 B, generate_reference_table --check no drift. Full filtered suite confirmation: 19,743 passed, 1 skipped, 1 failed. Failure: tests/audit_store/test_retention.py::TestHoldWrite::test_the_default_stamp_is_the_shared_iso_format, second occurrence, passes alone; its first occurrence was recorded in procedure 20261214-192011_01 Step 2 Notes, so per the policy it is now registered in the flaky issue as the sixth node, committed separately at 322bae2e3, not baselined. |
+| 3 | Update documentation: N/A, the generated reference lists the protocol as a class only | N/A | — | — | confirmed the generated reference lists the protocol as a class only: no document names the dict member, rg get_process_snapshot over docs returns no match, and generate_reference_table --check reports no drift, so nothing to update. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

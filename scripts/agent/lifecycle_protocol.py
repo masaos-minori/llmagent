@@ -20,6 +20,7 @@ from agent.http_lifecycle_errors import TerminationOutcome
 from agent.lifecycle import LifecycleState
 
 if TYPE_CHECKING:
+    from agent.services.models import ProcessInfoSnapshot
     from agent.shutdown_budget import ShutdownBudget
 
 
@@ -101,8 +102,8 @@ class LifecycleManagerProtocol(Protocol):
         """
         ...
 
-    def get_process_snapshot(self, server_key: str) -> dict | None:
-        """Return process snapshot dict for a managed subprocess server, or None."""
+    def get_process_info(self, server_key: str) -> ProcessInfoSnapshot | None:
+        """Return the typed process snapshot for a server, or None."""
         ...
 
     def cleanup_server_resources(self, server_key: str) -> str:
