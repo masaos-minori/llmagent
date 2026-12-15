@@ -71,10 +71,10 @@ Revert the commit; new rows written in between keep the new digest, which no cod
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the failing five-shape tests in `tests/agent/test_tool_audit.py` and the non-ASCII correlation case plus the expected-digest fix in `tests/agent/test_dedup_audit_correlation.py` (companions) | Pending | — | — |  |
-| 2 | Use `_canonical_args_hash` in `build_event` in `scripts/agent/tool_audit.py` | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: covered by the three documentation documents of this Plan | Pending | — | — |  |
+| 1 | Add the failing five-shape tests in `tests/agent/test_tool_audit.py` and the non-ASCII correlation case plus the expected-digest fix in `tests/agent/test_dedup_audit_correlation.py` (companions) | Completed | 20261215-212100 | 20261215-212100 | Stale check clean. Claims verified: inline rule at :200-203, args param Mapping[str, object] or None at :172, 10 call sites, no import cycle. All five shapes confirmed divergent (orjson 1e-7 vs json 1e-07). 6 new tests fail on current code. |
+| 2 | Use `_canonical_args_hash` in `build_event` in `scripts/agent/tool_audit.py` | Completed | 20261215-212119 | 20261215-212119 | Applied. Deviation recorded: the companion test's _json_dumps import became unused after the fix at :372, removed per ruff F401. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261215-212119 | Post-change: 260 targeted tests pass, 20 integration pass, tests/agent 5769 pass. mypy scripts clean, ruff clean, lint-imports 10 kept/0 broken, module size ALL OK, import smoke ok. |
+| 4 | Update documentation: covered by the three documentation documents of this Plan | Completed | — | 20261215-213642 | Executed through the three documentation procedures of this Plan (05, 06, 07), archived in the same batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

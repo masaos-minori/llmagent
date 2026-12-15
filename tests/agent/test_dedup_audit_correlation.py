@@ -31,7 +31,6 @@ from agent.tool_preparation import (
 from agent.tool_result_audit import record_tool_intent
 from agent.tool_runner import execute_one_tool_call
 from mcp_servers.models import CallToolResponse
-from shared.json_utils import dumps as _json_dumps
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.mcp_health import McpServerHealthRegistry
 from shared.runtime_tool import build_runtime_tool
@@ -233,9 +232,13 @@ def _diagnostics_cfg():
 
 
 def _pc(
-    call_id: str, name: str = "read_text_file", *, grant: bool = False
+    call_id: str,
+    name: str = "read_text_file",
+    *,
+    grant: bool = False,
+    args: dict[str, Any] | None = None,
 ) -> PreparedToolCall:
-    args = {"path": "/tmp/f"}
+    args = {"path": "/tmp/f"} if args is None else args
     args_hash = _canonical_args_hash(args)
     context = ToolExecutionContext(
         call_id=call_id,
@@ -369,7 +372,7 @@ class TestIntentCompletionJoin:
         completion = dataclasses.asdict(ctx.audit.events[1])
 
         key_hash = hashlib.sha256(_CALL_ID_A.encode("utf-8")).hexdigest()
-        args_hash = hashlib.sha256(_json_dumps(args).encode("utf-8")).hexdigest()
+        args_hash = _canonical_args_hash(args)
         assert intent["outcome"] == "allowed"
         assert completion["outcome"] == "ok"
         # The join key is the contract field the audit `call` value carries: the hash of the logical
@@ -389,3 +392,31 @@ class TestIntentCompletionJoin:
         assert intent["turn_id"] == completion["turn_id"] == _TURN_ID
         assert intent["task_id"] == completion["task_id"] == _TASK_ID
         assert "phase" not in intent["details_json"]
+
+    @pytest.mark.asyncio
+    async def test_non_ascii_args_join_on_the_rule_digest(self) -> None:
+        """REQ-002, plan mcprev009: the join only held for ASCII arguments because the two sides
+        used different serializers. With one rule the intent record, the completion record, and the
+        prepared-call context carry the same digest for a non-ASCII argument value."""
+        ctx, _, _ = _make_ctx(
+            lambda request: httpx.Response(
+                200,
+                json=CallToolResponse(
+                    result="written", is_error=False, execution_mode="applied"
+                ).model_dump(),
+                headers={"x-request-id": _REQUEST_ID},
+            ),
+            registry=_write_registry(),
+        )
+        guard = ToolLoopGuard(ctx)
+        args = {"path": "/tmp/テスト"}
+
+        record_tool_intent(ctx, "write_file", args, _CALL_ID_A)
+        await execute_one_tool_call(
+            ctx, _pc(_CALL_ID_A, name="write_file", grant=True, args=args), guard=guard
+        )
+
+        intent = dataclasses.asdict(ctx.audit.events[0])
+        completion = dataclasses.asdict(ctx.audit.events[1])
+        args_hash = _canonical_args_hash(args)
+        assert intent["args_hash"] == completion["args_hash"] == args_hash

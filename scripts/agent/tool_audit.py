@@ -39,6 +39,7 @@ from shared.write_outcome import WriteOutcome
 
 from agent.tool_enums import ApprovalDecisionType, OperationType, RiskLevel
 from agent.tool_policy import classify_operation_type
+from agent.tool_preparation import _canonical_args_hash
 from agent.tool_result_formatter import mask_args
 
 if TYPE_CHECKING:
@@ -197,11 +198,7 @@ def build_event(
             if idempotency_key
             else ""
         ),
-        args_hash=(
-            hashlib.sha256(_json_dumps(args).encode("utf-8")).hexdigest()
-            if args is not None
-            else ""
-        ),
+        args_hash=(_canonical_args_hash(args) if args is not None else ""),
         session_id=fields["session_id"],
         turn_id=fields["turn_id"],
         workflow_id=fields["workflow_id"],

@@ -36,6 +36,7 @@ from agent.tool_audit import (
     write_round_exec,
 )
 from agent.tool_enums import ApprovalDecisionType, RiskLevel
+from agent.tool_preparation import _canonical_args_hash
 from agent.tool_result_audit import record_tool_exec
 from agent.tool_result_formatter import mask_args
 from audit_store.client import AuditUnavailableError
@@ -964,3 +965,29 @@ class TestMandatoryAuditForSideEffects:
         with pytest.raises(ValueError, match="outcome outside closed vocabulary"):
             fixture.client.append(bad)
         assert not fixture.events
+
+
+class TestBuildEventArgsHashRule:
+    """REQ-002 (plan mcprev009): `build_event`'s `args_hash` is the digest of the single
+    agent-side rule (`agent.tool_preparation._canonical_args_hash`), so an audit record and
+    a `tool_call_state` row for the same arguments carry one digest. Each shape below is one
+    way the audit side's former orjson rule differed from the rule, so all five cases failed
+    before the change: the last one raised `TypeError` from orjson."""
+
+    @pytest.mark.contract
+    @pytest.mark.parametrize(
+        "args",
+        [
+            {"path": "テスト"},
+            {"f": 1e-07},
+            {"s": "\u2028"},
+            {"f": float("nan")},
+            {"n": 2**70},
+        ],
+    )
+    def test_shape_digest_equals_the_rule_digest(
+        self, audit_client_fixture: Any, args: dict[str, Any]
+    ) -> None:
+        ctx, fixture = _make_ctx(audit_client_fixture)
+        event = build_event(ctx, "tool_exec", "ok", {}, args=args)
+        assert event.args_hash == _canonical_args_hash(args)

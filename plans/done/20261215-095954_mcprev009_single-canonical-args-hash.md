@@ -140,10 +140,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: add the failing shape tests and correct the correlation test (rows 1-2) | In Progress | — | — |  |
-| 2 | Phase 2: use `_canonical_args_hash` in `build_event` (rows 3-4) | In Progress | — | — |  |
-| 3 | Phase 3: record the per-store rules in three chapters (rows 5-7) | In Progress | — | — |  |
-| 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 1 | Phase 1: add the failing shape tests and correct the correlation test (rows 1-2) | Completed | — | 20261215-213710 |  |
+| 2 | Phase 2: use `_canonical_args_hash` in `build_event` (rows 3-4) | Completed | — | 20261215-213710 |  |
+| 3 | Phase 3: record the per-store rules in three chapters (rows 5-7) | Completed | — | 20261215-213710 |  |
+| 4 | Phase 4: verification and deployment hand-off (no target row) | Completed | — | 20261215-213717 | Verification complete: all gates Pass (full suite, diff-cover, pre-commit). Correction to the stale claim: nothing is rsynced for this Plan; /opt/llm/DEPLOYED_REV is 869382f0f (2026-12-02) and tool_preparation.py and tool_audit.py differ there. Deploy stays the user's decision. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -153,11 +153,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-101937_03_scripts_agent_tool_preparation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-101937_04_scripts_agent_tool_audit.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-101937_05_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-101937_06_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-101937_07_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-101937_03_scripts_agent_tool_preparation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-101937_04_scripts_agent_tool_audit.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-101937_05_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-101937_06_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-101937_07_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

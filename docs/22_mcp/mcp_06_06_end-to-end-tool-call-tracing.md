@@ -54,8 +54,12 @@ logical call id into it (`scripts/mcp_servers/github/github_service_security.py`
 record and the completion record of one operation share the three values. The Agent-side pair is
 told apart by `outcome`: `allowed` for the intent record appended before dispatch and `ok` for the
 completion record written after the result (`scripts/agent/tool_result_audit.py`), because `phase`
-is an `mcp_tool_exec` detail key and not a `tool_exec` one (owner decision of 2026-12-06). The
-GitHub records carry `phase` directly: `intent` before the API call, `completion` after an applied
+is an `mcp_tool_exec` detail key and not a `tool_exec` one (owner decision of 2026-12-06). On the
+Agent side `args_hash` is the same value in the audit records and in `tool_call_state.args_hash`
+(`_canonical_args_hash` in `scripts/agent/tool_preparation.py`); the dedup ledger uses its own
+argument hash, so `args_hash` is not a join key between the ledger and the audit store, and those
+two join through `idempotency_key_hash`. The GitHub records carry `phase` directly: `intent` before
+the API call, `completion` after an applied
 write (`build_write_audit_fields()` in `scripts/shared/write_outcome.py`). The two phases of one
 operation are the record shape described in
 [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#audit-log-format), which owns the shape.

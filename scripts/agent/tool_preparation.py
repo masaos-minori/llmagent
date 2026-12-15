@@ -22,6 +22,7 @@ import logging
 import secrets
 import time
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -102,11 +103,14 @@ def _malformed_id_reason(tc_id: str) -> str:
     return ""
 
 
-def _canonical_args_hash(args: dict[str, Any]) -> str:
-    """Hex sha256 over canonical-JSON args (sorted keys, compact separators).
+def _canonical_args_hash(args: Mapping[str, Any]) -> str:
+    """Hex sha256 over canonical-JSON args: the single agent-side `args_hash` rule.
 
-    Same computation as the approval grant's hash, so the gateway can compare
-    the grant and the context at the authorization boundary.
+    Sorted keys, compact separators, ASCII-escaped JSON, SHA-256 hex. A value
+    `json.dumps` cannot serialize raises `TypeError`. Same computation as the
+    approval grant's hash, so the gateway can compare the grant and the context at
+    the authorization boundary, and the audit record's `args_hash` is computed here
+    too, so the agent-side stores hold one digest for the same arguments.
     """
     canonical = json.dumps(args, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

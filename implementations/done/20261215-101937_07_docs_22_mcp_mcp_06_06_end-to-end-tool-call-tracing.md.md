@@ -57,8 +57,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the passage | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — |  |
+| 1 | Edit the passage | Completed | 20261215-212448 | 20261215-212448 | Claim verified with rg against scripts/: _canonical_args_hash now the only agent-side rule (build_event calls it), _normalize_args_hash only in scripts/mcp_servers/dispatch.py, no args_hash in scripts/mcp_servers/audit.py. Wording applied. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | — | 20261215-212448 | run_validation_gates.py Pass (docs quality/structure/content policy), generate_reference_table.py --check no drift. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

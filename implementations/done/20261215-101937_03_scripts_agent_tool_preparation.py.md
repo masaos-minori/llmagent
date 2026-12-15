@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Widen the annotation and extend the docstring in `scripts/agent/tool_preparation.py` | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: covered by the three documentation documents of this Plan | Pending | — | — |  |
+| 1 | Widen the annotation and extend the docstring in `scripts/agent/tool_preparation.py` | Completed | 20261215-211136 | 20261215-211435 | Files: scripts/agent/tool_preparation.py Stale check clean; claims verified against source (:105-112). Digest byte-identical before/after (sample with U+2028, 2**70). |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261215-211435 | mypy scripts clean; ruff scripts tests clean (incl. --select I); lint-imports 10 kept/0 broken; check_module_size ALL OK; 312 targeted tests pass; integration 16 pass. |
+| 3 | Update documentation: covered by the three documentation documents of this Plan | Completed | — | 20261215-213642 | Executed through the three documentation procedures of this Plan (05, 06, 07), archived in the same batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
