@@ -52,8 +52,8 @@ Hand edits; other manifests.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate and inspect the diff (Method 1-3) | Pending | — | — | REQ-001, REQ-003 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | generator --check, gates |
+| 1 | Regenerate and inspect the diff (Method 1-3) | Completed | 20261215-095821 | 20261215-095821 | REQ-001, REQ-003 the same generator run as procedure 03, performed in the seq 01 cycle; the committed manifest diff removes the HistoryManagerResult entry and changes the signature to def init_tracer(ctx) -> TracerProtocol, and --check exits 0, so Method 3 found no unrelated drift; the assumption range registry/manifests/agent_api.yaml:381-387 describes the pre-change state and does not hold after regeneration, the init_tracer entry is now 381-383, recorded as drift rather than as a defect |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-095821 | 20261215-095821 | generator --check, gates generate_reference_table.py --check exits 0 with No drift found; run_validation_gates passes including the contract manifest gate; completion criteria verified against current source: rg "HistoryManagerResult" registry/manifests/agent_api.yaml matches nothing and signature line 382 shows -> TracerProtocol |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
