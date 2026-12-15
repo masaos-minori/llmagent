@@ -52,8 +52,8 @@ Any change to the ADR's Decision, invariants or test table.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the two lines and run the ADR checkers (Method 1-3) | Pending | — | — | REQ-005 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | docs gates |
+| 1 | Edit the two lines and run the ADR checkers (Method 1-3) | Completed | 20261215-115651 | 20261215-115651 | REQ-005 Method 1-2 applied: the Implementation Notes bullet now reads The Agent calls ConfigLoader.restrict_to("agent.toml") in AgentContext.create() (scripts/agent/context.py); AgentContext.__init__ takes an already-loaded configuration and performs no I/O. The References item names AgentContext.create() and states that __init__ takes a loaded AgentConfig and performs no I/O. Decision text untouched. Method 3: check_adr_preservation.py reports the two Implementation Reference items as changed, which the tool only accepts through --expect-change with --reason, so the run was `--expect-change <prefix of the removed item> --reason REQ-005 rename` and `--expect-change <prefix of the added item> --reason paired add`, and it prints 2 expected change(s) and No issues found with byte counts 27061 to 27218. check_adr_structure.py reports the 3 pre-existing warnings at line 261 (tool_catalog implementation-notes drift), none from this change |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-115651 | 20261215-115651 | docs gates check_docs_structure.py on the file passes; run_validation_gates.py fast mode passes on the changed file, including check_adr_reference, check_adr_structure, generate_reference_table --check and the docs gates. Executed after procedures 01 and 02, which are archived and committed, so the text matches the code |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

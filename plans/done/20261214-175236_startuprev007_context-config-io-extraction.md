@@ -133,7 +133,7 @@ Separating construction from config acquisition makes the startup wiring testabl
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Split `AgentContext.__init__` and add `create()`; switch `repl.py` | Completed | — | 20261215-115216 | REQ-001..003 |
 | 2 | Repoint and extend the four test files | Completed | — | 20261215-115216 | REQ-001, REQ-002, REQ-004 |
-| 3 | Update the ADR lines and regenerate the reference | Pending | — | — | REQ-005 |
+| 3 | Update the ADR lines and regenerate the reference | Completed | — | 20261215-115659 | REQ-005 |
 | 4 | Validate, run the full suite, hand off deploy | Pending | — | — | REQ-001..005 |
 
 ### Blocker Log
@@ -147,8 +147,8 @@ Separating construction from config acquisition makes the startup wiring testabl
 | implementations/20261214-191432_01_scripts_agent_context.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261214-191432_02_scripts_agent_repl.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261214-191432_05_tests_agent_test_startup.py.md | 2 | Procedure | Completed | — | — |
-| implementations/20261214-191432_07_docs_10_adr_adr_02_01_002_platform-config-isolation.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261214-191432_08_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261214-191432_07_docs_10_adr_adr_02_01_002_platform-config-isolation.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261214-191432_08_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -256,7 +256,7 @@ Not applicable (this ADR defines no retry policy of its own)
 ## Implementation Notes
 
 - EventBus does not call `ConfigLoader.restrict_to()`, so no `ConfigLoader` permission check runs for it. `get_config_path()` in `scripts/eventbus/config.py` returns the `EVENTBUS_CONFIG_PATH` operator override when set and the default path otherwise; `load_config()` does not itself restrict the path, and `tests/eventbus/test_eventbus_config.py` locks both call sites in `scripts/eventbus/app.py` to pass `get_config_path()`.
-- The Agent calls `ConfigLoader.restrict_to("agent.toml")` in `AgentContext.__init__` (`scripts/agent/context.py`).
+- The Agent calls `ConfigLoader.restrict_to("agent.toml")` in `AgentContext.create()` (`scripts/agent/context.py`); `AgentContext.__init__` takes an already-loaded configuration and performs no I/O.
 - The required-file/required-key table in the Per-Process Required Files and Keys subsection of Decision lets operators audit configuration completeness without reading dataclass definitions.
 - `scripts/shared/tool_catalog.py` reads `config/tool_catalog.toml` with `tomllib` directly (the Exceptions entry for the catalog). No test pins the single-reader contract; the tests that exercise the catalog read patch the shared reader symbol at each call site (`tests/agent/test_mcp_health_posture.py`, `tests/agent/services/test_mcp_tool_discovery.py`).
 
@@ -315,7 +315,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 - `scripts/rag/ingestion/crawler.py` — configuration loading for the `crawler` process
 - `scripts/rag/ingestion/chunk_splitter.py` — configuration loading for the `chunk_splitter` process
 - `scripts/rag/ingestion/ingester.py` — configuration loading for the `ingester` process
-- `scripts/agent/context.py` — `AgentContext.__init__` (`restrict_to("agent.toml")`)
+- `scripts/agent/context.py` — `AgentContext.create()` (`restrict_to("agent.toml")`); `AgentContext.__init__` takes a loaded `AgentConfig` and performs no I/O
 - `scripts/eventbus/app.py` — EventBus `load_config()` call sites
 - `scripts/eventbus/config.py` — `load_config()`, `get_config_path()`
 - `config/agent.toml` — Agent configuration file

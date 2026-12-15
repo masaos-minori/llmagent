@@ -53,8 +53,8 @@ Hand edits; the manifest.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the generator and inspect the diff (Method 1-3) | Pending | — | — | REQ-005 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | generator --check, docs gates |
+| 1 | Run the generator and inspect the diff (Method 1-3) | Completed | 20261215-115651 | 20261215-115651 | REQ-005 no change needed: the generator run (tools/generate_reference_table.py --manifests) left docs/23_agent/agent_13_reference-api-generated.md and registry/manifests/agent_api.yaml unchanged, as the procedure expects, because the generator lists top-level classes and functions and create() is a method. Method 3: --check exits 0 with No drift found |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-115651 | 20261215-115651 | generator --check, docs gates generate_reference_table --check exits 0 and the fast docs gates pass on the changed ADR file; the file was not hand-edited. Plan step 3 of startuprev007 is completed by this procedure together with procedure 07 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
