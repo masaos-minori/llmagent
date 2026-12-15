@@ -128,9 +128,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: rename the generator and its test import (rows 1-2) | In Progress | — | — |  |
-| 2 | Phase 2: correct four documentation pointers (rows 3-6) | In Progress | — | — |  |
-| 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 1 | Phase 1: rename the generator and its test import (rows 1-2) | Completed | 20261215-193239 | 20261215-193239 | executed 2026-12-15 via procedure 01; generator and two uses renamed, fallback test re-pointed, 129 passed |
+| 2 | Phase 2: correct four documentation pointers (rows 3-6) | Completed | 20261215-193239 | 20261215-193239 | executed 2026-12-15 via procedures 03-06; the four stale pointers now name generation in tool_preparation._new_logical_call_id and reading in tool_call_identity._logical_call_id; docs gates Pass with the three pre-existing source_missing false positives recorded |
+| 3 | Phase 3: verification and deployment hand-off (no target row) | Completed | 20261215-193239 | 20261215-193239 | rsynced; deploy is the user's decision. Verified in the same single full run as mcprev005 (no scripts/ change beyond the rename, diff-cover 100%) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -140,11 +140,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-101723_01_scripts_agent_tool_preparation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-101723_03_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-101723_04_docs_23_agent_agent_06_01_tool-execution-and-approval-execution.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-101723_05_docs_22_mcp_mcp_03_03_transport-and-health.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-101723_06_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-101723_01_scripts_agent_tool_preparation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-101723_03_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-101723_04_docs_23_agent_agent_06_01_tool-execution-and-approval-execution.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-101723_05_docs_22_mcp_mcp_03_03_transport-and-health.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-101723_06_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

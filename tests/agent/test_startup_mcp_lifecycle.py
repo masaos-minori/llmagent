@@ -198,8 +198,8 @@ class TestStartupOrchestratorStartServers:
 
     @pytest.mark.asyncio
     async def test_shutdown_event_during_retry_delay_raises_promptly(self) -> None:
-        """shutdown_event firing mid-retry-delay must interrupt _interruptible_sleep()
-        promptly, well before RETRY_DELAY_SEC elapses."""
+        """shutdown_event firing mid-retry-delay must interrupt the shared
+        interruptible_sleep() promptly, well before RETRY_DELAY_SEC elapses."""
         cfg = _http_subprocess_cfg()
         shutdown_event = asyncio.Event()
         startup = _make_startup(
@@ -222,6 +222,43 @@ class TestStartupOrchestratorStartServers:
         await fire_task
 
         assert elapsed < RETRY_DELAY_SEC / 2
+
+    @pytest.mark.asyncio
+    async def test_shutdown_event_during_stagger_delay_raises_promptly(self) -> None:
+        """REQ-003/T-001: shutdown_event firing mid-stagger-delay must interrupt the
+        shared interruptible_sleep() promptly, well before the stagger elapses. The
+        first start must record a start time so the second server takes the stagger
+        path."""
+        first = _http_subprocess_cfg()
+        second = McpServerConfig(
+            transport=TransportType.HTTP,
+            url="http://127.0.0.1:9998",
+            auth_token="test-token",
+            startup_mode=StartupMode.SUBPROCESS,
+            cmd=["echo", "hello"],
+            startup_stagger_delay_sec=0.5,
+        )
+        shutdown_event = asyncio.Event()
+        startup = _make_startup(
+            {"first": first, "second": second},
+            shutdown_event=shutdown_event,
+        )
+        startup._mcp_starter._start_http_subprocess_once = AsyncMock(
+            side_effect=[time.monotonic(), None]
+        )
+
+        async def _fire_shutdown() -> None:
+            await asyncio.sleep(0.05)
+            shutdown_event.set()
+
+        fire_task = asyncio.ensure_future(_fire_shutdown())
+        begin = time.monotonic()
+        with pytest.raises(StartupInterrupted, match="stagger delay"):
+            await startup._mcp_starter.start_servers()
+        elapsed = time.monotonic() - begin
+        await fire_task
+
+        assert elapsed < 0.5 / 2
 
     @pytest.mark.asyncio
     async def test_shutdown_event_passed_but_never_set_is_no_op(self) -> None:
@@ -506,8 +543,8 @@ class TestStartupVerifyMcpHealth:
     async def test_shutdown_event_during_health_retry_delay_raises_promptly(
         self,
     ) -> None:
-        """shutdown_event firing mid-health-retry-delay must interrupt
-        _interruptible_sleep() promptly, mirroring the
+        """shutdown_event firing mid-health-retry-delay must interrupt the shared
+        interruptible_sleep() promptly, mirroring the
         McpServerStarter.start_servers() retry-delay interruption behavior."""
         cfg = _http_subprocess_cfg()
         shutdown_event = asyncio.Event()

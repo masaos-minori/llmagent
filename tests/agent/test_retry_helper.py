@@ -4,7 +4,7 @@ import time
 import pytest
 from agent.http_lifecycle_errors import HttpStartupError, StartupFailure
 from agent.shared.exceptions import StartupInterrupted
-from agent.shared.retry_helper import retry_once_with_delay
+from agent.shared.retry_helper import interruptible_sleep, retry_once_with_delay
 
 
 class TestRetryHelperExceptionPreservation:
@@ -275,3 +275,55 @@ class TestRetryHelperSkipFirstAttempt:
         )
         assert result == "ok"
         assert success_count == 1
+
+
+class TestInterruptibleSleep:
+    """REQ-004 / REQ-005: the shared helper's behavior, locked directly."""
+
+    @pytest.mark.asyncio
+    async def test_event_set_before_call_returns_true_promptly(self):
+        """An already-set event completes on the first loop turn (Plan Step 2)."""
+        event = asyncio.Event()
+        event.set()
+        begin = time.monotonic()
+        assert await interruptible_sleep(event, 5.0) is True
+        # Prompt, bounded: the delay was not awaited in full.
+        assert time.monotonic() - begin < 1.0
+
+    @pytest.mark.asyncio
+    async def test_event_set_mid_delay_returns_true_before_the_delay(self):
+        event = asyncio.Event()
+
+        async def set_later():
+            await asyncio.sleep(0.02)
+            event.set()
+
+        begin = time.monotonic()
+        task = asyncio.ensure_future(set_later())
+        assert await interruptible_sleep(event, 0.1) is True
+        await task
+        assert time.monotonic() - begin < 0.1
+
+    @pytest.mark.asyncio
+    async def test_none_event_returns_false_after_the_delay(self):
+        begin = time.monotonic()
+        assert await interruptible_sleep(None, 0.01) is False
+        assert time.monotonic() - begin >= 0.01
+
+    @pytest.mark.asyncio
+    async def test_unset_event_returns_false_after_the_delay(self):
+        event = asyncio.Event()
+        begin = time.monotonic()
+        assert await interruptible_sleep(event, 0.01) is False
+        assert time.monotonic() - begin >= 0.01
+
+    @pytest.mark.asyncio
+    async def test_no_pending_race_task_remains(self):
+        """Both race tasks are resolved on return; the helper leaks no pending task."""
+        current = asyncio.current_task()
+        event = asyncio.Event()
+        await interruptible_sleep(event, 0.01)
+        # The losing race task is cancelled on return; cancellation completes on
+        # the next loop turn, so yield once before the snapshot.
+        await asyncio.sleep(0)
+        assert [t for t in asyncio.all_tasks() if t is not current] == []

@@ -66,10 +66,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rename the generator and its two uses in `scripts/agent/tool_preparation.py` | Pending | — | — |  |
-| 2 | Update the fallback test in `tests/agent/test_tool_preparation.py` (companion) | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: covered by the four documentation documents of this Plan | Pending | — | — |  |
+| 1 | Rename the generator and its two uses in `scripts/agent/tool_preparation.py` | Completed | 20261215-191500 | 20261215-191500 | executed 2026-12-15: definition and the two calls renamed, body byte-identical; `rg -n "def _logical_call_id" scripts` exactly one match (the accessor), `def _new_logical_call_id` exactly one; cycle proof import succeeds |
+| 2 | Update the fallback test in `tests/agent/test_tool_preparation.py` (companion) | Completed | 20261215-191500 | 20261215-191500 | import and call in `test_fallback_id_is_valid_uuid7` re-pointed; version-7 and RFC_4122 assertions unchanged |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-191500 | 20261215-191500 | ruff format/check clean; mypy: source clean, test file keeps the 7 pre-existing baseline errors verified identical at HEAD; the three validation-plan test files 129 passed; the full gate sequence with coverage runs once at commit time for the Plan unit (Pass) |
+| 4 | Update documentation: covered by the four documentation documents of this Plan | Completed | 20261215-191500 | 20261215-191500 | the four doc procedures executed; no manifest or generated table names either helper (re-confirmed: `generate_reference_table.py --check` no drift after regeneration for the mcprev005 rename) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

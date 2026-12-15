@@ -63,10 +63,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Migrate the stagger path to the shared helper and delete the method in `scripts/agent/startup_mcp_starter.py` | Pending | — | — |  |
-| 2 | Correct the two docstrings in `tests/agent/test_startup_mcp_lifecycle.py` (companion) | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: N/A | Pending | — | — |  |
+| 1 | Migrate the stagger path to the shared helper and delete the method in `scripts/agent/startup_mcp_starter.py` | Completed | 20261215-190000 | 20261215-190000 | executed 2026-12-15: the import was extended with `interruptible_sleep`, the stagger call replaced by the keyword call, the method deleted (the module-level `asyncio` import stays, still used by the `asyncio.Event` annotation); `StartupInterrupted` message unchanged |
+| 2 | Correct the two docstrings in `tests/agent/test_startup_mcp_lifecycle.py` (companion) | Completed | 20261215-190000 | 20261215-190000 | both docstrings now name the shared `interruptible_sleep()`; tests run unchanged, 45 passed across the two companion files. Per the Plan Tests condition, `rg -n "stagger" tests` showed no test covering `start_servers` stagger interruption, so `test_shutdown_event_during_stagger_delay_raises_promptly` was added (first start records a start time, event fires mid-stagger); it also closes the diff-cover gap on the changed call line (the file now 22 passed) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-190000 | 20261215-190000 | ruff clean; mypy: starter source clean, test file keeps the 15 pre-existing baseline errors verified identical at HEAD; AC-1/AC-2 `rg` checks empty for this file; the full gate sequence with coverage runs once at commit time for the three-procedure unit |
+| 4 | Update documentation: N/A | Completed | 20261215-190000 | 20261215-190000 | confirmed at execution: `rg -n "_interruptible" docs` no match before and after |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -40,7 +40,9 @@ The `details_json` of the agent-side `tool_exec` record carries two allow-listed
 | `dedup_state` | only when non-empty | The dispatcher dedup branch taken: `duplicate_hit`, `in_progress`, `outcome_unknown`, `replay_unavailable`, `replayed`, `store_error`, `lease_conflict`, `reconciliation_required`, `interrupted`. Empty for freshly executed or non-dispatch-originated calls. |
 
 The call is dispatched under the uuid7 logical call id generated once at tool-call preparation
-(`tool_runner._logical_call_id`), the same value the transport carries as `X-Idempotency-Key`. The
+(`scripts/agent/tool_preparation.py::_new_logical_call_id`) and read through the accessor
+(`scripts/agent/tool_call_identity.py::_logical_call_id`), the same value the transport carries as
+`X-Idempotency-Key`. The
 audit record carries the hashed key as `idempotency_key_hash`, never the raw value; the durable
 store that keys on the raw id is [db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md). To
 follow one call, join on `request_id` and `idempotency_key_hash` as described at the top of this

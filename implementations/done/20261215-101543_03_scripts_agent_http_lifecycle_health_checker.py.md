@@ -64,10 +64,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Migrate the poll loop to the shared helper and fix the docstring in `scripts/agent/http_lifecycle_health_checker.py` | Pending | — | — |  |
-| 2 | Re-point the patch and fix the fake's parameter order in `tests/agent/test_http_lifecycle_health_check.py` (companion) | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: N/A | Pending | — | — |  |
+| 1 | Migrate the poll loop to the shared helper and fix the docstring in `scripts/agent/http_lifecycle_health_checker.py` | Completed | 20261215-184500 | 20261215-184500 | executed 2026-12-15: helper deleted, call at the poll loop replaced by the keyword call, module-level import added after `agent.secrets_masker`, docstring now names the shared helper; `rg -n "_interruptible" scripts` no match (AC-2) |
+| 2 | Re-point the patch and fix the fake's parameter order in `tests/agent/test_http_lifecycle_health_check.py` (companion) | Completed | 20261215-184500 | 20261215-184500 | the fake is now `_advance(shutdown_event, delay)` and the patch is `hc_module.interruptible_sleep`; the deadline-capping test's `recorded` assertions unchanged; 30 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-184500 | 20261215-184500 | ruff format/check clean; mypy: changed source file clean, test file keeps the 28 pre-existing baseline errors verified identical at HEAD; bandit CI gate unchanged at 1 pre-existing High (B404); lint-imports 10 kept/0 broken; `pytest tests/agent` 5765 passed. The full gate sequence with coverage runs once at commit time for the three-procedure unit. Recorded known false positives: `symbol_missing` for the deleted helper in this procedure is the expected post-execution state (the checker cannot represent a symbol its own procedure removes); the `/health` backticked URL-path citation in this module's docstring is a pre-existing false positive verified identical at HEAD |
+| 4 | Update documentation: N/A | Completed | 20261215-184500 | 20261215-184500 | confirmed at execution: `rg -n "_interruptible" docs` no match before and after; the generated docs gained an entry only from procedure 01's public rename |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

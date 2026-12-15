@@ -59,8 +59,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Correct the stale pointer in the chapter | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — |  |
+| 1 | Correct the stale pointer in the chapter | Completed | 20261215-192000 | 20261215 | sentence now names generation in tool_preparation._new_logical_call_id and reading in tool_call_identity._logical_call_id; verified with rg in the same pass |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261215-192000 | 20261215 | check_docstrings.py OK; detect_stale_references reports one pre-existing source_missing false positive (/opt/llm/db, a backticked path citation, verified identical at HEAD), recorded per the owner-confirmed policy |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

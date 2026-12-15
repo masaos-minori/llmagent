@@ -8,6 +8,7 @@ In scope: the definition rename, its call in `retry_once_with_delay`, and the do
 
 ## Assumptions
 - Three modules will import the helper, so the leading underscore would mislead; no manifest entry is needed (the manifest lists only `retry_once_with_delay` for this module).
+- Corrected during execution: the assumption was disproved. The rename makes the symbol public, and `generate_reference_table.py` lists public symbols of `scripts/agent/shared/` in `registry/manifests/agent_api.yaml`, so the manifest and the guarded block in `docs/23_agent/agent_14_reference-api-subpackages-generated.md` gained one entry for `interruptible_sleep` (same pattern as the mcprev002 correction). Step 4 is no longer N/A.
 - An already-set shutdown event returns `True` promptly because `shutdown_event.wait()` completes on the first loop turn (Plan Step 2).
 - Overlap with the capability resolver Plan on `scripts/agent/startup_mcp_starter.py` and `tests/agent/test_http_lifecycle_health_check.py` was judged compatible: that Plan edits the catalog resolver and its patches, this one the sleep and the clock-advancing fake; disjoint hunks, land one at a time.
 
@@ -27,6 +28,8 @@ Keeping the underscore name was rejected: cross-module private imports hide the 
 
 ### Method
 Only the function name, its single in-module call, and the docstring change. Tests: event set before the call returns `True` promptly (bounded by a timeout), set mid-delay returns `True` before the delay, `None` event and an unset event return `False` after the delay, and no pending race task remains.
+
+Execution note: the no-pending-task assertion must yield one event-loop turn (`await asyncio.sleep(0)`) after the helper returns before snapshotting `asyncio.all_tasks()`; the losing race task is cancelled on return but is still in the `cancelling` state until the next turn completes it.
 
 ### Details
 `rg -n "def interruptible_sleep" scripts` must return exactly this definition.
@@ -64,10 +67,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rename the helper and update its in-module call in `scripts/agent/shared/retry_helper.py` | Pending | — | — |  |
-| 2 | Add the direct helper tests in `tests/agent/test_retry_helper.py` (companion) | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: N/A, the manifest lists no entry for the helper | Pending | — | — |  |
+| 1 | Rename the helper and update its in-module call in `scripts/agent/shared/retry_helper.py` | Completed | 20261215-183000 | 20261215-183000 | executed 2026-12-15: rename plus the in-module call; the docstring gained the full-delay/None clause to carry the behavior the deleted copies documented |
+| 2 | Add the direct helper tests in `tests/agent/test_retry_helper.py` (companion) | Completed | 20261215-183000 | 20261215-183000 | 5 helper tests added; the no-pending-task assertion needs one `await asyncio.sleep(0)` after the helper returns because the losing race task is still `cancelling` until the next loop turn |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-183000 | 20261215-183000 | targeted suites green (15 test_retry_helper; 90 across the four Plan files); mypy clean on both changed files; ruff format/check pass; bandit CI gate on the changed source file unchanged at 2 pre-existing High (B404); fast gates Pass. Recorded known false positive: `symbol_missing` for the old private name in this procedure is the expected post-execution state (the checker is a pre-execution check and cannot represent a symbol its own procedure removes); precedents exist in `implementations/done/` |
+| 4 | Update documentation: manifest entry added during execution (the assumption was disproved) | Completed | 20261215-183000 | 20261215-183000 | `registry/manifests/agent_api.yaml` gained `interruptible_sleep` and the guarded block in `docs/23_agent/agent_14_reference-api-subpackages-generated.md` was regenerated; `generate_reference_table.py --check` reports no drift |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -1814,6 +1814,11 @@ entries:
   signature: async def retry_once_with_delay(fn, delay, shutdown_event, interrupt_msg,
     *, skip_first_attempt, fatal_prefix) -> T
   summary: Execute *fn* once; if it raises, wait *delay* seconds and retry once.
+- file: scripts/agent/shared/retry_helper.py
+  kind: async function
+  name: interruptible_sleep
+  signature: async def interruptible_sleep(shutdown_event, delay) -> bool
+  summary: Sleep for `delay` seconds, racing against *shutdown_event*.
 - file: scripts/agent/shutdown_budget.py
   kind: class
   name: ShutdownPhase

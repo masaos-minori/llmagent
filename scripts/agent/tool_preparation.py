@@ -143,13 +143,13 @@ def _resolve_replay_call_id(
             f"(args hash {args_hash}): {ids}",
         )
     if not matches:
-        return _logical_call_id()
+        return _new_logical_call_id()
     directive = matches[0]
     directive.consumed = True
     return directive.original_call_id
 
 
-def _logical_call_id() -> str:
+def _new_logical_call_id() -> str:
     """Return the opaque UUIDv7 logical call id for one prepared call.
 
     ``uuid.uuid7()`` covers both project venvs (3.14); the fallback composes the
@@ -182,7 +182,7 @@ def new_execution_context(
     validated arguments and the tool's declared preview capability.
     """
     return ToolExecutionContext(
-        call_id=call_id or _logical_call_id(),
+        call_id=call_id or _new_logical_call_id(),
         tool=tool,
         args_hash=_canonical_args_hash(args),
         operation="call_tool",

@@ -763,13 +763,13 @@ class TestPerServerTimeoutAndDeadlineCap:
         recorded: list[object] = []
         client = _RecordingTimeoutClient(recorded, [])
 
-        async def _advance(delay: float, shutdown_event: object) -> bool:
+        async def _advance(shutdown_event: object, delay: float) -> bool:
             clock.advance(delay)
             return False
 
         with (
             patch.object(hc_module, "time", SimpleNamespace(monotonic=clock.monotonic)),
-            patch.object(hc_module, "_interruptible_poll_sleep", _advance),
+            patch.object(hc_module, "interruptible_sleep", _advance),
             patch.object(hc_module.httpx, "AsyncClient", lambda *a, **k: client),
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
             patch.object(mgr, "_cleanup_server_resources", return_value=""),

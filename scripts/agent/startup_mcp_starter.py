@@ -30,7 +30,7 @@ from agent.lifecycle_router import StartSuppressedError
 from agent.output_tags import OutputTag
 from agent.secrets_masker import _mask_secrets
 from agent.shared.exceptions import StartupInterrupted
-from agent.shared.retry_helper import retry_once_with_delay
+from agent.shared.retry_helper import interruptible_sleep, retry_once_with_delay
 
 if TYPE_CHECKING:
     from agent.cli_view import CLIView
@@ -85,7 +85,9 @@ class McpServerStarter:
                     elapsed = time.monotonic() - last_startup_time
                     stagger_delay = max(0.0, cfg.startup_stagger_delay_sec - elapsed)
                     if stagger_delay > 0:
-                        if await self._interruptible_sleep(stagger_delay):
+                        if await interruptible_sleep(
+                            shutdown_event=self._shutdown_event, delay=stagger_delay
+                        ):
                             raise StartupInterrupted(
                                 f"shutdown requested during startup stagger delay for {key!r}"
                             )
@@ -229,20 +231,3 @@ class McpServerStarter:
             return None
         proof = required or "ready"
         return f"HTTP {resp.status_code}: {proof} not proven"
-
-    async def _interruptible_sleep(self, delay: float) -> bool:
-        """Sleep for `delay` seconds, racing against `_shutdown_event`.
-
-        Returns True iff the shutdown event fired before `delay` elapsed.
-        """
-        if self._shutdown_event is None:
-            await asyncio.sleep(delay)
-            return False
-        sleep_task = asyncio.ensure_future(asyncio.sleep(delay))
-        shutdown_task = asyncio.ensure_future(self._shutdown_event.wait())
-        done, pending = await asyncio.wait(
-            {sleep_task, shutdown_task}, return_when=asyncio.FIRST_COMPLETED
-        )
-        for task in pending:
-            task.cancel()
-        return shutdown_task in done

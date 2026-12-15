@@ -6,9 +6,10 @@ HttpServerLifecycleManager delegates all health check operations to this module.
 Timeout values are passed as parameters rather than imported from
 http_lifecycle.py to avoid circular imports.
 
-Owns the startup readiness poll loop (`poll_until_ready`), the report-based
-readiness helpers (`parse_report`, `is_ready`), and the shutdown-aware poll sleep
-(`_interruptible_poll_sleep`). The poll loop delegates tracking cleanup, health
+Owns the startup readiness poll loop (`poll_until_ready`) and the report-based
+readiness helpers (`parse_report`, `is_ready`), using the shared shutdown-aware
+sleep helper (`agent.shared.retry_helper.interruptible_sleep`). The poll loop
+delegates tracking cleanup, health
 observation, startup-failure raising, and termination back to the manager it is
 given, mirroring how ShutdownCoordinator delegates cleanup.
 
@@ -36,6 +37,7 @@ from shared.mcp_health_contract import (
 
 from agent.http_lifecycle_errors import TerminationOutcome
 from agent.secrets_masker import _mask_secrets, redact_url
+from agent.shared.retry_helper import interruptible_sleep
 
 if TYPE_CHECKING:
     from agent.http_lifecycle import HttpServerLifecycleManager
@@ -44,28 +46,6 @@ logger = logging.getLogger(__name__)
 
 HEALTH_RECHECK_INTERVAL_SEC = 10.0
 _DEFAULT_HEALTH_URL = "http://localhost:8080/health"
-
-
-async def _interruptible_poll_sleep(
-    delay: float, shutdown_event: asyncio.Event | None
-) -> bool:
-    """Sleep for `delay` seconds, racing against `shutdown_event`.
-
-    Returns True iff the shutdown event fired before `delay` elapsed (caller
-    should abort the health-poll loop); returns False if the full delay
-    elapsed normally or no `shutdown_event` was configured.
-    """
-    if shutdown_event is None:
-        await asyncio.sleep(delay)
-        return False
-    sleep_task = asyncio.ensure_future(asyncio.sleep(delay))
-    shutdown_task = asyncio.ensure_future(shutdown_event.wait())
-    done, pending = await asyncio.wait(
-        {sleep_task, shutdown_task}, return_when=asyncio.FIRST_COMPLETED
-    )
-    for task in pending:
-        task.cancel()
-    return shutdown_task in done
 
 
 async def _terminate_for_startup_failure(
@@ -220,7 +200,9 @@ class HealthChecker:
                         return
                 except (httpx.HTTPError, OSError) as e:
                     logger.info("Lifecycle: health-check poll %r: %s", server_key, e)
-                if await _interruptible_poll_sleep(poll_interval_sec, shutdown_event):
+                if await interruptible_sleep(
+                    shutdown_event=shutdown_event, delay=poll_interval_sec
+                ):
                     outcome = await _terminate_for_startup_failure(
                         manager, server_key, proc, terminate_timeout_sec
                     )

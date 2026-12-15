@@ -459,10 +459,10 @@ class TestPrepareToolCallsLogicalIdentity:
         an RFC 9562 version-7/variant-10 identifier."""
         import uuid as uuid_mod
 
-        from agent.tool_preparation import _logical_call_id
+        from agent.tool_preparation import _new_logical_call_id
 
         monkeypatch.setattr(uuid_mod, "uuid7", None, raising=False)
-        value = _logical_call_id()
+        value = _new_logical_call_id()
         parsed = uuid.UUID(value)
         assert parsed.version == 7
         assert parsed.variant == uuid.RFC_4122

@@ -54,7 +54,7 @@ async def retry_once_with_delay[T](
     if shutdown_event is not None and shutdown_event.is_set():
         raise StartupInterrupted(interrupt_msg) from None
 
-    if await _interruptible_sleep(shutdown_event, delay):
+    if await interruptible_sleep(shutdown_event, delay):
         raise StartupInterrupted(interrupt_msg) from None
 
     try:
@@ -81,12 +81,14 @@ def _rebuild_after_retry(err: Exception, message: str) -> BaseException:
         return rebuilt
 
 
-async def _interruptible_sleep(
+async def interruptible_sleep(
     shutdown_event: asyncio.Event | None, delay: float
 ) -> bool:
     """Sleep for `delay` seconds, racing against *shutdown_event*.
 
-    Returns True iff the shutdown event fired before `delay` elapsed.
+    Returns True iff the shutdown event fired before `delay` elapsed; returns
+    False if the full delay elapsed normally or no `shutdown_event` was
+    configured.
     """
     if shutdown_event is None:
         await asyncio.sleep(delay)
