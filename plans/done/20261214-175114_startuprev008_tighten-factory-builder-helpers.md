@@ -129,8 +129,8 @@ N/A: no release unit
 |---------|--------------|------|--------|-------|----------|
 | implementations/20261214-191227_01_scripts_agent_factory.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261214-191227_02_scripts_agent_services_session_title.py.md | 2 | Procedure | Completed | — | — |
-| implementations/20261214-191227_03_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261214-191227_04_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261214-191227_03_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261214-191227_04_registry_manifests_agent_api.yaml.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
