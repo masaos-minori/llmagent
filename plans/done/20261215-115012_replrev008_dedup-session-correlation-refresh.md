@@ -116,8 +116,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: test first (row 1) | Pending | — | — |  |
-| 2 | Phase 2: production change (rows 2-3) | Pending | — | — |  |
+| 1 | Phase 1: test first (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: production change (rows 2-3) | In Progress | — | — |  |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -128,7 +128,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-121053_01_tests_agent_test_session_correlation_refresh.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-121053_02_scripts_agent_commands_mixin_base.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-121053_03_scripts_agent_repl_input_loop.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -149,3 +151,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Required Changes | `scripts/agent/commands/mixin_base.py` | 2 | AC-4 | `tests/agent/test_session_correlation_refresh.py` | Confirmed by repository evidence |
 | REQ-001 | Issue Required Changes; Step 2 compared both expressions | `scripts/agent/repl_input_loop.py` | 2 | AC-1, AC-2, AC-5 | `tests/agent/test_session_correlation_refresh.py` | Confirmed by repository evidence |
 | REQ-004 | Issue Constraints; Step 2 ran the contract check | `scripts/agent/repl_input_loop.py` | 2 | AC-1, AC-2, AC-5 | `tests/agent/test_session_correlation_refresh.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-121053 -->

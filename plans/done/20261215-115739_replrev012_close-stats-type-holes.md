@@ -115,8 +115,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: tests first (row 1) | Pending | — | — |  |
-| 2 | Phase 2: production change (row 2) | Pending | — | — |  |
+| 1 | Phase 1: tests first (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: production change (row 2) | In Progress | — | — |  |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -127,7 +127,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-121242_02_scripts_agent_commands_cmd_config_stats.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -149,3 +149,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Required Changes and Constraints | `scripts/agent/commands/cmd_config_stats.py` | 2 | AC-1, AC-2, AC-4 | `tests/agent/commands/test_agent_cmd_config.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Required Changes | `scripts/agent/commands/cmd_config_stats.py` | 2 | AC-1, AC-2, AC-4 | `tests/agent/commands/test_agent_cmd_config.py` | Confirmed by repository evidence |
 | REQ-005 | Issue Constraints and Out of Scope | `scripts/agent/commands/cmd_config_stats.py` | 2 | AC-1, AC-2, AC-4 | `tests/agent/commands/test_agent_cmd_config.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-121242 -->

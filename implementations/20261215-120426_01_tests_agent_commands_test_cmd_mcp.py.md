@@ -1,0 +1,81 @@
+## Goal
+Delete `test_mcp_action_no_install` (``REQ-003``).
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+
+In scope: Delete `test_mcp_action_no_install`. Not in scope: the other documents of this Plan.
+
+## Assumptions
+- `enums.py` has one importer, `tests/agent/commands/test_cmd_mcp.py:1317-1319`; `MaskedArgs` has none (Plan Step 2).
+- The real guard for `/mcp install` rejection is `test_invalid_subcommand_shows_usage` (`test_cmd_mcp.py:630-640`) and stays.
+- Only `agent_14` and the manifest list the names; `agent_13` carries none.
+
+## Design decisions
+- Deletion only; do not re-create the enum values elsewhere.
+
+## Alternatives considered
+Replacing the enums with a registry-derived constant was rejected: `_COMMANDS` is already the single source.
+
+## Implementation
+### Target file
+`tests/agent/commands/test_cmd_mcp.py`
+
+### Procedure
+1. Delete the test method (it imports `McpAction` and asserts `not hasattr(McpAction, "INSTALL")`). 2. Confirm `test_invalid_subcommand_shows_usage` remains. 3. Run the file.
+
+### Method
+Edit the file, then run the focused tests after each step.
+
+### Details
+Lines `test_cmd_mcp.py:1316-1319`; live guard at `:630-640`.
+
+## Compatibility considerations
+N/A: behavior is unchanged.
+
+## Security considerations
+N/A: no input handling, authentication, or secret changes.
+
+## Rollback considerations
+N/A: revert the commit.
+
+## Validation plan
+- `uv run pytest tests/agent/commands -q` (the only removed node is `test_mcp_action_no_install`)
+- `uv run ruff check scripts tests`, `uv run mypy --no-namespace-packages scripts/agent/commands`, `PYTHONPATH=scripts uv run lint-imports`
+- `rg -n "commands\.enums|MaskedArgs" scripts tests docs registry`
+
+## Completion criteria
+- The change is applied and the validation commands pass.
+
+## Out of Scope
+- The `/mcp` subcommand validation, merging `models.py`, `StatsViewModel` changes, new registry-derived constants.
+- Deployment: a hand-off to `skills/deploy/SKILL.md` after commit and push, the user's decision.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Apply the change in this file | Pending | — | — |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 3 | Update documentation: the generated documents of this Plan | Pending | — | — |  |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-003`
+- **Source issue**: issues/20261214-102121_replrev003_delete-dead-command-vocabulary.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261215-114516_replrev003_delete-dead-command-vocabulary.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261215-120426
+- **Related target files**: `tests/agent/commands/test_cmd_mcp.py`

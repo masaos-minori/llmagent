@@ -114,8 +114,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: test first (row 1) | Pending | — | — |  |
-| 2 | Phase 2: extraction (rows 2-3) | Pending | — | — |  |
+| 1 | Phase 1: test first (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: extraction (rows 2-3) | In Progress | — | — |  |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -126,7 +126,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-120947_02_scripts_agent_commands_cmd_mcp.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-120947_03_scripts_agent_commands_registry.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -149,3 +150,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Constraints and Acceptance Criteria | `scripts/agent/commands/cmd_mcp.py` | 2 | AC-1, AC-2, AC-4 | `tests/agent/commands/test_cmd_mcp.py` | Explicit in issue |
 | REQ-001 | Issue Required Changes; Step 2 located both derivations | `scripts/agent/commands/registry.py` | 2 | AC-1, AC-4 | `tests/agent/commands/test_command_def_sync.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Constraints and Acceptance Criteria | `scripts/agent/commands/registry.py` | 2 | AC-1, AC-4 | `tests/agent/commands/test_command_def_sync.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-120947 -->

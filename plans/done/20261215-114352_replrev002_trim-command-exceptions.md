@@ -124,10 +124,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: repoint the test (row 1) | Pending | — | — |  |
-| 2 | Phase 2: delete the classes (row 2) | Pending | — | — |  |
-| 3 | Phase 3: correct the document (row 3) | Pending | — | — |  |
-| 4 | Phase 4: regenerate manifest and reference (rows 4-5) | Pending | — | — |  |
+| 1 | Phase 1: repoint the test (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: delete the classes (row 2) | In Progress | — | — |  |
+| 3 | Phase 3: correct the document (row 3) | In Progress | — | — |  |
+| 4 | Phase 4: regenerate manifest and reference (rows 4-5) | In Progress | — | — |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -138,7 +138,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-120405_02_scripts_agent_commands_exceptions.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-120405_03_docs_23_agent_agent_07_03_cli-and-commands-command-registry.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-120405_04_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-120405_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -161,3 +164,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Documentation Impact | `docs/23_agent/agent_07_03_cli-and-commands-command-registry.md` | 3 | AC-3 | N/A | Confirmed by repository evidence |
 | REQ-004 | Step 2: the manifest lists all three | `registry/manifests/agent_api.yaml` | 4 | AC-4 | N/A | Confirmed by repository evidence |
 | REQ-004 | Step 2: the manifest lists all three | `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | 4 | AC-4 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-120405 -->

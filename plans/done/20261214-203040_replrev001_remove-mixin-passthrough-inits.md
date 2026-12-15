@@ -244,10 +244,10 @@ is taken from `tools/fill_affected_areas.py`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: delete seven pass-through mixin `__init__` methods and their unused `Any` imports (rows 1-7) | Pending | — | — | release unit with phases 2-4 |
-| 2 | Phase 2: rewrite `_SessionMixin.__init__` to a no-argument signature (row 8) | Pending | — | — | release unit with phases 1, 3, 4 |
-| 3 | Phase 3: delete `MixinBase.__init__`, keep the class-level annotations (row 9) | Pending | — | — | release unit with phases 1, 2, 4 |
-| 4 | Phase 4: call `super().__init__()` with no arguments in `CommandRegistry.__init__` (row 10) | Pending | — | — | release unit with phases 1-3 |
+| 1 | Phase 1: delete seven pass-through mixin `__init__` methods and their unused `Any` imports (rows 1-7) | In Progress | — | — | release unit with phases 2-4 |
+| 2 | Phase 2: rewrite `_SessionMixin.__init__` to a no-argument signature (row 8) | In Progress | — | — | release unit with phases 1, 3, 4 |
+| 3 | Phase 3: delete `MixinBase.__init__`, keep the class-level annotations (row 9) | In Progress | — | — | release unit with phases 1, 2, 4 |
+| 4 | Phase 4: call `super().__init__()` with no arguments in `CommandRegistry.__init__` (row 10) | In Progress | — | — | release unit with phases 1-3 |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced, no `cp` line change; deploy is the user's decision |
 
 ### Blocker Log
@@ -258,7 +258,16 @@ is taken from `tools/fill_affected_areas.py`.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-120102_01_scripts_agent_commands_cmd_config.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-120102_02_scripts_agent_commands_cmd_config_display.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-120102_03_scripts_agent_commands_cmd_config_stats.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-120102_04_scripts_agent_commands_cmd_context.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-120102_05_scripts_agent_commands_cmd_debug.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-120102_06_scripts_agent_commands_cmd_mcp.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-120102_07_scripts_agent_commands_cmd_tooling.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261215-120102_08_scripts_agent_commands_cmd_session.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-120102_09_scripts_agent_commands_mixin_base.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-120102_10_scripts_agent_commands_registry.py.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -310,3 +319,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Summary and Requirements; the forwarding call read at `scripts/agent/commands/registry.py:70` in Step 2 | `scripts/agent/commands/registry.py` | 4 | AC-2, AC-5, AC-7 | `tests/agent/commands/test_command_registry_consistency.py`, `tests/agent/commands/test_command_def_sync.py`, `tests/agent/commands/test_removed_commands.py` | Confirmed by repository evidence |
 | REQ-006 | Issue Requirements; the handler validation loop read at `scripts/agent/commands/registry.py:71-84` in Step 2 | `scripts/agent/commands/registry.py` | 4 | AC-2, AC-5, AC-7 | `tests/agent/commands/test_command_registry_consistency.py`, `tests/agent/commands/test_command_def_sync.py`, `tests/agent/commands/test_removed_commands.py` | Confirmed by repository evidence |
 | REQ-007 | Issue Requirements; behavior equivalence is held by the recorded release unit and by AC-7, and the consumer scan found no other construction path | `scripts/agent/commands/registry.py` | 4 | AC-2, AC-5, AC-7 | `tests/agent/commands/test_command_registry_consistency.py`, `tests/agent/commands/test_command_def_sync.py`, `tests/agent/commands/test_removed_commands.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-120102 -->

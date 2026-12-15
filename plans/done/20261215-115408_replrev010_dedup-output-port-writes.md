@@ -110,8 +110,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: test first (row 1) | Pending | — | — |  |
-| 2 | Phase 2: extraction (row 2) | Pending | — | — |  |
+| 1 | Phase 1: test first (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: extraction (row 2) | In Progress | — | — |  |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -122,7 +122,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-121220_02_scripts_agent_commands_output_port.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -143,3 +143,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes; Step 2 found two identical bodies | `scripts/agent/commands/output_port.py` | 2 | AC-1, AC-2, AC-4 | `tests/test_output_port.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Constraints | `scripts/agent/commands/output_port.py` | 2 | AC-1, AC-2, AC-4 | `tests/test_output_port.py` | Explicit in issue |
 | REQ-003 | Issue Implementation Intent | `scripts/agent/commands/output_port.py` | 2 | AC-1, AC-2, AC-4 | `tests/test_output_port.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-121220 -->

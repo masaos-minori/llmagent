@@ -1,0 +1,82 @@
+## Goal
+Reword the helper docstring (``REQ-002``).
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+
+In scope: Reword the helper docstring. Not in scope: the other documents of this Plan.
+
+## Assumptions
+- The import is permitted: the import-linter contracts constrain only package roots and two `mcp_servers` rules; `agent.commands.mixin_base` loads only `agent.commands`, `agent.output_tags`, and `agent.commands.output_port`, so there is no cycle (Plan Step 2).
+- Both expressions read `ctx.services_required`, skip on a `None` `tools` or id, and call `set_session_id(str(id))` once, so the replacement is behavior-neutral.
+- The call stays after a successful `ctx.session.start()` and before `await self._repl_loop()`.
+- The startup copy has no test today; the new test goes into `tests/agent/test_session_correlation_refresh.py`.
+
+## Design decisions
+- Reuse the shared helper; do not copy the condition a third time.
+
+## Alternatives considered
+Relocating the helper to a services module was rejected: the contract permits the import.
+
+## Implementation
+### Target file
+`scripts/agent/commands/mixin_base.py`
+
+### Procedure
+1. Replace the sentence "MUST be called by every flow that changes the active session id outside the one-time startup wiring in repl_input_loop (session restore, new-session clear)" with a statement that every flow that sets or changes the active session id calls it, including startup (`ReplInputLoop.run`), session restore, and new-session clear. 2. Keep the no-op conditions sentence.
+
+### Method
+Edit the file, then run the focused tests after each step.
+
+### Details
+Current lines `mixin_base.py:30-39`.
+
+## Compatibility considerations
+N/A: behavior is unchanged.
+
+## Security considerations
+N/A: no input handling, authentication, or secret changes.
+
+## Rollback considerations
+N/A: revert the commit.
+
+## Validation plan
+- `uv run pytest tests/agent/test_session_correlation_refresh.py tests/agent/services/test_session_transition.py tests/agent/test_session_restore.py tests/agent/test_repl.py -q`
+- `uv run ruff check scripts tests`, `uv run mypy --no-namespace-packages scripts/agent/repl_input_loop.py scripts/agent/commands/mixin_base.py`, `PYTHONPATH=scripts uv run lint-imports`
+- `rg -n "set_session_id" scripts/agent` shows one call site; `rg -n "outside the one-time startup wiring" scripts` returns nothing
+
+## Completion criteria
+- The change is applied and the validation commands pass.
+
+## Out of Scope
+- `session_transition.py` ordering, the HTTP transport's pinning, the id encoding, the `run()` error branches.
+- Deployment: a hand-off to `skills/deploy/SKILL.md` after commit and push, the user's decision.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Apply the change in this file | Pending | — | — |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 3 | Update documentation: none expected (no hand-written document treats startup as an exception) | Pending | — | — |  |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-002`
+- **Source issue**: issues/20261214-102126_replrev008_dedup-session-correlation-refresh.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261215-115012_replrev008_dedup-session-correlation-refresh.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261215-121053
+- **Related target files**: `scripts/agent/commands/mixin_base.py`

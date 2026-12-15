@@ -133,10 +133,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: baseline (no target row) | Pending | — | — |  |
-| 2 | Phase 2: shared stubs (rows 1-3) | Pending | — | — |  |
-| 3 | Phase 3: config display tests (rows 4-5) | Pending | — | — |  |
-| 4 | Phase 4: token label test (row 6) | Pending | — | — |  |
+| 1 | Phase 1: baseline (no target row) | In Progress | — | — |  |
+| 2 | Phase 2: shared stubs (rows 1-3) | In Progress | — | — |  |
+| 3 | Phase 3: config display tests (rows 4-5) | In Progress | — | — |  |
+| 4 | Phase 4: token label test (row 6) | In Progress | — | — |  |
 | 5 | Phase 5: verification (no target row) | Pending | — | — | tests are not deployed |
 
 ### Blocker Log
@@ -147,7 +147,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-121325_01_tests_agent_commands__mcp_stubs.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-121325_02_tests_agent_commands_test_cmd_mcp.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-121325_03_tests_agent_commands_test_cmd_registry_note_removal.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-121325_04_tests_agent_commands_test_cmd_config_char.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-121325_05_tests_agent_commands_test_agent_cmd_config.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-121325_06_tests_agent_commands_test_agent_cmd_context.py.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -172,3 +177,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Step 2 found three other callers | `tests/agent/commands/test_agent_cmd_config.py` | 3 | AC-2, AC-5 | `tests/agent/commands/test_agent_cmd_config.py` | Confirmed by repository evidence |
 | REQ-001 | Issue Required Changes; Step 2 corrected the owner | `tests/agent/commands/test_agent_cmd_context.py` | 4 | AC-1, AC-5 | `tests/agent/commands/test_agent_cmd_context.py` | Confirmed by repository evidence |
 | REQ-005 | Issue Acceptance Criteria and Testing Expectations | N/A: verification only, no file row | — | AC-4, AC-5 |  | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-121325 -->

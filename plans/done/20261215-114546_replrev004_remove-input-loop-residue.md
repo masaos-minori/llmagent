@@ -105,8 +105,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: production change (row 2) | Pending | — | — |  |
-| 2 | Phase 2: test change (row 1) | Pending | — | — |  |
+| 1 | Phase 1: production change (row 2) | In Progress | — | — |  |
+| 2 | Phase 2: test change (row 1) | In Progress | — | — |  |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -117,7 +117,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261215-120630_02_scripts_agent_repl_input_loop.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -137,3 +137,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Required Changes; Step 2 found the unused locals | `tests/agent/test_repl.py` | 2 | AC-3 | `tests/agent/test_repl.py` | Confirmed by repository evidence |
 | REQ-001 | Issue Required Changes | `scripts/agent/repl_input_loop.py` | 1 | AC-1, AC-2 | `tests/agent/test_repl.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Required Changes and Constraints | `scripts/agent/repl_input_loop.py` | 1 | AC-1, AC-2 | `tests/agent/test_repl.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261215-120630 -->
