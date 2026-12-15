@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the wiring subsection | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — |  |
+| 1 | Add the wiring subsection | Completed | 20261215-144517 | 20261215-144517 | Step2 clean; Files: docs/23_agent/agent_11_01_memory-overview-and-modes.md (new Wiring subsection) |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261215-144517 | 20261215-144517 | ruff, mypy, lint-imports, bandit, check_docstrings, module size, docs consistency, reference --check clean; full suite 19756 passed; diff-cover 93% (5 of 83 changed lines uncovered) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

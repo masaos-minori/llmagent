@@ -163,10 +163,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: construct and inject the facade (rows 1-3) | In Progress | — | — |  |
-| 2 | Phase 2: extract at the persist step (rows 4-7) | In Progress | — | — |  |
-| 3 | Phase 3: finalize at session transitions (rows 8-9) | In Progress | — | — |  |
-| 4 | Phase 4: document the wiring (row 10) | In Progress | — | — |  |
+| 1 | Phase 1: construct and inject the facade (rows 1-3) | Completed | — | 20261215-144532 |  |
+| 2 | Phase 2: extract at the persist step (rows 4-7) | Completed | — | 20261215-144532 |  |
+| 3 | Phase 3: finalize at session transitions (rows 8-9) | Completed | — | 20261215-144532 |  |
+| 4 | Phase 4: document the wiring (row 10) | Completed | — | 20261215-144532 |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision; check the embedding endpoint first |
 
 ### Blocker Log
@@ -177,13 +177,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-112429_01_scripts_agent_context.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-112429_02_scripts_agent_factory.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-112429_03_tests_agent_test_agent_factory.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-112429_04_scripts_agent_session_persister.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112429_06_scripts_agent_repl.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112429_08_scripts_agent_services_session_transition.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-112429_10_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-112429_01_scripts_agent_context.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-112429_02_scripts_agent_factory.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-112429_03_tests_agent_test_agent_factory.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-112429_04_scripts_agent_session_persister.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112429_06_scripts_agent_repl.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112429_08_scripts_agent_services_session_transition.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-112429_10_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -1,40 +1,35 @@
 ## Goal
-Finalize the old session's memory before diagnostics at a transition (`REQ-006`).
+Add factory tests for the memory wiring (`REQ-001`, `REQ-002`, `REQ-003`, `REQ-008`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: `_finalize_old_session`. Not in scope: the transition pipeline.
+In scope: new tests in `tests/agent/test_agent_factory.py`. Not in scope: other tests.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (Option A, wire the layer; quote "Episodic Memoryを本番環境で利用します") recorded in the Issue. Quote it at the top of the implemented change.
 - Sequencing: lands after the embedding byte-order, SQL-constants, and project-parameter Plans so the construction passes no argument that is then deleted (Plan Dependencies).
 - The legacy implementation is recoverable with `git show 34e285b12^:<path>` for `factory.py`, `session_persister.py`, `services/session_transition.py`, and `conversation_state_manager.py` (Plan Background).
-- The legacy version called `persist_session_memories(snapshot)` before diagnostics; a failure only warns.
+- The existing context fixture is a mocked `ctx` (`tests/agent/test_agent_factory.py:97-260`); set `ctx.cfg.memory.use_memory_layer` and the embedding fields explicitly.
 
 ## Design decisions
-- Same snapshot for both calls; the existing broad `except` stays.
+- Assert behavior through `build_agent_context`, not by constructing the facade in the test.
 
 ## Alternatives considered
 The Issue's alternatives are recorded in the Plan (Option B dormant was rejected by the owner).
 
 ## Implementation
 ### Target file
-`scripts/agent/services/session_transition.py`
+`tests/agent/test_agent_factory.py`
 
 ### Procedure
-1. Add the companion tests first. 2. Add `await self._persister.persist_session_memories(snapshot)` before the diagnostics call.
+1. Test that `ctx.services_required.memory` is a `MemoryServices` when enabled and `None` when disabled. 2. Test the embedding client receives the URL, timeout, local-only, and enabled values. 3. Test the branch resolution fallback by patching `shared.git_helper.get_repo_info` (success, failure, detached HEAD). 4. Test a non-local URL with local-only raises.
 
 ### Method
 Keep each edit small; run the named tests after each step.
 
 ### Details
-Lines `session_transition.py:147-160`.
-
-### Companion test files
-- `tests/agent/services/test_session_transition.py`
-  - Procedure: Add tests that memory is finalized before diagnostics from one snapshot and that a memory failure only warns.
-  - Validation: `uv run pytest tests/agent/services/test_session_transition.py` passes.
+Write these tests first; they fail until the factory document is applied.
 
 ## Compatibility considerations
 N/A: internal wiring; the optional attribute defaults to `None`.
@@ -62,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the tests first, then apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: covered by the `agent_11_01` document of this Plan | Pending | — | — |  |
+| 1 | Write the tests first, then apply the change in this file | Completed | 20261215-144517 | 20261215-144517 | Step2 clean; Files: tests/agent/test_agent_factory.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-144517 | 20261215-144517 |  |
+| 3 | Update documentation: covered by the `agent_11_01` document of this Plan | Completed | 20261215-144517 | 20261215-144517 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -78,10 +73,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-006`
+- **Requirement ID**: `REQ-001`, `REQ-002`, `REQ-003`, `REQ-008`
 - **Source issue**: issues/done/20261214-192201_memrev001_resolve-memory-layer-wiring.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-112429
-- **Related target files**: `scripts/agent/services/session_transition.py`, `tests/agent/services/test_session_transition.py`
+- **Related target files**: `tests/agent/test_agent_factory.py`

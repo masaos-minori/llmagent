@@ -1,40 +1,35 @@
 ## Goal
-Call `persist_session_memories` after the diagnostics write in the REPL persist step (`REQ-005`).
+Add the optional `memory` attribute to `AppServices` (`REQ-003`), outside the required-services loop, defaulting to `None` (`REQ-008`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: `_persist_session_state`. Not in scope: the coordinator.
+In scope: the constructor parameter, the attribute, the `TYPE_CHECKING` import of `MemoryServices`, and the class docstring. Not in scope: `ConversationState` and `RuntimeStats`.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (Option A, wire the layer; quote "Episodic Memoryを本番環境で利用します") recorded in the Issue. Quote it at the top of the implemented change.
 - Sequencing: lands after the embedding byte-order, SQL-constants, and project-parameter Plans so the construction passes no argument that is then deleted (Plan Dependencies).
 - The legacy implementation is recoverable with `git show 34e285b12^:<path>` for `factory.py`, `session_persister.py`, `services/session_transition.py`, and `conversation_state_manager.py` (Plan Background).
-- The coordinator bounds the step with `asyncio.wait_for` under a write-gate authorization and records an unexpected exception as `FAILED`.
+- `repository_context` is the precedent for an optional attribute outside the invariant loop.
 
 ## Design decisions
-- One snapshot and one deadline feed both calls.
+- Keyword parameter `memory: MemoryServices | None = None`; store as `self.memory`.
 
 ## Alternatives considered
 The Issue's alternatives are recorded in the Plan (Option B dormant was rejected by the owner).
 
 ## Implementation
 ### Target file
-`scripts/agent/repl.py`
+`scripts/agent/context.py`
 
 ### Procedure
-1. Rewrite the stale persist test in the companion file and add the new tests first. 2. After `persist_session_diagnostics(snapshot, deadline=deadline)` add `await self._persister.persist_session_memories(snapshot, deadline=deadline)`.
+1. Add the `TYPE_CHECKING` import. 2. Add the parameter and attribute with a comment: intentionally absent when `use_memory_layer` is false. 3. Update the docstring.
 
 ### Method
 Keep each edit small; run the named tests after each step.
 
 ### Details
-Lines `repl.py:115-123`; the stale test is `test_repl.py:160-183`.
-
-### Companion test files
-- `tests/agent/test_repl.py`
-  - Procedure: Rewrite the stale memory persist test and add tests: memory runs after diagnostics with the shared snapshot and deadline, and a raised exception is recorded `FAILED` by the coordinator while later steps run.
-  - Validation: `uv run pytest tests/agent/test_repl.py tests/agent/test_resource_shutdown_coordinator.py` passes.
+Lines `context.py:336-393`; existing tests build `AppServices` with keywords.
 
 ## Compatibility considerations
 N/A: internal wiring; the optional attribute defaults to `None`.
@@ -62,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the tests first, then apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: covered by the `agent_11_01` document of this Plan | Pending | — | — |  |
+| 1 | Write the tests first, then apply the change in this file | Completed | 20261215-144517 | 20261215-144517 | Step2 clean; Files: scripts/agent/context.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-144517 | 20261215-144517 |  |
+| 3 | Update documentation: covered by the `agent_11_01` document of this Plan | Completed | 20261215-144517 | 20261215-144517 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -78,10 +73,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-005`
+- **Requirement ID**: `REQ-003`, `REQ-008`
 - **Source issue**: issues/done/20261214-192201_memrev001_resolve-memory-layer-wiring.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-112429
-- **Related target files**: `scripts/agent/repl.py`, `tests/agent/test_repl.py`
+- **Related target files**: `scripts/agent/context.py`

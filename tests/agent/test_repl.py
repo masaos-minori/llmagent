@@ -111,6 +111,7 @@ def _make_bare_repl(budget_seconds: float = 45.0) -> AgentREPL:
     repl._banner = StartupBanner(ctx, view)
     repl._persister = SessionPersister(ctx, MagicMock(), view)
     repl._persister.persist_session_diagnostics = AsyncMock()
+    repl._persister.persist_session_memories = AsyncMock()
     repl._input_loop = ReplInputLoop(
         ctx, view, repl._shutdown_event, budget=repl._shutdown_budget
     )
@@ -139,6 +140,47 @@ class TestPersistSessionStateSnapshot:
         repl._persister.persist_session_diagnostics.assert_awaited_once_with(
             snapshot, deadline=None
         )
+        repl._persister.persist_session_memories.assert_awaited_once_with(
+            snapshot, deadline=None
+        )
+
+    @pytest.mark.asyncio
+    async def test_memory_runs_after_diagnostics_with_the_shared_snapshot_and_deadline(
+        self,
+    ) -> None:
+        repl = _make_bare_repl()
+        snapshot = MagicMock(name="snapshot")
+        repl._persister.capture_snapshot = MagicMock(return_value=snapshot)
+        order = MagicMock()
+        order.attach_mock(repl._persister.persist_session_diagnostics, "diagnostics")
+        order.attach_mock(repl._persister.persist_session_memories, "memories")
+
+        await repl._persist_session_state(window=5.0)
+
+        names = [c[0] for c in order.mock_calls]
+        assert names == ["diagnostics", "memories"]
+        d_deadline = repl._persister.persist_session_diagnostics.await_args.kwargs[
+            "deadline"
+        ]
+        m_deadline = repl._persister.persist_session_memories.await_args.kwargs[
+            "deadline"
+        ]
+        assert d_deadline == m_deadline
+        assert repl._persister.persist_session_memories.await_args.args == (snapshot,)
+
+    @pytest.mark.asyncio
+    async def test_a_memory_failure_propagates_to_the_coordinator(self) -> None:
+        """The persist step does not swallow it: the coordinator records `FAILED` for the step
+        (`test_resource_shutdown_coordinator.py` pins that mapping)."""
+        repl = _make_bare_repl()
+        repl._persister.persist_session_memories = AsyncMock(
+            side_effect=RuntimeError("boom")
+        )
+
+        with pytest.raises(RuntimeError, match="boom"):
+            await repl._persist_session_state()
+
+        repl._persister.persist_session_diagnostics.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_the_window_becomes_the_deadline_the_persist_call_receives(
@@ -1935,6 +1977,9 @@ class TestRunResourceCleanup:
             if persist_error is not None:
                 raise persist_error
 
+        async def spy_memories(snapshot, *, deadline=None) -> None:
+            calls.append("persist_memories")
+
         real_close = repl._shutdown.close_resources
 
         async def spy_close() -> None:
@@ -1943,6 +1988,7 @@ class TestRunResourceCleanup:
             calls.append("close_resources_done")
 
         repl._persister.persist_session_diagnostics = spy_diagnostics
+        repl._persister.persist_session_memories = spy_memories
         repl._shutdown.close_resources = spy_close
         # The WAL work has its own tests; here it is stubbed so the records show the
         # sequence, not a real database that this REPL never opened.
@@ -1972,6 +2018,7 @@ class TestRunResourceCleanup:
             "input_loop.run",
             "close_resources_start",
             "persist_diagnostics",
+            "persist_memories",
             "close_resources_done",
         ], calls
         # One record per step, in the sequence order, from one close_resources() call.
@@ -1997,6 +2044,7 @@ class TestRunResourceCleanup:
         assert calls == [
             "close_resources_start",
             "persist_diagnostics",
+            "persist_memories",
             "close_resources_done",
         ], calls
         assert _step_record(repl._shutdown, STEP_PERSIST_SNAPSHOT).outcome is (
@@ -2019,6 +2067,7 @@ class TestRunResourceCleanup:
             "input_loop.run",
             "close_resources_start",
             "persist_diagnostics",
+            "persist_memories",
             "close_resources_done",
         ], calls
         assert [r.name for r in repl._shutdown.report.records] == list(SHUTDOWN_STEPS)
@@ -2050,6 +2099,28 @@ class TestRunResourceCleanup:
         assert "persist_snapshot_error" in persist.detail
         warnings = [str(c.args[0]) for c in repl._view.write_warning.call_args_list]
         assert any("persist_snapshot" in w for w in warnings), warnings
+
+    @pytest.mark.asyncio
+    async def test_memory_failure_is_recorded_failed_and_shutdown_continues(
+        self,
+    ) -> None:
+        repl = _make_real_wired_repl()
+        calls: list[str] = []
+        self._install_spies(repl, calls)
+        repl._persister.persist_session_memories = AsyncMock(
+            side_effect=RuntimeError("memory failed")
+        )
+
+        with patch("agent.repl.StartupOrchestrator") as MockStartup:
+            self._startup_patch(MockStartup)
+            await repl.run()
+
+        assert "persist_diagnostics" in calls
+        assert calls[-1] == "close_resources_done"
+        persist = _step_record(repl._shutdown, STEP_PERSIST_SNAPSHOT)
+        assert persist.outcome is ShutdownOutcome.FAILED
+        assert "persist_snapshot_error" in persist.detail
+        assert [r.name for r in repl._shutdown.report.records] == list(SHUTDOWN_STEPS)
 
     @pytest.mark.asyncio
     async def test_persist_step_timeout_records_timed_out(self) -> None:

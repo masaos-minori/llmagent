@@ -145,14 +145,31 @@ class SessionTransitionService:
             )
 
     async def _finalize_old_session(self) -> None:
-        """Persist the old session's diagnostics from one snapshot.
+        """Persist the old session's memory and diagnostics from one snapshot.
 
-        A failure only warns: the old session's rows are already persisted.
+        Memory runs first so a session switched away from still reaches the memory layer
+        (``memory_finalized_count`` stops the same history being finalized again at exit).
+        A failure of either step only warns: the old session's rows are already persisted,
+        and a memory failure does not skip the diagnostics.
         """
         if self._ctx.session.session_id is None:
             return
         try:
             snapshot = self._persister.capture_snapshot()
+        except Exception as exc:  # noqa: BLE001 — finalization is best effort; the transition must not abort on it
+            logger.warning(
+                "Old-session finalization failed (%s); continuing the transition",
+                type(exc).__name__,
+            )
+            return
+        try:
+            await self._persister.persist_session_memories(snapshot)
+        except Exception as exc:  # noqa: BLE001 — finalization is best effort; the transition must not abort on it
+            logger.warning(
+                "Old-session memory finalization failed (%s); continuing the transition",
+                type(exc).__name__,
+            )
+        try:
             await self._persister.persist_session_diagnostics(snapshot)
         except Exception as exc:  # noqa: BLE001 — finalization is best effort; the transition must not abort on it
             logger.warning(

@@ -16,6 +16,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from agent.factory import (
     _build_tool_executor,
+    _resolve_branch_for_memory,
     build_agent_context,
     init_tracer,
 )
@@ -33,6 +34,7 @@ from agent.services.maintenance_jobs import MaintenanceJobRegistry
 from agent.shutdown_budget import ShutdownBudget
 from audit_store.client import AuditClient, AuditUnavailableError
 from audit_store.events import AuditEvent
+from shared.git_helper import FailureReason, RepoInfoResult
 from shared.mcp_config import (
     McpServerConfig,
     StartupMode,
@@ -770,6 +772,99 @@ class TestRouterCleanupDelegation:
 
 
 # ── plain-REPL intent store wiring (mcpdl001 REQ-007) ────────────────────────
+
+
+class TestMemoryServicesWiring:
+    """`build_agent_context` constructs the Episodic Memory facade only when enabled."""
+
+    @staticmethod
+    def _enable_memory(ctx: Any, *, url: str = "http://localhost:8081/embed") -> None:
+        ctx.cfg.memory.use_memory_layer = True
+        ctx.cfg.memory.memory_embed_url = url
+        ctx.cfg.memory.memory_embed_enabled = True
+        ctx.cfg.memory.memory_embed_timeout_sec = 3.5
+        ctx.cfg.memory.memory_local_only = False
+
+    def test_memory_is_none_when_disabled(self, monkeypatch: Any) -> None:
+        _apply_patches(monkeypatch)
+        ctx = _make_ctx(use_memory_layer=False)
+
+        build_agent_context(ctx, _make_view())
+
+        assert ctx.services.memory is None
+
+    def test_memory_is_a_facade_when_enabled(self, monkeypatch: Any) -> None:
+        from agent.memory.services import MemoryServices
+
+        _apply_patches(monkeypatch)
+        monkeypatch.setattr(
+            "agent.factory.get_repo_info",
+            lambda: RepoInfoResult(success=True, data={"branch": "feat-x"}),
+        )
+        ctx = _make_ctx()
+        self._enable_memory(ctx)
+
+        build_agent_context(ctx, _make_view())
+
+        assert isinstance(ctx.services.memory, MemoryServices)
+        assert ctx.services.memory.injection._branch == "feat-x"
+        assert ctx.services.memory.ingestion._branch == "feat-x"
+        assert ctx.services.memory.ingestion._repo == ""
+
+    def test_embedding_client_receives_the_memory_configuration(
+        self, monkeypatch: Any
+    ) -> None:
+        _apply_patches(monkeypatch)
+        monkeypatch.setattr(
+            "agent.factory.get_repo_info",
+            lambda: RepoInfoResult(success=False),
+        )
+        ctx = _make_ctx()
+        self._enable_memory(ctx)
+
+        build_agent_context(ctx, _make_view())
+
+        client = ctx.services.memory.embedding_client
+        assert client is not None
+        status = client.get_status()
+        assert status.enabled is True
+        assert client._config.embed_url.startswith("http://localhost:8081")
+        assert client._config.timeout == 3.5
+        assert client._config.local_only is False
+
+    def test_local_only_rejects_a_non_local_url(self, monkeypatch: Any) -> None:
+        _apply_patches(monkeypatch)
+        ctx = _make_ctx()
+        self._enable_memory(ctx, url="http://embed.example.com/embed")
+        ctx.cfg.memory.memory_local_only = True
+
+        with pytest.raises(ValueError, match="memory_local_only"):
+            build_agent_context(ctx, _make_view())
+
+    def test_branch_resolution_success(self, monkeypatch: Any) -> None:
+        monkeypatch.setattr(
+            "agent.factory.get_repo_info",
+            lambda: RepoInfoResult(success=True, data={"branch": "master"}),
+        )
+        assert _resolve_branch_for_memory() == "master"
+
+    def test_branch_resolution_detached_head_is_global_scope(
+        self, monkeypatch: Any
+    ) -> None:
+        monkeypatch.setattr(
+            "agent.factory.get_repo_info",
+            lambda: RepoInfoResult(success=True, data={"branch": "HEAD (detached)"}),
+        )
+        assert _resolve_branch_for_memory() == ""
+
+    def test_branch_resolution_failure_is_global_scope(self, monkeypatch: Any) -> None:
+        monkeypatch.setattr(
+            "agent.factory.get_repo_info",
+            lambda: RepoInfoResult(
+                success=False, failure_reason=FailureReason.NOT_A_GIT_REPO
+            ),
+        )
+        assert _resolve_branch_for_memory() == ""
 
 
 class TestPlainReplIntentStoreWiring:

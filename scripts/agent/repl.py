@@ -118,11 +118,13 @@ class AgentREPL:
         The snapshot is the session state the persist step reads. ``window`` is the
         seconds the coordinator says this step may take; it becomes one monotonic
         deadline for the persist call, so a step that runs out of time stops reading
-        instead of being cut off mid-write.
+        instead of being cut off mid-write. Episodic memory extraction runs after the
+        diagnostics write, inside the same step, against the same snapshot and deadline.
         """
         snapshot = self._persister.capture_snapshot()
         deadline = None if window is None else time.monotonic() + window
         await self._persister.persist_session_diagnostics(snapshot, deadline=deadline)
+        await self._persister.persist_session_memories(snapshot, deadline=deadline)
 
     async def run(self) -> None:
         """Start the interactive REPL."""

@@ -36,11 +36,13 @@ if TYPE_CHECKING:
     from shared.types import LLMMessage
 
     from agent.context import AgentContext
+    from agent.memory.models import HistoryMessage
     from agent.workflow.state_store import StateStore
 
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
 from agent.diagnostic_store import DiagnosticStore
+from agent.message_schema import unexpected_message_keys
 from agent.output_tags import OutputTag
 from agent.wal_checkpoint_manager import format_sqlite_error
 
@@ -269,6 +271,93 @@ class SessionPersister:
         except (sqlite3.Error, RuntimeError):
             pass
         return rag_query_count, rag_stage_outcomes, False
+
+    @staticmethod
+    def _history_messages(snap: SessionPersistenceSnapshot) -> list[HistoryMessage]:
+        """Convert snapshot history to memory-layer messages, warning on odd keys."""
+        from agent.memory.models import (
+            HistoryMessage,
+        )  # lazy: keeps startup free of memory
+
+        history: list[HistoryMessage] = []
+        for m in snap.history:
+            unexpected = unexpected_message_keys(dict(m))
+            if unexpected:
+                logger.warning(
+                    "Unexpected keys in history message for role '%s': %s",
+                    m.get("role"),
+                    sorted(unexpected),
+                )
+            history.append(
+                HistoryMessage(role=m["role"], content=m.get("content") or "")
+            )
+        return history
+
+    def _already_finalized(self, snap: SessionPersistenceSnapshot) -> bool:
+        """Return True when this session's unchanged history was already finalized."""
+        if snap.session_id is None:
+            return False
+        finalized = self._ctx.session.memory_finalized_count(snap.session_id)
+        if finalized and len(snap.history) <= finalized:
+            logger.info(
+                "Skipping session memories: session %s already finalized",
+                snap.session_id,
+            )
+            return True
+        return False
+
+    async def persist_session_memories(
+        self,
+        snapshot: SessionPersistenceSnapshot | None = None,
+        *,
+        deadline: float | None = None,
+    ) -> None:
+        """Extract and persist session memories before compression or resource close.
+
+        Reads session id, history and turn id from ``snapshot``, which is never
+        re-captured when one is supplied. Skips (logging the reason) when no session was
+        started, the snapshot generation is stale, the same history was already
+        finalized, or ``deadline`` (a monotonic instant) has already passed, in which
+        case the skip is reported rather than started. The write is refused when the
+        Session store reports `critical` capacity. A failure is contained as a warning
+        and the finalized record is written only after success.
+        """
+        snap = snapshot if snapshot is not None else self.capture_snapshot()
+        if snap.session_id is None:
+            logger.info("Skipping session memories: no started session")
+            return
+        if not self._snapshot_is_live(snap, "session memories"):
+            return
+        if _deadline_spent(deadline):
+            logger.warning(
+                "Skipping session memories: the persist step deadline of %s is spent",
+                deadline,
+            )
+            self._view.write_warning(
+                f"{OutputTag.NON_FATAL} Session memories were not persisted: "
+                "the shutdown deadline was spent"
+            )
+            return
+        if self._already_finalized(snap):
+            return
+        if self._capacity_refuses_write("memories"):
+            return
+        services = self._ctx.services
+        if services is None or services.memory is None:
+            return
+        try:
+            await services.memory.on_session_stop(
+                session_id=snap.session_id,
+                history=self._history_messages(snap),
+                turn_id=snap.turn_id,
+            )
+            self._ctx.session.record_memory_finalized(
+                snap.session_id, len(snap.history)
+            )
+        except (RuntimeError, sqlite3.Error, OSError):
+            logger.exception(
+                "Memory on_session_stop failed; session data may be incomplete"
+            )
 
     async def persist_session_diagnostics(
         self,

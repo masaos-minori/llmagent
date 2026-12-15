@@ -14,14 +14,18 @@ Both implement LifecycleManagerProtocol.
 
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import httpx
 from audit_store.client import AuditClient
 from audit_store.socket_writer import SocketWriter, resolve_socket_path
-from shared.llm_client import LLMClient, build_llm_url
+from db.store_protocols import get_embedding_dims
+from shared.git_helper import get_repo_info
+from shared.llm_client import LLMClient, build_embed_url, build_llm_url
 from shared.mcp_health import McpServerHealthRegistry
 from shared.otel_tracer import TracerProtocol, build_tracer
 from shared.tool_executor import ToolExecutor
@@ -36,6 +40,11 @@ from agent.repository_gateway import RepositoryGateway
 from agent.services.config_pending_state import PendingConfigState
 from agent.services.maintenance_jobs import MaintenanceJobRegistry
 from agent.workflow.state_store import StateStore
+
+if TYPE_CHECKING:
+    from agent.memory.services import MemoryServices
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -182,6 +191,7 @@ def build_agent_context(
     hist_mgr = _build_history_manager(ctx, view, http)
     job_registry = MaintenanceJobRegistry()
     pending_config = PendingConfigState()
+    memory = _build_memory_services(ctx, http)
 
     ctx.services = AppServices(
         http=http,
@@ -194,9 +204,80 @@ def build_agent_context(
         gateway=RepositoryGateway(executor=tools_result.tools, cfg=ctx.cfg),
         health_registry=tools_result.health_registry,
         pending_config=pending_config,
+        memory=memory,
     )
 
     _wire_plain_repl_intent_store(ctx)
+
+
+def _resolve_branch_for_memory() -> str:
+    """Resolve the git branch for the memory layer; "" (global scope) on any failure.
+
+    A detached HEAD also yields "": an event written there would match no branch.
+    """
+    result = get_repo_info()
+    if result.success and result.data:
+        branch = result.data.get("branch", "")
+        return "" if branch == "HEAD (detached)" else branch
+    logger.warning(
+        "Memory branch resolution failed: %s; falling back to global scope",
+        result.failure_reason if result.failure_reason else "unknown",
+    )
+    return ""
+
+
+def _build_memory_services(
+    ctx: AgentContext, http: httpx.AsyncClient
+) -> MemoryServices | None:
+    """Build the Episodic Memory facade when ``use_memory_layer`` is true, else None.
+
+    The memory package is imported here so a disabled layer costs nothing at startup.
+    Policy objects and retriever parameters keep their package defaults; the remaining
+    ``MemoryConfig`` keys are plumbed by the configuration work, not here. The embedding
+    client receives the full connection settings because ``memory_local_only`` is a
+    safety setting. ``repository`` stays empty and the branch is resolved once.
+    """
+    if not ctx.cfg.memory.use_memory_layer:
+        return None
+
+    from agent.memory.embedding_client import (  # lazy
+        EmbeddingClient,
+        EmbeddingClientConfig,
+    )
+    from agent.memory.ingestion import MemoryIngestionService  # lazy
+    from agent.memory.injection import InjectionPolicy, MemoryInjectionService  # lazy
+    from agent.memory.retriever import HybridRetriever  # lazy
+    from agent.memory.services import MemoryServices  # lazy
+    from agent.memory.store import MemoryStore  # lazy
+
+    memory_cfg = ctx.cfg.memory
+    embed_client = EmbeddingClient(
+        EmbeddingClientConfig(
+            embed_url=build_embed_url(memory_cfg.memory_embed_url),
+            timeout=memory_cfg.memory_embed_timeout_sec,
+            local_only=memory_cfg.memory_local_only,
+        ),
+        http,
+        enabled=memory_cfg.memory_embed_enabled,
+    )
+    retriever = HybridRetriever(embed_client=embed_client, db_config=ctx.cfg.db)
+    store = MemoryStore(embed_dim=get_embedding_dims(), db_config=ctx.cfg.db)
+    branch = _resolve_branch_for_memory()
+    injection = MemoryInjectionService(
+        InjectionPolicy(), retriever, embed_client, branch=branch
+    )
+    ingestion = MemoryIngestionService(
+        store, retriever, embed_client, branch=branch, db_config=ctx.cfg.db
+    )
+    logger.info("MemoryServices initialised (use_memory_layer=True)")
+    return MemoryServices(
+        injection=injection,
+        ingestion=ingestion,
+        store=store,
+        retriever=retriever,
+        embedding_client=embed_client,
+        db_config=ctx.cfg.db,
+    )
 
 
 def _wire_plain_repl_intent_store(ctx: AgentContext) -> None:

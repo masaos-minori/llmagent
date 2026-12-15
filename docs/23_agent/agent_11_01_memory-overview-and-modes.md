@@ -58,6 +58,12 @@ Episodic Memory is the Agent's only persistent long-term memory.
 - Internal retention, consistency, backup, and recovery manage it; it is recovered only from a verified SQLite backup.
 - The initial event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history`; this document owns the taxonomy (ADR-008 Decision Detail #24). Retention is configurable per event type and state-aware: age alone never authorizes deletion, protection is applied in the order state, importance, relation, and then age, and an event type that is not in the configured mapping is never deletable. Episodic full-text search is required and Vector search is optional derived functionality.
 
+### Wiring
+
+- Construction: `build_agent_context` in `scripts/agent/factory.py` builds the memory facade only when `use_memory_layer` is true and stores it in the optional `AppServices.memory`; with the flag false the attribute is `None` and the memory package is never imported at startup. The repository scope stays empty and the branch is resolved once at construction (an empty branch, the global scope, on failure or a detached HEAD).
+- Extraction: events are extracted and persisted at session end inside the `persist_snapshot` shutdown step, after the diagnostics write, and when a session is left through `/session load` or `/clear new`. A history already finalized is not extracted again.
+- Retrieval: the per-turn consumer is `ConversationStateManager.handle_memory_injection`, the one hook the Orchestrator and the workflow engine adapter both call.
+
 ## Context Budget
 
 The final payload is budgeted across the system prompt, Repository Context, Episodic Memory, conversation history, tool schemas, the current input, and the response reserve. Reduction order: low-ranked Episodic Memory first, then low-ranked Repository Context sections, then older conversation history. Mandatory canonical Repository Context is never silently removed. When mandatory input alone still exceeds the context limit after that order, the payload is refused fail-closed rather than trimmed silently, recorded as `REASON_IRREDUCIBLE_OVERFLOW` in `scripts/agent/context_budget.py`. `/context` reports the usage (see agent_07_08).

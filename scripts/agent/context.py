@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from agent.diagnostic_store import DiagnosticStore
     from agent.history import HistoryManager
     from agent.lifecycle_protocol import LifecycleManagerProtocol
+    from agent.memory.services import MemoryServices
     from agent.repository_context import RepositoryContextSnapshot
     from agent.repository_gateway import RepositoryGateway
     from agent.services.maintenance_jobs import MaintenanceJobRegistry
@@ -348,6 +349,8 @@ class AppServices:
     Initial state); the read-only accessor on AgentContext exposes it.
     audit_client is the single audit-domain entry point: no consumer carries its own
     audit sink, and the unavailable state is the client's, not a None slot (REQ-002).
+    memory is the Episodic Memory facade, built by factory.py only when
+    ``use_memory_layer`` is true; it is intentionally None when the layer is disabled.
     """
 
     def __init__(
@@ -364,6 +367,7 @@ class AppServices:
         runtime_tools: RuntimeToolRegistry | None = None,
         pending_config: PendingConfigState | None = None,
         repository_context: RepositoryContextSnapshot | None = None,
+        memory: MemoryServices | None = None,
     ) -> None:
         """Initialize all required service references for the agent runtime."""
         # enforce invariant — all required services must be non-None
@@ -392,6 +396,9 @@ class AppServices:
         # Optional by design (Decision D1): None until row 26's first-use build
         # populates it, outside the required-services invariant loop above.
         self.repository_context: RepositoryContextSnapshot | None = repository_context
+        # Optional by design: None when use_memory_layer is false; outside the
+        # required-services invariant loop above.
+        self.memory: MemoryServices | None = memory
         # Plain-REPL session intent-store close hook (mcpdl001 REQ-007), set by
         # factory._wire_plain_repl_intent_store; closed by
         # ResourceShutdownCoordinator with the other AppServices resources.

@@ -86,6 +86,9 @@ def _persister(order: list[str], ctx: SimpleNamespace) -> MagicMock:
     p.capture_snapshot.side_effect = lambda: order.append(
         f"capture:{ctx.session.session_id}"
     )
+    p.persist_session_memories = AsyncMock(
+        side_effect=lambda snap: order.append(f"memories:{ctx.session.session_id}")
+    )
     p.persist_session_diagnostics = AsyncMock(
         side_effect=lambda snap: order.append(f"diagnostics:{ctx.session.session_id}")
     )
@@ -142,6 +145,7 @@ class TestLoad:
 
         assert order == [
             f"capture:{old_id}",
+            f"memories:{old_id}",
             f"diagnostics:{old_id}",
         ]
 
@@ -155,7 +159,23 @@ class TestLoad:
         await service.load(200)
 
         persister.capture_snapshot.assert_called_once_with()
+        persister.persist_session_memories.assert_awaited_once_with("one-snapshot")
         persister.persist_session_diagnostics.assert_awaited_once_with("one-snapshot")
+
+    async def test_a_memory_failure_only_warns_and_diagnostics_still_run(
+        self, ctx: SimpleNamespace, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        service, persister, _ = _service(ctx)
+        persister.persist_session_memories.side_effect = RuntimeError("memory down")
+
+        with caplog.at_level(logging.WARNING):
+            result = await service.load(200)
+
+        assert result.session_id == 200
+        assert ctx.session.session_id == 200
+        persister.persist_session_diagnostics.assert_awaited_once()
+        assert "memory finalization failed (RuntimeError)" in caplog.text
+        assert "memory down" not in caplog.text
 
     async def test_unknown_session_leaves_everything_and_skips_finalization(
         self, ctx: SimpleNamespace
@@ -318,6 +338,7 @@ class TestClearNew:
 
         assert order == [
             f"capture:{old_id}",
+            f"memories:{old_id}",
             f"diagnostics:{old_id}",
         ]
         assert new_id == ctx.session.session_id
