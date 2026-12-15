@@ -57,8 +57,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the two dict delegation tests | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Delete the two dict delegation tests | Completed | — | — | verified against HEAD before editing: the two dict delegation tests were at tests/agent/test_lifecycle.py:1554-1561 (TestSubprocessManagerGuardAndDelegation) and :1690-1695 (TestRouterObservabilityDelegation), matching the plan evidence. Both deleted, nothing else touched; the typed delegation tests at :1630 and :1697 and the helper fixtures they use were kept. Completion scan: rg get_process_snapshot over the file returns no match. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | validation green: tests/agent/test_lifecycle.py 89 passed, ruff clean, ruff format check pass. Full filtered suite confirmation: 19,756 passed, 1 skipped, no flaky occurrence. Node count grew by 14 relative to the previous run because the rebase before the previous push absorbed remote commits adding the memory-wiring nodes; the two deleted nodes account for the rest (19,745 - 2 + 14 = 19,757 testcases in the junit report). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

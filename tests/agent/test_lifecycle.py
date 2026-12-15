@@ -1551,15 +1551,6 @@ class TestSubprocessManagerGuardAndDelegation:
 
         start.assert_not_awaited()
 
-    def test_get_process_snapshot_delegates(self) -> None:
-        mgr = _SubprocessLifecycleManager(
-            {"s": _http_subprocess_cfg()}, _mock_tool_executor()
-        )
-        expected = {"pid": 4242}
-        mgr._http_mgr.get_process_snapshot = MagicMock(return_value=expected)
-
-        assert mgr.get_process_snapshot("s") is expected
-
     @pytest.mark.asyncio
     async def test_ensure_ready_starts_when_os_not_alive(self) -> None:
         cfg = _http_subprocess_cfg()
@@ -1686,13 +1677,6 @@ class TestRouterObservabilityDelegation:
             last_exit_code=None,
             stderr_log="",
         )
-
-    def test_get_process_snapshot_delegates(self) -> None:
-        mgr = self._mgr()
-        expected = {"pid": 4242}
-        mgr._subprocess_mgr.get_process_snapshot = MagicMock(return_value=expected)
-
-        assert mgr.get_process_snapshot("s") is expected
 
     def test_get_process_info_delegates(self) -> None:
         mgr = self._mgr()
