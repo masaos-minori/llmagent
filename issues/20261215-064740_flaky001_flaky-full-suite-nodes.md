@@ -1,4 +1,4 @@
-# Five flaky test nodes appear only in the parallel full-suite run
+# Six flaky test nodes appear only in the parallel full-suite run
 
 ## Priority
 Low
@@ -9,17 +9,18 @@ Identify the mechanism that makes test nodes fail in the full `-n logical` suite
 while passing on an isolated re-run, and fix the tests so they pass in the full run
 repeatedly. The intended outcome is a stated root cause per node and a deterministic fix;
 no test is skipped, xfailed, or deselected, and none of the nodes is entered in
-`tools/known_test_failures_baseline.txt`. Five nodes are in scope, in two mechanism
-classes: four order- or load-dependent nodes with no confirmed cause, and one node whose
-cause is confirmed as a wall-clock boundary in its own assertion.
+`tools/known_test_failures_baseline.txt`. Six nodes are in scope, in two mechanism
+classes: four order- or load-dependent nodes with no confirmed cause, and two nodes whose
+assertion reads the wall clock twice, so the two clock reads can straddle a second.
 
-The five nodes:
+The six nodes:
 
 - `tests/audit_store/test_writer_server.py::TestCapacityState::test_the_counters_and_the_commit_time_reach_the_published_reading`
 - `tests/shared/test_mcp_dedup_concurrency.py::TestOwnerConditionalLease::test_heartbeat_blocks_stale_recovery`
 - `tests/integration/test_session_sqlite.py::test_b04_concurrent_writes_no_corruption`
 - `tests/tools/test_set_step_status_batch.py::test_notes_replace_is_idempotent`
 - `tests/mcp_servers/test_mcp_dispatch_concurrency.py::TestLeaseHeartbeat::test_lease_renewed_while_the_handler_runs`
+- `tests/audit_store/test_retention.py::TestHoldWrite::test_the_default_stamp_is_the_shared_iso_format`
 
 ## Background
 
@@ -83,7 +84,7 @@ reported as a new failure.
 Run count for the five-run criterion, recorded 2026-12-15: the CI-parity selection ran six times on this host,
 the failing occurrence above plus five consecutive clean runs after it. That selection executes all four nodes,
 so the pass-in-five-consecutive-runs branch is met for the three unconfirmed nodes, which stay open for a stated
-mechanism; `test_notes_replace_is_idempotent` is judged by its clock-boundary test, not by the run count.
+mechanism; `test_notes_replace_is_idempotent` and `test_the_default_stamp_is_the_shared_iso_format` are judged by their clock-boundary tests, not by the run count.
 
 - `TestLeaseHeartbeat::test_lease_renewed_while_the_handler_runs` is the fifth node, recorded 2026-12-15 at HEAD
   `2c8af059e` with this cycle's added nodes in the working tree: it failed in the full `-n logical` run that includes
@@ -99,6 +100,20 @@ mechanism; `test_notes_replace_is_idempotent` is judged by its clock-boundary te
    occurrences in two separate runs, so this node is reproduced as order- or load-dependent like the audit_store node, while the
    mechanism stays `Needs confirmation`. Its five-run streak restarted at this occurrence, and this occurrence is in a run that
    excludes integration tests, so it is recorded as an occurrence and not as one of the counted confirmation runs.
+
+- `TestHoldWrite::test_the_default_stamp_is_the_shared_iso_format` is the sixth node, registered 2026-12-15 on its second
+  occurrence. First occurrence recorded 2026-12-15 in the full filtered `-n logical` run of procedure
+  `implementations/done/20261214-192011_01_scripts_agent_startup.py.md` (startuprev009 cycle, commit `f17dd5318`): 1 failed, 19,731 passed,
+  1 skipped, `compare_test_baseline.py --rerun-alone` labelled the node `passes alone`; recorded in that procedure's Step 2 Notes only,
+  unregistered per the single-occurrence policy. Second occurrence recorded 2026-12-15 at commit `40a3d77dd` in the full filtered run of
+  procedure `implementations/20261215-101148_01_scripts_agent_lifecycle_protocol.py.md`: 1 failed, 19,743 passed, 1 skipped in 302.70 s, and
+  `compare_test_baseline.py --rerun-alone` labelled the node `passes alone` again. Two occurrences in two separate runs, so it is registered here.
+  Its assertion compares the stamp `create_hold` writes at insert time with a second `now_iso()` read at assertion time
+  (`tests/audit_store/test_retention.py:578`), so the mechanism is the same wall-clock boundary as `test_notes_replace_is_idempotent`: the double
+  clock read is `Explicit in code`, and the attribution to the two recorded failures is `Strongly implied by code`, Confidence High, because both
+  occurrences failed in the full run and passed alone. This node is not order-dependent; it fails whenever the insert and the assertion straddle a
+  second. Both recorded runs exclude integration tests, so neither is one of the counted confirmation runs, and its five-run count restarts at zero
+  for the integration-included command.
 
 The common shape is order- and load-dependence, not a defect in the code under test. Two
 runs of the full suite at commit `ce64b426e` produced one failure each, and neither node
@@ -168,6 +183,7 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
 ## Target Files or Areas
 
 - `tests/audit_store/test_writer_server.py`
+- `tests/audit_store/test_retention.py`
 - `tests/shared/test_mcp_dedup_concurrency.py`
 - `tests/integration/test_session_sqlite.py`
 - `tests/tools/test_set_step_status_batch.py`
@@ -184,14 +200,16 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
   and adjust the assertion or the budget.
 - Make the batch tool's idempotence assertion independent of the wall clock by stamping both calls
   with the same `--date`.
+- Make the retention node's hold-stamp assertion independent of the wall clock by pinning the insert-time and
+  assertion-time clock reads to the same fixed clock, so the two cannot straddle a second.
 - Record the outcome in the issue's own follow-up documentation; do not add entries to
   `tools/known_test_failures_baseline.txt`.
 
 ## Constraints
 
-- MUST NOT skip, xfail, deselect, or randomly re-run-mark any of the five nodes; the suite must
+- MUST NOT skip, xfail, deselect, or randomly re-run-mark any of the six nodes; the suite must
   still execute them.
-- MUST NOT enter any of the five nodes in `tools/known_test_failures_baseline.txt`; that file's
+- MUST NOT enter any of the six nodes in `tools/known_test_failures_baseline.txt`; that file's
   rules require a reason naming an issue for a deterministic defect, and the baseline is only
   updated with `--update` or `--add` with the owner's approval.
 - MUST NOT change production code under `scripts/` for this issue; the suspected cause is in the
@@ -205,7 +223,7 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
 
 ## Acceptance Criteria
 
-- Each of the five nodes passes in five consecutive full `-n logical` suite runs that include integration
+- Each of the six nodes passes in five consecutive full `-n logical` suite runs that include integration
   tests, or the node is reported `Not reproducible` with the run count stated. The session node cannot be
   judged before it is executed by such a run, and the lease-heartbeat node's count restarts at its first
   recorded occurrence on 2026-12-15.
@@ -296,4 +314,4 @@ tools, or `tools/set_step_status_batch.py`. Change only what this issue requires
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261215-064740
-- **Related target files**: `tests/audit_store/test_writer_server.py`, `tests/shared/test_mcp_dedup_concurrency.py`, `tests/integration/test_session_sqlite.py`, `tests/tools/test_set_step_status_batch.py`
+- **Related target files**: `tests/audit_store/test_writer_server.py`, `tests/shared/test_mcp_dedup_concurrency.py`, `tests/integration/test_session_sqlite.py`, `tests/tools/test_set_step_status_batch.py`, `tests/audit_store/test_retention.py`
