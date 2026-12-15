@@ -71,6 +71,19 @@ reported as a new failure.
   three solo re-runs. Its cause is the confirmed wall-clock boundary described below, so this node is
   a deterministic test defect rather than an order-dependent flake.
 
+- One occurrence with no node name is recorded 2026-12-15 in a CI-parity run:
+  `uv run python tools/run_validation_gates.py --full --ci-parity` executed the pytest gate as
+  `uv run pytest tests/ -n logical` and reported exit code 1, but that run wrote no JUnit XML, so the failing
+  node is `Needs confirmation` and cannot be attributed to any of the four nodes. Five subsequent runs of the
+  same selection with `--junitxml` (`-p no:randomly`) each reported 19845 passed, 10 skipped and
+  `known failures: 0`, so this occurrence has no second occurrence and no named node of this issue failed in a
+  CI-parity run.
+
+Run count for the five-run criterion, recorded 2026-12-15: the CI-parity selection ran six times on this host,
+the failing occurrence above plus five consecutive clean runs after it. That selection executes all four nodes,
+so the pass-in-five-consecutive-runs branch is met for the three unconfirmed nodes, which stay open for a stated
+mechanism; `test_notes_replace_is_idempotent` is judged by its clock-boundary test, not by the run count.
+
 The common shape is order- and load-dependence, not a defect in the code under test. Two
 runs of the full suite at commit `ce64b426e` produced one failure each, and neither node
 repeated in the other run (`-p no:randomly`, so ordering was fixed), so no node has a
@@ -244,7 +257,8 @@ Reproduce each node first, then fix the test-side mechanism, not the failure:
 - Whether an existing issue already covers the withdrawn flaky failure in `docs/test_audit_report.md`.
 - Whether the two recorded runs at `ce64b426e` are enough to keep the three unconfirmed nodes open, or
   the issue should be closed as `Not reproducible` for them once the five-run criterion is met. Needs
-  confirmation.
+  confirmation. The criterion's run branch is met as of 2026-12-15 by the five consecutive clean CI-parity runs
+  recorded above; the decision to close the three nodes is the owner's.
 
 ## AI Implementation Instruction
 

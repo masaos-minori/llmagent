@@ -19,7 +19,9 @@ Result classification uses the canonical vocabulary from ``rules/ai-execution.md
 a skipped or unavailable gate is ``Not available``, never ``Pass``.
 
 Sub commands: default runs the selected gates (``--base`` sets the git ref, default
-``master``; ``--full`` selects full mode). ``drift`` verifies every rules/tool-gates.md checker and
+``master``; ``--full`` selects full mode, and ``--ci-parity`` runs the ``pytest`` gate the way CI
+does, without the marker filter, which requires ``--full``). ``drift`` verifies every
+rules/tool-gates.md checker and
 every tool-backed pre-commit hook has a mapping (or reviewed ``COMMIT_ONLY_HOOKS``) entry,
 exiting non-zero on any drift (REQ-006, hook parity).
 
@@ -78,6 +80,7 @@ from tools._validation_gate_ids import (  # noqa: F401 — re-exported for tests
 from tools._validation_gate_report import render_summary
 from tools._validation_gate_toolchain import (
     TOOLCHAIN_GATES,  # noqa: F401 — re-exported for tests/tools/test_run_validation_gates.py
+    adapt_ci_parity,
 )
 
 if TYPE_CHECKING:
@@ -385,13 +388,17 @@ def _run_gates(
     verbose: bool = False,
     failures_only: bool = False,
     coverage: str = COVERAGE_AUTO,
+    ci_parity: bool = False,
 ) -> int:
     changed = _changed_files(base)
     gates, coverage_skipped = adapt_coverage(
         select_gates(changed, mode), changed, coverage
     )
+    gates = adapt_ci_parity(gates, ci_parity)
     results = run_gates(gates, jobs=jobs, changed_files=changed)
-    render_summary(results, changed, mode, base, verbose, failures_only)
+    # `mode` stays the canonical selection key; only the printed label carries the option.
+    label = f"{mode} (ci-parity)" if ci_parity else mode
+    render_summary(results, changed, label, base, verbose, failures_only)
     if coverage_skipped:
         print(SKIPPED_NOTE)
     return 1 if any(res.status == "Fail" for res in results) else 0
@@ -450,6 +457,13 @@ def build_parser() -> argparse.ArgumentParser:
         "diff-cover runs only when a scripts/ Python file changed; `always` keeps both",
     )
     parser.add_argument(
+        "--ci-parity",
+        action="store_true",
+        help="Full mode: run the pytest gate as .github/workflows/ci.yml runs it, without "
+        "the -m marker filter, so the integration, production_paths_allowed and repo_scan "
+        "tests run locally too (requires --full)",
+    )
+    parser.add_argument(
         "--jobs",
         type=_positive_int,
         default=None,
@@ -480,7 +494,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.ci_parity and not args.full:
+        parser.error("--ci-parity requires --full")
     if args.action == "drift":
         return _run_drift()
     return _run_gates(
@@ -490,6 +507,7 @@ def main(argv: list[str] | None = None) -> int:
         args.verbose,
         args.failures_only,
         args.coverage,
+        args.ci_parity,
     )
 
 
