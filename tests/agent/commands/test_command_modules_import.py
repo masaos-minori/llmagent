@@ -26,7 +26,7 @@ def test_the_discovered_module_list_covers_the_registry_and_mcp_modules() -> Non
 
     assert "cmd_mcp" in names
     assert "registry" in names
-    assert len(names) >= 20
+    assert len(names) >= 19
 
 
 @pytest.mark.parametrize("name", _module_names())

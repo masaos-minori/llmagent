@@ -1316,8 +1316,3 @@ class TestMcpCommandDefinition:
         mcp_def = next(cd for cd in _COMMANDS if cd.name == "/mcp")
         assert mcp_def.prefix is True
         assert mcp_def.is_async is True
-
-    def test_mcp_action_no_install(self):
-        from agent.commands.enums import McpAction
-
-        assert not hasattr(McpAction, "INSTALL")

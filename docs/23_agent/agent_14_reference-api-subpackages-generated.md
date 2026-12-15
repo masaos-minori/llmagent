@@ -43,10 +43,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `SubcommandSpec` | `class SubcommandSpec` | Declarative metadata for one subcommand. |
 |  | `CommandDef` | `class CommandDef` | Declarative metadata for one slash command. |
 | `scripts/agent/commands/db_session_ops.py` | `DbSessionOps` | `class DbSessionOps` | Handles session database operations: health, checkpoint, vacuum, purge, recover, retention. |
-| `scripts/agent/commands/enums.py` | `CommandKind` | `class CommandKind` | Categories of slash commands available in the agent REPL. |
-|  | `DbAction` | `class DbAction` | Actions available under the legacy /db command group, absent from _COMMANDS. |
-|  | `McpAction` | `class McpAction` | Actions available under the /mcp command group. |
-|  | `SessionAction` | `class SessionAction` | Actions available under the /session command group. |
 | `scripts/agent/commands/exceptions.py` | `CommandParseError` | `class CommandParseError` | Raised when a command line cannot be parsed into a valid command. |
 |  | `CommandValidationError` | `class CommandValidationError` | Raised when parsed command arguments fail domain validation. |
 |  | `CommandDispatchError` | `class CommandDispatchError` | Raised when a command cannot be dispatched (e.g. unknown command name). |
@@ -55,7 +51,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `refresh_session_correlation` | `def refresh_session_correlation(ctx) -> None` | Refresh the MCP transport correlation id after a session-id change. |
 |  | `MixinBase` | `class MixinBase` | Shared annotation base for CommandRegistry mixins. |
 | `scripts/agent/commands/models.py` | `LatencySnapshot` | `class LatencySnapshot` | Per-tool latency stats mapping tool_name to a list of elapsed-second samples. |
-|  | `MaskedArgs` | `class MaskedArgs` | Decoded and masked tool arguments for display (arg_name -> masked value). |
 |  | `StatsViewModel` | `class StatsViewModel` | Aggregated statistics from an active agent session. |
 | `scripts/agent/commands/output_port.py` | `OutputPort` | `class OutputPort` | Interface for writing structured output from slash commands. |
 |  | `CliOutputPort` | `class CliOutputPort` | Concrete OutputPort that writes to stdout via print(). |

@@ -76,26 +76,6 @@ entries:
   signature: class DbSessionOps
   summary: 'Handles session database operations: health, checkpoint, vacuum, purge,
     recover, retention.'
-- file: scripts/agent/commands/enums.py
-  kind: class
-  name: CommandKind
-  signature: class CommandKind
-  summary: Categories of slash commands available in the agent REPL.
-- file: scripts/agent/commands/enums.py
-  kind: class
-  name: DbAction
-  signature: class DbAction
-  summary: Actions available under the legacy /db command group, absent from _COMMANDS.
-- file: scripts/agent/commands/enums.py
-  kind: class
-  name: McpAction
-  signature: class McpAction
-  summary: Actions available under the /mcp command group.
-- file: scripts/agent/commands/enums.py
-  kind: class
-  name: SessionAction
-  signature: class SessionAction
-  summary: Actions available under the /session command group.
 - file: scripts/agent/commands/exceptions.py
   kind: class
   name: CommandParseError
@@ -136,11 +116,6 @@ entries:
   name: LatencySnapshot
   signature: class LatencySnapshot
   summary: Per-tool latency stats mapping tool_name to a list of elapsed-second samples.
-- file: scripts/agent/commands/models.py
-  kind: class
-  name: MaskedArgs
-  signature: class MaskedArgs
-  summary: Decoded and masked tool arguments for display (arg_name -> masked value).
 - file: scripts/agent/commands/models.py
   kind: class
   name: StatsViewModel

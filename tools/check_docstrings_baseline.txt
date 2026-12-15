@@ -12,7 +12,6 @@ agent/commands/cmd_mcp.py	empty description
 agent/commands/cmd_session.py	empty description
 agent/commands/command_defs.py	empty description
 agent/commands/command_defs_list.py	empty description
-agent/commands/enums.py	missing separator
 agent/commands/exceptions.py	missing separator
 agent/commands/mixin_base.py	missing separator
 agent/commands/models.py	missing separator

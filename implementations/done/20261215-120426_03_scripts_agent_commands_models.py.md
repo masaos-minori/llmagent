@@ -1,10 +1,10 @@
 ## Goal
-Regenerate the manifest (``REQ-004``).
+Delete `MaskedArgs` (``REQ-002``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Regenerate the manifest. Not in scope: the other documents of this Plan.
+In scope: Delete `MaskedArgs`. Not in scope: the other documents of this Plan.
 
 ## Assumptions
 - `enums.py` has one importer, `tests/agent/commands/test_cmd_mcp.py:1317-1319`; `MaskedArgs` has none (Plan Step 2).
@@ -19,16 +19,16 @@ Replacing the enums with a registry-derived constant was rejected: `_COMMANDS` i
 
 ## Implementation
 ### Target file
-`registry/manifests/agent_api.yaml`
+`scripts/agent/commands/models.py`
 
 ### Procedure
-1. Run `uv run python tools/generate_reference_table.py --manifests`. 2. Confirm only the five names disappear.
+1. Delete `class MaskedArgs` (lines 20-24). 2. Keep `LatencySnapshot` and `StatsViewModel`; keep `from typing import Any` only if still used (it is not after the deletion: remove it if unused). 3. Keep the module docstring accurate.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Lines `agent_api.yaml:81-97,156-157`.
+`models.py:20-24`; check `rg -n "Any" scripts/agent/commands/models.py` after the edit.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: the generated documents of this Plan | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-164149 | 20261215-164149 | Step2 clean; Files: scripts/agent/commands/models.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-164149 | 20261215-164149 |  |
+| 3 | Update documentation: the generated documents of this Plan | Completed | 20261215-164149 | 20261215-164149 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +72,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261214-102121_replrev003_delete-dead-command-vocabulary.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-114516_replrev003_delete-dead-command-vocabulary.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-120426
-- **Related target files**: `registry/manifests/agent_api.yaml`
+- **Related target files**: `scripts/agent/commands/models.py`

@@ -6,7 +6,6 @@ Frozen dataclass ViewModels and DTOs for built-in slash-command handlers.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 
 @dataclass(frozen=True)
@@ -14,13 +13,6 @@ class LatencySnapshot:
     """Per-tool latency stats mapping tool_name to a list of elapsed-second samples."""
 
     data: dict[str, list[float]]
-
-
-@dataclass(frozen=True)
-class MaskedArgs:
-    """Decoded and masked tool arguments for display (arg_name -> masked value)."""
-
-    data: dict[str, Any]
 
 
 @dataclass(frozen=True)

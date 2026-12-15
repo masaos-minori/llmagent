@@ -126,9 +126,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: remove the enum test (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: delete the dead code (rows 2-3) | In Progress | — | — |  |
-| 3 | Phase 3: regenerate manifest and reference (rows 4-5) | In Progress | — | — |  |
+| 1 | Phase 1: remove the enum test (row 1) | Completed | — | 20261215-164218 |  |
+| 2 | Phase 2: delete the dead code (rows 2-3) | Completed | — | 20261215-164218 |  |
+| 3 | Phase 3: regenerate manifest and reference (rows 4-5) | Completed | — | 20261215-164218 |  |
 | 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -139,11 +139,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-120426_01_tests_agent_commands_test_cmd_mcp.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-120426_02_scripts_agent_commands_enums.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-120426_03_scripts_agent_commands_models.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-120426_04_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-120426_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-120426_01_tests_agent_commands_test_cmd_mcp.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-120426_02_scripts_agent_commands_enums.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-120426_03_scripts_agent_commands_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-120426_04_registry_manifests_agent_api.yaml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-120426_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
