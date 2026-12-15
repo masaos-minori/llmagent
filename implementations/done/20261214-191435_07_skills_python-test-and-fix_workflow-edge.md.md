@@ -87,10 +87,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 6: the new edge file with the moved notes | Pending | — | — | REQ-004 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the size gate |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | T-004 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Phase 6: the new edge file with the moved notes | Completed | — | — | REQ-004 verified at HEAD 0b16e382a: skills/python-test-and-fix/ held only SKILL.md and workflow.md before this cycle, so the new file takes the default 20,480 B ceiling and no baseline row; the moved notes were at workflow.md:318-321. Deviation: the notes are paraphrased at one point, adding 'which is what the tool's selection run uses', because Method requires the section to name the tool; the other wording is the moved text. The section is named Cycle scope so row 6's pointer resolves, and it points at the code-implementation edge file's Cycle scope section instead of copying the table. pre-execution stale detection reported one mismatch only after this cycle created the file, new_target_exists for skills/python-test-and-fix/workflow-edge.md, because the row declares the file as new; the file is this cycle's own output, so the report is post-hoc and does not abort the cycle |
+| 2 | Add or update tests per Validation plan | N/A | — | — | covered by the size gate no test node owns instruction text; the Validation plan assigns the size gate as the checker |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | T-004 1,371 B after creation, headroom 19,109 B, check_skill_size.py exit 0; run_validation_gates.py exit 0 with check_skills_references, check_skills_heading_cycles, check_skill_size, and the three ADR gates passing on the combined state of rows 6 and 7, which is what makes row 6's dangling-reference finding resolve. No heading cycle: this section points at the code-implementation section, which does not point back. Manual read: the notes match what row 6 removed from Step 10 and the filter text matches MARKER_FILTER in tools/select_cycle_tests.py. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

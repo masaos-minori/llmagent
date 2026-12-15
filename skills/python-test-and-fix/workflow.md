@@ -295,10 +295,11 @@ Add `@pytest.mark.timeout(5)` to individual tests that involve LLM calls or netw
 
 ## Step 10: Impact-Based Execution
 
-Use `pytest --testmon-forceselect` together with `-m` while iterating on a fix within this same session; run the
-repository's full, non-testmon suite once before considering the task complete
-(Step 11) regardless of testmon results — testmon narrows re-runs during iteration, it
-does not replace the final full run. The full run is `uv run pytest -n logical -m "not integration and not production_paths_allowed and not repo_scan"` (the
+Use `uv run python tools/select_cycle_tests.py` while iterating on a fix within this same session: it
+decides the cycle scope from the change set and delegates the run with the documented filter of
+`rules/toolchain.md` section 6, so the cycle runs the tool's selection. Run the repository's full suite
+once before considering the task complete (Step 11), at the end of a plan batch or release unit, and CI runs
+everything regardless of what the tool selected; the selection never replaces that run. The full run is `uv run pytest -n logical -m "not integration and not production_paths_allowed and not repo_scan"` (the
 suite is large; its size was not measured when this was written, so expect a long run); run `-m integration` too only when the
 change touches code those tests cover or the user asks. Record the pass/fail counts. Run it in the background with the output redirected to a file in a temporary directory outside the repository (`mktemp -d`), and read only the summary line and the `FAIL`/`ERROR` lines.
 
@@ -315,10 +316,8 @@ uv run pytest --testmon-noselect -m "not integration and not production_paths_al
 uv run pytest --testmon-forceselect -m "not integration and not production_paths_allowed and not repo_scan" tests/       # select only tests affected by changes, on top of -k/-m filters
 ```
 
-Plain `--testmon` is deactivated whenever `-m` is given (testmon prints "selection
-automatically deactivated because -m was used") and then runs every test, so always pair `-m`
-with `--testmon-forceselect`. `--testmon-noselect` is the testmon option that deselects nothing;
-`--testmon-forceselect` narrows the selection, so it is not a full run.
+The plain-`--testmon` deactivation fact and the select-option distinction are in the
+`Cycle scope` section of `skills/python-test-and-fix/workflow-edge.md`.
 
 The `repo_scan` marker labels tests that scan the whole repository, so their result depends
 on the repository and not on the change under test. Iteration runs deselect them with

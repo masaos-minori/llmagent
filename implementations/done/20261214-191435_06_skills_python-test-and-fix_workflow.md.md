@@ -74,10 +74,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 6: the Step 10 rewrite and the edge-file pointer | Pending | — | — | REQ-004 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the size gate |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | T-004 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Phase 6: the Step 10 rewrite and the edge-file pointer | Completed | — | — | REQ-004 verified at HEAD 0b16e382a: 27,812 B, headroom 0 B, recorded row at tools/check_skill_size_baseline.txt:30, notes paragraph at :318-321. Anchor correction: the iteration-guidance paragraph is :298-303, its first sentence :298-301, so the recorded :298-299 is short by two lines. SKILL.md is not modified; finding: its Step 10 load-table row still restates the plain --testmon deactivation fact that now also lives in the edge file, a duplication this cycle cannot fix because SKILL.md is not a target row. The rewrite states the policy once and cites the filter through rules/toolchain.md section 6, which row 8 documents; the suite-size sentence and the background-run instructions stay unchanged. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | covered by the size gate no test node owns instruction text; the Validation plan assigns the size gate as the checker |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | T-004 size before 27,812 B (headroom 0 B), after 27,804 B (8 B), at or below the recorded baseline, check_skill_size.py exit 0. check_skills_references reported 1 finding, dangling-reference at :320 for skills/python-test-and-fix/workflow-edge.md, which is row 7's own scope; the file is below the default ceiling so row 9 needs no row for it. Per the owner's confirmed ordering decision the cycle was processed alone with the finding recorded and the commit held until row 7 landed, so rows 6 and 7 land in one commit; the gate is green on the combined state. The file is now below its recorded ceiling, so row 9 can tighten :30 to 27,804 B. Manual read: Step 10 states the policy once and the pointer resolves after row 7. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
