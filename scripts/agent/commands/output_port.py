@@ -111,16 +111,21 @@ class CliOutputPort:
     """Concrete OutputPort that writes to stdout via print().
 
     Implements the unified OutputPort Protocol including merged Writer and
-    ExportOutputPort Protocol methods.
+    ExportOutputPort Protocol methods. Success and no-data lines intentionally carry no
+    `OutputTag`; tags are reserved for the error, usage, warn, fatal, and context classes.
     """
 
     def write(self, text: str) -> None:
         """Write plain text output."""
         print(text)
 
+    def _write_untagged(self, text: str) -> None:
+        """Print one untagged command message with the two-space indent."""
+        print(f"  {text}")
+
     def write_success(self, text: str) -> None:
         """Write a success message prefixed with a space."""
-        print(f"  {text}")
+        self._write_untagged(text)
 
     def write_error(self, text: str) -> None:
         """Write an error message prefixed with '[error]'."""
@@ -128,7 +133,7 @@ class CliOutputPort:
 
     def write_no_data(self, text: str) -> None:
         """Write a no-data message prefixed with a space."""
-        print(f"  {text}")
+        self._write_untagged(text)
 
     def write_validation_error(self, text: str) -> None:
         """Write a validation error message prefixed with '[usage]'."""

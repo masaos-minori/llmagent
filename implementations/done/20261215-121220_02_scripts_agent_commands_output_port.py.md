@@ -63,9 +63,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: none expected (generated summaries use the first docstring line, unchanged) | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-185003 | 20261215-185003 | Step2 clean; Files: scripts/agent/commands/output_port.py, tests/test_output_port.py (parity test compares unstripped output) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-185003 | 20261215-185003 |  |
+| 3 | Update documentation: none expected (generated summaries use the first docstring line, unchanged) | Completed | 20261215-185003 | 20261215-185003 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

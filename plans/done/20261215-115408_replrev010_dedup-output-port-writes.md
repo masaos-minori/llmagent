@@ -110,8 +110,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: test first (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: extraction (row 2) | In Progress | — | — |  |
+| 1 | Phase 1: test first (row 1) | Completed | — | 20261215-185004 |  |
+| 2 | Phase 2: extraction (row 2) | Completed | — | 20261215-185004 |  |
 | 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -122,7 +122,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-121220_02_scripts_agent_commands_output_port.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-121220_02_scripts_agent_commands_output_port.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

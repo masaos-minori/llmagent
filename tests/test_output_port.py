@@ -208,6 +208,12 @@ class TestOutputPortProtocolCoverage:
         captured = capsys.readouterr()
         assert captured.out.strip() == "empty"
 
+    def test_untagged_messages_share_one_format(self, capsys: Any) -> None:
+        port = CliOutputPort()
+        port.write_success("x")
+        port.write_no_data("x")
+        assert capsys.readouterr().out == "  x\n  x\n"
+
     def test_clioutputport_write_validation_error_prefix(self, capsys: Any) -> None:
         port = CliOutputPort()
         port.write_validation_error("bad")
