@@ -236,55 +236,6 @@ class McpStatusService:
         )
         return result
 
-    async def _get_http_status(
-        self,
-        probe: httpx.AsyncClient,
-        url: str,
-        headers: dict[str, str] | None = None,
-        *,
-        timeout_sec: float | None = None,
-    ) -> tuple[McpAvailability, str, bool, bool, str]:
-        """Probe the MCP server health endpoint and return availability with details.
-
-        `timeout_sec` is the server's effective `health_timeout` (REQ-001); the client's own
-        timeout applies when it is not supplied.
-        """
-        if not url:
-            return McpAvailability.NO_URL, "", False, False, ""
-        probe_result = await _probe_mcp_health_detail(
-            probe, url, headers, timeout_sec=timeout_sec
-        )
-        sandbox = ""
-        reason = ""
-        if probe_result.body and isinstance(probe_result.body, dict):
-            details = probe_result.body.get("details", {})
-            if isinstance(details, dict):
-                sb = details.get("sandbox_backend", "")
-                if sb:
-                    sandbox = str(sb)
-            reason_raw = probe_result.body.get("reason") or probe_result.body.get(
-                "message"
-            )
-            if reason_raw is not None:
-                reason = str(reason_raw)
-        if not probe_result.reachable or probe_result.status_code is None:
-            return McpAvailability.FAIL, sandbox, False, False, reason
-        if probe_result.status_code == HTTPStatus.OK:
-            return (
-                McpAvailability.OK,
-                sandbox,
-                probe_result.restart_recommended,
-                probe_result.operator_action_required,
-                reason,
-            )
-        return (
-            McpAvailability.HTTP_ERROR,
-            sandbox,
-            probe_result.restart_recommended,
-            probe_result.operator_action_required,
-            reason,
-        )
-
     async def _get_http_status_with_interpretation(
         self,
         probe: httpx.AsyncClient,

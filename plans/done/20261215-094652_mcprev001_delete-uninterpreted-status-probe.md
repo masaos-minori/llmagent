@@ -103,9 +103,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: port the two sandbox tests to the interpreted probe (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: delete `_get_http_status` (row 2) | In Progress | — | — |  |
-| 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 1 | Phase 1: port the two sandbox tests to the interpreted probe (row 1) | Completed | — | — | two sandbox tests ported to the interpreted probe, ran green before the deletion; node ids unchanged; finding recorded in the procedure: the naming sentence is a test docstring, the class has no docstring. |
+| 2 | Phase 2: delete `_get_http_status` (row 2) | Completed | — | — | 49-line dead probe block deleted; interpreted probe byte-unchanged; rg scan clean; imports remain used. |
+| 3 | Phase 3: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision verification green per procedure Step 3 (file 31, services 768, agent 5711, ruff, mypy, size, reference check, gates, full filtered suite 19,718 passed 1 skipped). Deploy hand-off: no deploy executed in the memo3 cycle; the scripts/ change is committed for the next deploy sync, the user's decision. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -115,7 +115,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-100921_02_scripts_agent_services_mcp_status.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261215-100921_02_scripts_agent_services_mcp_status.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

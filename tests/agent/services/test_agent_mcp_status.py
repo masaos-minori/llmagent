@@ -90,7 +90,7 @@ class TestTierLabels:
 class TestGetHttpStatusSandboxBackend:
     @pytest.mark.asyncio
     async def test_reads_sandbox_backend_from_details(self) -> None:
-        """_get_http_status reads sandbox_backend from details dict."""
+        """_get_http_status_with_interpretation reads sandbox_backend from details dict."""
         service = McpStatusService.__new__(McpStatusService)
 
         class _FakeResponse:
@@ -114,7 +114,14 @@ class TestGetHttpStatusSandboxBackend:
             _restart_rec,
             _op_action,
             _reason,
-        ) = await service._get_http_status(_FakeClient(), "http://localhost:8009")
+            _self_reported,
+            _dep_summary,
+            _detail_summary,
+            _parse_failure,
+            _probe_result,
+        ) = await service._get_http_status_with_interpretation(
+            _FakeClient(), "http://localhost:8009"
+        )
         assert avail == McpAvailability.OK
         assert sandbox == "firejail"
 
@@ -145,7 +152,14 @@ class TestGetHttpStatusSandboxBackend:
             _restart_rec,
             _op_action,
             _reason,
-        ) = await service._get_http_status(_FakeClient(), "http://localhost:8009")
+            _self_reported,
+            _dep_summary,
+            _detail_summary,
+            _parse_failure,
+            _probe_result,
+        ) = await service._get_http_status_with_interpretation(
+            _FakeClient(), "http://localhost:8009"
+        )
         assert avail == McpAvailability.OK
         assert sandbox == ""
 

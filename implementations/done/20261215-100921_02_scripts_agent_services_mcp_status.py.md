@@ -67,10 +67,10 @@ Revert the commit; the deleted method and the original tests return together.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Port the two sandbox tests to the interpreted probe and run them green (companion test file) | Pending | — | — |  |
-| 2 | Delete `_get_http_status` from `scripts/agent/services/mcp_status.py` | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: N/A, no document names the method | Pending | — | — |  |
+| 1 | Port the two sandbox tests to the interpreted probe and run them green (companion test file) | Completed | — | — | two tests re-pointed to _get_http_status_with_interpretation, unpacking its ten-tuple, assertions on index 0 and 1 unchanged; fake client and response classes unchanged. Finding, the procedure names a class docstring sentence: TestGetHttpStatusSandboxBackend has no class docstring at HEAD, the sentence naming _get_http_status is the first test's docstring, and that was updated; test names stayed so node ids are unchanged. Ran green (2 passed) while the dead variant still existed, as the Design decision requires. |
+| 2 | Delete `_get_http_status` from `scripts/agent/services/mcp_status.py` | Completed | — | — | deleted the 49-line block from async def _get_http_status( to the line before the interpreted variant; the interpreted probe is byte-unchanged (the file diff contains no added lines); rg _get_http_status\b over scripts tests returns no match; HTTPStatus, McpAvailability and _probe_mcp_health_detail remain used by the interpreted variant, ruff reports no F401. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | validation plan green: test file 31 passed before and after, tests/agent/services 768 passed, tests/agent 5711 passed, ruff and mypy clean (731 files, no new suppression), check_module_size all modules under 32768 B, generate_reference_table --check no drift, gates pass. Full filtered suite confirmation: 19,718 passed, 1 skipped. |
+| 4 | Update documentation: N/A, no document names the method | N/A | — | — | verified no document names the method: rg over docs returns no match. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
