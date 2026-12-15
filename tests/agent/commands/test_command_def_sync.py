@@ -12,9 +12,11 @@ Verifies:
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from agent.commands.command_defs_list import _COMMANDS
 from agent.commands.registry import CommandRegistry
 from agent.repl import completion_command_names, reserved_repl_command_names
@@ -123,23 +125,54 @@ def test_help_tools_count_placeholder_when_registry_absent() -> None:
 # --- Handler lookup correctness ---
 
 
-def test_get_handler_exact_match() -> None:
+@pytest.mark.asyncio
+async def test_dispatch_routes_an_exact_match_to_its_handler() -> None:
     registry = _make_registry()
-    reload_cmd = next((c for c in _COMMANDS if c.name == "/reload"), None)
-    assert reload_cmd is not None, "/reload not found in _COMMANDS"
-    handler = registry._get_handler(reload_cmd)
-    assert callable(handler)
+    registry._cmd_reload = MagicMock()  # type: ignore[method-assign] — intentional test-only replacement of a bound method
+
+    assert await registry.dispatch("/reload") is True
+
+    registry._cmd_reload.assert_called_once_with()
 
 
-def test_get_handler_prefix_command() -> None:
-    """A prefix command resolves to its handler. `/memory` was the example here; `/mcp` is
-    the retained prefix command the lookup is now asserted on."""
+@pytest.mark.asyncio
+async def test_dispatch_routes_a_prefix_command_with_its_arguments() -> None:
+    """`/mcp` is the retained prefix command the routing is asserted on."""
     registry = _make_registry()
-    mcp_cmd = next((c for c in _COMMANDS if c.name == "/mcp"), None)
-    assert mcp_cmd is not None, "/mcp not found in _COMMANDS"
-    assert mcp_cmd.prefix is True
-    handler = registry._get_handler(mcp_cmd)
-    assert callable(handler)
+    registry._cmd_mcp = AsyncMock()  # type: ignore[method-assign] — intentional test-only replacement of a bound method
+
+    assert await registry.dispatch("/mcp status") is True
+
+    registry._cmd_mcp.assert_awaited_once_with("status")
+
+
+@pytest.mark.asyncio
+async def test_an_unmatched_line_calls_no_handler() -> None:
+    registry = _make_registry()
+    registry._cmd_reload = MagicMock()  # type: ignore[method-assign] — intentional test-only replacement of a bound method
+
+    assert await registry.dispatch("/nosuchcommand") is False
+
+    registry._cmd_reload.assert_not_called()
+
+
+def test_construction_rejects_an_unknown_handler_name() -> None:
+    bad = dataclasses.replace(_COMMANDS[0], handler="_cmd_does_not_exist")
+    with (
+        patch("agent.commands.registry._COMMANDS", [bad]),
+        pytest.raises(AttributeError, match="unknown handler"),
+    ):
+        _make_registry()
+
+
+def test_construction_rejects_an_async_mismatch() -> None:
+    sync_cmd = next(c for c in _COMMANDS if not c.is_async)
+    bad = dataclasses.replace(sync_cmd, is_async=True)
+    with (
+        patch("agent.commands.registry._COMMANDS", [bad]),
+        pytest.raises(TypeError, match="is_async"),
+    ):
+        _make_registry()
 
 
 # --- Async dispatch ---

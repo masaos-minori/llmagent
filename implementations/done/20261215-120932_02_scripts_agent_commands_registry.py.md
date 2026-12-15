@@ -62,9 +62,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: the module docstring inside this document; no other document names `_get_handler` | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-175115 | 20261215-175115 | Step2 clean; Files: scripts/agent/commands/registry.py, tests/agent/commands/test_command_def_sync.py (the new construction and routing tests pass against the old code too; they pin behavior the change must keep) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-175115 | 20261215-175115 |  |
+| 3 | Update documentation: the module docstring inside this document; no other document names `_get_handler` | Completed | 20261215-175115 | 20261215-175115 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

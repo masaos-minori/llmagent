@@ -8,25 +8,26 @@ All _cmd_* methods operate solely on AgentContext injected in __init__,
 with no dependency on AgentREPL itself.
 
 Mixins (keep in sync with CommandRegistry base class list):
-  cmd_session.py    — _SessionMixin:    /session commands
+  cmd_session.py    — _SessionMixin:    /session, /jobs
   cmd_mcp.py        — _McpMixin:        /mcp commands
   cmd_config.py     — _ConfigMixin:     /config, /stats, /reload
-   cmd_context.py    — _ContextMixin:    /context, /clear, /undo, /history, /compact
-   cmd_tooling.py    — _ToolingMixin:    /plan
+  cmd_context.py    — _ContextMixin:    /context, /clear, /undo, /history, /compact
+  cmd_tooling.py    — _ToolingMixin:    /plan
   cmd_debug.py      — _DebugMixin:      /debug
+  this module       — CommandRegistry:  /help
 
 _COMMANDS ownership:
   _COMMANDS is IMPORTED from agent.commands.command_defs_list.
   It is NOT defined in this module.
-  This module owns: dispatch behavior (dispatch(), _get_handler())
-                    and the fail-fast handler validation in __init__.
+  This module owns: dispatch behavior (dispatch(), which resolves the handler of the
+                    matched command at call time) and the fail-fast handler
+                    validation in __init__.
 """
 
 import inspect
 import logging
 import sqlite3
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Awaitable, Callable
 
 from agent.commands.cmd_config import _ConfigMixin
 from agent.commands.cmd_context import _ContextMixin
@@ -83,15 +84,6 @@ class CommandRegistry(
                     f"{kind}, but CommandDef.is_async={_cmd.is_async}"
                 )
 
-    def _get_handler(self, cmd: CommandDef) -> Callable[..., Any]:
-        """Return the bound callable for cmd.handler; raises AttributeError if missing."""
-        handler = getattr(self, cmd.handler, None)
-        if handler is None:
-            raise AttributeError(
-                f"CommandRegistry has no handler method {cmd.handler!r}"
-            )
-        return handler  # type: ignore[no-any-return]
-
     def _cmd_help(self) -> None:
         """Print help and available tool count."""
 
@@ -125,19 +117,21 @@ class CommandRegistry(
         self._out.write("")
         self._out.write(f"Tools: {n_tools}  |  LLM: {ctx.cfg.llm.llm_url}  |  {sid}")
 
-    @staticmethod
-    async def _invoke_handler(
-        handler: Callable[..., Any], cmd: CommandDef, *args: str
-    ) -> None:
-        """Call handler with args, awaiting it when cmd.is_async."""
-        if cmd.is_async:
-            await handler(*args)
-        else:
-            handler(*args)
+    async def _invoke_handler(self, cmd: CommandDef, *args: str) -> None:
+        """Resolve the handler for cmd at call time, then call or await it.
 
-    async def _run_matched_command(
-        self, handler: Callable[..., Any], cmd: CommandDef, *args: str
-    ) -> bool:
+        The lookup happens here, for the matched command only, so a handler replaced on
+        the instance after construction is the one that runs. `__init__` already proved
+        the attribute exists and agrees with `cmd.is_async`.
+        """
+        if cmd.is_async:
+            async_handler: Callable[..., Awaitable[None]] = getattr(self, cmd.handler)
+            await async_handler(*args)
+        else:
+            sync_handler: Callable[..., None] = getattr(self, cmd.handler)
+            sync_handler(*args)
+
+    async def _run_matched_command(self, cmd: CommandDef, *args: str) -> bool:
         """Invoke a matched handler, surfacing its errors at the command boundary.
 
         Wraps the invocation in a single ``except Exception`` branch so a failing
@@ -147,7 +141,7 @@ class CommandRegistry(
         ``asyncio.CancelledError``, ``KeyboardInterrupt``) keeps propagating.
         """
         try:
-            await self._invoke_handler(handler, cmd, *args)
+            await self._invoke_handler(cmd, *args)
         except Exception as exc:  # noqa: BLE001 — command-boundary error surface; never swallow BaseException
             self._emit_command_error(cmd, exc)
         return True
@@ -182,13 +176,12 @@ class CommandRegistry(
         if not line:
             return False
         for cmd in _COMMANDS:
-            handler = self._get_handler(cmd)
             if cmd.prefix:
                 if line == cmd.name or line.startswith(cmd.name + " "):
                     args = line[len(cmd.name) :].strip()
-                    return await self._run_matched_command(handler, cmd, args)
+                    return await self._run_matched_command(cmd, args)
             else:
                 if line == cmd.name:
-                    return await self._run_matched_command(handler, cmd)
+                    return await self._run_matched_command(cmd)
 
         return False
