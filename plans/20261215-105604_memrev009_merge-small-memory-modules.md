@@ -69,6 +69,7 @@ Generated only: `registry/manifests/memory_api.yaml` and `docs/23_agent/agent_11
 - The manifest generator groups by scanned file, so one new module with several names needs no registry change (Issue's open question resolved from `tools/generate_reference_table.py`).
 - Overlap: none with another Frozen Plan on these exact files at planning time except the project-parameter Plan on `retriever.py` and `test_memory_retriever.py`, judged compatible: that Plan edits signatures and `_score` calls, this one edits import lines; whichever lands second re-reads the import block.
 - Overlap on `registry/manifests/memory_api.yaml` and the generated memory reference table with the other three memory Plans that regenerate them (project parameter, unused vocabulary, dedup threshold) was judged compatible in Step 8b: they change different manifest rows; land one at a time and regenerate once per commit.
+- Ordering note: the configuration plumbing Plan (`memrev002`) edits `retriever.py` and `rrf.py` to read shared constants and lands before this merge, so the merged module carries the constant references instead of the old literals; the merge itself is a pure move.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
