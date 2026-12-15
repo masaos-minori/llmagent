@@ -899,7 +899,7 @@ def _make_real_wired_repl(deadline_seconds: float = 30.0) -> AgentREPL:
     ctx.services.lifecycle.shutdown_all = AsyncMock(return_value=[])
     ctx.services.http.aclose = AsyncMock()
     with (
-        patch("agent.repl.AgentContext", return_value=ctx),
+        patch("agent.repl.AgentContext.create", return_value=ctx),
         patch("agent.repl.CLIView"),
         patch("agent.repl.DiagnosticStore"),
     ):
@@ -1819,7 +1819,7 @@ class TestContextInitConfigError:
             with pytest.raises(RuntimeError) as exc_info:
                 from agent.context import AgentContext
 
-                AgentContext()
+                AgentContext.create()
 
         msg = str(exc_info.value)
         assert "config" in msg.lower()
@@ -1840,7 +1840,7 @@ class TestContextInitConfigError:
             with pytest.raises(RuntimeError) as exc_info:
                 from agent.context import AgentContext
 
-                AgentContext()
+                AgentContext.create()
 
         assert exc_info.value.__cause__ is None
 

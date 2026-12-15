@@ -1,4 +1,4 @@
-# Four flaky test nodes appear only in the parallel full-suite run
+# Five flaky test nodes appear only in the parallel full-suite run
 
 ## Priority
 Low
@@ -93,11 +93,19 @@ mechanism; `test_notes_replace_is_idempotent` is judged by its clock-boundary te
   lease with a handler of 1.2 s (`tests/mcp_servers/test_mcp_dispatch_concurrency.py:208`), so the mechanism is
   `Needs confirmation`, `Strongly implied by code` as a wall-clock ordering dependence under full-suite contention.
   Its five-run count restarts at one, so the run count recorded above does not judge this node.
+   Second occurrence recorded 2026-12-15 at commit `538de4c27`, in the filtered full `-n logical` run of procedure
+   20261214-191432_01 (`-m "not integration and not production_paths_allowed and not repo_scan"` with `--cov=scripts`): 1 failed,
+   19715 passed, 1 skipped in 305.49 s, and `compare_test_baseline.py --rerun-alone` labelled the node `passes alone` again. Two
+   occurrences in two separate runs, so this node is reproduced as order- or load-dependent like the audit_store node, while the
+   mechanism stays `Needs confirmation`. Its five-run streak restarted at this occurrence, and this occurrence is in a run that
+   excludes integration tests, so it is recorded as an occurrence and not as one of the counted confirmation runs.
 
 The common shape is order- and load-dependence, not a defect in the code under test. Two
 runs of the full suite at commit `ce64b426e` produced one failure each, and neither node
-repeated in the other run (`-p no:randomly`, so ordering was fixed), so no node has a
-second occurrence yet. The candidate mechanisms differ per node, so one issue covers the four:
+repeated in the other run (`-p no:randomly`, so ordering was fixed), so no node had a
+second occurrence at the time the four were recorded. Two nodes have a second occurrence now:
+the audit_store node at `c425ddd28` and the lease-heartbeat node at `538de4c27`, recorded above.
+The candidate mechanisms differ per node, so one issue covers the five:
 
 - Class-level state in `tests/audit_store/test_writer_server.py`. `_GatedStore` holds
   class-level `threading.Event` attributes (`started`, `gate`) and a class-level `threads`

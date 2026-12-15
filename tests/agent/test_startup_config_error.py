@@ -33,7 +33,7 @@ class TestBuildAgentConfigErrorPath:
             ConfigLoader, "load_all", side_effect=ConfigMissingError("agent.toml")
         ):
             with pytest.raises(RuntimeError, match="Failed to load agent config"):
-                AgentContext()
+                AgentContext.create()
 
     def test_build_agent_config_requires_agent_toml(self):
         """REQ-002: build_agent_config() raises ConfigLoadError when agent.toml is missing."""

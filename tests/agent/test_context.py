@@ -1,5 +1,8 @@
+from unittest.mock import MagicMock, patch
+
 import pytest
 from agent.context import AgentContext, AppServices, ConversationState
+from shared.config_loader import ConfigLoader
 from shared.runtime_paths import resolve_config_dir
 from shared.types import LLMMessage
 
@@ -30,10 +33,10 @@ class TestServicesRequired:
     ),
 )
 class TestRestrictToUnconditional:
-    """REQ-001: AgentContext.__init__ calls restrict_to() unconditionally."""
+    """REQ-001: AgentContext.create() calls restrict_to() unconditionally."""
 
     def test_restrict_to_called_unconditionally(self) -> None:
-        """Proving ConfigLoader._allowed_files == frozenset({'agent.toml'}) after AgentContext() construction."""
+        """Proving ConfigLoader._allowed_files == frozenset({'agent.toml'}) after AgentContext.create() construction."""
         import os
 
         # Ensure AGENT_RESTRICT_CONFIG is NOT set
@@ -59,7 +62,7 @@ class TestRestrictToUnconditional:
             from shared.config_loader import ConfigLoader
 
             # Construct AgentContext directly (not via __new__)
-            AgentContext()
+            AgentContext.create()
 
             # Verify restrict_to() was called unconditionally
             assert ConfigLoader._allowed_files == frozenset({"agent.toml"})
@@ -72,6 +75,32 @@ class TestRestrictToUnconditional:
                     os.environ[k] = v
             if original_value is not None:
                 os.environ["AGENT_RESTRICT_CONFIG"] = original_value
+
+
+class TestInitPerformsNoConfigIo:
+    """REQ-001: __init__ takes a ready config and performs no config I/O."""
+
+    def test_init_with_config_performs_no_config_io(self) -> None:
+        """AgentContext(cfg) stores cfg without calling restrict_to, load_all, or build_agent_config."""
+        cfg = MagicMock()
+
+        with (
+            patch.object(ConfigLoader, "restrict_to") as restrict_to,
+            patch.object(ConfigLoader, "load_all") as load_all,
+            patch("agent.context.build_agent_config") as build_config,
+            patch("agent.context.AgentSession") as session,
+        ):
+            ctx = AgentContext(cfg)
+
+        assert ctx.cfg is cfg
+        assert restrict_to.call_count == 0
+        assert load_all.call_count == 0
+        assert build_config.call_count == 0
+        # Deviation from the procedure, which says none of the three mocks is called:
+        # __init__ still constructs AgentSession with cfg.db (Plan Assumptions), so the
+        # session mock is called once. The no-config-I/O part is the restriction, the
+        # load_all read, and the config build, and those stay unasserted-called.
+        session.assert_called_once_with(db_config=cfg.db)
 
 
 class TestExceptionChainPreservation:

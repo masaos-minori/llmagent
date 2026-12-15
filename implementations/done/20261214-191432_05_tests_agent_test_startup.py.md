@@ -50,8 +50,8 @@ Other classes of the file.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the call (Method above) | Pending | — | — | REQ-004 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | pytest and ruff |
+| 1 | Repoint the call (Method above) | Completed | 20261215-115208 | 20261215-115208 | REQ-004 the call in TestBuildAgentConfigErrorPath.test_startup_fails_without_agent_toml now uses AgentContext.create(); the patch of ConfigLoader.load_all and the asserted RuntimeError match are unchanged, and no other test of the file was touched |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-115208 | 20261215-115208 | pytest and ruff pytest tests/agent/test_startup.py -k BuildAgentConfigErrorPath is 3 passed with -p no:randomly and ruff check on the file passes; the whole file passes in the release-unit run. Executed with procedures 01 and 02, which land together |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

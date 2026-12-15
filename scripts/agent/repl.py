@@ -78,7 +78,7 @@ class AgentREPL:
 
     def __init__(self) -> None:
         """Initialize REPL agent with empty context and view."""
-        self._ctx = AgentContext()
+        self._ctx = AgentContext.create()
         self._view = CLIView(list(self.SLASH_COMMANDS))
         self._diagnostic_store = DiagnosticStore(
             diagnostics_cfg=self._ctx.cfg.diagnostics, db_config=self._ctx.cfg.db

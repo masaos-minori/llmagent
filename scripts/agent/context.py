@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from shared.llm_client import LLMClient
     from shared.tool_executor import ToolExecutor
 
+    from agent.config_dataclasses import AgentConfig
     from agent.diagnostic_store import DiagnosticStore
     from agent.history import HistoryManager
     from agent.lifecycle_protocol import LifecycleManagerProtocol
@@ -409,24 +410,16 @@ class AgentContext:
     Access sub-structures directly: ctx.conv.*, ctx.turn.*, ctx.stats.*, ctx.workflow.*.
 
     ctx.services is None until factory.build_agent_context() completes.
-    __init__ restricts ConfigLoader to agent.toml before loading cfg.
+    create() restricts ConfigLoader to agent.toml before loading cfg; __init__ performs no I/O.
     """
 
-    def __init__(self) -> None:
-        """Create an empty AgentContext with default state objects."""
+    def __init__(self, cfg: AgentConfig) -> None:
+        """Store a ready config and create the default state objects; performs no I/O."""
         self.conv = ConversationState()
         self.turn = TurnState()
         self.stats = RuntimeStats()
         self.workflow = WorkflowState()
-        # unconditional restriction, matching every other process entry point
-        ConfigLoader.restrict_to("agent.toml")
-        try:
-            self.cfg = build_agent_config()
-        except Exception as e:  # noqa: BLE001 — any config-load failure must be wrapped into one RuntimeError with context
-            config_dir = resolve_config_dir()
-            raise RuntimeError(
-                f"Failed to load agent config ({config_dir}): {e.__class__.__name__}: {e}"
-            )
+        self.cfg = cfg
         self.session = AgentSession(db_config=self.cfg.db)
 
         # Wired by Orchestrator.__init__() to its DiagnosticStore instance.
@@ -436,6 +429,20 @@ class AgentContext:
         # Initialized by factory.build_agent_context() before any component
         # that depends on services is used. Never mutated after assignment.
         self.services: AppServices | None = None
+
+    @classmethod
+    def create(cls) -> AgentContext:
+        """Load agent.toml under the unconditional config restriction and build the context."""
+        # unconditional restriction, matching every other process entry point
+        ConfigLoader.restrict_to("agent.toml")
+        try:
+            cfg = build_agent_config()
+        except Exception as e:  # noqa: BLE001 — any config-load failure must be wrapped into one RuntimeError with context
+            config_dir = resolve_config_dir()
+            raise RuntimeError(
+                f"Failed to load agent config ({config_dir}): {e.__class__.__name__}: {e}"
+            )
+        return cls(cfg)
 
     @property
     def services_required(self) -> AppServices:
