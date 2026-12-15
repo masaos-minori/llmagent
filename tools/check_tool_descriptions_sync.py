@@ -46,7 +46,7 @@ _EXEMPT = frozenset({"__init__.py"})
 ALLOWED_VERBS = frozenset(
     "amend append apply audit backtick build check classify clear close compare complete "
     "compute detect fill finalize find fix generate locate mark move normalize remove rename render "
-    "replace retarget scan set split summarize sweep sync verify view write".split()
+    "replace retarget scan select set split summarize sweep sync verify view write".split()
 )
 
 # Public tools whose first word is a weak verb, each with the reason it is kept (a rename needs

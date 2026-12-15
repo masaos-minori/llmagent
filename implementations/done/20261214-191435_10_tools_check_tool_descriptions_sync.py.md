@@ -82,10 +82,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 3 amendment: the verb added to the allow-list | Pending | — | — | REQ-006 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | N/A per the Plan's Tests cell |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | T-004 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Phase 3 amendment: the verb added to the allow-list | Completed | — | — | REQ-006 verb inserted in the sorted word-list form at line 49, between scan and set; no existing tool moved out of the weak-verb path, because no WEAK_VERB_TOOLS key uses this verb |
+| 2 | Add or update tests per Validation plan | N/A | — | — | N/A per the Plan's Tests cell |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | T-004 ruff format --check, ruff check, mypy clean on the changed file; tests/tools/test_check_tool_descriptions_sync.py 9 nodes green unchanged; the inventory gate is green only with row 3's row and row 1's tool file present, so it passed on the combined state |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

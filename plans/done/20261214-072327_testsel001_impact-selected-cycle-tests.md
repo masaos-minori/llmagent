@@ -178,13 +178,13 @@ N/A: no release unit (each phase validates alone: the tool and its tests before 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement `tools/select_cycle_tests.py` (decision core, escalation, freshness, fallback, CLI) | In Progress | — | — | REQ-001, REQ-002, REQ-003 |
-| 2 | Write `tests/tools/test_select_cycle_tests.py` | In Progress | — | — | REQ-001..003, REQ-007 |
-| 3 | Add the `tools/TOOL_DESCRIPTIONS.md` row | In Progress | — | — | REQ-006 |
+| 1 | Implement `tools/select_cycle_tests.py` (decision core, escalation, freshness, fallback, CLI) | Completed | — | — | REQ-001, REQ-002, REQ-003 |
+| 2 | Write `tests/tools/test_select_cycle_tests.py` | Completed | — | — | REQ-001..003, REQ-007 |
+| 3 | Add the `tools/TOOL_DESCRIPTIONS.md` row | Completed | — | — | REQ-006 |
 | 4 | Update `rules/toolchain.md` section 6 | In Progress | — | — | REQ-005 |
 | 5 | Rewrite `skills/code-implementation/workflow.md` Step 4 and move detail to its edge file | In Progress | — | — | REQ-004 |
 | 6 | Update `skills/python-test-and-fix/workflow.md` Step 10, create its edge file, re-record baselines | In Progress | — | — | REQ-004 |
-| 7 | Record the three representative measurements plus the config escalation in a scratch worktree; run the gates | Pending | — | — | REQ-007 |
+| 7 | Record the three representative measurements plus the config escalation in a scratch worktree; run the gates | In Progress | — | — | REQ-007 row 1's procedure recorded the before-and-after measurements (leaf tools/ module and the config/ escalation, 1.10 s against the 60 s bound); the shared tools/ base module and the scripts/ module with its tests are not recorded yet, and the gate list cannot go green until rows 3 and 10 land the gate list is green on the combined state (rows 1, 3, and 10); the remaining measurements are the shared tools/ base module and the scripts/ module with its tests |
 | 8 | Hand-off verification: no deploy step applies (no `scripts/` or `config/` change) | Pending | — | — | N/A row |
 
 ### Blocker Log
@@ -195,15 +195,15 @@ N/A: no release unit (each phase validates alone: the tool and its tests before 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261214-191435_01_tools_select_cycle_tests.py.md | 1,7 | Procedure | Pending | — | — |
-| implementations/20261214-191435_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261214-191435_01_tools_select_cycle_tests.py.md | 1,7 | Procedure | Completed | — | — |
+| implementations/20261214-191435_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 | implementations/20261214-191435_04_skills_code-implementation_workflow.md.md | 5 | Procedure | Pending | — | — |
 | implementations/20261214-191435_05_skills_code-implementation_workflow-edge.md.md | 5 | Procedure | Pending | — | — |
 | implementations/20261214-191435_06_skills_python-test-and-fix_workflow.md.md | 6 | Procedure | Pending | — | — |
 | implementations/20261214-191435_07_skills_python-test-and-fix_workflow-edge.md.md | 6 | Procedure | Pending | — | — |
 | implementations/20261214-191435_08_rules_toolchain.md.md | 4,8 | Procedure | Pending | — | — |
 | implementations/20261214-191435_09_tools_check_skill_size_baseline.txt.md | 6 | Procedure | Pending | — | — |
-| implementations/20261214-191435_10_tools_check_tool_descriptions_sync.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261214-191435_10_tools_check_tool_descriptions_sync.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

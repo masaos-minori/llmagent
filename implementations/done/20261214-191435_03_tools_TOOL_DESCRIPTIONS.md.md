@@ -77,10 +77,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 3: the new Index row | Pending | — | — | REQ-006 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | covered by the inventory gate |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | T-004 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | this document is the record |
+| 1 | Phase 3: the new Index row | Completed | — | — | REQ-006 one Index row, in the validation-runner block; the anchor row cited at :246 held run_tests_isolated.py before the insertion, and the new row landed at :247 as its alphabetical successor in that block. The row names the parser options (--base default HEAD, --max-age-hours default 24, --dry-run) and states no behavior the tool does not have: the decision path never writes the database and the selection run is serial |
+| 2 | Add or update tests per Validation plan | Completed | — | — | covered by the inventory gate the inventory gate is green on the combined state: row 1's tool file, this row, and row 10's verb all present; the row's option names match the tool's --help output (manual check recorded here) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | T-004 documentation-only change: the inventory gate is the applicable checker and exits 0; check_skill_size.py reports no new violation, so no size row is needed for this file |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | — | this document is the record |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
