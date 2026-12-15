@@ -20,7 +20,6 @@ from agent.memory.embedding_client import (
     EmbeddingResult,
 )
 from agent.memory.enums import (
-    DEDUP_THRESHOLDS,
     DedupPolicy,
     RelationType,
 )
@@ -170,9 +169,10 @@ class MemoryIngestionService:
     def _canonical_dedup_threshold(self) -> float:
         """Return the near-duplicate threshold the canonical path uses.
 
-        The canonical path reads the conversation key of the existing threshold table.
+        The configured policy threshold is the only source: an L2 distance below which a
+        nearest neighbor is recorded as `duplicate_of`.
         """
-        return DEDUP_THRESHOLDS.get("CONVERSATION", self._dedup_policy.threshold)
+        return self._dedup_policy.threshold
 
     def _canonical_neighbor_ids(
         self, embedding: list[float], event_id: str
@@ -193,6 +193,7 @@ class MemoryIngestionService:
         return [
             hit.event.event_id
             for hit in hits
+            # vec0 scores are negative L2 distances, so `-hit.score` is the distance.
             if hit.event.event_id != event_id and -hit.score < threshold
         ]
 

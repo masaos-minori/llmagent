@@ -619,24 +619,36 @@ class TestCanonicalPipeline:
         )
 
     @pytest.mark.asyncio
-    async def test_canonical_threshold_reads_the_conversation_key(self) -> None:
-        """The canonical path reads the threshold table's conversation key, not the policy value.
+    @pytest.mark.parametrize(
+        ("policy_threshold", "distance", "linked"),
+        [
+            (0.05, 0.1, False),  # policy below the distance: no link
+            (0.3, 0.1, True),  # policy above the distance: link
+            (0.3, 0.5, False),  # the retired table value 0.85 would have linked
+        ],
+    )
+    async def test_canonical_threshold_reads_the_policy_value(
+        self, policy_threshold: float, distance: float, linked: bool
+    ) -> None:
+        """The policy threshold is the only source of the near-duplicate distance bound.
 
-        The policy threshold here is below the neighbor distance, so a link proves the table key
-        (0.85) is the one the canonical path uses.
+        vec0 scores are negative L2 distances, so a neighbor links when its distance is below
+        the policy threshold.
         """
-        svc, mock_store, mock_retriever = _make_ingestion_svc(dedup_threshold=0.05)
+        svc, mock_store, mock_retriever = _make_ingestion_svc(
+            dedup_threshold=policy_threshold
+        )
         mock_store.iter_events.return_value = []
         neighbor = dataclasses.replace(_make_event(), event_id="existing-event")
         mock_retriever.knn_search.return_value = [
-            EpisodicHit(event=neighbor, score=-0.1)
+            EpisodicHit(event=neighbor, score=-distance)
         ]
         with (
             patch("agent.memory.ingestion.save_event"),
             patch("agent.memory.ingestion.write_relation") as mock_relation,
         ):
             await svc._persist_event_with_dedup(_make_event())
-        mock_relation.assert_called_once()
+        assert mock_relation.called is linked
 
     @pytest.mark.asyncio
     async def test_extraction_policy_reaches_extract_memories(self) -> None:

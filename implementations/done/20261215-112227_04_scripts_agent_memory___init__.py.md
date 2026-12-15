@@ -1,10 +1,10 @@
 ## Goal
-Regenerate the manifest (``REQ-005``).
+Remove the `DedupAction` re-export and docstring mention (``REQ-002``).
 
 ## Scope
-**Release unit**: N/A: not part of a release unit
+**Release unit**: single threshold source
 
-In scope: Regenerate the manifest. Not in scope: anything outside the single threshold source. Owner decision of 2026-12-15 recorded in the Issue: configuration-driven threshold, shipped value 0.3, per-type thresholds not adopted, calibration before production enablement.
+In scope: Remove the `DedupAction` re-export and docstring mention. Not in scope: anything outside the single threshold source. Owner decision of 2026-12-15 recorded in the Issue: configuration-driven threshold, shipped value 0.3, per-type thresholds not adopted, calibration before production enablement.
 
 ## Assumptions
 - Owner decision of 2026-12-15 recorded in the Issue: configuration-driven threshold, shipped value 0.3, per-type thresholds not adopted, calibration before production enablement.
@@ -18,16 +18,16 @@ Per-type thresholds were rejected by the owner decision.
 
 ## Implementation
 ### Target file
-`registry/manifests/memory_api.yaml`
+`scripts/agent/memory/__init__.py`
 
 ### Procedure
-1. Run `uv run python tools/generate_reference_table.py --manifests --type memory`. 2. Confirm only the `DedupAction` entry disappears.
+1. Change `from agent.memory.enums import DedupAction, DedupPolicy` to import `DedupPolicy` only and drop `DedupAction` from `__all__` and the summary line.
 
 ### Method
 Edit the named declarations only; run the memory tests after the edit.
 
 ### Details
-Lines `memory_api.yaml:44-50`; stop if other rows change.
+Lines `__init__.py:5,19,47`.
 
 ## Compatibility considerations
 N/A: private path; no stored data affected.
@@ -39,14 +39,15 @@ N/A: no input handling, authentication, or secret changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/run_validation_gates.py` (doc gates of `rules/tool-gates.md`)
-- `uv run python tools/generate_reference_table.py --check`
+- `uv run pytest tests/agent/memory -q`
+- `uv run ruff check scripts tests`, `uv run mypy scripts`, `PYTHONPATH=scripts uv run lint-imports`, `uv run python tools/check_docstrings.py`
+- `rg -n "DEDUP_THRESHOLDS|DedupAction" scripts tests docs registry`
 
 ## Completion criteria
 - The change is applied and the validation commands pass.
 
 ## Out of Scope
-- Plumbing `MemoryConfig.memory_dedup_threshold` into a `DedupPolicy` at the construction site (config-plumbing Plan), the other config keys, `SourceType`, `ExtractionDecision`, `RetrievalMode`, retention behavior of `DUPLICATE_OF`, the embedding model.
+- Plumbing `MemoryConfig.memory_dedup_threshold` into a `DedupPolicy` at the construction site (config-plumbing Plan), the other config keys, SourceType and ExtractionDecision (already removed by the vocabulary Plan), `RetrievalMode`, retention behavior of `DUPLICATE_OF`, the embedding model.
 - Deployment: a hand-off to `skills/deploy/SKILL.md` after commit and push, the user's decision.
 
 ## Execution Status
@@ -54,9 +55,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: covered by the documentation documents of this Plan | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-134002 | 20261215-134002 | Step2 clean after removing backticks from names the vocabulary Plan already deleted; Files: scripts/agent/memory/__init__.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-134002 | 20261215-134002 |  |
+| 3 | Update documentation: covered by the documentation documents of this Plan | Completed | 20261215-134002 | 20261215-134002 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -70,10 +71,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-005`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261214-192203_memrev003_resolve-dedup-threshold-source.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-112227
-- **Related target files**: `registry/manifests/memory_api.yaml`
+- **Related target files**: `scripts/agent/memory/__init__.py`

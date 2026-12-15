@@ -235,7 +235,8 @@ class MemoryConfig:
     # Expected embedding dimension of the Memory vectors; must equal the store
     # constant 1024 (scripts/db/store_protocols.py), which the startup check compares
     memory_embed_dim: int = 1024
-    # L2 distance threshold for deduplication
+    # L2 distance below which a nearest neighbor is recorded as `duplicate_of`; the cosine
+    # reading assumes normalized vectors. 0.3 is provisional until calibrated on real events.
     memory_dedup_threshold: float = 0.3
     # Max chars per extracted memory entry
     memory_max_content_chars: int = 500

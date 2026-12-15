@@ -72,7 +72,7 @@ Determined by the combination of `use_memory_layer`, `memory_embed_enabled`, and
 - `memory_embed_dim` is the Memory-side embedding dimension key: `MemoryConfig` carries it, the section builder reads it, and the startup check compares it with the store constant, so a deployment that configures a different value is stopped at startup.
 - The RAG-side embedding dimension is not a config key: it is a fixed code-level constant (`scripts/db/store_protocols.py::get_embedding_dims()`) used identically by `MemoryStore` and the RAG pipeline, and it is the value the comparison above reads.
 
-Injection counts, FTS candidate limit, RRF constant, recency window and the deduplication threshold are plain parameters defined by `MemoryConfig`.
+Injection counts, FTS candidate limit, RRF constant, recency window and the deduplication threshold are plain parameters defined by `MemoryConfig`. The deduplication threshold (`memory_dedup_threshold`, default 0.3) is an L2 distance and the only source of the `duplicate_of` link bound, applied by `_canonical_dedup_threshold` in `scripts/agent/memory/ingestion.py`; the value is provisional until calibrated on real event pairs, a condition of production enablement.
 
 ## Responsibility Boundary
 

@@ -54,7 +54,7 @@ An `EpisodicEvent` (`agent/memory/models.py`) carries the event type, the resolu
 
 > **Repository and branch filtering:** Retrieval applies two hard filters by exact comparison, `repository` and `branch`. An empty value matches only events that also carry an empty value, so an event of another repository or branch is excluded, not deprioritized. The current session's own events are excluded as well; an event with no session is kept.
 
-On write, exact dedup compares the normalized content hash of the new event against every stored event inside the same repository and branch pair, read through the store's ordered full-scope accessor (`iter_events` in `scripts/agent/memory/store.py`) rather than a capped event list, so a capped page cannot hide a duplicate. The near-duplicate `duplicate_of` relation is described on [agent_11_01](agent_11_01_memory-overview-and-modes.md).
+On write, exact dedup compares the normalized content hash of the new event against every stored event inside the same repository and branch pair, read through the store's ordered full-scope accessor (`iter_events` in `scripts/agent/memory/store.py`) rather than a capped event list, so a capped page cannot hide a duplicate. The near-duplicate `duplicate_of` relation is bounded by the configured `memory_dedup_threshold` L2 distance (shipped 0.3, provisional until calibrated), described on [agent_11_01](agent_11_01_memory-overview-and-modes.md).
 
 Storage ownership (SQLite as source of truth, FTS/vector as derived indexes, no JSONL) is defined in [agent_09_01](agent_09_01_data-layer-session-db.md).
 

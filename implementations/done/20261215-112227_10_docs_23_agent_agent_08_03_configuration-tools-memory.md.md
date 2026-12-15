@@ -47,7 +47,7 @@ N/A: revert the commit.
 - The passage names the governing value, its unit, and the calibration condition; the doc gates pass.
 
 ## Out of Scope
-- Plumbing `MemoryConfig.memory_dedup_threshold` into a `DedupPolicy` at the construction site (config-plumbing Plan), the other config keys, `SourceType`, `ExtractionDecision`, `RetrievalMode`, retention behavior of `DUPLICATE_OF`, the embedding model.
+- Plumbing `MemoryConfig.memory_dedup_threshold` into a `DedupPolicy` at the construction site (config-plumbing Plan), the other config keys, SourceType and ExtractionDecision (already removed by the vocabulary Plan), `RetrievalMode`, retention behavior of `DUPLICATE_OF`, the embedding model.
 - Deployment: a hand-off to `skills/deploy/SKILL.md` after commit and push, the user's decision.
 
 ## Execution Status
@@ -55,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the passage | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — |  |
+| 1 | Edit the passage | Completed | 20261215-134002 | 20261215-134002 | Step2 clean after removing backticks from names the vocabulary Plan already deleted; Files: docs/23_agent/agent_08_03_configuration-tools-memory.md |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261215-134002 | 20261215-134002 | ruff, mypy, lint-imports, bandit, check_docstrings, docs consistency, reference --check clean; memory and config tests 461 passed; full suite 19734 passed; diff-cover 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

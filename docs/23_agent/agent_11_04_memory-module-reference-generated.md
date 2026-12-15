@@ -45,7 +45,6 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `EventType` | `class EventType` | Canonical episodic event types. |
 |  | `ResolutionState` | `class ResolutionState` | Canonical episodic resolution states. |
 |  | `RelationType` | `class RelationType` | Canonical episodic relation types. |
-|  | `DedupAction` | `class DedupAction` | Actions taken when a near-duplicate is detected. |
 |  | `DedupPolicy` | `class DedupPolicy` | Configuration for deduplication behavior. |
 | `scripts/agent/memory/exceptions.py` | `MemorySchemaError` | `class MemorySchemaError` | Raised when a memory row or field fails schema validation. |
 |  | `MemoryStorageError` | `class MemoryStorageError` | Raised when a DB write operation fails. |

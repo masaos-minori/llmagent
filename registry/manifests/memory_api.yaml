@@ -36,11 +36,6 @@ entries:
   summary: Canonical episodic relation types.
 - file: scripts/agent/memory/enums.py
   kind: class
-  name: DedupAction
-  signature: class DedupAction
-  summary: Actions taken when a near-duplicate is detected.
-- file: scripts/agent/memory/enums.py
-  kind: class
   name: DedupPolicy
   signature: class DedupPolicy
   summary: Configuration for deduplication behavior.

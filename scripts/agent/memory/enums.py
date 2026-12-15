@@ -44,23 +44,8 @@ class RelationType(StrEnum):
     EVIDENCE_OF = "evidence_of"
 
 
-class DedupAction(StrEnum):
-    """Actions taken when a near-duplicate is detected."""
-
-    SKIP_NEW = "skip_new"  # skip new entry when a near-duplicate already exists
-
-
 @dataclass
 class DedupPolicy:
     """Configuration for deduplication behavior."""
 
-    action: DedupAction = DedupAction.SKIP_NEW
     threshold: float = 0.3
-
-
-DEDUP_THRESHOLDS: dict[str, float] = {
-    "RULE": 0.98,
-    "DECISION": 0.98,
-    "FAILURE": 0.90,
-    "CONVERSATION": 0.85,
-}

@@ -2,7 +2,7 @@
 
 Sub-modules:
   embedding_client  : HTTP embedding client with retry/circuit-breaker
-  enums             : Domain enums (DedupAction, DedupPolicy, etc.)
+  enums             : Domain enums (DedupPolicy, etc.)
   exceptions        : Domain exceptions
   extract           : Rule-based extraction from conversation history
   ingestion         : MemoryIngestionService (extract, dedup, persist)
@@ -16,7 +16,7 @@ Sub-modules:
 """
 
 from agent.memory.embedding_client import EmbeddingClient, EmbeddingClientConfig
-from agent.memory.enums import DedupAction, DedupPolicy
+from agent.memory.enums import DedupPolicy
 from agent.memory.exceptions import (
     EmbeddingProtocolError,
     EmbeddingTransportError,
@@ -42,7 +42,6 @@ __all__ = [
     "EmbeddingErrorKind",
     "EmbeddingResult",
     # enums
-    "DedupAction",
     "DedupPolicy",
     # exceptions
     "EmbeddingProtocolError",

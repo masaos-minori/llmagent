@@ -59,7 +59,7 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 ### Extraction and Facade
 
 - When `EmbeddingClient.enabled=False`, `fetch()` returns `EmbeddingResult(success=False, error_kind=DISABLED)` immediately without making an HTTP call.
-- Automatic extraction (`on_session_stop`) increments the recurrence of the existing event when a new event has identical normalized content, instead of creating a second event. A near-duplicate neighbor found through embeddings is recorded as a `duplicate_of` relation.
+- Automatic extraction (`on_session_stop`) increments the recurrence of the existing event when a new event has identical normalized content, instead of creating a second event. A near-duplicate neighbor found through embeddings is recorded as a `duplicate_of` relation when its L2 distance is below the configured `memory_dedup_threshold` (shipped 0.3, provisional until calibrated).
 
 ### Ops and Scoring
 

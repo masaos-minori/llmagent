@@ -108,7 +108,7 @@ When persisting events at session end, each event is written to SQLite only; the
 
 If embedding retrieval fails, processing continues and the entry is saved without embeddings (incrementing `stat_embed_skip` and logging `memory.embed_skip` at INFO level).
 
-Only when embedding retrieval succeeds does the duplicate link discovery perform a KNN nearest neighbor search and record a `duplicate_of` relation in `episodic_relations` for each neighbor within the dedup distance. A failed relation write is logged as a warning and persistence continues.
+Only when embedding retrieval succeeds does the duplicate link discovery perform a KNN nearest neighbor search and record a `duplicate_of` relation in `episodic_relations` for each neighbor whose L2 distance is below the configured `memory_dedup_threshold` (shipped 0.3, provisional until calibrated on real event pairs before production enablement; applied by `_canonical_dedup_threshold` in `scripts/agent/memory/ingestion.py`). A failed relation write is logged as a warning and persistence continues.
 
 Automatic extraction (`on_session_stop`) first compares normalized content hashes: an identical event increments the recurrence of the existing event instead of creating a second one.
 

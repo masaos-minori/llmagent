@@ -151,11 +151,11 @@ Validation quality baseline (HEAD `24eb0ee2f`, 2026-12-15): `radon cc -s` `_cano
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: rewrite the threshold test (row 1) | In Progress | — | — | release unit with phase 2 |
-| 2 | Phase 2: single source in code (rows 2-4) | In Progress | — | — | release unit with phase 1 |
-| 3 | Phase 3: state the unit in configuration (rows 5-6) | In Progress | — | — | config is deployed |
-| 4 | Phase 4: regenerate manifest and reference (rows 7-8) | In Progress | — | — |  |
-| 5 | Phase 5: update the five documents (rows 9-13) | In Progress | — | — |  |
+| 1 | Phase 1: rewrite the threshold test (row 1) | Completed | — | 20261215-134017 | release unit with phase 2 |
+| 2 | Phase 2: single source in code (rows 2-4) | Completed | — | 20261215-134017 | release unit with phase 1 |
+| 3 | Phase 3: state the unit in configuration (rows 5-6) | Completed | — | 20261215-134017 | config is deployed |
+| 4 | Phase 4: regenerate manifest and reference (rows 7-8) | Completed | — | 20261215-134017 |  |
+| 5 | Phase 5: update the five documents (rows 9-13) | Completed | — | 20261215-134017 |  |
 | 6 | Phase 6: verification and deployment hand-off (no target row) | Pending | — | — | deploy is the user's decision; calibration before enablement |
 
 ### Blocker Log
@@ -166,19 +166,19 @@ Validation quality baseline (HEAD `24eb0ee2f`, 2026-12-15): `radon cc -s` `_cano
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-112227_01_tests_agent_memory_test_memory_layer.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-112227_02_scripts_agent_memory_enums.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112227_03_scripts_agent_memory_ingestion.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112227_04_scripts_agent_memory___init__.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112227_05_scripts_agent_config_dataclasses.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-112227_06_config_agent.toml.md | 3,6 | Procedure | Pending | — | — |
-| implementations/20261215-112227_07_registry_manifests_memory_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-112227_08_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-112227_09_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261215-112227_10_docs_23_agent_agent_08_03_configuration-tools-memory.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261215-112227_11_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261215-112227_12_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261215-112227_13_docs_23_agent_agent_11_03_memory-module-reference.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261215-112227_01_tests_agent_memory_test_memory_layer.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-112227_02_scripts_agent_memory_enums.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112227_03_scripts_agent_memory_ingestion.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112227_04_scripts_agent_memory___init__.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112227_05_scripts_agent_config_dataclasses.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-112227_06_config_agent.toml.md | 3,6 | Procedure | Completed | — | — |
+| implementations/20261215-112227_07_registry_manifests_memory_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-112227_08_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-112227_09_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261215-112227_10_docs_23_agent_agent_08_03_configuration-tools-memory.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261215-112227_11_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261215-112227_12_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261215-112227_13_docs_23_agent_agent_11_03_memory-module-reference.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

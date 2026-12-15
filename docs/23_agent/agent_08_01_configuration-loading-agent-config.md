@@ -200,7 +200,7 @@ the policy means comparing each key the file states with the Code default column
 | `use_memory_layer` | memory service factory | boolean | n/a | `True` | [STARTUP-ONLY] |
 | `memory_max_inject_episodic` | InjectionPolicy | integer | entries | `3` | [RESTART] |
 | `memory_min_importance` | `MemoryConfig` field read by `config_section_builders.py` and displayed by `/config`; no consumer applies it as a filter, because the semantic model is legacy record | float | heuristic score | `0.3` (`config/agent.toml` sets `0.5`) | [RESTART] |
-| `memory_dedup_threshold` | `_canonical_dedup_threshold()` in `agent/memory/ingestion.py` | float | unverified: compared as L2 distance, while the per-type values are on a 0-1 scale | `0.3` | [RESTART] |
+| `memory_dedup_threshold` | `_canonical_dedup_threshold()` in `agent/memory/ingestion.py` | float | compared as an L2 distance by `_canonical_dedup_threshold`; the shipped 0.3 is provisional until calibrated on real event pairs, which is a condition of production enablement | `0.3` | [RESTART] |
 | `memory_embed_url` | embedding client | string | URL | `''` | [OK] |
 | `memory_embed_enabled` | memory service factory | boolean | n/a | `True` | [STARTUP-ONLY] |
 | `memory_local_only` | memory service factory | boolean | n/a | `False` | [OK] |
