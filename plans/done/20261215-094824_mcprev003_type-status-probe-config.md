@@ -98,8 +98,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: type the `cfg` parameter and drop the unused `Any` import (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 1 | Phase 1: type the `cfg` parameter and drop the unused `Any` import (row 1) | Completed | — | 20261215-145945 |  |
+| 2 | Phase 2: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision verification green per procedure Step 2. Deploy hand-off: no deploy executed in the memo3 cycle; the scripts/ change is committed for the next deploy sync, the user's decision. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -109,7 +109,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-101022_01_scripts_agent_services_mcp_status.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261215-101022_01_scripts_agent_services_mcp_status.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

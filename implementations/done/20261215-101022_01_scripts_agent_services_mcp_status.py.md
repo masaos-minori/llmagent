@@ -61,9 +61,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Annotate `cfg`, add the `TYPE_CHECKING` import, and drop `Any` from the `typing` import | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: N/A, no document names the parameter | Pending | — | — |  |
+| 1 | Annotate `cfg`, add the `TYPE_CHECKING` import, and drop `Any` from the `typing` import | Completed | — | — | verified against HEAD: Any was used only by the cfg parameter (the typing import line held TYPE_CHECKING, Any, cast), the TYPE_CHECKING block existed with two agent imports, is_disabled is a property at scripts/shared/mcp_config.py:129-132. Static proof reproduced in a scratch copy: renaming cfg.role to cfg.roe made mypy report attr-defined, so the listed cfg reads are now checked. Finding: ruff isort places the new shared.mcp_config import before the agent block inside the TYPE_CHECKING block (shared sorts as third-party), applied as ruff fixed. The cast import was kept because the cast procedure had not landed yet, per the shared-line assumption. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | validation green: mypy scripts/agent/services clean (33 files), ruff clean, no type: ignore in the file, lint-imports 10 contracts kept, reference table no drift, test_agent_mcp_status + test_cmd_mcp 78 passed, tests/agent 5711 passed. Flaky first occurrence recorded: tests/audit_store/test_writer_server.py::TestCapacityState::test_the_counters_and_the_commit_time_reach_the_published_reading failed in the full filtered suite (19,717 passed 1 skipped) and passed alone (1 passed); classified passes-alone, not baselined and not registered in the flaky issue until reproduced per the single-occurrence policy. |
+| 3 | Update documentation: N/A, no document names the parameter | N/A | — | — | confirmed no document names the parameter or the method: rg over docs returns no match. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

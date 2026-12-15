@@ -8,7 +8,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import httpx
 from shared.mcp_config import TransportType, get_effective_health_timeout
@@ -26,6 +26,8 @@ from agent.shared.health_models import McpHealthProbeResult, interpret_health_bo
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
+    from shared.mcp_config import McpServerConfig
+
     from agent.context import AgentContext
     from agent.services.config_pending_state import McpChangeKind, PendingMcpRecord
 
@@ -136,7 +138,7 @@ class McpStatusService:
         probe: httpx.AsyncClient,
         ctx: AgentContext,
         key: str,
-        cfg: Any,
+        cfg: McpServerConfig,
         *,
         timeout_sec: float | None = None,
     ) -> McpProbeResult:
