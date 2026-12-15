@@ -140,10 +140,6 @@ class _SubprocessLifecycleManager(LifecycleManagerProtocol):
         record = self._http_mgr._records.get(server_key)
         return record.process if record is not None else None
 
-    def get_process_snapshot(self, server_key: str) -> dict | None:
-        """Return process snapshot dict for a managed subprocess server, or None."""
-        return self._http_mgr.get_process_snapshot(server_key)
-
     def cleanup_server_resources(self, server_key: str) -> str:
         """Clean up resources for a removed MCP server. Delegates to HttpServerLifecycleManager."""
         return self._http_mgr._cleanup_server_resources(server_key)
@@ -386,10 +382,6 @@ class _ServerLifecycleRouter:
     def get_transport_state(self, server_key: str) -> LifecycleState:
         """Return the current lifecycle state for a server."""
         return self._states.get(server_key, LifecycleState.UNKNOWN)
-
-    def get_process_snapshot(self, server_key: str) -> dict | None:
-        """Return process snapshot dict for a managed subprocess server, or None."""
-        return self._subprocess_mgr.get_process_snapshot(server_key)
 
     def get_process_info(self, server_key: str) -> ProcessInfoSnapshot | None:
         """Return ProcessInfoSnapshot for a managed subprocess server, or None."""

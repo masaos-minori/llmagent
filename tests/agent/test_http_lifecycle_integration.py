@@ -600,25 +600,6 @@ class TestSubprocessLifecycle:
         assert "test2" in keys
 
     @pytest.mark.asyncio
-    async def test_get_process_snapshot_returns_info(
-        self, mgr: HttpServerLifecycleManager
-    ) -> None:
-        proc_mock = Mock(pid=9999, poll=Mock(return_value=None))
-        mgr._records["test"] = _make_record(proc_mock, pgid=9999)
-
-        snap = mgr.get_process_snapshot("test")
-        assert snap is not None
-        assert snap["pid"] == 9999
-        assert snap["running"] is True
-        assert snap["last_exit_code"] is None
-
-    @pytest.mark.asyncio
-    async def test_get_process_snapshot_none_for_unknown(
-        self, mgr: HttpServerLifecycleManager
-    ) -> None:
-        assert mgr.get_process_snapshot("unknown") is None
-
-    @pytest.mark.asyncio
     async def test_get_process_info_returns_snapshot(
         self, mgr: HttpServerLifecycleManager
     ) -> None:
@@ -1836,12 +1817,12 @@ class TestUnconfirmedVisibilityEndToEnd:
         self,
         mgr: HttpServerLifecycleManager,
     ) -> None:
-        """The asdict snapshot consumed by the status service names the outcome."""
+        """The typed snapshot consumed by the status service names the outcome."""
         await self._drive_unconfirmed_startup_failure(mgr)
 
-        snap = mgr.get_process_snapshot("test")
-        assert snap is not None
-        assert snap["termination_outcome"] == TerminationOutcome.EXIT_UNCONFIRMED.value
+        info = mgr.get_process_info("test")
+        assert info is not None
+        assert info.termination_outcome == TerminationOutcome.EXIT_UNCONFIRMED.value
 
     @pytest.mark.asyncio
     async def test_repeated_shutdown_reterminates_retained_record(

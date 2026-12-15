@@ -143,9 +143,9 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
 | 1 | Phase 1: protocol member, typed status read, status-test stubs (rows 1-3) | Completed | — | — | phase complete across procedures 01 and 02: protocol member switched, typed status read with attribute access, three stubs migrated to ProcessInfoSnapshot values; validation green per both procedures. |
-| 2 | Phase 2: migrate remaining tests off the dict accessor (rows 4-6) | In Progress | — | — |  |
-| 3 | Phase 3: delete `get_process_snapshot` and the `asdict` import (rows 7-8) | In Progress | — | — |  |
-| 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 2 | Phase 2: migrate remaining tests off the dict accessor (rows 4-6) | Completed | — | 20261215-160423 |  |
+| 3 | Phase 3: delete `get_process_snapshot` and the `asdict` import (rows 7-8) | Completed | — | 20261215-160653 |  |
+| 4 | Phase 4: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision cycle verification: the REQ-005 completion scan, rg get_process_snapshot over scripts tests registry docs, returns no match at HEAD after rows 1-8. The generated artifacts are unchanged, generate_reference_table --check reports no drift, and registry/docs had no reference to the dict accessor before the cycle, so no document update was needed. Full filtered suite confirmation runs were green for every procedure, the last one 19,754 passed and 1 skipped with no flaky occurrence. Deployment was not executed in this cycle: the scripts/ changes are committed for the next deploy sync, which is the user's decision per the hand-off convention. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -158,8 +158,8 @@ N/A: no release unit
 | implementations/20261215-101148_01_scripts_agent_lifecycle_protocol.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261215-101148_02_scripts_agent_services_mcp_status.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261215-101148_06_tests_agent_test_lifecycle.py.md | 2 | Procedure | Completed | — | — |
-| implementations/20261215-101148_07_scripts_agent_http_lifecycle.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-101148_08_scripts_agent_lifecycle_router.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-101148_07_scripts_agent_http_lifecycle.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-101148_08_scripts_agent_lifecycle_router.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -28,7 +28,6 @@ import subprocess  # nosec B404 — used to launch admin-controlled MCP server p
 import time
 import tomllib
 from collections.abc import Iterator
-from dataclasses import asdict
 from typing import IO, TYPE_CHECKING, NoReturn
 
 import httpx
@@ -232,13 +231,6 @@ class HttpServerLifecycleManager:
     def get_process_info(self, server_key: str) -> ProcessInfoSnapshot | None:
         """Return a read-only snapshot for a managed subprocess, or None if unknown."""
         return self._build_snapshot(server_key)
-
-    def get_process_snapshot(self, server_key: str) -> dict | None:
-        """Return a dict snapshot for a managed subprocess, or None if unknown."""
-        snap = self._build_snapshot(server_key)
-        if snap is None:
-            return None
-        return asdict(snap)
 
     def list_processes(self) -> list[ProcessInfoSnapshot]:
         """Return snapshots for all currently managed subprocess servers."""

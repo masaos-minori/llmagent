@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the two delegations in `scripts/agent/lifecycle_router.py` | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: N/A | Pending | — | — |  |
+| 1 | Delete the two delegations in `scripts/agent/lifecycle_router.py` | Completed | — | — | verified against HEAD before editing: the two delegations were at scripts/agent/lifecycle_router.py:143-145 (_ServerLifecycleRouter, calls the http manager) and :390-392 (_SubprocessLifecycleManager), matching the plan evidence. Both deleted with their one-line docstrings; the typed delegations and the ProcessInfoSnapshot import were left. Assumption confirmed at HEAD, the tests that called these methods were already removed by procedure 06. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | validation green: test_lifecycle + the two http lifecycle test files 174 passed, tests/agent 5747 passed, mypy scripts/agent clean (173 source files; the 2 errors reported after row 7 alone, at the http delegation line, disappeared with this row), ruff clean over scripts/agent tests/agent, lint-imports 10 contracts kept, check_module_size all under 32768 B, generate_reference_table --check no drift. Completion scan: rg get_process_snapshot over scripts tests registry docs returns no match, the cycle-level REQ-005 criterion holds. Full filtered suite confirmation run for rows 7-8: 19,754 passed, 1 skipped, no flaky occurrence. Finding, the one-commit-per-procedure rule could not hold for this row: the pre-commit mypy hook stashes unstaged changes, so a commit of row 7 alone failed with the 2 errors at scripts/agent/lifecycle_router.py:145 (the router still delegated to the deleted accessor). Rows 7 and 8 are one deletion sequence, so they were committed together in a single commit that names both rows, and the memo3 rows were still removed in the listed order. Work order and step statuses are unchanged. |
+| 3 | Update documentation: N/A | N/A | — | — | confirmed nothing to update: the completion scan over docs and registry is clean at HEAD, so no document or manifest named the router dict delegation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -27,6 +27,7 @@ from agent.http_lifecycle_errors import (
 )
 from agent.http_lifecycle_process_record import ManagedProcessRecord
 from agent.lifecycle import LifecycleState
+from agent.services.models import ProcessInfoSnapshot
 from agent.shutdown_budget import ShutdownBudget
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 
@@ -533,12 +534,14 @@ class TestRestartRefusal:
 class TestSnapshotLogicalIdentifier:
     """REQ-007 (AC-4): the public snapshot carries a logical identifier, not the log path."""
 
-    def _seed(self, mgr: HttpServerLifecycleManager, path: str) -> dict | None:
+    def _seed(
+        self, mgr: HttpServerLifecycleManager, path: str
+    ) -> ProcessInfoSnapshot | None:
         mgr._stderr_log_manager._log_paths["test"] = path
         mgr._records["test"] = _make_record(
             Mock(pid=1234, poll=Mock(return_value=None))
         )
-        return mgr.get_process_snapshot("test")
+        return mgr.get_process_info("test")
 
     def test_snapshot_value_is_the_logical_identifier(self) -> None:
         mgr = HttpServerLifecycleManager()
@@ -546,20 +549,20 @@ class TestSnapshotLogicalIdentifier:
         path = os.path.join(root, "test", "stderr.log")
         snap = self._seed(mgr, path)
         assert snap is not None
-        assert snap["stderr_log"] == "test/stderr.log"
+        assert snap.stderr_log == "test/stderr.log"
 
     def test_snapshot_value_has_no_absolute_path(self) -> None:
         mgr = HttpServerLifecycleManager()
         snap = self._seed(mgr, "/opt/llm/logs/test.stderr.log")
         assert snap is not None
-        assert not snap["stderr_log"].startswith("/")
-        assert snap["stderr_log"] == "test.stderr.log"
+        assert not snap.stderr_log.startswith("/")
+        assert snap.stderr_log == "test.stderr.log"
 
     def test_empty_path_still_yields_empty_string(self) -> None:
         mgr = HttpServerLifecycleManager()
         snap = self._seed(mgr, "")
         assert snap is not None
-        assert snap["stderr_log"] == ""
+        assert snap.stderr_log == ""
 
     def test_writer_and_tail_reader_keep_the_real_path(self) -> None:
         mgr = HttpServerLifecycleManager()
