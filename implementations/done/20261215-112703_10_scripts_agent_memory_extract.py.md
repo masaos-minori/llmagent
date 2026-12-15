@@ -1,10 +1,10 @@
 ## Goal
-Read the shared constant for `RRF_K` (``REQ-002``).
+Read the shared constant for `MAX_EVENTS_PER_SESSION` (``REQ-002``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Read the shared constant for `RRF_K`. Not in scope: other keys and the other documents of this Plan.
+In scope: Read the shared constant for `MAX_EVENTS_PER_SESSION`. Not in scope: other keys and the other documents of this Plan.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (plumb the keys) recorded in the Issue, with per-key exceptions derived from evidence: `memory_min_importance` (no canonical reader since the cutover) and `agent_memory_max_startup_snippets` are deleted (Plan Problem).
@@ -19,16 +19,16 @@ Per-key alternatives are in the Plan Design.
 
 ## Implementation
 ### Target file
-`scripts/agent/memory/rrf.py`
+`scripts/agent/memory/extract.py`
 
 ### Procedure
-1. Set `RRF_K = MEMORY_RRF_K`.
+1. Import `MEMORY_MAX_EVENTS_PER_SESSION` and set `MAX_EVENTS_PER_SESSION = MEMORY_MAX_EVENTS_PER_SESSION`.
 
 ### Method
 Edit only the named declarations; run the named tests after each step.
 
 ### Details
-Line `rrf.py:9`.
+Lines `extract.py:44-47,124`; `MAX_ENTRIES` stays and the factory sets both limits.
 
 ## Compatibility considerations
 N/A: values at construction are restart-only; deleted keys ship with the deployment that overwrites `/opt/llm/config/agent.toml`.
@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
-| 3 | Update documentation: covered by the documentation documents of this Plan | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
+| 1 | Apply the change in this file | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there Step2 clean; Files: scripts/agent/memory/extract.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
+| 3 | Update documentation: covered by the documentation documents of this Plan | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -78,4 +78,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261215-110727_memrev002_fix-inert-memory-config.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-112703
-- **Related target files**: `scripts/agent/memory/rrf.py`
+- **Related target files**: `scripts/agent/memory/extract.py`

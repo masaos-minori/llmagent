@@ -1,7 +1,7 @@
 """Effective-configuration snapshot of the real ``config/agent.toml`` (agentcfg005 row 13).
 
 Pins the deployment contract for the registered configuration fields: the
-inventory measured at HEAD is 28 explicit values equal to their code
+inventory measured at HEAD is 29 explicit values equal to their code
 defaults, 15 differing, and 15 registered fields absent from the file
 (``tool.disabled_tools``, ``approval.gitops_push_blocked``,
 ``approval.approval_medium_preview_fallback``, and the twelve ``capacity`` fields).
@@ -17,8 +17,9 @@ fields amem008 removed (``memory_retention_days`` and ``memory_max_pinned``) wer
 the file and equal to their code defaults, so they left the equal group. The differing group (15)
 and the absent group (15) are unchanged. The equal count is 28 after test002 registers
 ``memory_embed_dim``: the key is explicit in the file with the value its code default carries, so
-it joins the equal group, and the differing and absent groups are unchanged. The count here is
-a re-measurement, not an inference.
+it joins the equal group, and the differing and absent groups are unchanged. The equal count is
+29 after memrev002 registers ``memory_max_content_chars``: the key is explicit in the file with
+the value its code default carries. The count here is a re-measurement, not an inference.
 
 The twelve ``capacity`` fields are absent because no numeric threshold is approved yet
 (UNK-01, SHARED-006): the file carries the key names as a comment block only, so every
@@ -45,7 +46,7 @@ from db.config import CapacityThresholds
 from shared.config_loader import ConfigLoader
 
 # Recorded inventory (contract, not the pre-change measurement).
-RECORDED_EQUAL_COUNT = 28
+RECORDED_EQUAL_COUNT = 29
 RECORDED_DIFFERING_COUNT = 15
 RECORDED_DIFFERING_FIELDS = frozenset(
     {

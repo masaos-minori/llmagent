@@ -146,7 +146,6 @@ class _ConfigDisplayMixin(MixinBase):
             ("use_memory_layer", str(ctx.cfg.memory.use_memory_layer)),
             ("memory_embed_enabled", str(ctx.cfg.memory.memory_embed_enabled)),
             ("max_inject_episodic", str(ctx.cfg.memory.memory_max_inject_episodic)),
-            ("min_importance", str(ctx.cfg.memory.memory_min_importance)),
         ]
         self._out.write_kv(pairs, key_width=20)
 

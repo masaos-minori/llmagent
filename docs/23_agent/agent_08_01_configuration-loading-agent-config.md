@@ -57,7 +57,7 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
   `plan_blocked_tools`, `serial_tool_calls`, `max_tool_turns`, `tool_result_max_llm_chars`
 - Approval: `approval_github_allowed_repos`, `approval_high_risk_branches`,
   `approval_protected_paths`, `approval_shell_safe_prefixes`
-- Memory: `memory_embed_url`, `memory_local_only`, `memory_min_importance`,
+- Memory: `memory_embed_url`, `memory_local_only`,
   `memory_episodic_retention_periods`, `memory_episodic_retention_batch_size`,
   `memory_episodic_retention_max_rows_per_cycle`, `memory_episodic_retention_importance_threshold`,
   `memory_episodic_retention_recurrence_step`
@@ -198,15 +198,18 @@ the policy means comparing each key the file states with the Code default column
 | Key name | Reading component | Value type | Unit | Code default | Reload class |
 |---|---|---|---|---|---|
 | `use_memory_layer` | memory service factory | boolean | n/a | `True` | [STARTUP-ONLY] |
-| `memory_max_inject_episodic` | InjectionPolicy | integer | entries | `3` | [RESTART] |
-| `memory_min_importance` | `MemoryConfig` field read by `config_section_builders.py` and displayed by `/config`; no consumer applies it as a filter, because the semantic model is legacy record | float | heuristic score | `0.3` (`config/agent.toml` sets `0.5`) | [RESTART] |
-| `memory_dedup_threshold` | `_canonical_dedup_threshold()` in `agent/memory/ingestion.py` | float | compared as an L2 distance by `_canonical_dedup_threshold`; the shipped 0.3 is provisional until calibrated on real event pairs, which is a condition of production enablement | `0.3` | [RESTART] |
+| `memory_max_inject_episodic` | `InjectionPolicy.max_episodic`, set by `_build_memory_services` in `agent/factory.py` | integer | entries | `3` | [RESTART] |
+| `memory_dedup_threshold` | `DedupPolicy.threshold` set by `_build_memory_services`, applied by `_canonical_dedup_threshold()` in `agent/memory/ingestion.py`; the shipped 0.3 is provisional until calibrated on real event pairs, a condition of production enablement | float | L2 distance | `0.3` | [RESTART] |
 | `memory_embed_url` | embedding client | string | URL | `''` | [OK] |
 | `memory_embed_enabled` | memory service factory | boolean | n/a | `True` | [STARTUP-ONLY] |
 | `memory_local_only` | memory service factory | boolean | n/a | `False` | [OK] |
-| `memory_embed_timeout_sec` | embedding client | float | seconds | `5.0` | [RESTART] |
+| `memory_embed_timeout_sec` | embedding client built by `_build_memory_services` | float | seconds | `5.0` | [RESTART] |
 | `memory_embed_dim` | startup validation (`agent/startup_validation.py`) | integer | dimensions | `1024` | [STARTUP-ONLY] |
-| `memory_max_content_chars` | memory store | integer | characters | `500` | [RESTART] |
+| `memory_max_content_chars` | `InjectionPolicy.max_snippet_length` and the ingestion service, set by `_build_memory_services`; validated 1 to 500 (the stored event content limit) | integer | characters | `500` | [RESTART] |
+| `memory_max_events_per_session` | `ExtractionPolicy`, set by `_build_memory_services` | integer | events | `20` | [RESTART] |
+| `memory_fts_limit` | `HybridRetriever` FTS candidate limit (the KNN bound is a fixed constant) | integer | candidates | `50` | [RESTART] |
+| `memory_rrf_k` | `HybridRetriever` rank-fusion constant | integer | n/a | `60` | [RESTART] |
+| `memory_recency_days` | `HybridRetriever` recency window | float | days | `7.0` | [RESTART] |
 | `memory_episodic_retention_periods` | episodic retention engine | mapping | days | `{failure: 180, resolution: 180, review_finding: 180, investigation_result: 90, work_result: 90, decision_history: 365}` | [OK] |
 | `memory_episodic_retention_batch_size` | episodic retention engine | integer | rows | `500` | [OK] |
 | `memory_episodic_retention_max_rows_per_cycle` | episodic retention engine | integer | rows | `1000` | [OK] |

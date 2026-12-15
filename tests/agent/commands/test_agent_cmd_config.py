@@ -239,7 +239,6 @@ class TestPrintConfigValues:
         ctx.cfg.memory.use_memory_layer = False
         ctx.cfg.memory.memory_embed_enabled = False
         ctx.cfg.memory.memory_max_inject_episodic = 3
-        ctx.cfg.memory.memory_min_importance = 0.3
         return ctx
 
     def test_sse_settings_section_is_printed(self, capsys: Any) -> None:

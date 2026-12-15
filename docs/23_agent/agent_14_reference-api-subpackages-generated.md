@@ -125,6 +125,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_memory_embed_dim` | `def validate_memory_embed_dim(cfg) -> None` | Validate that memory_embed_dim is at least 1. |
 |  | `validate_memory_recency_days` | `def validate_memory_recency_days(cfg) -> None` | Validate that memory_recency_days is positive. |
 |  | `validate_memory_max_inject_episodic` | `def validate_memory_max_inject_episodic(cfg) -> None` | Validate that memory_max_inject_episodic is a non-negative int. |
+|  | `validate_memory_max_content_chars` | `def validate_memory_max_content_chars(cfg) -> None` | Validate memory_max_content_chars is an int in 1..MEMORY_MAX_CONTENT_CHARS. |
 |  | `validate_memory_embed_timeout_sec` | `def validate_memory_embed_timeout_sec(cfg) -> None` | Validate that memory_embed_timeout_sec is positive. |
 |  | `validate_memory_episodic_retention_periods` | `def validate_memory_episodic_retention_periods(cfg) -> None` | Validate that each retention period is an int of at least 1. |
 |  | `validate_memory_episodic_retention_batch_size` | `def validate_memory_episodic_retention_batch_size(cfg) -> None` | Validate that retention batch size is at least 1 and within the cycle bound. |

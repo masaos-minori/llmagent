@@ -11,6 +11,8 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from shared.memory_defaults import MEMORY_MAX_CONTENT_CHARS, MEMORY_MAX_INJECT_EPISODIC
+
 from agent.memory.embedding_client import EmbeddingClient
 from agent.memory.exceptions import InjectionValidationError
 from agent.memory.models import EpisodicHit, MemorySnippet
@@ -97,10 +99,9 @@ def trim_to_budget(
 class InjectionPolicy:
     """Controls how many canonical events are injected per turn."""
 
-    max_episodic: int = 3
-    min_importance: float = 0.3
+    max_episodic: int = MEMORY_MAX_INJECT_EPISODIC
     format_prefix_episodic: str = "[Episodic memory]"
-    max_snippet_length: int = 500
+    max_snippet_length: int = MEMORY_MAX_CONTENT_CHARS
 
 
 class MemoryInjectionService:

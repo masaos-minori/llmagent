@@ -1055,6 +1055,11 @@ entries:
   summary: Validate that memory_max_inject_episodic is a non-negative int.
 - file: scripts/agent/services/config_validators.py
   kind: function
+  name: validate_memory_max_content_chars
+  signature: def validate_memory_max_content_chars(cfg) -> None
+  summary: Validate memory_max_content_chars is an int in 1..MEMORY_MAX_CONTENT_CHARS.
+- file: scripts/agent/services/config_validators.py
+  kind: function
   name: validate_memory_embed_timeout_sec
   signature: def validate_memory_embed_timeout_sec(cfg) -> None
   summary: Validate that memory_embed_timeout_sec is positive.

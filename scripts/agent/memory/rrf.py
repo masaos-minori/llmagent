@@ -3,10 +3,12 @@
 
 from dataclasses import replace
 
+from shared.memory_defaults import MEMORY_RRF_K
+
 from agent.memory.models import EpisodicHit
 
 # RRF constant
-RRF_K = 60
+RRF_K = MEMORY_RRF_K
 
 
 def rrf_merge(

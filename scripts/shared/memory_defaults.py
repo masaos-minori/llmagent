@@ -1,0 +1,17 @@
+"""scripts/shared/memory_defaults.py — one definition per Episodic Memory default.
+
+The config dataclass, the section builder, and the memory package all import these
+values, so a default exists in one place and the config layer never imports the
+memory package. The module imports nothing.
+"""
+
+MEMORY_MAX_INJECT_EPISODIC = 3
+# Schema limit of one stored event's content; the configured bound cannot exceed it.
+MEMORY_MAX_CONTENT_CHARS = 500
+MEMORY_EMBED_TIMEOUT_SEC = 5.0
+MEMORY_FTS_LIMIT = 50
+MEMORY_RRF_K = 60
+MEMORY_RECENCY_DAYS = 7.0
+MEMORY_MAX_EVENTS_PER_SESSION = 20
+# L2 distance below which a nearest neighbor is recorded as `duplicate_of`.
+MEMORY_DEDUP_THRESHOLD = 0.3

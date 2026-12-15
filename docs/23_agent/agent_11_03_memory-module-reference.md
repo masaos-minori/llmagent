@@ -53,7 +53,7 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 ### Retrieval and Injection
 
 - `HybridRetriever.search()` runs the FTS-only path or the RRF merge per the cause-aware contract on [agent_11_02](agent_11_02_memory-gate-data-model-search.md); the mode used by a retrieval is observable on the retriever instance.
-- Default `InjectionPolicy`: `max_episodic` (episodic memories per turn) and `max_snippet_length` (characters per snippet); values: see `InjectionPolicy` in `scripts/agent/memory/injection.py`. The semantic injection count key was removed with the retired dual model (SHARED-003); `memory_min_importance` remains a defined, displayed configuration key with no retrieval-side consumer (see [agent_08_03](agent_08_03_configuration-tools-memory.md)).
+- Default `InjectionPolicy`: `max_episodic` (episodic memories per turn) and `max_snippet_length` (characters per snippet); configured values apply where `_build_memory_services` in `scripts/agent/factory.py` constructs the layer, and the defaults are defined once in `scripts/shared/memory_defaults.py`. The semantic injection count key was removed with the retired dual model (SHARED-003); `memory_min_importance` was removed with it (see [agent_08_03](agent_08_03_configuration-tools-memory.md)).
 - `knn_search` uses L2/Euclidean distance metric (explicit `distance_metric=L2` in vec0 DDL).
 
 ### Extraction and Facade

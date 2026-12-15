@@ -232,8 +232,7 @@ def _build_memory_services(
     """Build the Episodic Memory facade when ``use_memory_layer`` is true, else None.
 
     The memory package is imported here so a disabled layer costs nothing at startup.
-    Policy objects and retriever parameters keep their package defaults; the remaining
-    ``MemoryConfig`` keys are plumbed by the configuration work, not here. The embedding
+    The policy, retriever, and ingestion parameters come from ``MemoryConfig``. The embedding
     client receives the full connection settings because ``memory_local_only`` is a
     safety setting. ``repository`` stays empty and the branch is resolved once.
     """
@@ -244,6 +243,8 @@ def _build_memory_services(
         EmbeddingClient,
         EmbeddingClientConfig,
     )
+    from agent.memory.enums import DedupPolicy  # lazy
+    from agent.memory.extract import ExtractionPolicy  # lazy
     from agent.memory.ingestion import MemoryIngestionService  # lazy
     from agent.memory.injection import InjectionPolicy, MemoryInjectionService  # lazy
     from agent.memory.retriever import HybridRetriever  # lazy
@@ -260,14 +261,36 @@ def _build_memory_services(
         http,
         enabled=memory_cfg.memory_embed_enabled,
     )
-    retriever = HybridRetriever(embed_client=embed_client, db_config=ctx.cfg.db)
+    retriever = HybridRetriever(
+        fts_limit=memory_cfg.memory_fts_limit,
+        rrf_k=memory_cfg.memory_rrf_k,
+        recency_days=memory_cfg.memory_recency_days,
+        embed_client=embed_client,
+        db_config=ctx.cfg.db,
+    )
     store = MemoryStore(embed_dim=get_embedding_dims(), db_config=ctx.cfg.db)
     branch = _resolve_branch_for_memory()
     injection = MemoryInjectionService(
-        InjectionPolicy(), retriever, embed_client, branch=branch
+        InjectionPolicy(
+            max_episodic=memory_cfg.memory_max_inject_episodic,
+            max_snippet_length=memory_cfg.memory_max_content_chars,
+        ),
+        retriever,
+        embed_client,
+        branch=branch,
     )
     ingestion = MemoryIngestionService(
-        store, retriever, embed_client, branch=branch, db_config=ctx.cfg.db
+        store,
+        retriever,
+        embed_client,
+        dedup_policy=DedupPolicy(threshold=memory_cfg.memory_dedup_threshold),
+        branch=branch,
+        max_content_chars=memory_cfg.memory_max_content_chars,
+        db_config=ctx.cfg.db,
+        extraction_policy=ExtractionPolicy(
+            max_entries=memory_cfg.memory_max_events_per_session,
+            max_events_per_session=memory_cfg.memory_max_events_per_session,
+        ),
     )
     logger.info("MemoryServices initialised (use_memory_layer=True)")
     return MemoryServices(

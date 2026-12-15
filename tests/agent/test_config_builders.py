@@ -234,7 +234,6 @@ class TestBuildToolConfig:
 _MEMORY_DEFAULTS = {
     "use_memory_layer": True,
     "memory_max_inject_episodic": 3,
-    "memory_min_importance": 0.3,
     "memory_embed_enabled": True,
     "memory_dedup_threshold": 0.3,
     "memory_max_content_chars": 500,
@@ -303,7 +302,6 @@ class TestBuildMemoryConfig:
         overrides = {
             "use_memory_layer": False,
             "memory_max_inject_episodic": 9,
-            "memory_min_importance": 0.9,
             "memory_embed_enabled": False,
             "memory_embed_dim": 768,
             "memory_dedup_threshold": 0.9,

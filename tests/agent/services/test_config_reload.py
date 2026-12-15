@@ -1090,6 +1090,7 @@ class TestRegistryFieldClassification:
         ]
         expected = {
             "memory_max_events_per_session",
+            "memory_max_content_chars",
             "memory_local_only",
             "use_memory_layer",
             "memory_embed_enabled",
@@ -1256,6 +1257,7 @@ class TestConfigFieldRegistrySectionCategorization:
             "memory_embed_enabled",
             "memory_embed_dim",
             "memory_max_events_per_session",
+            "memory_max_content_chars",
             # amem007: the budget keys are resolved at startup, so they stay pending
             # until restart like the other context entries.
             "llm_context_window_tokens",

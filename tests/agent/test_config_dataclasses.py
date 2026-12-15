@@ -6,6 +6,7 @@ LLMConfig, ToolConfig, ApprovalConfig, AgentConfig.
 from __future__ import annotations
 
 import dataclasses
+import inspect
 import re
 from typing import Any
 
@@ -323,34 +324,6 @@ class TestAgentConfigValidation:
         assert cfg.diagnostics.encryption_key == ""
         assert cfg.diagnostics.retention_days == 30
 
-    def test_agent_config_max_startup_snippets_zero_raises(self) -> None:
-        with pytest.raises(ValueError, match="agent_memory_max_startup_snippets"):
-            _agent_config(
-                agent_memory_max_startup_snippets=0,
-                memory=MemoryConfig(memory_embed_url="http://localhost:8080"),
-            )
-
-    def test_agent_config_max_startup_snippets_negative_raises(self) -> None:
-        with pytest.raises(ValueError, match="agent_memory_max_startup_snippets"):
-            _agent_config(
-                agent_memory_max_startup_snippets=-1,
-                memory=MemoryConfig(memory_embed_url="http://localhost:8080"),
-            )
-
-    def test_agent_config_max_startup_snippets_positive_values_pass(self) -> None:
-        for value in (1, 5):
-            cfg = _agent_config(
-                agent_memory_max_startup_snippets=value,
-                memory=MemoryConfig(memory_embed_url="http://localhost:8080"),
-            )
-            assert cfg.agent_memory_max_startup_snippets == value
-
-    def test_agent_config_max_startup_snippets_default_is_ten(self) -> None:
-        cfg = _agent_config(
-            memory=MemoryConfig(memory_embed_url="http://localhost:8080")
-        )
-        assert cfg.agent_memory_max_startup_snippets == 10
-
     def test_approval_grant_ttl_seconds_default_and_declared_field(self) -> None:
         # mcpdl003 REQ-002: grant horizon is a config field, default equal to
         # the retired tool_approval._GRANT_TTL_SECONDS constant.
@@ -509,6 +482,41 @@ class TestMemoryConfigValidation:
             memory_embed_url="http://localhost:8080", memory_embed_dim=1024
         )
         assert cfg.memory_embed_dim == get_embedding_dims()
+
+    def test_package_defaults_equal_the_config_defaults(self) -> None:
+        """One definition per default: the package literals read the shared module."""
+        from agent.memory.embedding_client import EmbeddingClientConfig
+        from agent.memory.extract import ExtractionPolicy
+        from agent.memory.injection import InjectionPolicy
+        from agent.memory.models import CONTENT_MAX_CHARS
+        from agent.memory.retriever import FtsRetriever, HybridRetriever
+        from agent.memory.rrf import RRF_K
+
+        cfg = MemoryConfig(memory_embed_url="http://localhost:8080")
+        assert ExtractionPolicy().max_events_per_session == (
+            cfg.memory_max_events_per_session
+        )
+        assert InjectionPolicy().max_episodic == cfg.memory_max_inject_episodic
+        assert InjectionPolicy().max_snippet_length == cfg.memory_max_content_chars
+        assert CONTENT_MAX_CHARS == cfg.memory_max_content_chars
+        assert EmbeddingClientConfig().timeout == cfg.memory_embed_timeout_sec
+        assert RRF_K == cfg.memory_rrf_k
+        for retriever in (FtsRetriever, HybridRetriever):
+            params = inspect.signature(retriever).parameters
+            assert params["fts_limit"].default == cfg.memory_fts_limit
+            assert params["recency_days"].default == cfg.memory_recency_days
+
+    def test_max_content_chars_bounds(self) -> None:
+        url = "http://localhost:8080"
+        for bad in (0, -1, 501):
+            with pytest.raises(ValueError, match="memory_max_content_chars"):
+                MemoryConfig(memory_embed_url=url, memory_max_content_chars=bad)
+        assert (
+            MemoryConfig(
+                memory_embed_url=url, memory_max_content_chars=500
+            ).memory_max_content_chars
+            == 500
+        )
 
     def test_fts_limit_zero_raises(self) -> None:
         with pytest.raises(ValueError, match="memory_fts_limit must be >= 1"):

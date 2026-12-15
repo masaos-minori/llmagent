@@ -188,10 +188,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: create the shared defaults (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: config and package edits (rows 2-22) | In Progress | — | — | one commit, separate from unrelated config changes |
-| 3 | Phase 3: plumb at the construction site (rows 23-24) | In Progress | — | — | after the wiring Plan |
-| 4 | Phase 4: update the documents (rows 25-27) | In Progress | — | — |  |
+| 1 | Phase 1: create the shared defaults (row 1) | Completed | — | 20261215-150147 |  |
+| 2 | Phase 2: config and package edits (rows 2-22) | Completed | — | 20261215-150147 | one commit, separate from unrelated config changes |
+| 3 | Phase 3: plumb at the construction site (rows 23-24) | Completed | — | 20261215-150147 | after the wiring Plan |
+| 4 | Phase 4: update the documents (rows 25-27) | Completed | — | 20261215-150147 |  |
 | 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
 
 ### Blocker Log
@@ -202,28 +202,28 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-112703_01_scripts_shared_memory_defaults.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-112703_02_scripts_agent_config_dataclasses.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_03_scripts_agent_config_section_builders.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_04_scripts_agent_config_builders.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_05_scripts_agent_services_config_validators.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_06_scripts_agent_services_config_field_registry.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_07_scripts_agent_commands_cmd_config_display.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_08_config_agent.toml.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261215-112703_09_scripts_agent_memory_injection.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_10_scripts_agent_memory_extract.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_11_scripts_agent_memory_retriever.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_12_scripts_agent_memory_rrf.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_13_scripts_agent_memory_ingestion.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_14_scripts_agent_memory_models.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_15_scripts_agent_memory_embedding_client.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_16_tests_agent_test_config_dataclasses.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_17_tests_agent_test_config_builders.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_18_tests_agent_test_production_config_validator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-112703_23_scripts_agent_factory.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-112703_25_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-112703_26_docs_23_agent_agent_08_03_configuration-tools-memory.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-112703_27_docs_23_agent_agent_11_03_memory-module-reference.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261215-112703_01_scripts_shared_memory_defaults.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-112703_02_scripts_agent_config_dataclasses.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_03_scripts_agent_config_section_builders.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_04_scripts_agent_config_builders.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_05_scripts_agent_services_config_validators.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_06_scripts_agent_services_config_field_registry.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_07_scripts_agent_commands_cmd_config_display.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_08_config_agent.toml.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261215-112703_09_scripts_agent_memory_injection.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_10_scripts_agent_memory_extract.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_11_scripts_agent_memory_retriever.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_12_scripts_agent_memory_rrf.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_13_scripts_agent_memory_ingestion.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_14_scripts_agent_memory_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_15_scripts_agent_memory_embedding_client.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_16_tests_agent_test_config_dataclasses.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_17_tests_agent_test_config_builders.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_18_tests_agent_test_production_config_validator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-112703_23_scripts_agent_factory.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-112703_25_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-112703_26_docs_23_agent_agent_08_03_configuration-tools-memory.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-112703_27_docs_23_agent_agent_11_03_memory-module-reference.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

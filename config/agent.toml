@@ -132,7 +132,6 @@ llm_stream_retry_on_malformed_chunk = false
 
 use_memory_layer = true
 memory_max_inject_episodic = 3
-memory_min_importance = 0.5
 memory_embed_url = "http://192.168.11.228:8081"
 memory_embed_enabled = true
 # Expected embedding dimension; must equal the store constant 1024
@@ -143,6 +142,12 @@ memory_local_only = false
 memory_embed_timeout_sec = 5.0
 memory_max_content_chars = 500
 memory_max_events_per_session = 20
+# FTS5 candidate limit before rescoring (the KNN bound is a fixed constant)
+memory_fts_limit = 50
+# Reciprocal rank fusion constant
+memory_rrf_k = 60
+# Recency window in days for the score boost
+memory_recency_days = 7.0
 memory_episodic_retention_periods = { failure = 180, resolution = 180, review_finding = 180, investigation_result = 90, work_result = 90, decision_history = 365 }
 memory_episodic_retention_batch_size = 500
 memory_episodic_retention_max_rows_per_cycle = 1000

@@ -1,10 +1,10 @@
 ## Goal
-Remove `memory_min_importance` and add `memory_fts_limit = 50`, `memory_rrf_k = 60`, `memory_recency_days = 7.0` with comments (``REQ-003`, `REQ-005``).
+Read the shared constants in `InjectionPolicy` and delete `min_importance` (``REQ-002`, `REQ-003``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Remove `memory_min_importance` and add `memory_fts_limit = 50`, `memory_rrf_k = 60`, `memory_recency_days = 7.0` with comments. Not in scope: other keys and the other documents of this Plan.
+In scope: Read the shared constants in `InjectionPolicy` and delete `min_importance`. Not in scope: other keys and the other documents of this Plan.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (plumb the keys) recorded in the Issue, with per-key exceptions derived from evidence: `memory_min_importance` (no canonical reader since the cutover) and `agent_memory_max_startup_snippets` are deleted (Plan Problem).
@@ -19,21 +19,21 @@ Per-key alternatives are in the Plan Design.
 
 ## Implementation
 ### Target file
-`config/agent.toml`
+`scripts/agent/memory/injection.py`
 
 ### Procedure
-1. Delete line 135. 2. Add the three keys in the Memory block (`:133-144`) with one-line comments. 3. Drop the `memory_min_importance` comparison in the companion integration test.
+1. Import the constants; set `max_episodic` and `max_snippet_length` defaults from them. 2. Delete the `min_importance` field. 3. Drop the `policy.min_importance == 0.3` assertion in the companion test.
 
 ### Method
 Edit only the named declarations; run the named tests after each step.
 
 ### Details
-`deploy/deploy.sh:155` copies this file on each deploy; `/opt/llm/config/agent.toml` is stale and is replaced then.
+Lines `injection.py:98-103`; no reader of `min_importance` exists.
 
 ### Companion test files
-- `tests/integration/test_standard_config_integration.py`
-  - Procedure: Drop the `memory_min_importance` comparison at `:193-196` and add the three new keys to the comparison.
-  - Validation: `uv run pytest tests/integration/test_standard_config_integration.py` passes.
+- `tests/agent/memory/test_memory_injection_security.py`
+  - Procedure: Drop the `min_importance` assertion at `:221`.
+  - Validation: `uv run pytest tests/agent/memory/test_memory_injection_security.py` passes.
 
 ## Compatibility considerations
 N/A: values at construction are restart-only; deleted keys ship with the deployment that overwrites `/opt/llm/config/agent.toml`.
@@ -61,9 +61,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
-| 3 | Update documentation: covered by the documentation documents of this Plan | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
+| 1 | Apply the change in this file | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there Step2 clean; Files: scripts/agent/memory/injection.py, tests/agent/memory/test_memory_injection_security.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
+| 3 | Update documentation: covered by the documentation documents of this Plan | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,10 +77,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`, `REQ-005`
+- **Requirement ID**: `REQ-002`, `REQ-003`
 - **Source issue**: issues/20261214-192202_memrev002_fix-inert-memory-config.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-110727_memrev002_fix-inert-memory-config.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-112703
-- **Related target files**: `config/agent.toml`, `tests/integration/test_standard_config_integration.py`
+- **Related target files**: `scripts/agent/memory/injection.py`, `tests/agent/memory/test_memory_injection_security.py`

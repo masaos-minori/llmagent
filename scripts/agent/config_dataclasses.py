@@ -31,6 +31,16 @@ from dataclasses import dataclass, field
 from db.config import CapacityThresholds, DbConfig
 from db.maintenance import DbMaintenanceConfig
 from shared.mcp_config import McpServerConfig
+from shared.memory_defaults import (
+    MEMORY_DEDUP_THRESHOLD,
+    MEMORY_EMBED_TIMEOUT_SEC,
+    MEMORY_FTS_LIMIT,
+    MEMORY_MAX_CONTENT_CHARS,
+    MEMORY_MAX_EVENTS_PER_SESSION,
+    MEMORY_MAX_INJECT_EPISODIC,
+    MEMORY_RECENCY_DAYS,
+    MEMORY_RRF_K,
+)
 
 from agent.constants import (
     _DEFAULT_PLAN_BLOCKED_TOOLS,
@@ -87,6 +97,9 @@ from agent.services.config_validators import (
 )
 from agent.services.config_validators import (
     validate_memory_fts_limit as _v_mem_fts,
+)
+from agent.services.config_validators import (
+    validate_memory_max_content_chars as _v_mem_mcc,
 )
 from agent.services.config_validators import (
     validate_memory_max_inject_episodic as _v_mem_mie,
@@ -226,8 +239,7 @@ class MemoryConfig:
     """Persistent semantic memory layer settings."""
 
     use_memory_layer: bool = True
-    memory_max_inject_episodic: int = 3
-    memory_min_importance: float = 0.3
+    memory_max_inject_episodic: int = MEMORY_MAX_INJECT_EPISODIC
     # Enable embedding generation and KNN search
     memory_embed_enabled: bool = True
     # Embedding endpoint; owned by the Memory section
@@ -237,21 +249,21 @@ class MemoryConfig:
     memory_embed_dim: int = 1024
     # L2 distance below which a nearest neighbor is recorded as `duplicate_of`; the cosine
     # reading assumes normalized vectors. 0.3 is provisional until calibrated on real events.
-    memory_dedup_threshold: float = 0.3
+    memory_dedup_threshold: float = MEMORY_DEDUP_THRESHOLD
     # Max chars per extracted memory entry
-    memory_max_content_chars: int = 500
+    memory_max_content_chars: int = MEMORY_MAX_CONTENT_CHARS
     # Timeout per embedding HTTP call
-    memory_embed_timeout_sec: float = 5.0
+    memory_embed_timeout_sec: float = MEMORY_EMBED_TIMEOUT_SEC
     # FTS5 candidate limit before rescoring
-    memory_fts_limit: int = 50
+    memory_fts_limit: int = MEMORY_FTS_LIMIT
     # RRF fusion constant
-    memory_rrf_k: int = 60
+    memory_rrf_k: int = MEMORY_RRF_K
     # Recency window in days for boost calculation
-    memory_recency_days: float = 7.0
+    memory_recency_days: float = MEMORY_RECENCY_DAYS
     # When true, reject non-local embed_url — local-only safety mode
     memory_local_only: bool = False
     # Canonical per-session event limit (amem003 REQ-004)
-    memory_max_events_per_session: int = 20
+    memory_max_events_per_session: int = MEMORY_MAX_EVENTS_PER_SESSION
     # Retention period in days per event type; age alone never authorizes deletion,
     # and 0 or a negative value is rejected by the validator
     memory_episodic_retention_periods: dict[str, int] = field(
@@ -282,6 +294,7 @@ class MemoryConfig:
         _v_mem_rrf(self)
         _v_mem_rec(self)
         _v_mem_mie(self)
+        _v_mem_mcc(self)
         _v_mem_met(self)
         _v_mem_dim(self)
         if self.memory_embed_enabled and not self.memory_embed_url:
@@ -467,7 +480,6 @@ class AgentConfig:
     obs: ObservabilityConfig = field(default_factory=ObservabilityConfig)
     diagnostics: DiagnosticsConfig = field(default_factory=DiagnosticsConfig)
     messages: MessageRoleConfig = field(default_factory=MessageRoleConfig)
-    agent_memory_max_startup_snippets: int = 10
     pending_timeout_minutes: int = 10
     # Grant horizon consumed by tool_approval._issue_grant (replaces _GRANT_TTL_SECONDS).
     approval_grant_ttl_seconds: float = 300.0
@@ -479,14 +491,3 @@ class AgentConfig:
     shutdown_termination_confirm_seconds: float = 2.0
     # Second SIGINT interrupts the running step; os._exit only when True (REQ-011).
     shutdown_force_exit_on_second_sigint: bool = False
-
-    def __post_init__(self) -> None:
-        """Validate the retained post-construction invariant (startup snippet count)."""
-        self._validate_memory_max_startup_snippets()
-
-    def _validate_memory_max_startup_snippets(self) -> None:
-        """Raise ValueError when agent_memory_max_startup_snippets is not positive."""
-        if self.agent_memory_max_startup_snippets <= 0:
-            raise ValueError(
-                "agent_memory_max_startup_snippets must be >= 1",
-            )

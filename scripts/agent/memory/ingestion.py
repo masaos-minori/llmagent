@@ -13,6 +13,7 @@ import hashlib
 import logging
 
 from db.config import DbConfig
+from shared.memory_defaults import MEMORY_MAX_CONTENT_CHARS
 
 from agent.memory.embedding_client import (
     EmbeddingClient,
@@ -59,7 +60,7 @@ class MemoryIngestionService:
         dedup_policy: DedupPolicy | None = None,
         repo: str = "",
         branch: str = "",
-        max_content_chars: int = 500,
+        max_content_chars: int = MEMORY_MAX_CONTENT_CHARS,
         *,
         db_config: DbConfig,
         extraction_policy: ExtractionPolicy | None = None,

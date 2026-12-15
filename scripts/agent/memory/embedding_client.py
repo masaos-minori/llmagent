@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import httpx
 from db.store_protocols import get_embedding_dims
 from shared.json_utils import parse_http_json
+from shared.memory_defaults import MEMORY_EMBED_TIMEOUT_SEC
 from shared.vector_validation import first_element_violation
 
 from agent.memory.types import EmbeddingErrorKind, EmbeddingResult
@@ -34,7 +35,7 @@ class EmbeddingClientConfig:
     """Configuration for the embedding client connection."""
 
     embed_url: str = ""
-    timeout: float = 5.0
+    timeout: float = MEMORY_EMBED_TIMEOUT_SEC
     max_retries: int = 2
     circuit_open_after: int = 3
     circuit_reset_sec: float = 60.0

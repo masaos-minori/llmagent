@@ -36,6 +36,7 @@ from shared.config_field_types import (
     strict_str,
     strict_str_list,
 )
+from shared.memory_defaults import MEMORY_MAX_CONTENT_CHARS
 
 if TYPE_CHECKING:
     from agent.config_dataclasses import (
@@ -320,6 +321,21 @@ def validate_memory_max_inject_episodic(cfg: MemoryConfig) -> None:
         "memory_max_inject_episodic",
         strict_int(cfg.memory_max_inject_episodic, "memory_max_inject_episodic"),
     )
+
+
+def validate_memory_max_content_chars(cfg: MemoryConfig) -> None:
+    """Validate memory_max_content_chars is an int in 1..MEMORY_MAX_CONTENT_CHARS.
+
+    A stored event's content is truncated at the schema limit, so a larger configured
+    value would be accepted and silently ineffective.
+    """
+    value = strict_int(cfg.memory_max_content_chars, "memory_max_content_chars")
+    _require_positive("memory_max_content_chars", value)
+    if value > MEMORY_MAX_CONTENT_CHARS:
+        raise ValueError(
+            f"memory_max_content_chars must be <= {MEMORY_MAX_CONTENT_CHARS} "
+            f"(the stored event content limit), got {value}"
+        )
 
 
 def validate_memory_embed_timeout_sec(cfg: MemoryConfig) -> None:

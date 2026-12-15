@@ -1,10 +1,10 @@
 ## Goal
-Read the shared constants in `InjectionPolicy` and delete `min_importance` (``REQ-002`, `REQ-003``).
+Create the leaf module holding the eight shared default constants (``REQ-001``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Read the shared constants in `InjectionPolicy` and delete `min_importance`. Not in scope: other keys and the other documents of this Plan.
+In scope: Create the leaf module holding the eight shared default constants. Not in scope: other keys and the other documents of this Plan.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (plumb the keys) recorded in the Issue, with per-key exceptions derived from evidence: `memory_min_importance` (no canonical reader since the cutover) and `agent_memory_max_startup_snippets` are deleted (Plan Problem).
@@ -19,21 +19,19 @@ Per-key alternatives are in the Plan Design.
 
 ## Implementation
 ### Target file
-`scripts/agent/memory/injection.py`
+`scripts/shared/memory_defaults.py` (new)
 
 ### Procedure
-1. Import the constants; set `max_episodic` and `max_snippet_length` defaults from them. 2. Delete the `min_importance` field. 3. Drop the `policy.min_importance == 0.3` assertion in the companion test.
+1. Create the module with a `path — description` docstring and the constants `MEMORY_MAX_INJECT_EPISODIC = 3`, `MEMORY_MAX_CONTENT_CHARS = 500`, `MEMORY_EMBED_TIMEOUT_SEC = 5.0`, `MEMORY_FTS_LIMIT = 50`, `MEMORY_RRF_K = 60`, `MEMORY_RECENCY_DAYS = 7.0`, `MEMORY_MAX_EVENTS_PER_SESSION = 20`, `MEMORY_DEDUP_THRESHOLD = 0.3`. 2. Import nothing.
 
 ### Method
 Edit only the named declarations; run the named tests after each step.
 
 ### Details
-Lines `injection.py:98-103`; no reader of `min_importance` exists.
+New file under `scripts/shared/`; `.importlinter` keeps `shared` a leaf.
 
-### Companion test files
-- `tests/agent/memory/test_memory_injection_security.py`
-  - Procedure: Drop the `min_importance` assertion at `:221`.
-  - Validation: `uv run pytest tests/agent/memory/test_memory_injection_security.py` passes.
+
+Names this document creates: `MEMORY_MAX_INJECT_EPISODIC` (new), `MEMORY_MAX_CONTENT_CHARS` (new), `MEMORY_EMBED_TIMEOUT_SEC` (new), `MEMORY_FTS_LIMIT` (new), `MEMORY_RRF_K` (new), `MEMORY_RECENCY_DAYS` (new), `MEMORY_MAX_EVENTS_PER_SESSION` (new), `MEMORY_DEDUP_THRESHOLD` (new).
 
 ## Compatibility considerations
 N/A: values at construction are restart-only; deleted keys ship with the deployment that overwrites `/opt/llm/config/agent.toml`.
@@ -61,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
-| 3 | Update documentation: covered by the documentation documents of this Plan | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
+| 1 | Apply the change in this file | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there Step2 clean; Files: scripts/shared/memory_defaults.py (new); OUT-OF-SCOPE FALLOUT (plan archived, owner precedent): tests/agent/test_config_effective_snapshot.py (equal count 28 to 29), tests/agent/services/test_config_reload.py and test_config_reload_parity.py (memory_max_content_chars classification rows), regenerated registry/manifests/agent_api.yaml, registry/manifests/config_ownership.yaml, docs/23_agent/agent_14_reference-api-subpackages-generated.md |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
+| 3 | Update documentation: covered by the documentation documents of this Plan | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,10 +75,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`, `REQ-003`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261214-192202_memrev002_fix-inert-memory-config.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-110727_memrev002_fix-inert-memory-config.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-112703
-- **Related target files**: `scripts/agent/memory/injection.py`, `tests/agent/memory/test_memory_injection_security.py`
+- **Related target files**: `scripts/shared/memory_defaults.py`

@@ -19,6 +19,7 @@ import sqlite3
 
 from db.config import DbConfig
 from db.helper import SQLiteHelper
+from shared.memory_defaults import MEMORY_FTS_LIMIT, MEMORY_RECENCY_DAYS
 
 from agent.memory.embedding_client import EmbeddingClient
 from agent.memory.fts_query import build_fts_query
@@ -30,7 +31,7 @@ from agent.memory.scoring import score
 logger = logging.getLogger(__name__)
 
 # Maximum number of raw FTS5 candidates before rescoring
-_FTS_CANDIDATE_LIMIT = 50
+_FTS_CANDIDATE_LIMIT = MEMORY_FTS_LIMIT
 
 
 def _build_filters(repo: str, branch: str) -> tuple[str, str]:
@@ -95,7 +96,7 @@ class FtsRetriever:
         self,
         *,
         fts_limit: int = _FTS_CANDIDATE_LIMIT,
-        recency_days: float = 7.0,
+        recency_days: float = MEMORY_RECENCY_DAYS,
         db_config: DbConfig,
     ) -> None:
         """Initialize FTS5 search with configurable candidate limit and recency window."""
@@ -258,7 +259,7 @@ class HybridRetriever:
         *,
         fts_limit: int = _FTS_CANDIDATE_LIMIT,
         rrf_k: int = RRF_K,
-        recency_days: float = 7.0,
+        recency_days: float = MEMORY_RECENCY_DAYS,
         embed_client: EmbeddingClient | None = None,
         db_config: DbConfig,
     ) -> None:

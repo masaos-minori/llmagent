@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 from agent.config_builders import build_agent_config, load_config
-from agent.config_dataclasses import LLMConfig, MemoryConfig
+from agent.config_dataclasses import LLMConfig
 from agent.production_config_validator import ProductionConfigValidator
 from agent.services.config_validators import check_agent_refiner_keys
 from agent.tool_enums import RiskLevel
@@ -188,12 +188,6 @@ def test_standard_config_passes_strict_validation_through_the_startup_path(
         cfg["sse_reconnect_max"],
         defaults.sse_reconnect_max,
         "sse_reconnect_max",
-    )
-    _assert_from_file(
-        runtime.memory.memory_min_importance,
-        cfg["memory_min_importance"],
-        _field_default(MemoryConfig, "memory_min_importance"),
-        "memory_min_importance",
     )
 
 

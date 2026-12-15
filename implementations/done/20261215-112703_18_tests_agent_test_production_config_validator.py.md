@@ -1,10 +1,10 @@
 ## Goal
-Register the new validator beside the other memory fields as restart-only (``REQ-004``).
+Update the unknown-key expectation naming `agent_memory_max_startup_snippets` (``REQ-003``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Register the new validator beside the other memory fields as restart-only. Not in scope: other keys and the other documents of this Plan.
+In scope: Update the unknown-key expectation naming `agent_memory_max_startup_snippets`. Not in scope: other keys and the other documents of this Plan.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (plumb the keys) recorded in the Issue, with per-key exceptions derived from evidence: `memory_min_importance` (no canonical reader since the cutover) and `agent_memory_max_startup_snippets` are deleted (Plan Problem).
@@ -19,16 +19,16 @@ Per-key alternatives are in the Plan Design.
 
 ## Implementation
 ### Target file
-`scripts/agent/services/config_field_registry.py`
+`tests/agent/test_production_config_validator.py`
 
 ### Procedure
-1. Add a `ConfigFieldRegistry("memory_max_content_chars", "memory", False, validate_memory_max_content_chars, RULE_INT)` row and the import.
+1. Replace the key in the expectation at `:390` with another removed key already in the validator's unknown-key list, or remove the assertion if none remains.
 
 ### Method
 Edit only the named declarations; run the named tests after each step.
 
 ### Details
-Lines `config_field_registry.py:56-57,285-290`; reload classification tests must keep restart-only.
+Line `test_production_config_validator.py:390`.
 
 ## Compatibility considerations
 N/A: values at construction are restart-only; deleted keys ship with the deployment that overwrites `/opt/llm/config/agent.toml`.
@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
-| 3 | Update documentation: covered by the documentation documents of this Plan | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
+| 1 | Apply the change in this file | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there Step2 clean; Files: tests/agent/test_production_config_validator.py (assertion corrected: it asserts a VALID key, so it now checks memory_max_inject_episodic present and the two deleted keys absent) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
+| 3 | Update documentation: covered by the documentation documents of this Plan | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +72,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261214-192202_memrev002_fix-inert-memory-config.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-110727_memrev002_fix-inert-memory-config.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-112703
-- **Related target files**: `scripts/agent/services/config_field_registry.py`
+- **Related target files**: `tests/agent/test_production_config_validator.py`

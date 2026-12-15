@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from shared.memory_defaults import MEMORY_MAX_CONTENT_CHARS
+
 from agent.memory.enums import EventType, ResolutionState
 
 # Length rules the canonical DTO enforces. The same values are the extraction rule
@@ -15,7 +17,7 @@ from agent.memory.enums import EventType, ResolutionState
 # they are restated here because the canonical path must not import from the legacy
 # `types.py`.
 SUMMARY_MAX_CHARS = 120
-CONTENT_MAX_CHARS = 500
+CONTENT_MAX_CHARS = MEMORY_MAX_CONTENT_CHARS
 
 
 def _coerce_str_enum(value: object, enum_cls: type[StrEnum]) -> StrEnum:

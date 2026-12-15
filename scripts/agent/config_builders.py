@@ -218,9 +218,6 @@ def _assemble_agent_config(cfg: dict[str, Any]) -> AgentConfig:
         db=build_db_config(cfg),
         maintenance=DbMaintenanceConfig.from_mapping(cfg),
         capacity=capacity,
-        agent_memory_max_startup_snippets=_get_or_default(
-            cfg, "agent_memory_max_startup_snippets", _get_int, 10
-        ),
         pending_timeout_minutes=_get_or_default(
             cfg, "pending_timeout_minutes", _get_int, 10
         ),

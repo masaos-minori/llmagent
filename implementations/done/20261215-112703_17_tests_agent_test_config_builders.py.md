@@ -1,10 +1,10 @@
 ## Goal
-Create the leaf module holding the eight shared default constants (``REQ-001``).
+Drop the `memory_min_importance` rows (``REQ-003``).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: Create the leaf module holding the eight shared default constants. Not in scope: other keys and the other documents of this Plan.
+In scope: Drop the `memory_min_importance` rows. Not in scope: other keys and the other documents of this Plan.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (plumb the keys) recorded in the Issue, with per-key exceptions derived from evidence: `memory_min_importance` (no canonical reader since the cutover) and `agent_memory_max_startup_snippets` are deleted (Plan Problem).
@@ -19,19 +19,16 @@ Per-key alternatives are in the Plan Design.
 
 ## Implementation
 ### Target file
-`scripts/shared/memory_defaults.py` (new)
+`tests/agent/test_config_builders.py`
 
 ### Procedure
-1. Create the module with a `path — description` docstring and the constants `MEMORY_MAX_INJECT_EPISODIC = 3`, `MEMORY_MAX_CONTENT_CHARS = 500`, `MEMORY_EMBED_TIMEOUT_SEC = 5.0`, `MEMORY_FTS_LIMIT = 50`, `MEMORY_RRF_K = 60`, `MEMORY_RECENCY_DAYS = 7.0`, `MEMORY_MAX_EVENTS_PER_SESSION = 20`, `MEMORY_DEDUP_THRESHOLD = 0.3`. 2. Import nothing.
+1. Remove the key from the default mapping (`:237`) and the override case (`:306`).
 
 ### Method
 Edit only the named declarations; run the named tests after each step.
 
 ### Details
-New file under `scripts/shared/`; `.importlinter` keeps `shared` a leaf.
-
-
-Names this document creates: `MEMORY_MAX_INJECT_EPISODIC` (new), `MEMORY_MAX_CONTENT_CHARS` (new), `MEMORY_EMBED_TIMEOUT_SEC` (new), `MEMORY_FTS_LIMIT` (new), `MEMORY_RRF_K` (new), `MEMORY_RECENCY_DAYS` (new), `MEMORY_MAX_EVENTS_PER_SESSION` (new), `MEMORY_DEDUP_THRESHOLD` (new).
+Lines `test_config_builders.py:237,306`.
 
 ## Compatibility considerations
 N/A: values at construction are restart-only; deleted keys ship with the deployment that overwrites `/opt/llm/config/agent.toml`.
@@ -59,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
-| 3 | Update documentation: covered by the documentation documents of this Plan | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
+| 1 | Apply the change in this file | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there Step2 clean; Files: tests/agent/test_config_builders.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
+| 3 | Update documentation: covered by the documentation documents of this Plan | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,10 +72,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261214-192202_memrev002_fix-inert-memory-config.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261215-110727_memrev002_fix-inert-memory-config.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-112703
-- **Related target files**: `scripts/shared/memory_defaults.py`
+- **Related target files**: `tests/agent/test_config_builders.py`

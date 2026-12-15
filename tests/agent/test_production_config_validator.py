@@ -387,7 +387,9 @@ class TestProductionConfigValidatorValidKeySetUnchanged:
         from agent.production_config_validator import _get_valid_production_keys
 
         keys = _get_valid_production_keys()
-        assert "agent_memory_max_startup_snippets" in keys
+        assert "memory_max_inject_episodic" in keys
+        assert "agent_memory_max_startup_snippets" not in keys
+        assert "memory_min_importance" not in keys
         assert "system_prompt_tool" not in keys
         assert "system_prompts" not in keys
         assert "security_profile" not in keys

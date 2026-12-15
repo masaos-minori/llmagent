@@ -73,7 +73,6 @@ def _make_ctx(*, use_memory_layer: bool = False, otel_enabled: bool = False) -> 
     ctx.cfg.llm.context_token_limit = 0
     ctx.cfg.llm.tokenize_url = ""
     ctx.cfg.memory.memory_max_inject_episodic = 5
-    ctx.cfg.memory.memory_min_importance = 0.5
     ctx.cfg.memory.memory_embed_url = ""
     ctx.cfg.memory.memory_embed_enabled = False
     ctx.cfg.memory.memory_dedup_threshold = 0.9
@@ -784,6 +783,13 @@ class TestMemoryServicesWiring:
         ctx.cfg.memory.memory_embed_enabled = True
         ctx.cfg.memory.memory_embed_timeout_sec = 3.5
         ctx.cfg.memory.memory_local_only = False
+        ctx.cfg.memory.memory_max_inject_episodic = 4
+        ctx.cfg.memory.memory_max_content_chars = 300
+        ctx.cfg.memory.memory_max_events_per_session = 25
+        ctx.cfg.memory.memory_dedup_threshold = 0.2
+        ctx.cfg.memory.memory_fts_limit = 80
+        ctx.cfg.memory.memory_rrf_k = 70
+        ctx.cfg.memory.memory_recency_days = 9.0
 
     def test_memory_is_none_when_disabled(self, monkeypatch: Any) -> None:
         _apply_patches(monkeypatch)
@@ -831,6 +837,34 @@ class TestMemoryServicesWiring:
         assert client._config.embed_url.startswith("http://localhost:8081")
         assert client._config.timeout == 3.5
         assert client._config.local_only is False
+
+    def test_configured_values_reach_the_memory_components(
+        self, monkeypatch: Any
+    ) -> None:
+        """Each retained `MemoryConfig` key changes what the constructed layer does."""
+        _apply_patches(monkeypatch)
+        monkeypatch.setattr(
+            "agent.factory.get_repo_info",
+            lambda: RepoInfoResult(success=False),
+        )
+        ctx = _make_ctx()
+        self._enable_memory(ctx)
+
+        build_agent_context(ctx, _make_view())
+
+        memory = ctx.services.memory
+        injection_policy = memory.injection._policy
+        assert injection_policy.max_episodic == 4
+        assert injection_policy.max_snippet_length == 300
+        ingestion = memory.ingestion
+        assert ingestion._max_content_chars == 300
+        assert ingestion._extraction_policy.max_events_per_session == 25
+        assert ingestion._extraction_policy.max_entries == 25
+        assert ingestion._dedup_policy.threshold == 0.2
+        fts = memory.retriever._fts
+        assert fts._fts_limit == 80
+        assert fts._recency_days == 9.0
+        assert memory.retriever._rrf_k == 70
 
     def test_local_only_rejects_a_non_local_url(self, monkeypatch: Any) -> None:
         _apply_patches(monkeypatch)

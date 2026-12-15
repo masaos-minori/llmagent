@@ -25,6 +25,8 @@ import re
 import uuid
 from dataclasses import dataclass
 
+from shared.memory_defaults import MEMORY_MAX_EVENTS_PER_SESSION
+
 from agent.memory.enums import EventType
 from agent.memory.models import CONTENT_MAX_CHARS, EpisodicEvent, HistoryMessage
 from agent.memory.snippet_filter import PII_PATTERNS, filter_pii, truncate_snippet
@@ -44,7 +46,7 @@ MIN_TURNS = 2
 MAX_ENTRIES = 20
 
 # Maximum events extracted per session (configurable through the policy field)
-MAX_EVENTS_PER_SESSION = 20
+MAX_EVENTS_PER_SESSION = MEMORY_MAX_EVENTS_PER_SESSION
 
 # Importance scoring divisor for length-based bonus
 IMPORTANCE_LENGTH_DIVISOR = 2000.0

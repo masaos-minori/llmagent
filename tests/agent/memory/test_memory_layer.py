@@ -72,7 +72,6 @@ def _make_hit(
 
 def _make_injection_svc(
     max_episodic: int = 3,
-    min_importance: float = 0.0,
     max_snippet_length: int = 500,
 ) -> tuple[MemoryInjectionService, MagicMock, MagicMock]:
     mock_retriever = MagicMock(spec=HybridRetriever)
@@ -80,7 +79,6 @@ def _make_injection_svc(
     svc = MemoryInjectionService(
         policy=InjectionPolicy(
             max_episodic=max_episodic,
-            min_importance=min_importance,
             max_snippet_length=max_snippet_length,
         ),
         retriever=mock_retriever,

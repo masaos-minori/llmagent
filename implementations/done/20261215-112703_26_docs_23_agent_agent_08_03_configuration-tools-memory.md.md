@@ -1,10 +1,10 @@
 ## Goal
-Update `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` at lines 60 and 202-203 (the key list and table rows) (`REQ-008`).
+Update `docs/23_agent/agent_08_03_configuration-tools-memory.md` at lines 56-75 (key table and not-supported paragraph) (`REQ-008`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-In scope: lines 60 and 202-203 (the key list and table rows). English only.
+In scope: lines 56-75 (key table and not-supported paragraph). English only.
 
 ## Assumptions
 - Owner decision of 2026-12-15 (plumb the keys) recorded in the Issue, with per-key exceptions derived from evidence: `memory_min_importance` (no canonical reader since the cutover) and `agent_memory_max_startup_snippets` are deleted (Plan Problem).
@@ -13,23 +13,23 @@ In scope: lines 60 and 202-203 (the key list and table rows). English only.
 - Documentation-only row; verify each claim with `rg` and edit through `skills/python-documentation/SKILL.md`.
 
 ## Design decisions
-- Drop `memory_min_importance` and `agent_memory_max_startup_snippets`, and name the applying code for each retained key.
+- Remove the `memory_min_importance` statement, state the content-chars bound and the events-per-session behavior, and note that `memory_fts_limit` governs FTS only.
 
 ## Alternatives considered
 N/A: wording.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_08_01_configuration-loading-agent-config.md`
+`docs/23_agent/agent_08_03_configuration-tools-memory.md`
 
 ### Procedure
-1. Edit lines 60 and 202-203 (the key list and table rows). 2. Run the doc gates and the generator `--check`.
+1. Edit lines 56-75 (key table and not-supported paragraph). 2. Run the doc gates and the generator `--check`.
 
 ### Method
 Name the code that applies each key.
 
 ### Details
-Drop `memory_min_importance` and `agent_memory_max_startup_snippets`, and name the applying code for each retained key.
+Remove the `memory_min_importance` statement, state the content-chars bound and the events-per-session behavior, and note that `memory_fts_limit` governs FTS only.
 
 ## Compatibility considerations
 N/A: documentation only.
@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the passage | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there |
+| 1 | Edit the passage | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there Step2 clean; Files: docs/23_agent/agent_08_03_configuration-tools-memory.md |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261215-150132 | 20261215-150132 | Gated: plans/20261215-110330_memrev001_resolve-memory-layer-wiring.md phase 1 - the memory construction function this Plan extends is added by that Plan; plans/20261215-105311_memrev003_resolve-dedup-threshold-source.md phase 2 - the single threshold source in `enums.py` is decided there; ruff, mypy, lint-imports, bandit, check_docstrings, module size, docs consistency, reference --check clean; full suite 19744 passed; diff-cover 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,4 +77,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261215-110727_memrev002_fix-inert-memory-config.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-112703
-- **Related target files**: `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`
+- **Related target files**: `docs/23_agent/agent_08_03_configuration-tools-memory.md`

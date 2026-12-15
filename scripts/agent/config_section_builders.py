@@ -23,6 +23,16 @@ from typing import Any
 
 from db.config import CapacityThresholds, build_capacity_thresholds
 from shared.config_field_types import strict_list
+from shared.memory_defaults import (
+    MEMORY_DEDUP_THRESHOLD,
+    MEMORY_EMBED_TIMEOUT_SEC,
+    MEMORY_FTS_LIMIT,
+    MEMORY_MAX_CONTENT_CHARS,
+    MEMORY_MAX_EVENTS_PER_SESSION,
+    MEMORY_MAX_INJECT_EPISODIC,
+    MEMORY_RECENCY_DAYS,
+    MEMORY_RRF_K,
+)
 
 from agent.config_dataclasses import (
     ApprovalConfig,
@@ -254,29 +264,30 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
     """Build MemoryConfig from a raw config dict."""
     use_memory_layer = _get_or_default(cfg, "use_memory_layer", _get_bool, True)
     memory_max_inject_episodic = _get_or_default(
-        cfg, "memory_max_inject_episodic", _get_int, 3
-    )
-    memory_min_importance = _get_or_default(
-        cfg, "memory_min_importance", _get_float, 0.3
+        cfg, "memory_max_inject_episodic", _get_int, MEMORY_MAX_INJECT_EPISODIC
     )
     memory_max_content_chars = _get_or_default(
-        cfg, "memory_max_content_chars", _get_int, 500
+        cfg, "memory_max_content_chars", _get_int, MEMORY_MAX_CONTENT_CHARS
     )
     memory_embed_enabled = _get_or_default(cfg, "memory_embed_enabled", _get_bool, True)
     memory_embed_url = _get_str_or_default(cfg, "memory_embed_url")
     memory_dedup_threshold = _get_or_default(
-        cfg, "memory_dedup_threshold", _get_float, 0.3
+        cfg, "memory_dedup_threshold", _get_float, MEMORY_DEDUP_THRESHOLD
     )
     memory_embed_timeout_sec = _get_or_default(
-        cfg, "memory_embed_timeout_sec", _get_float, 5.0
+        cfg, "memory_embed_timeout_sec", _get_float, MEMORY_EMBED_TIMEOUT_SEC
     )
     memory_embed_dim = _get_or_default(cfg, "memory_embed_dim", _get_int, 1024)
-    memory_fts_limit = _get_or_default(cfg, "memory_fts_limit", _get_int, 50)
-    memory_rrf_k = _get_or_default(cfg, "memory_rrf_k", _get_int, 60)
-    memory_recency_days = _get_or_default(cfg, "memory_recency_days", _get_float, 7.0)
+    memory_fts_limit = _get_or_default(
+        cfg, "memory_fts_limit", _get_int, MEMORY_FTS_LIMIT
+    )
+    memory_rrf_k = _get_or_default(cfg, "memory_rrf_k", _get_int, MEMORY_RRF_K)
+    memory_recency_days = _get_or_default(
+        cfg, "memory_recency_days", _get_float, MEMORY_RECENCY_DAYS
+    )
     memory_local_only = _get_or_default(cfg, "memory_local_only", _get_bool, False)
     memory_max_events_per_session = _get_or_default(
-        cfg, "memory_max_events_per_session", _get_int, 20
+        cfg, "memory_max_events_per_session", _get_int, MEMORY_MAX_EVENTS_PER_SESSION
     )
     # An absent key keeps the approved policy, so this mapping default is the same
     # table the MemoryConfig factory carries (Plan row 2); values are checked by the
@@ -310,7 +321,6 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
         MemoryConfig,
         use_memory_layer=use_memory_layer,
         memory_max_inject_episodic=memory_max_inject_episodic,
-        memory_min_importance=memory_min_importance,
         memory_max_content_chars=memory_max_content_chars,
         memory_embed_enabled=memory_embed_enabled,
         memory_embed_url=memory_embed_url,
