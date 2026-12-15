@@ -61,10 +61,10 @@ Revert together with the fetch document's commit (release unit).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the twelve suppressions and the justification comment | Pending | — | — | land with the fetch document |
-| 2 | Pass `raw_definition=dict(entry)` | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 4 | Update documentation: N/A | Pending | — | — |  |
+| 1 | Delete the twelve suppressions and the justification comment | Completed | 20261215-163617 | 20261215-163617 | land with the fetch document 12 markers + 3-line justification comment removed (rg -c reports no match) |
+| 2 | Pass `raw_definition=dict(entry)` | Completed | 20261215-163617 | 20261215-163617 | raw_definition=dict(entry); shallow copy, content-equal |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-164825 | 20261215-164825 | release unit with the fetch document; mypy clean with warn_unused_ignores, no type: ignore remains; end-of-unit run passed 2026-12-15 (full suite with coverage, diff-cover fail-under 90, full gate run Pass) |
+| 4 | Update documentation: N/A | Completed | 20261215-163617 | 20261215-163617 | N/A confirmed: no new public symbol in a generated-reference domain; the agent_api.yaml entry comes from the fetch row's ValidatedToolEntry |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

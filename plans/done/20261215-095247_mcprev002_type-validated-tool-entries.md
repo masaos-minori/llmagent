@@ -33,7 +33,7 @@ Declare `ValidatedToolEntry` (required fields typed like `build_runtime_tool`'s 
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tests/agent/services/test_mcp_tool_discovery.py` | Modify | Add one test that a registered tool's `raw_definition` equals the producer entry including extra fields, guarding the `dict(entry)` change | REQ-005; AC-4 | `tests/agent/services/test_mcp_tool_discovery.py:3355-3400` builds entries for `_build_runtime_tools`; no test asserts `raw_definition` content for discovery (rg `raw_definition` finds only `tests/shared`) (checked in Step 3) | itself | Verified |
+| `tests/agent/services/test_mcp_tool_discovery.py` | Modify | Add one test that a registered tool's `raw_definition` equals the producer entry including extra fields, guarding the `dict(entry)` change | REQ-005; AC-4 | `tests/agent/services/test_mcp_tool_discovery.py:3355-3400` builds entries for `_build_runtime_tools`; no test asserts `raw_definition` content for discovery (rg `raw_definition` finds only `tests/shared`) (checked in Step 3; stale: `rg -l raw_definition tests` also matches `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py` and `tests/agent/` helper/policy modules — the operative claim, that this test file asserts nothing about `raw_definition`, holds) | itself | Verified |
 | `scripts/agent/services/mcp_tool_discovery_fetch.py` | Modify | Declare `ValidatedToolEntry`, change `_RawEntry`, and return the typed entry through one documented `cast` in `_validate_entry` | REQ-001, REQ-002, REQ-003, REQ-005; AC-1, AC-2, AC-5 | `scripts/agent/services/mcp_tool_discovery_fetch.py:43` defines `_RawEntry`, `:94-118` `_validate_entry`, `:188-200` `_normalize_entries` (checked in Step 3) | `tests/agent/services/test_mcp_tool_discovery.py` | Verified |
 | `scripts/agent/services/mcp_tool_discovery_registry.py` | Modify | Delete the twelve suppressions and pass `raw_definition=dict(entry)` | REQ-003, REQ-004, REQ-005; AC-1, AC-3 | `scripts/agent/services/mcp_tool_discovery_registry.py:87-112` holds the twelve `type: ignore[arg-type]` (`rg -c` = 12) (checked in Step 3) | `tests/agent/services/test_mcp_tool_discovery.py` | Verified |
 
@@ -60,6 +60,8 @@ Declare `ValidatedToolEntry` (required fields typed like `build_runtime_tool`'s 
 
 ## Documentation Impact
 N/A: `docs/22_mcp/mcp_07_tool_schema_export_policy.md` and `docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md` describe the field contract, not the Python shape of `_RawEntry`; the new TypedDict is a private module name (REQ-001). `uv run python tools/generate_reference_table.py --check` confirms no drift.
+
+Correction (2026-12-15, procedure 02 Step 3a): only the first sentence holds. The name `ValidatedToolEntry` is not `_`-prefixed, so `tools/generate_reference_table.py` `_extract_public_top_level_symbols` treats it as a guarded public symbol in the generated-reference `scripts/agent/` domain; `--check` failed on `registry/manifests/agent_api.yaml` after the change (the baseline run before the change was clean). Fixed by running `--manifests`, which added one manifest entry and one row in `docs/23_agent/agent_14_reference-api-subpackages-generated.md`. Keeping the plan's name was chosen over renaming to `_ValidatedToolEntry`, because the target-file row names `ValidatedToolEntry` and the manifest row is the documented remedy for this gate.
 
 ## Assumptions
 - A TypedDict is a plain `dict` at runtime, so tests that build entries as dict literals keep working; the repository's mypy scope (`pyproject.toml` `files`: `scripts/`, `tests/eventbus`, `tools/`) does not type-check `tests/agent/services`, so the stale `dict[str, object]` annotations in that test file are not a gate failure.
@@ -119,10 +121,10 @@ Validation quality baseline (HEAD `ba0a25ccc`, 2026-12-15): `radon cc -s` `_vali
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Phase 1: add the `raw_definition` characterization test (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: declare `ValidatedToolEntry` and retype `_RawEntry` (row 2) | In Progress | — | — | release unit with phase 3 |
-| 3 | Phase 3: delete the twelve suppressions (row 3) | In Progress | — | — | release unit with phase 2 |
-| 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 1 | Phase 1: add the `raw_definition` characterization test (row 1) | Completed | — | 20261215-164838 |  |
+| 2 | Phase 2: declare `ValidatedToolEntry` and retype `_RawEntry` (row 2) | Completed | — | 20261215-164838 | release unit with phase 3 |
+| 3 | Phase 3: delete the twelve suppressions (row 3) | Completed | — | 20261215-164838 | release unit with phase 2 |
+| 4 | Phase 4: verification and deployment hand-off (no target row) | Completed | 20261215-164908 | 20261215-164908 | verification done 2026-12-15: end-of-unit full suite with coverage, diff-cover (fail-under 90), full gate run Pass; deploy remains the user's decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -132,9 +134,9 @@ Validation quality baseline (HEAD `ba0a25ccc`, 2026-12-15): `radon cc -s` `_vali
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-101242_01_tests_agent_services_test_mcp_tool_discovery.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-101242_02_scripts_agent_services_mcp_tool_discovery_fetch.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-101242_03_scripts_agent_services_mcp_tool_discovery_registry.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-101242_01_tests_agent_services_test_mcp_tool_discovery.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-101242_02_scripts_agent_services_mcp_tool_discovery_fetch.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-101242_03_scripts_agent_services_mcp_tool_discovery_registry.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

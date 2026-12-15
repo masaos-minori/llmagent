@@ -8,7 +8,8 @@ In scope: one new test in `TestRegistryBuildingLayer`. Not in scope: editing exi
 
 ## Assumptions
 - This file is named by two code rows' `Related Tests` (fetch and registry), so it is not a companion and gets its own document.
-- No test currently asserts `raw_definition` for discovery (`rg raw_definition tests` finds only `tests/shared`).
+- No test currently asserts `raw_definition` for discovery: `rg -l raw_definition tests` now reports `tests/shared` (4 modules), `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py`, and `tests/agent/` helper or policy modules (`_producer_registry.py`, `test_tool_policy.py`, `commands/test_cmd_mcp.py`, `test_tool_approval_paths.py`, `test_tool_approval_repos.py`) that build entries directly, none of them `tests/agent/services/test_mcp_tool_discovery.py` (re-verified 2026-12-15; the Plan's "only `tests/shared`" evidence is stale, the operative claim holds).
+- `RuntimeToolRegistry.get(name)` raises `KeyError` for an unregistered name (`scripts/shared/runtime_tool_registry.py:195`); the entry registered here is under the allowlist, so `get` is usable, though sibling tests in this class use `resolve()`.
 - Scope note: `tests/agent/services` is outside the repository's mypy gate scope (`pyproject.toml` `files`), so stale `dict[str, object]` annotations in the test file are not gate failures; a TypedDict is a plain dict at runtime.
 
 ## Design decisions
@@ -54,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `raw_definition` characterization test and run it green | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Add the `raw_definition` characterization test and run it green | Completed | 20261215-162724 | 20261215-162811 | Files: tests/agent/services/test_mcp_tool_discovery.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-164825 | 20261215-164825 | Files: tests/agent/services/test_mcp_tool_discovery.py; targeted run 109 passed, the new test green on unchanged source and again after the release unit landed; end-of-unit run passed 2026-12-15 (full suite with coverage, diff-cover fail-under 90, full gate run Pass) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -1481,6 +1481,11 @@ entries:
   name: McpToolDiscoveryService
   signature: class McpToolDiscoveryService
   summary: Discover live MCP tools and build a `RuntimeToolRegistry`.
+- file: scripts/agent/services/mcp_tool_discovery_fetch.py
+  kind: class
+  name: ValidatedToolEntry
+  signature: class ValidatedToolEntry
+  summary: A tool entry whose declared field types the fetch layer has verified.
 - file: scripts/agent/services/models.py
   kind: class
   name: ProcessInfoSnapshot

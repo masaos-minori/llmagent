@@ -207,6 +207,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `McpStatusService` | `class McpStatusService` | Probe all configured MCP servers and collect their health statuses. |
 | `scripts/agent/services/mcp_tool_discovery.py` | `DiscoveryResult` | `class DiscoveryResult` | Result of discovering tools across all configured MCP servers. |
 |  | `McpToolDiscoveryService` | `class McpToolDiscoveryService` | Discover live MCP tools and build a `RuntimeToolRegistry`. |
+| `scripts/agent/services/mcp_tool_discovery_fetch.py` | `ValidatedToolEntry` | `class ValidatedToolEntry` | A tool entry whose declared field types the fetch layer has verified. |
 | `scripts/agent/services/models.py` | `ProcessInfoSnapshot` | `class ProcessInfoSnapshot` | Read-only snapshot of an HTTP MCP subprocess's runtime state. |
 |  | `SessionTitleResult` | `class SessionTitleResult` | Result of generating a session title. |
 |  | `McpProbeResult` | `class McpProbeResult` | Result of probing a single MCP server's health status. |

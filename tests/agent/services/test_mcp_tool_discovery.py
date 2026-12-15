@@ -3409,6 +3409,22 @@ class TestRegistryBuildingLayer:
         with pytest.raises(TypeError):
             _build_runtime_tools(entries, frozenset())
 
+    def test_raw_definition_keeps_producer_fields_beyond_the_validated_set(
+        self,
+    ) -> None:
+        """`raw_definition` pins the producer entry content, extras included (REQ-005)."""
+        entry = self._entry("read_file")
+        entry["disabled_reason"] = "quota"
+        entries: list[tuple[str, str, dict[str, object]]] = [
+            ("live", "http://127.0.0.1:9000", entry),
+        ]
+
+        registry = _build_runtime_tools(
+            entries, frozenset(), allowed_servers=frozenset({"live"})
+        )
+
+        assert registry.get("read_file").raw_definition == entry
+
 
 # ── REQ-010: audit availability in the readiness decision ─────────────────────
 

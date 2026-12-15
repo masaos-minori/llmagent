@@ -7,6 +7,7 @@ round-trip can produce:
     an unreachable flag
   _schema_version_error: response-level schema_version acceptance
   _normalize_entries: response body to raw (server_key, server_url, entry) tuples
+  ValidatedToolEntry: the typed entry shape `_validate_entry` returns once the checks pass
   _validate_entry / _entry_schema_error / _entry_optional_field_error: the schema-2.0
     contract check for a single tool entry
   _warning_fetch_result / _warning_entry: WARNING findings for a rejected fetch or entry
@@ -21,14 +22,23 @@ Security Posture gate, and it never contacts a server other than the one it was 
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from http import HTTPStatus
 from logging import getLogger
+from typing import Any, NotRequired, TypedDict, cast
 
 import httpx
 from mcp_servers.server import MCP_TOOL_SCHEMA_VERSION
 from shared.mcp_config import McpServerConfig, get_effective_health_timeout
 from shared.resource_scope import validate_tool_schema_v2
+from shared.runtime_tool import AgentSafetyTier
+from shared.tool_metadata import (
+    PreviewCapability,
+    ReconciliationPolicy,
+    ResourceKeyKind,
+    RetryPolicy,
+    SideEffectClass,
+)
 
 from agent.shared.health_models import StartupCheckOutcome, StartupCheckStatus
 
@@ -38,9 +48,40 @@ _SOURCE = "mcp_tool_discovery"
 
 _TOOLS_ENDPOINT = "/v1/tools"
 
+
+class ValidatedToolEntry(TypedDict):
+    """A tool entry whose declared field types the fetch layer has verified.
+
+    Required fields are the facts `_entry_schema_error`, `_entry_optional_field_error`, and
+    `shared.resource_scope.validate_tool_schema_v2` establish, plus `name` checked directly in
+    `_validate_entry`. `capabilities` is declared `list[str]` by shape only: the validators check
+    that the field is a list, not that its elements are `str`.
+    """
+
+    name: str
+    description: str
+    inputSchema: dict[str, Any]
+    is_write: bool
+    requires_serial: bool
+    resource_scope_kind: str
+    resource_scope_keys: Mapping[str, ResourceKeyKind]
+    agent_safety_tier: AgentSafetyTier
+    side_effect_class: SideEffectClass
+    retry_policy: RetryPolicy
+    reconciliation_policy: ReconciliationPolicy
+    idempotency_required: bool
+    preview_capability: PreviewCapability
+    policy_version: str
+
+    status: NotRequired[str]
+    enabled: NotRequired[bool]
+    capabilities: NotRequired[list[str]]
+    config_dependent: NotRequired[bool]
+
+
 # Raw tool entry as received from a server's /v1/tools response, tagged with
 # the owning server's key and base URL: (server_key, server_url, entry).
-_RawEntry = tuple[str, str, dict[str, object]]
+_RawEntry = tuple[str, str, ValidatedToolEntry]
 
 
 async def _fetch_server_tools(
@@ -93,8 +134,16 @@ async def _fetch_server_tools(
 
 def _validate_entry(
     server_key: str, server_url: str, entry: object
-) -> tuple[dict[str, object] | None, StartupCheckOutcome | None]:
-    """Validate one raw /v1/tools entry. Returns (normalized_entry_or_None, finding_or_None)."""
+) -> tuple[ValidatedToolEntry | None, StartupCheckOutcome | None]:
+    """Validate one raw /v1/tools entry. Returns (normalized_entry_or_None, finding_or_None).
+
+    The final `cast` is the only narrowing boundary: the concrete type of every field
+    `ValidatedToolEntry` declares is established here by `_validate_entry` itself (`name`),
+    `_entry_schema_error` (`description`, `inputSchema`, and the schema-2.0 contract), and
+    `_entry_optional_field_error` (`status`, `enabled`, `config_dependent`), with
+    `shared.resource_scope.validate_tool_schema_v2` proving the policy fields. No check is added
+    by the type: `capabilities` elements are not checked today, only that the field is a list.
+    """
     if not isinstance(entry, dict):
         return _warning_entry(
             f"{server_key}: {_TOOLS_ENDPOINT} tool entry is not an object "
@@ -115,7 +164,7 @@ def _validate_entry(
     if field_error is not None:
         return _warning_entry(field_error)
 
-    return entry, None
+    return cast(ValidatedToolEntry, entry), None
 
 
 def _unified_findings(

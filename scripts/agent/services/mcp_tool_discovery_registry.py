@@ -84,32 +84,29 @@ def _build_runtime_tools(
             server_key=server_key,
             server_url=server_url,
             description=str(entry.get("description", "")),
-            # Every field below is `object`-typed in `_RawEntry`; the fetch layer's
-            # `_validate_entry()` has already verified the concrete type of each one, which
-            # is why these suppressions narrow an argument rather than hide a missing check.
-            input_schema=entry.get("inputSchema"),  # type: ignore[arg-type]  # — dict, verified by _entry_schema_error()
-            raw_definition=entry,
+            input_schema=entry.get("inputSchema"),
+            raw_definition=dict(entry),
             status=str(entry.get("status", "active")),
-            is_write=entry["is_write"],  # type: ignore[arg-type]  # — bool, verified by validate_tool_schema_v2()
-            requires_serial=entry["requires_serial"],  # type: ignore[arg-type]  # — bool, verified by validate_tool_schema_v2()
+            is_write=entry["is_write"],
+            requires_serial=entry["requires_serial"],
             resource_scope_kind=str(entry["resource_scope_kind"]),
-            resource_scope_keys=entry["resource_scope_keys"],  # type: ignore[arg-type]  # — key-to-kind mapping, verified by validate_tool_schema_v2()
+            resource_scope_keys=entry["resource_scope_keys"],
             # Schema-2.1 declared policy fields (agentcfg003 REQ-002/REQ-003): the
             # values the producer declared are passed unchanged. No default is
             # supplied here, so an entry that omits one is rejected by
             # build_runtime_tool() before registration.
-            agent_safety_tier=entry["agent_safety_tier"],  # type: ignore[arg-type]  # — closed-set str, verified by validate_tool_schema_v2()
-            side_effect_class=entry["side_effect_class"],  # type: ignore[arg-type]  # — closed-set str, verified by validate_tool_schema_v2()
-            retry_policy=entry["retry_policy"],  # type: ignore[arg-type]  # — closed-set str, verified by validate_tool_schema_v2()
-            reconciliation_policy=entry["reconciliation_policy"],  # type: ignore[arg-type]  # — closed-set str, verified by validate_tool_schema_v2()
-            idempotency_required=entry["idempotency_required"],  # type: ignore[arg-type]  # — bool, verified by validate_tool_schema_v2()
-            preview_capability=entry["preview_capability"],  # type: ignore[arg-type]  # — closed-set str, verified by validate_tool_schema_v2()
+            agent_safety_tier=entry["agent_safety_tier"],
+            side_effect_class=entry["side_effect_class"],
+            retry_policy=entry["retry_policy"],
+            reconciliation_policy=entry["reconciliation_policy"],
+            idempotency_required=entry["idempotency_required"],
+            preview_capability=entry["preview_capability"],
             policy_version=str(entry["policy_version"]),
             enabled_for_llm=bool(entry.get("enabled", True)),
-            capabilities=tuple(entry.get("capabilities", []) or []),  # type: ignore[arg-type]  # — list when present, verified by _entry_optional_field_error()
+            capabilities=tuple(entry.get("capabilities", []) or []),
             # REQ-007: the producer-declared value is carried, not inferred. An entry that omits
             # the field is not rejected by the fetch layer, so it is read with the RuntimeTool default.
-            config_dependent=entry.get("config_dependent", False),  # type: ignore[arg-type]  # — bool when present, verified by _entry_optional_field_error()
+            config_dependent=entry.get("config_dependent", False),
         )
     return RuntimeToolRegistry(
         tools=built,
