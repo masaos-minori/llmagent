@@ -1,10 +1,10 @@
 ## Goal
-Delete `_ContextMixin.__init__` and delete the now-unused `from typing import Any` line (``REQ-001`, `REQ-005`, `REQ-007``).
+Delete `_ConfigDisplayMixin.__init__` and remove `Any` from the `typing` import (keep `TYPE_CHECKING`) (``REQ-001`, `REQ-005`, `REQ-007``).
 
 ## Scope
 **Release unit**: mixin constructor chain
 
-In scope: Delete `_ContextMixin.__init__` and delete the now-unused `from typing import Any` line. Not in scope: the other mixin files.
+In scope: Delete `_ConfigDisplayMixin.__init__` and remove `Any` from the `typing` import (keep `TYPE_CHECKING`). Not in scope: the other mixin files.
 
 ## Assumptions
 - Delete-and-annotate only: no new base helper and no `__init_subclass__` hook (Plan Implementation Intent).
@@ -19,16 +19,16 @@ A shared base-class helper was rejected: the forwarders are simply deleted.
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/cmd_context.py`
+`scripts/agent/commands/cmd_config_display.py`
 
 ### Procedure
-1. Delete the `__init__` forwarder of `_ContextMixin` (the `*args: Any, **kwargs: Any` signature and its `super().__init__` call). 2. Delete the now-unused `from typing import Any` line. 3. Run the focused tests.
+1. Delete the `__init__` forwarder of `_ConfigDisplayMixin` (the `*args: Any, **kwargs: Any` signature and its `super().__init__` call). 2. Remove `Any` from the `typing` import (keep `TYPE_CHECKING`). 3. Run the focused tests.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Search `rg -n "def __init__|^from typing" scripts/agent/commands/cmd_context.py` first; the class keeps its docstring and methods.
+Search `rg -n "def __init__|^from typing" scripts/agent/commands/cmd_config_display.py` first; the class keeps its docstring and methods.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: covered by the documentation documents of this Plan, if any | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-155802 | 20261215-155802 | Step2 clean; Files: scripts/agent/commands/cmd_config_display.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-155802 | 20261215-155802 |  |
+| 3 | Update documentation: covered by the documentation documents of this Plan, if any | Completed | 20261215-155802 | 20261215-155802 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -78,4 +78,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261214-203040_replrev001_remove-mixin-passthrough-inits.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-120102
-- **Related target files**: `scripts/agent/commands/cmd_context.py`
+- **Related target files**: `scripts/agent/commands/cmd_config_display.py`

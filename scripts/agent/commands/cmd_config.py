@@ -16,7 +16,7 @@ Import from here:  from agent.commands.cmd_config import _ConfigMixin
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from shared.config_field_types import ConfigFieldTypeError  # noqa: E402
 
@@ -69,10 +69,6 @@ class _ConfigMixin(
     _ConfigDisplayMixin,
 ):
     """Configuration and statistics slash-command handlers."""
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Initialize the config mixin via multiple inheritance constructors."""
-        super().__init__(*args, **kwargs)
 
     def _cmd_reload(self) -> None:
         """Reload all config/*.toml files and apply runtime-configurable parameters.

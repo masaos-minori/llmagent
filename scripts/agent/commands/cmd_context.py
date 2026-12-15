@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
 
 from agent.commands.exceptions import CommandValidationError
 from agent.commands.mixin_base import MixinBase
@@ -43,10 +42,6 @@ _DIFF_HEADER_RE = re.compile(r"^diff --git a/(.+?) b/(.+)$", re.MULTILINE)
 
 class _ContextMixin(MixinBase, TokenDisplay):
     """Context, history, and database slash-command handlers."""
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Initialize the context mixin via MixinBase and TokenDisplay constructors."""
-        super().__init__(*args, **kwargs)
 
     def _cmd_context(self) -> None:
         """Print runtime conversation context state."""

@@ -1,10 +1,10 @@
 ## Goal
-Delete `_ConfigStatsMixin.__init__` and delete the now-unused `from typing import Any` line (``REQ-001`, `REQ-005`, `REQ-007``).
+Delete `MixinBase.__init__` and reduce the typing import (``REQ-002`, `REQ-005`, `REQ-007``).
 
 ## Scope
 **Release unit**: mixin constructor chain
 
-In scope: Delete `_ConfigStatsMixin.__init__` and delete the now-unused `from typing import Any` line. Not in scope: the other mixin files.
+In scope: Delete `MixinBase.__init__` and reduce the typing import. Not in scope: the other mixin files.
 
 ## Assumptions
 - Delete-and-annotate only: no new base helper and no `__init_subclass__` hook (Plan Implementation Intent).
@@ -19,16 +19,16 @@ A shared base-class helper was rejected: the forwarders are simply deleted.
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/cmd_config_stats.py`
+`scripts/agent/commands/mixin_base.py`
 
 ### Procedure
-1. Delete the `__init__` forwarder of `_ConfigStatsMixin` (the `*args: Any, **kwargs: Any` signature and its `super().__init__` call). 2. Delete the now-unused `from typing import Any` line. 3. Run the focused tests.
+1. Delete the no-op `__init__`. 2. Keep `_ctx: AgentContext` and `_out: OutputPort = CliOutputPort()`. 3. Reduce the import to `from typing import TYPE_CHECKING` (check whether `Any` has another use in the file first).
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Search `rg -n "def __init__|^from typing" scripts/agent/commands/cmd_config_stats.py` first; the class keeps its docstring and methods.
+Current lines `mixin_base.py:11,40-55`.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: covered by the documentation documents of this Plan, if any | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-155802 | 20261215-155802 | Step2 clean; Files: scripts/agent/commands/mixin_base.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-155802 | 20261215-155802 |  |
+| 3 | Update documentation: covered by the documentation documents of this Plan, if any | Completed | 20261215-155802 | 20261215-155802 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +72,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-005`, `REQ-007`
+- **Requirement ID**: `REQ-002`, `REQ-005`, `REQ-007`
 - **Source issue**: issues/20261214-102119_replrev001_remove-mixin-passthrough-inits.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261214-203040_replrev001_remove-mixin-passthrough-inits.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-120102
-- **Related target files**: `scripts/agent/commands/cmd_config_stats.py`
+- **Related target files**: `scripts/agent/commands/mixin_base.py`

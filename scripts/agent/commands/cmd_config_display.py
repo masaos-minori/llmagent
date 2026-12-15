@@ -20,7 +20,7 @@ Import from here:  from agent.commands.cmd_config_display import _ConfigDisplayM
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from agent.commands.mixin_base import MixinBase
 from agent.secrets_masker import redact_path, redact_url
@@ -32,10 +32,6 @@ if TYPE_CHECKING:
 
 class _ConfigDisplayMixin(MixinBase):
     """Config display helpers for slash commands."""
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Initialize the config display mixin via MixinBase constructor."""
-        super().__init__(*args, **kwargs)
 
     def _print_llm_settings(self, ctx: AgentContext) -> None:
         """Print LLM endpoint and core settings."""

@@ -8,7 +8,6 @@ Provides _ToolingMixin with:
 """
 
 import logging
-from typing import Any
 
 from agent.commands.mixin_base import MixinBase
 
@@ -17,10 +16,6 @@ logger = logging.getLogger(__name__)
 
 class _ToolingMixin(MixinBase):
     """Plan-mode slash-command handler."""
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Initialize the tooling mixin via MixinBase constructor."""
-        super().__init__(*args, **kwargs)
 
     def _cmd_plan(self) -> None:
         """Toggle plan mode. In plan mode, only READ_ONLY-tier tools may run.

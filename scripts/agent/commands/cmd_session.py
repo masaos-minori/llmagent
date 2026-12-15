@@ -20,7 +20,6 @@ import threading
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
-from typing import Any
 
 from agent.commands.db_session_ops import DbSessionOps
 from agent.commands.exceptions import CommandValidationError, UnknownSubcommandError
@@ -54,9 +53,9 @@ logger = logging.getLogger(__name__)
 class _SessionMixin(MixinBase):
     """Session management slash-command handlers."""
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Initialize the session mixin via MixinBase constructor and sub-components."""
-        super().__init__(*args, **kwargs)
+    def __init__(self) -> None:
+        """Initialize the session mixin's sub-components from the bound context and port."""
+        super().__init__()
         self._title_gen = SessionTitleGen(self._ctx, self._out)
         self._db_session_ops = DbSessionOps(self._ctx, self._out)
 

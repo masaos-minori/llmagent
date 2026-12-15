@@ -8,7 +8,6 @@ Provides _DebugMixin with:
 """
 
 import logging
-from typing import Any
 
 from agent.commands.exceptions import UnknownSubcommandError
 from agent.commands.mixin_base import MixinBase
@@ -20,10 +19,6 @@ _DEBUG_LOGGER_NAMES = ("agent_repl", "orchestrator")
 
 class _DebugMixin(MixinBase):
     """Debug-mode slash-command handlers."""
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Initialize the debug mixin via MixinBase constructor."""
-        super().__init__(*args, **kwargs)
 
     def _set_log_level(self, level: int, label: str, info_msg: str) -> None:
         """Set _DEBUG_LOGGER_NAMES loggers to level, then report label and log info_msg."""

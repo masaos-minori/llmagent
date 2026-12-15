@@ -1,10 +1,10 @@
 ## Goal
-Delete `_ToolingMixin.__init__` and delete the now-unused `from typing import Any` line (``REQ-001`, `REQ-005`, `REQ-007``).
+Call `super().__init__()` without arguments (``REQ-003`, `REQ-006`, `REQ-007``).
 
 ## Scope
 **Release unit**: mixin constructor chain
 
-In scope: Delete `_ToolingMixin.__init__` and delete the now-unused `from typing import Any` line. Not in scope: the other mixin files.
+In scope: Call `super().__init__()` without arguments. Not in scope: the other mixin files.
 
 ## Assumptions
 - Delete-and-annotate only: no new base helper and no `__init_subclass__` hook (Plan Implementation Intent).
@@ -19,16 +19,16 @@ A shared base-class helper was rejected: the forwarders are simply deleted.
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/cmd_tooling.py`
+`scripts/agent/commands/registry.py`
 
 ### Procedure
-1. Delete the `__init__` forwarder of `_ToolingMixin` (the `*args: Any, **kwargs: Any` signature and its `super().__init__` call). 2. Delete the now-unused `from typing import Any` line. 3. Run the focused tests.
+1. Replace `super().__init__(ctx, out)` with `super().__init__()` after the two assignments. 2. Leave the fail-fast validation loop and the `Any` import (still used by the handler typing) untouched.
 
 ### Method
 Edit the file, then run the focused tests after each step.
 
 ### Details
-Search `rg -n "def __init__|^from typing" scripts/agent/commands/cmd_tooling.py` first; the class keeps its docstring and methods.
+Current lines `registry.py:66-84`; the dispatch-lookup Plan edits other hunks of this file.
 
 ## Compatibility considerations
 N/A: behavior is unchanged.
@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the change in this file | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
-| 3 | Update documentation: covered by the documentation documents of this Plan, if any | Pending | — | — |  |
+| 1 | Apply the change in this file | Completed | 20261215-155802 | 20261215-155802 | Step2 clean; Files: scripts/agent/commands/registry.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261215-155802 | 20261215-155802 |  |
+| 3 | Update documentation: covered by the documentation documents of this Plan, if any | Completed | 20261215-155802 | 20261215-155802 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,10 +72,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-005`, `REQ-007`
+- **Requirement ID**: `REQ-003`, `REQ-006`, `REQ-007`
 - **Source issue**: issues/20261214-102119_replrev001_remove-mixin-passthrough-inits.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261214-203040_replrev001_remove-mixin-passthrough-inits.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261215-120102
-- **Related target files**: `scripts/agent/commands/cmd_tooling.py`
+- **Related target files**: `scripts/agent/commands/registry.py`

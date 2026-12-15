@@ -218,10 +218,6 @@ def _format_pending_mcp_rows(rows: Sequence[McpPendingRow]) -> list[str]:
 class _McpMixin(MixinBase):
     """MCP server management slash-command handlers."""
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Initialize the MCP mixin via MixinBase constructor."""
-        super().__init__(*args, **kwargs)
-
     def _write_servers_in_state(
         self,
         registry: McpServerHealthRegistry | None,

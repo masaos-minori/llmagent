@@ -67,7 +67,7 @@ class CommandRegistry(
         """Initialize the command registry with context, output port, and handler validation."""
         self._ctx = ctx
         self._out: OutputPort = out if out is not None else CliOutputPort()
-        super().__init__(ctx, out)
+        super().__init__()
         # Fail-fast: validate all handler strings refer to existing methods.
         for _cmd in _COMMANDS:
             if not hasattr(self, _cmd.handler):
