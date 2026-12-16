@@ -74,9 +74,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the lifecycle construction and the four import lines by content (Plan Phase 1) | Pending | — | — | Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phases 2, 3 - edits the pipeline construction path and the `_augment_format_chunks` import; Gated: plans/done/20261215-075115_piprev003_refiner-concern-split.md phases 2, 4, 5, 6 - removes the refiner collaborator and renames the policy-layer call sites here; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phase 1 - deletes cross-run counter fields and writes here |
-| 2 | Pass `self._cfg` / `self._llm` directly and delete the two casts plus the two unused imports (Plan Phase 4) | Pending | — | — | REQ-008, REQ-009, AC-4; land with seq 03 in one commit; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phases 2, 3 - edits the pipeline construction path and the `_augment_format_chunks` import; Gated: plans/done/20261215-075115_piprev003_refiner-concern-split.md phases 2, 4, 5, 6 - removes the refiner collaborator and renames the policy-layer call sites here; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phase 1 - deletes cross-run counter fields and writes here |
-| 3 | Run mypy, ruff, lint-imports, and the `tests/rag` plus `test_rag_get_cfg` suites (Plan Phase 4) | Pending | — | — | AC-4, AC-6 |
+| 1 | Re-locate the lifecycle construction and the four import lines by content (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 2 | Pass `self._cfg` / `self._llm` directly and delete the two casts plus the two unused imports (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 3 | Run mypy, ruff, lint-imports, and the `tests/rag` plus `test_rag_get_cfg` suites (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,3 +97,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-022710
 - **Related target files**: `scripts/rag/pipeline.py`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD fe5cdc25f: the gated `piprev001` phase 3, `piprev003`, and `piprev008` phase 1 edits had landed and moved the cited lines - the `RagPipelineStageLifecycle(` construction with `cast(RagConfigImpl, self._cfg)` and `cast(Callable[..., object], self._llm)` sat at `:151-152`, `from typing import cast` at `:25`, `from rag.models_config import RagConfigImpl` at `:39`; `rg -c "cast\("` reported 2 as recorded, and `Callable` had moved to uses at `:87,:88,:173` (the plan cites `:92,:93,:184`).
+- Executed in Commit 3 (36dd5e692, atomic with seq 03 per REQ-009): `self._cfg` and `self._llm` are passed directly at the construction, both `cast(...)` expressions deleted, and `from typing import cast` and `from rag.models_config import RagConfigImpl` deleted while `Callable` and `RagLLM` were kept - `rg -c "cast\(" scripts/rag/pipeline.py` no match and `rg -n "RagConfigImpl" scripts/rag/pipeline.py` no match after the commit (AC-4). `self._cfg` already carries `RagConfigImpl` from `resolve_rag_config()` and `self._llm` already carries `RagLLM` from the `RagLLM(` construction, so the hand-off is typed at all three layers with no further edit.

@@ -73,9 +73,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read the search-stage section in its post-`piprev005` / post-`piprev007` state (Plan Phase 1, 5) | Pending | — | — | Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phase 6 - rewrites the retrieval bullets at `:41-42`; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 5 - rewrites the `rrf_k` bullet of this page |
-| 2 | Add the one call-time-resolution / no-cycle sentence to the search-stage section (Plan Phase 5) | Pending | — | — | REQ-011, AC-5; Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phase 6 - rewrites the retrieval bullets at `:41-42`; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 5 - rewrites the `rrf_k` bullet of this page |
-| 3 | Run the two docs checkers (Plan Phase 5) | Pending | — | — | AC-5 |
+| 1 | Read the search-stage section in its post-`piprev005` / post-`piprev007` state (Plan Phase 1, 5) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 2 | Add the one call-time-resolution / no-cycle sentence to the search-stage section (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 3 | Run the two docs checkers (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -96,3 +96,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-022710
 - **Related target files**: `docs/21_rag/rag_03_04_query_pipeline-search-stages.md`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD 36dd5e692: the gated `piprev005` phase 6 and `piprev007` phase 5 edits had landed - the retrieval bullets at `:41-42` already name `RagRepository.vector_search(...)` / `RagRepository.fts_search(...)` and the `rrf_k` region was rewritten - so the new sentence was placed as a bullet directly after the embedding bullet of the 5.2 SearchStage section, adjacent to the embedding description as the procedure directs.
+- Executed in Commit 4 (7ec5c2eb6): exactly one sentence was added - `get_embedding` is resolved at call time so tests can patch `rag.llm_client.get_embedding`, and no import cycle exists between `scripts/rag/stages/` and `scripts/rag/llm_client.py`. `uv run python tools/check_docs_quality.py` and `check_docs_consistency.py --domain rag` reported no issues; `rg -n "circular"` on the page returns no match (the sentence states the absence of a cycle without naming a circular import); `docs/21_rag/rag_01_system_overview.md` and `docs/40_shared/shared_02_01_types_and_protocols-core-types.md` are absent from the diff (AC-5).

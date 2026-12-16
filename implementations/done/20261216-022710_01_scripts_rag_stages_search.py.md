@@ -79,10 +79,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the import block and the call-site cast by content; capture the `tests/rag` 1050 baseline (Plan Phase 1) | Pending | — | — | REQ-001 |
-| 2 | Delete the `import httpx as _httpx` line and rewrite the call-site cast to the string form (Plan Phase 2) | Pending | — | — | REQ-002, REQ-004, AC-2; No cross-plan `Gated` overlap applies: no closed Plan has a target row for `scripts/rag/stages/search.py` (Plan Assumptions step 8b; target tables of all closed Plans re-checked) |
-| 3 | Rewrite the `get_embedding` from-import comment to name the test seam (Plan Phase 2) | Pending | — | — | REQ-001, REQ-003, AC-1 |
-| 4 | Run mypy, ruff check, ruff format check, and the `tests/rag` suite (Plan Phase 2) | Pending | — | — | AC-2, AC-6 |
+| 1 | Re-locate the import block and the call-site cast by content; capture the `tests/rag` 1050 baseline (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 2 | Delete the `import httpx as _httpx` line and rewrite the call-site cast to the string form (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 3 | Rewrite the `get_embedding` from-import comment to name the test seam (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 4 | Run mypy, ruff check, ruff format check, and the `tests/rag` suite (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -103,3 +103,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-022710
 - **Related target files**: `scripts/rag/stages/search.py`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD c917e6f88 confirmed the record's content anchors after the gated edits: the runtime `import httpx as _httpx` with the lazy comment sat at `:47`, the function-level `from rag.llm_client import (get_embedding, ...)` with the second lazy comment at `:49-51`, the call site `cast(_httpx.AsyncClient, http)` at `:91`, and the `TYPE_CHECKING` httpx guard at `:15-16`; `rg -n "_httpx"` matched only `:47` and `:91`, so deleting the alias stranded nothing. The plan's cited line numbers matched HEAD `146f02001` byte-for-byte in this file - the piprev011-targeted regions of `search.py` had not been touched by any closed Plan, as the Assumption predicted.
+- Executed in Commit 1 (6b7d13d6c): the alias import line and the blank line it left were deleted, the call site became `cast("httpx.AsyncClient", http)` (the string form `:58` and `:75` already use), and the from-import comment was rewritten inside the same parenthesized statement to name the seam - imported at call time so `tests/rag/test_rag_stages.py` can patch `rag.llm_client.get_embedding` and have it apply to this module - naming no cycle (AC-1: `rg -n "circular|noqa|_httpx"` no match; AC-2: `rg -n "cast\(\"httpx.AsyncClient\", http\)"` exactly one match).
+- Gates at this commit: `uv run mypy scripts` reported "Success: no issues found in 512 source files" (the plan recorded 513, one landed module of drift shared with the piprev010 record); `uv run ruff check scripts/rag` and `uv run ruff format --check` clean; `uv run pytest tests/rag -q` passed 1088 (the recorded baseline, no test file changed); `git diff -- tests/` was empty for this commit (REQ-009 commit structure).

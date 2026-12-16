@@ -75,9 +75,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate `TestSearchStage` and `test_run_success`'s patch shape by content (Plan Phase 1) | Pending | — | — | Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 3 - adds `test_fusion_stage_requires_rrf_k` (new) to this file (collected 76 to 77) and rewrites nine `FusionStage(` sites here |
-| 2 | Append `test_search_resolves_get_embedding_from_rag_llm_client_at_call_time` (new) to `TestSearchStage` (Plan Phase 3) | Pending | — | — | REQ-005, AC-3; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 3 - collected baseline for this file must be re-captured after that Plan lands |
-| 3 | Run the collected and pass runs and confirm the 21 / 17 / 3 patch counts (Plan Phase 3) | Pending | — | — | AC-3, AC-6 |
+| 1 | Re-locate `TestSearchStage` and `test_run_success`'s patch shape by content (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 2 | Append `test_search_resolves_get_embedding_from_rag_llm_client_at_call_time` (new) to `TestSearchStage` (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 3 | Run the collected and pass runs and confirm the 21 / 17 / 3 patch counts (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -98,3 +98,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-022710
 - **Related target files**: `tests/rag/test_rag_stages.py`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD 6b7d13d6c: `TestSearchStage` sat at `:71` and `test_run_success` at `:90` (the gated piprev007 phase 3 guard test had landed, collected 77 exactly as the plan predicted); `test_run_success`'s patch shape - `patch("rag.llm_client.get_embedding", new_callable=AsyncMock)` plus `patch("rag.stages.search.RagRepository")`, `SimpleNamespace(top_k_search=10)`, `SearchStage(cfg, mock_llm)`, one query in `mock_context.queries` - was byte-identical to the record, and the new test was placed directly after it.
+- Executed in Commit 2 (fe5cdc25f): `test_search_resolves_get_embedding_from_rag_llm_client_at_call_time` was appended to `TestSearchStage` patching the source namespace `rag.llm_client.get_embedding` and asserting `mock_get_embedding.await_count >= 1` after `SearchStage.run` reaches the embedding call (AC-3). Collected 77 to 78, 78 passed.
+- Wording correction recorded: AC-3 and this document's step 3 state the `rg -c` counts "stay 21 / 17 / 3", but the new test itself patches the first two namespaces, so the file-level counts become 22 / 18 / 3. The verifiable content of the criterion - `git diff` adds only the new function and no existing patch string changes - holds: the commit diff is 30 added lines with zero deletions, and the 21 pre-existing `"rag.llm_client.get_embedding"` sites, 17 `"rag.stages.search.RagRepository"` sites, and 3 `"rag.stages.search.logger"` sites are byte-identical. The same forward-looking count drift must be re-captured in `piprev012` phase 1.

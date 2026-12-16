@@ -77,10 +77,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the `llm:` line, docstring, and three construction lines by content (Plan Phase 1) | Pending | — | — | Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 2 - edits the `PipelineRunResult` construction in this file; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phase 2 - deletes cross-run counter fields and writes from this file |
-| 2 | Annotate `llm: RagLLM`, rewrite the docstring, and pass `self._cfg` / `self._llm` directly at the three construction lines (Plan Phase 4) | Pending | — | — | REQ-006, REQ-007, AC-4; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 2 - edits the `PipelineRunResult` construction in this file; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phase 2 - deletes cross-run counter fields and writes from this file |
-| 3 | Delete the `Callable` and `cast` imports, keeping the `RagLLM` and `RagConfigImpl` imports (Plan Phase 4) | Pending | — | — | REQ-006, REQ-009, AC-4; land with seq 04 in one commit |
-| 4 | Run mypy, ruff, lint-imports, and the `tests/rag` plus `test_rag_get_cfg` suites (Plan Phase 4) | Pending | — | — | AC-4, AC-6 |
+| 1 | Re-locate the `llm:` line, docstring, and three construction lines by content (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 2 | Annotate `llm: RagLLM`, rewrite the docstring, and pass `self._cfg` / `self._llm` directly at the three construction lines (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 3 | Delete the `Callable` and `cast` imports, keeping the `RagLLM` and `RagConfigImpl` imports (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 4 | Run mypy, ruff, lint-imports, and the `tests/rag` plus `test_rag_get_cfg` suites (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -101,3 +101,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-022710
 - **Related target files**: `scripts/rag/stage_lifecycle.py`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD fe5cdc25f: the gated `piprev001` and `piprev008` edits had landed and moved the cited lines as predicted - the `llm: Callable[..., object]` parameter sat at `:41`, the class docstring's `Accepts RagConfigImpl` sentence at `:34-35`, and the stage list at `:117-125` with `cast(RagConfigImpl, self._cfg)` / `cast(RagLLM, self._llm)` at `:118` and `:123` and the `SearchStage(` cast at `:120`; `rg -c "cast\("` reported 5 as recorded.
+- Executed in Commit 3 (36dd5e692, atomic with seq 04 per REQ-009): the parameter became `llm: RagLLM`, the class docstring states the accepted types (the concrete `RagConfigImpl` because `resolve_rag_config()` returns that type, and a `RagLLM` instance because the MQE and rerank stages construct with it and call its methods), `self._cfg` and `self._llm` are passed directly at the `MqeStage(`, `SearchStage(`, and `RerankStage(` lines - all five `cast(...)` expressions deleted - and `from collections.abc import Callable` and `from typing import cast` were deleted while `RagLLM` and `RagConfigImpl` were kept (AC-4: keeping the two deleted imports would produce exactly the F401 findings the Issue records). `FusionStage(` and `AugmentStage()` are untouched.
+- Gates at the combined commit: `rg -c "cast\(" scripts/rag/stage_lifecycle.py` no match; `uv run mypy scripts` clean on 512 source files; `uv run ruff check .` "All checks passed!"; `PYTHONPATH=scripts uv run lint-imports` "Contracts: 10 kept, 0 broken"; the Part 2 regression set (`test_stage_lifecycle.py`, `test_rag_pipeline_stage.py`, `test_rag_pipeline.py`, `test_stage_observability.py`, `test_pipeline_outcomes.py`, `test_rag_get_cfg.py`) passed 148 with assertions unchanged.

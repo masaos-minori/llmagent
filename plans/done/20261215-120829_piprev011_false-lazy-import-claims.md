@@ -203,17 +203,17 @@ This task is classified as **Path B**. Five target rows across three trees (`scr
 - **Residual**: the seam itself remains - `scripts/rag/stages/search.py` still imports `get_embedding` inside a function body, unlike its two sibling stages - and the 20 `noqa: E402` markers plus the five ingestion "avoid circular imports" preambles stay untouched. Both are recorded in Scope and `UNK-01` rather than hidden, and the new guard test is what makes the residual placement deliberate instead of accidental.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-location and baseline capture | In Progress | 2026-12-16T02:35:52 | — | REQ-001 |
-| 2 | Part 1 Option A in `scripts/rag/stages/search.py` | In Progress | 2026-12-16T02:35:52 | — | REQ-001, REQ-002, REQ-003, REQ-004 |
-| 3 | Add the seam guard test | In Progress | 2026-12-16T02:35:52 | — | REQ-005 |
-| 4 | Part 2 across `scripts/rag/stage_lifecycle.py` and `scripts/rag/pipeline.py` | In Progress | 2026-12-16T02:35:52 | — | REQ-006, REQ-007, REQ-008, REQ-009 |
-| 5 | Add the documentation sentence | In Progress | 2026-12-16T02:35:52 | — | REQ-011 |
-| 6 | Run the gates and report the two follow-up candidates | In Progress | 2026-12-16T02:35:52 | — | REQ-010, AC-6, AC-7; the two follow-up candidates are Work Items rows below |
+| 1 | Re-location and baseline capture | Completed | 2026-12-16T02:35:52 | — | REQ-001 executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 2 | Part 1 Option A in `scripts/rag/stages/search.py` | Completed | 2026-12-16T02:35:52 | — | REQ-001, REQ-002, REQ-003, REQ-004 executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 3 | Add the seam guard test | Completed | 2026-12-16T02:35:52 | — | REQ-005 executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 4 | Part 2 across `scripts/rag/stage_lifecycle.py` and `scripts/rag/pipeline.py` | Completed | 2026-12-16T02:35:52 | — | REQ-006, REQ-007, REQ-008, REQ-009 executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 5 | Add the documentation sentence | Completed | 2026-12-16T02:35:52 | — | REQ-011 executed in piprev011 commits 6b7d13d6c fe5cdc25f 36dd5e692 7ec5c2eb6 |
+| 6 | Run the gates and report the two follow-up candidates | Completed | 2026-12-16T02:35:52 | — | REQ-010, AC-6, AC-7; the two follow-up candidates are Work Items rows below full gates green 20261216 (coverage mode, diff-cover fail-under 90 pass): tests/rag 1088 then 1089, Part 2 regression 148, mypy 512 clean, ruff clean, lint-imports 10 kept; follow-up candidates UNK-02 seam closure and UNK-03 llm_client union stay owner-decision rows per the plan Work Items table, no issues filed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -225,11 +225,11 @@ This task is classified as **Path B**. Five target rows across three trees (`scr
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: close or keep the `get_embedding` seam (Part 1 Option C) - re-point 21 patch targets in one commit; only safe now that the guard test exists (UNK-02) | 6 | Issue | Not created - owner decision (UNK-04) | — | — |
 | Follow-up: `scripts/rag/llm_client.py:108` union decision (Part 3 Option A/B) - decide once `piprev012` settles the leg-failure taxonomy (UNK-03) | 6 | Issue | Not created - owner decision (UNK-04) | — | — |
-| implementations/20261216-022710_01_scripts_rag_stages_search.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261216-022710_02_tests_rag_test_rag_stages.py.md | 1,2,3 | Procedure | Pending | — | — |
-| implementations/20261216-022710_03_scripts_rag_stage_lifecycle.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261216-022710_04_scripts_rag_pipeline.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261216-022710_05_docs_21_rag_rag_03_04_query_pipeline-search-stages.md.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261216-022710_01_scripts_rag_stages_search.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261216-022710_02_tests_rag_test_rag_stages.py.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261216-022710_03_scripts_rag_stage_lifecycle.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261216-022710_04_scripts_rag_pipeline.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261216-022710_05_docs_21_rag_rag_03_04_query_pipeline-search-stages.md.md | 1,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - Finding: the rag query path's only function-level imports justify themselves with a circular-import claim the import closure disproves, one of them exists only to spell a type, the other is a load-bearing test seam nothing states, and seven casts on the pipeline-to-stages hand-off restate or undo the types its declarations already carry.
