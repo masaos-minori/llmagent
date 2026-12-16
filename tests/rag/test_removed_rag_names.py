@@ -52,3 +52,11 @@ def test_dead_pipeline_type_not_reintroduced() -> None:
     from rag import types
 
     assert not hasattr(types, "RagQuery"), "RagQuery was re-introduced in rag.types"
+
+
+def test_dead_enums_not_reintroduced() -> None:
+    """REQ-006: the three consumer-less enums must not return to rag.enums."""
+    from rag import enums
+
+    for name in ("HitKind", "SearchBackend", "MqeStatus"):
+        assert not hasattr(enums, name), f"{name} was re-introduced in rag.enums"

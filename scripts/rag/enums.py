@@ -36,28 +36,3 @@ class StageStatus(StrEnum):
     SKIPPED = "skipped"
     DISABLED = "disabled"
     FAILURE = "failure"
-
-
-class HitKind(StrEnum):
-    """Classification of how a search hit was produced."""
-
-    VECTOR = "vector"
-    FTS = "fts"
-    MERGED = "merged"
-    RANKED = "ranked"
-
-
-class SearchBackend(StrEnum):
-    """Search backend type used for retrieval."""
-
-    VECTOR = "vector"
-    FTS = "fts"
-    HYBRID = "hybrid"
-
-
-class MqeStatus(StrEnum):
-    """Status of the MQE (query expansion) phase."""
-
-    EXPANDED = "expanded"
-    DISABLED = "disabled"
-    FAILED = "failed"
