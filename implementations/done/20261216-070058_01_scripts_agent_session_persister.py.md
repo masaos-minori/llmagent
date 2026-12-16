@@ -78,8 +78,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Flip the failure branches and payload branch to skipped=True + masked warnings, update both docstrings | Pending | — | — | REQ-001, REQ-002, REQ-003, REQ-008; commit 1; Plan step 2; non-conflicting overlap with plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2 recorded by the Plan (adjacent lazy-import rows in this file, not edited by 005) |
-| 2 | Run the module suite with the sibling test edits; 42 collected, green | Pending | — | — | AC-1, AC-2, AC-3, AC-6 |
+| 1 | Flip the failure branches and payload branch to skipped=True + masked warnings, update both docstrings | Completed | — | 2026-12-17 | REQ-001, REQ-002, REQ-003, REQ-008; commit 1; Plan step 2; non-conflicting overlap with plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2 recorded by the Plan (adjacent lazy-import rows in this file, not edited by 005) |
+| 2 | Run the module suite with the sibling test edits; 42 collected, green | Completed | — | 2026-12-17 | AC-1, AC-2, AC-3, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -100,3 +100,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-070058
 - **Related target files**: `scripts/agent/session_persister.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 7998a0097: the file grew 466 to 468 lines after the doc was generated (sessrev009 commit fc4ae69d6 added a comment in `_workflow_counts`), so every code anchor sits +2 lines down: `_workflow_counts()` :202-249 (gate :211-212, read-failure branch :237-238, finally-close :239-248, return :249), `_rag_summary()` :251-275 (gate :259-260, count :266, payload branch :271-272, outer branch :273-274, return :275), `persist_session_diagnostics()` :364-469 (`partial_sections` sites :401/:435/:438/:441, save :452-458, containment :465), `format_sqlite_error` import :47 unchanged; all body content matched the doc's shape.
+- Executed in commit ef15c648d: both read-failure branches set a local `skipped = True` after exactly one `logger.warning` naming the section (`workflow_counts` / `rag_summary`) and the session id via `format_sqlite_error(exc)`; the payload branch replaced `pass` with one warning naming the entry by `e.get("id")`/`e.get("kind")` (never `content`); both docstrings gained the redefined `skipped` sentence, `_rag_summary`'s gained the count-without-outcomes sentence, and the deadline-before-query sentence survived in `_workflow_counts`'s (AC-3). The gate lines, the finally-close path, the `except` tuples, the `partial_sections` build, and the containment wrapper are untouched (REQ-008). UNK-02 outcome: `decrypt_failed` rows (`content=None`) raise `TypeError` in `orjson.loads`, which neither `except` tuple catches, so they land in `persist_session_diagnostics()`'s `except Exception` containment as "Session persistence failed" - byte-identical to the pre-change behavior (the payload warning only names rows whose JSON parse actually failed); the inner tuple stayed as-is per REQ-002.
+- Gates in the commit: the three swallow greps report no match (AC-2); `partial_sections` still appears at exactly four sites (AC-4). Full gates Pass at base 7998a0097942ae1a4422d54a75b451fdf928771b (tests/agent 5783 = 5779 + 4 new tests; ruff/mypy/pre-commit/reference-drift green).

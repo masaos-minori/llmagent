@@ -169,15 +169,15 @@ This task is classified as **Path A**. It changes the value one internal flag ta
 - **Residual**: none beyond UNK-01/UNK-02; both owner questions were resolved with recommendations.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the four failing-first tests and re-capture baselines | In Progress | 2026-12-15T22:06:55Z | — | REQ-006 precondition |
-| 2 | Flip the fixture patch; edit both failure branches, the payload branch, and the docstrings | In Progress | 2026-12-15T22:06:55Z | — | REQ-001, REQ-002, REQ-003, REQ-005, REQ-006, REQ-008; AC-1, AC-2, AC-3, AC-4, AC-5, AC-6 |
-| 3 | Add the `agent_09_01` and `agent_10_05` sentences and docs gates | In Progress | 2026-12-15T22:06:55Z | — | REQ-007; AC-7 |
-| 4 | Run all gates, greps, and report the census | In Progress | 2026-12-15T22:06:55Z | — | REQ-008; AC-8 |
+| 1 | Write the four failing-first tests and re-capture baselines | Completed | 2026-12-15T22:06:55Z | 2026-12-17 | Baselines 38+19 re-captured; failing-first red recorded (a-c KeyError partial_sections, d no WARNING); file anchors +2 shifted by sessrev009 fc4ae69d6 |
+| 2 | Flip the fixture patch; edit both failure branches, the payload branch, and the docstrings | Completed | 2026-12-15T22:06:55Z | 2026-12-17 | Deviation: test_repl_error_handling::test_repl_handles_diagnostic_save_error also depended on the swallow - fixed in commit 1 with explicit working-store injection (missed by the Plan fallout check); test (d) row_factory=sqlite3.Row + redaction-descriptor assertion (stored form of []) |
+| 3 | Add the `agent_09_01` and `agent_10_05` sentences and docs gates | Completed | 2026-12-15T22:06:55Z | 2026-12-17 | One sentence per doc; generate_reference_table --check no drift (no regeneration) |
+| 4 | Run all gates, greps, and report the census | Completed | 2026-12-15T22:06:55Z | 2026-12-17 | Full gates Pass at base 7998a0097; tests/agent 5783 (+4); UNK-01/UNK-02 outcomes recorded (decrypt_failed TypeErrors keep landing in the containment, behavior unchanged) |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -188,10 +188,10 @@ This task is classified as **Path A**. It changes the value one internal flag ta
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: none - both Needs-confirmation questions were resolved by adversarial verification plus this Plan's fixture-impact study | 4 | Issue candidate | Not created - resolved | — | — |
-| implementations/20261216-070058_01_scripts_agent_session_persister.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-070058_02_tests_agent_test_session_persister.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261216-070058_03_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-070058_04_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261216-070058_01_scripts_agent_session_persister.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-070058_02_tests_agent_test_session_persister.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261216-070058_03_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-070058_04_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

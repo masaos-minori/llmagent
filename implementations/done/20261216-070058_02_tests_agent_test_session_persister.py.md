@@ -75,9 +75,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Author the four failing-first tests and record the red shape | Pending | — | — | REQ-006; commit 1; Plan step 1; failing-first per the Issue AI Implementation Instruction |
-| 2 | Flip the db fixture patch to return_value=_mock_store() with the comment | Pending | — | — | REQ-005; commit 1; Plan step 2 |
-| 3 | Run the module at 42 collected with byte-identical existing bodies | Pending | — | — | AC-5, AC-6 |
+| 1 | Author the four failing-first tests and record the red shape | Completed | — | 2026-12-17 | REQ-006; commit 1; Plan step 1; failing-first per the Issue AI Implementation Instruction |
+| 2 | Flip the db fixture patch to return_value=_mock_store() with the comment | Completed | — | 2026-12-17 | REQ-005; commit 1; Plan step 2 |
+| 3 | Run the module at 42 collected with byte-identical existing bodies | Completed | — | 2026-12-17 | AC-5, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -98,3 +98,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-070058
 - **Related target files**: `tests/agent/test_session_persister.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 7998a0097: the test file is unchanged since evidence revision e18fd3440 (749 lines) - every quoted anchor held exactly (`db` fixture :74, StateStore patch :78, `_mock_store` :238, ErrorText class :176 with `_FAIL`/:179 `_MASKED`/:180, `test_close_failure_log_is_masked` :220, StoreClose :247, RoundTrip :299/:304/:350, deadline pair :509/:533, gate test :551). Baselines re-captured with `--collect-only`: 38 + 19 (`test_session_transition.py`), matching the Plan.
+- Executed in commit ef15c648d: failing-first red run recorded before the helper edits - `test_operational_error_labels_workflow_counts_and_logs_once` and `test_runtime_error_labels_workflow_counts_and_logs_once` and `test_fetch_error_labels_rag_summary_and_logs_once` failed with `KeyError: 'partial_sections'`, `test_malformed_payload_counts_and_is_reported` failed on the missing WARNING; then the fixture patch flipped to `return_value=_mock_store()` with the explanatory comment and all 42 went green. Drift 1: test (d) sets `db.conn.row_factory = sqlite3.Row` - `_MemDb` defaults to tuple rows and `DiagnosticStore.fetch` `dict()`s real rows (`TypeError: object is not iterable`), a fixture limitation no existing test ever surfaced because persist never stored rag rows. Drift 2: test (d) pins the stored `rag_stage_outcomes` as `{"_redacted": True, "count": 0}` instead of the REQ-006 text `== []` - `DiagnosticStore.save` redacts list fields at write time (agent_09_01 storage posture), so the redaction descriptor is the persisted form of the helper's empty list (count 0 pins "no stage outcomes"). Drift 3 (outside this file, same commit): `tests/agent/test_repl_error_handling.py::test_repl_handles_diagnostic_save_error` depended on the silent swallow - its MagicMock `cfg.db` made the real `StateStore` construction fail incidentally, and under the new semantics the extra "captured partially" warning broke its `assert_called_once_with`; fixed by injecting a working `StateStore` mock explicitly in that test (the Plan's Predictable fallout check had not listed this file; same rationale as Plan Design decision 2).
+- Gates in the commit: module suite 42 collected, all passed (AC-6); `git diff` over this file shows only the fixture patch line, its comment, and the new class - the 38 existing bodies byte-identical (AC-5); `session_transition.py` and `repl.py` absent from the commit diff; masking assertions assert `OperationalError: <masked>` / `RuntimeError: <masked>` present and `SECRETVALUE` and `/opt/llm` absent. Full gates Pass at base 7998a0097942ae1a4422d54a75b451fdf928771b (tests/agent 5783 = 5779 + 4 new tests; ruff/mypy/pre-commit/reference-drift green).

@@ -70,8 +70,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the absent-versus-zero sentence to "Role of `session_diagnostics`" | Pending | — | — | REQ-007; commit 2; Plan step 3; Gated: plans/done/20261215-184155_sessrev002_single-owner-message-writes.md phase 4, plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 6, and plans/20261215-190403_sessrev004_type-list-sessions-rows.md phase 4 - all land prose in this same file (different section) first |
-| 2 | Run the docs gates; record the expected no-op regeneration result | Pending | — | — | AC-7 |
+| 1 | Add the absent-versus-zero sentence to "Role of `session_diagnostics`" | Completed | — | 2026-12-17 | REQ-007; commit 2; Plan step 3; Gated: plans/done/20261215-184155_sessrev002_single-owner-message-writes.md phase 4, plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 6, and plans/20261215-190403_sessrev004_type-list-sessions-rows.md phase 4 - all land prose in this same file (different section) first |
+| 2 | Run the docs gates; record the expected no-op regeneration result | Completed | — | 2026-12-17 | AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-070058
 - **Related target files**: `docs/23_agent/agent_09_01_data-layer-session-db.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 7998a0097: the file is 100 lines (98 at verification-time 146f02001 - sessrev002/003/004 prose landed after the 63-79 anchor range was measured), so the Role section sits :65-81 (heading :65, Design judgment :69, Storage posture :73-80, Residual risk :81); it stays a different section from the Session Message Persistence prose the predecessor plans edited.
+- Executed in commit 94ffa88e9: one sentence at the section end after the Residual risk paragraph - a section named in a stored `session_summary` row's `partial_sections` is absent rather than zero, deadline skip or read failure alike. One sentence, no per-exception table (AC-7); no exception types named; predecessor sentences untouched (the diff is a single added paragraph).
+- Gates in the commit: `check_docs_quality.py` and `check_docs_consistency.py --domain agent` green; `generate_reference_table.py --check` "No drift found" - no regeneration (private helpers, expected no-op recorded). Full gates Pass at base 7998a0097942ae1a4422d54a75b451fdf928771b (tests/agent 5783 = 5779 + 4 new tests; ruff/mypy/pre-commit/reference-drift green).

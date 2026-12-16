@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the reader-side sentence to "Session Summary" | Pending | — | — | REQ-007; commit 2; Plan step 3 |
-| 2 | Run the docs gates with the sibling doc in the same commit | Pending | — | — | AC-7 |
+| 1 | Add the reader-side sentence to "Session Summary" | Completed | — | 2026-12-17 | REQ-007; commit 2; Plan step 3 |
+| 2 | Run the docs gates with the sibling doc in the same commit | Completed | — | 2026-12-17 | AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-070058
 - **Related target files**: `docs/23_agent/agent_10_05_operations-and-observability-monitoring.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 7998a0097: no drift - the file is 143 lines and every quoted anchor held exactly (sqlite readers :96-106, Diagnostic Kinds table :108-119 with the `rag_query` row :119, Session Summary :121-131 with the counter paragraph :123 and the zero-fallback bullet :125).
+- Executed in commit 94ffa88e9: one reader-side bullet joined after the workflow-fallback bullet - `partial_sections` names the sections the summary does not assert, and an unparseable `rag_query` payload counts toward `rag_query_count` while contributing no `rag_stage_outcomes`. The zero-fallback bullet stays standing (it remains true once the section is labeled); no per-exception table (AC-7). The commit diff is exactly the two doc sentences across the sibling docs.
+- Gates in the commit: docs gates green with the sibling doc; `generate_reference_table.py --check` no drift (no regeneration). Full gates Pass at base 7998a0097942ae1a4422d54a75b451fdf928771b (tests/agent 5783 = 5779 + 4 new tests; ruff/mypy/pre-commit/reference-drift green).
