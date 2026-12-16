@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from rag.enums import PipelineStageName, StageStatus
+from rag.enums import RefinerStageName, StageStatus
 from rag.models_data import TwoStageFetchResult
 from rag.models_result import SearchDiagnostics
 from rag.stage import StageResult
@@ -39,7 +39,7 @@ class PipelineDiagnostics:
         refiner_fallbacks = [
             r
             for r in stage_results
-            if r.get("stage_name") == PipelineStageName.REFINER.value
+            if r.get("stage_name") == RefinerStageName.REFINER.value
             and r.get("status") == StageStatus.DEGRADED
         ]
         refiner_fallback_count = len(refiner_fallbacks)

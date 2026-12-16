@@ -1,6 +1,9 @@
 """scripts/rag/enums.py
 
-StrEnum definitions for the RAG and ingestion layer.
+StrEnum definitions for the RAG pipeline layer: `RefinerStageName`,
+`PipelineOutcome`, and `StageStatus`. Lifecycle stage records are named by the
+stage class name (`rag/stage_lifecycle.py` records `stage.__class__.__name__`);
+only the refiner record is named by `RefinerStageName`.
 """
 
 from __future__ import annotations
@@ -8,14 +11,9 @@ from __future__ import annotations
 from enum import StrEnum
 
 
-class PipelineStageName(StrEnum):
-    """Names of stages in the RAG pipeline execution flow."""
+class RefinerStageName(StrEnum):
+    """Declared name of the refiner record, the one stage record not named by class."""
 
-    MQE = "mqe"
-    SEARCH = "search"
-    FUSION = "fusion"
-    RERANK = "rerank"
-    AUGMENT = "augment"
     REFINER = "refiner"
 
 

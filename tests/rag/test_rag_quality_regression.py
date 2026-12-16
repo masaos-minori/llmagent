@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from rag.enums import PipelineStageName
+from rag.enums import RefinerStageName
 from rag.models_result import SearchDiagnostics
 from rag.pipeline import RagPipeline
 from rag.types import PipelineRunResult
@@ -261,7 +261,7 @@ class TestRagQualityRegression:
             async def mock_run(*args, **kwargs):
                 pipeline.last_stage_results = [
                     dict(
-                        stage_name=PipelineStageName.REFINER.value,
+                        stage_name=RefinerStageName.REFINER.value,
                         status="degraded",
                         elapsed_seconds=1.0,
                         fallback_reason="refiner_returned_empty",
@@ -303,7 +303,7 @@ class TestRagQualityRegression:
             async def mock_run(*args, **kwargs):
                 pipeline.last_stage_results = [
                     dict(
-                        stage_name=PipelineStageName.REFINER.value,
+                        stage_name=RefinerStageName.REFINER.value,
                         status="degraded",
                         elapsed_seconds=1.0,
                         fallback_reason="refiner_exception: connection error",
@@ -345,7 +345,7 @@ class TestRagQualityRegression:
             async def mock_run(*args, **kwargs):
                 pipeline.last_stage_results = [
                     dict(
-                        stage_name=PipelineStageName.REFINER.value,
+                        stage_name=RefinerStageName.REFINER.value,
                         status="degraded",
                         elapsed_seconds=1.0,
                         fallback_reason="refiner_exception: connection error",

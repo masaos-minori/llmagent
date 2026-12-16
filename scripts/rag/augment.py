@@ -18,7 +18,7 @@ from collections.abc import Callable
 
 from shared.types import RagConfig, RagHit
 
-from rag.enums import PipelineStageName, StageStatus
+from rag.enums import RefinerStageName, StageStatus
 from rag.llm_client import RagLLM
 from rag.pipeline_refiner import RefineResult, refine_reranked_chunks
 from rag.stage import StageResult
@@ -86,7 +86,7 @@ class AugmentRefiner:
         )
         self.last_stage_results.append(
             StageResult(
-                stage_name=PipelineStageName.REFINER.value,
+                stage_name=RefinerStageName.REFINER.value,
                 status=refiner_status,
                 elapsed_seconds=elapsed,
                 fallback_reason=refined.reason,

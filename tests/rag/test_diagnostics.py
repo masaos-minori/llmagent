@@ -368,15 +368,15 @@ class TestPipelineDiagnosticsConstruction:
         assert d["fallback_reasons"] == ["search leg failure"]
 
     def test_refiner_degraded_counted_by_enum_name(self):
-        """The refiner counter matches the PipelineStageName.REFINER value."""
-        from rag.enums import PipelineStageName
+        """The refiner counter matches the RefinerStageName.REFINER value."""
+        from rag.enums import RefinerStageName
         from rag.stage import StageResult
 
         diag = PipelineDiagnostics(
             search_diagnostics=SearchDiagnostics(),
             stage_results=(
                 StageResult(
-                    stage_name=PipelineStageName.REFINER.value,
+                    stage_name=RefinerStageName.REFINER.value,
                     status="degraded",
                     elapsed_seconds=0.2,
                     fallback_reason="refiner_returned_empty",
