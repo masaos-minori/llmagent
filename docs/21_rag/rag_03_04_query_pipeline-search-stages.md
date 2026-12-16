@@ -36,6 +36,7 @@ related:
 ### 5.2 SearchStage
 
 - Generates embeddings for all queries in `ctx.queries` in parallel, with a bounded number of concurrent requests.
+- `get_embedding` is resolved at call time so tests can patch `rag.llm_client.get_embedding`, and no import cycle exists between `scripts/rag/stages/` and `scripts/rag/llm_client.py`.
 - Database searches are executed sequentially (one connection per query to avoid contention).
 - Each query adds 0–2 `list[RawHit]` items to `ctx.search_results` (KNN + BM25). The vector leg runs only when an embedding is available and the BM25 leg always runs, so an embedding failure or a vector-search error does not suppress the BM25 hits for that query.
 - KNN: Uses `RagRepository.vector_search(embedding, top_k)` via `sqlite-vec`.
