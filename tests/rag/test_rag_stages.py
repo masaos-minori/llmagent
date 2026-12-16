@@ -531,6 +531,136 @@ class TestSearchStage:
             assert mock_context.search_diagnostics.degraded is True
 
     @pytest.mark.asyncio
+    async def test_vector_leg_database_error_propagates_without_counter(
+        self, mock_context, mock_db
+    ):
+        """An escaping sqlite3.DatabaseError propagates out of SearchStage.run."""
+        import sqlite3
+
+        mock_context.queries = ["test query"]
+        mock_context.search_diagnostics = SearchDiagnostics()
+
+        with (
+            patch(
+                "rag.llm_client.get_embedding", new_callable=AsyncMock
+            ) as mock_get_embedding,
+            patch("rag.stages.search.RagRepository") as mock_repo,
+        ):
+            mock_get_embedding.return_value = [0.1, 0.2, 0.3]
+            mock_repo_instance = MagicMock()
+            mock_repo.return_value = mock_repo_instance
+            mock_repo_instance.vector_search.side_effect = sqlite3.DatabaseError(
+                "corrupt fts index"
+            )
+            mock_repo_instance.fts_search.return_value = [
+                {"chunk_id": 12, "content": "fts_hit"}
+            ]
+
+            cfg = SimpleNamespace(top_k_search=10)
+            stage = SearchStage(cfg)
+
+            with pytest.raises(sqlite3.DatabaseError):
+                await stage.run(mock_context, db=mock_db)
+
+            assert mock_context.search_diagnostics.vector_errors == 0
+            assert mock_context.search_diagnostics.fts_errors == 0
+            assert mock_context.search_results == []
+
+    @pytest.mark.asyncio
+    async def test_fts_leg_type_error_propagates_without_counter(
+        self, mock_context, mock_db
+    ):
+        """An escaping TypeError propagates out of SearchStage.run."""
+        mock_context.queries = ["test query"]
+        mock_context.search_diagnostics = SearchDiagnostics()
+
+        with (
+            patch(
+                "rag.llm_client.get_embedding", new_callable=AsyncMock
+            ) as mock_get_embedding,
+            patch("rag.stages.search.RagRepository") as mock_repo,
+        ):
+            mock_get_embedding.return_value = [0.1, 0.2, 0.3]
+            mock_repo_instance = MagicMock()
+            mock_repo.return_value = mock_repo_instance
+            mock_repo_instance.vector_search.return_value = [
+                {"chunk_id": 13, "content": "vec_hit"}
+            ]
+            mock_repo_instance.fts_search.side_effect = TypeError(
+                "floats_to_blob: not a list"
+            )
+
+            cfg = SimpleNamespace(top_k_search=10)
+            stage = SearchStage(cfg)
+
+            with pytest.raises(TypeError):
+                await stage.run(mock_context, db=mock_db)
+
+            assert mock_context.search_diagnostics.vector_errors == 0
+            assert mock_context.search_diagnostics.fts_errors == 0
+            assert mock_context.search_results == []
+
+    def test_leg_catch_set_is_one_declared_tuple(self):
+        """Both search legs catch exactly the one declared _LEG_ERRORS tuple."""
+        import ast
+        import inspect
+        import sqlite3
+        import struct
+
+        import rag.stages.search as search_module
+
+        assert search_module._LEG_ERRORS == (
+            sqlite3.OperationalError,
+            RuntimeError,
+            ValueError,
+            OverflowError,
+            struct.error,
+        )
+        tree = ast.parse(inspect.getsource(search_module))
+        handlers = [
+            node for node in ast.walk(tree) if isinstance(node, ast.ExceptHandler)
+        ]
+        assert handlers
+        assert all(
+            isinstance(handler.type, ast.Name) and handler.type.id == "_LEG_ERRORS"
+            for handler in handlers
+        )
+
+    @pytest.mark.asyncio
+    async def test_both_legs_degrade_for_the_same_exception_type(
+        self, mock_context, mock_db
+    ):
+        """One declared exception type degrades both legs of the same query."""
+        import sqlite3
+
+        mock_context.queries = ["test query"]
+
+        with (
+            patch(
+                "rag.llm_client.get_embedding", new_callable=AsyncMock
+            ) as mock_get_embedding,
+            patch("rag.stages.search.RagRepository") as mock_repo,
+        ):
+            mock_get_embedding.return_value = [0.1, 0.2, 0.3]
+            mock_repo_instance = MagicMock()
+            mock_repo.return_value = mock_repo_instance
+            mock_repo_instance.vector_search.side_effect = sqlite3.OperationalError(
+                "DB error"
+            )
+            mock_repo_instance.fts_search.side_effect = sqlite3.OperationalError(
+                "DB error"
+            )
+
+            cfg = SimpleNamespace(top_k_search=10)
+            stage = SearchStage(cfg)
+
+            await stage.run(mock_context, db=mock_db)
+
+            assert mock_context.search_diagnostics.vector_errors == 1
+            assert mock_context.search_diagnostics.fts_errors == 1
+            assert mock_context.search_diagnostics.degraded is True
+
+    @pytest.mark.asyncio
     async def test_fts_error_keeps_vector_hits(self, mock_context, mock_db):
         """REQ-003: an FTS error keeps the vector hits for that query."""
         import sqlite3
