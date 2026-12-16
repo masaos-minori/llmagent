@@ -16,7 +16,7 @@ from agent.bg_task_monitor import (
     current_task_target,
     new_task_identity,
 )
-from agent.session import SessionTarget
+from agent.services.models import SessionTarget
 
 
 def _make_ctx() -> MagicMock:

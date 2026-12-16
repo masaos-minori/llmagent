@@ -22,8 +22,8 @@ from agent.services.maintenance_jobs import (
     MaintenanceJobRegistry,
     StoreTarget,
 )
-from agent.services.models import DbRecoverResult
-from agent.session import AgentSession, SessionTarget
+from agent.services.models import DbRecoverResult, SessionTarget
+from agent.session import AgentSession
 
 from tests.agent._config_test_defaults import (
     MEMORY_RETENTION_DEFAULTS,

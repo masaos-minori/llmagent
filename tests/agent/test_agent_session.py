@@ -17,12 +17,12 @@ from unittest.mock import patch
 
 import pytest
 from agent.context import ConversationState
+from agent.services.models import SessionTarget
 from agent.session import (
     SESSION_TITLE_DISPLAY_MAX_CHARS,
     SESSION_TITLE_STORAGE_MAX_CHARS,
     AgentSession,
     SchemaMissingError,
-    SessionTarget,
 )
 from agent.turn_persistence import TurnPersistence
 from db.schema_sql import build_session_schema_sql

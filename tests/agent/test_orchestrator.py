@@ -23,7 +23,8 @@ from agent.llm_turn_executor import LlmTurnExecutor
 from agent.mcp_call_recovery import McpCallRecoveryService
 from agent.message_schema import ValidationResult
 from agent.orchestrator import BG_FAILURE_THRESHOLD, Orchestrator
-from agent.session import AgentSession, SessionTarget
+from agent.services.models import SessionTarget
+from agent.session import AgentSession
 from agent.session_message_repo import SessionMessageRepository
 from agent.tool_loop_guard import ToolLoopGuard
 from agent.turn_persistence import CompensationStatus, ConversationPersistenceError
