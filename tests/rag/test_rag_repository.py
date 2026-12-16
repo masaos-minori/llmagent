@@ -1,5 +1,5 @@
 """tests/test_rag_repository.py
-Unit tests for rag/repository.py — RagScorer, cosine_sim,
+Unit tests for rag/repository.py — RagScorer,
 deduplicate_chunks, _dedup_hits, and FTS query building.
 """
 
@@ -20,7 +20,6 @@ from rag.repository import (
     _dedup_hits,
     deduplicate_chunks,
 )
-from rag.utils import cosine_sim
 from shared.types import RawHit as _RawHit
 
 # ── FTS5 fallback to content when normalized_content IS NULL ──────────────────
@@ -263,47 +262,6 @@ def _hit(
     return _RawHit(
         chunk_id=chunk_id, content=f"content_{chunk_id}", url=url, title=title
     )
-
-
-# ── cosine_sim ────────────────────────────────────────────────────────────────
-
-
-class TestCosineSim:
-    def test_identical_vectors_return_one(self) -> None:
-        v = [1.0, 2.0, 3.0]
-        assert cosine_sim(v, v) == pytest.approx(1.0)
-
-    def test_orthogonal_vectors_return_zero(self) -> None:
-        a = [1.0, 0.0]
-        b = [0.0, 1.0]
-        assert cosine_sim(a, b) == pytest.approx(0.0)
-
-    def test_opposite_vectors_return_negative_one(self) -> None:
-        a = [1.0, 0.0]
-        b = [-1.0, 0.0]
-        assert cosine_sim(a, b) == pytest.approx(-1.0)
-
-    def test_zero_vector_returns_zero(self) -> None:
-        a = [0.0, 0.0, 0.0]
-        b = [1.0, 2.0, 3.0]
-        assert cosine_sim(a, b) == pytest.approx(0.0)
-
-    def test_both_zero_vectors_return_zero(self) -> None:
-        a = [0.0, 0.0]
-        b = [0.0, 0.0]
-        assert cosine_sim(a, b) == pytest.approx(0.0)
-
-    def test_scaled_identical_returns_one(self) -> None:
-        a = [2.0, 4.0, 6.0]
-        b = [1.0, 2.0, 3.0]
-        assert cosine_sim(a, b) == pytest.approx(1.0)
-
-    def test_different_lengths_raises_error(self) -> None:
-        a = [1.0, 2.0]
-        b = [1.0, 2.0, 3.0]
-        # zip truncates to shortest; no exception is raised
-        result = cosine_sim(a, b)
-        assert isinstance(result, float)
 
 
 # ── RagScorer.rrf_merge ──────────────────────────────────────────────────────

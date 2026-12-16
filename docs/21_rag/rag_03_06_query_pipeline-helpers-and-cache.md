@@ -51,8 +51,6 @@ Sudachi is loaded upon first use (dictionary `core`, SplitMode `C`). `tokenize_p
 
 **Deduplication:** `deduplicate_chunks(hits, max_per_doc)` limits hits per unique URL; its input must already be sorted in descending relevance.
 
-`cosine_sim` is not a repository method; it is a shared helper in `rag.utils` — see [rag_02_09_ingestion_pipeline-shared-utilities.md](rag_02_09_ingestion_pipeline-shared-utilities.md).
-
 ### 7.2 RagScorer (`scripts/rag/repository.py`)
 
 Merges multiple search result lists using RRF (Reciprocal Rank Fusion) via `rrf_merge` (static method).

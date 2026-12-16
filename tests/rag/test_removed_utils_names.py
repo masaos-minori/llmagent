@@ -31,6 +31,11 @@ def test_log_key_constants_removed() -> None:
         assert not hasattr(rag.utils, name)
 
 
+def test_cosine_sim_removed() -> None:
+    """REQ-006: the vector helper deleted with its suite does not survive on the module."""
+    assert not hasattr(rag.utils, "cosine_sim")
+
+
 def test_live_utils_surface_present() -> None:
     """REQ-007: every kept public name is still exported by the module."""
     for name in (

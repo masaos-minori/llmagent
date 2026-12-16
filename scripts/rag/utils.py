@@ -6,7 +6,6 @@ Shared utilities for the RAG ingestion pipeline
 """
 
 import logging
-import math
 import re
 import struct
 import unicodedata
@@ -65,16 +64,6 @@ _MARKER_PATTERN = re.compile(
 # Audit-trail category name for the boundary marker, reported by
 # sanitize_document_full alongside the phrase categories above.
 _MARKER_CATEGORY = "boundary marker"
-
-
-def cosine_sim(a: list[float], b: list[float]) -> float:
-    """Compute cosine similarity between two float vectors; returns 0.0 when either has zero magnitude."""
-    dot = sum(x * y for x, y in zip(a, b))
-    mag_a = math.sqrt(sum(x * x for x in a))
-    mag_b = math.sqrt(sum(y * y for y in b))
-    if mag_a == 0.0 or mag_b == 0.0:
-        return 0.0
-    return dot / (mag_a * mag_b)
 
 
 def sanitize_document(text: str) -> str:
