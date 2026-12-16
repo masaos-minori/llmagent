@@ -24,6 +24,11 @@ logger = logging.getLogger(__name__)
 
 _TITLE_PROMPT = "Summarise the following user message in one short phrase (8 words max, no punctuation at the end): {text}"
 
+# Bounds the first_input text substituted into the prompt: what the LLM sees.
+# Independent of the three SESSION_TITLE_ length constants; a code constant,
+# not configuration.
+_TITLE_PROMPT_INPUT_MAX_CHARS = 200
+
 
 class SessionTitleService:
     """Generate a short LLM-based title for a session and persist it."""
@@ -57,7 +62,7 @@ class SessionTitleService:
         """
         if ctx.services_required.http is None:
             raise SessionTitleGenerationError("HTTP client not configured")
-        prompt = _TITLE_PROMPT.format(text=first_input[:200])
+        prompt = _TITLE_PROMPT.format(text=first_input[:_TITLE_PROMPT_INPUT_MAX_CHARS])
         try:
             resp = await ctx.services_required.http.post(
                 # Derived per request from the live ctx.cfg: a reload can change llm_url,
