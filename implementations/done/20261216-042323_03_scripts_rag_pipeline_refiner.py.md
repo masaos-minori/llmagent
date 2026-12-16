@@ -71,9 +71,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the docstring line by content anchor after `piprev003` landed | Pending | — | — | REQ-006; Gated: plans/done/20261215-075115_piprev003_refiner-concern-split.md phase 2 - re-points the refiner call and drops a construction argument |
-| 2 | Apply the one-line docstring replacement | Pending | — | — | REQ-006, REQ-008; AC-5 |
-| 3 | Run the importer greps and the docstring checker in the editing commit | Pending | — | — | REQ-008; AC-5 |
+| 1 | Re-locate the docstring line by content anchor after `piprev003` landed | Completed | 2026-12-16 | 2026-12-16 | re-located by content anchors after all gating Plans landed (drift recorded: pipeline.py class-docstring chain now :74, run() :146, empty-return :179-180, rg -c rag/augment.py = 0 (import dotted; plan cited 1 at HEAD), stage_lifecycle run() docstring :111 and REPLAgent comment :136, StageResult class at :30, docs bullet at :35) |
+| 2 | Apply the one-line docstring replacement | Completed | 2026-12-16 | 2026-12-16 | line :6 replaced with 'Imported by rag/augment.py.' in commit 4fd6989e2; no em dash added, module docstring keeps its single em dash at :2 |
+| 3 | Run the importer greps and the docstring checker in the editing commit | Completed | 2026-12-16 | 2026-12-16 | 'Imported by rag/pipeline.py' 0 matches, 'Imported by rag/augment.py' 1 match; check_docstrings output identical 'OK - no new violations (252 grandfathered in the baseline).', no new row for rag/pipeline_refiner.py; both fallback tests unchanged |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -94,3 +94,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-042323
 - **Related target files**: `scripts/rag/pipeline_refiner.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 3b2d4ee8f: the anchor line sits at `:6` with no drift; importers re-measured - `scripts/rag/augment.py:23` plus `tests/rag/test_pipeline_refiner_fallback.py` and `tests/rag/test_pipeline_refiner_fallback_counters.py` are the only importers, and `scripts/rag/pipeline.py` never imports this module (its refiner import is `from rag.augment import AugmentRefiner`).
+- Executed in commit 4fd6989e2: the line replaced in place with `Imported by rag/augment.py.` - no em dash added, the module docstring keeps its single em dash at `:2`, and every other line is byte-identical.
+- Gates in the editing commit: `Imported by rag/pipeline.py` 0 matches and `Imported by rag/augment.py` 1 match; `check_docstrings.py` output byte-identical (`OK - no new violations (252 grandfathered in the baseline).`) and does not list `rag/pipeline_refiner.py`; both fallback tests passed unchanged inside the 156-test impact set.

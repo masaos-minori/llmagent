@@ -75,9 +75,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the `stage_results` bullet after the three docs-row owners and doc 04 landed | Pending | — | — | REQ-007; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 3 - edits the augment_result bullet of the same list; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phase 3 - adds a sentence in the :45-49 section; Gated: plans/done/20261215-113740_piprev010_stage-name-vocabulary-mix.md phase 3 - adds the stage_results vocabulary sentence |
-| 2 | Restate the bullet in writer view matching doc 04's wording | Pending | — | — | REQ-007; AC-6 |
-| 3 | Run the docs checkers and the one-bullet diff assertion in the documentation commit | Pending | — | — | REQ-007; AC-6 |
+| 1 | Re-locate the `stage_results` bullet after the three docs-row owners and doc 04 landed | Completed | 2026-12-16 | 2026-12-16 | re-located by content anchors after all gating Plans landed (drift recorded: pipeline.py class-docstring chain now :74, run() :146, empty-return :179-180, rg -c rag/augment.py = 0 (import dotted; plan cited 1 at HEAD), stage_lifecycle run() docstring :111 and REPLAgent comment :136, StageResult class at :30, docs bullet at :35) |
+| 2 | Restate the bullet in writer view matching doc 04's wording | Completed | 2026-12-16 | 2026-12-16 | bullet :35 restated in writer view naming RagPipelineStageLifecycle.run() and AugmentRefiner, matching doc 04's wording, in commit 876d8595d |
+| 3 | Run the docs checkers and the one-bullet diff assertion in the documentation commit | Completed | 2026-12-16 | 2026-12-16 | page diff exactly one bullet; RagPipelineStageLifecycle named in stage.py docstring and page bullets; check_docs_quality and check_docs_consistency --domain rag report no issues |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -98,3 +98,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-042323
 - **Related target files**: `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 3b2d4ee8f: the bullet sits at `:35` with no drift; the three owners' post-edit states were read - `:34` is `piprev001`'s writer-view `augment_result` bullet, the `:37-41` continuation is `piprev010`-adjacent `SearchDiagnostics` text, and `:47` plus the `:53` vocabulary sentence carry `piprev008`'s and `piprev010`'s edits; none is touched by this document.
+- Executed in commit 876d8595d: the bullet now reads `- `stage_results` — appended per stage by `RagPipelineStageLifecycle.run()` and by `AugmentRefiner` for the refiner record`, reusing doc 04's two writer names and the list's em-dash style as a single-line bullet; the page diff is exactly this one bullet line.
+- Gates in the documentation commit: `recorded by RagPipeline.run()` 0 matches in `scripts/rag/stage.py`; `RagPipelineStageLifecycle` matches in both files (docstring `:31`, bullets `:34` and `:35`); `pipeline.py`'s `Updates ``self.last_stage_results``` unchanged, proving the accurate self-view sentence was not "fixed"; `check_docs_quality.py` and `check_docs_consistency.py --domain rag` report no issues.

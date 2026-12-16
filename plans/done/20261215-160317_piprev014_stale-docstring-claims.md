@@ -227,15 +227,15 @@ This task is classified as **Path B**. Five target rows across three trees (`scr
 - **Residual**: `scripts/rag/pipeline.py:82` stays a family-view sentence under this Plan's convention, and the Module layout block stays non-exhaustive. Both are recorded in `UNK-03` and the Work Items table rather than silently normalized, and both become cheap follow-ups because the convention and the measured block contents are now written down.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm the thirteen Frozen Plans landed, re-locate anchors, capture baselines and "before" greps | In Progress | 2026-12-16T04:28:21 | — | Baselines for AC-1 to AC-8; the `rg` "before" runs |
-| 2 | Apply the ten source-file docstring and comment edit sites in one commit | In Progress | 2026-12-16T04:28:21 | — | REQ-001 to REQ-006, REQ-008; AC-1 to AC-5 |
-| 3 | Restate the docs `stage_results` bullet in writer view | In Progress | 2026-12-16T04:28:21 | — | REQ-007; AC-6 |
-| 4 | Run the gates, assert diff and baseline scope, report the four follow-ups | In Progress | 2026-12-16T04:28:21 | — | REQ-008, REQ-009; AC-7, AC-8; the four follow-ups |
+| 1 | Confirm the thirteen Frozen Plans landed, re-locate anchors, capture baselines and "before" greps | Completed | 2026-12-16T04:28:21 | 2026-12-16 | all 13 Frozen Plans landed (piprev001-013 in plans/done/); baselines: baseline 252 rows, checker output 'OK - no new violations (252 grandfathered in the baseline)', tests/rag 1096 passed, impact set 156 collected, stage_lifecycle+refiner_counters 52 passed; before greps: [5]/layout-row/spaced-chain no match, rg -c rag/augment.py = 0 (import is dotted, plan cites 1 at HEAD), rerank->augment matches stage_lifecycle.py:111 only, rg -in cache matches :179 only, Updates self.last_stage_results matches :200, lifecycle on_clear = 1 at :111, REPLAgent = 1 at :136, Imported by rag/pipeline.py = 1 at :6, recorded by RagPipeline.run() = 1 at stage.py:31; refine_reranked_chunks verified at pipeline.py:184 |
+| 2 | Apply the ten source-file docstring and comment edit sites in one commit | Completed | 2026-12-16T04:28:21 | 2026-12-16 | commit 4fd6989e2 - all ten source-file edit sites in four files, every diff hunk a docstring or comment line (line-by-line review); AC-1 to AC-5 green, check_docstrings output identical (252 rows, baseline diff empty), pytest tests/rag 1096, impact set 156, stage_lifecycle+counters 52, delta zero |
+| 3 | Restate the docs `stage_results` bullet in writer view | Completed | 2026-12-16T04:28:21 | 2026-12-16 | commit 876d8595d - the :35 bullet restated in writer view naming RagPipelineStageLifecycle.run() and AugmentRefiner, matching scripts/rag/stage.py; git diff shows the one bullet line; check_docs_quality and check_docs_consistency --domain rag report no issues |
+| 4 | Run the gates, assert diff and baseline scope, report the four follow-ups | Completed | 2026-12-16T04:28:21 | 2026-12-16 | run_validation_gates.py --full --base 3b2d4ee8f all gates Pass, no Fail lines (/tmp/opencode/piprev014_gates.log); diff scope: git diff --name-only HEAD~2..HEAD lists exactly the five plan files; tools/check_docstrings_baseline.txt diff empty and 252 rows; fix_docstring_paths.py --dry-run 0 pending; module size, compat shims, contract drift, reference-table checks clean; the four follow-up rows stay 'Not created - owner decision' (UNK-01 agent-layer REPLAgent claims, UNK-03 layout-block convention, pipeline.py:82 family view kept, utils.py:157 already piprev012 UNK-04) |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -249,11 +249,11 @@ This task is classified as **Path B**. Five target rows across three trees (`scr
 | Follow-up: declare the Module layout block convention - no repository rule states block completeness or attribution convention (`UNK-03`) | 4 | Issue candidate | Not created - owner decision | — | — |
 | Follow-up: revisit `scripts/rag/pipeline.py:82` if the owner rejects family view - under the adopted convention the sentence stays (Design decision 2) | 4 | Record-only note | Not created - owner decision | — | — |
 | Follow-up: `scripts/rag/utils.py:157` double space - already recorded as the Frozen `piprev012` Plan's `UNK-04`; named here so it is not double-created | 4 | Issue candidate | Not created - already recorded | — | — |
-| implementations/20261216-042323_01_scripts_rag_pipeline.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261216-042323_02_scripts_rag_stage_lifecycle.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-042323_03_scripts_rag_pipeline_refiner.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-042323_04_scripts_rag_stage.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261216-042323_05_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261216-042323_01_scripts_rag_pipeline.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261216-042323_02_scripts_rag_stage_lifecycle.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-042323_03_scripts_rag_pipeline_refiner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-042323_04_scripts_rag_stage.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261216-042323_05_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

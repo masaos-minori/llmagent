@@ -79,9 +79,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate both edit sites by content anchors after the four gating Plans landed | Pending | — | — | REQ-004, REQ-005; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 2 - edits the PipelineRunResult construction; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phase 2 - rewrites the same comment block (UNK-04 wording check); Gated: plans/done/20261215-120829_piprev011_false-lazy-import-claims.md phase 3 - deletes the cast imports; Gated: plans/done/20261215-140156_piprev013_merge-small-rag-modules.md phase 4 - re-points the imports |
-| 2 | Apply the docstring clause deletion and the comment replacement | Pending | — | — | REQ-004, REQ-005, REQ-008; AC-3, AC-4 |
-| 3 | Run this file's validation greps and test_stage_lifecycle.py in the editing commit | Pending | — | — | REQ-008; AC-3, AC-4 |
+| 1 | Re-locate both edit sites by content anchors after the four gating Plans landed | Completed | 2026-12-16 | 2026-12-16 | re-located by content anchors after all gating Plans landed (drift recorded: pipeline.py class-docstring chain now :74, run() :146, empty-return :179-180, rg -c rag/augment.py = 0 (import dotted; plan cited 1 at HEAD), stage_lifecycle run() docstring :111 and REPLAgent comment :136, StageResult class at :30, docs bullet at :35) |
+| 2 | Apply the docstring clause deletion and the comment replacement | Completed | 2026-12-16 | 2026-12-16 | on_clear clause deleted and the three-consumer comment written (two comment lines, no hypothetical caller class) in commit 4fd6989e2; module docstring and executable lines byte-identical |
+| 3 | Run this file's validation greps and test_stage_lifecycle.py in the editing commit | Completed | 2026-12-16 | 2026-12-16 | lifecycle on_clear 0 matches, pipeline on_clear 6 unchanged, REPLAgent 0 matches in scripts/rag, last_fetch_result write/copy/export sites match, MCP service reads fetch_result; test_stage_lifecycle + refiner_fallback_counters 52 passed delta 0 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -102,3 +102,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-042323
 - **Related target files**: `scripts/rag/stage_lifecycle.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 3b2d4ee8f: re-located by content anchors - `run()`'s docstring `:116` to `:111`, the `# Store for two-stage fetch callers` comment `:143` to `:136` (drift predicted by the four gating Plans; anchors unchanged). `UNK-04` wording check: the post-`piprev008`/`piprev009` block was read - the `TwoStageFetchResult` write is followed by the `last_stage_results` and `last_search_diagnostics` writes and the degraded-stages log - and a two-line comment naming the three consumers is optimal against that shape; the comment below it was not touched.
+- Executed in commit 4fd6989e2: `; on_clear() called on exit` deleted (the five-stage chain sentence stays, matching `pipeline.py:148` in the same unspaced style); the `REPLAgent._run_turn` example replaced with `# Store for two-stage fetch callers: RagPipeline.run() copies this, get_diagnostics()` / `# exports it as fetch_result, and the rag-pipeline MCP service reads its hits.` - two comment lines naming no hypothetical caller class. The module docstring and every executable line are byte-identical (line-by-line diff review).
+- Gates in the editing commit: `rg -n "on_clear" scripts/rag/stage_lifecycle.py` 0 matches; the pipeline count is 6, equal to the step 1 capture; `rg -n "REPLAgent" scripts/rag` 0 matches; `last_fetch_result` still matches at lifecycle `:48`/`:138`, pipeline `:97`/`:159`/`:273`, and the MCP service reads `fetch_result` at `:49` and `:165-170`; `tests/rag/test_stage_lifecycle.py` plus `tests/rag/test_pipeline_refiner_fallback_counters.py` 52 passed unchanged.
