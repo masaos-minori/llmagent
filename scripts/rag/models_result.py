@@ -7,20 +7,6 @@ Result DTOs for the RAG and ingestion layers.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
-
-from rag.enums import MqeStatus
-
-if TYPE_CHECKING:
-    from shared.types import RankedHit
-
-
-@dataclass(frozen=True)
-class ExpandedQuerySet:
-    """Expanded query set returned by MQE processing."""
-
-    status: MqeStatus
-    queries: list[str]
 
 
 @dataclass(frozen=True)
@@ -29,42 +15,6 @@ class SkipInfo:
 
     path: str
     reason: str
-
-
-@dataclass(frozen=True)
-class RagSearchRequest:
-    """Request parameters for a RAG search operation."""
-
-    query: str
-    top_k: int = 5
-
-
-@dataclass(frozen=True)
-class RagSearchResult:
-    """Result of a RAG search operation."""
-
-    query: str
-    hits: list[RankedHit]
-    context_str: str
-
-
-@dataclass(frozen=True)
-class PipelineExecutionResult:
-    """Result of executing a RAG pipeline."""
-
-    success: bool
-    processed: int
-    failed: int
-    errors: list[str] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class SearchDocsResult:
-    """Result of searching documents via the MDQ store."""
-
-    query: str
-    results: list[str]
-    total: int
 
 
 @dataclass(frozen=True)

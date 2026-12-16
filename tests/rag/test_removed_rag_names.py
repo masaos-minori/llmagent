@@ -1,0 +1,37 @@
+"""tests/rag/test_removed_rag_names.py
+
+Guard tests for Plan piprev004 (drop-unused-rag-vocabulary, REQ-008): the names retired
+by the Plan must not be reintroduced into the module that lost them. Each function
+imports its module and asserts `not hasattr` per removed name, so a failure names the
+module (the convention of `tests/agent/test_rag_get_cfg.py`'s `hasattr` guards).
+
+Removed names by REQ:
+- REQ-002 (`rag.models_result`): `ExpandedQuerySet`, `RagSearchRequest`, `RagSearchResult`,
+  `PipelineExecutionResult`, `SearchDocsResult`
+- REQ-003 (`rag.models_data`): `EmbeddingResponse`, `ChunkRecord`
+- REQ-005 (`rag.types`): `RagQuery`
+- REQ-006 (`rag.enums`): `HitKind`, `SearchBackend`, `MqeStatus`
+- REQ-007 (`rag.exceptions`): `EmbeddingSchemaError`, `SearchQueryError`, `UnknownMetadataError`
+"""
+
+from __future__ import annotations
+
+import pytest
+
+pytestmark = pytest.mark.contract
+
+
+def test_dead_result_dtos_not_reintroduced() -> None:
+    """REQ-002: the five consumer-less result DTOs must not return to rag.models_result."""
+    from rag import models_result
+
+    for name in (
+        "ExpandedQuerySet",
+        "RagSearchRequest",
+        "RagSearchResult",
+        "PipelineExecutionResult",
+        "SearchDocsResult",
+    ):
+        assert not hasattr(models_result, name), (
+            f"{name} was re-introduced in rag.models_result"
+        )
