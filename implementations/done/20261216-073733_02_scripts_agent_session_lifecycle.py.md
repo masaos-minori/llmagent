@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delegate the helper body to ctx.stats.reset_session() with the corrected docstring | Pending | — | — | REQ-002; commit 1; Plan step 3 |
-| 2 | Run the paired suites with the siblings landed | Pending | — | — | AC-4, AC-6 |
+| 1 | Delegate the helper body to ctx.stats.reset_session() with the corrected docstring | Completed | — | 2026-12-17 | REQ-002; commit 1; Plan step 3 |
+| 2 | Run the paired suites with the siblings landed | Completed | — | 2026-12-17 | AC-4, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-073733
 - **Related target files**: `scripts/agent/session_lifecycle.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 097088026: the sequenced dependency held - the sessrev006 relocation landed in commit 7502e0c71, so the helper was read at its new location (35-line `scripts/agent/session_lifecycle.py`) with the four-assignment body and the sessrev006-corrected caller docstring exactly as the procedure's Assumptions pinned; `refresh_session_correlation()` intact.
+- Executed in commit 1b777ae00: the four assignments became `ctx.stats.reset_session()` and the docstring now carries the REQ-002 text ("Reset every per-session counter (all ``RuntimeStats`` fields) to fresh values ... token counters become not-measured (`None`)") with the caller list kept; `refresh_session_correlation()` is untouched (AC-5).
+- Drift (scope, recorded): the delegation made five existing MagicMock-fixture tests fail at the suite run - the four `TestClearConversation` reset tests in `tests/agent/services/test_conversation_service.py` and `test_clear_resets_stats` in `tests/agent/commands/test_agent_cmd_context.py` seeded their counters on a `MagicMock` stats attribute, which a delegated `reset_session()` call silently no-ops on; the minimal fix gave those two `_make_ctx` fixtures a real `RuntimeStats` with the identical seeded values - the assertion bodies, the AC-7 patch targets, and every other test in both files stayed byte-identical, and UNK-03 held (`test_agent_cmd_config.py` has no stale post-reset assertion).
+- Gates in the commit: `ruff`/`mypy scripts/agent` green with the siblings; the pinned patch targets (`agent.services.session_transition.reset_session_stats`, `agent.services.conversation_service.reset_session_stats`) stay valid - the imported name keeps its module and only its body delegates (AC-7); 561 passed over the five affected suites (21 + 44 + 17 + 9 + 470). Full gates Pass at base 097088026652b707282c0ea2166f7566d49a9792 (tests/agent 5787 = 5783 + 4 as the Plan predicted; lint-imports 10 kept / 0 broken; ruff/mypy/pre-commit/reference-drift green).

@@ -67,8 +67,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the declaration-site sentence to the subsection | Pending | — | — | REQ-007; commit 2; Plan step 4 |
-| 2 | Run the docs gates with the sibling docs edits | Pending | — | — | AC-5 |
+| 1 | Add the declaration-site sentence to the subsection | Completed | — | 2026-12-17 | REQ-007; commit 2; Plan step 4 |
+| 2 | Run the docs gates with the sibling docs edits | Completed | — | 2026-12-17 | AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -89,3 +89,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-073733
 - **Related target files**: `docs/23_agent/agent_04_01_state-and-persistence-state-model.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 097088026: `## Key Constraints` at :166 and `### Separation of State Scopes` at :168 held; the sessrev006 ownership sentence had landed in the same paragraph (declared order 006 -> 007), and the step 8b non-conflict judgment was re-confirmed at HEAD - this Plan adds a separate sentence.
+- Executed in commit fc80fceb2: the declaration sentence joined the paragraph after the ownership sentence - the per-session counter set is declared once by `RuntimeStats.reset_session()` in `scripts/agent/context.py` and a new per-session counter field must be reset there; ownership first, declaration second as the Design decisions pinned; no survivor list repeated (drift-duplication rejected as designed); all other sections byte-identical (AC-5).
+- Gates in the commit: `check_docs_quality.py` and `check_docs_consistency.py --domain agent` green with the sibling docs edits. Full gates Pass at base 097088026652b707282c0ea2166f7566d49a9792 (tests/agent 5787 = 5783 + 4 as the Plan predicted; lint-imports 10 kept / 0 broken; ruff/mypy/pre-commit/reference-drift green).

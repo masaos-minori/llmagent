@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the :49 log and :53 message fragments to name the per-session set | Pending | — | — | REQ-006; commit 2; Plan step 4 |
-| 2 | Run the conversation-service suite with the siblings landed | Pending | — | — | AC-5 |
+| 1 | Edit the :49 log and :53 message fragments to name the per-session set | Completed | — | 2026-12-17 | REQ-006; commit 2; Plan step 4 |
+| 2 | Run the conversation-service suite with the siblings landed | Completed | — | 2026-12-17 | AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-073733
 - **Related target files**: `scripts/agent/services/conversation_service.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 097088026: the file is 57 lines with the sessrev006 import repoint only - anchors held exactly: reset call :48, log line :49, result-message first fragment :53; the repo grep showed no test pinning the exact strings `session stats reset` or the log line, so the wording change was conflict-free (the message re-check the procedure ordered ran before the edit).
+- Executed in commit fc80fceb2: the log line became `History cleared; per-session counters reset` and the message fragment `In-memory conversation history cleared and per-session counters reset. ` - naming the declared set without enumerating fields (REQ-006); flow, return shape and fragment structure untouched, and the :48 call site stays byte-identical.
+- Gates in the commit: all message assertions stay green unedited - the `startswith('In-memory conversation history cleared')` pins in `test_conversation_service.py` and the `In-memory conversation history cleared` / `saved messages remain in the database` pins in `test_agent_cmd_context.py` all match the new wording (93 passed over those two files plus `test_session_correlation_refresh.py`); the patch target at `test_conversation_service.py` stays byte-identical (AC-7). Full gates Pass at base 097088026652b707282c0ea2166f7566d49a9792 (tests/agent 5787 = 5783 + 4 as the Plan predicted; lint-imports 10 kept / 0 broken; ruff/mypy/pre-commit/reference-drift green).

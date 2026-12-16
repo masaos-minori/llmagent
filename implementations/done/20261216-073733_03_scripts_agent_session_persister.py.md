@@ -72,8 +72,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the five reads typed, add the counter_scopes constant and summary key | Pending | — | — | REQ-004, REQ-005; commit 1; Plan step 3 |
-| 2 | Run the persister suite at 44 collected and mypy with the siblings landed | Pending | — | — | AC-3, AC-4, AC-6 |
+| 1 | Rewrite the five reads typed, add the counter_scopes constant and summary key | Completed | — | 2026-12-17 | REQ-004, REQ-005; commit 1; Plan step 3 |
+| 2 | Run the persister suite at 44 collected and mypy with the siblings landed | Completed | — | 2026-12-17 | AC-3, AC-4, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -94,3 +94,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-073733
 - **Related target files**: `scripts/agent/session_persister.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 097088026: the file had grown 466 -> 490 lines since the procedure's census - the sessrev005 Plan (declared predecessor, commit ef15c648d) landed as expected, shifting the five `getattr` reads from :415-417/:420-423 to :439-441/:444-447 and the `None` extractions from :386/:388 to :410/:412; the `partial_sections` logic the procedure names as sessrev005-owned rows was present and left untouched.
+- Executed in commit 1b777ae00: the five reads became `obj.attr if obj is not None else 0` typed reads behind the same extractions; the module-level `PROCESS_LIFETIME_COUNTER_KEYS` constant (the five summary keys) was added under `SESSION_STORE_KEY` and the `counter_scopes` entry joined the summary dict after `rag_stage_outcomes` (20 -> 21 keys, AC-4); no helper was introduced (replrev012's decision inherited). Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): session_persister.py grew 466 -> 490 lines in sessrev005 commit ef15c648d (getattr reads :415-417/:420-423 -> :439-441/:444-447, None extractions :386/:388 -> :410/:412); test_session_transition.py 387 -> 390 (pin :349 -> :352, patch targets :257/:361 -> :260/:364); test_session_persister.py 749 -> 863 (_ctx :85-97, EXPECTED_KEYS :306-327); agent_10_05 143 -> 144 (sessrev005 docs commit 94ffa88e9).
+- Gates in the commit: `rg -n "getattr\(" scripts/agent/session_persister.py` reports no match (AC-3); `git diff -- scripts/shared/llm_client.py scripts/agent/history.py scripts/agent/commands/cmd_config_stats.py` is empty (AC-4); `mypy scripts/agent` green with no protocol fix needed, and the scratch-rename check proved a renamed counter now fails statically instead of persisting a silent zero (AC-6). Full gates Pass at base 097088026652b707282c0ea2166f7566d49a9792 (tests/agent 5787 = 5783 + 4 as the Plan predicted; lint-imports 10 kept / 0 broken; ruff/mypy/pre-commit/reference-drift green).

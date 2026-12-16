@@ -71,8 +71,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the two failing-first regressions and record the pre-change failure output | Pending | — | — | REQ-008; Plan step 2; evidence recorded in the completion report |
-| 2 | Confirm 21 collected green after the unit-1 commit lands | Pending | — | — | AC-1, AC-6 |
+| 1 | Write the two failing-first regressions and record the pre-change failure output | Completed | — | 2026-12-17 | REQ-008; Plan step 2; evidence recorded in the completion report |
+| 2 | Confirm 21 collected green after the unit-1 commit lands | Completed | — | 2026-12-17 | AC-1, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -93,3 +93,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-073733
 - **Related target files**: `tests/agent/services/test_session_transition.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 097088026: the file had grown 387 -> 390 lines via sessrev013/sessrev003 commits (fixture-import repoints) - line-neutral for the pinned content: the `stat_turns == 0` assertion moved :349 -> :352 and the patch targets :257/:361 -> :260/:364 (the same drift sessrev006 recorded); the `parametrize` shapes and the `:349` assertion style held.
+- Executed across commits 1b777ae00 and fc80fceb2: module-level `_seed_all_stats`/`_assert_stats_fresh` helpers were added after `_service` and the two tests appended to `TestLoad` and `TestClearNew` following the pinned assertion style; every pre-existing row is byte-identical. Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): session_persister.py grew 466 -> 490 lines in sessrev005 commit ef15c648d (getattr reads :415-417/:420-423 -> :439-441/:444-447, None extractions :386/:388 -> :410/:412); test_session_transition.py 387 -> 390 (pin :349 -> :352, patch targets :257/:361 -> :260/:364); test_session_persister.py 749 -> 863 (_ctx :85-97, EXPECTED_KEYS :306-327); agent_10_05 143 -> 144 (sessrev005 docs commit 94ffa88e9).
+- Gates in the commit: failing-first evidence recorded against the pre-change tree - both tests failed with the carry-over values shown (partial completions 7, tokens 101/202 survived) before commit 1's implementation rows landed, then 21 collected all green (19 -> 21, AC-1, AC-6); the pinned rows :352/:260/:364 stayed green unedited (AC-7). Full gates Pass at base 097088026652b707282c0ea2166f7566d49a9792 (tests/agent 5787 = 5783 + 4 as the Plan predicted; lint-imports 10 kept / 0 broken; ruff/mypy/pre-commit/reference-drift green).

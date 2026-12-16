@@ -190,16 +190,16 @@ This task is classified as **Path B**. It changes persisted summary content (a n
 - **Residual**: process-lifetime counters keep accumulating across sessions in the summary; the `counter_scopes` label makes this honest but does not make per-session capacity readings possible - a future owner decision (reset in `shared`) is the only path, explicitly out of this Plan.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm predecessors landed; re-read files; re-capture baselines | In Progress | — | — | — |
-| 2 | Write failing-first tests; record carry-over evidence | In Progress | — | — | REQ-008 |
-| 3 | Implement reset, delegation, typed reads, `counter_scopes`; run suites | In Progress | — | — | REQ-001..REQ-005, REQ-008 |
-| 4 | `/clear` message wording and documentation edits; docs gates | In Progress | — | — | REQ-006, REQ-007 |
-| 5 | Full gates, greps, report | In Progress | — | — | AC-1..AC-7 |
+| 1 | Confirm predecessors landed; re-read files; re-capture baselines | Completed | — | 2026-12-17 | All anchors content-held at HEAD 097088026 with predecessor line shifts recorded (persister 466->490, transition test 387->390, persister test 749->863, agent_10_05 143->144); baselines 19/42/17/9/470 and combined 129 |
+| 2 | Write failing-first tests; record carry-over evidence | Completed | — | 2026-12-17 | Failing-first evidence: 5 failed / 60 passed pre-change (partial 7 and tokens 101/202 carried, counter_scopes missing, reset_session AttributeError) |
+| 3 | Implement reset, delegation, typed reads, `counter_scopes`; run suites | Completed | — | 2026-12-17 | Commit 1b777ae00: reset_session declaration + delegation + typed reads + counter_scopes + EXPECTED_KEYS 21 + tests; drift: five MagicMock-fixture tests needed real RuntimeStats stats (assertion bodies untouched); 561 suite green |
+| 4 | `/clear` message wording and documentation edits; docs gates | Completed | — | 2026-12-17 | Commit fc80fceb2: /clear wording + three docs edits; manifest regen updated only the reset_session_stats summary line (drift vs no-op prediction, reviewed) |
+| 5 | Full gates, greps, report | Completed | — | 2026-12-17 | Full gates Pass at base 097088026; tests/agent 5787 (+4); AC-2 single grep hit; AC-3 zero getattr; scratch rename failed mypy as designed |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -210,15 +210,15 @@ This task is classified as **Path B**. It changes persisted summary content (a n
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: none - the Issue's three "Needs confirmation" questions and the `不明` consumer question were resolved by verification with adopted owner-recommendations recorded in Assumptions; UNK-01 stays as a flagged confirmation inside this Plan | 5 | Issue candidate | Not created - resolved / flagged in-plan | — | — |
-| implementations/20261216-073733_01_scripts_agent_context.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-073733_02_scripts_agent_session_lifecycle.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-073733_03_scripts_agent_session_persister.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-073733_04_scripts_agent_services_conversation_service.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-073733_05_tests_agent_services_test_session_transition.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261216-073733_06_tests_agent_test_session_persister.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261216-073733_07_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-073733_08_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-073733_09_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261216-073733_01_scripts_agent_context.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-073733_02_scripts_agent_session_lifecycle.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-073733_03_scripts_agent_session_persister.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-073733_04_scripts_agent_services_conversation_service.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-073733_05_tests_agent_services_test_session_transition.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261216-073733_06_tests_agent_test_session_persister.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261216-073733_07_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-073733_08_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-073733_09_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -71,8 +71,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add reset_session() with the nine fresh-value assignments and the declaration-rule docstring | Pending | — | — | REQ-001, REQ-003; commit 1; Plan step 3 |
-| 2 | Run ruff/mypy with the sibling edits landed | Pending | — | — | AC-2, AC-6 |
+| 1 | Add reset_session() with the nine fresh-value assignments and the declaration-rule docstring | Completed | — | 2026-12-17 | REQ-001, REQ-003; commit 1; Plan step 3 |
+| 2 | Run ruff/mypy with the sibling edits landed | Completed | — | 2026-12-17 | AC-2, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -93,3 +93,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-073733
 - **Related target files**: `scripts/agent/context.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 097088026: `context.py` is unchanged since 146f02001 (485 lines); `RuntimeStats` at :278-292 with exactly the nine fields at :281-292 as the procedure recorded (the doc's `:277` reads the `@dataclass` decorator), and `rg stat_memory scripts/` stayed empty - no memory fields to reserve.
+- Executed in commit 1b777ae00: `reset_session(self) -> None` added after the last field with the nine fresh-value assignments (tokens `None` per Constraint bullet 1; the serialization pair per adopted recommendation (b) - UNK-01 proceeded, no owner override) and the declaration-rule docstring; the existing field declarations are byte-identical. Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): session_persister.py grew 466 -> 490 lines in sessrev005 commit ef15c648d (getattr reads :415-417/:420-423 -> :439-441/:444-447, None extractions :386/:388 -> :410/:412); test_session_transition.py 387 -> 390 (pin :349 -> :352, patch targets :257/:361 -> :260/:364); test_session_persister.py 749 -> 863 (_ctx :85-97, EXPECTED_KEYS :306-327); agent_10_05 143 -> 144 (sessrev005 docs commit 94ffa88e9).
+- Gates in the commit: `rg -n "stat_turns = 0" scripts/` reports exactly one hit - `reset_session()` at `context.py:302` (AC-2, verified after the sibling delegation removed the four helper assignments); a scratch rename of `stat_parse_errors` in the sibling persister made `mypy scripts/agent` fail (`LLMClient has no attribute`) and was reverted (AC-6 static guarantee). Full gates Pass at base 097088026652b707282c0ea2166f7566d49a9792 (tests/agent 5787 = 5783 + 4 as the Plan predicted; lint-imports 10 kept / 0 broken; ruff/mypy/pre-commit/reference-drift green).

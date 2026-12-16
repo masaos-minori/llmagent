@@ -68,8 +68,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the scope-policy paragraph after the mutation table | Pending | — | — | REQ-007; commit 2; Plan step 4 |
-| 2 | Run the docs gates with the sibling docs edits | Pending | — | — | AC-5 |
+| 1 | Add the scope-policy paragraph after the mutation table | Completed | — | 2026-12-17 | REQ-007; commit 2; Plan step 4 |
+| 2 | Run the docs gates with the sibling docs edits | Completed | — | 2026-12-17 | AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -90,3 +90,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-073733
 - **Related target files**: `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 097088026: no drift - the file is unchanged since 146f02001 (226 lines); the table spans :210-217 with the `ctx.stats.stat_turns` row at :215 and the `ctx.stats.stat_partial_completions` row at :216 carrying the false-against-old-code "Resets on session restart" claim, verified exactly as recorded.
+- Executed in commit fc80fceb2: one scope-policy paragraph inserted directly after the table's last row (zero table edits): all `RuntimeStats` fields are per-session and reset at every transition by `RuntimeStats.reset_session()` (declaration site named), the five `LLMClient`/`HistoryManager` survivors are named with the same five-key list as the `PROCESS_LIFETIME_COUNTER_KEYS` constant and `agent_10_05`, and the :216 row claim stays now code-true (REQ-007; AC-5).
+- Gates in the commit: `check_docs_quality.py` and `check_docs_consistency.py --domain agent` green with the sibling docs edits. Full gates Pass at base 097088026652b707282c0ea2166f7566d49a9792 (tests/agent 5787 = 5783 + 4 as the Plan predicted; lint-imports 10 kept / 0 broken; ruff/mypy/pre-commit/reference-drift green).
