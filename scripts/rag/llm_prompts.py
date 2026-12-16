@@ -35,7 +35,7 @@ from shared.types import (
 )
 
 from rag.exceptions import RagRerankError
-from rag.utils import sanitize_document
+from rag.utils import format_chunk_content
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +60,9 @@ _MQE_MAX_TOKENS: int = 300
 # temperature=0 for deterministic relevance scores to reduce variance.
 _RERANK_TEMPERATURE: float = 0.0
 _RERANK_MAX_TOKENS: int = 256
+
+# Per-item preview budget in the rerank prompt (REQ-005: declared name, same value).
+_RERANK_PREVIEW_CHARS: int = 300
 
 _SUMMARIZE_TEMPERATURE: float = 0.2
 _SUMMARIZE_MAX_TOKENS: int = 256
@@ -210,7 +213,9 @@ def _build_rerank_prompt(query: str, candidates: list[RagHit], cfg: RagConfig) -
     """Build the Cross-Encoder scoring prompt from the configured template."""
     items_text = ""
     for i, chunk in enumerate(candidates, start=1):
-        preview = sanitize_document(chunk.content)[:300].replace("\n", " ")
+        preview = format_chunk_content(
+            chunk.content, max_chars=_RERANK_PREVIEW_CHARS, single_line=True
+        )
         items_text += f"\n{i}. {preview}"
     template = cfg.rerank_prompt_template
     if not isinstance(template, str):
@@ -303,6 +308,7 @@ __all__ = [
     "_MQE_MAX_TOKENS",
     "_RERANK_TEMPERATURE",
     "_RERANK_MAX_TOKENS",
+    "_RERANK_PREVIEW_CHARS",
     "_SUMMARIZE_TEMPERATURE",
     "_SUMMARIZE_MAX_TOKENS",
     "_SUMMARIZE_INPUT_MAX_CHARS",

@@ -55,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Convert the refiner item loop to `chunk_label` + `format_chunk_content` and swap the imports (Plan Phase 6) | Pending | — | — | REQ-006, REQ-010; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
-| 2 | Run the validation sequence (`rules/toolchain.md`) at the release-unit gate (Plan Phase 11) | Pending | — | — | Plan AC-1, AC-2, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
+| 1 | Convert the refiner item loop to `chunk_label` + `format_chunk_content` and swap the imports (Plan Phase 6) | Completed | 2026-12-16 | 2026-12-16 | REQ-006, REQ-010; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
+| 2 | Run the validation sequence (`rules/toolchain.md`) at the release-unit gate (Plan Phase 11) | Completed | 2026-12-16 | 2026-12-16 | Plan AC-1, AC-2, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

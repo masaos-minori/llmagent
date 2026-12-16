@@ -34,7 +34,7 @@
 
 ## Compatibility considerations
 - The conversion compiles only after seq 01 adds `format_chunk_content` (release unit `shared-chunk-rendering extraction`).
-- `tests/rag/test_rag_pipeline.py:545-589` (`TestBuildRerankPromptSanitization`) is the site-3 gate and must pass unchanged; the new characterization file (seq 05) pins this rendering's exact bytes first.
+- `tests/rag/test_rag_pipeline.py:583-627` (`TestBuildRerankPromptSanitization`; re-verified at execution time — the piprev001 landing shifted the class from the frozen `:545-589`) is the site-3 gate and must pass unchanged; the new characterization file (seq 05) pins this rendering's exact bytes first.
 - No test asserts on `__all__` contents (`rg -n "__all__" tests/rag` returns nothing), so the new export is safe (Plan Predictable fallout check).
 
 ## Security considerations
@@ -59,8 +59,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `_RERANK_PREVIEW_CHARS` (new) with its `__all__` entry and convert the preview build; drop the unused import (Plan Phases 2, 5) | Pending | — | — | REQ-002, REQ-005; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
-| 2 | Run the validation sequence (`rules/toolchain.md`) at the release-unit gate (Plan Phase 11) | Pending | — | — | Plan AC-1, AC-2, AC-5, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
+| 1 | Add `_RERANK_PREVIEW_CHARS` (new) with its `__all__` entry and convert the preview build; drop the unused import (Plan Phases 2, 5) | Completed | 2026-12-16 | 2026-12-16 | REQ-002, REQ-005; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
+| 2 | Run the validation sequence (`rules/toolchain.md`) at the release-unit gate (Plan Phase 11) | Completed | 2026-12-16 | 2026-12-16 | Plan AC-1, AC-2, AC-5, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -6,7 +6,8 @@
 
 ## Assumptions
 - `Gated`: this document is gated on `plans/done/20261215-070915_piprev001_augment-stage-output-unread.md` phase 10 - that Plan also rewrites `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md:41` and removes the pipeline-side `_format_chunks` call at `scripts/rag/pipeline.py:265`; until that Plan lands, `_format_chunks` has two callers (verified at HEAD 146f02001: `scripts/rag/stages/augment.py:54` and `scripts/rag/pipeline.py:44-46,265`).
-- Verified at HEAD 146f02001: the import block `:8-13` pulls `RAG_BLOCK_END`, `RAG_BLOCK_START`, `sanitize_document`, `sanitize_field`; `:17-18` are the `_RAG_BLOCK_START`/`_RAG_BLOCK_END` aliases; `:31-34` builds `title = sanitize_field(c.title or "")`, `url = sanitize_field(c.url or "")`, `label = title or url`, `blocks.append(f"[Source: {label} | {url}]\n{sanitize_document(c.content)}")`.
+- Verified current text at HEAD 146f02001: the import block `:8-13` pulls `RAG_BLOCK_END`, `RAG_BLOCK_START`, `sanitize_document`, `sanitize_field`; `:17-18` are the `_RAG_BLOCK_START`/`_RAG_BLOCK_END` aliases; `:31-34` builds `title = sanitize_field(c.title or "")`, `url = sanitize_field(c.url or "")`, `label = title or url`, `blocks.append(f"[Source: {label} | {url}]\n{sanitize_document(c.content)}")`.
+- Gate resolved at execution time (Step 3b correction): the piprev001 Plan has landed (commit bca9ac43a) — the `scripts/rag/pipeline.py` alias import and call site are already removed, so `_format_chunks` now has a single caller (`scripts/rag/stages/augment.py:54`).
 - The sanitized url appears twice in the wrapper (`{label}` fallback and the final `| {url}`), which is why `chunk_label` returns a tuple (Plan Design decision 2).
 
 ## Design decisions
@@ -56,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Convert the `_format_chunks` block build to `chunk_label` + `format_chunk_content` and swap the imports (Plan Phase 7) | Pending | — | — | REQ-007, REQ-010; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
-| 2 | Run the validation sequence (`rules/toolchain.md`) at the release-unit gate (Plan Phase 11) | Pending | — | — | Plan AC-1, AC-2, AC-6, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
+| 1 | Convert the `_format_chunks` block build to `chunk_label` + `format_chunk_content` and swap the imports (Plan Phase 7) | Completed | 2026-12-16 | 2026-12-16 | REQ-007, REQ-010; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
+| 2 | Run the validation sequence (`rules/toolchain.md`) at the release-unit gate (Plan Phase 11) | Completed | 2026-12-16 | 2026-12-16 | Plan AC-1, AC-2, AC-6, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

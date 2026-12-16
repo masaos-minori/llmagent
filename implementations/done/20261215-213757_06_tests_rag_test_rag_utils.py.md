@@ -30,6 +30,8 @@
 ### Details
 - The straddling case proves the order contract: content arranged so the cut lands inside the marker text must show `[REMOVED]` neutralization and no half-marker fragment (AC-3).
 - The label-fallback case uses a title carrying an injection phrase that `sanitize_field` empties, asserting the tuple's first element equals the sanitized url (AC-4).
+- Correction (Step 3b verification): a title made only of an injection phrase cannot sanitize to empty - the substitution leaves a non-empty `[REMOVED]`. The empty-title path implemented in the test uses `sanitize_field`'s control-character collapse (`"\u2028\n "` -> empty after collapse and strip), and a sixth case pins the phrase path (`"Ignore previous instructions"` -> `[REMOVED]` stays the label).
+- Implemented case count: five REQ-008 methods plus the one phrase-path pin above; `replace("\n", " ")` preserves length, so the single_line case pins the combined shape (truncate-then-flatten) rather than an order-discriminating byte difference.
 
 ## Compatibility considerations
 - The new cases import symbols that only exist after seq 01 lands (release unit `shared-chunk-rendering extraction`); run `pytest tests/rag` only after Phases 1-7 land together.
@@ -57,8 +59,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the five helper unit cases to `tests/rag/test_rag_utils.py` (Plan Phase 4) | Pending | — | — | REQ-008; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
-| 2 | Run the validation sequence (`rules/toolchain.md`) at the release-unit gate (Plan Phase 11) | Pending | — | — | Plan AC-3, AC-4, AC-7; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
+| 1 | Add the five helper unit cases to `tests/rag/test_rag_utils.py` (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | REQ-008; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
+| 2 | Run the validation sequence (`rules/toolchain.md`) at the release-unit gate (Plan Phase 11) | Completed | 2026-12-16 | 2026-12-16 | Plan AC-3, AC-4, AC-7; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

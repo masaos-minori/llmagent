@@ -8,8 +8,8 @@ from rag.stage import PipelineContext, PipelineStage
 from rag.utils import (
     RAG_BLOCK_END,
     RAG_BLOCK_START,
-    sanitize_document,
-    sanitize_field,
+    chunk_label,
+    format_chunk_content,
 )
 
 # Private aliases of the rag.utils marker constants: importable from this module
@@ -28,10 +28,8 @@ def _format_chunks(reranked: list[RagHit]) -> str:
         return f"{_RAG_BLOCK_START}\n\n{_RAG_BLOCK_END}"
     blocks = []
     for c in reranked:
-        title = sanitize_field(c.title or "")
-        url = sanitize_field(c.url or "")
-        label = title or url
-        blocks.append(f"[Source: {label} | {url}]\n{sanitize_document(c.content)}")
+        label, url = chunk_label(c.title or "", c.url or "")
+        blocks.append(f"[Source: {label} | {url}]\n{format_chunk_content(c.content)}")
     content = "\n\n---\n\n".join(blocks)
     return f"{_RAG_BLOCK_START}\n{content}\n{_RAG_BLOCK_END}"
 

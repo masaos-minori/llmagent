@@ -41,7 +41,7 @@
 ## Validation plan
 - `rg -n "format_chunk_content|chunk_label" docs/21_rag/rag_02_09_ingestion_pipeline-shared-utilities.md`: both helpers listed with contracts (Plan AC-6).
 - `uv run python tools/generate_reference_table.py --check`: no drift.
-- `uv run python tools/check_docs_claims.py` (or the doc gate reported by `tools/run_validation_gates.py`): clean.
+- Correction (Step 3b): `tools/check_docs_claims.py` named in the frozen text does not exist; the applied doc gates are `run_validation_gates.py` plus `check_docs_quality.py`, `check_docs_structure.py`, `check_docs_content_policy.py` (global run), and `check_docs_consistency.py --domain rag` - all clean.
 
 ## Completion criteria
 - The inventory lists both helpers with their argument semantics and the query-time scope note (Plan AC-6).
@@ -54,8 +54,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two helper entries to the Shared Utilities Detail section (Plan Phase 9) | Pending | — | — | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan's docs step must land first |
-| 2 | Run the documentation checkers (`rules/tool-gates.md` doc gates) | Pending | — | — | Plan AC-6, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan's docs step must land first |
+| 1 | Add the two helper entries to the Shared Utilities Detail section (Plan Phase 9) | Completed | 2026-12-16 | 2026-12-16 | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan's docs step must land first |
+| 2 | Run the documentation checkers (`rules/tool-gates.md` doc gates) | Completed | 2026-12-16 | 2026-12-16 | Plan AC-6, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan's docs step must land first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

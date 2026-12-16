@@ -134,6 +134,38 @@ def sanitize_document_full(text: str) -> SanitizeResult:
     )
 
 
+def format_chunk_content(
+    content: str, *, max_chars: int | None = None, single_line: bool = False
+) -> str:
+    """Render chunk content for a prompt site: sanitize, then truncate, then flatten.
+
+    The order is the contract (REQ-003): ``sanitize_document`` runs first, so a
+    later ``max_chars`` cut can never leave a raw ``[RAG_CONTEXT_START]`` or
+    ``[RAG_CONTEXT_END]`` fragment of a neutralized marker. Truncation applies
+    only when *max_chars* is not ``None``; newline flattening applies only when
+    *single_line* is true.
+    """
+    text = sanitize_document(content)
+    if max_chars is not None:
+        text = text[:max_chars]
+    if single_line:
+        text = text.replace("\n", " ")
+    return text
+
+
+def chunk_label(title: str, url: str) -> tuple[str, str]:
+    """Return the title-or-url label and the sanitized url for a chunk header.
+
+    Both arguments go through :func:`sanitize_field`; the label is the
+    sanitized title when non-empty, otherwise the sanitized url (REQ-004).
+    The url is returned separately because the header shape uses it a second
+    time after the ``|`` separator.
+    """
+    sanitized_title = sanitize_field(title)
+    sanitized_url = sanitize_field(url)
+    return (sanitized_title or sanitized_url, sanitized_url)
+
+
 def normalize_unicode(text: str) -> str:
     """Normalize full-width alphanumerics and variant characters via NFKC.
 

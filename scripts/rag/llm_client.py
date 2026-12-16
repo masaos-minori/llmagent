@@ -53,7 +53,7 @@ from rag.llm_prompts import (
     _mqe_prompt,
     _parse_mqe_response,
 )
-from rag.utils import sanitize_document, sanitize_field
+from rag.utils import chunk_label, format_chunk_content
 
 logger = logging.getLogger(__name__)
 
@@ -246,9 +246,8 @@ class RagLLM:
         """Compress chunks to query-relevant key points via a single LLM call; raises on error so callers can fall back."""
         items = []
         for i, c in enumerate(chunks, 1):
-            title = sanitize_field(c.title or "")
-            label = title or sanitize_field(c.url or "")
-            text = sanitize_document(c.content)[:per_chunk_chars]
+            label, _url = chunk_label(c.title or "", c.url or "")
+            text = format_chunk_content(c.content, max_chars=per_chunk_chars)
             items.append(f"[{i}] {label}\n{text}")
         items_text = "\n\n".join(items)
         prompt = _REFINER_PROMPT_TEMPLATE.format(query=query, items_text=items_text)

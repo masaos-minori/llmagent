@@ -220,16 +220,16 @@ Required. The task rows are "RAG rerank validation and context-trust boundary" i
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tests/rag/test_chunk_rendering_shapes.py` pinning the three current shapes | In Progress | — | — | REQ-001 |
-| 2 | Add `_RERANK_PREVIEW_CHARS` to `scripts/rag/llm_prompts.py` and its `__all__` | In Progress | — | — | REQ-002 |
-| 3 | Add `format_chunk_content` and `chunk_label` to `scripts/rag/utils.py` | In Progress | — | — | REQ-003, REQ-004 |
-| 4 | Add the helper unit cases to `tests/rag/test_rag_utils.py` | In Progress | — | — | REQ-008 |
-| 5 | Convert the rerank preview build in `scripts/rag/llm_prompts.py` | In Progress | — | — | REQ-005 |
-| 6 | Convert the refiner prompt loop in `scripts/rag/llm_client.py` | In Progress | — | — | REQ-006 |
-| 7 | Convert the block builder in `scripts/rag/stages/augment.py` | In Progress | — | — | REQ-007 |
-| 8 | Rewrite the invariant paragraph in `docs/21_rag/rag_03_06_query_pipeline-helpers-and-cache.md` | In Progress | — | — | REQ-009 |
-| 9 | Add the helpers to `docs/21_rag/rag_02_09_ingestion_pipeline-shared-utilities.md` | In Progress | — | — | REQ-009 |
-| 10 | Update `:41,43,46,56` in `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md` | In Progress | — | — | REQ-009 |
+| 1 | Create `tests/rag/test_chunk_rendering_shapes.py` pinning the three current shapes | Completed | — | 20261216-145527 | REQ-001 |
+| 2 | Add `_RERANK_PREVIEW_CHARS` to `scripts/rag/llm_prompts.py` and its `__all__` | Completed | — | 20261216-145527 | REQ-002 |
+| 3 | Add `format_chunk_content` and `chunk_label` to `scripts/rag/utils.py` | Completed | — | 20261216-145527 | REQ-003, REQ-004 |
+| 4 | Add the helper unit cases to `tests/rag/test_rag_utils.py` | Completed | — | 20261216-145527 | REQ-008 |
+| 5 | Convert the rerank preview build in `scripts/rag/llm_prompts.py` | Completed | — | 20261216-145527 | REQ-005 |
+| 6 | Convert the refiner prompt loop in `scripts/rag/llm_client.py` | Completed | — | 20261216-145527 | REQ-006 |
+| 7 | Convert the block builder in `scripts/rag/stages/augment.py` | Completed | — | 20261216-145527 | REQ-007 |
+| 8 | Rewrite the invariant paragraph in `docs/21_rag/rag_03_06_query_pipeline-helpers-and-cache.md` | Completed | — | 20261216-145527 | REQ-009 |
+| 9 | Add the helpers to `docs/21_rag/rag_02_09_ingestion_pipeline-shared-utilities.md` | Completed | — | 20261216-145527 | REQ-009 |
+| 10 | Update `:41,43,46,56` in `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md` | Completed | — | 20261216-145527 | REQ-009 |
 | 11 | Run the full gate sequence and hand off deployment | In Progress | — | — | REQ-001 to REQ-010; deploy is the user's decision |
 
 ### Blocker Log
@@ -240,15 +240,15 @@ Required. The task rows are "RAG rerank validation and context-trust boundary" i
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-213757_01_scripts_rag_utils.py.md | 3,11 | Procedure | Pending | — | — |
-| implementations/20261215-213757_02_scripts_rag_llm_prompts.py.md | 2,5,11 | Procedure | Pending | — | — |
-| implementations/20261215-213757_03_scripts_rag_llm_client.py.md | 6,11 | Procedure | Pending | — | — |
-| implementations/20261215-213757_04_scripts_rag_stages_augment.py.md | 7,11 | Procedure | Pending | — | — |
-| implementations/20261215-213757_05_tests_rag_test_chunk_rendering_shapes.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261215-213757_06_tests_rag_test_rag_utils.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-213757_07_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 8 | Procedure | Pending | — | — |
-| implementations/20261215-213757_08_docs_21_rag_rag_02_09_ingestion_pipeline-shared-utilities.md.md | 9 | Procedure | Pending | — | — |
-| implementations/20261215-213757_09_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 10 | Procedure | Pending | — | — |
+| implementations/20261215-213757_01_scripts_rag_utils.py.md | 3,11 | Procedure | Completed | — | — |
+| implementations/20261215-213757_02_scripts_rag_llm_prompts.py.md | 2,5,11 | Procedure | Completed | — | — |
+| implementations/20261215-213757_03_scripts_rag_llm_client.py.md | 6,11 | Procedure | Completed | — | — |
+| implementations/20261215-213757_04_scripts_rag_stages_augment.py.md | 7,11 | Procedure | Completed | — | — |
+| implementations/20261215-213757_05_tests_rag_test_chunk_rendering_shapes.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261215-213757_06_tests_rag_test_rag_utils.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-213757_07_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 8 | Procedure | Completed | — | — |
+| implementations/20261215-213757_08_docs_21_rag_rag_02_09_ingestion_pipeline-shared-utilities.md.md | 9 | Procedure | Completed | — | — |
+| implementations/20261215-213757_09_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 10 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

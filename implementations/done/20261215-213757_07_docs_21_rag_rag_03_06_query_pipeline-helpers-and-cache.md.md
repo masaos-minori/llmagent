@@ -43,7 +43,7 @@
 ## Validation plan
 - `rg -n "in addition to the augment stage's ._format_chunks." docs/21_rag/rag_03_06_query_pipeline-helpers-and-cache.md`: no match (three-site statement replaced, Plan AC-6).
 - `git diff` review confirms `:70` is untouched.
-- `uv run python tools/check_docs_claims.py` (or the doc gate reported by `tools/run_validation_gates.py`): clean.
+- Correction (Step 3b): `tools/check_docs_claims.py` named in the frozen text does not exist; the applied doc gates are `run_validation_gates.py` plus `check_docs_quality.py`, `check_docs_structure.py`, `check_docs_content_policy.py` (global run), and `check_docs_consistency.py --domain rag` - all clean.
 
 ## Completion criteria
 - The page names the shared implementation point and the three shapes it produces, with the different-boundary and structural-control sentences intact (Plan AC-6).
@@ -56,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the `:64` invariant paragraph to name the shared implementation point and the three shapes (Plan Phase 8) | Pending | — | — | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan's 7.4 sentence on this page must land first |
-| 2 | Run the documentation checkers (`rules/tool-gates.md` doc gates) | Pending | — | — | Plan AC-6, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan's 7.4 sentence on this page must land first |
+| 1 | Rewrite the `:64` invariant paragraph to name the shared implementation point and the three shapes (Plan Phase 8) | Completed | 2026-12-16 | 2026-12-16 | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan's 7.4 sentence on this page must land first |
+| 2 | Run the documentation checkers (`rules/tool-gates.md` doc gates) | Completed | 2026-12-16 | 2026-12-16 | Plan AC-6, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan's 7.4 sentence on this page must land first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

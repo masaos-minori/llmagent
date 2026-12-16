@@ -7,7 +7,7 @@
 ## Assumptions
 - `Gated`: this document is gated on `plans/done/20261215-070915_piprev001_augment-stage-output-unread.md` phase 10 - the Plan's Depends-on bullet exists because landing this Plan first would pin a two-caller shape in the characterization test and collide with the shared doc lines; re-read `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md` at execution time rather than assuming the frozen text.
 - The characterization imports `_format_chunks` from `rag.stages.augment` directly, the way `tests/rag/test_rag_pipeline.py:16-22` does (REQ-001), so the pinned shape is independent of how many callers `pipeline.py` has: the piprev001 Plan removing the `scripts/rag/pipeline.py:265` call cannot break this file.
-- Verified at HEAD 146f02001: no existing test pins site 3's exact rendering (`tests/rag/test_rag_pipeline.py:545-589` pins the 300 budget and the sanitize-before-truncate order, not the full byte shape) and site 2 is pinned for sanitization only (`tests/rag/test_augment_refiner.py:140-230`).
+- Verified current text at HEAD 146f02001: no existing test pins site 3's exact rendering (`tests/rag/test_rag_pipeline.py:583-627` pins the 300 budget and the sanitize-before-truncate order, not the full byte shape — re-verified at execution time, the piprev001 landing shifted the class from the frozen `:545-589`) and site 2 is pinned for sanitization only (`tests/rag/test_augment_refiner.py:140-230`).
 - The file is written against the unmodified source and is never edited to accommodate a conversion (Plan Assumptions and Risk 1).
 
 ## Design decisions
@@ -24,7 +24,7 @@
 1. Import `_format_chunks` from `rag.stages.augment` directly (REQ-001), `_build_rerank_prompt` from `rag.llm_prompts`, and reuse the capture-LLM pattern of `tests/rag/test_augment_refiner.py` (`_make_capture_llm`, request-body capture) for site 2.
 2. Site 1 test: one multi-line fixture hit through `_format_chunks`; assert the exact string including the `[Source: {label} | {url}]` wrapper, the `\n\n---\n\n` join, and the `[RAG_CONTEXT_START]`/`[RAG_CONTEXT_END]` wrap (REQ-001).
 3. Site 2 test: drive `RagLLM.refine_context` with the capture-LLM pattern and assert the exact `f"[{i}] {label}\n{text}"` item rendering inside the captured prompt body (REQ-001).
-4. Site 3 test: build the prompt through `_build_rerank_prompt` with the `RagConfig` fixture pattern of `tests/rag/test_rag_pipeline.py:545-589`, and assert the exact `f"\n{i}. {preview}"` prefix plus newline flattening in the item text (REQ-001).
+4. Site 3 test: build the prompt through `_build_rerank_prompt` with the `RagConfig` fixture pattern of `tests/rag/test_rag_pipeline.py:583-627` (re-verified; the piprev001 landing shifted the class from `:545-589`), and assert the exact `f"\n{i}. {preview}"` prefix plus newline flattening in the item text (REQ-001).
 5. Add the marker-straddling preview case: content whose `[RAG_CONTEXT_START]` marker straddles the 300-character cut, asserting the rendering contains no raw marker (REQ-001, AC-3).
 6. Confirm the file passes against the unmodified source before any source-file change is applied (Plan Phase 1).
 
@@ -60,8 +60,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the characterization file and confirm it passes against the unmodified source (Plan Phase 1) | Pending | — | — | REQ-001; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
-| 2 | Run the validation sequence (`rules/toolchain.md`) at the release-unit gate (Plan Phase 11) | Pending | — | — | Plan AC-1, AC-2, AC-7; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
+| 1 | Create the characterization file and confirm it passes against the unmodified source (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | REQ-001; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
+| 2 | Run the validation sequence (`rules/toolchain.md`) at the release-unit gate (Plan Phase 11) | Completed | 2026-12-16 | 2026-12-16 | Plan AC-1, AC-2, AC-7; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shared docs lines and the removed pipeline call site must land first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

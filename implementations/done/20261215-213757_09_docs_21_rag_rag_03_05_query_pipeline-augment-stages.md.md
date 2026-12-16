@@ -42,7 +42,7 @@
 
 ## Validation plan
 - `rg -n "sole formatting implementation" docs/21_rag/rag_03_05_query_pipeline-augment-stages.md`: the claim now names the shared renderer, and no sentence states `_format_chunks` is reached by two pipeline call sites (Plan AC-6).
-- `uv run python tools/check_docs_claims.py` (or the doc gate reported by `tools/run_validation_gates.py`): clean.
+- Correction (Step 3b): `tools/check_docs_claims.py` named in the frozen text does not exist; the applied doc gates are `run_validation_gates.py` plus `check_docs_quality.py`, `check_docs_structure.py`, `check_docs_content_policy.py` (global run), and `check_docs_consistency.py --domain rag` - all clean. `rg -n "sole formatting implementation"` reports no match: the claim now reads "sole block formatter" naming `format_chunk_content` and `chunk_label`, and no sentence states two pipeline call sites.
 
 ## Completion criteria
 - The page names the shared renderer behind `_format_chunks`, records the three shapes as intentional divergence, and carries no two-call-site claim (Plan AC-6).
@@ -55,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite `:41`, `:43`, `:46`, `:56` against the page as it stands after the gating Plan (Plan Phase 10) | Pending | — | — | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan rewrites this page's `:41` first |
-| 2 | Run the documentation checkers (`rules/tool-gates.md` doc gates) | Pending | — | — | Plan AC-6, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan rewrites this page's `:41` first |
+| 1 | Rewrite `:41`, `:43`, `:46`, `:56` against the page as it stands after the gating Plan (Plan Phase 10) | Completed | 2026-12-16 | 2026-12-16 | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan rewrites this page's `:41` first |
+| 2 | Run the documentation checkers (`rules/tool-gates.md` doc gates) | Completed | 2026-12-16 | 2026-12-16 | Plan AC-6, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - that Plan rewrites this page's `:41` first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
