@@ -34,6 +34,12 @@ from shared.config_utils import get_typed
 
 from db.store_protocols import get_embedding_dims
 
+# The SQLite connection knobs every shipped configuration file (agent,
+# rag_pipeline_mcp_server, ingester, crawler) states; the single source other
+# layers import instead of restating.
+DEFAULT_SQLITE_TIMEOUT: int = 30
+DEFAULT_SQLITE_BUSY_TIMEOUT_MS: int = 30000
+
 
 @dataclass(frozen=True)
 class DbConfig:
@@ -43,8 +49,8 @@ class DbConfig:
     session_db_path: str
     workflow_db_path: str = "/opt/llm/db/workflow.sqlite"
     sqlite_vec_so: str = ""  # empty skips the vec extension; build_db_config() rejects empty (explicit db_path helpers may keep it)
-    sqlite_timeout: int = 30
-    sqlite_busy_timeout_ms: int = 30000
+    sqlite_timeout: int = DEFAULT_SQLITE_TIMEOUT
+    sqlite_busy_timeout_ms: int = DEFAULT_SQLITE_BUSY_TIMEOUT_MS
     # Vector schema mode of session.sqlite (ADR-008 DD-09, DD-24): True creates the
     # Episodic Vector table and loads sqlite-vec; False is the vector-disabled mode.
     # Independent of the runtime memory_embed_enabled setting.
@@ -235,9 +241,15 @@ def build_db_config(cfg: Mapping[str, Any]) -> DbConfig:
         rag_db_path=cfg.get("rag_db_path", ""),
         session_db_path=cfg.get("session_db_path", ""),
         sqlite_vec_so=vec_so,
-        sqlite_timeout=get_typed(cfg, "sqlite_timeout", int, "an integer", default=30),
+        sqlite_timeout=get_typed(
+            cfg, "sqlite_timeout", int, "an integer", default=DEFAULT_SQLITE_TIMEOUT
+        ),
         sqlite_busy_timeout_ms=get_typed(
-            cfg, "sqlite_busy_timeout_ms", int, "an integer", default=30000
+            cfg,
+            "sqlite_busy_timeout_ms",
+            int,
+            "an integer",
+            default=DEFAULT_SQLITE_BUSY_TIMEOUT_MS,
         ),
         session_vector_enabled=get_typed(
             cfg, "session_vector_enabled", bool, "a boolean", default=True

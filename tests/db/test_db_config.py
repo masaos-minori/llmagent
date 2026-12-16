@@ -24,6 +24,8 @@ from pathlib import Path
 import pytest
 from db.config import (
     CAPACITY_STORE_PATH_KEYS,
+    DEFAULT_SQLITE_BUSY_TIMEOUT_MS,
+    DEFAULT_SQLITE_TIMEOUT,
     CapacityThresholds,
     DbConfig,
     build_capacity_thresholds,
@@ -134,6 +136,20 @@ class TestWorkflowDbPathConfig:
         supplied["sqlite_vec_so"] = ""
         with pytest.raises(ValueError, match="sqlite_vec_so"):
             build_db_config(supplied)
+
+    def test_the_connection_defaults_come_from_the_module_constants(
+        self, tmp_path: Path
+    ) -> None:
+        """The two db-layer constants are the single source for both connection knobs."""
+        cfg = build_db_config(_mapping(tmp_path))
+        assert cfg.sqlite_timeout == DEFAULT_SQLITE_TIMEOUT
+        assert cfg.sqlite_busy_timeout_ms == DEFAULT_SQLITE_BUSY_TIMEOUT_MS
+        direct = DbConfig(
+            rag_db_path=str(tmp_path / "rag.sqlite"),
+            session_db_path=str(tmp_path / "session.sqlite"),
+        )
+        assert direct.sqlite_timeout == DEFAULT_SQLITE_TIMEOUT
+        assert direct.sqlite_busy_timeout_ms == DEFAULT_SQLITE_BUSY_TIMEOUT_MS
 
     def test_single_default_literal(self) -> None:
         assert _CONFIG_PY.read_text(encoding="utf-8").count(_WORKFLOW_LITERAL) == 1

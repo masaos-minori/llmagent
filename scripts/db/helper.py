@@ -20,13 +20,13 @@ from enum import StrEnum
 from typing import Any
 from urllib.request import pathname2url
 
-from db.config import DbConfig
+from db.config import DEFAULT_SQLITE_BUSY_TIMEOUT_MS, DEFAULT_SQLITE_TIMEOUT, DbConfig
 from db.models import DbHealthMetrics, WalCheckpointCounts
 from db.write_gate import get_write_gate, is_write_statement
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_BUSY_TIMEOUT_MS: int = 30000
+_DEFAULT_BUSY_TIMEOUT_MS: int = DEFAULT_SQLITE_BUSY_TIMEOUT_MS
 
 
 def coalesce_str(value: str | None, default: str = "") -> str:
@@ -92,8 +92,8 @@ class SQLiteHelper:
         db_config: DbConfig | None = None,
         db_path: str | None = None,
         sqlite_vec_so: str = "",
-        sqlite_timeout: int = 30,
-        sqlite_busy_timeout_ms: int = 30000,
+        sqlite_timeout: int = DEFAULT_SQLITE_TIMEOUT,
+        sqlite_busy_timeout_ms: int = DEFAULT_SQLITE_BUSY_TIMEOUT_MS,
         check_same_thread: bool = True,
     ) -> None:
         """Accepts DbTarget enum members or string literals ('rag', 'session', 'workflow').
