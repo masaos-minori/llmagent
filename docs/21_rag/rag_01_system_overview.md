@@ -132,7 +132,7 @@ The RAG pipeline has no semantic cache; a configuration source that carries sema
 | Requirement | Verification Command |
 |---|---|
 | Embedding server available | `curl -s http://127.0.0.1:<PORT>/health` |
-| `sqlite-vec` extension loadable | the file at `sqlite_vec_so` (see `config/ingester.toml`) exists |
+| `sqlite-vec` extension loadable | the file at `sqlite_vec_so` (see `config/ingester.toml`, `config/agent.toml`, `config/rag_pipeline_mcp_server.toml`) exists |
 | Configuration files exist | `config/crawler.toml`, `config/chunk_splitter.toml`, `config/ingester.toml` |
 | Target URLs or files specified | `--url` in CLI, or `target_urls` in config |
 
