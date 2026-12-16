@@ -9,6 +9,7 @@
 ## Assumptions
 
 - Verified at HEAD 146f02001: `:19` is `from agent.session import SessionTarget` (the file's only `agent.session` import); `:416` (`assert seen == [identity, SessionTarget(5, 2)]`) is the equality-semantics lock for the moved type; the suite collects 21.
+- Re-verified at execution HEAD c0c5ce828: `:19` and the `:416` equality lock byte-identical; suite re-captured at 21.
 - Commit order is the Plan's REQ-011 / AC-7: commit 1 (phase 2) is the production type move plus the two production repoints, commit 2 (phase 3) the promotion, commit 3 (phase 4) the comment rewrite, commit 4 (the phase-2 commit series) the four test import lines, commit 5 (phase 6) the generated-doc regeneration.
 - Verified: after commit 1, `from agent.session import SessionTarget` still resolves at the test sites because the extended `scripts/agent/session.py:20` import binds the name in that module's namespace, so delaying the test repoints to commit 4 breaks nothing in between (this is what makes the REQ-011 order safe).
 
@@ -67,8 +68,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the :19 SessionTarget import | Pending | — | — | REQ-008; commit 4; Plan step 2 |
-| 2 | Run the suite at baseline and confirm the import-only diff | Pending | — | — | AC-1, AC-3 |
+| 1 | Repoint the :19 SessionTarget import | Completed | — | 2026-12-16 | REQ-008; commit c39bfc1e2; Plan step 2 |
+| 2 | Run the suite at baseline and confirm the import-only diff | Completed | — | 2026-12-16 | AC-1, AC-3; 21 passed; import-only diff |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -89,3 +90,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-051735
 - **Related target files**: `tests/agent/test_orchestrator_bg_failure_threshold.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD c0c5ce828: the `:19` import line and the `agent.bg_task_monitor` block `:10-18` matched byte-identical.
+- Executed in commit c39bfc1e2 (REQ-008): `:19` repointed to `from agent.services.models import SessionTarget`; the `agent.bg_task_monitor` import block untouched.
+- Gates: AC-1, AC-3 - suite 21 passed at baseline; import-hunk-only diff confirmed by the hunk-line filter.

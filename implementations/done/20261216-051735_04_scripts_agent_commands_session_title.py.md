@@ -10,6 +10,7 @@
 
 - Verified at HEAD 146f02001: `:14` is `from agent.session import SESSION_TITLE_DISPLAY_MAX_CHARS, SessionTarget` (this module imports only the DISPLAY constant; `SESSION_TITLE_TRUNCATE_AT` at `:18` is derived from it); `:9` imports `agent.bg_task_monitor.current_task_target`; the module is 121 lines.
 - `tests/agent/commands/test_agent_cmd_session.py` collects 84 at HEAD.
+- Re-verified at execution HEAD c0c5ce828: `:9`, `:14`, `:18` and the 121-line length all byte-identical. UNK-01 guard: `rg "agent\.session\.SessionTarget" tests/ scripts/` reports no match (run pre-move).
 - Commit order is the Plan's REQ-011 / AC-7: commit 1 (phase 2) is the production type move plus the two production repoints, commit 2 (phase 3) the promotion, commit 3 (phase 4) the comment rewrite, commit 4 (the phase-2 commit series) the four test import lines, commit 5 (phase 6) the generated-doc regeneration.
 - Verified: after commit 1, `from agent.session import SessionTarget` still resolves at the test sites because the extended `scripts/agent/session.py:20` import binds the name in that module's namespace, so delaying the test repoints to commit 4 breaks nothing in between (this is what makes the REQ-011 order safe).
 
@@ -72,8 +73,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Split the import line into constants-on-session plus type-from-models | Pending | — | — | REQ-004; commit 1; Plan step 2 |
-| 2 | Run the commands suite at baseline and the ruff import-order check | Pending | — | — | AC-1, AC-3 |
+| 1 | Split the import line into constants-on-session plus type-from-models | Completed | — | 2026-12-16 | REQ-004; commit f66805cdc; Plan step 2 |
+| 2 | Run the commands suite at baseline and the ruff import-order check | Completed | — | 2026-12-16 | AC-1, AC-3; ruff import-order clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -94,3 +95,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-051735
 - **Related target files**: `scripts/agent/commands/session_title.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD c0c5ce828: the import block `:9-14` matched byte-identical, including the combined `from agent.session import SESSION_TITLE_DISPLAY_MAX_CHARS, SessionTarget` line at `:14`.
+- Executed in commit f66805cdc: the combined line split into `from agent.services.models import SessionTarget` at `:13`, sorted between `agent.services.exceptions` and `agent.services.session_title` per ruff-isort, with the constants staying on the `agent.session` import (REQ-004).
+- Gates: AC-3 - commands suite 84 passed at baseline; `ruff check` and `ruff format --check` clean on the file.

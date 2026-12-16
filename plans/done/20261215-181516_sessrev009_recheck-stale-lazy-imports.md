@@ -190,18 +190,18 @@ This task is classified as **Path A**. Eleven target rows, but one mechanical mo
 - **Risk**: the `test_agent_session.py` import block (`:22-28`) is shared with `sessrev013` (which lands first) and later `sessrev001` / `sessrev003` / `sessrev004` edits to `session.py`. **Mitigation**: declared `Depends on` bullet plus the batch sequence in `compute_plan_dependency_order.py`; this Plan edits only the `SessionTarget` entry.
 - **Residual**: `scripts/agent/signal_handler.py:54` and the non-session lazy comments stay exactly as they are, per Out-of-Scope.
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-capture baselines and run the string-patch guard | In Progress | 2026-12-15T20:27:41Z | — | Baselines for AC-1 to AC-7; the `UNK-01` string-patch guard |
-| 2 | Atomic `SessionTarget` move with all repoints | In Progress | 2026-12-15T20:27:41Z | — | REQ-001 to REQ-004, REQ-007, REQ-008, REQ-010; commit 1 |
-| 3 | Promote `ConversationState` in `session_restore.py` | In Progress | 2026-12-15T20:27:41Z | — | REQ-005; commit 2 |
-| 4 | Rewrite the `StateStore` comment in `session_persister.py` | In Progress | 2026-12-15T20:27:41Z | — | REQ-006; commit 3 |
-| 5 | Re-run the cycle scan and lint-imports | In Progress | 2026-12-15T20:27:41Z | — | REQ-009; AC-4 |
-| 6 | Regenerate the generated reference table | In Progress | 2026-12-15T20:27:41Z | — | Documentation Impact; commit 4 |
-| 7 | Run the gates and report findings | In Progress | 2026-12-15T20:27:41Z | — | AC-1 to AC-7; the `UNK-01` to `UNK-03` findings |
+| 1 | Re-capture baselines and run the string-patch guard | Completed | 2026-12-15T20:27:41Z | 2026-12-16 | Baselines 651 (21/17/31/244/84/69/38/147); the UNK-01 guard grep: no hits |
+| 2 | Atomic `SessionTarget` move with all repoints | Completed | 2026-12-15T20:27:41Z | 2026-12-16 | REQ-001 to REQ-004, REQ-007, REQ-008, REQ-010; commits f66805cdc + c39bfc1e2 (test repoints per REQ-011) |
+| 3 | Promote `ConversationState` in `session_restore.py` | Completed | 2026-12-15T20:27:41Z | 2026-12-16 | REQ-005; commit acd3d0cb0 |
+| 4 | Rewrite the `StateStore` comment in `session_persister.py` | Completed | 2026-12-15T20:27:41Z | 2026-12-16 | REQ-006; commit fc4ae69d6 |
+| 5 | Re-run the cycle scan and lint-imports | Completed | 2026-12-15T20:27:41Z | 2026-12-16 | REQ-009; AC-4; tools/check_import_cycles.py 0 cycles pre/post (bcaa1f0b5); lint-imports 10 kept |
+| 6 | Regenerate the generated reference table | Completed | 2026-12-15T20:27:41Z | 2026-12-16 | Documentation Impact; commit 3c7c0a9c4 |
+| 7 | Run the gates and report findings | Completed | 2026-12-15T20:27:41Z | 2026-12-16 | AC-1 to AC-7; UNK-01 to UNK-03 findings; full gates Pass at base c0c5ce828 |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -214,17 +214,17 @@ This task is classified as **Path A**. Eleven target rows, but one mechanical mo
 | Follow-up: non-session lazy comments - `scripts/agent/signal_handler.py:54` and siblings stay out of scope | 7 | Issue candidate | Not created - owner decision | — | — |
 | Follow-up: intra-agent `.importlinter` contract question - owned by the `sessrev006` Plan scope | 7 | Issue candidate | Not created - owner decision | — | — |
 | Follow-up: `scripts/agent/services/models.py` size headroom after the move (`UNK-03`) | 7 | Issue candidate | Not created - owner decision | — | — |
-| implementations/20261216-051735_01_scripts_agent_services_models.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-051735_02_scripts_agent_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-051735_03_scripts_agent_bg_task_monitor.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-051735_04_scripts_agent_commands_session_title.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-051735_05_scripts_agent_services_session_restore.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-051735_06_scripts_agent_session_persister.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-051735_07_tests_agent_test_agent_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-051735_08_tests_agent_test_orchestrator_bg_failure_threshold.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-051735_09_tests_agent_commands_test_agent_cmd_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-051735_10_tests_agent_test_orchestrator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-051735_11_docs_23_agent_agent_13_reference-api-generated.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261216-051735_01_scripts_agent_services_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-051735_02_scripts_agent_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-051735_03_scripts_agent_bg_task_monitor.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-051735_04_scripts_agent_commands_session_title.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-051735_05_scripts_agent_services_session_restore.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-051735_06_scripts_agent_session_persister.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-051735_07_tests_agent_test_agent_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-051735_08_tests_agent_test_orchestrator_bg_failure_threshold.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-051735_09_tests_agent_commands_test_agent_cmd_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-051735_10_tests_agent_test_orchestrator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-051735_11_docs_23_agent_agent_13_reference-api-generated.md.md | 6 | Procedure | Completed | — | — |
 ## Traceability
 - **Workflow phase**: issue-to-plan
 - **Source issue**: issues/20261214-111833_sessrev009_recheck-stale-lazy-imports.md

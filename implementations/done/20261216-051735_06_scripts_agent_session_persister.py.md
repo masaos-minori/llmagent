@@ -12,6 +12,7 @@
 - The weight evidence: `scripts/agent/workflow/__init__.py:14-29` re-exports `StateStore`, workflow_engine, and workflow_loader, and `scripts/agent/workflow/workflow_engine.py:21` pulls `agent.tool_preparation` (read-only reference rows).
 - `tests/agent/test_session_persister.py:78`, `:230`, `:257` patch the string target `agent.workflow.state_store.StateStore`; keep-lazy exists so that file is never edited.
 - `tests/agent/test_session_persister.py` collects 38 at HEAD.
+- Re-verified at execution HEAD c0c5ce828: `:51-52` comment text, `:217` lazy import, `:280` genuine comment, `:40` annotation import - all byte-identical.
 - Commit order is the Plan's REQ-011 / AC-7: commit 1 (phase 2) is the production type move plus the two production repoints, commit 2 (phase 3) the promotion, commit 3 (phase 4) the comment rewrite, commit 4 (the phase-2 commit series) the four test import lines, commit 5 (phase 6) the generated-doc regeneration.
 - Verified: after commit 1, `from agent.session import SessionTarget` still resolves at the test sites because the extended `scripts/agent/session.py:20` import binds the name in that module's namespace, so delaying the test repoints to commit 4 breaks nothing in between (this is what makes the REQ-011 order safe).
 
@@ -74,8 +75,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the :51-52 comment block with the weight reason | Pending | — | — | REQ-006; commit 3; Plan step 4 |
-| 2 | Run the persister suite, the AC-2 grep, and confirm the comment-only diff | Pending | — | — | AC-2; tests/agent/test_session_persister.py unedited |
+| 1 | Replace the :51-52 comment block with the weight reason | Completed | — | 2026-12-16 | REQ-006; commit fc4ae69d6; Plan step 4 |
+| 2 | Run the persister suite, the AC-2 grep, and confirm the comment-only diff | Completed | — | 2026-12-16 | AC-2; test_session_persister.py unedited, 38 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -96,3 +97,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-051735
 - **Related target files**: `scripts/agent/session_persister.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD c0c5ce828: the `:51-52` comment block matched byte-identical, as did the lazy `StateStore` import in `_workflow_counts()` and the genuine `:280` comment kept by the procedure.
+- Executed in commit fc4ae69d6 (REQ-006): the two stale lines replaced with a four-line weight reason - a module-level import initializes `agent.workflow` through its `__init__` re-exports (`workflow_engine` pulls `agent.tool_preparation`) while `StateStore` is only needed when a workflow read group runs. Comment-only diff (`git diff --stat`: 1 file, +4/-2); the lazy import statement and the `:280` comment untouched.
+- Gates: AC-2 - the file names no `import cycle`/`circular dependency` phrase; persister suite 38 passed; `tests/agent/test_session_persister.py` absent from the full plan diff, confirming it stayed unedited.

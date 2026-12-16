@@ -11,6 +11,7 @@
 - Verified at HEAD 146f02001: the `if TYPE_CHECKING:` block (`:26-28`) imports `AgentContext` and `SessionTarget` from `agent.session` (`:27`); `current_task_target()` holds `from agent.session import SessionTarget  # lazy import: avoids an import cycle` (`:82`) and constructs at `:87`; `rg -n "agent.session"` shows exactly `:27` and `:82` as the module's only `agent.session` references.
 - The `AgentContext` TYPE_CHECKING entry stays (type-only use); only the `SessionTarget` line is removed (REQ-003).
 - `tests/agent/test_orchestrator_bg_failure_threshold.py` collects 21 at HEAD.
+- Re-verified at execution HEAD c0c5ce828: `:26-28` TYPE_CHECKING block, `:27` SessionTarget line, `:82` lazy import with its comment, `:87` construction - all byte-identical; `rg agent.session` still reports exactly `:27` and `:82`.
 - Commit order is the Plan's REQ-011 / AC-7: commit 1 (phase 2) is the production type move plus the two production repoints, commit 2 (phase 3) the promotion, commit 3 (phase 4) the comment rewrite, commit 4 (the phase-2 commit series) the four test import lines, commit 5 (phase 6) the generated-doc regeneration.
 - Verified: after commit 1, `from agent.session import SessionTarget` still resolves at the test sites because the extended `scripts/agent/session.py:20` import binds the name in that module's namespace, so delaying the test repoints to commit 4 breaks nothing in between (this is what makes the REQ-011 order safe).
 
@@ -74,8 +75,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the module-level import, delete the TYPE_CHECKING line and the lazy import | Pending | — | — | REQ-003; commit 1; Plan step 2 |
-| 2 | Run the bg-failure suite, the import check, and the AC-2 grep | Pending | — | — | AC-1, AC-2, AC-5 |
+| 1 | Add the module-level import, delete the TYPE_CHECKING line and the lazy import | Completed | — | 2026-12-16 | REQ-003; commit f66805cdc; Plan step 2 |
+| 2 | Run the bg-failure suite, the import check, and the AC-2 grep | Completed | — | 2026-12-16 | AC-1, AC-2, AC-5; cycle scan 0 via tools/check_import_cycles.py |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -96,3 +97,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-051735
 - **Related target files**: `scripts/agent/bg_task_monitor.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD c0c5ce828: all anchors byte-identical: TYPE_CHECKING block `:25-28` (AgentContext `:26`, SessionTarget `:27`), lazy line `:82` with the `# lazy import: avoids an import cycle` comment, and module-level runtime imports limited to stdlib plus `shared.logger`.
+- Executed in commit f66805cdc: `from agent.services.models import SessionTarget` added at `:20` as a first-party block after `shared.logger` (ruff-isort placement verified); the TYPE_CHECKING `:27` line and the lazy import plus its comment deleted; `current_task_target()` otherwise byte-identical; AgentContext stays TYPE_CHECKING-only (REQ-003).
+- Gates: AC-2 grep - no `import cycle`/`circular dependency` match in the file; AC-1 - `rg "agent\.session" agent/bg_task_monitor.py` no match; bg_failure suite 21 and import-smoke 17 passed at baseline; Phase 5 `tools/check_import_cycles.py` (added at bcaa1f0b5) reports 0 multi-node cycles and lint-imports 10 kept, so the cycle claim's removal is graph-confirmed.

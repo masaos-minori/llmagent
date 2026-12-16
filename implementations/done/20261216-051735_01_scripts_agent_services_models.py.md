@@ -12,6 +12,7 @@
 - `DeletedRow` sits at `:146` (frozen dataclass, `@dataclass(frozen=True)` at `:145`); `dataclass` is already imported at `:12`, so the moved class needs no new import.
 - The source class is `scripts/agent/session.py:39-48`: `@dataclass(frozen=True)`, fields `session_id: int | None` and `generation: int`, docstring "Immutable identity of a session at one point in time. ...".
 - `tools/check_docstrings_baseline.txt` is 256 lines at the re-capture HEAD.
+- Re-verified at execution HEAD c0c5ce828 (post-sessrev013): all anchors hold - docstring false claim at `:5-7`, `DeletedRow` at `:146` (decorator `:145`, block ends `:152`), module 453 lines / 14591 bytes. One drift: the `dataclasses` import is at `:13` (`from dataclasses import dataclass, field`), not the captured `:12`.
 - Commit order is the Plan's REQ-011 / AC-7: commit 1 (phase 2) is the production type move plus the two production repoints, commit 2 (phase 3) the promotion, commit 3 (phase 4) the comment rewrite, commit 4 (the phase-2 commit series) the four test import lines, commit 5 (phase 6) the generated-doc regeneration.
 - Verified: after commit 1, `from agent.session import SessionTarget` still resolves at the test sites because the extended `scripts/agent/session.py:20` import binds the name in that module's namespace, so delaying the test repoints to commit 4 breaks nothing in between (this is what makes the REQ-011 order safe).
 
@@ -77,8 +78,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the SessionTarget class after DeletedRow and rewrite the module docstring | Pending | — | — | REQ-001, REQ-007; commit 1; Plan step 2 |
-| 2 | Run the AC-1 grep, ruff, mypy, docstring/size gates, and the import-smoke suite | Pending | — | — | AC-1, AC-5, AC-6; UNK-03 size report |
+| 1 | Add the SessionTarget class after DeletedRow and rewrite the module docstring | Completed | — | 2026-12-16 | REQ-001, REQ-007; commit f66805cdc; Plan step 2 |
+| 2 | Run the AC-1 grep, ruff, mypy, docstring/size gates, and the import-smoke suite | Completed | — | 2026-12-16 | AC-1, AC-5, AC-6; UNK-03: 15017 bytes vs the 32768 gate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -99,3 +100,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-051735
 - **Related target files**: `scripts/agent/services/models.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD c0c5ce828: drift recorded (annotation bullet): the `dataclasses` import sits at `:13`, not the cited `:12`; the `DeletedRow` decorator `:145`, class `:146`, block end `:152`, and next class `UndoResult` `:155` matched byte-identical. UNK-03 headroom measured: 14591 bytes against the 32768-byte `check_module_size.py` gate.
+- Executed in commit f66805cdc: `SessionTarget` appended after `DeletedRow` byte-identical to the frozen class (decorator `:157`, class `:158`); the module docstring rewrite replaced the false `Imports only from agent.services enums`-style claim with the four real import sources (db.models, shared.config_field_types, agent.services.enums, agent.services.exceptions) plus the session-value-types sentence naming `SessionTarget` alongside `DeletedRow` (REQ-007).
+- Gates: `ruff check` and `ruff format --check` clean; UNK-03 result 15017 bytes vs 32768 (Pass); import check `import OK`; import-smoke suite 17 passed at baseline; full `run_validation_gates.py --full --base c0c5ce828` all Pass.

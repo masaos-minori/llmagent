@@ -10,6 +10,7 @@
 
 - Verified at HEAD 146f02001: `:26` is `from agent.session import AgentSession, SessionTarget`.
 - `sessrev013` landed first (declared Depends-on): its Phase-6 rewrite of this file's fixture-family import block (at `:47-51` pre-sessrev013) is already in the tree and untouched here; the suite collects 147.
+- Re-verified at execution HEAD c0c5ce828: `:26` byte-identical (the sessrev013 fixture-import rewrite at `:47-51` did not shift it); suite re-captured at 147.
 - Commit order is the Plan's REQ-011 / AC-7: commit 1 (phase 2) is the production type move plus the two production repoints, commit 2 (phase 3) the promotion, commit 3 (phase 4) the comment rewrite, commit 4 (the phase-2 commit series) the four test import lines, commit 5 (phase 6) the generated-doc regeneration.
 - Verified: after commit 1, `from agent.session import SessionTarget` still resolves at the test sites because the extended `scripts/agent/session.py:20` import binds the name in that module's namespace, so delaying the test repoints to commit 4 breaks nothing in between (this is what makes the REQ-011 order safe).
 
@@ -68,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Split the SessionTarget/AgentSession import line | Pending | — | — | REQ-008; commit 4; Plan step 2 |
-| 2 | Run the orchestrator suite at baseline and confirm the import-only diff | Pending | — | — | AC-3 |
+| 1 | Split the SessionTarget/AgentSession import line | Completed | — | 2026-12-16 | REQ-008; commit c39bfc1e2; Plan step 2 |
+| 2 | Run the orchestrator suite at baseline and confirm the import-only diff | Completed | — | 2026-12-16 | AC-3; 147 passed; import-only diff |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -90,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-051735
 - **Related target files**: `tests/agent/test_orchestrator.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD c0c5ce828: the `:26` combined import matched byte-identical.
+- Executed in commit c39bfc1e2 (REQ-008): the line split - `from agent.services.models import SessionTarget` added above, `from agent.session import AgentSession` kept.
+- Gates: AC-3 - orchestrator suite 147 passed at baseline; import-hunk-only diff confirmed by the hunk-line filter.

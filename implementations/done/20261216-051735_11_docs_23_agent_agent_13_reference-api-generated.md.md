@@ -10,6 +10,7 @@
 
 - Verified at HEAD 146f02001: `:154` is the `SessionTarget` row in the `agent.session` section and `:42` is the `current_task_target` signature row (`def current_task_target() -> SessionTarget \| None`), which references the type by name only and is unchanged by the move.
 - The regeneration is the only allowed edit: `tools/generate_reference_table.py` output is never hand-edited.
+- Re-verified at execution HEAD c0c5ce828: the `SessionTarget` row at `:154` and the `current_task_target` signature row at `:42` byte-identical.
 - Commit order is the Plan's REQ-011 / AC-7: commit 1 (phase 2) is the production type move plus the two production repoints, commit 2 (phase 3) the promotion, commit 3 (phase 4) the comment rewrite, commit 4 (the phase-2 commit series) the four test import lines, commit 5 (phase 6) the generated-doc regeneration.
 - Verified: after commit 1, `from agent.session import SessionTarget` still resolves at the test sites because the extended `scripts/agent/session.py:20` import binds the name in that module's namespace, so delaying the test repoints to commit 4 breaks nothing in between (this is what makes the REQ-011 order safe).
 
@@ -71,8 +72,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the reference table and run --check | Pending | — | — | Documentation Impact; commit 5; Plan step 6 |
-| 2 | Confirm the single-row diff and the agent_04_01 no-edit finding | Pending | — | — | AC-6 |
+| 1 | Regenerate the reference table and run --check | Completed | — | 2026-12-16 | Documentation Impact; commit 3c7c0a9c4; Plan step 6 |
+| 2 | Confirm the single-row diff and the agent_04_01 no-edit finding | Completed | — | 2026-12-16 | AC-6; row moved to agent_14; agent_04_01 untouched |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -93,3 +94,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-051735
 - **Related target files**: `docs/23_agent/agent_13_reference-api-generated.md`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD c0c5ce828: the two cited rows matched byte-identical: `current_task_target` at `:42` and the `SessionTarget` row at `:154` in the `agent.session` section.
+- Executed in commit 3c7c0a9c4: `generate_reference_table.py --manifests` regenerated the guarded docs; the rendered result moved the single `SessionTarget` row out of agent_13's `agent.session` table into `agent_14_reference-api-subpackages-generated.md`'s `agent.services.models` section, because subpackage modules render in the subpackages doc, with the matching `registry/manifests/agent_api.yaml` entry reorder. `current_task_target` `:42` stayed byte-identical.
+- Gates: AC-6 - the agent_13 diff is exactly the one deleted row; `generate_reference_table.py --check` reports no drift; `docs/23_agent/agent_04_01_*.md` is absent from the plan diff, confirming the no-edit finding.
