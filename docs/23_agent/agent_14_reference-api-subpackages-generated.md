@@ -48,9 +48,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `CommandValidationError` | `class CommandValidationError` | Raised when parsed command arguments fail domain validation. |
 |  | `CommandDispatchError` | `class CommandDispatchError` | Raised when a command cannot be dispatched (e.g. unknown command name). |
 |  | `UnknownSubcommandError` | `class UnknownSubcommandError` | Raised when a slash-command subcommand name is not recognized. |
-| `scripts/agent/commands/mixin_base.py` | `reset_session_stats` | `def reset_session_stats(ctx) -> None` | Reset all per-session counters to zero. |
-|  | `refresh_session_correlation` | `def refresh_session_correlation(ctx) -> None` | Refresh the MCP transport correlation id after a session-id change. |
-|  | `MixinBase` | `class MixinBase` | Shared annotation base for CommandRegistry mixins. |
+| `scripts/agent/commands/mixin_base.py` | `MixinBase` | `class MixinBase` | Shared annotation base for CommandRegistry mixins. |
 | `scripts/agent/commands/models.py` | `LatencySnapshot` | `class LatencySnapshot` | Per-tool latency stats mapping tool_name to a list of elapsed-second samples. |
 |  | `StatsViewModel` | `class StatsViewModel` | Aggregated statistics from an active agent session. |
 | `scripts/agent/commands/output_port.py` | `OutputPort` | `class OutputPort` | Interface for writing structured output from slash commands. |

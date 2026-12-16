@@ -97,16 +97,6 @@ entries:
   signature: class UnknownSubcommandError
   summary: Raised when a slash-command subcommand name is not recognized.
 - file: scripts/agent/commands/mixin_base.py
-  kind: function
-  name: reset_session_stats
-  signature: def reset_session_stats(ctx) -> None
-  summary: Reset all per-session counters to zero.
-- file: scripts/agent/commands/mixin_base.py
-  kind: function
-  name: refresh_session_correlation
-  signature: def refresh_session_correlation(ctx) -> None
-  summary: Refresh the MCP transport correlation id after a session-id change.
-- file: scripts/agent/commands/mixin_base.py
   kind: class
   name: MixinBase
   signature: class MixinBase
@@ -1712,6 +1702,16 @@ entries:
   name: AgentSession
   signature: class AgentSession
   summary: Manages REPL session and message persistence in SQLite.
+- file: scripts/agent/session_lifecycle.py
+  kind: function
+  name: reset_session_stats
+  signature: def reset_session_stats(ctx) -> None
+  summary: Reset all per-session counters to zero.
+- file: scripts/agent/session_lifecycle.py
+  kind: function
+  name: refresh_session_correlation
+  signature: def refresh_session_correlation(ctx) -> None
+  summary: Refresh the MCP transport correlation id after a session-id change.
 - file: scripts/agent/session_message_repo.py
   kind: class
   name: SessionMessageRepository

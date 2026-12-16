@@ -167,7 +167,7 @@ Lifetimes differ: `ctx.conv.history` is session-scoped and is restored from `mes
 
 ### Separation of State Scopes
 
-Session scope and turn scope are clearly separated. Turn scope values are reset at the end of each turn, while session scope values are maintained throughout the REPL lifetime.
+Session scope and turn scope are clearly separated. Turn scope values are reset at the end of each turn, while session scope values are maintained throughout the REPL lifetime. Session-lifecycle state operations (counter reset, correlation refresh) live in the state layer (`agent.session_lifecycle`) and are called by services; the command layer only formats.
 
 ### Verified History Changes
 
