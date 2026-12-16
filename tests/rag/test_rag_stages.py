@@ -119,6 +119,36 @@ class TestSearchStage:
             assert mock_context.search_results == expected_results
 
     @pytest.mark.asyncio
+    async def test_search_resolves_get_embedding_from_rag_llm_client_at_call_time(
+        self, mock_context, mock_llm, mock_db
+    ):
+        """SearchStage resolves get_embedding from rag.llm_client at call time."""
+        mock_context.queries = ["test query"]
+
+        with (
+            patch(
+                "rag.llm_client.get_embedding", new_callable=AsyncMock
+            ) as mock_get_embedding,
+            patch("rag.stages.search.RagRepository") as mock_repo,
+        ):
+            mock_get_embedding.return_value = [0.1, 0.2, 0.3]
+            mock_repo_instance = MagicMock()
+            mock_repo.return_value = mock_repo_instance
+            mock_repo_instance.vector_search.return_value = [
+                {"chunk_id": 1, "content": "vector_result"}
+            ]
+            mock_repo_instance.fts_search.return_value = [
+                {"chunk_id": 2, "content": "fts_result"}
+            ]
+
+            cfg = SimpleNamespace(top_k_search=10)
+            stage = SearchStage(cfg, mock_llm)
+
+            await stage.run(mock_context, db=mock_db)
+
+            assert mock_get_embedding.await_count >= 1
+
+    @pytest.mark.asyncio
     async def test_search_embedding_concurrency_is_bounded(self):
         """Embedding fan-out in SearchStage never exceeds _EMBED_CONCURRENCY in flight."""
         from rag.stages.search import _EMBED_CONCURRENCY
