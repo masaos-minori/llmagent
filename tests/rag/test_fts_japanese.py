@@ -5,7 +5,7 @@ Regression tests for Japanese FTS5 search quality.
 Verifies:
 - chunks_ai trigger indexes normalized_content via COALESCE(normalized_content, content)
 - _build_fts_query() applies Sudachi POS filter for Japanese, ASCII regex for English
-- fts_search() finds morphological variants through normalized_content indexing
+- RagRepository.fts_search() finds morphological variants through normalized_content indexing
 - chunks_au and chunks_ad triggers maintain the FTS index on update and delete
 """
 
@@ -16,7 +16,7 @@ from collections.abc import Generator
 from unittest.mock import patch
 
 import pytest
-from rag.repository import _build_fts_query, fts_search
+from rag.repository import RagRepository, _build_fts_query
 
 # Full RAG schema; chunks_vec is stubbed (vec0 not required for FTS tests)
 _SCHEMA_SQL = """
@@ -223,7 +223,7 @@ class TestFtsRecallAndUnicode:
         chunk_a = _insert_chunk(conn, doc_id, content_a)
         chunk_b = _insert_chunk(conn, doc_id, content_b)
         _insert_chunk(conn, doc_id, content_c)
-        hits = fts_search(" ".join(words), top_k=5, db=db)
+        hits = RagRepository(db).fts_search(" ".join(words), top_k=5)
         assert len(hits) == 2
         assert [hit.chunk_id for hit in hits] == [chunk_a, chunk_b]
         and_query = " ".join(f'"{w}"' for w in words)
@@ -233,7 +233,7 @@ class TestFtsRecallAndUnicode:
         conn = db._conn
         doc_id = _insert_doc(conn)
         _insert_chunk(conn, doc_id, "Café résumé guide")
-        hits = fts_search("café résumé", top_k=5, db=db)
+        hits = RagRepository(db).fts_search("café résumé", top_k=5)
         assert len(hits) == 1
 
     @pytest.mark.parametrize(
@@ -249,7 +249,7 @@ class TestFtsRecallAndUnicode:
         conn = db._conn
         doc_id = _insert_doc(conn)
         _insert_chunk(conn, doc_id, content)
-        hits = fts_search(query, top_k=5, db=db)
+        hits = RagRepository(db).fts_search(query, top_k=5)
         assert len(hits) == 1
 
     def test_operator_like_text_is_literal_in_real_fts5(
@@ -258,11 +258,11 @@ class TestFtsRecallAndUnicode:
         conn = db._conn
         doc_id = _insert_doc(conn)
         _insert_chunk(conn, doc_id, "searchable alpha content")
-        hits = fts_search("alpha AND beta OR NOT NEAR", top_k=5, db=db)
+        hits = RagRepository(db).fts_search("alpha AND beta OR NOT NEAR", top_k=5)
         assert len(hits) == 1
 
 
-# ── fts_search() quality ──────────────────────────────────────────────────────
+# ── RagRepository.fts_search() quality ────────────────────────────────────────
 
 
 class TestFtsSearchQuality:
@@ -274,7 +274,7 @@ class TestFtsSearchQuality:
         # normalized_content stores dictionary form; query uses inflected form
         _insert_chunk(conn, doc_id, "past tense text", "食べる")
         # Sudachi normalizes inflected form "食べた" to dictionary form "食べる"
-        results = fts_search("食べた", top_k=5, db=db)
+        results = RagRepository(db).fts_search("食べた", top_k=5)
         assert len(results) == 1
 
     def test_empty_japanese_query_returns_no_hits(self, db: _FakeSQLiteHelper) -> None:
@@ -282,7 +282,7 @@ class TestFtsSearchQuality:
         doc_id = _insert_doc(conn)
         _insert_chunk(conn, doc_id, "some content", "何か コンテンツ")
         with patch("rag.repository._build_fts_tokens_ja", return_value=[]):
-            results = fts_search("は", top_k=5, db=db)
+            results = RagRepository(db).fts_search("は", top_k=5)
         assert results == []
 
 

@@ -18,7 +18,7 @@ from collections.abc import Generator
 from unittest.mock import patch
 
 import pytest
-from rag.repository import fts_search
+from rag.repository import RagRepository
 
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -139,7 +139,7 @@ class TestEnglishFtsFallback:
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://en1.example.com")
         _insert_chunk(conn, doc_id, "machine learning basics", None)
-        results = fts_search("machine", top_k=5, db=db)
+        results = RagRepository(db).fts_search("machine", top_k=5)
         assert len(results) == 1
         assert results[0].content == "machine learning basics"
 
@@ -147,7 +147,7 @@ class TestEnglishFtsFallback:
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://en2.example.com")
         _insert_chunk(conn, doc_id, "deep neural network architecture", None)
-        results = fts_search("neural network", top_k=5, db=db)
+        results = RagRepository(db).fts_search("neural network", top_k=5)
         assert len(results) == 1
         assert results[0].content == "deep neural network architecture"
 
@@ -160,7 +160,7 @@ class TestEnglishFtsFallback:
             conn, doc_id, "widget widget widget dashboard", None, chunk_index=0
         )
         _insert_chunk(conn, doc_id, "widget toolbar", None, chunk_index=1)
-        results = fts_search("widget", top_k=5, db=db)
+        results = RagRepository(db).fts_search("widget", top_k=5)
         assert len(results) == 2
         # BM25 scores are negative; more negative = higher relevance
         assert results[0].bm25_score <= results[1].bm25_score
@@ -175,7 +175,7 @@ class TestCodeFtsFallback:
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://code1.example.com")
         _insert_chunk(conn, doc_id, "def foo(x: int) -> str: return str(x)", None)
-        results = fts_search("foo", top_k=5, db=db)
+        results = RagRepository(db).fts_search("foo", top_k=5)
         assert len(results) == 1
 
     def test_code_search_returns_original_content(self, db: _FakeSQLiteHelper) -> None:
@@ -183,7 +183,7 @@ class TestCodeFtsFallback:
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://code2.example.com")
         _insert_chunk(conn, doc_id, original, None)
-        results = fts_search("MyHandler", top_k=5, db=db)
+        results = RagRepository(db).fts_search("MyHandler", top_k=5)
         assert len(results) == 1
         assert results[0].content == original
 
@@ -193,7 +193,7 @@ class TestCodeFtsFallback:
         conn = db._conn
         doc_id = _insert_doc(conn, url="http://code3.example.com")
         _insert_chunk(conn, doc_id, "async def handle_request(req)", None)
-        results = fts_search("handle", top_k=5, db=db)
+        results = RagRepository(db).fts_search("handle", top_k=5)
         assert len(results) == 1
 
 
@@ -208,7 +208,7 @@ class TestNormalizedContentEdgeCases:
         doc_id = _insert_doc(conn, url="http://edge1.example.com")
         _insert_chunk(conn, doc_id, "searchable content token", None, chunk_index=0)
         _insert_chunk(conn, doc_id, "hidden content token", "", chunk_index=1)
-        results = fts_search("token", top_k=5, db=db)
+        results = RagRepository(db).fts_search("token", top_k=5)
         assert len(results) == 1
         assert results[0].content == "searchable content token"
 
@@ -225,7 +225,7 @@ class TestNormalizedContentEdgeCases:
             "食べる 料理",
             chunk_index=1,
         )
-        en_results = fts_search("python", top_k=5, db=db)
+        en_results = RagRepository(db).fts_search("python", top_k=5)
         assert len(en_results) == 1
         assert en_results[0].content == "python programming tutorial"
 
@@ -233,6 +233,6 @@ class TestNormalizedContentEdgeCases:
             "rag.repository._build_fts_tokens_ja",
             return_value=["食べる"],
         ):
-            ja_results = fts_search("食べた", top_k=5, db=db)
+            ja_results = RagRepository(db).fts_search("食べた", top_k=5)
         assert len(ja_results) == 1
         assert ja_results[0].content == "raw Japanese text"

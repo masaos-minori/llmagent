@@ -25,5 +25,6 @@ pytestmark = pytest.mark.contract
 def test_removed_repository_names_not_reintroduced() -> None:
     """REQ-006: the module keeps the class API and none of the deleted delegates."""
     assert not hasattr(rag.repository, "vector_search")
+    assert not hasattr(rag.repository, "fts_search")
     assert hasattr(RagRepository, "vector_search")
     assert hasattr(RagRepository, "fts_search")

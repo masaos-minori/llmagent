@@ -250,11 +250,6 @@ class RagScorer:
         ]
 
 
-def fts_search(query: str, top_k: int, db: SQLiteHelper) -> list[RagHit]:
-    """FTS5 BM25 search. Delegates to RagRepository."""
-    return RagRepository(db).fts_search(query, top_k)
-
-
 def fetch_full_document(
     chunk_id: int,
     db: SQLiteHelper,

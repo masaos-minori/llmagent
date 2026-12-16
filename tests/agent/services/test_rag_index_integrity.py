@@ -24,7 +24,7 @@ import pytest
 from agent.services.rag_maintenance_service import RagMaintenanceService
 from db.models import RagConsistencyReport
 from db.rag_consistency import check_rag_consistency
-from rag.repository import fts_search
+from rag.repository import RagRepository
 
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -241,7 +241,7 @@ def test_rebuild_fts_uses_coalesce(db: _FakeSQLiteHelper) -> None:
     _insert_chunk(conn, doc_id, "english text", None)
 
     # Verify FTS search returns the row before deletion
-    results = fts_search("english", top_k=5, db=db)
+    results = RagRepository(db).fts_search("english", top_k=5)
     assert len(results) == 1
 
     # Manually delete all FTS entries
@@ -249,7 +249,7 @@ def test_rebuild_fts_uses_coalesce(db: _FakeSQLiteHelper) -> None:
     db.commit()
 
     # Verify FTS search returns nothing after deletion
-    results = fts_search("english", top_k=5, db=db)
+    results = RagRepository(db).fts_search("english", top_k=5)
     assert len(results) == 0
 
     # Rebuild FTS
@@ -261,7 +261,7 @@ def test_rebuild_fts_uses_coalesce(db: _FakeSQLiteHelper) -> None:
         RagMaintenanceService(db_config=MIN_DB_CONFIG).rebuild_fts()
 
     # After rebuild, FTS search should return the row again
-    results = fts_search("english", top_k=5, db=db)
+    results = RagRepository(db).fts_search("english", top_k=5)
     assert len(results) == 1
     assert results[0].content == "english text"
 
@@ -276,7 +276,7 @@ def test_chunks_fts_is_trigger_synced(db: _FakeSQLiteHelper) -> None:
     _insert_chunk(conn, doc_id, "trigger text", None)
 
     # Verify FTS search returns the row (trigger synced)
-    results = fts_search("trigger", top_k=5, db=db)
+    results = RagRepository(db).fts_search("trigger", top_k=5)
     assert len(results) == 1
     assert results[0].content == "trigger text"
 
@@ -426,7 +426,7 @@ def test_reconcile_url_fts_deletion(db: _FakeSQLiteHelper) -> None:
     assert result == {"found": True, "chunks": 1}
 
     # Verify FTS was re-inserted
-    results = fts_search("reconcile", top_k=5, db=db)
+    results = RagRepository(db).fts_search("reconcile", top_k=5)
     assert len(results) == 1
     assert results[0].content == "reconcile text"
 
