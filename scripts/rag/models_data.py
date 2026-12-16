@@ -14,14 +14,6 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True)
-class EmbeddingResponse:
-    """Response from an embedding API call."""
-
-    embedding: list[float]
-    model: str | None = None
-
-
-@dataclass(frozen=True)
 class ChunkDocument:
     """Raw document ready for chunking during ingestion."""
 
@@ -54,18 +46,6 @@ class CrawlDocument:
     code_blocks: list[str] = field(default_factory=list)
     etag: str | None = None
     last_modified: str | None = None
-
-
-@dataclass(frozen=True)
-class ChunkRecord:
-    """Indexed chunk record stored in SQLite."""
-
-    chunk_id: str
-    url: str
-    title: str
-    lang: str
-    content: str
-    embedding: list[float] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

@@ -35,3 +35,13 @@ def test_dead_result_dtos_not_reintroduced() -> None:
         assert not hasattr(models_result, name), (
             f"{name} was re-introduced in rag.models_result"
         )
+
+
+def test_dead_data_dtos_not_reintroduced() -> None:
+    """REQ-003: the two consumer-less data DTOs must not return to rag.models_data."""
+    from rag import models_data
+
+    for name in ("EmbeddingResponse", "ChunkRecord"):
+        assert not hasattr(models_data, name), (
+            f"{name} was re-introduced in rag.models_data"
+        )
