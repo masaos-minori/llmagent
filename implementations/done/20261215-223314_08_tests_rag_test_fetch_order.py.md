@@ -46,6 +46,7 @@
 - `tests/rag/test_fetch_order.py` does not exist and `uv run pytest tests/rag tests/agent/services -q` reports 1809 passed (AC-3, AC-7).
 - `uv run python -m tools.check_compat_shims --check-removed-names --check-doc-symbols` reports no finding for the name (AC-3).
 - The Phase 5 commit message contains the recorded owner approval (REQ-005).
+- Executed 2026-12-16 (commit 92843cfae): Option A approved per the work instruction's pre-authorization of the Plan's recommended option for owner-confirmation items (memo3 line 6, UNK-01) and recorded in that commit message; the file was removed with `git rm` in the same commit as the function, docs clause, and guard assertion; `--check-removed-names --check-doc-symbols` clean; `tests/rag tests/agent/services` 1839 passed (1809 + recorded test drift).
 
 ## Completion criteria
 - The suite is deleted in the same commit as the function, docs clause, and guard assertion, with the owner approval recorded in the commit message, and the post-commit scans and 1809-test run are clean (REQ-005; AC-3, AC-7).
@@ -58,9 +59,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Obtain and record the owner's approval for the suite deletion (Plan Phase 5) | Pending | — | — | REQ-005 owner gate; Plan Assumptions Option A; UNK-01 |
-| 2 | Delete the file in the one Phase 5 capability-removal commit (Plan Phase 5) | Pending | — | — | REQ-005; lands with seq 01 step 4, seq 09 step 3, seq 10 step 1 |
-| 3 | Run `--check-removed-names --check-doc-symbols` and the 1809-case run (Plan Phase 5) | Pending | — | — | AC-3, AC-7 |
+| 1 | Obtain and record the owner's approval for the suite deletion (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | REQ-005 owner gate; Plan Assumptions Option A; UNK-01 |
+| 2 | Delete the file in the one Phase 5 capability-removal commit (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | REQ-005; lands with seq 01 step 4, seq 09 step 3, seq 10 step 1 |
+| 3 | Run `--check-removed-names --check-doc-symbols` and the 1809-case run (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | AC-3, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -49,6 +49,7 @@
 - `rg -n "pytestmark" tests/rag/test_removed_repository_api.py` shows the contract marker (AC-5).
 - `uv run python tools/check_contract_drift.py` reports no new violation at Plan Phase 7 (AC-7).
 - `rg -n "vector_search|fts_search|fetch_full_document" tests/rag/test_removed_repository_api.py` shows the three module-object assertions plus the two kept-method assertions (AC-5).
+- Executed 2026-12-16: created in e05c843c7 (Phase 3) with the `vector_search` assertion and both kept-method assertions, `fts_search` assertion added in bcff7a560, `fetch_full_document` assertion in 92843cfae - each assertion in its deletion commit per AC-5. ruff isort merged the `import rag.repository` line into one block with the `from rag.repository import RagRepository` line. The guard ran green inside every later suite run and `check_contract_drift.py` reported no drift at the final gate.
 
 ## Completion criteria
 - The module exists with the contract marker, the three `not hasattr` module-object assertions (added commit-by-commit), the two kept-method assertions, a docstring naming the Plan and REQs, and its own pytest run passes (REQ-006; AC-5).
@@ -61,10 +62,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the guard file with the `vector_search` assertions in the Phase 3 commit (Plan Phase 3) | Pending | — | — | REQ-006 |
-| 2 | Add the `fts_search` assertion in the Phase 4 commit (Plan Phase 4) | Pending | — | — | REQ-006 |
-| 3 | Add the `fetch_full_document` assertion in the Phase 5 commit (Plan Phase 5) | Pending | — | — | REQ-006; lands with the owner-gated deletion |
-| 4 | Run the guard suite and `check_contract_drift.py` (Plan Phases 3-5, 7) | Pending | — | — | AC-5, AC-7 |
+| 1 | Create the guard file with the `vector_search` assertions in the Phase 3 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-006 |
+| 2 | Add the `fts_search` assertion in the Phase 4 commit (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | REQ-006 |
+| 3 | Add the `fetch_full_document` assertion in the Phase 5 commit (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | REQ-006; lands with the owner-gated deletion |
+| 4 | Run the guard suite and `check_contract_drift.py` (Plan Phases 3-5, 7) | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

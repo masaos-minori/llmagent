@@ -54,6 +54,7 @@
 - `rg -n "_MAX_FTS_TOKENS|_FTS_KEEP_POS|_SQL_VEC|_SQL_FTS|rrf_k" scripts/rag/repository.py` unchanged (AC-1).
 - `uv run ruff check scripts/rag/repository.py`: no F401 for `RagHit` or `RawHit` after the marker removal (Plan Validation plan).
 - `uv run pytest tests/rag -q` after Phase 3, the three-file run after Phase 4, and `uv run pytest tests/rag tests/agent/services -q` expecting 1809 after Phase 5 (AC-4, AC-7).
+- Executed 2026-12-16: marker removal in commit caf023054 (no F401, ruff/mypy green); `vector_search` deleted in e05c843c7, `fts_search` in bcff7a560, `fetch_full_document` in 92843cfae with the owner approval recorded (memo3 Option A). AC-1 scans clean at e25de2eb0; kept constants and methods intact (file 10996 B after the deletions); baseline drift recorded: 1847 passed for `tests/rag tests/agent/services` at Phase 1 (1818 at the 146f02001 baseline), 1839 after Phase 5 (1809 + piprev001-004 test drift + the new guard); four-file run 42 and mcp 244 matched exactly.
 
 ## Completion criteria
 - The module defines no module-level `vector_search`, `fts_search`, or `fetch_full_document`, both methods and the kept constants are intact, the `:13` marker is gone with no F401, and each deletion landed in its phase commit (REQ-003 to REQ-005, REQ-008; AC-1).
@@ -66,11 +67,11 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the `# noqa: F401` marker at `:13` in the import-hygiene commit (Plan Phase 2) | Pending | — | — | REQ-002; unit "retrieval-vocabulary import hygiene" |
-| 2 | Delete `vector_search` with the guard creation (Plan Phase 3) | Pending | — | — | REQ-003, REQ-006; lands with seq 09 |
-| 3 | Delete `fts_search` with the 20 call-site rewrites (Plan Phase 4) | Pending | — | — | REQ-004, REQ-006; lands with seq 05-07 |
-| 4 | Delete `fetch_full_document` with the suite, docs clause, and guard assertion (Plan Phase 5) | Pending | — | — | REQ-005, REQ-006; owner approval recorded in the commit message per UNK-01 |
-| 5 | Run the AC-1 scans and the per-phase test runs (Plan Phases 3-5, 7) | Pending | — | — | AC-1, AC-4, AC-7 |
+| 1 | Delete the `# noqa: F401` marker at `:13` in the import-hygiene commit (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-002; unit "retrieval-vocabulary import hygiene" |
+| 2 | Delete `vector_search` with the guard creation (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-003, REQ-006; lands with seq 09 |
+| 3 | Delete `fts_search` with the 20 call-site rewrites (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | REQ-004, REQ-006; lands with seq 05-07 |
+| 4 | Delete `fetch_full_document` with the suite, docs clause, and guard assertion (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | REQ-005, REQ-006; owner approval recorded in the commit message per UNK-01 |
+| 5 | Run the AC-1 scans and the per-phase test runs (Plan Phases 3-5, 7) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-4, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

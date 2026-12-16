@@ -44,6 +44,7 @@
 - `rg -c -P "(?<![\w.])fts_search\(" tests/agent/services/test_rag_index_integrity.py` returns no match (AC-4).
 - `uv run pytest tests/rag/test_fts_fallback.py tests/rag/test_fts_japanese.py tests/agent/services/test_rag_index_integrity.py -q` passes 33 tests (AC-4).
 - `uv run pytest tests/rag tests/agent/services -q` stays green at 1818 after this commit (AC-7).
+- Executed 2026-12-16 (commit bcff7a560): the 5 probe calls rewritten at `:244,252,264,279,429` with the query strings (`"english"`, `"trigger"`, `"reconcile"`) identical; the `db.*` imports untouched; baseline drift: the 1818-case run measures 1847 at this repository HEAD (piprev001-004 added tests) and stayed green through this commit.
 
 ## Completion criteria
 - The file imports `RagRepository`, contains no bare `fts_search(` call, all consistency probes pass, and both the three-file 33-test run and the 1818-case run stay green (REQ-004; AC-4, AC-7).
@@ -56,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the import and the 5 call sites in the `fts_search` deletion commit (Plan Phase 4) | Pending | — | — | REQ-004 |
-| 2 | Run the AC-4 scans, the three-file 33-test run, and the 1818-case run (Plan Phase 4) | Pending | — | — | AC-4, AC-7 |
+| 1 | Rewrite the import and the 5 call sites in the `fts_search` deletion commit (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | REQ-004 |
+| 2 | Run the AC-4 scans, the three-file 33-test run, and the 1818-case run (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | AC-4, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -43,6 +43,7 @@
 ## Validation plan
 - `rg -n "vector_search|fts_search" docs/21_rag/rag_03_04_query_pipeline-search-stages.md` shows only `RagRepository.`-qualified names (AC-6).
 - `uv run python tools/check_docs_consistency.py --domain rag` and `uv run python tools/check_docs_quality.py` report no issue (AC-6).
+- Executed 2026-12-16 (commit e25de2eb0): `:41-42` matched the baseline exactly; both bullets now name `RagRepository.vector_search(embedding, top_k)` / `RagRepository.fts_search(query, top_k)` with the `sqlite-vec`/FTS5 tails kept; `:47` and the rest of the page untouched; consistency and quality checkers clean.
 
 ## Completion criteria
 - Both bullets name `RagRepository.vector_search` and `RagRepository.fts_search`, no other line changed, no removal annotation exists, and the rag-domain documentation checkers are clean (REQ-007; AC-6).
@@ -55,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `RagRepository.` prefix at `:41-42` in the Phase 6 documentation commit (Plan Phase 6) | Pending | — | — | REQ-007 |
-| 2 | Run `check_docs_consistency.py --domain rag` and `check_docs_quality.py` (Plan Phases 6-7) | Pending | — | — | AC-6 |
+| 1 | Add the `RagRepository.` prefix at `:41-42` in the Phase 6 documentation commit (Plan Phase 6) | Completed | 2026-12-16 | 2026-12-16 | REQ-007 |
+| 2 | Run `check_docs_consistency.py --domain rag` and `check_docs_quality.py` (Plan Phases 6-7) | Completed | 2026-12-16 | 2026-12-16 | AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

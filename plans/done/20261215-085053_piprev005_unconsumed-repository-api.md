@@ -226,12 +226,12 @@ Required. Under `docs/00_index.md`'s Document References by Task table the appli
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the per-name call-site counts and the gate baselines | In Progress | — | — | REQ-001 |
-| 2 | Import hygiene: repoint `RagHit`, drop the two markers, remove the `__all__` entry | In Progress | — | — | REQ-002 |
-| 3 | Delete `vector_search` and create the guard module | In Progress | — | — | REQ-003, REQ-006 |
-| 4 | Delete `fts_search` and rewrite the 20 test call sites | In Progress | — | — | REQ-004, REQ-006 |
-| 5 | Delete `fetch_full_document`, its suite, and its docs clause, with owner approval recorded | In Progress | — | — | REQ-005, REQ-006; owner gate |
-| 6 | Name the live callables on the two documentation pages | In Progress | — | — | REQ-007 |
+| 1 | Record the per-name call-site counts and the gate baselines | Completed | 2026-12-16 | 2026-12-16 | REQ-001 |
+| 2 | Import hygiene: repoint `RagHit`, drop the two markers, remove the `__all__` entry | Completed | — | 20261216-162942 | REQ-002 |
+| 3 | Delete `vector_search` and create the guard module | Completed | — | 20261216-162942 | REQ-003, REQ-006 |
+| 4 | Delete `fts_search` and rewrite the 20 test call sites | Completed | — | 20261216-162942 | REQ-004, REQ-006 |
+| 5 | Delete `fetch_full_document`, its suite, and its docs clause, with owner approval recorded | Completed | — | 20261216-162942 | REQ-005, REQ-006; owner gate |
+| 6 | Name the live callables on the two documentation pages | Completed | — | 20261216-162942 | REQ-007 |
 | 7 | Run the full gate sequence and hand off deployment | In Progress | — | — | REQ-001 to REQ-008; deploy is the user's decision |
 
 ### Blocker Log
@@ -242,17 +242,17 @@ Required. Under `docs/00_index.md`'s Document References by Task table the appli
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-223314_01_scripts_rag_repository.py.md | 2,3,4 | Procedure | Pending | — | — |
-| implementations/20261215-223314_02_scripts_rag_stages_augment.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-223314_03_scripts_rag_stages_rerank.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-223314_04_scripts_rag_stage.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-223314_05_tests_rag_test_fts_fallback.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-223314_06_tests_rag_test_fts_japanese.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-223314_07_tests_agent_services_test_rag_index_integrity.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-223314_08_tests_rag_test_fetch_order.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261215-223314_09_tests_rag_test_removed_repository_api.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-223314_10_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261215-223314_11_docs_21_rag_rag_03_04_query_pipeline-search-stages.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261215-223314_01_scripts_rag_repository.py.md | 2,3,4 | Procedure | Completed | — | — |
+| implementations/20261215-223314_02_scripts_rag_stages_augment.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-223314_03_scripts_rag_stages_rerank.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-223314_04_scripts_rag_stage.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-223314_05_tests_rag_test_fts_fallback.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-223314_06_tests_rag_test_fts_japanese.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-223314_07_tests_agent_services_test_rag_index_integrity.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-223314_08_tests_rag_test_fetch_order.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261215-223314_09_tests_rag_test_removed_repository_api.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-223314_10_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261215-223314_11_docs_21_rag_rag_03_04_query_pipeline-search-stages.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

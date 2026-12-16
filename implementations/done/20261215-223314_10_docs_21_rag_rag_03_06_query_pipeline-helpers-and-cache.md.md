@@ -49,6 +49,7 @@
 - `rg -n "vector_search|fts_search" docs/21_rag/rag_03_06_query_pipeline-helpers-and-cache.md` shows only `RagRepository.`-qualified names after Phase 6 (AC-6).
 - The `:54` line is byte-identical before and after this document's edits (AC-6).
 - Both doc checkers report no issue (AC-6).
+- Executed 2026-12-16: clause deleted in 92843cfae (same commit as the function and suite, `--check-doc-symbols` clean that commit); Phase 6 rewrite landed in e25de2eb0 after re-reading the page - the piprev001 phase 10 and piprev002 phase 8 edits had landed but left the `:42` and `:54` regions at their recorded lines, so the content anchor ("Owns all SQL") applied at the recorded position. The sentence now names `RagRepository.vector_search`/`RagRepository.fts_search` and the leg-handler behavior; `:54` byte-identical, headings untouched, no removal annotation; quality/structure/content-policy/consistency checkers all clean.
 
 ## Completion criteria
 - The page names only existing callables, the `fetch_full_document` contract text is deleted (not reworded) in the deletion commit, no page carries a "removed" annotation, `:54` and the headings are untouched, and both documentation checkers are clean (REQ-005, REQ-007; AC-3, AC-6).
@@ -61,9 +62,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the `fetch_full_document` clause from `:42` in the Phase 5 deletion commit (Plan Phase 5) | Pending | — | — | REQ-005; forced into one commit by `--check-doc-symbols` |
-| 2 | Re-read the page after the two gating Plans land, then rewrite the KNN/BM25 and OperationalError clauses (Plan Phase 6) | Pending | — | — | REQ-007; Gated: plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md phase 8 - rewrites this page's `:64` paragraph first; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shifts this page's line numbers |
-| 3 | Run `--check-doc-symbols`, `check_docs_quality.py`, and `check_docs_consistency.py --domain rag` (Plan Phases 5-7) | Pending | — | — | AC-3, AC-6 |
+| 1 | Delete the `fetch_full_document` clause from `:42` in the Phase 5 deletion commit (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | REQ-005; forced into one commit by `--check-doc-symbols` |
+| 2 | Re-read the page after the two gating Plans land, then rewrite the KNN/BM25 and OperationalError clauses (Plan Phase 6) | Completed | 2026-12-16 | 2026-12-16 | REQ-007; Gated: plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md phase 8 - rewrites this page's `:64` paragraph first; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - shifts this page's line numbers |
+| 3 | Run `--check-doc-symbols`, `check_docs_quality.py`, and `check_docs_consistency.py --domain rag` (Plan Phases 5-7) | Completed | 2026-12-16 | 2026-12-16 | AC-3, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -44,6 +44,7 @@
 - `uv run ruff check .` and `uv run mypy scripts` pass on the import-hygiene commit (Plan Phase 2).
 - `uv run pytest tests/rag/test_rag_stages.py -q` passes unchanged (Plan target row).
 - `rg -n "RagHit" scripts/rag/stages/` shows only `shared.types` imports (AC-2).
+- Executed 2026-12-16 (commit caf023054): `RagConfig, RagHit` merged into the file's existing `shared.types` import at `:7`; `from rag.repository import deduplicate_chunks` kept, and the `:34`/`:41` calls untouched. `ruff check .`, `mypy scripts`, `lint-imports` 10 kept, and `tests/rag/test_rag_stages.py` green on this commit.
 
 ## Completion criteria
 - `rerank.py` imports `RagHit` from `shared.types` and `deduplicate_chunks` from `rag.repository`, its two call sites are untouched, and the import-hygiene commit is green on `ruff`, `mypy`, `lint-imports`, and the stage suites (REQ-002, REQ-008; AC-2).
@@ -56,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Split the `:12` import in the import-hygiene commit (Plan Phase 2) | Pending | — | — | REQ-002, REQ-008 |
-| 2 | Run `ruff`, `mypy`, `lint-imports`, and the stage suites for the import-hygiene commit (Plan Phase 2) | Pending | — | — | AC-2, AC-7 |
+| 1 | Split the `:12` import in the import-hygiene commit (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-002, REQ-008 |
+| 2 | Run `ruff`, `mypy`, `lint-imports`, and the stage suites for the import-hygiene commit (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | AC-2, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

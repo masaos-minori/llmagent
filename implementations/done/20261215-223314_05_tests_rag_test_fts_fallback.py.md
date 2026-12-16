@@ -45,6 +45,7 @@
 - `rg -c -P "(?<![\w.])fts_search\(" tests/rag/test_fts_fallback.py` returns no match after the rewrite (AC-4).
 - `rg -n "RagRepository" tests/rag/test_fts_fallback.py` shows the import and the 9 rewritten calls (AC-4).
 - `uv run pytest tests/rag/test_fts_fallback.py tests/rag/test_fts_japanese.py tests/agent/services/test_rag_index_integrity.py -q` passes 33 tests in the Phase 4 commit (AC-4).
+- Executed 2026-12-16 (commit bcff7a560): the 9 calls were mechanically rewritten with the `db=db` argument moved into the constructor; the `rag.repository._build_fts_tokens_ja` patch site stayed at `:233`; AC-4 scan clean; three-file run 33 passed.
 
 ## Completion criteria
 - The file imports `RagRepository`, contains no bare `fts_search(` call, keeps its 9 assertions and the `_build_fts_tokens_ja` patch intact, and the three-file run passes 33 tests (REQ-004; AC-4).
@@ -57,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the import and the 9 call sites in the `fts_search` deletion commit (Plan Phase 4) | Pending | — | — | REQ-004 |
-| 2 | Run the AC-4 scans and the three-file pytest run (33 passed) (Plan Phase 4) | Pending | — | — | AC-4 |
+| 1 | Rewrite the import and the 9 call sites in the `fts_search` deletion commit (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | REQ-004 |
+| 2 | Run the AC-4 scans and the three-file pytest run (33 passed) (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

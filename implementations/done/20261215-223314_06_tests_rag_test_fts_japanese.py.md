@@ -45,6 +45,8 @@
 - `rg -c -P "(?<![\w.])fts_search\(" tests/rag/test_fts_japanese.py` returns no match (AC-4).
 - `rg -n "_build_fts_tokens_ja" tests/rag/test_fts_japanese.py` still shows the 3 patch sites (Plan Phase 4).
 - `uv run pytest tests/rag/test_fts_fallback.py tests/rag/test_fts_japanese.py tests/agent/services/test_rag_index_integrity.py -q` passes 33 tests (AC-4).
+- Verification correction (2026-12-16): the Plan row's claim that the textual mentions at `:8` and `:265` "need no edit" contradicts AC-4 - both contain `fts_search(` and would keep the AC-4 scan matching a name the same commit deletes. They were rewritten to `RagRepository.fts_search(` (docstring bullet and section banner, banner dashes shortened to keep the line width).
+- Executed 2026-12-16 (commit bcff7a560): the import keeps `_build_fts_query`; the 6 calls landed as `RagRepository(db).fts_search(<query>, top_k=5)` with the joined-word query at `:226` intact; the 3 patch sites unchanged; AC-4 scan clean; three-file run 33 passed.
 
 ## Completion criteria
 - The file imports `RagRepository` (keeping `_build_fts_query`), contains no bare `fts_search(` call, its 3 private-function patch sites and all assertions are intact, and the three-file run passes 33 tests (REQ-004, REQ-008; AC-4).
@@ -57,8 +59,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the import and the 6 call sites in the `fts_search` deletion commit (Plan Phase 4) | Pending | — | — | REQ-004, REQ-008 |
-| 2 | Run the AC-4 scans and the three-file pytest run (33 passed) (Plan Phase 4) | Pending | — | — | AC-4 |
+| 1 | Rewrite the import and the 6 call sites in the `fts_search` deletion commit (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | REQ-004, REQ-008 |
+| 2 | Run the AC-4 scans and the three-file pytest run (33 passed) (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

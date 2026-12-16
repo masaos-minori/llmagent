@@ -44,6 +44,7 @@
 - `uv run ruff check .`, `uv run mypy scripts`, and `PYTHONPATH=scripts uv run lint-imports` pass on the import-hygiene commit alone (Plan Phase 2).
 - `uv run pytest tests/mcp_servers/rag_pipeline tests/rag/test_rag_stages.py -q` passes (Plan Phase 2).
 - `rg -n "RagHit" scripts/rag/stages/` shows only `shared.types` imports (AC-2).
+- Executed 2026-12-16 (commit caf023054): the line sat at `:6` unchanged after the landed piprev002 phase 7 conversion; the repointed import landed as its own block above the `rag.*` block because ruff's isort rule (I001) sorted it there - the gate, not the procedure, fixed the placement. ruff/mypy/lint-imports (10 kept) and the 419-test stage/mcp/diagnostics run green on this commit alone.
 
 ## Completion criteria
 - `augment.py` imports `RagHit` from `shared.types` and nothing else changes in the file, and the import-hygiene commit passes `ruff`, `mypy`, `lint-imports`, and the stage suites on its own (REQ-002; AC-2).
@@ -56,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the `RagHit` import in the import-hygiene commit (Plan Phase 2) | Pending | — | — | REQ-002; Gated: plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md phase 7 - that Plan converts the block builder in this file first, so the import line is content-located after it lands |
-| 2 | Run `ruff`, `mypy`, `lint-imports`, and the stage suites for the import-hygiene commit (Plan Phase 2) | Pending | — | — | AC-2, AC-7 |
+| 1 | Repoint the `RagHit` import in the import-hygiene commit (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-002; Gated: plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md phase 7 - that Plan converts the block builder in this file first, so the import line is content-located after it lands |
+| 2 | Run `ruff`, `mypy`, `lint-imports`, and the stage suites for the import-hygiene commit (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | AC-2, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
