@@ -6,8 +6,6 @@ and canonical stage-status recording.
 import logging
 import sqlite3
 import time
-from collections.abc import Callable
-from typing import cast
 
 import httpx
 from db.helper import SQLiteHelper
@@ -31,14 +29,15 @@ logger = logging.getLogger(__name__)
 class RagPipelineStageLifecycle:
     """Encapsulates the RAG pipeline stage execution loop.
 
-    Accepts RagConfigImpl (not RagConfig) since resolve_rag_config()
-    returns the concrete type.
+    Accepts the concrete RagConfigImpl (not RagConfig) because resolve_rag_config()
+    returns that type, and a RagLLM instance because the MQE and rerank stages
+    construct with it and call its methods.
     """
 
     def __init__(
         self,
         cfg: RagConfigImpl,
-        llm: Callable[..., object],
+        llm: RagLLM,
         http_client: httpx.AsyncClient,
         embed_url: str | None,
     ) -> None:
@@ -115,12 +114,10 @@ class RagPipelineStageLifecycle:
         ctx = PipelineContext(query=query, history_context=history_context)
         self.last_timings = {}
         stages: list = [
-            MqeStage(cast(RagConfigImpl, self._cfg), cast(RagLLM, self._llm)),
-            SearchStage(
-                cast(RagConfigImpl, self._cfg), self._http, self._embed_url or ""
-            ),
+            MqeStage(self._cfg, self._llm),
+            SearchStage(self._cfg, self._http, self._embed_url or ""),
             FusionStage(use_rrf=self._cfg.use_rrf, rrf_k=self._cfg.rrf_k),
-            RerankStage(cast(RagConfigImpl, self._cfg), cast(RagLLM, self._llm)),
+            RerankStage(self._cfg, self._llm),
             AugmentStage(),
         ]
         dependency_failed: str | None = None

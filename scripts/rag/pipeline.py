@@ -22,7 +22,6 @@ Module layout:
 
 import logging
 from collections.abc import Callable
-from typing import cast
 
 import httpx
 from db.helper import SQLiteHelper
@@ -36,7 +35,6 @@ from rag.diagnostics import PipelineDiagnostics
 from rag.enums import PipelineOutcome, StageStatus
 from rag.exceptions import RagPipelineError
 from rag.llm_client import RagLLM
-from rag.models_config import RagConfigImpl
 from rag.models_data import TwoStageFetchResult
 from rag.models_result import SearchDiagnostics
 from rag.stage import StageResult
@@ -148,8 +146,8 @@ class RagPipeline:
     ) -> PipelineRunResult:
         """Execute MQE→search→RRF→rerank on an open DB; returns PipelineRunResult; on_clear() called on exit."""
         lifecycle = RagPipelineStageLifecycle(
-            cast(RagConfigImpl, self._cfg),
-            cast(Callable[..., object], self._llm),
+            self._cfg,
+            self._llm,
             self._http,
             self._embed_url,
         )
