@@ -25,7 +25,6 @@ import asyncio
 import sqlite3
 import threading
 from collections.abc import Generator
-from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -41,95 +40,15 @@ from agent.turn_persistence import (
 from db.helper import SQLiteHelper
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
+from tests.agent._session_test_store import (
+    FaultInjectingFakeSQLiteHelper as _FakeSQLiteHelper,
+)
+from tests.agent._session_test_store import session_ddl
+from tests.agent._session_test_store import (
+    write_lock as _write_lock,  # noqa: F401 - orchestrator bridge until Phase 6
+)
 
-_SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS sessions (
-    session_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    title TEXT,
-    undo_floor_message_id INTEGER NOT NULL DEFAULT 0
-);
-CREATE TABLE IF NOT EXISTS messages (
-    message_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    session_id INTEGER NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
-    role       TEXT NOT NULL,
-    content    TEXT NOT NULL,
-    tool_calls TEXT,
-    tool_call_id TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-"""
-
-_write_lock = threading.Lock()
-
-
-class _FakeSQLiteHelper:
-    """SQLiteHelper drop-in backed by a real in-memory connection.
-
-    ``_state`` is a shared mutable holder (installed by ``_make``) whose
-    ``fail_next`` counter injects exactly one ``sqlite3.DatabaseError`` to
-    exercise the compensation path.
-    """
-
-    _initialized_conns: set[int] = set()
-
-    def __init__(self, conn: sqlite3.Connection) -> None:
-        self._conn = conn
-        self._state: dict[str, int] | None = None
-
-    def _guard(self) -> None:
-        if self._state is not None and self._state["fail_next"] > 0:
-            self._state["fail_next"] -= 1
-            raise sqlite3.DatabaseError("injected turn-persistence failure")
-
-    def open(
-        self, *, write_mode: bool = False, row_factory: bool = False
-    ) -> _FakeSQLiteHelper:
-        self._conn.row_factory = sqlite3.Row if row_factory else None
-        return self
-
-    def execute(self, sql: str, params: tuple | dict = ()) -> sqlite3.Cursor:
-        conn_id = id(self._conn)
-        if conn_id not in _FakeSQLiteHelper._initialized_conns:
-            with _write_lock:
-                if conn_id not in _FakeSQLiteHelper._initialized_conns:
-                    self._conn.executescript(_SCHEMA_SQL)
-                    _FakeSQLiteHelper._initialized_conns.add(conn_id)
-        self._guard()
-        return self._conn.execute(sql, params)
-
-    def executemany(self, sql: str, params_seq: list) -> sqlite3.Cursor:
-        self._guard()
-        return self._conn.executemany(sql, params_seq)
-
-    def fetchall(self, sql: str, params: tuple | dict = ()) -> list:
-        return self._conn.execute(sql, params).fetchall()
-
-    def commit(self) -> None:
-        self._conn.commit()
-
-    def close(self) -> None:
-        pass  # keep alive for the test lifetime
-
-    @contextmanager
-    def begin_immediate(self) -> Generator[None]:
-        self._guard()
-        self._conn.execute("BEGIN IMMEDIATE")
-        try:
-            yield
-            self._conn.execute("COMMIT")
-        except Exception:
-            try:
-                self._conn.execute("ROLLBACK")
-            except sqlite3.OperationalError:
-                pass
-            raise
-
-    def __enter__(self) -> _FakeSQLiteHelper:
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        pass
+_SCHEMA_SQL = session_ddl()
 
 
 @pytest.fixture(autouse=True)
