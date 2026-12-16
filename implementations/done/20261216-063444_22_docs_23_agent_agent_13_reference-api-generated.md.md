@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the reference index in commit 3 | Pending | — | — | REQ-007; commit 3; Plan step 6; Gated: plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 6 - its regeneration of this file lands first |
-| 2 | Run --check and the docs quality gate; report UNK-02 | Pending | — | — | AC-7 |
+| 1 | Regenerate the reference index in commit 3 | Completed | — | 2026-12-17 | REQ-007; commit 3; Plan step 6; Gated: plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 6 - its regeneration of this file lands first |
+| 2 | Run --check and the docs quality gate; report UNK-02 | Completed | — | 2026-12-17 | AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-063444
 - **Related target files**: `docs/23_agent/agent_13_reference-api-generated.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 3aafab2ae: the `agent_13:153` `SchemaMissingError` row and the `registry/manifests/agent_api.yaml:1710-1715` `scripts/agent/session.py` entry confirmed; regeneration is the only edit (the tool writes both the manifest and the doc).
+- Executed in commit 205c44643: `generate_reference_table.py --manifests` rewrote `registry/manifests/agent_api.yaml` and regenerated the doc - `SchemaMissingError` left the `agent.session` section and the new `scripts/agent/session_store_repo.py` section carries it plus the `SessionStoreRepository` row (`agent_13:159-160`). UNK-02 outcome: `agent_14` is unaffected - no `session_store_repo` rows in it and it stayed absent from the commit diff.
+- Gates in the commit: `generate_reference_table.py --check` "No drift found" after regeneration (also green in the full-gates reference-drift step). Full gates Pass at base 580f9ceaea4affbd22a08ecaebafec0724216df6 (bandit/pytest/diff-cover/pre-commit/reference-drift/cited-adr-tests/diff-review); tests/agent 5779 = baseline 5771 + 8 new owner tests (AC-8).

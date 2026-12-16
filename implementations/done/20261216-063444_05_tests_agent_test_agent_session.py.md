@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the 10 patch sites and the two imports in commit 1 | Pending | — | — | REQ-003, REQ-004; commit 1; Plan step 4; Gated: plans/done/20261215-180605_sessrev013_build-session-test-schemas.md phases 3-5 - the fixture consolidation of this file lands first (Plan `Depends on` bullet 1), so re-locate the patch site by its patch-target string, not by the HEAD line number; Gated: plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2 (import block) and plans/done/20261215-183513_sessrev001_remove-save-diagnostic-facade.md phase 3 (TestSaveDiagnosticIsolation deletion) |
-| 2 | Run the module at baseline 67 with byte-identical assertions | Pending | — | — | AC-2, AC-4 |
+| 1 | Repoint the 10 patch sites and the two imports in commit 1 | Completed | — | 2026-12-17 | REQ-003, REQ-004; commit 1; Plan step 4; Gated: plans/done/20261215-180605_sessrev013_build-session-test-schemas.md phases 3-5 - the fixture consolidation of this file lands first (Plan `Depends on` bullet 1), so re-locate the patch site by its patch-target string, not by the HEAD line number; Gated: plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2 (import block) and plans/done/20261215-183513_sessrev001_remove-save-diagnostic-facade.md phase 3 (TestSaveDiagnosticIsolation deletion) |
+| 2 | Run the module at baseline 67 with byte-identical assertions | Completed | — | 2026-12-17 | AC-2, AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-063444
 - **Related target files**: `tests/agent/test_agent_session.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 3aafab2ae: 10 patch sites confirmed (`:67`, `:197`, `:206`, `:219`, `:370`, `:506`, `:566`, `:597`, `:697`, `:730`); the import block `:21-26` repartitions as planned - `SESSION_TITLE_DISPLAY_MAX_CHARS` and `AgentSession` stay on `agent.session`, `SESSION_TITLE_STORAGE_MAX_CHARS` and `SchemaMissingError` move to `agent.session_store_repo`. Drift: the storage-cap constant pin measured at `:456` (the Plan quoted `:541` at 146f02001) - content anchors used, assertion unchanged. Collected baseline 67 as predicted.
+- Executed in commit 37fb65469: all 10 patch strings replaced with `agent.session_store_repo.SQLiteHelper`; the import block split; nothing else in the 67 tests touched.
+- Gates in the commit: 68 collected after the constant pins moved with the import, all passed. Full gates Pass at base 580f9ceaea4affbd22a08ecaebafec0724216df6 (bandit/pytest/diff-cover/pre-commit/reference-drift/cited-adr-tests/diff-review); tests/agent 5779 = baseline 5771 + 8 new owner tests (AC-8).

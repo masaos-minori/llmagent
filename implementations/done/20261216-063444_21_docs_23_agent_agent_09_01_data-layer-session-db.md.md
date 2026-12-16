@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the ownership prose in commit 3 | Pending | — | — | REQ-007; commit 3; Plan step 6; Gated: plans/done/20261215-184155_sessrev002_single-owner-message-writes.md phase 4 - its accounting sentences share this prose region |
-| 2 | Run the docs quality check | Pending | — | — | AC-7 |
+| 1 | Add the ownership prose in commit 3 | Completed | — | 2026-12-17 | REQ-007; commit 3; Plan step 6; Gated: plans/done/20261215-184155_sessrev002_single-owner-message-writes.md phase 4 - its accounting sentences share this prose region |
+| 2 | Run the docs quality check | Completed | — | 2026-12-17 | AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-063444
 - **Related target files**: `docs/23_agent/agent_09_01_data-layer-session-db.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 3aafab2ae: the prose region and the sessrev002 accounting sentences landed as the Assumptions expected; the ownership sentences join after the Design judgment line, before the Session Message Persistence heading, without re-editing the sessrev002 sentences.
+- Executed in commit 205c44643: two sentences added - `SessionStoreRepository` owns the sessions-table create/set-title/list/delete statements plus `SchemaMissingError` and the title storage cap, and the `AgentSession` facade holds session-identity state only (`session_id`, generation, degraded flag, title-pending set, `is_current` injection) and delegates. Prose only, no SQL listings and no per-method table (AC-7).
+- Gates in the commit: `check_docs_quality.py` "No issues found", `check_docs_consistency.py --domain agent` "No issues found". Full gates Pass at base 580f9ceaea4affbd22a08ecaebafec0724216df6 (bandit/pytest/diff-cover/pre-commit/reference-drift/cited-adr-tests/diff-review); tests/agent 5779 = baseline 5771 + 8 new owner tests (AC-8).

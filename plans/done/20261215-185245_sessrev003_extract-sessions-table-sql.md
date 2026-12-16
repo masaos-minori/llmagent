@@ -233,18 +233,18 @@ This task is classified as **Path B**. It creates a new module boundary, moves t
 - **Residual**: `UNK-01` naming choice is reported; the Issue's Implementation Intent wording about `/undo` ownership is deliberately overridden (Assumptions, REQ-006) with verification's evidence.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-capture baselines and re-run the patch census | In Progress | 2026-12-15T21:44:53Z | — | REQ-008 precondition |
-| 2 | Create `session_store_repo.py` with the moved statements and names | In Progress | 2026-12-15T21:44:53Z | — | REQ-001; AC-1 |
-| 3 | Delegate the facade methods and repoint production imports | In Progress | 2026-12-15T21:44:53Z | — | REQ-002, REQ-003; AC-1 to AC-3 |
-| 4 | Repoint the 26 patch sites, the docstring, and test imports | In Progress | 2026-12-15T21:44:53Z | — | REQ-004; AC-4 |
-| 5 | Add the owner-level test file | In Progress | 2026-12-15T21:44:53Z | — | REQ-005; AC-5 |
-| 6 | Update `agent_09_01` and regenerate the reference index | In Progress | 2026-12-15T21:44:53Z | — | REQ-006, REQ-007; AC-6, AC-7 |
-| 7 | Run the gates and report census and decisions | In Progress | 2026-12-15T21:44:53Z | — | REQ-008; AC-8 |
+| 1 | Re-capture baselines and re-run the patch census | Completed | 2026-12-15T21:44:53Z | 2026-12-17 | REQ-008 precondition |
+| 2 | Create `session_store_repo.py` with the moved statements and names | Completed | 2026-12-15T21:44:53Z | 2026-12-17 | REQ-001; AC-1 |
+| 3 | Delegate the facade methods and repoint production imports | Completed | 2026-12-15T21:44:53Z | 2026-12-17 | REQ-002, REQ-003; AC-1 to AC-3 |
+| 4 | Repoint the 26 patch sites, the docstring, and test imports | Completed | 2026-12-15T21:44:53Z | 2026-12-17 | Census outcome: 25 patch lines + 1 test_orchestrator docstring mention across 14 repointed files, plus test_repl.py lazy import and test_agent_session.py import block; AC-4 grep: 0 hits on the old target, 27 on the new (26 repointed + 1 new owner test file) |
+| 5 | Add the owner-level test file | Completed | 2026-12-15T21:44:53Z | 2026-12-17 | REQ-005; AC-5 |
+| 6 | Update `agent_09_01` and regenerate the reference index | Completed | 2026-12-15T21:44:53Z | 2026-12-17 | REQ-006, REQ-007; AC-6, AC-7 |
+| 7 | Run the gates and report census and decisions | Completed | 2026-12-15T21:44:53Z | 2026-12-17 | REQ-008 report: UNK-01 Plan names landed (SessionStoreRepository + create_session/set_title/list_sessions/delete_session, lastrowid guard per store_impl.py precedent); UNK-02 agent_14 unaffected; UNK-03 logs stay on the facade; full gates Pass at base 580f9ceaea4affbd22a08ecaebafec0724216df6; tests/agent 5779 |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -255,28 +255,28 @@ This task is classified as **Path B**. It creates a new module boundary, moves t
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: none - both Issue Needs-confirmation questions were resolved by adversarial verification with documented evidence (sibling module per DESIGN split rule; aggregate stays with the owner) | 7 | Issue candidate | Not created - resolved | — | — |
-| implementations/20261216-063444_01_scripts_agent_session_store_repo.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-063444_02_scripts_agent_session.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-063444_03_scripts_agent_repl_input_loop.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-063444_04_scripts_agent_commands_cmd_session.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-063444_05_tests_agent_test_agent_session.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_06_tests_agent_test_session_store_repo.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-063444_07_tests_agent_test_repl.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_08_tests_agent_test_turn_persistence.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_09_tests_agent_test_undo_db_memory_parity.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_10_tests_agent_test_history_compression_consistency.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_11_tests_agent_test_tool_round_completion.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_12_tests_agent_commands_test_agent_cmd_session.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_13_tests_agent_test_session_restore.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_14_tests_agent_test_session_message_repo.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_15_tests_agent_test_orchestrator.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_16_tests_agent_test_session_memory_boundary.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_17_tests_agent_test_regression_undo_artifact.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_18_tests_agent_services_test_session_transition.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_19_tests_agent_services_test_session_title.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_20_tests_agent_test_llm_turn_runner.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-063444_21_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261216-063444_22_docs_23_agent_agent_13_reference-api-generated.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261216-063444_01_scripts_agent_session_store_repo.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-063444_02_scripts_agent_session.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-063444_03_scripts_agent_repl_input_loop.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-063444_04_scripts_agent_commands_cmd_session.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-063444_05_tests_agent_test_agent_session.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_06_tests_agent_test_session_store_repo.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-063444_07_tests_agent_test_repl.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_08_tests_agent_test_turn_persistence.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_09_tests_agent_test_undo_db_memory_parity.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_10_tests_agent_test_history_compression_consistency.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_11_tests_agent_test_tool_round_completion.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_12_tests_agent_commands_test_agent_cmd_session.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_13_tests_agent_test_session_restore.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_14_tests_agent_test_session_message_repo.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_15_tests_agent_test_orchestrator.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_16_tests_agent_test_session_memory_boundary.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_17_tests_agent_test_regression_undo_artifact.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_18_tests_agent_services_test_session_transition.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_19_tests_agent_services_test_session_title.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_20_tests_agent_test_llm_turn_runner.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-063444_21_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261216-063444_22_docs_23_agent_agent_13_reference-api-generated.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

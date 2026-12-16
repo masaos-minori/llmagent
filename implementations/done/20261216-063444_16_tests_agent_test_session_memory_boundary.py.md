@@ -68,8 +68,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the patch target in commit 1 | Pending | — | — | REQ-004; commit 1; Plan step 4 |
-| 2 | Run the module at baseline execution-time baseline (re-captured at Plan step 1) with byte-identical assertions | Pending | — | — | AC-4 |
+| 1 | Repoint the patch target in commit 1 | Completed | — | 2026-12-17 | REQ-004; commit 1; Plan step 4 |
+| 2 | Run the module at baseline execution-time baseline (re-captured at Plan step 1) with byte-identical assertions | Completed | — | 2026-12-17 | AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -90,3 +90,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-063444
 - **Related target files**: `tests/agent/test_session_memory_boundary.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 3aafab2ae: one patch site confirmed. Collected baseline 7.
+- Executed in commit 37fb65469: the single patch string repointed to `agent.session_store_repo.SQLiteHelper`; nothing else touched.
+- Gates in the commit: 7 collected, all passed. Full gates Pass at base 580f9ceaea4affbd22a08ecaebafec0724216df6 (bandit/pytest/diff-cover/pre-commit/reference-drift/cited-adr-tests/diff-review); tests/agent 5779 = baseline 5771 + 8 new owner tests (AC-8).

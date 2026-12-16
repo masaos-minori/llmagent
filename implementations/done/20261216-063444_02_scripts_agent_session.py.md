@@ -75,8 +75,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delegate the four methods, delete the statement half, reword the docstring in commit 1 | Pending | — | — | REQ-002, REQ-003; commit 1; Plan step 3; Gated: plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2 and plans/done/20261215-183513_sessrev001_remove-save-diagnostic-facade.md phase 2 - both edit this module's import block and store half first; locate all edits by content anchors |
-| 2 | Run the facade suites after each moved method (expect red patch targets until step 4 lands) | Pending | — | — | AC-2; commit 1 sequencing |
+| 1 | Delegate the four methods, delete the statement half, reword the docstring in commit 1 | Completed | — | 2026-12-17 | REQ-002, REQ-003; commit 1; Plan step 3; Gated: plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2 and plans/done/20261215-183513_sessrev001_remove-save-diagnostic-facade.md phase 2 - both edit this module's import block and store half first; locate all edits by content anchors |
+| 2 | Run the facade suites after each moved method (expect red patch targets until step 4 lands) | Completed | — | 2026-12-17 | AC-2; commit 1 sequencing |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,3 +97,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-063444
 - **Related target files**: `scripts/agent/session.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 3aafab2ae: delegation split confirmed against the live method bodies - identity rules stay on the facade (target staleness + `set_title_pending`, no-session short-circuit, `is_current` injection, `start()`'s `self.session_id = cur.lastrowid` assignment, both logs, the `_message_repo` rebuild); `SESSION_TITLE_DISPLAY_MAX_CHARS` (`:32`) stays defined here. UNK-03 re-confirmed: `rg "Session %s deleted|Session started" tests/` pins nothing, so the logs stay on the facade unchanged.
+- Executed in commit 37fb65469: `import sqlite3` and `from db.helper import SQLiteHelper` deleted; `SchemaMissingError` and `SESSION_TITLE_STORAGE_MAX_CHARS` definitions deleted (no re-export alias - sessrev009 precedent); `self._store_repo = SessionStoreRepository(db_config=db_config)` added in `__init__`; the four methods delegate to it; the truncation call `title[:32]` moved to the owner; the class docstring now states the ownership boundary (identity state only, delegation).
+- Gates in the commit: AC-1 - `rg -n "INSERT INTO sessions|UPDATE sessions|DELETE FROM sessions|FROM sessions|SQLiteHelper|import sqlite3|SchemaMissingError|SESSION_TITLE_STORAGE_MAX_CHARS" scripts/agent/session.py` = zero hits; the 15 affected suites collected 688 and passed; lint-imports Contracts 10 kept, 0 broken. Full gates Pass at base 580f9ceaea4affbd22a08ecaebafec0724216df6 (bandit/pytest/diff-cover/pre-commit/reference-drift/cited-adr-tests/diff-review); tests/agent 5779 = baseline 5771 + 8 new owner tests (AC-8).

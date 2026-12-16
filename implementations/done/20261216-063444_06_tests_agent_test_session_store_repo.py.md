@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the eight owner-level tests in commit 2 | Pending | — | — | REQ-005; commit 2; Plan step 5; Gated: plans/done/20261215-180605_sessrev013_build-session-test-schemas.md phase 2 - the shared fixture module it consumes must exist |
-| 2 | Run the new module at 8+ collected | Pending | — | — | AC-5; UNK-04 |
+| 1 | Add the eight owner-level tests in commit 2 | Completed | — | 2026-12-17 | REQ-005; commit 2; Plan step 5; Gated: plans/done/20261215-180605_sessrev013_build-session-test-schemas.md phase 2 - the shared fixture module it consumes must exist |
+| 2 | Run the new module at 8+ collected | Completed | — | 2026-12-17 | AC-5; UNK-04 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-063444
 - **Related target files**: `tests/agent/test_session_store_repo.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 3aafab2ae: the sessrev013 shared fixture landed as the Assumptions expected - `tests/agent/_session_test_store.py` exports `session_ddl()` and `FakeSQLiteHelper`/`ResettableFakeSQLiteHelper`/`FaultInjectingFakeSQLiteHelper` (the Plan's `_SCHEMA_SQL`/`_FakeSQLiteHelper` wording maps to `session_ddl()`/`FakeSQLiteHelper`); sqlite3 exception attributes probed at runtime: `sqlite_errorcode`/`sqlite_errorname` are writable on handmade `OperationalError` instances, real missing-table errors carry code 1 / `SQLITE_ERROR`, and `session_ddl()` is idempotent.
+- Executed in commit d77a0953e: the eight planned tests landed exactly as named (grouped in `TestCreateSession`/`TestSetTitle`/`TestListSessions`/`TestDeleteSession`) against a real-schema in-memory connection behind `FakeSQLiteHelper` patched via `agent.session_store_repo.SQLiteHelper`; three fakes cover the failure trio: no-schema-init (`_NoInitFakeSQLiteHelper`), pre-flight race with the code 1 / name / message trio (`_VanishedTableFakeSQLiteHelper`), and a non-SQLITE_ERROR `OperationalError` propagating unchanged (`_BrokenDiskFakeSQLiteHelper`). UNK-04 outcome: final test count 8 (AC-5).
+- Gates in the commit: 8 collected, 8 passed; ruff/format/mypy green; the file's only patch target is the new module from creation, so its single `SQLiteHelper` mention is counted on the new target, not in the 26-mention repoint census (AC-4). Full gates Pass at base 580f9ceaea4affbd22a08ecaebafec0724216df6 (bandit/pytest/diff-cover/pre-commit/reference-drift/cited-adr-tests/diff-review); tests/agent 5779 = baseline 5771 + 8 new owner tests (AC-8).

@@ -1,6 +1,6 @@
 ## Goal
 
-- Repoint the file's single facade patch site (tests/agent/services/test_session_transition.py:58) from the facade patch target to the new owner's patch target in the same commit as the facade change; assertions stay byte-identical (REQ-004).
+- Repoint the file's single facade patch site (tests/agent/test_undo_db_memory_parity.py:143) from the facade patch target to the new owner's patch target in the same commit as the facade change; assertions stay byte-identical (REQ-004).
 
 ## Scope
 
@@ -8,7 +8,7 @@
 
 ## Assumptions
 
-- Verified at HEAD 146f02001: the patch site is `:58` (side_effect=_make); baseline 19 at execution time.
+- Verified at HEAD 146f02001: the patch site is `:143` (side_effect=_make); baseline 7 at execution time.
 - The patch site intercepts a facade lifecycle connection at HEAD; once the facade drops its SQLiteHelper import, an un-repointed site fails loudly with AttributeError at patch time - which is why the Issue's same-change rule (Constraint bullet 1) makes this repoint both required and safe.
 - Commit order is the Plan's Release units: commit 1 combines phases 2-4 (new owner module, facade delegation, production import repoints, and all 26 test patch-target repoints) because an un-repointed site is an immediate AttributeError at patch time; commit 2 (phase 5) adds the owner-level test file; commit 3 (phase 6) is the docs pair. Phase 1 is baseline capture plus the patch census, phase 7 the gate run.
 - Verified at HEAD 146f02001: grep reports 28 mentions (25 patch lines across 14 files, the 2 sites in the tests/agent/test_regression_diagnostic_persist.py tests that sessrev001 deletes, and the docstring mention at tests/agent/test_orchestrator.py:3985); after sessrev001 the census is the 26 sites the Plan lists; the drifted anchors were fixed during revalidation - scripts/agent/repl_input_loop.py import at :27 and catch at :106 (replrev drift commits 64c51e0b8 and 564b1f228), the test_repl.py SchemaMissingError import at :1244, TestSetTitleContract at :1712-1729, and the SchemaMissingError row of agent_13 at :153; the session.py anchors (:10, :15, :31-36, :52-56, :278-313, :335-359, :361-383, :400-417) match HEAD unchanged.
@@ -24,7 +24,7 @@
 ## Implementation
 
 ### Target file
-`tests/agent/services/test_session_transition.py`
+`tests/agent/test_undo_db_memory_parity.py`
 
 ### Procedure
 
@@ -36,7 +36,7 @@
 
 ### Details
 
-- Baseline 19 at execution time (counts recorded by the Plan `## Tests`).
+- Baseline 7 at execution time (counts recorded by the Plan `## Tests`).
 
 ## Compatibility considerations
 
@@ -52,7 +52,7 @@
 
 ## Validation plan
 
-- `uv run pytest tests/agent/services/test_session_transition.py -q`: 19 collected (execution-time baseline), all pass (AC-4).
+- `uv run pytest tests/agent/test_undo_db_memory_parity.py -q`: 7 collected (execution-time baseline), all pass (AC-4).
 - `git diff`: patch-target strings only (AC-4).
 
 ## Completion criteria
@@ -68,8 +68,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the patch target in commit 1 | Pending | — | — | REQ-004; commit 1; Plan step 4; Gated: plans/done/20261215-180605_sessrev013_build-session-test-schemas.md phases 3-5 - the fixture consolidation of this file lands first (Plan `Depends on` bullet 1), so re-locate the patch site by its patch-target string, not by the HEAD line number |
-| 2 | Run the module at baseline 19 with byte-identical assertions | Pending | — | — | AC-4 |
+| 1 | Repoint the patch target in commit 1 | Completed | — | 2026-12-17 | REQ-004; commit 1; Plan step 4; Gated: plans/done/20261215-180605_sessrev013_build-session-test-schemas.md phases 3-5 - the fixture consolidation of this file lands first (Plan `Depends on` bullet 1), so re-locate the patch site by its patch-target string, not by the HEAD line number |
+| 2 | Run the module at baseline 7 with byte-identical assertions | Completed | — | 2026-12-17 | AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -89,4 +89,8 @@
 - **Source plan**: plans/20261215-185245_sessrev003_extract-sessions-table-sql.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-063444
-- **Related target files**: `tests/agent/services/test_session_transition.py`
+- **Related target files**: `tests/agent/test_undo_db_memory_parity.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 3aafab2ae: one patch site confirmed. Collected baseline 7.
+- Executed in commit 37fb65469: the single patch string repointed to `agent.session_store_repo.SQLiteHelper`; nothing else touched.
+- Gates in the commit: 7 collected, all passed. Full gates Pass at base 580f9ceaea4affbd22a08ecaebafec0724216df6 (bandit/pytest/diff-cover/pre-commit/reference-drift/cited-adr-tests/diff-review); tests/agent 5779 = baseline 5771 + 8 new owner tests (AC-8).

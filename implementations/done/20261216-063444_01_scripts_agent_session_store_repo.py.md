@@ -74,8 +74,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module with the four moved statements and the two moved names in commit 1 | Pending | — | — | REQ-001; commit 1; Plan step 2; Gated: plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2 and plans/done/20261215-183513_sessrev001_remove-save-diagnostic-facade.md phase 2 - copy from session.py's post-predecessor state using content anchors (line numbers shift) |
-| 2 | Run ruff and mypy on the new module and diff-review the verbatim SQL | Pending | — | — | AC-1 |
+| 1 | Create the module with the four moved statements and the two moved names in commit 1 | Completed | — | 2026-12-17 | REQ-001; commit 1; Plan step 2; Gated: plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2 and plans/done/20261215-183513_sessrev001_remove-save-diagnostic-facade.md phase 2 - copy from session.py's post-predecessor state using content anchors (line numbers shift) |
+| 2 | Run ruff and mypy on the new module and diff-review the verbatim SQL | Completed | — | 2026-12-17 | AC-1 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -96,3 +96,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-063444
 - **Related target files**: `scripts/agent/session_store_repo.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 3aafab2ae: the doc anchors were measured at 146f02001; the statements were located by content anchors as the Assumptions require - `AgentSession.start()` `:238-274`, `set_title()` `:295-319`, `list_sessions()` `:321-343`, `delete_session()` `:360-377` in the 378-line session.py, bodies byte-consistent with the doc's quoted statements (pre-flight, remediation wording, sess002 code/name/message trio, LEFT JOIN aggregate, SELECT-then-DELETE). Census re-measured: `rg "agent\.session\.SQLiteHelper" tests/` = 26 matches = 25 patch lines + 1 test_orchestrator docstring mention, matching this doc's Assumptions reading of the Plan's "26 patch sites".
+- UNK-01 outcome: the Plan's names landed - module `scripts/agent/session_store_repo.py`, class `SessionStoreRepository(*, db_config)`, methods `create_session() -> int`, `set_title(session_id, title)`, `list_sessions(limit)`, `delete_session(session_id) -> bool`, one private `_open(*, write_mode, row_factory)` as the module's single `SQLiteHelper("session", ...)` selection point. UNK-03 outcome: both logs (`"Session started: id=%s"`, `"Session %s deleted"`) stayed on the facade; no test pins them on the owner.
+- Executed in commit 37fb65469: `SchemaMissingError(RuntimeError)` and `SESSION_TITLE_STORAGE_MAX_CHARS = 32` moved; `create_session()` carries the store's `-> int` contract with the `lastrowid is None` RuntimeError guard (precedent `scripts/db/store_impl.py:160-162`); `list_sessions()` returns raw rows (`session_id`/`created_at`/`title`/`message_count`, no `is_current`); nothing imported from `agent.session` (cycle rule, lint-imports kept).
+- Gates in the commit: ruff/format/mypy green on the new module; AC-1 grep over `session.py` (sessions SQL, `SQLiteHelper`, `import sqlite3`, moved names) returns zero after commit 1. Full gates Pass at base 580f9ceaea4affbd22a08ecaebafec0724216df6 (bandit/pytest/diff-cover/pre-commit/reference-drift/cited-adr-tests/diff-review); tests/agent 5779 = baseline 5771 + 8 new owner tests (AC-8).
