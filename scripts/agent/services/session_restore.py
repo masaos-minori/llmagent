@@ -11,6 +11,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
+from agent.context import ConversationState
 from agent.history import is_conversation_summary
 from agent.services.exceptions import SessionNoMessagesError, SessionNotFoundError
 from agent.services.models import SessionRestoreResult
@@ -168,8 +169,6 @@ class RestoredSessionState:
 
 async def _validated_history(candidate: list[LLMMessage]) -> list[LLMMessage]:
     """Run ``candidate`` through the untrusted-restore validation on a scratch state."""
-    from agent.context import ConversationState  # lazy import: avoids an import cycle
-
     scratch = ConversationState()
     await scratch.replace_history(candidate)
     return list(scratch.history)
