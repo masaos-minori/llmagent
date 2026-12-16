@@ -18,61 +18,16 @@ from agent.config_dataclasses import DiagnosticsConfig
 from agent.diagnostic_store import DiagnosticStore
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
+from tests.agent._session_test_store import FakeSQLiteHelper as _FakeSQLiteHelper
+from tests.agent._session_test_store import session_ddl
 
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS session_diagnostics (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    session_id  INTEGER,
-    kind        TEXT NOT NULL,
-    content     TEXT NOT NULL,
-    workflow_id TEXT,
-    task_id     TEXT,
-    storage_format TEXT NOT NULL DEFAULT 'plaintext',
-    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
-);
-CREATE INDEX IF NOT EXISTS idx_diag_session ON session_diagnostics(session_id);
-CREATE TABLE IF NOT EXISTS messages (
-    message_id   INTEGER PRIMARY KEY AUTOINCREMENT,
-    session_id   INTEGER NOT NULL,
-    role         TEXT NOT NULL,
-    content      TEXT NOT NULL,
-    tool_calls   TEXT,
-    tool_call_id TEXT,
-    created_at   TEXT NOT NULL DEFAULT (datetime('now'))
-);
-"""
-
-
-class _FakeSQLiteHelper:
-    def __init__(self, conn: sqlite3.Connection) -> None:
-        self._conn = conn
-
-    def open(
-        self, *, write_mode: bool = False, row_factory: bool = False, **_: object
-    ) -> _FakeSQLiteHelper:
-        self._conn.row_factory = sqlite3.Row if row_factory else None
-        return self
-
-    def __enter__(self) -> _FakeSQLiteHelper:
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        pass
-
-    def execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
-        return self._conn.execute(sql, params)
-
-    def fetchall(self, sql: str, params: tuple = ()) -> list:
-        return self._conn.execute(sql, params).fetchall()
-
-    def commit(self) -> None:
-        self._conn.commit()
+_SCHEMA_SQL = session_ddl()
 
 
 @pytest.fixture
 def fake_db() -> _FakeSQLiteHelper:
     conn = sqlite3.connect(":memory:")
-    conn.executescript(_SCHEMA)
+    conn.executescript(_SCHEMA_SQL)
     return _FakeSQLiteHelper(conn)
 
 
@@ -158,14 +113,7 @@ class TestSaveDiagnosticRoutesToDiagnosticsTable:
         """AgentSession.save_diagnostic() must not insert into the messages table."""
         from agent.session import AgentSession
 
-        _SESSIONS_SCHEMA = """
-        CREATE TABLE IF NOT EXISTS sessions (
-            session_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            created_at TEXT NOT NULL DEFAULT (datetime('now')),
-            title TEXT
-        );
-        """
-        fake_db._conn.executescript(_SESSIONS_SCHEMA)
+        fake_db._conn.executescript(_SCHEMA_SQL)
 
         with (
             patch("agent.session.SQLiteHelper", return_value=fake_db),
@@ -187,14 +135,7 @@ class TestSaveDiagnosticRoutesToDiagnosticsTable:
         """AgentSession.save_diagnostic() writes to session_diagnostics."""
         from agent.session import AgentSession
 
-        _SESSIONS_SCHEMA = """
-        CREATE TABLE IF NOT EXISTS sessions (
-            session_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            created_at TEXT NOT NULL DEFAULT (datetime('now')),
-            title TEXT
-        );
-        """
-        fake_db._conn.executescript(_SESSIONS_SCHEMA)
+        fake_db._conn.executescript(_SCHEMA_SQL)
 
         with (
             patch("agent.session.SQLiteHelper", return_value=fake_db),

@@ -15,7 +15,6 @@ come back silently.
 
 from __future__ import annotations
 
-import contextlib
 import sqlite3
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -33,6 +32,8 @@ from agent.turn_persistence import ConversationPersistenceError
 from shared.types import LLMMessage
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
+from tests.agent._session_test_store import FakeSQLiteHelper as _FakeSQLiteHelper
+from tests.agent._session_test_store import session_ddl
 
 
 def _row(call_id: str, tag: str = "") -> tuple:
@@ -256,68 +257,7 @@ class TestCompleteRoundDispatchPartition:
 
 # ── Round atomicity (AC-005) ────────────────────────────────────────────────
 
-_ROUND_SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS sessions (
-    session_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    title TEXT,
-    undo_floor_message_id INTEGER NOT NULL DEFAULT 0
-);
-CREATE TABLE IF NOT EXISTS messages (
-    message_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    session_id INTEGER NOT NULL,
-    role       TEXT NOT NULL,
-    content    TEXT NOT NULL,
-    tool_calls TEXT,
-    tool_call_id TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-"""
-
-
-class _FakeSQLiteHelper:
-    """Minimal SQLiteHelper stand-in bound to an in-memory connection."""
-
-    def __init__(self, conn: sqlite3.Connection) -> None:
-        self._conn = conn
-
-    def open(
-        self, *, write_mode: bool = False, row_factory: bool = False
-    ) -> _FakeSQLiteHelper:
-        self._conn.row_factory = sqlite3.Row if row_factory else None
-        return self
-
-    @contextlib.contextmanager
-    def begin_immediate(self):
-        """BEGIN IMMEDIATE ... COMMIT; ROLLBACK and re-raise on exception."""
-        self._conn.execute("BEGIN IMMEDIATE")
-        try:
-            yield
-            self._conn.execute("COMMIT")
-        except Exception:
-            self._conn.execute("ROLLBACK")
-            raise
-
-    def execute(self, sql: str, params: tuple | dict = ()) -> sqlite3.Cursor:
-        return self._conn.execute(sql, params)
-
-    def executemany(self, sql: str, params_seq: list) -> sqlite3.Cursor:
-        return self._conn.executemany(sql, params_seq)
-
-    def fetchall(self, sql: str, params: tuple | dict = ()) -> list:
-        return self._conn.execute(sql, params).fetchall()
-
-    def commit(self) -> None:
-        self._conn.commit()
-
-    def close(self) -> None:
-        pass
-
-    def __enter__(self) -> _FakeSQLiteHelper:
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        pass
+_SCHEMA_SQL = session_ddl()
 
 
 class TestCompleteRoundRoundAtomicity:
@@ -335,7 +275,7 @@ class TestCompleteRoundRoundAtomicity:
     async def test_later_failure_leaves_no_partial_rows(self) -> None:
         # check_same_thread=False: boundary writes run on worker threads (REQ-005).
         conn = sqlite3.connect(":memory:", check_same_thread=False)
-        conn.executescript(_ROUND_SCHEMA_SQL)
+        conn.executescript(_SCHEMA_SQL)
         conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
         conn.commit()
         fake = _FakeSQLiteHelper(conn)
