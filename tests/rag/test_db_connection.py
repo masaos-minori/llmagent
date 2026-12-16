@@ -10,6 +10,7 @@ Covers:
 - Edge cases: re-entering closed context manager, nested context managers
 """
 
+import inspect
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -26,13 +27,18 @@ class TestHappyPath:
         with patch("rag.db_connection.SQLiteHelper") as MockSQLiteHelper:
             mock_open_result = MagicMock()
             MockSQLiteHelper.return_value.open.return_value = mock_open_result
-            with RagDatabaseConnection(rag_db_path="/tmp/test.db") as db:
+            with RagDatabaseConnection(
+                rag_db_path="/tmp/test.db",
+                sqlite_vec_so="/custom/vec0.so",
+                sqlite_timeout=10,
+                sqlite_busy_timeout_ms=10000,
+            ) as db:
                 assert db is mock_open_result
                 MockSQLiteHelper.assert_called_once_with(
                     db_path="/tmp/test.db",
-                    sqlite_vec_so="/opt/llm/sqlite-vec/vec0.so",
-                    sqlite_timeout=5,
-                    sqlite_busy_timeout_ms=5000,
+                    sqlite_vec_so="/custom/vec0.so",
+                    sqlite_timeout=10,
+                    sqlite_busy_timeout_ms=10000,
                 )
                 MockSQLiteHelper.return_value.open.assert_called_once_with(
                     row_factory=True
@@ -43,7 +49,12 @@ class TestHappyPath:
         with patch("rag.db_connection.SQLiteHelper") as MockSQLiteHelper:
             mock_closeable = MagicMock()
             MockSQLiteHelper.return_value.open.return_value = mock_closeable
-            with RagDatabaseConnection(rag_db_path="/tmp/test.db"):
+            with RagDatabaseConnection(
+                rag_db_path="/tmp/test.db",
+                sqlite_vec_so="/custom/vec0.so",
+                sqlite_timeout=10,
+                sqlite_busy_timeout_ms=10000,
+            ):
                 pass
             mock_closeable.close.assert_called_once()
 
@@ -82,12 +93,44 @@ class TestHappyPath:
                 sqlite_busy_timeout_ms=10000,
             )
 
+    def test_missing_connection_knobs_named_together(self) -> None:
+        """A supplied path without the three knobs raises naming all of them."""
+        with pytest.raises(ValueError) as excinfo:
+            with RagDatabaseConnection(rag_db_path="/tmp/test.db"):
+                pass
+        message = str(excinfo.value)
+        assert "sqlite_vec_so" in message
+        assert "sqlite_timeout" in message
+        assert "sqlite_busy_timeout_ms" in message
+
+    def test_empty_vec_path_rejected(self) -> None:
+        """An empty sqlite_vec_so never reaches SQLiteHelper's skip-extension branch."""
+        with pytest.raises(ValueError, match="sqlite_vec_so"):
+            with RagDatabaseConnection(
+                rag_db_path="/tmp/test.db",
+                sqlite_vec_so="",
+                sqlite_timeout=10,
+                sqlite_busy_timeout_ms=10000,
+            ):
+                pass
+
+    def test_no_rag_side_knob_defaults(self) -> None:
+        """The constructor carries no rag-side literal default for any knob."""
+        params = inspect.signature(RagDatabaseConnection.__init__).parameters
+        for name in ("sqlite_vec_so", "sqlite_timeout", "sqlite_busy_timeout_ms"):
+            assert params[name].default is None
+
     def test_context_manager_returns_sqlite_helper(self):
         """__enter__ returns the SQLiteHelper instance."""
         with patch("rag.db_connection.SQLiteHelper") as MockSQLiteHelper:
             expected_db = MagicMock()
             MockSQLiteHelper.return_value.open.return_value = expected_db
-            with RagDatabaseConnection(rag_db_path="/tmp/test.db") as db:
+            with RagDatabaseConnection(
+                rag_db_path="/tmp/test.db",
+                sqlite_vec_so="/custom/vec0.so",
+                sqlite_timeout=10,
+                sqlite_busy_timeout_ms=10000,
+            ) as db:
                 assert db is expected_db
 
     def test_multiple_exits_close_connection_only_once(self):
@@ -100,10 +143,20 @@ class TestHappyPath:
             mock_helper1.open.return_value = mock_db1
             mock_helper2.open.return_value = mock_db2
             MockSQLiteHelper.side_effect = [mock_helper1, mock_helper2]
-            with RagDatabaseConnection(rag_db_path="/tmp/test.db"):
+            with RagDatabaseConnection(
+                rag_db_path="/tmp/test.db",
+                sqlite_vec_so="/custom/vec0.so",
+                sqlite_timeout=10,
+                sqlite_busy_timeout_ms=10000,
+            ):
                 pass
             # Second exit should not cause another close
-            with RagDatabaseConnection(rag_db_path="/tmp/test.db"):
+            with RagDatabaseConnection(
+                rag_db_path="/tmp/test.db",
+                sqlite_vec_so="/custom/vec0.so",
+                sqlite_timeout=10,
+                sqlite_busy_timeout_ms=10000,
+            ):
                 pass
             # Each context manager creates a new SQLiteHelper instance,
             # so close is called twice (once per instance)
@@ -115,7 +168,12 @@ class TestHappyPath:
         with patch("rag.db_connection.SQLiteHelper") as MockSQLiteHelper:
             mock_instance = MagicMock()
             MockSQLiteHelper.return_value.open.return_value = mock_instance
-            with RagDatabaseConnection(rag_db_path="/tmp/test.db") as db:
+            with RagDatabaseConnection(
+                rag_db_path="/tmp/test.db",
+                sqlite_vec_so="/custom/vec0.so",
+                sqlite_timeout=10,
+                sqlite_busy_timeout_ms=10000,
+            ) as db:
                 assert db is mock_instance
                 # Simulate using the connection
                 db.execute = MagicMock()
@@ -127,13 +185,23 @@ class TestHappyPath:
         with patch("rag.db_connection.SQLiteHelper") as MockSQLiteHelper:
             mock_instance = MagicMock()
             MockSQLiteHelper.return_value.open.return_value = mock_instance
-            with RagDatabaseConnection(rag_db_path="/tmp/test.db"):
+            with RagDatabaseConnection(
+                rag_db_path="/tmp/test.db",
+                sqlite_vec_so="/custom/vec0.so",
+                sqlite_timeout=10,
+                sqlite_busy_timeout_ms=10000,
+            ):
                 pass
             MockSQLiteHelper.return_value.open.assert_called_once_with(row_factory=True)
 
     def test_exit_sets_db_to_none_after_close(self):
         """__exit__ sets _db to None after closing."""
-        conn = RagDatabaseConnection(rag_db_path="/tmp/test.db")
+        conn = RagDatabaseConnection(
+            rag_db_path="/tmp/test.db",
+            sqlite_vec_so="/opt/llm/sqlite-vec/vec0.so",
+            sqlite_timeout=10,
+            sqlite_busy_timeout_ms=10000,
+        )
         with patch.object(conn, "_db", MagicMock()):
             with conn:
                 pass
@@ -149,8 +217,18 @@ class TestHappyPath:
             mock_helper1.open.return_value = db1
             mock_helper2.open.return_value = db2
             MockSQLiteHelper.side_effect = [mock_helper1, mock_helper2]
-            with RagDatabaseConnection(rag_db_path="/outer.db") as outer_db:
-                with RagDatabaseConnection(rag_db_path="/inner.db") as inner_db:
+            with RagDatabaseConnection(
+                rag_db_path="/outer.db",
+                sqlite_vec_so="/custom/vec0.so",
+                sqlite_timeout=10,
+                sqlite_busy_timeout_ms=10000,
+            ) as outer_db:
+                with RagDatabaseConnection(
+                    rag_db_path="/inner.db",
+                    sqlite_vec_so="/custom/vec0.so",
+                    sqlite_timeout=10,
+                    sqlite_busy_timeout_ms=10000,
+                ) as inner_db:
                     assert outer_db is db1
                     assert inner_db is db2
             # Outer should be closed first, then inner
@@ -159,7 +237,12 @@ class TestHappyPath:
 
     def test_context_manager_is_reusable(self):
         """Context manager can be reused multiple times."""
-        conn = RagDatabaseConnection(rag_db_path="/tmp/test.db")
+        conn = RagDatabaseConnection(
+            rag_db_path="/tmp/test.db",
+            sqlite_vec_so="/custom/vec0.so",
+            sqlite_timeout=10,
+            sqlite_busy_timeout_ms=10000,
+        )
         with patch("rag.db_connection.SQLiteHelper") as MockSQLiteHelper:
             mock_helper1 = MagicMock()
             mock_helper2 = MagicMock()
@@ -186,7 +269,12 @@ class TestHappyPath:
                 return mock_closeable
 
             MockSQLiteHelper.return_value.open = track_open  # type: ignore[assignment] — replace method with tracking function
-            with RagDatabaseConnection(rag_db_path="/tmp/test.db"):
+            with RagDatabaseConnection(
+                rag_db_path="/tmp/test.db",
+                sqlite_vec_so="/custom/vec0.so",
+                sqlite_timeout=10,
+                sqlite_busy_timeout_ms=10000,
+            ):
                 call_order.append("use")
             assert call_order == ["open", "use"]
 
@@ -204,7 +292,12 @@ class TestHappyPath:
 
             mock_closeable.close = track_close  # type: ignore[assignment] — replace method with tracking function
             MockSQLiteHelper.return_value.open.return_value = mock_closeable
-            with RagDatabaseConnection(rag_db_path="/tmp/test.db"):
+            with RagDatabaseConnection(
+                rag_db_path="/tmp/test.db",
+                sqlite_vec_so="/custom/vec0.so",
+                sqlite_timeout=10,
+                sqlite_busy_timeout_ms=10000,
+            ):
                 call_order.append("use")
             assert call_order == ["use", "close"]
 
@@ -223,7 +316,12 @@ class TestHappyPath:
             mock_closeable.close = track_close  # type: ignore[assignment] — replace method with tracking function
             MockSQLiteHelper.return_value.open.return_value = mock_closeable
             try:
-                with RagDatabaseConnection(rag_db_path="/tmp/test.db"):
+                with RagDatabaseConnection(
+                    rag_db_path="/tmp/test.db",
+                    sqlite_vec_so="/custom/vec0.so",
+                    sqlite_timeout=10,
+                    sqlite_busy_timeout_ms=10000,
+                ):
                     call_order.append("use")
                     raise ValueError("simulated error")
             except ValueError:
@@ -236,7 +334,12 @@ class TestHappyPath:
             mock_instance = MagicMock()
             MockSQLiteHelper.return_value.open.return_value = mock_instance
             with pytest.raises(ValueError):
-                with RagDatabaseConnection(rag_db_path="/tmp/test.db"):
+                with RagDatabaseConnection(
+                    rag_db_path="/tmp/test.db",
+                    sqlite_vec_so="/custom/vec0.so",
+                    sqlite_timeout=10,
+                    sqlite_busy_timeout_ms=10000,
+                ):
                     raise ValueError("simulated error")
 
     def test_exception_in_use_still_calls_close(self):
@@ -255,7 +358,12 @@ class TestHappyPath:
             mock_closeable.close = track_close  # type: ignore[assignment] — replace method with tracking function
             MockSQLiteHelper.return_value.open.return_value = mock_closeable
             try:
-                with RagDatabaseConnection(rag_db_path="/tmp/test.db"):
+                with RagDatabaseConnection(
+                    rag_db_path="/tmp/test.db",
+                    sqlite_vec_so="/custom/vec0.so",
+                    sqlite_timeout=10,
+                    sqlite_busy_timeout_ms=10000,
+                ):
                     raise ValueError("simulated error")
             except ValueError:
                 pass
@@ -279,7 +387,12 @@ class TestHappyPath:
             for exc_class in [ValueError, RuntimeError, KeyError]:
                 cleanup_done = False
                 try:
-                    with RagDatabaseConnection(rag_db_path="/tmp/test.db"):
+                    with RagDatabaseConnection(
+                        rag_db_path="/tmp/test.db",
+                        sqlite_vec_so="/custom/vec0.so",
+                        sqlite_timeout=10,
+                        sqlite_busy_timeout_ms=10000,
+                    ):
                         raise exc_class("simulated error")
                 except exc_class:
                     pass

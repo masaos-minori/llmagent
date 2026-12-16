@@ -22,15 +22,18 @@ class RagDatabaseConnection:
     def __init__(
         self,
         rag_db_path: str | None = None,
-        sqlite_vec_so: str = "/opt/llm/sqlite-vec/vec0.so",
-        sqlite_timeout: int = 5,
-        sqlite_busy_timeout_ms: int = 5000,
         *,
+        sqlite_vec_so: str | None = None,
+        sqlite_timeout: int | None = None,
+        sqlite_busy_timeout_ms: int | None = None,
         db_config: DbConfig | None = None,
     ) -> None:
-        """Accept the values the owning process supplies, or its typed configuration.
+        """Accept the four values the owning process supplies, or its typed configuration.
 
-        The RAG Pipeline MCP owns its own configuration file and only its own
+        On the ``rag_db_path`` route the owning process supplies all four values -
+        the path plus ``sqlite_vec_so``, ``sqlite_timeout`` and
+        ``sqlite_busy_timeout_ms`` - because this class carries no defaults of its
+        own. The RAG Pipeline MCP owns its own configuration file and only its own
         database, so it supplies the path and connection settings directly; the
         full `DbConfig` (which requires the Session and Workflow paths) is only
         available to the process that owns all three. When neither is given this
@@ -52,6 +55,23 @@ class RagDatabaseConnection:
             )
         try:
             if self._rag_db_path:
+                if (
+                    self._sqlite_vec_so is None
+                    or self._sqlite_timeout is None
+                    or self._sqlite_busy_timeout_ms is None
+                    or self._sqlite_vec_so == ""
+                ):
+                    missing_knobs: list[str] = []
+                    if self._sqlite_vec_so is None or self._sqlite_vec_so == "":
+                        missing_knobs.append("sqlite_vec_so")
+                    if self._sqlite_timeout is None:
+                        missing_knobs.append("sqlite_timeout")
+                    if self._sqlite_busy_timeout_ms is None:
+                        missing_knobs.append("sqlite_busy_timeout_ms")
+                    raise ValueError(
+                        f"rag_db_path requires sqlite_vec_so, sqlite_timeout and "
+                        f"sqlite_busy_timeout_ms; missing: {', '.join(missing_knobs)}"
+                    )
                 self._db = SQLiteHelper(
                     db_path=self._rag_db_path,
                     sqlite_vec_so=self._sqlite_vec_so,
