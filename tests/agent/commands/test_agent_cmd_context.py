@@ -13,6 +13,7 @@ from agent.commands.cmd_context import _ContextMixin
 from agent.commands.command_defs_list import _COMMANDS
 from agent.commands.output_port import CliOutputPort
 from agent.commands.registry import CommandRegistry
+from agent.context import RuntimeStats
 from agent.repl import completion_command_names
 from agent.services.context_view import _build_budget
 from agent.services.context_view import budget_breakdown as _budget_breakdown
@@ -29,11 +30,9 @@ class _FakeCmd(_ContextMixin):
 
 def _make_ctx() -> MagicMock:
     ctx = MagicMock()
-    ctx.stats.stat_turns = 3
-    ctx.stats.stat_tool_calls = 5
-    ctx.stats.stat_tool_errors = 1
-    ctx.stats.stat_latency = {}
-    ctx.stats.stat_input_tokens = None
+    # Real RuntimeStats: the reset now delegates to reset_session(), which a
+    # MagicMock attribute would silently no-op.
+    ctx.stats = RuntimeStats(stat_turns=3, stat_tool_calls=5, stat_tool_errors=1)
     ctx.conv.debug_mode = False
     ctx.conv.plan_mode = False
     ctx.conv.system_prompt_name = "default"

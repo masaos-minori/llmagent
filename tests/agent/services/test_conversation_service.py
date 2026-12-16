@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from agent.context import RuntimeStats
 from agent.services.conversation_service import clear_conversation
 from agent.services.enums import ConversationActionType
 
@@ -24,10 +25,14 @@ def _make_ctx(
     )
     ctx.conv.system_prompt_name = "default"
     ctx.conv.system_prompt_content = "You are helpful."
-    ctx.stats.stat_turns = 5
-    ctx.stats.stat_tool_calls = 3
-    ctx.stats.stat_tool_errors = 1
-    ctx.stats.stat_latency = {"llm": [0.1, 0.2]}
+    # Real RuntimeStats: the reset now delegates to reset_session(), which a
+    # MagicMock attribute would silently no-op.
+    ctx.stats = RuntimeStats(
+        stat_turns=5,
+        stat_tool_calls=3,
+        stat_tool_errors=1,
+        stat_latency={"llm": [0.1, 0.2]},
+    )
     ctx.services_required.llm = None
     return ctx
 

@@ -116,6 +116,33 @@ def _service(ctx: SimpleNamespace, order: list[str] | None = None):
     return SessionTransitionService(ctx, persister), persister, order  # type: ignore[arg-type] — SimpleNamespace stands in for AgentContext
 
 
+def _seed_all_stats(ctx: SimpleNamespace) -> None:
+    """Seed all nine RuntimeStats counters with distinct nonzero values."""
+    stats = ctx.stats
+    stats.stat_turns = 11
+    stats.stat_tool_calls = 12
+    stats.stat_tool_errors = 13
+    stats.stat_latency = {"llm": [1.5]}
+    stats.stat_input_tokens = 101
+    stats.stat_output_tokens = 202
+    stats.stat_serialization_events = [{"step": "serialize", "ms": 2.0}]
+    stats.stat_serialization_total_overhead_ms = 3.5
+    stats.stat_partial_completions = 7
+
+
+def _assert_stats_fresh(stats: RuntimeStats) -> None:
+    """Assert every per-session counter is at its fresh-session default (AC-1)."""
+    assert stats.stat_turns == 0
+    assert stats.stat_tool_calls == 0
+    assert stats.stat_tool_errors == 0
+    assert stats.stat_latency == {}
+    assert stats.stat_input_tokens is None
+    assert stats.stat_output_tokens is None
+    assert stats.stat_serialization_events == []
+    assert stats.stat_serialization_total_overhead_ms == 0.0
+    assert stats.stat_partial_completions == 0
+
+
 class TestLoad:
     async def test_commits_every_field_together(self, ctx: SimpleNamespace) -> None:
         old_gen = ctx.session.generation
@@ -292,6 +319,17 @@ class TestLoad:
 
         assert excinfo.value is original
 
+    async def test_all_nine_stat_fields_are_fresh_after_load(
+        self, ctx: SimpleNamespace
+    ) -> None:
+        """Regression (sessrev007 REQ-008): load resets all nine RuntimeStats fields."""
+        _seed_all_stats(ctx)
+        service, _, _ = _service(ctx)
+
+        await service.load(200)
+
+        _assert_stats_fresh(ctx.stats)
+
 
 class TestIdleCheck:
     @pytest.mark.parametrize("operation", ["load", "clear_new"])
@@ -388,3 +426,14 @@ class TestClearNew:
             await service.clear_new()
 
         assert _state_of(ctx) == before
+
+    async def test_all_nine_stat_fields_are_fresh_after_clear_new(
+        self, ctx: SimpleNamespace
+    ) -> None:
+        """Regression (sessrev007 REQ-008): clear_new resets all nine RuntimeStats fields."""
+        _seed_all_stats(ctx)
+        service, _, _ = _service(ctx)
+
+        await service.clear_new()
+
+        _assert_stats_fresh(ctx.stats)

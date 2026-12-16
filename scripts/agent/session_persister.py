@@ -57,6 +57,17 @@ logger = logging.getLogger(__name__)
 # `session` entry in `db.config.CAPACITY_STORE_PATH_KEYS`.
 SESSION_STORE_KEY = "session"
 
+# Summary keys whose counters are process-lifetime: the LLMClient/HistoryManager
+# owners accumulate them across sessions, so session transitions carry them over
+# and the persisted summary labels them (REQ-004).
+PROCESS_LIFETIME_COUNTER_KEYS = [
+    "parse_errors",
+    "heartbeat_timeouts",
+    "reconnects",
+    "compress_count",
+    "fallback_truncate_count",
+]
+
 
 class WarningSink(Protocol):
     """Where non-fatal persistence warnings are written (``CLIView`` satisfies it)."""
@@ -436,14 +447,18 @@ class SessionPersister:
                 "tool_calls": stats.tool_calls,
                 "tool_errors": stats.tool_errors,
                 "partial_completions": stats.partial_completions,
-                "parse_errors": getattr(llm, "stat_parse_errors", 0),
-                "heartbeat_timeouts": getattr(llm, "stat_heartbeat_timeouts", 0),
-                "reconnects": getattr(llm, "stat_reconnects", 0),
+                "parse_errors": llm.stat_parse_errors if llm is not None else 0,
+                "heartbeat_timeouts": (
+                    llm.stat_heartbeat_timeouts if llm is not None else 0
+                ),
+                "reconnects": llm.stat_reconnects if llm is not None else 0,
                 "input_tokens": stats.input_tokens,
                 "output_tokens": stats.output_tokens,
-                "compress_count": getattr(hist_mgr, "stat_compress_count", 0),
-                "fallback_truncate_count": getattr(
-                    hist_mgr, "stat_fallback_truncate_count", 0
+                "compress_count": hist_mgr.stat_compress_count
+                if hist_mgr is not None
+                else 0,
+                "fallback_truncate_count": (
+                    hist_mgr.stat_fallback_truncate_count if hist_mgr is not None else 0
                 ),
                 "latency_summary": _latency_summary(stats.latency),
                 "workflow_count": workflow_count,
@@ -452,6 +467,7 @@ class SessionPersister:
                 "artifacts": artifacts,
                 "rag_query_count": rag_query_count,
                 "rag_stage_outcomes": rag_stage_outcomes,
+                "counter_scopes": PROCESS_LIFETIME_COUNTER_KEYS,
             }
 
             if partial_sections:

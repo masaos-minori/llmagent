@@ -291,6 +291,24 @@ class RuntimeStats:
     stat_serialization_total_overhead_ms: float = 0.0
     stat_partial_completions: int = 0
 
+    def reset_session(self) -> None:
+        """Reset all per-session counters to fresh-session values.
+
+        Declaration rule: every field of this dataclass is per-session and is
+        covered here, so a new counter field must be reset in this method.
+        Token counters become not-measured (``None``), which stays
+        distinguishable from a measured 0.
+        """
+        self.stat_turns = 0
+        self.stat_tool_calls = 0
+        self.stat_tool_errors = 0
+        self.stat_latency = {}
+        self.stat_input_tokens = None
+        self.stat_output_tokens = None
+        self.stat_serialization_events = []
+        self.stat_serialization_total_overhead_ms = 0.0
+        self.stat_partial_completions = 0
+
 
 class ToolCallRecorder(Protocol):
     """Structural seam for writing agent-side tool_call_state rows.

@@ -13,15 +13,14 @@ if TYPE_CHECKING:
 
 
 def reset_session_stats(ctx: AgentContext) -> None:
-    """Reset all per-session counters to zero.
+    """Reset every per-session counter (all ``RuntimeStats`` fields) to fresh values.
 
-    Used by conversation_service.clear_conversation, SessionTransitionService._commit
-    / _commit_clear, and the startup path in repl_input_loop.
+    Delegates to ``RuntimeStats.reset_session()`` - the single declaration of the
+    per-session set. Token counters become not-measured (``None``). Used by
+    conversation_service.clear_conversation, SessionTransitionService._commit /
+    _commit_clear, and the startup path in repl_input_loop.
     """
-    ctx.stats.stat_turns = 0
-    ctx.stats.stat_tool_calls = 0
-    ctx.stats.stat_tool_errors = 0
-    ctx.stats.stat_latency = {}
+    ctx.stats.reset_session()
 
 
 def refresh_session_correlation(ctx: AgentContext) -> None:

@@ -8,18 +8,26 @@ row-count assertions, so a skipped write cannot be satisfied by accident.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import sqlite3
 import time
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import orjson
 import pytest
 from agent.config_dataclasses import DiagnosticsConfig
+from agent.context import RuntimeStats
 from agent.diagnostic_store import DiagnosticStore
 from agent.memory.models import HistoryMessage
 from agent.output_tags import OutputTag
-from agent.session_persister import SessionPersistenceSnapshot, SessionPersister
+from agent.session_lifecycle import reset_session_stats
+from agent.session_persister import (
+    SessionPersistenceSnapshot,
+    SessionPersister,
+    SessionStatsSnapshot,
+)
 from agent.workflow.state_store import StateStore
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
@@ -324,6 +332,7 @@ class TestPersistSessionDiagnosticsRoundTrip:
         "artifacts",
         "rag_query_count",
         "rag_stage_outcomes",
+        "counter_scopes",
     }
 
     @staticmethod
@@ -861,3 +870,92 @@ class TestPersistSessionDiagnosticsReadFailure:
         assert "partial_sections" not in summary
         assert len(self._warnings(caplog)) == 1
         assert "kind=rag_query" in caplog.text
+
+
+class TestSessionResetSummaryContract:
+    """Regression (sessrev007 REQ-008 row 2): reset then persist (AC-2, AC-4)."""
+
+    @staticmethod
+    def _stored_summary(db) -> dict:
+        (content,) = db.conn.execute(
+            "SELECT content FROM session_diagnostics WHERE kind='session_summary'"
+        ).fetchone()
+        return orjson.loads(content)
+
+    @pytest.mark.asyncio
+    async def test_reset_then_persist_fresh_per_session_carried_process_lifetime(
+        self, db
+    ) -> None:
+        ctx = _ctx(1)
+        ctx.stats = RuntimeStats(
+            stat_turns=11,
+            stat_tool_calls=12,
+            stat_tool_errors=13,
+            stat_latency={"llm": [1.5]},
+            stat_input_tokens=101,
+            stat_output_tokens=202,
+            stat_partial_completions=7,
+        )
+        ctx.services = SimpleNamespace(
+            llm=SimpleNamespace(
+                stat_parse_errors=2, stat_heartbeat_timeouts=1, stat_reconnects=3
+            ),
+            hist_mgr=SimpleNamespace(
+                stat_compress_count=4, stat_fallback_truncate_count=5
+            ),
+        )
+        persister = SessionPersister(
+            ctx,
+            DiagnosticStore(DiagnosticsConfig(), db_config=MIN_DB_CONFIG),
+            MagicMock(),
+        )
+
+        reset_session_stats(ctx)
+        await persister.persist_session_diagnostics()
+
+        summary = self._stored_summary(db)
+        # The declared per-session set is fresh after the reset...
+        assert summary["turns"] == 0
+        assert summary["tool_calls"] == 0
+        assert summary["tool_errors"] == 0
+        assert summary["partial_completions"] == 0
+        assert summary["input_tokens"] is None
+        assert summary["output_tokens"] is None
+        assert summary["latency_summary"] == {}
+        # ...while the process-lifetime counters keep their carried values (AC-4).
+        assert summary["parse_errors"] == 2
+        assert summary["heartbeat_timeouts"] == 1
+        assert summary["reconnects"] == 3
+        assert summary["compress_count"] == 4
+        assert summary["fallback_truncate_count"] == 5
+        assert summary["counter_scopes"] == [
+            "parse_errors",
+            "heartbeat_timeouts",
+            "reconnects",
+            "compress_count",
+            "fallback_truncate_count",
+        ]
+
+    def test_every_snapshot_field_maps_to_a_reset_covered_field(self) -> None:
+        """AC-2 subset check: the summary fields are a subset of the declared set."""
+        fresh = RuntimeStats()
+        seeded = RuntimeStats(
+            stat_turns=1,
+            stat_tool_calls=1,
+            stat_tool_errors=1,
+            stat_latency={"x": [1.0]},
+            stat_input_tokens=1,
+            stat_output_tokens=1,
+            stat_partial_completions=1,
+        )
+        seeded.stat_serialization_events = [{"step": "serialize"}]
+        seeded.stat_serialization_total_overhead_ms = 1.0
+
+        seeded.reset_session()
+
+        assert seeded == fresh  # the declaration covers every RuntimeStats field
+        stat_fields = {f.name for f in dataclasses.fields(RuntimeStats)}
+        for snapshot_field in dataclasses.fields(SessionStatsSnapshot):
+            mapped = f"stat_{snapshot_field.name}"
+            assert mapped in stat_fields
+            assert getattr(seeded, mapped) == getattr(fresh, mapped)
