@@ -76,9 +76,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the literal, lock, and fake with shared aliases keeping the orchestrator bridge | Pending | — | — | REQ-003, REQ-004; Plan step 5 |
-| 2 | Run the fault-group suites and the orchestrator suite at baselines | Pending | — | — | AC-5; Plan step 5 gate |
-| 3 | Delete the temporary _write_lock re-export after Phase 6 repoints the orchestrator | Pending | — | — | REQ-005; AC-4 |
+| 1 | Replace the literal, lock, and fake with shared aliases keeping the orchestrator bridge | Completed | — | 2026-12-16 | REQ-003, REQ-004; Plan step 5 |
+| 2 | Run the fault-group suites and the orchestrator suite at baselines | Completed | — | 2026-12-16 | 27/79+orchestrator 147 passed; commit 27a95de3e |
+| 3 | Delete the temporary _write_lock re-export after Phase 6 repoints the orchestrator | Completed | — | 2026-12-16 | REQ-005; AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -99,3 +99,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-044110
 - **Related target files**: `tests/agent/test_turn_persistence.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 68dab0f1d: literal `:45-61`, `_write_lock` `:63`, fake `:66-132` (`_guard` `:80-83`, auto-init `:93-97`), executescript sites `:147`/`:539` and the orchestrator bridge imports all matched; suite baseline 27.
+- Landed in commit 27a95de3e (Phase 5): literal replaced by `_SCHEMA_SQL = session_ddl()`, fake and `_write_lock` deleted, shared fault alias plus temporary `write_lock as _write_lock  # noqa: F401` bridge added. Deviation from step 1's conditional: `import threading` was kept - the module uses `threading.get_ident`/`Event`/`Thread` in thread tests at `:561-612` - the condition 'once nothing else uses it' is not met. Guard message unified to `injected turn-persistence failure`; `test_turn_persistence.py:843`'s assertion still matches. Step 3 landed in commit 9b68728d8: the bridge re-export deleted after the orchestrator repointed.
+- Gates: 27 + message_repo 79 + orchestrator 147 passed after each of the two commits; `rg "class _FakeSQLiteHelper"` and the `sessions` DDL grep 0 matches; all-Pass full gate run.

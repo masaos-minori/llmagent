@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the round literal and fake with shared core imports and rename the schema binding | Pending | — | — | REQ-003, REQ-004 |
-| 2 | Run the suite at its baseline and record the recorded addition in the commit message | Pending | — | — | REQ-002, AC-5 |
+| 1 | Replace the round literal and fake with shared core imports and rename the schema binding | Completed | — | 2026-12-16 | REQ-003, REQ-004 |
+| 2 | Run the suite at its baseline and record the recorded addition in the commit message | Completed | — | 2026-12-16 | REQ-002, AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-044110
 - **Related target files**: `tests/agent/test_llm_turn_runner.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 68dab0f1d: `_ROUND_SCHEMA_SQL` `:855-871` (FK-cascade loss confirmed against the production template), fake `:874-905` (no `begin_immediate`/auto-init, has `close`), executescript `:915` all matched; suite baseline 63.
+- Landed in commit debafe837 (Phase 3): `_ROUND_SCHEMA_SQL` renamed to `_SCHEMA_SQL = session_ddl()` and `:915` repointed; fake deleted for the core alias. The FK cascade returns in the DDL but stays inert (module sets no `PRAGMA foreign_keys`), closing the UNK-04 copy-loss at the DDL level; `begin_immediate`, auto-init, and `reset()` arrive as recorded REQ-002 inert additions (named in the commit message).
+- Gates: 63 passed; greps 0 matches; all-Pass full gate run.

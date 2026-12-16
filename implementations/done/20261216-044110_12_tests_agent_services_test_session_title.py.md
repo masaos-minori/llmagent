@@ -67,8 +67,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the sibling import with shared-fixture imports | Pending | — | — | REQ-005 |
-| 2 | Run the suite at its baseline and the AC-4 grep | Pending | — | — | AC-4, AC-5 |
+| 1 | Replace the sibling import with shared-fixture imports | Completed | — | 2026-12-16 | REQ-005 |
+| 2 | Run the suite at its baseline and the AC-4 grep | Completed | — | 2026-12-16 | AC-4, AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -89,3 +89,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-044110
 - **Related target files**: `tests/agent/services/test_session_title.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 68dab0f1d: `:19` sibling import and the `:155`/`:157-158` use sites matched byte-for-byte; suite baseline 12.
+- Landed in commit 9b68728d8 (Phase 6): `:19` replaced by the shared `FakeSQLiteHelper as _FakeSQLiteHelper, session_ddl` import plus the `_SCHEMA_SQL = session_ddl()` binding; `:155-158` byte-identical (AC-3, AC-4).
+- Gates: 12 passed; AC-4 grep `from tests.agent.test_session_restore import` 0 matches tree-wide; all-Pass full gate run.

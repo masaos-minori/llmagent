@@ -71,8 +71,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the three literals and the minimal fake with shared core imports | Pending | — | — | REQ-003, REQ-004 |
-| 2 | Run the suite at its baseline and record the recorded additions in the commit message | Pending | — | — | REQ-002, AC-5 |
+| 1 | Replace the three literals and the minimal fake with shared core imports | Completed | — | 2026-12-16 | REQ-003, REQ-004 |
+| 2 | Run the suite at its baseline and record the recorded additions in the commit message | Completed | — | 2026-12-16 | REQ-002, AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -93,3 +93,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-044110
 - **Related target files**: `tests/agent/test_regression_diagnostic_persist.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 68dab0f1d: `_SCHEMA` `:22-43` (already `strftime` for diagnostics, `datetime('now')` for messages), fake `:46-69` (its `open` carries a `**_: object` catch-all; no call site passed extra kwargs - REQ-002's keep-local exception was not triggered), inline `_SESSIONS_SCHEMA` blocks at `:161-167`/`:190-196` all matched; suite baseline 6.
+- Landed in commit debafe837 (Phase 3): `_SCHEMA` replaced by `_SCHEMA_SQL = session_ddl()`, the fixture executescript repointed, the two inline literals deleted in favor of `fake_db._conn.executescript(_SCHEMA_SQL)` - the shared sessions table is a strict superset of the inline minimal one (adds `undo_floor_message_id`), observable as no change at baseline - and the fake deleted for the core alias.
+- Gates: 6 passed; greps 0 matches; all-Pass full gate run.

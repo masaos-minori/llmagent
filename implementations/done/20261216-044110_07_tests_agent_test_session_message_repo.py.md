@@ -70,8 +70,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the literal and fake with shared fault-injecting imports | Pending | — | — | REQ-003, REQ-004 |
-| 2 | Run the fault-group suites at baselines | Pending | — | — | AC-5; Plan step 5 |
+| 1 | Replace the literal and fake with shared fault-injecting imports | Completed | — | 2026-12-16 | REQ-003, REQ-004 |
+| 2 | Run the fault-group suites at baselines | Completed | — | 2026-12-16 | AC-5; Plan step 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-044110
 - **Related target files**: `tests/agent/test_session_message_repo.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 68dab0f1d: literal `:28-42` and fake `:45-103` matched byte-for-byte; suite baseline 79. Verification finding not in the Plan's enumeration: the module also defines `class _ClosingFakeSQLiteHelper(_FakeSQLiteHelper)` at `:106` (context-exit close semantics asserted by two tests at `:718-733`); the alias recipe keeps that subclass byte-identical - it now extends the shared fault shape and its `super().__init__`/`super().fetchall` calls resolve unchanged.
+- Landed in commit 27a95de3e (Phase 5): literal and fake deleted, `_SCHEMA_SQL = session_ddl()` plus `FaultInjectingFakeSQLiteHelper as _FakeSQLiteHelper` alias added; the unused `from contextlib import contextmanager` import deleted; the ten fixture executescript sites and `_make` factories unchanged. Guard message unified (no assertion targets the wording); shared auto-init inert (`IF NOT EXISTS` after the fixtures' own executescript).
+- Gates: 79 passed; `test_all_invalid_roles_returns_without_write` unchanged; greps 0 matches; all-Pass full gate run.

@@ -225,19 +225,19 @@ This task is classified as **Path B**. Fifteen target rows in two trees (`tests/
 - **Residual**: the memory-domain fake pair, the two `_plain_ddl` duplicates, and the non-session private imports stay in place and are reported (`UNK-02`, `UNK-03`).
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-capture baselines and confirm the fake-shape enumeration | In Progress | 2026-12-15T20:06:35Z | — | Baselines for AC-1 to AC-7; the shape enumeration |
-| 2 | Create the shared fixture module and the guard test | In Progress | 2026-12-15T20:06:35Z | — | REQ-001, REQ-002, REQ-006; AC-1; additive commit |
-| 3 | Consolidate the core-shape group | In Progress | 2026-12-15T20:06:35Z | — | REQ-003, REQ-004 |
-| 4 | Consolidate the resettable group | In Progress | 2026-12-15T20:06:35Z | — | REQ-003, REQ-004; preserve `reset()` call sites |
-| 5 | Consolidate the fault-injecting group | In Progress | 2026-12-15T20:06:35Z | — | REQ-003, REQ-004; `_write_lock` moves to the shared module |
-| 6 | Remove the three sibling private imports | In Progress | 2026-12-15T20:06:35Z | — | REQ-005; AC-4 |
-| 7 | Record the convention in `rules/coding.md` | In Progress | 2026-12-15T20:06:35Z | — | REQ-010 documentation half |
-| 8 | Run the gates and report the residuals | In Progress | 2026-12-15T20:06:35Z | — | REQ-007, REQ-008, REQ-010; AC-5 to AC-7; the four residuals |
+| 1 | Re-capture baselines and confirm the fake-shape enumeration | Completed | 2026-12-15T20:06:35Z | 2026-12-16 | Baselines for AC-1 to AC-7; the shape enumeration |
+| 2 | Create the shared fixture module and the guard test | Completed | 2026-12-15T20:06:35Z | 2026-12-16 | commits b10c63c30/debafe837/b73bf13aa/27a95de3e/9b68728d8/55e975a73 |
+| 3 | Consolidate the core-shape group | Completed | 2026-12-15T20:06:35Z | 2026-12-16 | REQ-003, REQ-004 |
+| 4 | Consolidate the resettable group | Completed | 2026-12-15T20:06:35Z | 2026-12-16 | REQ-003, REQ-004; preserve `reset()` call sites |
+| 5 | Consolidate the fault-injecting group | Completed | 2026-12-15T20:06:35Z | 2026-12-16 | REQ-003, REQ-004; `_write_lock` moves to the shared module |
+| 6 | Remove the three sibling private imports | Completed | 2026-12-15T20:06:35Z | 2026-12-16 | REQ-005; AC-4 |
+| 7 | Record the convention in `rules/coding.md` | Completed | 2026-12-15T20:06:35Z | 2026-12-16 | REQ-010 documentation half |
+| 8 | Run the gates and report the residuals | Completed | 2026-12-15T20:06:35Z | 2026-12-16 | REQ-007, REQ-008, REQ-010; AC-5 to AC-7; the four residuals |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -250,21 +250,21 @@ This task is classified as **Path B**. Fifteen target rows in two trees (`tests/
 | Follow-up: single `_plain_ddl` stand-in owner - `tests/agent/memory/test_memory_retriever.py:76` and `tests/agent/test_session_memory_boundary.py:60` duplicate the vec0 stand-in (`UNK-02`) | 8 | Issue candidate | Not created - owner decision | — | — |
 | Follow-up: consolidate non-session private imports - six importers depend on `test_tool_policy` / `test_orchestrator` private harness names, adjacent to `replrev011`'s harness scope (`UNK-03`) | 8 | Issue candidate | Not created - owner decision | — | — |
 | Follow-up: fake modeling gaps - `begin_immediate` fidelity and the memory fake pair; the `test_llm_turn_runner.py` FK-cascade loss is already fixed by the schema switch (`UNK-04`) | 8 | Issue candidate | Not created - owner decision | — | — |
-| implementations/20261216-044110_01_tests_agent__session_test_store.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-044110_02_tests_agent_test_agent_session.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261216-044110_03_tests_agent_test_turn_persistence.py.md | 5,6 | Procedure | Pending | — | — |
-| implementations/20261216-044110_04_tests_agent_test_undo_db_memory_parity.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-044110_05_tests_agent_test_history_compression_consistency.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-044110_06_tests_agent_test_session_restore.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-044110_07_tests_agent_test_session_message_repo.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-044110_08_tests_agent_test_regression_undo_artifact.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-044110_09_tests_agent_test_llm_turn_runner.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-044110_10_tests_agent_test_tool_round_completion.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-044110_11_tests_agent_test_regression_diagnostic_persist.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-044110_12_tests_agent_services_test_session_title.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261216-044110_13_tests_agent_services_test_session_transition.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261216-044110_14_tests_agent_test_orchestrator.py.md | 5,6 | Procedure | Pending | — | — |
-| implementations/20261216-044110_15_rules_coding.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261216-044110_01_tests_agent__session_test_store.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-044110_02_tests_agent_test_agent_session.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261216-044110_03_tests_agent_test_turn_persistence.py.md | 5,6 | Procedure | Completed | — | — |
+| implementations/20261216-044110_04_tests_agent_test_undo_db_memory_parity.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-044110_05_tests_agent_test_history_compression_consistency.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-044110_06_tests_agent_test_session_restore.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-044110_07_tests_agent_test_session_message_repo.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-044110_08_tests_agent_test_regression_undo_artifact.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-044110_09_tests_agent_test_llm_turn_runner.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-044110_10_tests_agent_test_tool_round_completion.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-044110_11_tests_agent_test_regression_diagnostic_persist.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-044110_12_tests_agent_services_test_session_title.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261216-044110_13_tests_agent_services_test_session_transition.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261216-044110_14_tests_agent_test_orchestrator.py.md | 5,6 | Procedure | Completed | — | — |
+| implementations/20261216-044110_15_rules_coding.md.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

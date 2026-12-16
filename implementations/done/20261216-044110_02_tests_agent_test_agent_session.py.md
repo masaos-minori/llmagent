@@ -77,9 +77,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Append the guard test landing with the shared-module commit | Pending | — | — | REQ-006; AC-1; append-only diff |
-| 2 | Replace the literal, fake, and lock with shared imports in the resettable-group commit | Pending | — | — | REQ-003, REQ-004 |
-| 3 | Run the suite at baseline + 1 and the module-scoped greps | Pending | — | — | AC-2, AC-3, AC-5 |
+| 1 | Append the guard test landing with the shared-module commit | Completed | — | 2026-12-16 | guard test appended; suite 69=68+1; commit b10c63c30 |
+| 2 | Replace the literal, fake, and lock with shared imports in the resettable-group commit | Completed | — | 2026-12-16 | REQ-003, REQ-004 |
+| 3 | Run the suite at baseline + 1 and the module-scoped greps | Completed | — | 2026-12-16 | 82 passed (69/7/6); orchestrator 147; commit b73bf13aa |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -100,3 +100,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-044110
 - **Related target files**: `tests/agent/test_agent_session.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 68dab0f1d: `_SCHEMA_SQL` `:41-57`, `_write_lock` `:60`, fake `:63-129`, `:135` reset site and the five manual executescript sites all matched byte-for-byte; suite baseline re-measured at 68.
+- Step 1 landed in commit b10c63c30 (guard test appended, suite 68 to 69 = AC-7 tests/agent baseline + 1). Step 2 landed in commit b73bf13aa: literal, `_write_lock`, fake, and the now-unused `from threading import Lock` and `from contextlib import contextmanager` imports deleted; `_SCHEMA_SQL = session_ddl()` and the `ResettableFakeSQLiteHelper as _FakeSQLiteHelper` alias added; `:135` `reset()` and all executescript sites byte-identical.
+- Gates: suite 69 passed after each commit; `rg "CREATE TABLE IF NOT EXISTS sessions"` and `rg "class _FakeSQLiteHelper"` 0 matches; the guard assertion is the file's only `datetime('now')` occurrence (an assertion, not DDL); included in the all-Pass full gate run.

@@ -67,8 +67,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the literal, lock, and fake with shared resettable imports | Pending | — | — | REQ-003, REQ-004 |
-| 2 | Run the suite at its baseline count | Pending | — | — | AC-5 |
+| 1 | Replace the literal, lock, and fake with shared resettable imports | Completed | — | 2026-12-16 | REQ-003, REQ-004 |
+| 2 | Run the suite at its baseline count | Completed | — | 2026-12-16 | AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -89,3 +89,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-044110
 - **Related target files**: `tests/agent/test_regression_undo_artifact.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 68dab0f1d: literal `:32-48`, `_write_lock` `:51`, fake `:54-118`, `:123` reset site matched byte-for-byte; diff against the parity file's fake confirmed empty; suite baseline 6.
+- Landed in commit b73bf13aa (Phase 4): literal, `_write_lock`, fake, and the unused `Lock`/`contextmanager` imports replaced by the shared binding and resettable alias; `:123` reset site unchanged.
+- Gates: 6 passed (82 with the group); greps 0 matches; all-Pass full gate run.

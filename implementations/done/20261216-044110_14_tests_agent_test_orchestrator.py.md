@@ -74,8 +74,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the sibling import block, localize _initialized_conns, and delete the bridge re-export | Pending | — | — | REQ-005; Plan step 6 |
-| 2 | Run the orchestrator suite at baseline and the AC-4 greps | Pending | — | — | AC-4, AC-5 |
+| 1 | Replace the sibling import block, localize _initialized_conns, and delete the bridge re-export | Completed | — | 2026-12-16 | REQ-005; Plan step 6 |
+| 2 | Run the orchestrator suite at baseline and the AC-4 greps | Completed | — | 2026-12-16 | 205 passed (147/12/19/27); AC-4 grep clear; commit 9b68728d8 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -96,3 +96,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-044110
 - **Related target files**: `tests/agent/test_orchestrator.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 68dab0f1d: the three-name sibling import at `:47-51`, `_InjectingSQLiteHelper` at `:3953` (with its own `_guard(sql)` override and auto-init override), the `_write_lock` use at `:3971`, and the `:3886`/`:3991` executescript sites all matched; suite baseline 147.
+- Landed in commit 9b68728d8 (Phase 6): sibling import replaced by `session_ddl` (bound as `_SCHEMA_SQL`), `FaultInjectingFakeSQLiteHelper as _FakeSQLiteHelper`, and `write_lock as _write_lock`; `_InjectingSQLiteHelper` declares its own `_initialized_conns: set[int] = set()` and the three class-attribute reads point at it; the `# noqa: F401` bridge re-export was removed from `tests/agent/test_turn_persistence.py` in the same commit. `:3971` and the factory/executescript lines byte-identical.
+- Gates: 147 passed; AC-4 greps (`from tests.agent.test_turn_persistence import` 0 matches; `_write_lock` resolves only to the shared alias import and its use site); all-Pass full gate run.

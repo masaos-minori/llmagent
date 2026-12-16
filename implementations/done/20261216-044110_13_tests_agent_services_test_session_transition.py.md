@@ -66,8 +66,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the sibling import with shared-fixture imports | Pending | — | — | REQ-005 |
-| 2 | Run the suite at its baseline and the AC-4 grep | Pending | — | — | AC-4, AC-5 |
+| 1 | Replace the sibling import with shared-fixture imports | Completed | — | 2026-12-16 | REQ-005 |
+| 2 | Run the suite at its baseline and the AC-4 grep | Completed | — | 2026-12-16 | AC-4, AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -88,3 +88,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-044110
 - **Related target files**: `tests/agent/services/test_session_transition.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 68dab0f1d: `:28` sibling import and the executescript/`_make` use sites matched byte-for-byte; suite baseline 19.
+- Landed in commit 9b68728d8 (Phase 6): `:28` replaced by the shared core imports plus `_SCHEMA_SQL = session_ddl()`; every use site byte-identical.
+- Gates: 19 passed; AC-4 grep 0 matches; all-Pass full gate run.
