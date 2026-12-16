@@ -70,3 +70,18 @@ def test_dead_exception_classes_not_reintroduced() -> None:
         assert not hasattr(exceptions, name), (
             f"{name} was re-introduced in rag.exceptions"
         )
+
+
+def test_pipeline_stage_name_renamed() -> None:
+    """piprev010 REQ-006: the stage enum keeps exactly one member, REFINER."""
+    from rag import enums
+
+    assert not hasattr(enums, "PipelineStageName"), (
+        "PipelineStageName was re-introduced in rag.enums"
+    )
+    assert set(enums.RefinerStageName.__members__) == {"REFINER"}, (
+        "a deleted stage-name member was re-introduced in rag.enums"
+    )
+    assert enums.RefinerStageName.REFINER == "refiner", (
+        "the rename changed the stored stage-name value"
+    )
