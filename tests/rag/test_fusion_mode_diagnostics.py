@@ -65,7 +65,7 @@ def test_fusion_mode_dedup_only():
 @pytest.mark.asyncio
 async def test_fusion_stage_logs_info_on_dedup(caplog):
     """FusionStage.run() with use_rrf=False logs INFO about dedup mode."""
-    stage = FusionStage(use_rrf=False)
+    stage = FusionStage(rrf_k=60, use_rrf=False)
     ctx = PipelineContext(query="test", search_results=[[]])
     with caplog.at_level(logging.INFO, logger="rag.stages.fusion"):
         await stage.run(ctx)

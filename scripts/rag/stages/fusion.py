@@ -10,13 +10,11 @@ from rag.stage import PipelineContext, PipelineStage
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_RRF_K = 60
-
 
 class FusionStage(PipelineStage):
     """Reciprocal Rank Fusion (RRF) stage for merging search results from multiple queries."""
 
-    def __init__(self, rrf_k: int = _DEFAULT_RRF_K, use_rrf: bool = True) -> None:
+    def __init__(self, *, rrf_k: int, use_rrf: bool = True) -> None:
         """Initialize with RRF constant k and whether to apply RRF scoring."""
         self._rrf_k = rrf_k
         self._use_rrf = use_rrf

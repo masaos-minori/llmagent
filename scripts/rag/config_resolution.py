@@ -1,5 +1,9 @@
 """scripts/rag/config_resolution.py — Provides configuration resolution with priority ordering:
 CLI args > env vars > YAML config > defaults.
+
+`_DEFAULTS_FOR_ALL` owns the rag-layer defaults this resolver applies, including
+`rrf_k`. The rag-pipeline MCP process supplies its own values through
+`RagPipelineConfig` and `config/rag_pipeline_mcp_server.toml`.
 """
 
 import logging
@@ -215,6 +219,9 @@ def resolve_rag_config(
         ValueError: If ``use_search=True`` and any of ``rag_db_path``, ``llm_url``,
             ``embed_url`` is empty or ``None``.
     """
+    # Trust boundary: a RagConfigImpl is constructed only at the end of this function,
+    # after validation, so this early return deliberately skips re-validation; every
+    # dict-shaped input still runs the validator below.
     if isinstance(cfg, RagConfigImpl):
         return cfg
 

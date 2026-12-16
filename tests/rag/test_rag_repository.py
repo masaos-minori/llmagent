@@ -270,24 +270,24 @@ def _hit(
 class TestRagScorer:
     def test_single_list_preserves_order(self) -> None:
         hits = [_hit(1), _hit(2), _hit(3)]
-        result = RagScorer.rrf_merge([hits])
+        result = RagScorer.rrf_merge([hits], rrf_k=60)
         assert [h.chunk_id for h in result] == [1, 2, 3]
 
     def test_multiple_lists_aggregate_scores(self) -> None:
         hits_a = [_hit(1), _hit(2)]
         hits_b = [_hit(2), _hit(1)]
-        result = RagScorer.rrf_merge([hits_a, hits_b])
+        result = RagScorer.rrf_merge([hits_a, hits_b], rrf_k=60)
         # chunk_id=1 appears at rank 1 in A and rank 2 in B => higher score than chunk_id=2
         assert result[0].chunk_id == 1
         assert result[1].chunk_id == 2
 
     def test_empty_input_returns_empty(self) -> None:
-        result = RagScorer.rrf_merge([])
+        result = RagScorer.rrf_merge([], rrf_k=60)
         assert result == []
 
     def test_empty_list_in_list_is_ignored(self) -> None:
         hits = [_hit(1)]
-        result = RagScorer.rrf_merge([[], hits])
+        result = RagScorer.rrf_merge([[], hits], rrf_k=60)
         assert len(result) == 1
         assert result[0].chunk_id == 1
 
@@ -301,7 +301,7 @@ class TestRagScorer:
     def test_duplicate_chunks_keeps_first_occurrence(self) -> None:
         hits_a = [_hit(1), _hit(2)]
         hits_b = [_hit(1), _hit(3)]
-        result = RagScorer.rrf_merge([hits_a, hits_b])
+        result = RagScorer.rrf_merge([hits_a, hits_b], rrf_k=60)
         assert [h.chunk_id for h in result].count(1) == 1
 
     @pytest.mark.parametrize(
@@ -320,21 +320,21 @@ class TestRagScorer:
     def test_vector_and_fts_lists_keep_both_signals_in_either_order(
         self, lists: list[list[_RawHit]]
     ) -> None:
-        result = RagScorer.rrf_merge(lists)
+        result = RagScorer.rrf_merge(lists, rrf_k=60)
         assert len(result) == 1
         assert result[0].distance == pytest.approx(0.1)
         assert result[0].bm25_score == pytest.approx(-3.0)
 
     def test_vector_only_chunk_has_no_bm25_signal(self) -> None:
         result = RagScorer.rrf_merge(
-            [[_RawHit(chunk_id=1, content="vec", distance=0.1)]]
+            [[_RawHit(chunk_id=1, content="vec", distance=0.1)]], rrf_k=60
         )
         assert result[0].distance == pytest.approx(0.1)
         assert result[0].bm25_score is None
 
     def test_fts_only_chunk_has_no_distance_signal(self) -> None:
         result = RagScorer.rrf_merge(
-            [[_RawHit(chunk_id=1, content="fts", bm25_score=-3.0)]]
+            [[_RawHit(chunk_id=1, content="fts", bm25_score=-3.0)]], rrf_k=60
         )
         assert result[0].bm25_score == pytest.approx(-3.0)
         assert result[0].distance is None
@@ -345,7 +345,7 @@ class TestRagScorer:
             [
                 [_RawHit(chunk_id=1, content="a", distance=0.1)],
                 [_RawHit(chunk_id=1, content="b", distance=0.3)],
-            ]
+            ], rrf_k=60
         )
         assert result[0].distance == pytest.approx(0.1)
 
@@ -354,7 +354,7 @@ class TestRagScorer:
             [
                 [_RawHit(chunk_id=1, content="a", bm25_score=-2.0)],
                 [_RawHit(chunk_id=1, content="b", bm25_score=-1.0)],
-            ]
+            ], rrf_k=60
         )
         assert result[0].bm25_score == pytest.approx(-2.0)
 

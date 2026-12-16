@@ -65,7 +65,7 @@ use_rrf    = true
 use_rerank = true
 use_refiner = false
 
-# RRF smoothing constant (literature recommended value: 60)
+# RRF smoothing constant (literature recommended value: 60); accepted range >= 1, enforced at config resolution by RagConfigValidator; the rag-layer default is owned by rag/config_resolution.py _DEFAULTS_FOR_ALL
 rrf_k = 60
 
 # KNN/FTS5 result count per query

@@ -961,8 +961,13 @@ class TestFusionStage:
 
     def test_init_default_rrf_k(self):
         """Test FusionStage initialization with default rrf_k."""
-        stage = FusionStage()
+        stage = FusionStage(rrf_k=60)
         assert stage._rrf_k == 60
+
+    def test_fusion_stage_requires_rrf_k(self):
+        """Omitting rrf_k fails at construction; a silent default cannot return."""
+        with pytest.raises(TypeError):
+            FusionStage()
 
     def test_init_custom_rrf_k(self):
         """Test FusionStage initialization with custom rrf_k."""
@@ -995,7 +1000,7 @@ class TestFusionStage:
         """Test FusionStage with empty search results."""
         mock_context.search_results = []
 
-        stage = FusionStage()
+        stage = FusionStage(rrf_k=60)
 
         await stage.run(mock_context)
 
@@ -1006,7 +1011,7 @@ class TestFusionStage:
         """Test FusionStage with single result list."""
         mock_context.search_results = [[RawHit(chunk_id=1, content="result1")]]
 
-        stage = FusionStage()
+        stage = FusionStage(rrf_k=60)
 
         await stage.run(mock_context)
 
@@ -1020,7 +1025,7 @@ class TestFusionStage:
             [RawHit(chunk_id=1, content="result1_duplicate")],
         ]
 
-        stage = FusionStage()
+        stage = FusionStage(rrf_k=60)
 
         await stage.run(mock_context)
 
@@ -1035,7 +1040,7 @@ class TestFusionStage:
             [RawHit(chunk_id=2, content="result2")],
         ]
 
-        stage = FusionStage()
+        stage = FusionStage(rrf_k=60)
 
         await stage.run(mock_context)
 
@@ -1043,11 +1048,11 @@ class TestFusionStage:
             assert result.rrf_score > 0.0
 
     def test_init_use_rrf_default_true(self) -> None:
-        stage = FusionStage()
+        stage = FusionStage(rrf_k=60)
         assert stage._use_rrf is True
 
     def test_init_use_rrf_false(self) -> None:
-        stage = FusionStage(use_rrf=False)
+        stage = FusionStage(rrf_k=60, use_rrf=False)
         assert stage._use_rrf is False
 
     @pytest.mark.asyncio
@@ -1057,7 +1062,7 @@ class TestFusionStage:
             [RawHit(chunk_id=1, content="a"), RawHit(chunk_id=2, content="b")],
             [RawHit(chunk_id=1, content="a_dup"), RawHit(chunk_id=3, content="c")],
         ]
-        stage = FusionStage(use_rrf=False)
+        stage = FusionStage(rrf_k=60, use_rrf=False)
         await stage.run(mock_context)
         assert len(mock_context.merged) == 3
         for hit in mock_context.merged:
@@ -1070,7 +1075,7 @@ class TestFusionStage:
             [RawHit(chunk_id=1, content="a")],
             [RawHit(chunk_id=2, content="b")],
         ]
-        stage = FusionStage(use_rrf=True)
+        stage = FusionStage(rrf_k=60, use_rrf=True)
         await stage.run(mock_context)
         for hit in mock_context.merged:
             assert hit.rrf_score > 0.0

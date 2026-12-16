@@ -221,7 +221,7 @@ class RagScorer:
 
     @staticmethod
     def rrf_merge(
-        results_list: list[list[RawHit]] | list[list[RagHit]], rrf_k: int = 60
+        results_list: list[list[RawHit]] | list[list[RagHit]], *, rrf_k: int
     ) -> list[RagHit]:
         """Merge ranked lists via RRF: score(d)=Σ 1/(rrf_k+rank_i(d)); returns descending by score."""
         scores: dict[int, float] = {}
