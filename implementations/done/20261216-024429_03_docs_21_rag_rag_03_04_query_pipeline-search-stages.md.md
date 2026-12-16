@@ -74,9 +74,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read the search-stage section in its post-`piprev005` / post-`piprev007` / post-`piprev011` state (Plan Phase 1) | Pending | — | — | Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phase 6 - rewrites the retrieval bullets at `:41-42`; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 5 - rewrites the `rrf_k` bullet of this page; Gated: plans/done/20261215-120829_piprev011_false-lazy-import-claims.md phase 5 - adds its sentence to the same section |
-| 2 | Rewrite the `> **Error handling**` blockquote (Plan Phase 4) | Pending | — | — | REQ-006, AC-4; Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phase 6 - rewrites the retrieval bullets at `:41-42`; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 5 - rewrites the `rrf_k` bullet of this page; Gated: plans/done/20261215-120829_piprev011_false-lazy-import-claims.md phase 5 - adds its sentence to the same section |
-| 3 | Run the two docs checkers (Plan Phase 4) | Pending | — | — | AC-4, AC-6 |
+| 1 | Read the search-stage section in its post-`piprev005` / post-`piprev007` / post-`piprev011` state (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
+| 2 | Rewrite the `> **Error handling**` blockquote (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
+| 3 | Run the two docs checkers (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,3 +97,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-024429
 - **Related target files**: `docs/21_rag/rag_03_04_query_pipeline-search-stages.md`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD 9a6075e11: the `> **Error handling**` blockquote sat as a single line at `:47` (moved down one line by the closed `piprev011` sentence, as the `Gated` note predicted) and still carried both false claims; the retrieval bullets above it already name `RagRepository.vector_search` / `RagRepository.fts_search` (closed `piprev005` phase 6); `scripts/rag/stages/search.py` `get_status` was re-confirmed to return the FAILURE / DEGRADED pair.
+- Executed in Commit 3 (75449514f): the blockquote now names `_LEG_ERRORS` with its five members as the per-leg catch set, states both directions of the boundary, names the escape families in prose (sqlite3 error classes that are not `OperationalError` - `sqlite3.DatabaseError`, `sqlite3.InterfaceError`; a `TypeError` from the embedding packing helper; rag-layer classes that mix in no builtins of the set - worded generically because the rag-layer `SearchQueryError` the Issue named was deleted by the closed `piprev004` Plan), drops 'never propagated as exceptions to the caller' and the `fallback` claim, and states `degraded` with reason 'search leg failure' and `failure` with reason 'all search legs failed' under the every-attempted-leg-failed condition, matching the `rag_05_04` table row. The `fts_errors`, `embed_failed`, and per-query isolation sentences keep their current meaning (AC-4).
+- Gates: `rg -n "never propagated"` and `rg -n "reports \`fallback\`"` both return no match; `_LEG_ERRORS` named once; `check_docs_quality.py` and `check_docs_consistency.py --domain rag` clean; the diff holds no other docs file (`rag_04_dto-models-types.md` and `rag_03_03_query_pipeline-context-and-diagnostics.md` absent, AC-4).

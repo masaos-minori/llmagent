@@ -78,10 +78,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the two `except (` blocks, the two leg docstrings, the constants region, the counter lines, and `get_status` by content (Plan Phase 2 setup) | Pending | — | — | Gated: plans/done/20261215-120829_piprev011_false-lazy-import-claims.md phase 2 - edits this file's import block and function-level comments, moving every line number cited here |
-| 2 | Declare `_LEG_ERRORS` (new) with the five members in their current order and use it in both `except` clauses (Plan Phase 2) | Pending | — | — | REQ-001, REQ-002, REQ-003, AC-1; Gated: plans/done/20261215-120829_piprev011_false-lazy-import-claims.md phase 2 - edits this file's import block and function-level comments, moving every line number cited here |
-| 3 | Rewrite the two leg docstrings to bound their claim by `_LEG_ERRORS` (new) (Plan Phase 2) | Pending | — | — | REQ-004, AC-2 |
-| 4 | Run mypy, ruff, ruff format, and `tests/rag`, and confirm `git diff -- tests/` is empty for this commit (Plan Phase 2) | Pending | — | — | REQ-009 commit structure, AC-1, AC-2 |
+| 1 | Re-locate the two `except (` blocks, the two leg docstrings, the constants region, the counter lines, and `get_status` by content (Plan Phase 2 setup) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
+| 2 | Declare `_LEG_ERRORS` (new) with the five members in their current order and use it in both `except` clauses (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
+| 3 | Rewrite the two leg docstrings to bound their claim by `_LEG_ERRORS` (new) (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
+| 4 | Run mypy, ruff, ruff format, and `tests/rag`, and confirm `git diff -- tests/` is empty for this commit (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -102,3 +102,9 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-024429
 - **Related target files**: `scripts/rag/stages/search.py`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD 666289def (post-`piprev011`): the content anchors were re-located as the record directs - `_EMBED_CONCURRENCY = 8` at `:28` before the first `def` (`:31`), the vector leg docstring 'never raises past its leg' at `:56` with its `except (` tuple at `:60-65`, the FTS leg docstring at `:73` with its tuple at `:77-82`, the counter lines at `:118` and `:126`, and `get_status` returning `FAILURE, "all search legs failed"` / `DEGRADED, "search leg failure"`; `rg -c "sqlite3.OperationalError"` and `rg -c "struct.error"` each reported 2 at the baseline. The `piprev011` phase-2 edits had shifted every cited line number exactly as the `Gated` note predicted.
+- Executed in Commit 1 (41f0652cb): `_LEG_ERRORS: tuple[type[BaseException], ...]` was declared at module level (`:30`, after `_EMBED_CONCURRENCY`, before the first `def`) with the five members `sqlite3.OperationalError`, `RuntimeError`, `ValueError`, `OverflowError`, `struct.error` in their current order, both leg tuples were replaced by `except _LEG_ERRORS as e:`, and the two leg docstrings were rewritten to state the bounded claim (degrades for `_LEG_ERRORS`; any other exception propagates out of `SearchStage.run`). The git diff contains only the constant block, the two `except`-clause replacements, and the two docstring lines - the members moved verbatim, no type name added or removed, and the two `logger.warning` calls, the two `return [], True` statements, the counter lines and `get_status` are untouched (AC-2).
+- Gates at this commit: `uv run mypy scripts` clean on 512 source files; `uv run ruff check scripts/rag` and `uv run ruff format --check` clean; `check_docstrings.py` reported no new violations; `git diff -- tests/` was empty (REQ-009 commit structure); `uv run pytest tests/rag -q` passed 1089 (the recorded baseline with the `piprev011` seam test).
+- Wording correction recorded: AC-1 says `rg -c "_LEG_ERRORS"` reports 3, but `rg -c` counts matching lines and AC-2 simultaneously requires the two docstrings to name `_LEG_ERRORS`, so the landed count is 5 (declaration + two `except` clauses + two docstring mentions). The three code sites AC-1 counts are all present.

@@ -75,10 +75,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read the RagPipeline table in its post-`piprev004` / post-`piprev009` state and re-locate the two rows by content (Plan Phase 1) | Pending | — | — | Gated: plans/done/20261215-082930_piprev004_drop-unused-rag-vocabulary.md phase 8 - rewrites the `:101-105` paragraph above the table; Gated: plans/done/20261215-110742_piprev009_sqlite-default-conflict.md phase 6 - adds one row to this table |
-| 2 | Extend the "Retrieval leg failure" row with the declared catch set and the escape set (Plan Phase 5) | Pending | — | — | REQ-007, AC-5; Gated: plans/done/20261215-082930_piprev004_drop-unused-rag-vocabulary.md phase 8 - rewrites the `:101-105` paragraph above the table; Gated: plans/done/20261215-110742_piprev009_sqlite-default-conflict.md phase 6 - adds one row to this table |
-| 3 | Add the one stage-level-conversion sentence beside the table (Plan Phase 5) | Pending | — | — | REQ-007, AC-5 |
-| 4 | Confirm the recorded-unchanged regions and run the two docs checkers (Plan Phase 5) | Pending | — | — | REQ-008, AC-5, AC-6 |
+| 1 | Read the RagPipeline table in its post-`piprev004` / post-`piprev009` state and re-locate the two rows by content (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
+| 2 | Extend the "Retrieval leg failure" row with the declared catch set and the escape set (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
+| 3 | Add the one stage-level-conversion sentence beside the table (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
+| 4 | Confirm the recorded-unchanged regions and run the two docs checkers (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -99,3 +99,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-024429
 - **Related target files**: `docs/21_rag/rag_05_04-error-handling-reference.md`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD 75449514f: the table is in its post-`piprev004` / post-`piprev009` state - the `| Retrieval leg failure |` row sits at `:140`, the `| Cross-encoder failure |` row at `:141` with its already-correct lifecycle sentence, and the `sqlite_vec_so` row added by `piprev009` closes the table at `:143`; the exception-sibling paragraph above no longer names `SearchQueryError` (rewritten by `piprev004` REQ-010); the stage-level conversions were re-confirmed live: `scripts/rag/stages/mqe.py:50` `except RagExpansionError:` records `mqe_exception` at `:52`, and `scripts/rag/stages/rerank.py:66` `except RagRerankError:` records `rerank_exception`.
+- Executed in Commit 4 (22d6b1fb5): the 'Retrieval leg failure' row was extended with the declared set (`_LEG_ERRORS` and its five members) and the escape set before its existing counter and status sentences, which are kept verbatim; one sentence was added beside the table naming `mqe_exception` and `rerank_exception` as the stage-level conversions of rag-layer LLM failures, so the lifecycle catch tuple documented in the 'Cross-encoder failure' row reads as a defensive net rather than the LLM-failure handler.
+- Gates and scope: the diff for this file is exactly one changed row line plus two added lines; the 'Cross-encoder failure' row and the `:101-105` paragraph region are unchanged in the diff and `scripts/rag/exceptions.py` and `scripts/rag/stage_lifecycle.py` are absent from it (REQ-008, AC-5); `check_docs_quality.py` and `check_docs_consistency.py --domain rag` clean.

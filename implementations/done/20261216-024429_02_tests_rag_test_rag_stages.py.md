@@ -81,9 +81,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate `TestSearchStage`, `test_vector_error_still_returns_fts_hits`'s patch shape, and `test_both_legs_fail_counts_two_errors` by content (Plan Phase 1) | Pending | — | — | Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 3 - adds `test_fusion_stage_requires_rrf_k` (new) here (collected 76 to 77) and rewrites nine `FusionStage(` sites here; Gated: plans/done/20261215-120829_piprev011_false-lazy-import-claims.md phase 3 - adds the seam guard test to `TestSearchStage` (77 to 78) |
-| 2 | Append the four tests (new) to `TestSearchStage` in the commit after the extraction commit (Plan Phase 3) | Pending | — | — | REQ-005, REQ-009, AC-3; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 3 - collected baseline for this file must be re-captured after that Plan lands; Gated: plans/done/20261215-120829_piprev011_false-lazy-import-claims.md phase 3 - same, plus the seam guard test sits in the class this row extends |
-| 3 | Run the collected, pass, and impact-set runs and confirm the 9 injection sites and 17 patch strings unchanged (Plan Phase 3) | Pending | — | — | AC-3, AC-6 |
+| 1 | Re-locate `TestSearchStage`, `test_vector_error_still_returns_fts_hits`'s patch shape, and `test_both_legs_fail_counts_two_errors` by content (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
+| 2 | Append the four tests (new) to `TestSearchStage` in the commit after the extraction commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
+| 3 | Run the collected, pass, and impact-set runs and confirm the 9 injection sites and 17 patch strings unchanged (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | executed in piprev012 commits 41f0652cb 9a6075e11 75449514f 22d6b1fb5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -104,3 +104,9 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-024429
 - **Related target files**: `tests/rag/test_rag_stages.py`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD 41f0652cb: `TestSearchStage` at `:71`, `test_vector_error_still_returns_fts_hits` at `:470` and `test_both_legs_fail_counts_two_errors` at `:501` - the four new tests were inserted between that test and the following `test_fts_error_keeps_vector_hits`; collected 78 and the impact set collected 216 at the re-captured baseline (the plan's cited 76 / 211 are the pre-`piprev007` HEAD values).
+- Executed in Commit 2 (9a6075e11, the commit after the extraction commit per REQ-009): `test_vector_leg_database_error_propagates_without_counter` (sqlite3.DatabaseError on `vector_search` raises out of `SearchStage.run`, counters and `search_results` untouched), `test_fts_leg_type_error_propagates_without_counter` (TypeError mirror on `fts_search`), `test_leg_catch_set_is_one_declared_tuple` (`_LEG_ERRORS` equals the five members in order, and an `ast.walk` of the module asserts every `ExceptHandler.type` is the Name `_LEG_ERRORS`), and `test_both_legs_degrade_for_the_same_exception_type` (one `sqlite3.OperationalError` on both legs: `vector_errors == 1`, `fts_errors == 1`, `degraded is True`). The diff is 130 added lines with zero deletions; collected 78 to 82, 82 passed; impact set collected 216 to 220 (= baseline + 4), 220 passed; `tests/rag/test_stage_lifecycle.py` stays 42 collected with no new test (AC-3).
+- Implementation notes: the two propagation tests pre-seed `mock_context.search_diagnostics = SearchDiagnostics()` because `SearchStage.run` assigns context fields only after `_search_all_queries` returns, so the zero-counter assertions after `pytest.raises` verify the run stored nothing. The AST guard first failed on `ExceptHandler.test` (the attribute is `type`); corrected in one retry. Its loudness was verified out-of-band: an inlined-tuple sample flipped the guard assertion to `False`.
+- Count drift recorded, same wording note as the `piprev011` record: the 17 cited `"rag.stages.search.RagRepository"` sites are byte-identical (zero deletions in the diff); the file-level count is 18 to 21 because the `piprev011` seam test and the three new tests patch the same namespace.
