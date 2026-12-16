@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the :39 only-logs-a-warning sentence | Pending | — | — | REQ-007; commit 2; Plan step 4 |
-| 2 | Run the docs gates with the sibling docs rows | Pending | — | — | AC-5 |
+| 1 | Rewrite the :39 only-logs-a-warning sentence | Completed | — | 2026-12-17 | REQ-007; commit 2; Plan step 4 |
+| 2 | Run the docs gates with the sibling docs rows | Completed | — | 2026-12-17 | AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-080943
 - **Related target files**: `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 31e86c8d5: no drift - `:39` is exactly the pinned `/session load` transition paragraph ending "A failed finalization of the previous session only logs a warning, because that session's messages are already saved."; the verification re-confirmed the doc-option resolution (no finalization-warning text in `agent_09_01`, so this row plus the sibling monitoring sentence is the whole documentation change).
+- Executed in commit c9e1cf103: the sentence rewritten to "A failed finalization of the previous session warns through the command output when the entry point has a terminal port, and through the log otherwise, because that session's messages are already saved." - the two-case routing the code now implements, the "already saved" clause kept verbatim, every other clause of the paragraph byte-identical, and no sink table or new section added (REQ-007). Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): session_persister.py 466 -> 506 lines (protocol :59-64 -> :72-76, five `self._view.write_warning` sites :159/:336/:437/:458/:464 -> :172/:371/:477/:498/:504, drive site census :458 -> :498); session_transition.py 223 -> 221 (`for_context` :95-100 -> :93-98, hard-coded sink :100 -> :98; the :47-52 and :32 pins were exact); cmd_session.py call :539 -> :525-527; test_session_transition.py 387 -> 439 (caplog pin :165-178 -> :195-208); test_agent_cmd_session.py 1729 -> 1827 (assertion :400 -> :404); test_conversation_service.py patch :92-94 -> :96-99, assertion :96 -> :101; manifest `WarningSink` entry :1727-1728 -> :1723-1726; agent_10_05 bullet :125 -> :127.
+- Gates in the commit: `rg "only logs a warning"` over this file reports no match (AC-5); `check_docs_quality.py` reports no issues (179 files checked) and `check_docs_consistency.py --domain agent` reports no issues with the sibling docs rows. Full gates Pass at base 31e86c8d5f795553e67f274b3ba9359abf511796 (tests/agent 5789 = the 5787 baseline + the 2 new tests, as the Plan predicted; lint-imports 10 kept / 0 broken; check_test_taxonomy green after the separate debt-fix commit b1402e489 that classified tests/agent/test_session_store_repo.py - pre-existing sessrev003-era gate debt unrelated to this Plan; ruff/mypy/pre-commit/reference-drift green).

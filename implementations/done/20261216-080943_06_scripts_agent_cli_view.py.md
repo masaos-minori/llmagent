@@ -70,8 +70,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the WarningSink conformance sentence to the CLIView docstring | Pending | — | — | REQ-004; commit 1; Plan step 3 |
-| 2 | Confirm no agent.session_persister import is added | Pending | — | — | AC-3 |
+| 1 | Add the WarningSink conformance sentence to the CLIView docstring | Completed | — | 2026-12-17 | REQ-004; commit 1; Plan step 3 |
+| 2 | Confirm no agent.session_persister import is added | Completed | — | 2026-12-17 | AC-3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-080943
 - **Related target files**: `scripts/agent/cli_view.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 31e86c8d5: the replrev009/010 dependency held (71f21c3b6/79a1db1f1 are ancestors, verified by `git merge-base`) - the file is 159 lines with `CLIView` at :23 and the `write_warning` delegation at :137-139, both exact pins.
+- Executed in commit eb9469616: the class docstring gained the one sentence "It satisfies ``agent.session_persister.WarningSink`` for session-finalization warnings." and the file gained no import - `git diff` is docstring-only (REQ-004, the no-new-edge AC-4 check). Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): session_persister.py 466 -> 506 lines (protocol :59-64 -> :72-76, five `self._view.write_warning` sites :159/:336/:437/:458/:464 -> :172/:371/:477/:498/:504, drive site census :458 -> :498); session_transition.py 223 -> 221 (`for_context` :95-100 -> :93-98, hard-coded sink :100 -> :98; the :47-52 and :32 pins were exact); cmd_session.py call :539 -> :525-527; test_session_transition.py 387 -> 439 (caplog pin :165-178 -> :195-208); test_agent_cmd_session.py 1729 -> 1827 (assertion :400 -> :404); test_conversation_service.py patch :92-94 -> :96-99, assertion :96 -> :101; manifest `WarningSink` entry :1727-1728 -> :1723-1726; agent_10_05 bullet :125 -> :127.
+- Gates in the commit: `uv run python tools/check_docstrings.py` reports "OK - no new violations (252 grandfathered in the baseline)". Full gates Pass at base 31e86c8d5f795553e67f274b3ba9359abf511796 (tests/agent 5789 = the 5787 baseline + the 2 new tests, as the Plan predicted; lint-imports 10 kept / 0 broken; check_test_taxonomy green after the separate debt-fix commit b1402e489 that classified tests/agent/test_session_store_repo.py - pre-existing sessrev003-era gate debt unrelated to this Plan; ruff/mypy/pre-commit/reference-drift green).

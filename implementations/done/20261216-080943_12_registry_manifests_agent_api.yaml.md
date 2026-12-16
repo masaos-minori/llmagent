@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run --manifests, review the diff, run --check | Pending | — | — | REQ-008; commit 2; Plan step 4 |
-| 2 | Record the reviewed entry addition | Pending | — | — | AC-5 |
+| 1 | Run --manifests, review the diff, run --check | Completed | — | 2026-12-17 | REQ-008; commit 2; Plan step 4 |
+| 2 | Record the reviewed entry addition | Completed | — | 2026-12-17 | AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-080943
 - **Related target files**: `registry/manifests/agent_api.yaml`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 31e86c8d5: the `WarningSink` entry sits at :1723-1726 (census :1727-1728, shifted by predecessor entries), the only `WarningSink` spelling in the manifest.
+- Executed in commit c9e1cf103 (tool-owned, zero hand edits): `generate_reference_table.py --manifests` rewrote every manifest and the reviewed diff held exactly the expected changes - a new `LogWarningSink` entry beside `WarningSink` in the `scripts/agent/session_persister.py` block and the `clear_conversation` signature gaining `out` (REQ-008; a real manifest change, unlike sessrev008's no-op). One execution finding reported rather than hidden (the Plan's Risks mitigation): `agent_subpackages` renders its guarded block from this same manifest with no manifest of its own (`MANIFESTS_BY_DOMAIN` design), so the regenerated signature also had to re-render `agent_14`; the first `--type agent` run missed that doc, the full pytest run's two drift tests caught it, and re-running the tool unrestricted fixed it inside this same commit - the other manifests re-wrote byte-identically (no predecessor churn to report). Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): session_persister.py 466 -> 506 lines (protocol :59-64 -> :72-76, five `self._view.write_warning` sites :159/:336/:437/:458/:464 -> :172/:371/:477/:498/:504, drive site census :458 -> :498); session_transition.py 223 -> 221 (`for_context` :95-100 -> :93-98, hard-coded sink :100 -> :98; the :47-52 and :32 pins were exact); cmd_session.py call :539 -> :525-527; test_session_transition.py 387 -> 439 (caplog pin :165-178 -> :195-208); test_agent_cmd_session.py 1729 -> 1827 (assertion :400 -> :404); test_conversation_service.py patch :92-94 -> :96-99, assertion :96 -> :101; manifest `WarningSink` entry :1727-1728 -> :1723-1726; agent_10_05 bullet :125 -> :127.
+- Gates in the commit: `generate_reference_table.py --check` reports "No drift found" and `tests/tools/test_generate_reference_table.py` is 34/34 green. Full gates Pass at base 31e86c8d5f795553e67f274b3ba9359abf511796 (tests/agent 5789 = the 5787 baseline + the 2 new tests, as the Plan predicted; lint-imports 10 kept / 0 broken; check_test_taxonomy green after the separate debt-fix commit b1402e489 that classified tests/agent/test_session_store_repo.py - pre-existing sessrev003-era gate debt unrelated to this Plan; ruff/mypy/pre-commit/reference-drift green).

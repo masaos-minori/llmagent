@@ -200,16 +200,16 @@ This task is classified as **Path B**. It deliberately changes user-visible outp
 - **Residual**: none - both Unresolved Questions have recorded decisions with revert paths.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed (2026-12-17)
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Predecessor gate; owner decision surfaced; re-read files; re-capture baselines | In Progress | — | — | UNK-01, UNK-03 |
-| 2 | Write the two failing-first tests | In Progress | — | — | REQ-006 |
-| 3 | Sink unification, selection threading, assertion updates; static + suites | In Progress | — | — | REQ-001..REQ-004 |
-| 4 | Docs rewrite, regeneration, docs gates | In Progress | — | — | REQ-007, REQ-008 |
-| 5 | AC greps, diff checks, full gates, report | In Progress | — | — | AC-1..AC-6 |
+| 1 | Predecessor gate; owner decision surfaced; re-read files; re-capture baselines | Completed | — | 2026-12-17 | UNK-01, UNK-03 |
+| 2 | Write the two failing-first tests | Completed | — | 2026-12-17 | REQ-006 |
+| 3 | Sink unification, selection threading, assertion updates; static + suites | Completed | — | 2026-12-17 | REQ-001..REQ-004 |
+| 4 | Docs rewrite, regeneration, docs gates | Completed | — | 2026-12-17 | REQ-007, REQ-008 |
+| 5 | AC greps, diff checks, full gates, report | Completed | — | 2026-12-17 | commits eb9469616 + c9e1cf103; taxonomy debt fix b1402e489; full gates Pass; tests/agent 5789 |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -220,19 +220,19 @@ This task is classified as **Path B**. It deliberately changes user-visible outp
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: none - both "Needs confirmation" questions were resolved with recorded decisions (Q1 recommendation gated in step 1 with a revert path; Q2 injected-collaborator adopted) | 5 | Issue candidate | Not created - resolved | — | — |
-| implementations/20261216-080943_01_scripts_agent_session_persister.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-080943_02_scripts_agent_services_session_transition.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-080943_03_scripts_agent_services_conversation_service.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-080943_04_scripts_agent_commands_cmd_context.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-080943_05_scripts_agent_commands_cmd_session.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-080943_06_scripts_agent_cli_view.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-080943_07_tests_agent_services_test_session_transition.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261216-080943_08_tests_agent_commands_test_agent_cmd_session.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-080943_09_tests_agent_services_test_conversation_service.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-080943_10_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-080943_11_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-080943_12_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-080943_13_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261216-080943_01_scripts_agent_session_persister.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-080943_02_scripts_agent_services_session_transition.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-080943_03_scripts_agent_services_conversation_service.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-080943_04_scripts_agent_commands_cmd_context.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-080943_05_scripts_agent_commands_cmd_session.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-080943_06_scripts_agent_cli_view.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-080943_07_tests_agent_services_test_session_transition.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261216-080943_08_tests_agent_commands_test_agent_cmd_session.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-080943_09_tests_agent_services_test_conversation_service.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-080943_10_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-080943_11_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-080943_12_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-080943_13_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

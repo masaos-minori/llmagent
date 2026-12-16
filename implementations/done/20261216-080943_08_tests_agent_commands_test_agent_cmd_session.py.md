@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the :400 for_context assertion | Pending | — | — | REQ-003; commit 1; Plan step 3 |
-| 2 | Run the commands suite at 84 collected green | Pending | — | — | AC-2, AC-6 |
+| 1 | Update the :400 for_context assertion | Completed | — | 2026-12-17 | REQ-003; commit 1; Plan step 3 |
+| 2 | Run the commands suite at 84 collected green | Completed | — | 2026-12-17 | AC-2, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-080943
 - **Related target files**: `tests/agent/commands/test_agent_cmd_session.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 31e86c8d5: the file is 1827 lines (census 1729) - the `for_context` patch block reads :398-401 and the pinned assertion sits at :404 `for_context.assert_called_once_with(cmd._ctx)` (census :400), shifted by the sessrev004 predecessor hunks; 85 collected (the pinned 84 plus the 004-added test, drift already recorded in the sessrev008 results).
+- Executed in commit eb9469616: only the :404 line changed, to `for_context.assert_called_once_with(cmd._ctx, view=cmd._out)` (REQ-003); the patch block, the `SessionRestoreResult` construction and every other assertion are byte-identical, and the suite's other `for_context` patch sites (e.g. :422) assert no call args, so they needed no edit and got none. Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): session_persister.py 466 -> 506 lines (protocol :59-64 -> :72-76, five `self._view.write_warning` sites :159/:336/:437/:458/:464 -> :172/:371/:477/:498/:504, drive site census :458 -> :498); session_transition.py 223 -> 221 (`for_context` :95-100 -> :93-98, hard-coded sink :100 -> :98; the :47-52 and :32 pins were exact); cmd_session.py call :539 -> :525-527; test_session_transition.py 387 -> 439 (caplog pin :165-178 -> :195-208); test_agent_cmd_session.py 1729 -> 1827 (assertion :400 -> :404); test_conversation_service.py patch :92-94 -> :96-99, assertion :96 -> :101; manifest `WarningSink` entry :1727-1728 -> :1723-1726; agent_10_05 bullet :125 -> :127.
+- Gates in the commit: `uv run pytest tests/agent/commands/test_agent_cmd_session.py -q` - 85 collected, identical outcomes (AC-6). Full gates Pass at base 31e86c8d5f795553e67f274b3ba9359abf511796 (tests/agent 5789 = the 5787 baseline + the 2 new tests, as the Plan predicted; lint-imports 10 kept / 0 broken; check_test_taxonomy green after the separate debt-fix commit b1402e489 that classified tests/agent/test_session_store_repo.py - pre-existing sessrev003-era gate debt unrelated to this Plan; ruff/mypy/pre-commit/reference-drift green).

@@ -75,8 +75,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Insert the public LogWarningSink class after the WarningSink protocol | Pending | — | — | REQ-001; commit 1; Plan step 3 |
-| 2 | Run ruff/mypy with the sibling rows landed | Pending | — | — | AC-1, AC-4, AC-6 |
+| 1 | Insert the public LogWarningSink class after the WarningSink protocol | Completed | — | 2026-12-17 | REQ-001; commit 1; Plan step 3 |
+| 2 | Run ruff/mypy with the sibling rows landed | Completed | — | 2026-12-17 | AC-1, AC-4, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,3 +97,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-080943
 - **Related target files**: `scripts/agent/session_persister.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD 31e86c8d5 (predecessors confirmed landed: sessrev005/006/007/008 Plans in `plans/done/`, replrev009/010 commits 71f21c3b6/79a1db1f1 ancestors via `git merge-base`): the file is 506 lines, not the census'd 466 - the `WarningSink` protocol sits at :72-76 (census :59-64), the module logger at :49 was exact, the five `self._view.write_warning` sites read :172/:371/:477/:498/:504, and the deterministic diagnostics-save-failure site (`Diagnostics could not be saved: {format_sqlite_error(e)}`) was at :498-499; the constructor's third parameter was the injected `WarningSink` at :140 as pinned.
+- Executed in commit eb9469616: `LogWarningSink` inserted immediately after the protocol block (class at :80-88), its body the byte-moved `logger.warning("Session finalization: %s", msg)`; `git diff` for this file shows 11 insertions and 0 deletions - the protocol text, the five calls, their message strings, the `format_sqlite_error()` rows and the constructor signature are byte-identical (REQ-001, REQ-005; AC-4). Accepted consequence recorded during verification: the fallback warning now logs under the `agent.session_persister` logger instead of `agent.services.session_transition`; nothing in `tests/` pins the old logger name - the suite matches message bodies only. Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): session_persister.py 466 -> 506 lines (protocol :59-64 -> :72-76, five `self._view.write_warning` sites :159/:336/:437/:458/:464 -> :172/:371/:477/:498/:504, drive site census :458 -> :498); session_transition.py 223 -> 221 (`for_context` :95-100 -> :93-98, hard-coded sink :100 -> :98; the :47-52 and :32 pins were exact); cmd_session.py call :539 -> :525-527; test_session_transition.py 387 -> 439 (caplog pin :165-178 -> :195-208); test_agent_cmd_session.py 1729 -> 1827 (assertion :400 -> :404); test_conversation_service.py patch :92-94 -> :96-99, assertion :96 -> :101; manifest `WarningSink` entry :1727-1728 -> :1723-1726; agent_10_05 bullet :125 -> :127.
+- Gates in the commit: `uv run mypy scripts/agent` green, which is the structural-conformance proof at the production `SessionPersister(` construction; `ruff`/`mypy` green with the sibling rows landed. Full gates Pass at base 31e86c8d5f795553e67f274b3ba9359abf511796 (tests/agent 5789 = the 5787 baseline + the 2 new tests, as the Plan predicted; lint-imports 10 kept / 0 broken; check_test_taxonomy green after the separate debt-fix commit b1402e489 that classified tests/agent/test_session_store_repo.py - pre-existing sessrev003-era gate debt unrelated to this Plan; ruff/mypy/pre-commit/reference-drift green).
