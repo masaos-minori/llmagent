@@ -79,7 +79,7 @@ In the first user turn, if session title generation fails, the following fallbac
 | `first_input` is empty | `"(New Session)"` | WARNING |
 | `set_title()` DB write failure | Title is not persisted | ERROR |
 
-All failure cases are non-blocking, and the session continues normally. When a fallback occurs, an audit log entry is issued: `session_title_fallback session_id=<id> generation=<n> error=<exception class>`. Neither the audit entry nor the logs carry the title text or the raw failure reason, and the fallback title is written only while the session and generation that started the task are still current. Title pending for that session is reset in a `finally` block regardless of the result.
+All failure cases are non-blocking, and the session continues normally. When a fallback occurs, an audit log entry is issued: `session_title_fallback session_id=<id> generation=<n> error=<exception class>`. Neither the audit entry nor the logs carry the title text or the raw failure reason, and the fallback title is written only while the session and generation that started the task are still current. Title pending for that session is reset in a `finally` block regardless of the result. The prompt input sent to the title LLM is capped by a fixed bound owned by the session title service; the cap limits only what the model sees, not the stored or displayed title.
 
 ## Responsibility Boundary
 
