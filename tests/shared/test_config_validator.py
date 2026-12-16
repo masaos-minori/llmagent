@@ -271,6 +271,39 @@ class TestRemovedRagDelegationKeys:
         assert result.ok is True
         assert len(result.errors) == 0
 
+    def test_sqlite_timeout_below_minimum_rejected(self) -> None:
+        result = self.validator.validate({"sqlite_timeout": 0})
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "sqlite_timeout" in result.errors[0]
+
+    def test_sqlite_timeout_negative_rejected(self) -> None:
+        result = self.validator.validate({"sqlite_timeout": -1})
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "sqlite_timeout" in result.errors[0]
+
+    def test_sqlite_timeout_non_int_rejected(self) -> None:
+        result = self.validator.validate({"sqlite_timeout": "30"})
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "sqlite_timeout" in result.errors[0]
+
+    def test_sqlite_timeout_bool_rejected(self) -> None:
+        result = self.validator.validate({"sqlite_timeout": True})
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "sqlite_timeout" in result.errors[0]
+
+    def test_sqlite_timeout_boundary_accepted(self) -> None:
+        result = self.validator.validate({"sqlite_timeout": 1})
+        assert result.ok is True
+
+    def test_sqlite_timeout_absent_is_not_checked(self) -> None:
+        result = self.validator.validate({})
+        assert result.ok is True
+        assert len(result.errors) == 0
+
 
 class TestCapacityBlockRule:
     """REQ-002, AC-2: capacity keys are checked for unit, direction, and owner equality."""

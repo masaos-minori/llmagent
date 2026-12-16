@@ -20,6 +20,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
+from db.config import DEFAULT_SQLITE_BUSY_TIMEOUT_MS, DEFAULT_SQLITE_TIMEOUT
 from mcp_servers.rag_pipeline.rag_pipeline_models import RagPipelineConfig
 from rag.config_resolution import (
     CAPACITY_FIELDS,
@@ -358,10 +359,54 @@ def test_all_empty_required_fields_named_together(mock_validator):
     assert "rag_db_path" in message
     assert "llm_url" in message
     assert "embed_url" in message
+    assert "sqlite_vec_so" in message
 
 
 def test_use_search_false_without_path_resolves(mock_validator):
     """REQ-002/AC-2: use_search=False without a path still resolves."""
+    result = resolve_rag_config({"use_search": False})
+    assert isinstance(result, RagConfigImpl)
+
+
+def test_sqlite_timeouts_resolve_to_db_layer_constants():
+    """REQ-004/AC-2: the resolver timeout defaults are the db-layer constants."""
+    result = resolve_rag_config(
+        {
+            "use_search": True,
+            "rag_db_path": "/x",
+            "sqlite_vec_so": "/x/vec.so",
+            "llm_url": "u",
+            "embed_url": "e",
+        }
+    )
+    assert result.sqlite_timeout == DEFAULT_SQLITE_TIMEOUT
+    assert result.sqlite_busy_timeout_ms == DEFAULT_SQLITE_BUSY_TIMEOUT_MS
+
+
+def test_sqlite_timeout_below_minimum_raises():
+    """REQ-003/AC-3: a sub-minimum sqlite_timeout aborts resolution naming the key."""
+    with pytest.raises(ValueError, match="sqlite_timeout"):
+        resolve_rag_config({"sqlite_timeout": 0})
+    with pytest.raises(ValueError, match="sqlite_timeout"):
+        resolve_rag_config({"sqlite_timeout": -1})
+
+
+def test_vec_path_required_when_use_search():
+    """REQ-005/AC-4: use_search=True with an empty sqlite_vec_so raises naming it."""
+    with pytest.raises(ValueError, match="sqlite_vec_so"):
+        resolve_rag_config(
+            {
+                "use_search": True,
+                "rag_db_path": "/x",
+                "sqlite_vec_so": "",
+                "llm_url": "u",
+                "embed_url": "e",
+            }
+        )
+
+
+def test_vec_path_not_required_when_use_search_false():
+    """REQ-005/AC-4: use_search=False without any vec path still resolves."""
     result = resolve_rag_config({"use_search": False})
     assert isinstance(result, RagConfigImpl)
 

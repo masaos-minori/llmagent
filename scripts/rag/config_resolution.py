@@ -10,6 +10,7 @@ import logging
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from db.config import DEFAULT_SQLITE_BUSY_TIMEOUT_MS, DEFAULT_SQLITE_TIMEOUT
 from shared.config_loader import ConfigLoader
 from shared.config_validator import RagConfigValidator
 from shared.types import RagConfig
@@ -93,9 +94,9 @@ _DEFAULTS_FOR_ALL = {
     "llm_url": "",
     "embed_url": "",
     "rag_db_path": "",
-    "sqlite_vec_so": "/opt/llm/sqlite-vec/vec0.so",
-    "sqlite_timeout": 5,
-    "sqlite_busy_timeout_ms": 5000,
+    "sqlite_vec_so": "",
+    "sqlite_timeout": DEFAULT_SQLITE_TIMEOUT,
+    "sqlite_busy_timeout_ms": DEFAULT_SQLITE_BUSY_TIMEOUT_MS,
     "embed_retry": 3,
     "embed_workers": 4,
     "mqe_prompt_template": "Expand query: {query}",
@@ -171,13 +172,13 @@ def resolve_capacity_values(cfg: Mapping[str, Any]) -> dict[str, Any]:
 def _require_search_fields(filtered_cfg: dict[str, Any]) -> None:
     """Raise when ``use_search=True`` and a required field is empty or ``None``.
 
-    Checks ``rag_db_path``, ``llm_url``, ``embed_url`` in that order and names all
-    empty fields together.
+    Checks ``rag_db_path``, ``sqlite_vec_so``, ``llm_url``, ``embed_url`` in that
+    order and names all empty fields together.
     """
     if not filtered_cfg.get("use_search", False):
         return
     empty_fields: list[str] = []
-    for field_name in ("rag_db_path", "llm_url", "embed_url"):
+    for field_name in ("rag_db_path", "sqlite_vec_so", "llm_url", "embed_url"):
         value = filtered_cfg.get(field_name)
         if value == "" or value is None:
             empty_fields.append(field_name)
@@ -216,8 +217,8 @@ def resolve_rag_config(
     carried on the returned object; use `resolve_capacity_values()` for the block.
 
     Raises:
-        ValueError: If ``use_search=True`` and any of ``rag_db_path``, ``llm_url``,
-            ``embed_url`` is empty or ``None``.
+        ValueError: If ``use_search=True`` and any of ``rag_db_path``, ``sqlite_vec_so``,
+            ``llm_url``, ``embed_url`` is empty or ``None``.
     """
     # Trust boundary: a RagConfigImpl is constructed only at the end of this function,
     # after validation, so this early return deliberately skips re-validation; every
