@@ -250,7 +250,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261216-010030
-- **Evidence revision**: pending — `tools/check_evidence_freshness.py record --write` refuses because this Plan cites `plans/20261215-235722_crawlrev003_crawler-config-parse-duplication.md`, which is still uncommitted. Every claim was verified at `d7e99d625b023b0a8c60392fed650058afff1efb`, so the line records that revision once the earlier cycle plans are committed; the commit of the plans does not move HEAD relative to the verified files.
+- **Evidence revision**: d2228f9af1aeb5300a553fed88de4fb1dfec65f0
 - **Related target files**: pending — filled once `Frozen`
 
 ### Requirement Traceability
