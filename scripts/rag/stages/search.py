@@ -27,6 +27,14 @@ logger = Logger(__name__, "/opt/llm/logs/search.log")
 # Bounds in-flight embedding requests per search run.
 _EMBED_CONCURRENCY = 8
 
+_LEG_ERRORS: tuple[type[BaseException], ...] = (
+    sqlite3.OperationalError,
+    RuntimeError,
+    ValueError,
+    OverflowError,
+    struct.error,
+)
+
 
 async def _search_all_queries(
     queries: list[str],
@@ -53,34 +61,22 @@ async def _search_all_queries(
     async def _vector_leg(
         repo: RagRepository, embedding: list[float], top_k: int, query: str
     ) -> tuple[list[RawHit], bool]:
-        """Return (hits, failed) for the vector leg; never raises past its leg."""
+        """Return (hits, failed) for the vector leg; degrades for `_LEG_ERRORS`, any other exception propagates out of `SearchStage.run`."""
         try:
             hits = cast("list[RawHit]", repo.vector_search(embedding, top_k))
             return hits, False
-        except (
-            sqlite3.OperationalError,
-            RuntimeError,
-            ValueError,
-            OverflowError,
-            struct.error,
-        ) as e:
+        except _LEG_ERRORS as e:
             logger.warning("Vector search failed for '%s': %s", query, e)
             return [], True
 
     async def _fts_leg(
         repo: RagRepository, query: str, top_k: int
     ) -> tuple[list[RawHit], bool]:
-        """Return (hits, failed) for the BM25 (FTS) leg; never raises past its leg."""
+        """Return (hits, failed) for the BM25 (FTS) leg; degrades for `_LEG_ERRORS`, any other exception propagates out of `SearchStage.run`."""
         try:
             hits = cast("list[RawHit]", repo.fts_search(query, top_k))
             return hits, False
-        except (
-            sqlite3.OperationalError,
-            RuntimeError,
-            ValueError,
-            OverflowError,
-            struct.error,
-        ) as e:
+        except _LEG_ERRORS as e:
             logger.warning("FTS search failed for '%s': %s", query, e)
             return [], True
 
