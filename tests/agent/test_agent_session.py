@@ -27,8 +27,10 @@ from agent.session import (
     SessionTarget,
 )
 from agent.turn_persistence import TurnPersistence
+from db.schema_sql import build_session_schema_sql
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
+from tests.agent._session_test_store import SESSION_FIXTURE_DIMS, session_ddl
 
 
 def _msgs(result):
@@ -942,3 +944,12 @@ class TestTurnBoundary:
         # History mutates during the turn; the snapshot must not change.
         await conv.append_message({"role": "assistant", "content": "during"})
         assert boundary._snapshot == [{"role": "user", "content": "start"}]
+
+
+def test_shared_session_ddl_matches_production_schema() -> None:
+    """The shared fixture DDL equals the production session schema minus vec0."""
+    ddl = session_ddl()
+    assert ddl == build_session_schema_sql(SESSION_FIXTURE_DIMS, vector_enabled=False)
+    assert "strftime('%Y-%m-%dT%H:%M:%SZ', 'now')" in ddl
+    assert "datetime('now')" not in ddl
+    assert "vec0" not in ddl
