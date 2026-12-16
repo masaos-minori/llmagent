@@ -250,52 +250,6 @@ class RagScorer:
         ]
 
 
-def fetch_full_document(
-    chunk_id: int,
-    db: SQLiteHelper,
-    window: int | None = None,
-) -> list[RawHit]:
-    """Retrieve surrounding chunks for a given chunk_id from the same document.
-
-    window=None: return all chunks from the same document (full expansion).
-    window=N: return chunks within N positions of chunk_id (±N window).
-    Results are ordered by chunk_index ascending (document reading order).
-    Returns empty list when chunk_id is not found (valid not-found result).
-    """
-    row = db.execute(
-        "SELECT c.doc_id, c.chunk_index FROM chunks c WHERE c.chunk_id = ?",
-        (chunk_id,),
-    ).fetchone()
-    if not row:
-        return []
-    doc_id, chunk_index = row[0], row[1]
-    if window is None:
-        rows = db.fetchall(
-            "SELECT c.chunk_id, c.content, d.url, d.title"
-            " FROM chunks c JOIN documents d ON d.doc_id = c.doc_id"
-            " WHERE c.doc_id = ? ORDER BY c.chunk_index",
-            (doc_id,),
-        )
-    else:
-        rows = db.fetchall(
-            "SELECT c.chunk_id, c.content, d.url, d.title"
-            " FROM chunks c JOIN documents d ON d.doc_id = c.doc_id"
-            " WHERE c.doc_id = ?"
-            " AND c.chunk_index BETWEEN ? AND ?"
-            " ORDER BY c.chunk_index",
-            (doc_id, max(0, chunk_index - window), chunk_index + window),
-        )
-    return [
-        RawHit(
-            chunk_id=r["chunk_id"],
-            content=r["content"],
-            url=r["url"] or "",
-            title=r["title"] or "",
-        )
-        for r in rows
-    ]
-
-
 def deduplicate_chunks(hits: list[RagHit], max_per_doc: int) -> list[RagHit]:
     """Keep at most max_per_doc chunks per document (identified by URL).
 
