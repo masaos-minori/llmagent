@@ -179,7 +179,8 @@ Full details: [agent_07_02_cli-and-commands-cliview.md](agent_07_02_cli-and-comm
 ## AgentSession (`agent/session.py`)
 
 - **Role:** Persistence of sessions and messages to SQLite (RAG document operations are performed by rag-pipeline-mcp).
-- **Primary API:** `start()`, `save(role, content)`, `save_diagnostic(content)`, `fetch_messages(session_id)`
+- **Primary API:** `start()`, `save(role, content)`, `fetch_messages(session_id)`
+- **Ownership:** Diagnostic writes are owned by the context's `DiagnosticStore`; the facade persists messages only.
 - **Skip Counters:** `skipped_no_session_count`, `skipped_invalid_role_count` (read-only properties per session)
 - **Strict Mode:** `AgentSession(strict_mode=True)` raises a `RuntimeError` on the first skipped save instead of warning.
 - **Caller:** `Orchestrator`, `CommandRegistry` (`/session` command)
