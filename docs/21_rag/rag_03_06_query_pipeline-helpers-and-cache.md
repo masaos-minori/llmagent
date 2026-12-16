@@ -39,7 +39,7 @@ For the status of the semantic cache feature, see the Semantic Cache section of 
 
 ### 7.1 RagRepository (`scripts/rag/repository.py`)
 
-Owns all SQL for retrieval. For observability, logs `query` / `fts_query` / `top_k` / `elapsed_ms` for every call. KNN search runs via `sqlite-vec` (`vector_search`) and BM25 search via FTS5 (`fts_search`); `fts_search` raises `sqlite3.OperationalError` on FTS syntax errors, which the caller handles. See `scripts/rag/repository.py` for signatures.
+Owns all SQL for retrieval. For observability, logs `query` / `fts_query` / `top_k` / `elapsed_ms` for every call. KNN search runs via `sqlite-vec` (`RagRepository.vector_search`) and BM25 search via FTS5 (`RagRepository.fts_search`), the two methods `SearchStage` invokes; `RagRepository.fts_search` raises `sqlite3.OperationalError` on FTS syntax errors, which the retrieval leg handles per leg. See `scripts/rag/repository.py` for signatures.
 
 **Japanese FTS5 Tokenization:**
 

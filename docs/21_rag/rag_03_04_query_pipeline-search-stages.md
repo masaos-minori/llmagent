@@ -38,8 +38,8 @@ related:
 - Generates embeddings for all queries in `ctx.queries` in parallel, with a bounded number of concurrent requests.
 - Database searches are executed sequentially (one connection per query to avoid contention).
 - Each query adds 0–2 `list[RawHit]` items to `ctx.search_results` (KNN + BM25). The vector leg runs only when an embedding is available and the BM25 leg always runs, so an embedding failure or a vector-search error does not suppress the BM25 hits for that query.
-- KNN: Uses `vector_search(embedding, top_k)` via `sqlite-vec`.
-- BM25: Uses `fts_search(query, top_k)` via FTS5.
+- KNN: Uses `RagRepository.vector_search(embedding, top_k)` via `sqlite-vec`.
+- BM25: Uses `RagRepository.fts_search(query, top_k)` via FTS5.
 - Logs to the search log file: warnings for embedding failures and search degradation (count of `embed_failed` and retrieval-leg errors `fts_errors`).
 - If `db=None`, it processes with an empty result and a warning.
 
