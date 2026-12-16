@@ -20,6 +20,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
+from mcp_servers.rag_pipeline.rag_pipeline_models import RagPipelineConfig
 from rag.config_resolution import (
     CAPACITY_FIELDS,
     resolve_capacity_values,
@@ -203,6 +204,66 @@ def test_removed_delegation_key_is_rejected(key):
     """
     with pytest.raises(ValueError, match=key):
         resolve_rag_config({key: "x"})
+
+
+def test_rrf_k_below_minimum_raises():
+    """rrf_k below the registered minimum fails resolution naming the key and value."""
+    with pytest.raises(ValueError, match="rrf_k") as excinfo:
+        resolve_rag_config(_make_cfg(rrf_k=-1))
+    assert "got -1" in str(excinfo.value)
+
+
+def test_rrf_k_zero_raises():
+    """rrf_k of 0 (zero division in the fusion body) fails resolution."""
+    with pytest.raises(ValueError, match="rrf_k") as excinfo:
+        resolve_rag_config(_make_cfg(rrf_k=0))
+    assert "got 0" in str(excinfo.value)
+
+
+def test_rrf_k_non_int_raises():
+    """A string rrf_k fails resolution with the integer-shape error."""
+    with pytest.raises(ValueError, match="rrf_k") as excinfo:
+        resolve_rag_config(_make_cfg(rrf_k="60"))
+    assert "must be an integer" in str(excinfo.value)
+
+
+def test_rrf_k_bool_raises():
+    """A bool rrf_k is rejected by the integer-shape rule, not accepted as 1."""
+    with pytest.raises(ValueError, match="rrf_k") as excinfo:
+        resolve_rag_config(_make_cfg(rrf_k=True))
+    assert "must be an integer" in str(excinfo.value)
+
+
+def test_rrf_k_boundary_resolves():
+    """The accepted boundary 1 resolves normally."""
+    cfg = resolve_rag_config(_make_cfg(rrf_k=1, use_search=False))
+    assert cfg.rrf_k == 1
+
+
+def test_rrf_k_absent_resolves_to_default():
+    """An absent key resolves to the _DEFAULTS_FOR_ALL default 60."""
+    raw = _make_cfg(use_search=False)
+    raw.pop("rrf_k")
+    cfg = resolve_rag_config(raw)
+    assert cfg.rrf_k == 60
+
+
+def test_mcp_shape_rrf_k_below_minimum_raises():
+    """The MCP-shaped object (the shipped process's real shape) fails on rrf_k too.
+
+    The validator runs before the search-field requirement check, so the reported
+    failure names rrf_k even though this shape carries empty endpoint defaults.
+    """
+    with pytest.raises(ValueError, match="rrf_k"):
+        resolve_rag_config(RagPipelineConfig.from_dict({"rrf_k": -1}))
+
+
+def test_invalid_rrf_k_fails_before_rrf_merge():
+    """Resolution fails before the fusion division is ever reached (no ZeroDivisionError)."""
+    with patch("rag.repository.RagScorer.rrf_merge") as sentinel:
+        with pytest.raises(ValueError, match="rrf_k"):
+            resolve_rag_config(_make_cfg(rrf_k=-1))
+        sentinel.assert_not_called()
 
 
 def _adapter_cfg(**overrides) -> SimpleNamespace:

@@ -30,6 +30,48 @@ class TestRagConfigValidator:
         )
         assert len(result.warnings) == 0
 
+    def test_rrf_k_below_minimum_rejected(self) -> None:
+        result = self.validator.validate({"rrf_k": -1})
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "rrf_k" in result.errors[0]
+        assert "must be >= 1, got -1" in result.errors[0]
+
+    def test_rrf_k_zero_rejected(self) -> None:
+        result = self.validator.validate({"rrf_k": 0})
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "rrf_k" in result.errors[0]
+        assert "must be >= 1, got 0" in result.errors[0]
+
+    def test_rrf_k_non_int_rejected(self) -> None:
+        result = self.validator.validate({"rrf_k": "60"})
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "rrf_k" in result.errors[0]
+        assert "must be an integer" in result.errors[0]
+
+    def test_rrf_k_bool_rejected(self) -> None:
+        result = self.validator.validate({"rrf_k": True})
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "rrf_k" in result.errors[0]
+        assert "must be an integer" in result.errors[0]
+
+    def test_rrf_k_boundary_accepted(self) -> None:
+        result = self.validator.validate({"rrf_k": 1})
+        assert result.ok is True
+        assert len(result.errors) == 0
+        result = self.validator.validate({"rrf_k": 60})
+        assert result.ok is True
+        assert len(result.errors) == 0
+
+    def test_rrf_k_absent_is_not_checked(self) -> None:
+        result = self.validator.validate({})
+        assert result.ok is True
+        assert len(result.errors) == 0
+        assert len(result.warnings) == 0
+
     def test_multiple_errors(self) -> None:
         result = self.validator.validate(
             {

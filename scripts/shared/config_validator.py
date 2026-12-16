@@ -28,8 +28,8 @@ class ConfigValidationResult:
 
 
 # Minimum accepted value of each numeric RAG key (checked only when the key is present).
-# Integers: retries, workers, top-k values and counts must be at least 1; the busy
-# timeout may be 0. `rag_min_score` is a finite number that is not negative.
+# Integers: retries, workers, top-k values, counts and the RRF constant must be at
+# least 1; the busy timeout may be 0. `rag_min_score` is a finite number that is not negative.
 _INT_MINIMUMS: dict[str, int] = {
     "embed_retry": 1,
     "embed_workers": 1,
@@ -38,6 +38,7 @@ _INT_MINIMUMS: dict[str, int] = {
     "rag_top_k": 1,
     "max_chunks_per_doc": 1,
     "mqe_n_queries": 1,
+    "rrf_k": 1,
     "sqlite_busy_timeout_ms": 0,
 }
 
