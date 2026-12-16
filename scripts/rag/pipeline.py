@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """scripts/rag/pipeline.py
 
-RAG pipeline orchestration: MQE → vector/FTS search → RRF → Cross-Encoder rerank.
+RAG pipeline orchestration: MQE → vector/FTS search → RRF → Cross-Encoder rerank → augment.
 
 Pipeline order:
   [1] MQE     — RagLLM.expand_queries
   [2] Search  — get_embedding / RagRepository.vector_search / .fts_search
   [3] RRF     — RagScorer.rrf_merge
   [4] Rerank  — RagLLM.cross_encoder_rerank
+  [5] Augment — AugmentStage formats the context block; AugmentRefiner optionally refines it
 
 Module layout:
    rag/repository.py      — RagRepository, RagScorer, FTS helpers
    rag/llm_client.py      — RagLLM, get_embedding, summarize_tool_result
    rag/pipeline_refiner.py — Context refiner (chunk compression)
+   rag/augment.py           — AugmentRefiner refinement orchestrator
    rag/config_resolution.py — resolve_rag_config() config resolution delegate
    rag/diagnostics.py       — PipelineDiagnostics structured diagnostics
    rag/db_connection.py     — RagDatabaseConnection context-manager DB wrapper
@@ -71,7 +73,7 @@ def derive_outcome(
 
 
 class RagPipeline:
-    """Orchestrates MQE → KNN+BM25 search → RRF → Cross-Encoder rerank.
+    """Orchestrates MQE → KNN+BM25 search → RRF → Cross-Encoder rerank → augment.
 
     Wraps RagLLM, RagRepository, and RagScorer into a single runnable unit.
     on_status / on_clear callbacks decouple progress display from pipeline logic.
@@ -143,7 +145,7 @@ class RagPipeline:
         db: SQLiteHelper,
         history_context: str = "",
     ) -> PipelineRunResult:
-        """Execute MQE→search→RRF→rerank on an open DB; returns PipelineRunResult; on_clear() called on exit."""
+        """Execute MQE→search→RRF→rerank→augment on an open DB; returns PipelineRunResult; on_clear() called on exit."""
         lifecycle = RagPipelineStageLifecycle(
             self._cfg,
             self._llm,
@@ -176,8 +178,8 @@ class RagPipeline:
 
         Return values:
             - ``str`` (non-empty): Augmented context from one of the pipeline stages
-            - ``""`` (empty string): Pipeline disabled (``use_search=False``), no cache
-              hit, no search results, or all stages produced empty output
+            - ``""`` (empty string): Pipeline disabled (``use_search=False``), no search results,
+              or all stages produced empty output
 
         Fallback chain (each step produces the final result unless it returns None):
             1. Search pipeline: semantic + FTS5 + RRF merge + rerank → reranked hits

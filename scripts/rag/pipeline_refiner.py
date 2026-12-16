@@ -3,7 +3,7 @@
 
 Contains the chunk refinement logic (compressing reranked hits
 into query-relevant key points via LLM).
-Imported by rag/pipeline.py during orchestrator construction.
+Imported by rag/augment.py.
 """
 
 from __future__ import annotations

@@ -108,7 +108,7 @@ class RagPipelineStageLifecycle:
         db: SQLiteHelper,
         history_context: str = "",
     ) -> PipelineRunResult:
-        """Execute MQE→search→RRF→rerank→augment on an open DB; returns PipelineRunResult; on_clear() called on exit."""
+        """Execute MQE→search→RRF→rerank→augment on an open DB; returns PipelineRunResult."""
         ctx = PipelineContext(query=query, history_context=history_context)
         self.last_timings = {}
         stages: list = [
@@ -133,7 +133,8 @@ class RagPipelineStageLifecycle:
             if status == StageStatus.FAILURE:
                 dependency_failed = stage.__class__.__name__
 
-        # Store for two-stage fetch callers (e.g. REPLAgent._run_turn)
+        # Store for two-stage fetch callers: RagPipeline.run() copies this, get_diagnostics()
+        # exports it as fetch_result, and the rag-pipeline MCP service reads its hits.
         self.last_fetch_result = TwoStageFetchResult(
             hits=ctx.reranked,
             min_score_applied=self._cfg.rag_min_score,

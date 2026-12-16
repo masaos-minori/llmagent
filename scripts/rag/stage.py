@@ -28,9 +28,11 @@ __all__ = [
 
 
 class StageResult(TypedDict):
-    """Per-stage outcome recorded by RagPipeline.run().
+    """Per-stage outcome appended by RagPipelineStageLifecycle.run() during its stage
+    loop, and by AugmentRefiner for the refiner record.
 
-    Recorded once per stage per run and never mutated after recording.
+    Recorded once per stage per run, copied and merged by RagPipeline, and never
+    mutated after recording.
     """
 
     stage_name: str
