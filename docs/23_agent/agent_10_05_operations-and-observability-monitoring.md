@@ -125,6 +125,7 @@ In addition to `session_summary` and `mid_turn_error`, the following `kind` valu
 - The workflow fields fall back to zero or an empty list if querying the workflow DB fails.
 - `partial_sections` names the sections the summary does not assert, and a `rag_query` entry whose payload cannot be parsed counts toward `rag_query_count` while contributing no `rag_stage_outcomes`.
 - A failure to persist diagnostics is logged at DEBUG level and never blocks conversation continuation or session shutdown.
+- Session-finalization warnings go to the active output sink when the transition entry point supplies one (`CLIView` for `/clear new` and `/session load`), and fall back to the `agent.session_persister` logger otherwise.
 - `counter_scopes` lists the five process-lifetime keys (`parse_errors`, `heartbeat_timeouts`, `reconnects`, `compress_count`, `fallback_truncate_count`): their owners are `LLMClient` and `HistoryManager`, and they carry across sessions instead of resetting with the per-session counters.
 - Rows persisted before `counter_scopes` existed keep their carried-over values: they are not migrated or retroactively corrected.
 - The `[diagnostics]` settings (`encryption_key`, `retention_days`,

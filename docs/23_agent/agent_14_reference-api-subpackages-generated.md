@@ -157,7 +157,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/services/context_view.py` | `budget_breakdown` | `def budget_breakdown(messages) -> ContextBudget` | Compute per-category character counts (system / history / tool_messages). |
 |  | `format_repository_context_status` | `def format_repository_context_status(ctx) -> str` | Return a one-line summary of the Repository Context aggregate state. |
 |  | `collect_context_state` | `def collect_context_state(ctx, *, window, reserve, margin) -> ContextStateView` | Aggregate runtime context data for /context display. |
-| `scripts/agent/services/conversation_service.py` | `clear_conversation` | `async def clear_conversation(ctx, *, new_session) -> ConversationActionResult` | Reset in-memory conversation history to the system prompt and clear stats. |
+| `scripts/agent/services/conversation_service.py` | `clear_conversation` | `async def clear_conversation(ctx, *, new_session, out) -> ConversationActionResult` | Reset in-memory conversation history to the system prompt and clear stats. |
 | `scripts/agent/services/db_maintenance_service.py` | `DbMaintenanceService` | `class DbMaintenanceService` | Wraps maintenance operations on session.sqlite only. |
 | `scripts/agent/services/enums.py` | `McpTier` | `class McpTier` | Security tier classification for MCP servers. |
 |  | `McpAvailability` | `class McpAvailability` | Runtime availability state of an MCP server. |

@@ -1217,7 +1217,7 @@ entries:
 - file: scripts/agent/services/conversation_service.py
   kind: async function
   name: clear_conversation
-  signature: async def clear_conversation(ctx, *, new_session) -> ConversationActionResult
+  signature: async def clear_conversation(ctx, *, new_session, out) -> ConversationActionResult
   summary: Reset in-memory conversation history to the system prompt and clear stats.
 - file: scripts/agent/services/db_maintenance_service.py
   kind: class
@@ -1724,6 +1724,11 @@ entries:
   signature: class WarningSink
   summary: Where non-fatal persistence warnings are written (``CLIView`` satisfies
     it).
+- file: scripts/agent/session_persister.py
+  kind: class
+  name: LogWarningSink
+  signature: class LogWarningSink
+  summary: Logs session-finalization warnings when no presentation port is available.
 - file: scripts/agent/session_persister.py
   kind: class
   name: SessionStatsSnapshot

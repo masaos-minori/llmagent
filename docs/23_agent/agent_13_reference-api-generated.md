@@ -155,6 +155,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `refresh_session_correlation` | `def refresh_session_correlation(ctx) -> None` | Refresh the MCP transport correlation id after a session-id change. |
 | `scripts/agent/session_message_repo.py` | `SessionMessageRepository` | `class SessionMessageRepository` | Repository for session message operations. |
 | `scripts/agent/session_persister.py` | `WarningSink` | `class WarningSink` | Where non-fatal persistence warnings are written (``CLIView`` satisfies it). |
+|  | `LogWarningSink` | `class LogWarningSink` | Logs session-finalization warnings when no presentation port is available. |
 |  | `SessionStatsSnapshot` | `class SessionStatsSnapshot` | Immutable copy of the session statistics the persisted summary reads. |
 |  | `SessionPersistenceSnapshot` | `class SessionPersistenceSnapshot` | Immutable view of the session state taken once for persistence. |
 |  | `SessionPersister` | `class SessionPersister` | Handles persistence of session-level data at shutdown. |
