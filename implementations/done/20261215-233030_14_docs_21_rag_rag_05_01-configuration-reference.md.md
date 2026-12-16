@@ -10,6 +10,7 @@
 - The page documents the rag-pipeline MCP process's own file (`config/rag_pipeline_mcp_server.toml`, `Used by: rag-pipeline-mcp only` at `:61`); the `:70` precedence rule names the MCP DTO's default, which is a different layer from the rag-layer `_DEFAULTS_FOR_ALL` default this Plan records (Plan Assumptions, no-parity-gate decision).
 - No gate on this row: none of the five gated Frozen Plans edits this page (the Plan's `Depends on` bullets name `rag_03_04`, `rag_03_06`, `rag_03_01`, `repository.py`, and `test_rag_repository.py` only), so the recorded `:63`, `:68`, `:70` numbers measure at execution time for this row.
 - Forward overlap recorded, not gating: `plans/20261215-110742_piprev009_sqlite-default-conflict.md` targets this page later in the execution order (its target row names the SQLite timeouts in the same key list and the `sqlite_timeout` bound); whichever edit lands on the same sentence second re-locates it by content (Plan Assumptions, Step 8b forward overlap).
+- Adversarial verification 2026-12-16 at HEAD f00ed6e33: all five gated Plans have landed without touching this page; `:63`, `:68`, `:70` re-confirmed byte-identical. `RagPipelineConfig` carries `rrf_k: int = 60` as a dataclass field default (`rag_pipeline_models.py:57`) and `from_dict` repeats `default=60` at `:94` - both untouched by this Plan (the `:70` precedence sentence names the DTO default, a different layer from `_DEFAULTS_FOR_ALL`).
 
 ## Design decisions
 - Split the row across the two commits exactly as Plan Design decision 4 pins it: the enumeration gains `rrf_k` in the same commit as the code registration, because a page that enumerates the validated keys exhaustively would otherwise document a narrower rule than the code enforces for exactly one commit (REQ-002; AC-2, AC-6).
@@ -65,9 +66,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `rrf_k` to the validated-integer enumeration in the commit-1 commit (Plan Phase 2) | Pending | — | — | REQ-002; AC-2, AC-6; same commit as the `_INT_MINIMUMS` entry per Plan Design decision 4 |
-| 2 | State the default `60` and the rag-layer owner in the key-coverage bullet in the commit-3 commit (Plan Phase 5) | Pending | — | — | REQ-008; AC-6; must not contradict the precedence sentence |
-| 3 | Run check_docs_quality.py, check_docs_consistency.py --domain rag, generate_reference_table.py --check, and check_contract_drift.py (Plan Phases 5, 6) | Pending | — | — | AC-6, AC-7 |
+| 1 | Add `rrf_k` to the validated-integer enumeration in the commit-1 commit (Plan Phase 2) | Completed | 2026-12-16 | — | executed in commit 17b75779b |
+| 2 | State the default `60` and the rag-layer owner in the key-coverage bullet in the commit-3 commit (Plan Phase 5) | Completed | 2026-12-16 | — | executed in commit 00708a81f |
+| 3 | Run check_docs_quality.py, check_docs_consistency.py --domain rag, generate_reference_table.py --check, and check_contract_drift.py (Plan Phases 5, 6) | Completed | 2026-12-16 | 2026-12-16 | docs gates green pre-commit; full Phase 6 checks green (19797 passed, 137 ADR tests, no drift) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

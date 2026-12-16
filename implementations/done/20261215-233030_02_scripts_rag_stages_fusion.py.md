@@ -8,6 +8,7 @@
 - Verified at HEAD 146f02001: `_DEFAULT_RRF_K = 60` at `:13`; `def __init__(self, rrf_k: int = _DEFAULT_RRF_K, use_rrf: bool = True) -> None:` at `:19`; `self._rrf_k = rrf_k` at `:21`; `self._use_rrf` at `:22`; `self._reason` at `:23`; the call `ctx.merged = RagScorer.rrf_merge(ctx.search_results, rrf_k=self._rrf_k)` at `:39`; the only production construction `scripts/rag/stage_lifecycle.py:124` is `FusionStage(use_rrf=self._cfg.use_rrf, rrf_k=self._cfg.rrf_k)` - already keyword-only-compatible. Matches the Plan's recorded evidence.
 - Keyword-only blocks a later positional call from silently re-creating a default; all fourteen existing `FusionStage(` test sites already use keywords (REQ-003; Plan Design decision 3).
 - No gate on this row: none of the five gated Frozen Plans edits `scripts/rag/stages/fusion.py`; the file's `RagScorer` and `_dedup_hits` imports at `:8` survive the Frozen `piprev005` deletions by that Plan's `REQ-008`.
+- Adversarial verification 2026-12-16 at HEAD f00ed6e33: all five gated Plans have landed; this file is byte-identical to the recorded evidence - `_DEFAULT_RRF_K = 60` `:13`, `__init__` `:19`, `self._rrf_k` `:21`, `self._use_rrf` `:22`, `self._reason` `:23`, the `:39` call, file 1490 B, and `radon cc -n B` lists no function in it. `scripts/rag/stage_lifecycle.py:124` unchanged; `rg -n "FusionStage\(" scripts tests` confirms 1 production site and 14 test sites (4 already passing `rrf_k`).
 
 ## Design decisions
 - Required keyword-only parameter, no documented test-only convenience kept (Plan Design decision 3, the Issue's Option B): the Issue's Problem statement is that a reader cannot tell the configured value from a fallback, and a documented fallback reproduces that ambiguity.
@@ -64,9 +65,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the construction-site counts for the commit-2 message (Plan Phase 1) | Pending | — | — | REQ-001; 1 production / 14 test sites re-measured at HEAD 146f02001 |
-| 2 | Delete `_DEFAULT_RRF_K` and declare the keyword-only required `rrf_k` in the commit-2 commit (Plan Phase 3) | Pending | — | — | REQ-003; AC-3; lands in the same commit as seq 03 |
-| 3 | Run ruff, mypy, the fusion suites, and the untouched-construction regression set (Plan Phases 3, 6) | Pending | — | — | AC-1, AC-3, AC-7 |
+| 1 | Record the construction-site counts for the commit-2 message (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | REQ-001; 1 production / 14 test sites re-measured at HEAD 146f02001 executed in commit 0e57129b3; gates green at Plan Phase 6 |
+| 2 | Delete `_DEFAULT_RRF_K` and declare the keyword-only required `rrf_k` in the commit-2 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-003; AC-3; lands in the same commit as seq 03 executed in commit 0e57129b3; gates green at Plan Phase 6 |
+| 3 | Run ruff, mypy, the fusion suites, and the untouched-construction regression set (Plan Phases 3, 6) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-3, AC-7 executed in commit 0e57129b3; gates green at Plan Phase 6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

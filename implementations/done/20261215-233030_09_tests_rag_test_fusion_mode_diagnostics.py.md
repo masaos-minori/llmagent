@@ -8,6 +8,7 @@
 - Verified at HEAD 146f02001: `stage = FusionStage(use_rrf=False)` at `:68`; `rg -n "FusionStage\(" tests` returns 14 sites of which 4 already pass `rrf_k` - this file contributes the one site that does not. Matches the Plan's recorded evidence.
 - The constructed stage runs in dedup-only mode, where the fusion body never reads `self._rrf_k`; the value passed is therefore diagnostic-neutral and `60` (the shipped value) is chosen so the reader sees the configured constant, not a magic test number (REQ-007).
 - No gate on this row: none of the five gated Frozen Plans edits this file.
+- Adversarial verification 2026-12-16 at HEAD f00ed6e33: all five gated Plans have landed; the file is unchanged since 146f02001 - `stage = FusionStage(use_rrf=False)` at `:68` re-confirmed byte-identical, and `rg -n "FusionStage\(" tests` still counts 14 sites (this file's `:68` plus `test_rag_stages.py`'s eleven and `test_rag_pipeline_stage.py:249,259`, the four already passing `rrf_k` being `test_rag_stages.py:969,986` and the two pipeline-stage sites).
 
 ## Design decisions
 - Update the site in place (add the keyword) rather than restructure the module: the file's purpose is the diagnostics behavior of the two fusion modes, unchanged by this Plan (REQ-003).
@@ -53,8 +54,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pass `rrf_k=60` at the single `FusionStage(use_rrf=False)` site in the commit-2 commit (Plan Phase 3) | Pending | — | — | REQ-003, REQ-007; AC-3 |
-| 2 | Run the file's suite and the four-suite acceptance set (Plan Phases 3, 6) | Pending | — | — | AC-3 |
+| 1 | Pass `rrf_k=60` at the single `FusionStage(use_rrf=False)` site in the commit-2 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-003, REQ-007; AC-3 executed in commit 0e57129b3; gates green at Plan Phase 6 |
+| 2 | Run the file's suite and the four-suite acceptance set (Plan Phases 3, 6) | Completed | 2026-12-16 | 2026-12-16 | AC-3 executed in commit 0e57129b3; gates green at Plan Phase 6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

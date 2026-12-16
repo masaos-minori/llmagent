@@ -8,6 +8,7 @@
 - Verified at HEAD 146f02001: the signature `def rrf_merge(results_list: list[list[RawHit]] | list[list[RagHit]], rrf_k: int = 60)` spans `:223-225`, the docstring at `:226`, `for rank, item in enumerate(results, start=1):` at `:232`, the division `1.0 / (rrf_k + ...)` at `:234`, `_min_signal` at `:235-236`, and the `MergedHit` construction at `:238-248`; `scripts/rag/stages/fusion.py:39` is the only production call and already passes the keyword; `rg -n "RagScorer" scripts` matches only `scripts/rag/repository.py` (the definition) and `scripts/rag/stages/fusion.py:8,39`. Matches the Plan's recorded evidence.
 - `Gated`: `plans/done/20261215-085053_piprev005_unconsumed-repository-api.md` phases 2, 3, 4, 5, 7 edit this file - phase 2 repoints `RagHit` and drops the two `# noqa: F401` markers, phases 3 to 5 delete `vector_search`, `fts_search`, and `fetch_full_document`, and phase 7 is the gate run. That Plan is Frozen and archived but its phases are unexecuted, so the `rrf_merge` signature must be re-located by content, not by the `:223-225` numbers recorded in the Plan (Plan `Depends on` bullet 1).
 - UNK-01: `RagScorer` is in no manifest under `registry/manifests/` and no consumer exists under `scripts/`, `tests/`, `docs/`, `tools/`, `config/`, `deploy/`, or `.github/`; if an out-of-repo caller turns out to exist, the recorded fallback is a required positional parameter `def rrf_merge(results_list, rrf_k: int)`, which satisfies every acceptance criterion except the keyword-only intent.
+- Adversarial verification 2026-12-16 at HEAD f00ed6e33: the gated `piprev005` Plan landed (phases 2, 3, 4, 5, 7 - commits `caf023054`, `e05c843c7`, `bcff7a560`, `92843cfae`), so the re-location gate is satisfied; re-located by content and confirmed: `def rrf_merge` still spans `:223-225` (the gated deletions sit below `RagScorer`), the division at `:234`, `RagScorer` matched in `scripts/` only by `repository.py` and `stages/fusion.py`. `radon cc -n B scripts/rag/repository.py` lists only `_build_fts_query` and `RagRepository.fts_search` - unchanged.
 
 ## Design decisions
 - Keyword-only required parameter with no test-only convenience (Plan Design decision 3, the Issue's Option B), keeping the keyword name `rrf_k` so `scripts/rag/stages/fusion.py:39` needs no edit (REQ-004).
@@ -62,9 +63,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the declaration counts and the `rrf_k=-1` reproduction for the commit-2 message (Plan Phase 1) | Pending | — | — | REQ-001; 13 matches re-measured at HEAD 146f02001 |
-| 2 | Re-locate `rrf_merge` after the gated landings and rewrite the signature keyword-only required in the commit-2 commit (Plan Phase 3) | Pending | — | — | REQ-004; AC-4; Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phases 2, 3, 4, 5, 7 - edits this file and shifts every cited line |
-| 3 | Run ruff, mypy, the four fusion-and-scorer suites, and radon (Plan Phases 3, 6) | Pending | — | — | AC-1, AC-4, AC-7 |
+| 1 | Record the declaration counts and the `rrf_k=-1` reproduction for the commit-2 message (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | REQ-001; 13 matches re-measured at HEAD 146f02001 executed in commit 0e57129b3; gates green at Plan Phase 6 |
+| 2 | Re-locate `rrf_merge` after the gated landings and rewrite the signature keyword-only required in the commit-2 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-004; AC-4; Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phases 2, 3, 4, 5, 7 - edits this file and shifts every cited line executed in commit 0e57129b3; gates green at Plan Phase 6 |
+| 3 | Run ruff, mypy, the four fusion-and-scorer suites, and radon (Plan Phases 3, 6) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-4, AC-7 executed in commit 0e57129b3; gates green at Plan Phase 6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -7,6 +7,7 @@
 ## Assumptions
 - Verified at HEAD 146f02001: the RRF block holds twelve `rrf_merge(` calls - six single-line default-omitting calls at `:315,321,327,332,346,365`, four multi-line default-omitting calls at `:371,378,386,395`, and the two explicit `rrf_k=10` sites at `:338` and `:409` with the hand-computed comment at `:410`; `rg -c "rrf_merge\("` is 12 and `rg -c "rrf_k"` is 3. Matches the Plan's recorded evidence.
 - `Gated`: `plans/done/20261215-090628_piprev006_delete-dead-utils-vocabulary.md` phase 3 deletes `TestCosineSim` and its section comment (`:268-306`) from this file, shifting every line number recorded above. That Plan is Frozen and archived but its phase is unexecuted, so all ten sites must be re-located by content after it lands (Plan `Depends on` bullet 2).
+- Adversarial verification 2026-12-16 at HEAD f00ed6e33: the gate is satisfied - piprev006 phase 3 landed in commit `deff26f6b`, shifting every recorded number by exactly -42. Re-located by content and confirmed: six single-line default-omitting calls at `:273,279,285,290,304,323`, four multi-line default-omitting call heads at `:329,336,344,353`, the two explicit `rrf_k=10` sites at `:296` and `:367` with the hand-computed comment at `:368-369`; `rg -c "rrf_merge\("` is 12 and `rg -c "rrf_k"` is 3. Baseline: 62 cases collected.
 - The four multi-line call heads carry the keyword on the following line, which is why AC-4 counts `rg -c "rrf_k"` (12 calls plus the `:410` comment rising from 3 to 13) instead of the Issue's single-line `rg -v "rrf_k"` form (Plan AC-4).
 - Value choice: every default-omitting call's HEAD expectations were produced under `k = 60`, so passing `rrf_k=60` at all ten sites keeps every `pytest.approx` expectation and ordering assertion byte-for-byte valid (REQ-007; Plan Tests section).
 
@@ -61,8 +62,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the ten default-omitting call sites after the gated deletion and pass `rrf_k=60` at each in the commit-2 commit (Plan Phase 3) | Pending | — | — | REQ-004, REQ-007; AC-4; Gated: plans/done/20261215-090628_piprev006_delete-dead-utils-vocabulary.md phase 3 - deletes TestCosineSim and shifts every cited line in this file |
-| 2 | Run the four-suite acceptance set and both AC-4 rg counts (Plan Phases 3, 6) | Pending | — | — | AC-4 |
+| 1 | Re-locate the ten default-omitting call sites after the gated deletion and pass `rrf_k=60` at each in the commit-2 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-004, REQ-007; AC-4; Gated: plans/done/20261215-090628_piprev006_delete-dead-utils-vocabulary.md phase 3 - deletes TestCosineSim and shifts every cited line in this file executed in commit 0e57129b3; gates green at Plan Phase 6 |
+| 2 | Run the four-suite acceptance set and both AC-4 rg counts (Plan Phases 3, 6) | Completed | 2026-12-16 | 2026-12-16 | AC-4 executed in commit 0e57129b3; gates green at Plan Phase 6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

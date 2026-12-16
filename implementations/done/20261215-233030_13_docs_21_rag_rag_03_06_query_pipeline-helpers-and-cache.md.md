@@ -12,6 +12,7 @@
   - `plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md` phase 8 - rewrites the sanitization-invariant paragraph sitting above this section.
   - `plans/done/20261215-070915_piprev001_augment-stage-output-unread.md` phase 10 - restates the block origin in the `7.4 PipelineRunResult` section (`:68-70`), shifting the numbers below it.
 - Every landing shifts the recorded `:56-58` numbers; the section is located by content after all four land (Plan Assumptions, re-locate by content).
+- Adversarial verification 2026-12-16 at HEAD f00ed6e33: all four gated Plans have landed; re-located by content - `### 7.2 RagScorer` heading at `:54` and the `rrf_merge` sentence at `:56` (a -2 shift from the recorded `:56`/`:58`), the sentence itself byte-identical.
 
 ## Design decisions
 - One sentence extension, not a signature restatement: the page documents the helper's contract, and after the change the contract has no default - the sentence says the caller must pass `rrf_k` (REQ-008; Plan target-file row).
@@ -62,8 +63,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the `RagScorer` section after the four gated landings and state the required `rrf_k` in the commit-3 commit (Plan Phase 5) | Pending | — | — | REQ-008; AC-6; Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phases 5, 6, 7; plans/done/20261215-090628_piprev006_delete-dead-utils-vocabulary.md phases 3, 5; plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md phase 8; plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - all rewrite regions of this page and shift the cited lines |
-| 2 | Run check_docs_consistency.py --domain rag, check_docs_quality.py, and check_compat_shims (Plan Phases 5, 6) | Pending | — | — | AC-6 |
+| 1 | Re-locate the `RagScorer` section after the four gated landings and state the required `rrf_k` in the commit-3 commit (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | REQ-008; AC-6; Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phases 5, 6, 7; plans/done/20261215-090628_piprev006_delete-dead-utils-vocabulary.md phases 3, 5; plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md phase 8; plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 10 - all rewrite regions of this page and shift the cited lines executed in commit 00708a81f; docs gates and Plan Phase 6 checks green |
+| 2 | Run check_docs_consistency.py --domain rag, check_docs_quality.py, and check_compat_shims (Plan Phases 5, 6) | Completed | 2026-12-16 | 2026-12-16 | AC-6 executed in commit 00708a81f; docs gates and Plan Phase 6 checks green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

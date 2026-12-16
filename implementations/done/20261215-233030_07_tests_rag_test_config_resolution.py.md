@@ -8,6 +8,7 @@
 - Verified at HEAD 146f02001: the `mock_validator` fixture (from `:70`, patching `rag.config_resolution.RagConfigValidator`) is used only by cases that take it as an argument; the unmocked pattern `test_non_string_template_raises` (from `:168`) calls `resolve_rag_config` with the real validator and asserts `ValueError`; `_make_cfg(overrides)` (from `:35`) builds the base dict these cases extend. Matches the Plan's recorded evidence.
 - The new cases must not request the `mock_validator` fixture anywhere, or the validator under test is patched away and the cases prove nothing (REQ-007).
 - No gate on this row: none of the five gated Frozen Plans edits this file. Forward overlaps recorded: `plans/20261215-110742_piprev009_sqlite-default-conflict.md` (new cases in this module) and `plans/20261215-140156_piprev013_merge-small-rag-modules.md` (re-points this file's `:28` models import) both land after this Plan in the execution order.
+- Adversarial verification 2026-12-16 at HEAD f00ed6e33: the file is unchanged since 146f02001; `_make_cfg` `:35` and `test_non_string_template_raises` `:168` re-confirmed byte-identical. Correction: the `mock_validator` fixture sits at `@pytest.fixture` `:68` / `def mock_validator():` `:69`, not `:70` as recorded. Baseline: 28 cases collected. Verified live in the reproduction probe: `RagPipelineConfig` carries field defaults `rrf_k: int = 60` (`rag_pipeline_models.py:57`), and `resolve_rag_config` runs the validator before `_require_search_fields` (`config_resolution.py:233`), so once the bound lands the MCP-shape `ValueError` names `rrf_k` ahead of any search-fields error.
 
 ## Design decisions
 - The eight case names are fixed by the Plan's Tests section: `test_rrf_k_below_minimum_raises` (new), `test_rrf_k_zero_raises`, `test_rrf_k_non_int_raises` (new), `test_rrf_k_bool_raises` (new), `test_rrf_k_boundary_resolves` (new), `test_rrf_k_absent_resolves_to_default` (new), `test_mcp_shape_rrf_k_below_minimum_raises` (new), `test_invalid_rrf_k_fails_before_rrf_merge` (new) (Plan Tests section).
@@ -64,9 +65,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the seven dict-shape and MCP-shape cases outside the `mock_validator` fixture in the commit-1 commit (Plan Phase 2) | Pending | — | — | REQ-002, REQ-007; AC-2, AC-5 |
-| 2 | Add `test_invalid_rrf_k_fails_before_rrf_merge` (new) with the never-call sentinel (Plan Phase 2) | Pending | — | — | AC-5 |
-| 3 | Run the resolution suite, the three-tree pytest set, and the real-file integration suite (Plan Phases 2, 6) | Pending | — | — | AC-5, AC-7 |
+| 1 | Add the seven dict-shape and MCP-shape cases outside the `mock_validator` fixture in the commit-1 commit (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-002, REQ-007; AC-2, AC-5 executed in commit 17b75779b; gates green at Plan Phase 6 |
+| 2 | Add `test_invalid_rrf_k_fails_before_rrf_merge` (new) with the never-call sentinel (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | AC-5 executed in commit 17b75779b; gates green at Plan Phase 6 |
+| 3 | Run the resolution suite, the three-tree pytest set, and the real-file integration suite (Plan Phases 2, 6) | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-7 executed in commit 17b75779b; gates green at Plan Phase 6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

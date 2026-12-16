@@ -8,6 +8,7 @@
 - Verified at HEAD 146f02001: the comment `# RRF smoothing constant (literature recommended value: 60)` at `:68` sits directly above `rrf_k = 60` at `:69`; `use_rrf = true` at `:64`; `rg -n "rrf_k" config` matches only this file at `:69`. Matches the Plan's recorded evidence.
 - The Issue's "add a one-line comment" instruction was replaced by "amend the existing comment" because the `:68` line already states the literature value, so adding a second line would duplicate it (Plan Assumptions; the Issue's first `不明` resolved).
 - No gate on this row: none of the five gated Frozen Plans edits this file. Forward overlap with the open `plans/20261215-110742_piprev009_sqlite-default-conflict.md`, which targets this file later in the execution order for the sqlite keys; the `rrf_k` comment region is content-stable against that edit.
+- Adversarial verification 2026-12-16 at HEAD f00ed6e33: all five gated Plans have landed; `:68` comment and `:69 rrf_k = 60` re-confirmed byte-identical, `use_rrf = true` at `:64`. Correction (same as seq 01): `rg -n "rrf_k" config` also matches `config/agent.toml:148` (`memory_rrf_k = 60`, memory-side, Out-of-Scope); the rag-pipeline file's single `rrf_k` line is unchanged.
 
 ## Design decisions
 - In-place single-line amendment (REQ-006): one comment line above one `key = value` line, so `rg -n "rrf_k" config` keeps reporting exactly one line and the file stays parse-clean.
@@ -59,8 +60,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Amend the comment above `rrf_k = 60` in place in the commit-2 commit (Plan Phase 4) | Pending | — | — | REQ-006; AC-6 |
-| 2 | Run the rg count, MCP and integration suites, contract-drift, and reference-table gates (Plan Phases 4, 6) | Pending | — | — | AC-6, AC-7 |
+| 1 | Amend the comment above `rrf_k = 60` in place in the commit-2 commit (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | REQ-006; AC-6 executed in commit 0e57129b3; gates green at Plan Phase 6 |
+| 2 | Run the rg count, MCP and integration suites, contract-drift, and reference-table gates (Plan Phases 4, 6) | Completed | 2026-12-16 | 2026-12-16 | AC-6, AC-7 executed in commit 0e57129b3; gates green at Plan Phase 6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

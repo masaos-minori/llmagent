@@ -250,12 +250,12 @@ Required. Under `docs/00_index.md`'s RAG task-scope rows (`docs/00_index.md:181-
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the declaration counts, suite baselines, and the HEAD reproduction | In Progress | 20261215-235925 | — | REQ-001 |
-| 2 | Register `"rrf_k": 1` in `_INT_MINIMUMS` and add the validator and resolution tests | In Progress | 20261215-235925 | — | REQ-002, REQ-007, REQ-009 |
-| 3 | Make `FusionStage` and `RagScorer.rrf_merge` require `rrf_k` and update the twenty test sites | In Progress | 20261215-235925 | — | REQ-003, REQ-004, REQ-007 |
-| 4 | Record the owner in `config_resolution.py` and amend the TOML comment | In Progress | 20261215-235925 | — | REQ-005, REQ-006, REQ-009 |
-| 5 | State the owner, default, and accepted range on the four rag pages | In Progress | 20261215-235925 | — | REQ-008 |
-| 6 | Run the full gate sequence, open the MCP-defaults follow-up issue, hand off deployment | In Progress | 20261215-235925 | — | REQ-001 to REQ-009; deploy is the user's decision |
+| 1 | Record the declaration counts, suite baselines, and the HEAD reproduction | Completed | 20261215-235925 | 20261216-173959 | REQ-001 |
+| 2 | Register `"rrf_k": 1` in `_INT_MINIMUMS` and add the validator and resolution tests | Completed | 20261215-235925 | 20261216-173959 | REQ-002, REQ-007, REQ-009 |
+| 3 | Make `FusionStage` and `RagScorer.rrf_merge` require `rrf_k` and update the twenty test sites | Completed | 20261215-235925 | 20261216-173959 | REQ-003, REQ-004, REQ-007 |
+| 4 | Record the owner in `config_resolution.py` and amend the TOML comment | Completed | 20261215-235925 | 20261216-173959 | REQ-005, REQ-006, REQ-009 |
+| 5 | State the owner, default, and accepted range on the four rag pages | Completed | 20261215-235925 | 20261216-173959 | REQ-008 |
+| 6 | Run the full gate sequence, open the MCP-defaults follow-up issue, hand off deployment | Pending | 20261215-235925 | — | REQ-001 to REQ-009; deploy is the user's decision gates, full suite (19797 passed), 137 ADR tests, follow-up issue 20261216-173747_mcpdto001 complete; deploy hand-off is the owner's decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -265,20 +265,20 @@ Required. Under `docs/00_index.md`'s RAG task-scope rows (`docs/00_index.md:181-
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-233030_01_scripts_shared_config_validator.py.md | 2,6 | Procedure | Pending | — | — |
-| implementations/20261215-233030_02_scripts_rag_stages_fusion.py.md | 3,6 | Procedure | Pending | — | — |
-| implementations/20261215-233030_03_scripts_rag_repository.py.md | 3,6 | Procedure | Pending | — | — |
-| implementations/20261215-233030_04_scripts_rag_config_resolution.py.md | 4,6 | Procedure | Pending | — | — |
-| implementations/20261215-233030_05_config_rag_pipeline_mcp_server.toml.md | 4,6 | Procedure | Pending | — | — |
-| implementations/20261215-233030_06_tests_shared_test_config_validator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-233030_07_tests_rag_test_config_resolution.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-233030_08_tests_rag_test_rag_stages.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-233030_09_tests_rag_test_fusion_mode_diagnostics.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-233030_10_tests_rag_test_rag_repository.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261215-233030_11_docs_21_rag_rag_03_04_query_pipeline-search-stages.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261215-233030_12_docs_21_rag_rag_03_01_query_pipeline-overview.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261215-233030_13_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261215-233030_14_docs_21_rag_rag_05_01-configuration-reference.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261215-233030_01_scripts_shared_config_validator.py.md | 2,6 | Procedure | Completed | — | — |
+| implementations/20261215-233030_02_scripts_rag_stages_fusion.py.md | 3,6 | Procedure | Completed | — | — |
+| implementations/20261215-233030_03_scripts_rag_repository.py.md | 3,6 | Procedure | Completed | — | — |
+| implementations/20261215-233030_04_scripts_rag_config_resolution.py.md | 4,6 | Procedure | Completed | — | — |
+| implementations/20261215-233030_05_config_rag_pipeline_mcp_server.toml.md | 4,6 | Procedure | Completed | — | — |
+| implementations/20261215-233030_06_tests_shared_test_config_validator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-233030_07_tests_rag_test_config_resolution.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-233030_08_tests_rag_test_rag_stages.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-233030_09_tests_rag_test_fusion_mode_diagnostics.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-233030_10_tests_rag_test_rag_repository.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261215-233030_11_docs_21_rag_rag_03_04_query_pipeline-search-stages.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261215-233030_12_docs_21_rag_rag_03_01_query_pipeline-overview.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261215-233030_13_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261215-233030_14_docs_21_rag_rag_05_01-configuration-reference.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -8,6 +8,7 @@
 - Verified at HEAD 146f02001: the fusion block spans `:960-1075`; the no-argument sites `stage = FusionStage()` sit at `:964,998,1009,1023,1038,1046`; the `use_rrf`-only sites `FusionStage(use_rrf=True)` sit at `:1050,1060,1073`; the two sites at `:969,986` already pass `rrf_k=20` and stay as they are. Matches the Plan's recorded evidence (no source change since the freeze, so the recorded numbers still measure).
 - The new guard test's bare `FusionStage()` inside `pytest.raises(TypeError)` is the single match AC-3 expects when it counts 15 `FusionStage(` test sites - the text AC-3 otherwise excludes by design (Plan Assumptions, AC scoping).
 - No gate on this row: none of the five gated Frozen Plans edits this file.
+- Adversarial verification 2026-12-16 at HEAD f00ed6e33: all five gated Plans have landed; the file is unchanged since 146f02001 - the fusion block spans `:960-1075`, the six no-argument sites sit at `:964,998,1009,1023,1038,1046`, the three `use_rrf`-only sites at `:1050,1060,1073`, and the two `rrf_k=20` sites at `:969,986`, all re-confirmed byte-identical. Correction: the sites at `:1050` and `:1060` read `FusionStage(use_rrf=False)`; only `:1073` is `use_rrf=True` (the recorded bullet mislabels the first two; the edit procedure - add the `rrf_k` keyword, keep `use_rrf` as written - is unaffected). Baseline: 76 cases collected.
 
 ## Design decisions
 - `test_fusion_stage_requires_rrf_k` (new) asserts construction-time `TypeError`, not a runtime failure: with the keyword-only required parameter, omission fails at `FusionStage()` (Plan Design decision 3).
@@ -60,9 +61,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pass `rrf_k=` at the nine default-omitting fusion sites in the commit-2 commit (Plan Phase 3) | Pending | — | — | REQ-003, REQ-007; AC-3 |
-| 2 | Add `test_fusion_stage_requires_rrf_k` (new) with `pytest.raises(TypeError)` (Plan Phase 3) | Pending | — | — | REQ-007; AC-3 |
-| 3 | Run ruff, mypy, the stages suite, and the four-suite acceptance set (Plan Phases 3, 6) | Pending | — | — | AC-3 |
+| 1 | Pass `rrf_k=` at the nine default-omitting fusion sites in the commit-2 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-003, REQ-007; AC-3 executed in commit 0e57129b3; gates green at Plan Phase 6 |
+| 2 | Add `test_fusion_stage_requires_rrf_k` (new) with `pytest.raises(TypeError)` (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-007; AC-3 executed in commit 0e57129b3; gates green at Plan Phase 6 |
+| 3 | Run ruff, mypy, the stages suite, and the four-suite acceptance set (Plan Phases 3, 6) | Completed | 2026-12-16 | 2026-12-16 | AC-3 executed in commit 0e57129b3; gates green at Plan Phase 6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -8,6 +8,7 @@
 - Verified at HEAD 146f02001: `class TestRagConfigValidator:` at `:7`; the flat-dict case style - e.g. `test_use_rrf_false_warning` asserting `"use_rrf=false" in result.warnings[0]` - is the errors-and-warnings assertion pattern the new cases follow. Matches the Plan's recorded evidence.
 - The cases call `RagConfigValidator().validate({...})` directly on flat dicts, so they pass only after seq 01 registers `"rrf_k": 1` in `_INT_MINIMUMS` - the cases and the bound land in the same commit (Plan Release units).
 - No gate on this row: none of the five gated Frozen Plans edits this file.
+- Adversarial verification 2026-12-16 at HEAD f00ed6e33: all five gated Plans have landed; the file is unchanged since 146f02001 - `class TestRagConfigValidator:` `:7` and `test_use_rrf_false_warning` `:16` re-confirmed byte-identical. Baselines at HEAD: `uv run pytest tests/shared/test_config_validator.py -q` collects 81; `rg -c "def test_rrf"` is 0 (the six names are absent).
 
 ## Design decisions
 - One case per rejected shape (`-1`, `0`, `"60"`, `True`) plus one accepted-boundary case (`1`) and one absent-key case, in the names the Plan's Tests section fixes: `test_rrf_k_below_minimum_rejected` (new), `test_rrf_k_zero_rejected` (new), `test_rrf_k_non_int_rejected` (new), `test_rrf_k_bool_rejected` (new), `test_rrf_k_boundary_accepted` (new), `test_rrf_k_absent_is_not_checked` (new) (Plan Tests section).
@@ -61,8 +62,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the six named validator cases to `TestRagConfigValidator` in the commit-1 commit (Plan Phase 2) | Pending | — | — | REQ-002, REQ-007; AC-2 |
-| 2 | Run the file's suite, ruff, and mypy (Plan Phase 2) | Pending | — | — | AC-2, AC-7 |
+| 1 | Add the six named validator cases to `TestRagConfigValidator` in the commit-1 commit (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-002, REQ-007; AC-2 executed in commit 17b75779b; gates green at Plan Phase 6 |
+| 2 | Run the file's suite, ruff, and mypy (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | AC-2, AC-7 executed in commit 17b75779b; gates green at Plan Phase 6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

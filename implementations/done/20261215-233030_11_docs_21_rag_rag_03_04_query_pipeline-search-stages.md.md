@@ -7,6 +7,7 @@
 ## Assumptions
 - Verified at HEAD 146f02001: `:51` "Merges `ctx.search_results` using Reciprocal Rank Fusion: `score = sum(1 / (rrf_k + rank))`."; `:52` "- `rrf_k` is configurable (`cfg.rrf_k`)."; `:65` the `use_rrf=True` table row repeating the formula; `:73` the `use_rrf=false` startup-warning sentence. Matches the Plan's recorded evidence.
 - `Gated`: `plans/done/20261215-085053_piprev005_unconsumed-repository-api.md` phases 6, 7 rewrite this page's retrieval and scorer sections (its phase 6 names the live callables and prefixes the two names at `:41-42`), shifting this page's line numbers. That Plan is Frozen and archived but its phases are unexecuted, so the bullet must be re-located by content (Plan `Depends on` bullet 3).
+- Adversarial verification 2026-12-16 at HEAD f00ed6e33: all five gated Plans have landed (piprev005 phase 6 in commit `e25de2eb0`); despite the page edits, the four recorded anchors re-confirmed byte-identical at `:51`, `:52`, `:65` and `:73` - the gated edits touched regions whose net line effect left these numbers measure.
 - The formula sentence (`:51`), the `use_rrf=True` table row, and the startup-warning sentence stay as they are (REQ-008, REQ-009).
 
 ## Design decisions
@@ -59,8 +60,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the FusionStage section after the gated landings and rewrite the `rrf_k` bullet in the commit-3 commit (Plan Phase 5) | Pending | — | — | REQ-008; AC-6; Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phases 6, 7 - rewrites this page's retrieval and scorer sections and shifts the cited lines |
-| 2 | Run check_docs_quality.py, check_docs_consistency.py --domain rag, and check_compat_shims (Plan Phases 5, 6) | Pending | — | — | AC-6 |
+| 1 | Re-locate the FusionStage section after the gated landings and rewrite the `rrf_k` bullet in the commit-3 commit (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | REQ-008; AC-6; Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phases 6, 7 - rewrites this page's retrieval and scorer sections and shifts the cited lines executed in commit 00708a81f; docs gates and Plan Phase 6 checks green |
+| 2 | Run check_docs_quality.py, check_docs_consistency.py --domain rag, and check_compat_shims (Plan Phases 5, 6) | Completed | 2026-12-16 | 2026-12-16 | AC-6 executed in commit 00708a81f; docs gates and Plan Phase 6 checks green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
