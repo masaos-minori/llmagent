@@ -208,11 +208,11 @@ Required. `docs/00_index.md:183` ("RAG stage status / diagnostics / error handli
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the scans, suite baselines, and the two vacuity probes | In Progress | 20261216-001822 | — | REQ-001 |
-| 2 | Delete both counter pairs, fix the comment, and delete the two field-reading tests | In Progress | 20261216-001822 | — | REQ-002, REQ-003, REQ-004, REQ-006 |
-| 3 | Add the two per-run invariant tests and the reintroduction guard module | In Progress | 20261216-001822 | — | REQ-005, REQ-006, REQ-008 |
-| 4 | Add the per-run ownership sentence to the diagnostics documentation | In Progress | 20261216-001822 | — | REQ-007 |
-| 5 | Run the full gate sequence and hand off deployment | In Progress | 20261216-001822 | — | REQ-001 to REQ-008; deploy is the user's decision |
+| 1 | Record the scans, suite baselines, and the two vacuity probes | Completed | 20261216-001822 | — | REQ-001 scans, baselines (tests/rag 1069 at HEAD, impact-set collected counts), and both vacuity probes recorded in the procedures' Adversarial Verification sections |
+| 2 | Delete both counter pairs, fix the comment, and delete the two field-reading tests | Completed | 20261216-001822 | 20261216-180813 | REQ-002, REQ-003, REQ-004, REQ-006 |
+| 3 | Add the two per-run invariant tests and the reintroduction guard module | Completed | 20261216-001822 | 20261216-180813 | REQ-005, REQ-006, REQ-008 |
+| 4 | Add the per-run ownership sentence to the diagnostics documentation | Completed | 20261216-001822 | 20261216-180813 | REQ-007 |
+| 5 | Run the full gate sequence and hand off deployment | In Progress | 20261216-001822 | — | REQ-001 to REQ-008; deploy is the user's decision full gate sequence executed green 2026-12-16 (1512 targeted, 19800 full suite, 137 ADR tests); deploy handoff awaits the owner's decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -222,13 +222,13 @@ Required. `docs/00_index.md:183` ("RAG stage status / diagnostics / error handli
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261216-000651_01_scripts_rag_pipeline.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261216-000651_02_scripts_rag_stage_lifecycle.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261216-000651_03_tests_rag_test_stage_lifecycle.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261216-000651_04_tests_rag_test_diagnostics.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-000651_05_tests_rag_test_removed_pipeline_counters.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-000651_06_tests_rag_test_rag_pipeline.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-000651_07_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261216-000651_01_scripts_rag_pipeline.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261216-000651_02_scripts_rag_stage_lifecycle.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261216-000651_03_tests_rag_test_stage_lifecycle.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261216-000651_04_tests_rag_test_diagnostics.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-000651_05_tests_rag_test_removed_pipeline_counters.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-000651_06_tests_rag_test_rag_pipeline.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-000651_07_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 4,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

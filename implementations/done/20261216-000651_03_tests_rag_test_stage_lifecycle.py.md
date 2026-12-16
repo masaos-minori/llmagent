@@ -61,9 +61,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the growth test with its decorator in the commit-1 commit (Plan Phase 2) | Pending | — | — | REQ-006; AC-5; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 11 - edits this file in its earlier phases and shifts the cited lines |
-| 2 | Add test_search_diagnostics_are_per_run to TestStageExecutionOrder in the commit-2 commit (Plan Phase 3) | Pending | — | — | REQ-005; AC-4 |
-| 3 | Run the file-level and tests/rag regression sets (Plan Phases 2, 3) | Pending | — | — | AC-5, AC-7 |
+| 1 | Delete the growth test with its decorator in the commit-1 commit (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-006; AC-5; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 11 - edits this file in its earlier phases and shifts the cited lines deletion in commit b4b1aec61, replacement tests in commit 0fdfcfe25; gates green at Plan Phase 5 |
+| 2 | Add test_search_diagnostics_are_per_run to TestStageExecutionOrder in the commit-2 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-005; AC-4 deletion in commit b4b1aec61, replacement tests in commit 0fdfcfe25; gates green at Plan Phase 5 |
+| 3 | Run the file-level and tests/rag regression sets (Plan Phases 2, 3) | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-7 deletion in commit b4b1aec61, replacement tests in commit 0fdfcfe25; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -84,3 +84,9 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-000651
 - **Related target files**: `tests/rag/test_stage_lifecycle.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 7bf09298c: `test_cumulative_counters_increment` decorator at `:165`, def `:166-174` (record `:165-174` holds); file collects 42 unchanged; `mock_cfg` (`:28-57`, RagConfigImpl with `rrf_k=60`) and `lifecycle` (`:75-80`) fixtures confirmed; `test_last_search_diagnostics_set` (`:184-189`) shows the patch-`_run_stage` style; the file does not import `StageStatus` at HEAD (`rag.enums`, confirmed at `scripts/rag/enums.py:31`).
+- Mechanism confirmed: `run()` builds a fresh `PipelineContext` per call (`scripts/rag/stage_lifecycle.py:116`) whose `search_diagnostics` is a `default_factory=SearchDiagnostics` field (`scripts/rag/stage.py:53-55`), and `_run_stage(self, stage, ctx, db)` keeps its signature (`stage_lifecycle.py:83-85`); the return value is only compared to `StageStatus.FAILURE` (`:140`), so a side effect returning `StageStatus.SUCCESS` (or `None`, as the existing tests use) is safe. `patch.object` auto-selects `AsyncMock` for the async target, which is why the existing `return_value=None` tests pass.
+- Correction to the pairing shape in Procedure step 3: pair the counter values by `ctx` identity (a fresh `ctx` per run), not by call count - `_run_stage` call counts per run depend on stage-skip paths, while per-run identity is guaranteed. A `seen: dict[int, tuple[int, int]]` keyed on `id(ctx)` gives run 1 the pair 1/2 and run 2 the pair 3/4 regardless of call counts.
+- Vacuity probe recorded: the growth test passes at HEAD with `_run_stage` patched (all-zero counters, `>=` against zeros).

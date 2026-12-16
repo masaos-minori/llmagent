@@ -61,9 +61,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the REQ-001 baselines before any edit (Plan Phase 1) | Pending | — | — | REQ-001 |
-| 2 | Delete the comment, two declarations, and two writes in the commit-1 commit after the gated landings (Plan Phase 2) | Pending | — | — | REQ-002, REQ-008; AC-1, AC-2; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 11 - edits this file in its phases 3, 11 and shifts the cited lines; plans/done/20261215-075115_piprev003_refiner-concern-split.md phase 2 - deletes the pipeline-side argument at :135 and shifts the line numbers |
-| 3 | Run mypy as the reachability proof, then ruff and the tests/rag regression set (Plan Phase 2) | Pending | — | — | AC-1, AC-2 |
+| 1 | Record the REQ-001 baselines before any edit (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | REQ-001 executed in commit b4b1aec61; gates green at Plan Phase 5 |
+| 2 | Delete the comment, two declarations, and two writes in the commit-1 commit after the gated landings (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-002, REQ-008; AC-1, AC-2; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 11 - edits this file in its phases 3, 11 and shifts the cited lines; plans/done/20261215-075115_piprev003_refiner-concern-split.md phase 2 - deletes the pipeline-side argument at :135 and shifts the line numbers executed in commit b4b1aec61; gates green at Plan Phase 5 |
+| 3 | Run mypy as the reachability proof, then ruff and the tests/rag regression set (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-2 executed in commit b4b1aec61; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -84,3 +84,10 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-000651
 - **Related target files**: `scripts/rag/pipeline.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 7bf09298c (post piprev001-007): the gated landings have landed - `rg -n "search_diagnostics" scripts/rag/augment.py` is empty, and `last_search_diagnostics` shows exactly the six matches AC-2 expects after `piprev003` phase 2 (`:106`, `:164`, `:165`, `:170`, `:259`, `:276`). The `Gated` assumption is satisfied; proceed.
+- Anchor correction (content anchors hold, numbers shifted): comment at `:107`, declarations at `:108-109` (record was `:110-112`), guard `:164`, rebind `:165`, two `+=` writes `:166-167` (record was `:168-171`). File size 12022 B (record 11993 B), gate 32768 B unchanged.
+- REQ-001 scan re-measured at HEAD: 17 matches (8 under `scripts/` at `pipeline.py:108,109,166,167` and `stage_lifecycle.py:53,54,152,153`, 9 under `tests/`), zero under `docs/`, `tools/`, `config/`, `deploy/`, `.github/`.
+- Vacuity probe recorded: `test_cumulative_counters_increment` and `test_cumulative_counters_excluded` pass at HEAD (2 passed in 0.28s).
+- The neighbouring comment `# Search diagnostics from the most recent run() call` (`:105`) is byte-identical and stays; `derive_outcome` call at `:168-172` reads `self.last_search_diagnostics` at `:170` - unaffected by the deletions.

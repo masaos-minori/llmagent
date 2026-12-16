@@ -61,9 +61,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the REQ-001 baselines before any edit (Plan Phase 1) | Pending | — | — | REQ-001 |
-| 2 | Delete the two declarations and two writes, rewrite the :150 comment in the commit-1 commit after the gated landings (Plan Phase 2) | Pending | — | — | REQ-003, REQ-004; AC-1, AC-3; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 11 - edits this file in its phases 2, 11 and shifts the cited lines; plans/done/20261215-075115_piprev003_refiner-concern-split.md phase 2 - shifts the scripts/rag/pipeline.py construction line numbers this row cites |
-| 3 | Run the cumulative-scan and construction-count checks with the commit-1 checks (Plan Phase 2) | Pending | — | — | AC-3 |
+| 1 | Record the REQ-001 baselines before any edit (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | REQ-001 executed in commit b4b1aec61; gates green at Plan Phase 5 |
+| 2 | Delete the two declarations and two writes, rewrite the :150 comment in the commit-1 commit after the gated landings (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-003, REQ-004; AC-1, AC-3; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 11 - edits this file in its phases 2, 11 and shifts the cited lines; plans/done/20261215-075115_piprev003_refiner-concern-split.md phase 2 - shifts the scripts/rag/pipeline.py construction line numbers this row cites executed in commit b4b1aec61; gates green at Plan Phase 5 |
+| 3 | Run the cumulative-scan and construction-count checks with the commit-1 checks (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | AC-3 executed in commit b4b1aec61; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -84,3 +84,9 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-000651
 - **Related target files**: `scripts/rag/stage_lifecycle.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 7bf09298c: declarations `:53-54`, comment `:150` ("# Save search diagnostics and accumulate cumulative counters"), save `:151`, writes `:152-153` are byte-identical to the record - this file did not shift under piprev001. File size 6336 B (record 6289 B), gate 32768 B unchanged.
+- `rg -n "cumulative" scripts/rag` re-measured at HEAD: exactly the `:150` comment (1 match).
+- Anchor correction: the `PipelineRunResult` `diagnostics=ctx.search_diagnostics` line is now `:170` (record `:169`), and the single production construction is `RagPipelineStageLifecycle(` at `scripts/rag/pipeline.py:153` (record `:157`) - the AC-3 count of exactly one production construction still holds.
+- `FusionStage(use_rrf=..., rrf_k=self._cfg.rrf_k)` (`:124`) already carries the piprev007 keyword-only signature; untouched by this row.

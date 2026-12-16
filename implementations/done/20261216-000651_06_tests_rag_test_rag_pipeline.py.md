@@ -61,8 +61,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add test_search_diagnostics_not_cumulative_across_runs to TestGetDiagnostics in the commit-2 commit (Plan Phase 3) | Pending | — | — | REQ-005; AC-4; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 11 - its phase 4 edits this file and shifts the cited lines, so re-locate by content |
-| 2 | Run the file-level, refiner-driver, and tests/rag regression sets (Plan Phases 3, 5) | Pending | — | — | AC-5, AC-7 |
+| 1 | Add test_search_diagnostics_not_cumulative_across_runs to TestGetDiagnostics in the commit-2 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-005; AC-4; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 11 - its phase 4 edits this file and shifts the cited lines, so re-locate by content deletion in commit b4b1aec61, replacement tests in commit 0fdfcfe25; gates green at Plan Phase 5 |
+| 2 | Run the file-level, refiner-driver, and tests/rag regression sets (Plan Phases 3, 5) | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-7 deletion in commit b4b1aec61, replacement tests in commit 0fdfcfe25; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -83,3 +83,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-000651
 - **Related target files**: `tests/rag/test_rag_pipeline.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 7bf09298c: `_make_pipeline_cfg` is a module-level function at `:421` (record `:383-412`; it shifted when piprev001 phase 4 landed), `TestGetDiagnostics` at `:453` with `_make_pipeline` at `:454-455`, `TestPipelineLastOutcome` at `:501` with its `_run` driver (`patch("rag.stages.search._search_all_queries", new_callable=AsyncMock, return_value=([hits], diagnostics))` + `await pipeline.run("query", MagicMock())`) at `:504-519` and the `_diagnostics` builder at `:522-536`; `SearchDiagnostics` imported at `:14`, `RawHit` at `:29`.
+- Count correction (AC-5): the file collects 56 at HEAD, not the Plan's recorded 55 - the gated `piprev001` phase 4 test already landed - so after this row it collects 57, and `tests/rag` lands at 1072, not 1054.
+- The `_run` driver is the executed shape the Assumptions endorse (no DB patch for `run()`); for two runs use `side_effect=[([hits1], diag1), ([hits2], diag2)]` on the same AsyncMock patch context or two sequential patch blocks - both keep the first run's non-zero values proven.

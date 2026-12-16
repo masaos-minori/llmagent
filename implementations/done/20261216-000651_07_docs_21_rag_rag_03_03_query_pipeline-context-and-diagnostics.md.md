@@ -59,8 +59,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the 4.3 payload paragraph after the gated landings and insert the ownership sentence in the commit-3 commit (Plan Phase 4) | Pending | — | — | REQ-007; AC-6; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 11 - its phases 8 and 11 edit this page and shift the cited lines |
-| 2 | Run check_docs_quality.py, check_docs_consistency.py --domain rag, and check_compat_shims (Plan Phase 4) | Pending | — | — | AC-6 |
+| 1 | Re-locate the 4.3 payload paragraph after the gated landings and insert the ownership sentence in the commit-3 commit (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | REQ-007; AC-6; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 11 - its phases 8 and 11 edit this page and shift the cited lines executed in commit b40a5fe67; docs gates and Plan Phase 5 checks green |
+| 2 | Run check_docs_quality.py, check_docs_consistency.py --domain rag, and check_compat_shims (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | AC-6 executed in commit b40a5fe67; docs gates and Plan Phase 5 checks green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -81,3 +81,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-000651
 - **Related target files**: `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 7bf09298c: the gated `piprev001` page edits have landed; `### 4.3 get_diagnostics() Return Value` heading at `:45`, payload paragraph at `:47` containing "The authoritative key set is the method itself." and ending with the `disabled`/`skipped` clarification, `> **Note:**` block at `:49`, `### 4.2` per-leg paragraph at `:41-43`. Insert after the authoritative-key-set sentence inside the `:47` paragraph.
+- AC-6 wording correction: the page already contains "no longer" at `:43` and "was removed" at `:49` in pre-existing text outside this row's edit region; the no-history-phrasing check applies to the inserted sentence and the edited paragraph, and those pre-existing strings must not be touched (different Plan's regions; a whole-page grep would demand out-of-scope edits).
+- `rg -n "stat_search_embed_failed|stat_search_fts_errors" docs` re-measured empty; `rg -n "cumulative" docs/21_rag` empty.

@@ -62,8 +62,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the guard module with pytestmark and its three tests in the commit-2 commit (Plan Phase 3) | Pending | — | — | REQ-006, REQ-005; AC-1, AC-5 |
-| 2 | Run the guard file under plain and -m contract selection (Plan Phase 3) | Pending | — | — | AC-5 |
+| 1 | Create the guard module with pytestmark and its three tests in the commit-2 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-006, REQ-005; AC-1, AC-5; guard module created in commit 0fdfcfe25 (commit-2 unit); gates green at Plan Phase 5 |
+| 2 | Run the guard file under plain and -m contract selection (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | AC-5; 3 collected and passing under both selections; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -84,3 +84,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-000651
 - **Related target files**: `tests/rag/test_removed_pipeline_counters.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 7bf09298c: the guard file does not exist; the `contract` marker is registered at `pyproject.toml:154`; the stub-config helper shape exists in `tests/rag/test_pipeline_refiner_fallback_counters.py` (`_make_pipeline` with a `SimpleNamespace` config including `rrf_k=60` plus `MagicMock` http); the lifecycle construction pattern (`cfg`, `llm`, `http_client`, `embed_url`) is at `tests/rag/test_stage_lifecycle.py:75-80` with a real `RagConfigImpl` at `:28-57`.
+- Correction to the Assumptions: `last_search_diagnostics` is now initialized as `SearchDiagnostics()` (not `None`) at `scripts/rag/pipeline.py:106`, so `get_diagnostics()` before any `run()` always carries a `search_diagnostics` sub-dict - the third guard test's key-absence assertions have a guaranteed target.
+- Baseline drift recorded: `tests/rag/test_pipeline_refiner_fallback_counters.py` collects 10 (Plan baseline 14) and the file's helper lives at `:23-59`-shaped `dict(...)` defaults after piprev001/piprev003; copy the shape, not the line numbers.

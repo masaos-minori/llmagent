@@ -58,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete test_cumulative_counters_excluded with its four assertions in the commit-1 commit (Plan Phase 2) | Pending | — | — | REQ-006; AC-5 |
-| 2 | Run the file-level and tests/rag regression sets (Plan Phases 2, 3) | Pending | — | — | AC-5, AC-7 |
+| 1 | Delete test_cumulative_counters_excluded with its four assertions in the commit-1 commit (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-006; AC-5 executed in commit b4b1aec61; gates green at Plan Phase 5 |
+| 2 | Run the file-level and tests/rag regression sets (Plan Phases 2, 3) | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-7 executed in commit b4b1aec61; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -80,3 +80,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-000651
 - **Related target files**: `tests/rag/test_diagnostics.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 7bf09298c: `test_cumulative_counters_excluded` at `:250-262` with the docstring naming both counters at `:251-252` and the four `not in` assertions at `:259-262`; the neighbouring `test_to_dict_shape` 11-key pin and the rest of `TestPipelineDiagnosticsConstruction` are intact; file collects 29 (drops to 28 after the deletion).
+- Vacuity probe recorded: the test passes at HEAD against a `PipelineDiagnostics` with no counter input (`scripts/rag/diagnostics.py`).
+- The deletion must keep `scripts/rag/diagnostics.py` and `scripts/rag/models_result.py` untouched (REQ-008): verified neither is named in this Plan's target rows.
