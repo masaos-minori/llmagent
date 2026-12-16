@@ -28,6 +28,8 @@ The Agent layer owns two stores: `session.sqlite` (sessions, messages, conversat
 
 **Design judgment:** `session_diagnostics` is separated from `messages` — since diagnostic events are not visible to the LLM, they are managed separately from conversation history.
 
+Session lifecycle storage is owned by `SessionStoreRepository` in `agent.session_store_repo`: it holds the create, set-title, list, and delete statements for the `sessions` table, defines `SchemaMissingError` and the title storage cap, and selects the store name in one private helper. The `AgentSession` facade holds session-identity state only — `session_id`, generation, the degraded flag, the title-pending set, and the `is_current` injection — and delegates every `sessions`-table statement to that owner.
+
 ### Session Message Persistence
 
 Session messages are persisted only through `SessionMessageRepository` over `SQLiteHelper`; it owns role validation, `strict_mode`, content normalization and `tool_calls` JSON encoding. Its write methods report the number of rows actually inserted, so a row skipped by a guard is visible to the caller and a zero-row write from a non-empty group is distinguishable from a committed write. `replace_messages()` rejects an invalid role in strict mode; the non-strict skip-and-warn contract stays for callers outside the turn path. Every entry point accounts for a skipped invalid-role row in `stat_skipped_invalid_role` and logs a warning, `save_phase_grouped()` included. The default-role rule is confined to the snapshot-replacement path: only `replace_messages()` defaults a missing role to `user`; the other entry points take `role` positionally and apply no default.

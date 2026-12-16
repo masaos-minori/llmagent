@@ -1709,11 +1709,6 @@ entries:
   summary: Return SchemaCheckResult indicating whether the workflow DB schema is valid.
 - file: scripts/agent/session.py
   kind: class
-  name: SchemaMissingError
-  signature: class SchemaMissingError
-  summary: Raised when required SQLite schema tables are missing.
-- file: scripts/agent/session.py
-  kind: class
   name: AgentSession
   signature: class AgentSession
   summary: Manages REPL session and message persistence in SQLite.
@@ -1743,6 +1738,16 @@ entries:
   name: SessionPersister
   signature: class SessionPersister
   summary: Handles persistence of session-level data at shutdown.
+- file: scripts/agent/session_store_repo.py
+  kind: class
+  name: SchemaMissingError
+  signature: class SchemaMissingError
+  summary: Raised when required SQLite schema tables are missing.
+- file: scripts/agent/session_store_repo.py
+  kind: class
+  name: SessionStoreRepository
+  signature: class SessionStoreRepository
+  summary: Repository for sessions-table lifecycle statements.
 - file: scripts/agent/shared/exceptions.py
   kind: class
   name: StartupInterrupted
