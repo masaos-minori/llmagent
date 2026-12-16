@@ -1706,7 +1706,8 @@ entries:
   kind: function
   name: reset_session_stats
   signature: def reset_session_stats(ctx) -> None
-  summary: Reset all per-session counters to zero.
+  summary: Reset every per-session counter (all ``RuntimeStats`` fields) to fresh
+    values.
 - file: scripts/agent/session_lifecycle.py
   kind: function
   name: refresh_session_correlation

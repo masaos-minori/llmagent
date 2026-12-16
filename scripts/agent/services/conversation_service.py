@@ -46,12 +46,12 @@ async def clear_conversation(
         )
     ctx.conv.history = ctx.conv.history[:1]
     reset_session_stats(ctx)
-    logger.info("History cleared; session stats reset")
+    logger.info("History cleared; per-session counters reset")
     return ConversationActionResult(
         action=ConversationActionType.CLEAR,
         message=(
-            "In-memory conversation history cleared and session stats reset. "
-            "Saved messages and long-term Memory are unchanged "
+            "In-memory conversation history cleared and per-session counters "
+            "reset. Saved messages and long-term Memory are unchanged "
             "(/session load restores the saved messages)."
         ),
     )

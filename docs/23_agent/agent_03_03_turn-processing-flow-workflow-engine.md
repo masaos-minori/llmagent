@@ -216,6 +216,15 @@ Per-turn state changes follow the step order in [agent_03_01](agent_03_01_turn-p
 | `ctx.stats.stat_partial_completions` | On LLM stream interruption | No — in-memory; partial content is stored in `session_diagnostics` | Resets on session restart |
 | `session.title` | First turn (asynchronous background task) | Yes — SQLite `sessions.title` | Non-blocking; falls back to truncating first input if LLM fails |
 
+All `RuntimeStats` fields are per-session counters and are reset at every session
+transition (`/clear new`, `/session load`) by `RuntimeStats.reset_session()` in
+`scripts/agent/context.py`, so the "Resets on session restart" claims above hold
+for every `ctx.stats` row. The counters owned by `LLMClient` and `HistoryManager`
+(`parse_errors`, `heartbeat_timeouts`, `reconnects`, `compress_count`,
+`fallback_truncate_count`) are process-lifetime: they survive transitions and are
+labeled as such in the persisted summary via the `counter_scopes` key
+(`agent_10_05`).
+
 ## Keywords
 
 - partial-completion model
