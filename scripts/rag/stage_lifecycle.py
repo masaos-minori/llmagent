@@ -50,8 +50,6 @@ class RagPipelineStageLifecycle:
         self.last_stage_results: tuple[StageResult, ...] = ()
         self.last_fetch_result: TwoStageFetchResult | None = None
         self.last_search_diagnostics: SearchDiagnostics | None = None
-        self.stat_search_embed_failed: int = 0
-        self.stat_search_fts_errors: int = 0
 
     def _get_stage_status(
         self, stage: PipelineStage, ctx: PipelineContext
@@ -147,10 +145,8 @@ class RagPipelineStageLifecycle:
             max_chunks_per_doc=self._cfg.max_chunks_per_doc,
         )
         self.last_stage_results = tuple(ctx.stage_results)
-        # Save search diagnostics and accumulate cumulative counters
+        # Save this run's search diagnostics
         self.last_search_diagnostics = ctx.search_diagnostics
-        self.stat_search_embed_failed += ctx.search_diagnostics.embed_failed
-        self.stat_search_fts_errors += ctx.search_diagnostics.fts_errors
         degraded = [r for r in ctx.stage_results if r["status"] == StageStatus.DEGRADED]
         if degraded:
             logger.info(

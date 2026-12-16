@@ -104,9 +104,6 @@ class RagPipeline:
         self.last_outcome: PipelineOutcome = PipelineOutcome.SUCCESS
         # Search diagnostics from the most recent run() call
         self.last_search_diagnostics: SearchDiagnostics = SearchDiagnostics()
-        # Cumulative search failure counters across all run() calls on this instance
-        self.stat_search_embed_failed: int = 0
-        self.stat_search_fts_errors: int = 0
 
         # Resolve configuration via delegate
         self._cfg = resolve_rag_config(cfg, module_cfg=module_cfg)
@@ -163,8 +160,6 @@ class RagPipeline:
             self.last_fetch_result = lifecycle.last_fetch_result
             if lifecycle.last_search_diagnostics is not None:
                 self.last_search_diagnostics = lifecycle.last_search_diagnostics
-                self.stat_search_embed_failed += lifecycle.stat_search_embed_failed
-                self.stat_search_fts_errors += lifecycle.stat_search_fts_errors
             self.last_outcome = derive_outcome(
                 self.last_stage_results,
                 self.last_search_diagnostics,

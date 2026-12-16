@@ -247,20 +247,6 @@ class TestPipelineDiagnosticsConstruction:
         search_dict = diag.search_diagnostics.to_dict()
         assert pipeline_dict["search_diagnostics"] == search_dict
 
-    def test_cumulative_counters_excluded(self):
-        """Cumulative counters (stat_search_embed_failed, stat_search_fts_errors)
-        are excluded from PipelineDiagnostics per design decision."""
-        diag = PipelineDiagnostics(
-            search_diagnostics=SearchDiagnostics(
-                embed_ok=5, embed_failed=1, fts_errors=2
-            )
-        )
-        d = diag.to_dict()
-        assert "stat_search_embed_failed" not in d
-        assert "stat_search_fts_errors" not in d
-        assert "stat_search_embed_failed" not in d["search_diagnostics"]
-        assert "stat_search_fts_errors" not in d["search_diagnostics"]
-
     def test_frozen_dataclass_cannot_be_modified(self):
         """Dataclass is frozen, cannot modify fields after creation."""
         diag = PipelineDiagnostics(

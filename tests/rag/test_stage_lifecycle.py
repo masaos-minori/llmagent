@@ -163,17 +163,6 @@ class TestStageExecutionOrder:
             assert "old" not in lifecycle.last_timings
 
     @pytest.mark.asyncio
-    async def test_cumulative_counters_increment(self, lifecycle, mock_cfg):
-        """Cumulative counters increment across runs."""
-        initial_embed_failed = lifecycle.stat_search_embed_failed
-        initial_fts_errors = lifecycle.stat_search_fts_errors
-        with patch.object(lifecycle, "_run_stage") as mock_run_stage:
-            mock_run_stage.return_value = None
-            await lifecycle.run(query="test query", db=MagicMock())
-            assert lifecycle.stat_search_embed_failed >= initial_embed_failed
-            assert lifecycle.stat_search_fts_errors >= initial_fts_errors
-
-    @pytest.mark.asyncio
     async def test_last_fetch_result_set(self, lifecycle, mock_cfg):
         """last_fetch_result is set after run()."""
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
