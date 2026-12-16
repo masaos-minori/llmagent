@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from db.config import DbConfig
 from shared.types import LLMMessage
 
-from agent.services.models import DeletedRow, SessionTarget
+from agent.services.models import DeletedRow, SessionRow, SessionTarget
 from agent.session_message_repo import SessionMessageRepository
 from agent.session_store_repo import SessionStoreRepository
 from agent.turn_persistence import TurnPersistence
@@ -282,18 +282,22 @@ class AgentSession:
         self._store_repo.set_title(self._session_id, title)
         return True
 
-    def list_sessions(self, limit: int = 20) -> list[dict]:
-        """Return the most recent sessions from DB as structured data.
+    def list_sessions(self, limit: int = 20) -> list[SessionRow]:
+        """Return the most recent sessions as typed SessionRow values.
 
-        Each dict: session_id, created_at, title, is_current (bool), message_count (int).
-        The store owner returns the raw rows; is_current is injected here (identity
-        rule). Raises sqlite3.Error on DB failure.
+        The store owner returns the raw rows; the DTO is built here and
+        is_current is injected from the live session id (identity rule).
+        created_at passes through unchanged (the sessions DDL is NOT NULL).
+        Raises sqlite3.Error on DB failure.
         """
         return [
-            {
-                **row,
-                "is_current": row["session_id"] == self.session_id,
-            }
+            SessionRow(
+                session_id=row["session_id"],
+                title=row["title"],
+                created_at=row["created_at"],
+                is_current=row["session_id"] == self.session_id,
+                message_count=row["message_count"],
+            )
             for row in self._store_repo.list_sessions(limit)
         ]
 

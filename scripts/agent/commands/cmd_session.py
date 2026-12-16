@@ -44,7 +44,7 @@ from agent.services.maintenance_jobs import (
     StoreTarget,
     profile_for,
 )
-from agent.services.models import RagFtsRebuildResult, RagVecPruneResult, SessionRow
+from agent.services.models import RagFtsRebuildResult, RagVecPruneResult
 from agent.services.rag_maintenance_service import RagMaintenanceService
 
 logger = logging.getLogger(__name__)
@@ -116,24 +116,8 @@ class _SessionMixin(MixinBase):
         if not raw_rows:
             self._out.write_no_data("No sessions found")
             return
-        session_rows = []
-        for r in raw_rows:
-            ca = r.get("created_at")
-            if ca is not None and not isinstance(ca, str):
-                raise TypeError(
-                    f"created_at must be str or None, got {type(ca).__name__}"
-                )
-            session_rows.append(
-                SessionRow(
-                    session_id=r["session_id"],
-                    title=r.get("title"),
-                    created_at=ca if ca is not None else "",
-                    is_current=bool(r.get("is_current", False)),
-                    message_count=int(r.get("message_count", 0)),
-                )
-            )
         table_rows = []
-        for sr in session_rows:
+        for sr in raw_rows:
             if self._ctx.session.is_title_pending(sr.session_id):
                 title_display = "(generating...)"
             elif sr.title:

@@ -22,7 +22,7 @@ from agent.services.maintenance_jobs import (
     MaintenanceJobRegistry,
     StoreTarget,
 )
-from agent.services.models import DbRecoverResult, SessionTarget
+from agent.services.models import DbRecoverResult, SessionRow, SessionTarget
 from agent.session import AgentSession
 
 from tests.agent._config_test_defaults import (
@@ -36,7 +36,7 @@ from tests.conftest import attach_audit
 def _make_session(
     *,
     session_id: int | None = 1,
-    list_return: list | None = None,
+    list_return: list[SessionRow] | None = None,
     delete_return: bool = True,
     title_pending: bool = False,
 ) -> MagicMock:
@@ -199,12 +199,13 @@ class TestCmdSessionList:
     @pytest.mark.asyncio
     async def test_list_shows_sessions(self, capsys: pytest.CaptureFixture) -> None:
         sessions = [
-            {
-                "session_id": 1,
-                "title": "Test",
-                "created_at": "2026-01-01",
-                "is_current": True,
-            }
+            SessionRow(
+                session_id=1,
+                title="Test",
+                created_at="2026-01-01",
+                is_current=True,
+                message_count=0,
+            )
         ]
         cmd = _make_cmd(sessions=sessions)
         await cmd._cmd_session("list")
@@ -235,12 +236,13 @@ class TestCmdSessionList:
         self, capsys: pytest.CaptureFixture
     ) -> None:
         sessions = [
-            {
-                "session_id": 1,
-                "title": "Test",
-                "created_at": "2026-01-01",
-                "is_current": True,
-            }
+            SessionRow(
+                session_id=1,
+                title="Test",
+                created_at="2026-01-01",
+                is_current=True,
+                message_count=0,
+            )
         ]
         cmd = _make_cmd(sessions=sessions, title_pending=True)
         await cmd._cmd_session("list")
@@ -252,12 +254,13 @@ class TestCmdSessionList:
         self, capsys: pytest.CaptureFixture
     ) -> None:
         sessions = [
-            {
-                "session_id": 2,
-                "title": None,
-                "created_at": "2026-01-01",
-                "is_current": False,
-            }
+            SessionRow(
+                session_id=2,
+                title=None,
+                created_at="2026-01-01",
+                is_current=False,
+                message_count=0,
+            )
         ]
         cmd = _make_cmd(sessions=sessions)
         await cmd._cmd_session("list")
@@ -269,12 +272,13 @@ class TestCmdSessionList:
         self, capsys: pytest.CaptureFixture
     ) -> None:
         sessions = [
-            {
-                "session_id": 3,
-                "title": "",
-                "created_at": "2026-01-01",
-                "is_current": False,
-            }
+            SessionRow(
+                session_id=3,
+                title="",
+                created_at="2026-01-01",
+                is_current=False,
+                message_count=0,
+            )
         ]
         cmd = _make_cmd(sessions=sessions)
         await cmd._cmd_session("list")
@@ -286,13 +290,13 @@ class TestCmdSessionList:
         self, capsys: pytest.CaptureFixture
     ) -> None:
         sessions = [
-            {
-                "session_id": 5,
-                "title": "Roundtrip",
-                "created_at": "2026-01-01",
-                "is_current": False,
-                "message_count": 3,
-            }
+            SessionRow(
+                session_id=5,
+                title="Roundtrip",
+                created_at="2026-01-01",
+                is_current=False,
+                message_count=3,
+            )
         ]
         cmd = _make_cmd(session_id=1, sessions=sessions)
         await cmd._cmd_session("list")
@@ -462,13 +466,20 @@ class TestSessionListPendingPerSession:
         self, capsys: pytest.CaptureFixture
     ) -> None:
         sessions = [
-            {
-                "session_id": 1,
-                "title": "Current",
-                "created_at": "t",
-                "is_current": True,
-            },
-            {"session_id": 2, "title": "Other", "created_at": "t", "is_current": False},
+            SessionRow(
+                session_id=1,
+                title="Current",
+                created_at="t",
+                is_current=True,
+                message_count=0,
+            ),
+            SessionRow(
+                session_id=2,
+                title="Other",
+                created_at="t",
+                is_current=False,
+                message_count=0,
+            ),
         ]
         cmd = _make_cmd(session_id=1, sessions=sessions)
         cmd._ctx.session.is_title_pending.side_effect = lambda sid: sid == 2
@@ -490,7 +501,13 @@ class TestSessionListPendingPerSession:
         self, capsys: pytest.CaptureFixture
     ) -> None:
         sessions = [
-            {"session_id": 1, "title": "X" * 40, "created_at": "t", "is_current": False}
+            SessionRow(
+                session_id=1,
+                title="X" * 40,
+                created_at="t",
+                is_current=False,
+                message_count=0,
+            )
         ]
         cmd = _make_cmd(sessions=sessions)
 

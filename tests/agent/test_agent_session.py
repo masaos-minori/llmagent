@@ -403,15 +403,15 @@ class TestSetTitle:
         session.start()
         session.set_title("My Session")
         rows = session.list_sessions()
-        assert any(r["title"] == "My Session" for r in rows)
+        assert any(r.title == "My Session" for r in rows)
 
     def test_stores_at_max_chars(self, session: AgentSession) -> None:
         session.start()
         session.set_title("A" * 100)
         rows = session.list_sessions()
         # title is stored at the canonical max (32) chars
-        assert any(len(r["title"] or "") == 32 for r in rows)
-        stored = next(r["title"] for r in rows if r["title"])
+        assert any(len(r.title or "") == 32 for r in rows)
+        stored = next(r.title for r in rows if r.title)
         assert len(stored) == 32
 
     def test_no_op_when_session_id_none(self, session: AgentSession) -> None:
@@ -421,7 +421,7 @@ class TestSetTitle:
         session.start()
         target = session.capture_target()
         assert session.set_title("Fresh", target=target) is True
-        assert any(r["title"] == "Fresh" for r in session.list_sessions())
+        assert any(r.title == "Fresh" for r in session.list_sessions())
 
     def test_stale_target_returns_false_without_write(
         self, session: AgentSession
@@ -431,7 +431,7 @@ class TestSetTitle:
         target = session.capture_target()
         session.start()
         assert session.set_title("Stale", target=target) is False
-        rows = {r["session_id"]: r["title"] for r in session.list_sessions()}
+        rows = {r.session_id: r.title for r in session.list_sessions()}
         assert rows[old_id] is None
         assert rows[session.session_id] is None
 
@@ -487,7 +487,7 @@ class TestListSessions:
         session.start()
         rows = session.list_sessions()
         assert len(rows) > 0
-        assert "session_id" in rows[0]
+        assert rows[0].session_id is not None
 
     def test_returns_empty_list_when_no_sessions(self) -> None:
         conn = sqlite3.connect(":memory:")
@@ -509,7 +509,7 @@ class TestListSessions:
     def test_marks_current_session(self, session: AgentSession) -> None:
         session.start()
         rows = session.list_sessions()
-        assert any(r["is_current"] for r in rows)
+        assert any(r.is_current for r in rows)
 
     def test_message_count_counts_messages_per_session(
         self, session: AgentSession
@@ -517,11 +517,11 @@ class TestListSessions:
         session.start()
         session.save("user", "a")
         session.save("user", "b")
-        rows = {r["session_id"]: r for r in session.list_sessions()}
+        rows = {r.session_id: r for r in session.list_sessions()}
         sid = session.session_id
         assert sid is not None
-        assert rows[sid]["message_count"] == 2
-        assert rows[1]["message_count"] == 0
+        assert rows[sid].message_count == 2
+        assert rows[1].message_count == 0
 
 
 # ── delete_session() ─────────────────────────────────────────────────────────
