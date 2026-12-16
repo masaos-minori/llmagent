@@ -12,16 +12,8 @@ class RagLayerError(Exception):
     """Base for all rag/ exceptions."""
 
 
-class EmbeddingSchemaError(RagLayerError, ValueError):
-    """Raised when an embedding service response does not match expected schema."""
-
-
 class PipelineValidationError(RagLayerError, RuntimeError):
     """Raised when a pipeline stage receives invalid configuration or input."""
-
-
-class SearchQueryError(RagLayerError, ValueError):
-    """Raised when a search query cannot be executed."""
 
 
 class ChunkFormatError(RagLayerError, ValueError):
@@ -30,10 +22,6 @@ class ChunkFormatError(RagLayerError, ValueError):
 
 class TokenizationError(RagLayerError, RuntimeError):
     """Raised when a tokenization step fails."""
-
-
-class UnknownMetadataError(RagLayerError, ValueError):
-    """Raised when metadata field has an unexpected value."""
 
 
 class RagRerankError(RagLayerError):

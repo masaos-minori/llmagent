@@ -60,3 +60,13 @@ def test_dead_enums_not_reintroduced() -> None:
 
     for name in ("HitKind", "SearchBackend", "MqeStatus"):
         assert not hasattr(enums, name), f"{name} was re-introduced in rag.enums"
+
+
+def test_dead_exception_classes_not_reintroduced() -> None:
+    """REQ-007: the three never-raised exception classes must not return to rag.exceptions."""
+    from rag import exceptions
+
+    for name in ("EmbeddingSchemaError", "SearchQueryError", "UnknownMetadataError"):
+        assert not hasattr(exceptions, name), (
+            f"{name} was re-introduced in rag.exceptions"
+        )

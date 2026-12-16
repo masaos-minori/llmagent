@@ -99,10 +99,12 @@ see the canonical table in
 
 `ChunkFormatError` is defined in `scripts/rag/exceptions.py` as a subclass of both
 `RagLayerError` (the rag-layer base class) and `ValueError`. Its sibling classes under
-`RagLayerError` (`EmbeddingSchemaError`, `PipelineValidationError`, `SearchQueryError`,
-`TokenizationError`, `UnknownMetadataError`) each cover a distinct condition described in
+`RagLayerError` (`PipelineValidationError`, `TokenizationError`, `RagRerankError`,
+`RagExpansionError`, `RagPipelineError`) each cover a distinct condition described in
 their docstrings. Raise each class only when its docstring condition applies — e.g., use
-`SearchQueryError` for an unexecutable search query, not a malformed chunk document.
+`ChunkFormatError` for a malformed chunk document. An unexecutable FTS query is not
+raised as a rag-layer class: the retrieval leg catches it inside its leg and records the
+failure in `SearchDiagnostics.fts_errors` (`scripts/rag/stages/search.py`).
 
 #### Catch-site pattern
 
