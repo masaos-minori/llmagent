@@ -85,3 +85,19 @@ def test_pipeline_stage_name_renamed() -> None:
     assert enums.RefinerStageName.REFINER == "refiner", (
         "the rename changed the stored stage-name value"
     )
+
+
+def test_rag_maintenance_module_removed() -> None:
+    """piprev013 REQ-003: the statement-less `rag.maintenance` module must not return."""
+    import importlib
+
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("rag.maintenance")
+
+
+def test_rag_mcp_package_removed() -> None:
+    """piprev013 REQ-003: the one-file `rag.mcp` package must not return."""
+    import importlib
+
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("rag.mcp")

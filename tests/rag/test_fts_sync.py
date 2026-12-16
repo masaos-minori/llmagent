@@ -346,7 +346,6 @@ class TestFtsTriggerSync:
         allowlist = {
             "scripts/db/schema_sql.py",
             "scripts/agent/services/rag_maintenance_service.py",
-            "scripts/rag/maintenance.py",
         }
         write_pattern = re.compile(
             r"(INSERT\s+INTO\s+chunks_fts|DELETE\s+FROM\s+chunks_fts"
