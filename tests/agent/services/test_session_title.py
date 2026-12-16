@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import orjson
 import pytest
-from agent.bg_task_monitor import TaskIdentity, bind_task_identity
+from agent.services.models import SessionTarget
 from agent.session import AgentSession
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
@@ -30,7 +30,7 @@ async def test_generate_no_http_client_raises() -> None:
     ctx = MagicMock()
     ctx.services_required.http = None
     with pytest.raises(SessionTitleGenerationError, match="not configured"):
-        await SessionTitleService().generate(ctx, "hello")
+        await SessionTitleService().generate(ctx, "hello", target=SessionTarget(1, 1))
 
 
 @pytest.mark.asyncio
@@ -43,7 +43,7 @@ async def test_generate_http_request_error_raises() -> None:
         side_effect=httpx.RequestError("timeout")
     )
     with pytest.raises(SessionTitleGenerationError, match="timeout"):
-        await SessionTitleService().generate(ctx, "hello")
+        await SessionTitleService().generate(ctx, "hello", target=SessionTarget(1, 1))
 
 
 @pytest.mark.asyncio
@@ -58,7 +58,7 @@ async def test_generate_http_status_error_raises() -> None:
     )
     ctx.services_required.http.post = AsyncMock(return_value=mock_resp)
     with pytest.raises(SessionTitleGenerationError):
-        await SessionTitleService().generate(ctx, "hello")
+        await SessionTitleService().generate(ctx, "hello", target=SessionTarget(1, 1))
 
 
 @pytest.mark.asyncio
@@ -72,7 +72,7 @@ async def test_generate_empty_choices_raises() -> None:
     mock_resp.content = orjson.dumps({"choices": []})
     ctx.services_required.http.post = AsyncMock(return_value=mock_resp)
     with pytest.raises(SessionTitleGenerationError, match="Missing or empty"):
-        await SessionTitleService().generate(ctx, "hello")
+        await SessionTitleService().generate(ctx, "hello", target=SessionTarget(1, 1))
 
 
 @pytest.mark.asyncio
@@ -86,7 +86,7 @@ async def test_generate_empty_title_raises() -> None:
     mock_resp.content = orjson.dumps({"choices": [{"message": {"content": "  "}}]})
     ctx.services_required.http.post = AsyncMock(return_value=mock_resp)
     with pytest.raises(SessionTitleGenerationError, match="empty content"):
-        await SessionTitleService().generate(ctx, "hello")
+        await SessionTitleService().generate(ctx, "hello", target=SessionTarget(1, 1))
 
 
 @pytest.mark.asyncio
@@ -97,7 +97,7 @@ async def test_generate_unexpected_exception_wrapped_as_title_error() -> None:
     ctx = MagicMock()
     ctx.services_required.http.post = AsyncMock(side_effect=RuntimeError("boom"))
     with pytest.raises(SessionTitleGenerationError, match="Unexpected error"):
-        await SessionTitleService().generate(ctx, "hello")
+        await SessionTitleService().generate(ctx, "hello", target=SessionTarget(1, 1))
 
 
 @pytest.mark.asyncio
@@ -112,10 +112,14 @@ async def test_generate_success_returns_title() -> None:
         {"choices": [{"message": {"content": "My Session Title"}}]}
     )
     ctx.services_required.http.post = AsyncMock(return_value=mock_resp)
-    result = await SessionTitleService().generate(ctx, "hello world")
+    result = await SessionTitleService().generate(
+        ctx, "hello world", target=SessionTarget(1, 1)
+    )
     assert isinstance(result, SessionTitleResult)
     assert result.title == "My Session Title"
-    ctx.session.set_title.assert_called_once_with("My Session Title", target=None)
+    ctx.session.set_title.assert_called_once_with(
+        "My Session Title", target=SessionTarget(1, 1)
+    )
 
 
 @pytest.mark.asyncio
@@ -135,13 +139,13 @@ async def test_generate_caps_prompt_input_at_bound() -> None:
     ctx.services_required.http.post = AsyncMock(return_value=mock_resp)
 
     long_input = "a" * 500
-    await SessionTitleService().generate(ctx, long_input)
+    await SessionTitleService().generate(ctx, long_input, target=SessionTarget(1, 1))
     payload = ctx.services_required.http.post.call_args.kwargs["json"]
     assert payload["messages"][0]["content"] == _TITLE_PROMPT.format(
         text=long_input[:_TITLE_PROMPT_INPUT_MAX_CHARS]
     )
 
-    await SessionTitleService().generate(ctx, "hello world")
+    await SessionTitleService().generate(ctx, "hello world", target=SessionTarget(1, 1))
     payload = ctx.services_required.http.post.call_args.kwargs["json"]
     assert payload["messages"][0]["content"] == _TITLE_PROMPT.format(text="hello world")
     assert payload["temperature"] is ctx.cfg.llm.title_llm_temperature
@@ -164,7 +168,7 @@ async def test_generate_sqlite_error_wrapped_as_title_error() -> None:
     # Fail the DB write performed by set_title.
     ctx.session.set_title.side_effect = sqlite3.Error("disk I/O error")
     with pytest.raises(SessionTitleGenerationError) as exc_info:
-        await SessionTitleService().generate(ctx, "hello")
+        await SessionTitleService().generate(ctx, "hello", target=SessionTarget(1, 1))
     # The DB error must be converted AND chained from the original cause.
     assert isinstance(exc_info.value.__cause__, sqlite3.Error)
 
@@ -243,12 +247,8 @@ class TestTargetBoundTitle:
         session, conn = real_session
         sid = session.session_id
         target = session.capture_target()
-        identity = TaskIdentity(
-            "session_title", "i-1", target.session_id, target.generation
-        )
 
-        with bind_task_identity(identity):
-            await SessionTitleService().generate(_llm_ctx(session), "hello")
+        await SessionTitleService().generate(_llm_ctx(session), "hello", target=target)
 
         assert _titles(conn)[sid] == _TITLE
 
@@ -261,14 +261,12 @@ class TestTargetBoundTitle:
         session, conn = real_session
         old_id = session.session_id
         target = session.capture_target()
-        identity = TaskIdentity(
-            "session_title", "i-1", target.session_id, target.generation
-        )
         session.start()  # a transition: new session id and generation
         new_id = session.session_id
 
-        with bind_task_identity(identity):
-            result = await SessionTitleService().generate(_llm_ctx(session), "hello")
+        result = await SessionTitleService().generate(
+            _llm_ctx(session), "hello", target=target
+        )
 
         assert result.title == _TITLE
         assert _titles(conn)[old_id] is None
@@ -283,13 +281,9 @@ class TestTargetBoundTitle:
         session, conn = real_session
         sid = session.session_id
         target = session.capture_target()
-        identity = TaskIdentity(
-            "session_title", "i-1", target.session_id, target.generation
-        )
         session.switch_session(sid)  # reload of the same id advances the generation
 
-        with bind_task_identity(identity):
-            await SessionTitleService().generate(_llm_ctx(session), "hello")
+        await SessionTitleService().generate(_llm_ctx(session), "hello", target=target)
 
         assert _titles(conn)[sid] is None
 
@@ -303,17 +297,15 @@ class TestTargetBoundTitle:
 
         session, _ = real_session
         target = session.capture_target()
-        identity = TaskIdentity(
-            "session_title", "i-1", target.session_id, target.generation
-        )
 
-        with (
-            caplog.at_level(logging.DEBUG, logger="agent.services.session_title"),
-            bind_task_identity(identity),
-        ):
-            await SessionTitleService().generate(_llm_ctx(session), "hello")
+        with caplog.at_level(logging.DEBUG, logger="agent.services.session_title"):
+            await SessionTitleService().generate(
+                _llm_ctx(session), "hello", target=target
+            )
             session.start()
-            await SessionTitleService().generate(_llm_ctx(session), "hello")
+            await SessionTitleService().generate(
+                _llm_ctx(session), "hello", target=target
+            )
 
         assert caplog.records
         assert _TITLE not in caplog.text
