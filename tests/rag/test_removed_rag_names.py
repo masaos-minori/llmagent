@@ -45,3 +45,10 @@ def test_dead_data_dtos_not_reintroduced() -> None:
         assert not hasattr(models_data, name), (
             f"{name} was re-introduced in rag.models_data"
         )
+
+
+def test_dead_pipeline_type_not_reintroduced() -> None:
+    """REQ-005: the consumer-less pipeline type must not return to rag.types."""
+    from rag import types
+
+    assert not hasattr(types, "RagQuery"), "RagQuery was re-introduced in rag.types"

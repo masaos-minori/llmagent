@@ -18,17 +18,8 @@ from rag.models_result import SearchDiagnostics
 
 __all__ = [
     "PipelineRunResult",
-    "RagQuery",
     "SearchDiagnostics",
 ]
-
-
-@dataclasses.dataclass
-class RagQuery:
-    """Represents a single query string with optional context."""
-
-    query: str
-    context: str = ""
 
 
 @dataclasses.dataclass
