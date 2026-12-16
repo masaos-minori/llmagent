@@ -60,7 +60,6 @@ class SessionTransitionSnapshot:
     generation: int
     history: tuple[LLMMessage, ...]
     undo_floor: int
-    correlation_id: str | None
     stats: RuntimeStats
 
 
@@ -72,7 +71,6 @@ def _capture(ctx: AgentContext) -> SessionTransitionSnapshot:
         generation=ctx.session.generation,
         history=tuple(copy.deepcopy(m) for m in ctx.conv.history),
         undo_floor=ctx.conv.undo_floor,
-        correlation_id=None if session_id is None else str(session_id),
         stats=copy.deepcopy(ctx.stats),
     )
 

@@ -245,7 +245,6 @@ async def restore_session(ctx: AgentContext, session_id: int) -> RestoredSession
     logger.info("Session %s loaded: %s messages", session_id, len(messages))
     result = SessionRestoreResult(
         session_id=session_id,
-        n_messages=len(messages),
         fetched=len(messages),
         synthesized=len(repaired) - len(messages),
         dropped=len(candidate) - len(history),

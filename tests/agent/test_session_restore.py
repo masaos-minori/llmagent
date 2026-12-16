@@ -69,7 +69,7 @@ class TestRestoreSession:
         ctx = _make_ctx(messages=msgs)
         state = await restore_session(ctx, session_id=5)
         assert state.result.session_id == 5
-        assert state.result.n_messages == 1
+        assert state.result.fetched == 1
 
     async def test_builder_does_not_switch_the_session(self) -> None:
         msgs = [{"role": "user", "content": "hi"}]
@@ -165,11 +165,11 @@ class TestRestoreSession:
         with pytest.raises(SessionNoMessagesError):
             await restore_session(ctx, session_id=1)
 
-    async def test_n_messages_reflects_fetched_count(self) -> None:
+    async def test_fetched_reflects_message_count(self) -> None:
         msgs = [{"role": "user", "content": str(i)} for i in range(5)]
         ctx = _make_ctx(messages=msgs)
         state = await restore_session(ctx, session_id=10)
-        assert state.result.n_messages == 5
+        assert state.result.fetched == 5
 
     async def test_builder_leaves_live_state_untouched(self) -> None:
         """AC-1: the builder never writes history, floor, id, correlation or stats."""
@@ -572,7 +572,6 @@ class TestRestoreCounts:
         state = await restore_session(_make_ctx(messages=msgs), session_id=1)
         r = state.result
         assert (r.fetched, r.synthesized, r.dropped, r.restored) == (4, 0, 0, 4)
-        assert r.n_messages == r.fetched
 
     async def test_orphan_tool_calls_are_counted_as_synthesized(self) -> None:
         msgs = [{"role": "user", "content": "q"}, self._orphan_assistant()]

@@ -132,12 +132,10 @@ class SessionRestoreResult:
 
     ``fetched`` rows were read from the DB, ``synthesized`` tool rows were added to
     pair interrupted tool calls, ``dropped`` rows failed validation, and ``restored``
-    is the length of the rebuilt in-memory history. ``n_messages`` mirrors
-    ``fetched``.
+    is the length of the rebuilt in-memory history.
     """
 
     session_id: int
-    n_messages: int
     fetched: int = 0
     synthesized: int = 0
     dropped: int = 0

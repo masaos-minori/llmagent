@@ -392,7 +392,7 @@ class TestLoadSessionViaTransitionService:
 
         cmd = _make_cmd()
         result = SessionRestoreResult(
-            session_id=7, n_messages=9, fetched=9, synthesized=2, dropped=1, restored=10
+            session_id=7, fetched=9, synthesized=2, dropped=1, restored=10
         )
         service = self._service(return_value=result)
         with patch(
