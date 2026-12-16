@@ -756,6 +756,87 @@ class TestGenerateSessionTitleTargeting:
         assert not cmd._ctx.audit.events
         cmd._ctx.session.set_title_pending.assert_called_with(False, 1)
 
+    @pytest.mark.asyncio
+    async def test_title_flow_refuses_write_after_midcall_session_change(self) -> None:
+        """Pending flag, the one write, and the audit decision all name session 1."""
+        import orjson
+
+        class _AdvancingSession:
+            """Stateful fake whose live identity advances to session 2 mid-call."""
+
+            def __init__(self) -> None:
+                self.session_id: int | None = 1
+                self.generation = 1
+                self.titles: dict[int, str] = {}
+                self.title_writes: list[tuple[str, SessionTarget | None]] = []
+                self.pending: list[tuple[bool, int | None]] = []
+
+            def capture_target(self) -> SessionTarget:
+                return SessionTarget(self.session_id, self.generation)
+
+            def advance(self) -> None:
+                self.session_id = 2
+                self.generation = 2
+
+            def set_title_pending(
+                self, pending: bool, session_id: int | None = None
+            ) -> None:
+                self.pending.append((pending, session_id))
+
+            def set_title(
+                self, title: str, *, target: SessionTarget | None = None
+            ) -> bool:
+                self.title_writes.append((title, target))
+                if target != SessionTarget(self.session_id, self.generation):
+                    return False  # stale target: refused, nothing written
+                self.titles[self.session_id] = title
+                return True
+
+        fake = _AdvancingSession()
+        cmd = _make_cmd(session_id=1)
+        cmd._ctx.session = fake
+
+        # The real SessionTitleGen and the real service run; only the HTTP
+        # client is faked, and its side effect advances the fake mid-call.
+        cfg_llm = cmd._ctx.cfg.llm
+        cfg_llm.llm_url = "http://llm.test"
+        cfg_llm.title_llm_temperature = 0.3
+        cfg_llm.title_llm_max_tokens = 32
+        resp = MagicMock()
+        resp.raise_for_status = MagicMock()
+        resp.content = orjson.dumps(
+            {"choices": [{"message": {"content": "My Session Title"}}]}
+        )
+
+        def _advance_then_respond(*_args: object, **_kwargs: object) -> MagicMock:
+            fake.advance()
+            return resp
+
+        cmd._ctx.services_required.http.post = AsyncMock(
+            side_effect=_advance_then_respond
+        )
+
+        await cmd._generate_session_title("hello")
+
+        # One write, against the captured target, never against None.
+        assert len(fake.title_writes) == 1
+        title, target = fake.title_writes[0]
+        assert title == "My Session Title"
+        assert target is not None and target == SessionTarget(1, 1)
+
+        # The pending flag names the same captured session throughout.
+        assert (True, 1) in fake.pending
+        assert fake.pending[-1] == (False, 1)
+        assert all(session_id == 1 for _, session_id in fake.pending)
+
+        # A refused success-path write audits nothing: no fallback event.
+        assert not cmd._ctx.audit.events
+
+        # The fake really advanced, so the refusal is meaningful and session 2
+        # carries no title (no write ever persisted anywhere).
+        assert fake.session_id == 2
+        assert fake.titles == {}
+
 
 # ── /session health ─────────────────────────────────────────────────────────────
 
