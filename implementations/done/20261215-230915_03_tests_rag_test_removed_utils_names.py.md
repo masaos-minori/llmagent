@@ -51,6 +51,7 @@
 - `uv run pytest tests/rag/test_removed_utils_names.py -q` passes: six names absent, nine live names present (AC-5).
 - `uv run python -m tools.check_compat_shims --check-removed-names --check-doc-symbols` stays clean with the new module in the tree (REQ-001 baselines).
 - `rg -n "LOG_KEY_" tests` and `rg -n "cosine_sim" tests` return only this file after the Phase 3 commit (AC-1, AC-2).
+- Executed 2026-12-16: created in the Phase 2 commit with `test_log_key_constants_removed` and `test_live_utils_surface_present`; `test_cosine_sim_removed` added in Phase 3 commit deff26f6b - each function in its deletion commit per AC-5. ruff isort merged `import pytest` and `import rag.utils` into one block (same as the piprev005 guard). The module run passes 3 tests; `rg LOG_KEY_ tests` and `rg cosine_sim tests` match only this file after Phase 3; `tests/rag tests/rag/ingestion` 1066 after Phase 2 and `tests/rag` 1060 after Phase 3.
 
 ## Completion criteria
 - The module exists with the `contract` marker, the Plan-naming docstring, `test_log_key_constants_removed` (new), `test_cosine_sim_removed` (new), and `test_live_utils_surface_present` (new), each added in the commit whose deletion it guards, its own run passes, and no other test file or `tools/` gate carries the six names (REQ-006; AC-1, AC-2, AC-5).
@@ -63,9 +64,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module in the Phase 2 commit with the constants guard and the live-surface assertions (Plan Phase 2) | Pending | — | — | REQ-002, REQ-006; Gated: plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md phase 4 - the module is created against the tree after test_rag_utils.py grows |
-| 2 | Add `test_cosine_sim_removed` (new) in the Phase 3 commit (Plan Phase 3) | Pending | — | — | REQ-003, REQ-004, REQ-006; owner gate shared with seq 01 |
-| 3 | Run the module and the regression suites; confirm the rg scoping (Plan Phases 2, 3, 4) | Pending | — | — | AC-1, AC-2, AC-5 |
+| 1 | Create the module in the Phase 2 commit with the constants guard and the live-surface assertions (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-002, REQ-006; Gated: plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md phase 4 - the module is created against the tree after test_rag_utils.py grows |
+| 2 | Add `test_cosine_sim_removed` (new) in the Phase 3 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-003, REQ-004, REQ-006; owner gate shared with seq 01 |
+| 3 | Run the module and the regression suites; confirm the rg scoping (Plan Phases 2, 3, 4) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-2, AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -47,6 +47,7 @@
 - `rg -n "cosine_sim" docs/21_rag/rag_02_09_ingestion_pipeline-shared-utilities.md` returns no match (AC-2).
 - `uv run python -m tools.check_compat_shims --check-doc-symbols` passes (Plan gate set).
 - `uv run python tools/generate_reference_table.py --check` stays clean: this page's edits are prose only and the generated reference content is configuration tables (Plan Compatibility).
+- Executed 2026-12-16 (commit deff26f6b): the bullet was still at `:34` at execution - the landed piprev002 phase 9 bullets did not shift this section - and was deleted by its content; the `**Vectors**` heading at `:32` and the `floats_to_blob()` bullet (now `:34`) are intact, no removal annotation. `rg cosine_sim` on the page returns no match; `--check-doc-symbols`, `check_docs_quality.py`, and `check_docs_consistency.py --domain rag` all clean in the Phase 4 pass.
 
 ## Completion criteria
 - The `cosine_sim()` bullet is gone, the `**Vectors**` group still documents `floats_to_blob()`, no documentation page references the helper, and the deletion rode in the Phase 3 commit (REQ-005; AC-2).
@@ -59,9 +60,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the `cosine_sim()` bullet in the Phase 3 commit (Plan Phase 3) | Pending | — | — | REQ-005; Gated: plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md phase 9 - adds bullets to this section and shifts the cited lines |
-| 2 | Run the rg and doc-symbol checks after the commit (Plan Phases 3, 5) | Pending | — | — | AC-2 |
-| 3 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: this row is the documentation edit |
+| 1 | Delete the `cosine_sim()` bullet in the Phase 3 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-005; Gated: plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md phase 9 - adds bullets to this section and shifts the cited lines |
+| 2 | Run the rg and doc-symbol checks after the commit (Plan Phases 3, 5) | Completed | 2026-12-16 | 2026-12-16 | AC-2 |
+| 3 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-16 | 2026-12-16 | N/A: this row is the documentation edit |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -48,6 +48,7 @@
 - `rg -n "cosine_sim" tests/rag/test_rag_repository.py` returns no match (AC-2).
 - `rg -n "cosine_sim" tests` matches only `tests/rag/test_removed_utils_names.py` after all Phase 3 edits (AC-2).
 - `uv run pytest tests/rag tests/rag/ingestion -q` stays green after the commit (Plan regression set).
+- Executed 2026-12-16 (commit deff26f6b): the section comment and `TestCosineSim` (7 methods) deleted with the blank-line pair, the `from rag.utils import cosine_sim` line removed leaving the untouched `rag.repository` block and the `_RawHit` import at `:23`, and the docstring line now reads "Unit tests for rag/repository.py — RagScorer,". The Option A approval and the seven deleted assertion names are recorded in the commit message. 62 passed in the file; `tests/rag` 1060 (plan-expected 1043 plus the recorded piprev001-005 drift); `rg cosine_sim tests/rag/test_rag_repository.py` no match.
 
 ## Completion criteria
 - The class, section comment, import, and docstring mention are deleted in the Phase 3 commit; 62 tests pass in this file and 1043 in `tests/rag`; the commit message carries the owner's approval and the deleted assertion list; `rg -n "cosine_sim"` matches no test file except the guard (REQ-004, REQ-007; AC-2, AC-4).
@@ -60,9 +61,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `TestCosineSim`, its section comment, the import, and the docstring mention in the Phase 3 commit (Plan Phase 3) | Pending | — | — | REQ-004; owner gate - approval recorded in the commit message shared with seq 01 |
-| 2 | Run `pytest tests/rag/test_rag_repository.py -q` (62) and `pytest tests/rag -q` (1043) plus the `cosine_sim` rg checks (Plan Phase 3, 5) | Pending | — | — | AC-2, AC-4 |
-| 3 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: the documentation entries are deleted in the same commit by seq 04 and 05 |
+| 1 | Delete `TestCosineSim`, its section comment, the import, and the docstring mention in the Phase 3 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-004; owner gate - approval recorded in the commit message shared with seq 01 |
+| 2 | Run `pytest tests/rag/test_rag_repository.py -q` (62) and `pytest tests/rag -q` (1043) plus the `cosine_sim` rg checks (Plan Phase 3, 5) | Completed | 2026-12-16 | 2026-12-16 | AC-2, AC-4 |
+| 3 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-16 | 2026-12-16 | N/A: the documentation entries are deleted in the same commit by seq 04 and 05 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

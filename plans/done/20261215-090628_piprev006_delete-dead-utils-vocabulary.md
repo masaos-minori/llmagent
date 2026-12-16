@@ -212,10 +212,10 @@ Required. Under `docs/00_index.md`'s Document References by Task table the appli
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the per-name match counts and the gate baselines | In Progress | — | — | REQ-001 |
-| 2 | Delete the five `LOG_KEY_*` constants and create the guard module | In Progress | — | — | REQ-002, REQ-006 |
-| 3 | Delete `cosine_sim`, `import math`, `TestCosineSim`, and the two documentation entries | In Progress | — | — | REQ-003 to REQ-006; owner gate |
-| 4 | Confirm the documentation surface and the guard after the two Frozen Plans land | In Progress | — | — | REQ-005 to REQ-007 |
+| 1 | Record the per-name match counts and the gate baselines | Completed | 2026-12-16 | 2026-12-16 | REQ-001 |
+| 2 | Delete the five `LOG_KEY_*` constants and create the guard module | Completed | — | 20261216-165048 | REQ-002, REQ-006 |
+| 3 | Delete `cosine_sim`, `import math`, `TestCosineSim`, and the two documentation entries | Completed | — | 20261216-165048 | REQ-003 to REQ-006; owner gate |
+| 4 | Confirm the documentation surface and the guard after the two Frozen Plans land | Completed | 2026-12-16 | 2026-12-16 | REQ-005 to REQ-007 |
 | 5 | Run the full gate sequence and hand off deployment | In Progress | — | — | REQ-001 to REQ-007; deploy is the user's decision |
 
 ### Blocker Log
@@ -226,11 +226,11 @@ Required. Under `docs/00_index.md`'s Document References by Task table the appli
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-230915_01_scripts_rag_utils.py.md | 2,3,5 | Procedure | Pending | — | — |
-| implementations/20261215-230915_02_tests_rag_test_rag_repository.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-230915_03_tests_rag_test_removed_utils_names.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-230915_04_docs_21_rag_rag_02_09_ingestion_pipeline-shared-utilities.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-230915_05_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261215-230915_01_scripts_rag_utils.py.md | 2,3,5 | Procedure | Completed | — | — |
+| implementations/20261215-230915_02_tests_rag_test_rag_repository.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-230915_03_tests_rag_test_removed_utils_names.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-230915_04_docs_21_rag_rag_02_09_ingestion_pipeline-shared-utilities.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-230915_05_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

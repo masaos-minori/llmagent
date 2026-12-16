@@ -48,6 +48,7 @@
 - `rg -n "cosine_sim" docs/21_rag/rag_03_06_query_pipeline-helpers-and-cache.md` returns no match (AC-2).
 - `rg -n "cosine_sim" docs` returns no match across all documentation pages after seq 04 and 05 land (AC-2).
 - Page re-read at Plan Phase 4 confirms the piprev005 `:42` rewrite and this deletion coexist without contradicting each other (Plan Phase 4 gate).
+- Executed 2026-12-16: the sentence was still at `:54` at execution - the landed piprev005 phases 5-6 rewrote `:42` in-line without shifting the count (piprev005 seq 10 explicitly left `:54` to this Plan) - and the sentence plus its paragraph blank line were deleted in Phase 3 commit deff26f6b; the Phase 4 re-read confirms `:42` names `RagRepository.vector_search`/`RagRepository.fts_search` and the RagRepository subsection and `### 7.2 RagScorer` heading are well-formed. `rg cosine_sim docs` returns no match anywhere; the only "removed" match on the page (`:46`) predates both Plans and describes token sanitization, not this removal. The `:64` invariant paragraph, the front-matter related-document list, and rag_05_03:42-50 are byte-identical (git diff on rag_05_03 empty).
 
 ## Completion criteria
 - The cross-reference sentence is gone, no documentation page references `cosine_sim`, the deletion rode in the Phase 3 commit, and the Phase 4 re-read confirms consistency with the piprev005 rewrite of the same page (REQ-005; AC-2).
@@ -60,9 +61,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the cross-reference sentence in the Phase 3 commit (Plan Phase 3) | Pending | — | — | REQ-005; Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phase 5 - rewrites the `:42` sentence of this page before the Phase 4 re-read |
-| 2 | Run the rg and doc-symbol checks after the commit (Plan Phases 3, 5) | Pending | — | — | AC-2 |
-| 3 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: this row is the documentation edit |
+| 1 | Delete the cross-reference sentence in the Phase 3 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-005; Gated: plans/done/20261215-085053_piprev005_unconsumed-repository-api.md phase 5 - rewrites the `:42` sentence of this page before the Phase 4 re-read |
+| 2 | Run the rg and doc-symbol checks after the commit (Plan Phases 3, 5) | Completed | 2026-12-16 | 2026-12-16 | AC-2 |
+| 3 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-16 | 2026-12-16 | N/A: this row is the documentation edit |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
