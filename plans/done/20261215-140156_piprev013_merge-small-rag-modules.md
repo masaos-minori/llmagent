@@ -326,16 +326,17 @@ This task is classified as **Path B**. Forty-one target rows across eight trees 
 - **Risk**: candidate 1 keeps the unused `SearchDiagnostics` re-export in the merged `__all__`, which leaves one facade name with no consumer. **Mitigation**: retained deliberately as the move-only choice (decision 2), with `UNK-04` recording the removal as a separate owner decision that would need its own guard and docs check rather than riding along in a merge commit.
 - **Residual**: the 900 B floor stays a review rule, because `tools/check_module_size.py` has no lower bound and an empty baseline; and the follow-up candidate that would enforce it is recorded in `Work Items Created` rather than implemented here.
 ## Execution Status
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-location and baseline capture | In Progress | 2026-12-15T19:03:18 | — | Baselines for AC-1 to AC-8 |
-| 2 | Commit 1: remove both no-code modules with their gate entries | In Progress | 2026-12-15T19:03:18 | — | REQ-001, REQ-002, REQ-003, REQ-008; AC-1, AC-2 |
-| 3 | Commit 2: merge the config DTO family | In Progress | 2026-12-15T19:03:18 | — | REQ-004, REQ-007, REQ-008, REQ-009; AC-3, AC-6, AC-7 |
-| 4 | Commit 3: move the ingestion enum to the enum module | In Progress | 2026-12-15T19:03:18 | — | REQ-005, REQ-007, REQ-009; AC-4, AC-6, AC-7 |
-| 5 | Commit 4: merge the pipeline in-process types | In Progress | 2026-12-15T19:03:18 | — | REQ-006, REQ-007, REQ-008, REQ-009; AC-5, AC-6, AC-7 |
-| 6 | Run the gates and report the follow-ups | In Progress | 2026-12-15T19:03:18 | — | REQ-010, REQ-011, REQ-012; AC-8 |
+| 1 | Re-location and baseline capture | Completed | 2026-12-15T19:03:18 | 2026-12-16 | Baselines for AC-1 to AC-8; verification at HEAD 287ba4fb4 re-located every plan-cited line and the drift list is recorded in the procedure Execution Result sections |
+| 2 | Commit 1: remove both no-code modules with their gate entries | Completed | 2026-12-15T19:03:18 | 2026-12-16 | REQ-001, REQ-002, REQ-003, REQ-008; AC-1, AC-2; commit 7ffc363ea - 17 passed (test_fts_sync plus test_removed_rag_names), baseline 255 to 254, two guards appended |
+| 3 | Commit 2: merge the config DTO family | Completed | 2026-12-15T19:03:18 | 2026-12-16 | REQ-004, REQ-007, REQ-008, REQ-009; AC-3, AC-6, AC-7; commit 39304e50e - 11 rag.models_config sites rewired (two added by piprev008 and piprev009 after the plan), 180 passed, check_contract_drift no drift, baseline 254 to 253 |
+| 4 | Commit 3: move the ingestion enum to the enum module | Completed | 2026-12-15T19:03:18 | 2026-12-16 | REQ-005, REQ-007, REQ-009; AC-4, AC-6, AC-7; commit d583ba334 - enums.py docstring widened as an owner decision (piprev010 made the plan's no-docstring-edit premise false), 769 passed |
+| 5 | Commit 4: merge the pipeline in-process types | Completed | 2026-12-15T19:03:18 | 2026-12-16 | REQ-006, REQ-007, REQ-008, REQ-009; AC-5, AC-6, AC-7; commits dceb572f1 and 219ad572f - two guards retargeted, rag_03_05 and rag_00 citations moved with the module, baseline 253 to 252, 7111 passed across tests/rag tests/agent tests/mcp_servers/rag_pipeline |
+| 6 | Run the gates and report the follow-ups | Completed | 2026-12-15T19:03:18 | 2026-12-16 | REQ-010, REQ-011, REQ-012; AC-8; batch run tests/rag tests/agent tests/mcp_servers/rag_pipeline 7111 passed, full validation gates green (ruff, mypy, lint-imports 10 kept, check_docstrings 252 grandfathered no stale entry, check_module_size ALL OK, check_contract_drift no drift, check_mock_patch_targets no findings, reference-drift and cited-adr-tests pass), UNK-01 to UNK-04 reported below |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -348,47 +349,47 @@ This task is classified as **Path B**. Forty-one target rows across eight trees 
 | Follow-up: enforce a minimum module size in `tools/check_module_size.py` (`UNK-02`) | 6 | Issue candidate | Not created - owner decision | — | — |
 | Follow-up: decide whether `SearchDiagnostics` stays in `scripts/rag/stage.py`'s `__all__` (`UNK-04`) | 6 | Issue candidate | Not created - owner decision | — | — |
 | Coordination note: which commit deletes baseline row `rag/stage.py` (`UNK-03`) | 6 | Plan coordination, not an Issue | Not created - record in `piprev014`'s Plan when it is written | — | — |
-| implementations/20261216-030719_01_scripts_rag_maintenance.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-030719_02_tests_rag_test_fts_sync.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261216-030719_03_scripts_rag_mcp___init__.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-030719_04_tools_check_docstrings_baseline.txt.md | 2,3,5 | Procedure | Pending | — | — |
-| implementations/20261216-030719_05_tests_rag_test_removed_rag_names.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261216-030719_06_scripts_rag_models_data.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-030719_07_scripts_rag_models_config.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261216-030719_08_tools__contract_manifests.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-030719_09_scripts_shared_types.py.md | 3,6 | Procedure | Pending | — | — |
-| implementations/20261216-030719_10_scripts_rag_config_resolution.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-030719_11_scripts_rag_pipeline.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261216-030719_12_scripts_rag_stage_lifecycle.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261216-030719_13_tests_rag_test_rag_pipeline_stage.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-030719_14_tests_rag_test_augment_refiner.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-030719_15_tests_rag_test_llm_client_timeout.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-030719_16_tests_rag_test_augment_integration.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-030719_17_tests_rag_test_stage_lifecycle.py.md | 1,3,5 | Procedure | Pending | — | — |
-| implementations/20261216-030719_18_tests_rag_test_config_resolution.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-030719_19_tests_agent_test_rag_get_cfg.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261216-030719_20_docs_21_rag_rag_04_dto-models-types.md.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261216-030719_21_docs_21_rag_rag_00_document-guide.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-030719_22_docs_40_shared_shared_02_01_types_and_protocols-core-types.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-030719_23_scripts_rag_enums.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_24_scripts_rag_exceptions.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_25_scripts_rag_ingestion_chunk_splitter.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_26_scripts_rag_ingestion_chunk_preparation.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_27_scripts_rag_ingestion_chunk_grouping.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_28_scripts_rag_ingestion_file_routing.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_29_scripts_rag_ingestion_ingester.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_30_scripts_rag_ingestion_embedding.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_31_tests_rag_ingestion_test_chunk_grouping.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_32_tests_rag_ingestion_test_chunk_splitter.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_33_tests_rag_ingestion_test_ingester.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_34_tests_rag_ingestion_test_rag_ingester.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_35_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-030719_36_scripts_rag_stage.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-030719_37_scripts_rag_types.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261216-030719_38_tests_rag_test_pipeline_refiner_fallback_counters.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-030719_39_tests_rag_test_rag_pipeline.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-030719_40_tests_rag_test_rag_quality_regression.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-030719_41_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261216-030719_01_scripts_rag_maintenance.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-030719_02_tests_rag_test_fts_sync.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261216-030719_03_scripts_rag_mcp___init__.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-030719_04_tools_check_docstrings_baseline.txt.md | 2,3,5 | Procedure | Completed | — | — |
+| implementations/20261216-030719_05_tests_rag_test_removed_rag_names.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261216-030719_06_scripts_rag_models_data.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-030719_07_scripts_rag_models_config.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261216-030719_08_tools__contract_manifests.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-030719_09_scripts_shared_types.py.md | 3,6 | Procedure | Completed | — | — |
+| implementations/20261216-030719_10_scripts_rag_config_resolution.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-030719_11_scripts_rag_pipeline.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261216-030719_12_scripts_rag_stage_lifecycle.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261216-030719_13_tests_rag_test_rag_pipeline_stage.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-030719_14_tests_rag_test_augment_refiner.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-030719_15_tests_rag_test_llm_client_timeout.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-030719_16_tests_rag_test_augment_integration.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-030719_17_tests_rag_test_stage_lifecycle.py.md | 1,3,5 | Procedure | Completed | — | — |
+| implementations/20261216-030719_18_tests_rag_test_config_resolution.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-030719_19_tests_agent_test_rag_get_cfg.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261216-030719_20_docs_21_rag_rag_04_dto-models-types.md.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261216-030719_21_docs_21_rag_rag_00_document-guide.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-030719_22_docs_40_shared_shared_02_01_types_and_protocols-core-types.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-030719_23_scripts_rag_enums.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_24_scripts_rag_exceptions.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_25_scripts_rag_ingestion_chunk_splitter.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_26_scripts_rag_ingestion_chunk_preparation.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_27_scripts_rag_ingestion_chunk_grouping.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_28_scripts_rag_ingestion_file_routing.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_29_scripts_rag_ingestion_ingester.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_30_scripts_rag_ingestion_embedding.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_31_tests_rag_ingestion_test_chunk_grouping.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_32_tests_rag_ingestion_test_chunk_splitter.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_33_tests_rag_ingestion_test_ingester.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_34_tests_rag_ingestion_test_rag_ingester.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_35_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-030719_36_scripts_rag_stage.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-030719_37_scripts_rag_types.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261216-030719_38_tests_rag_test_pipeline_refiner_fallback_counters.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-030719_39_tests_rag_test_rag_pipeline.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-030719_40_tests_rag_test_rag_quality_regression.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-030719_41_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
