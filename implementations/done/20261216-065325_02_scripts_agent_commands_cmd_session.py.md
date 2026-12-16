@@ -73,8 +73,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the conversion block and iterate DTOs in commit 1 | Pending | — | — | REQ-002, REQ-003, REQ-004; commit 1; Plan step 3; Gated: plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 3 - its import-site edit at `:380` lands in the same file first (different rows) |
-| 2 | Run the command and facade suites with the sibling test edits | Pending | — | — | AC-2, AC-4 |
+| 1 | Delete the conversion block and iterate DTOs in commit 1 | Completed | — | 2026-12-17 | REQ-002, REQ-003, REQ-004; commit 1; Plan step 3; Gated: plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 3 - its import-site edit at `:380` lands in the same file first (different rows) |
+| 2 | Run the command and facade suites with the sibling test edits | Completed | — | 2026-12-17 | AC-2, AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -95,3 +95,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-065325
 - **Related target files**: `scripts/agent/commands/cmd_session.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD cffb5f165: the doc anchors held exactly - `raw_rows` call `:115`, no-data path `:116-118`, conversion loop `:119-134` (guard `:121-125`, `SessionRow(` construction `:126-134` with the `.get` defaults), formatting loop `:136-154`, `write_table` `:155` (file 553 lines).
+- Executed in commit 2ba878bce: the 16-line conversion block deleted wholesale; the formatting loop iterates `raw_rows` directly; every display branch, the no-data path, limit parsing, truncation, and the four-column table stayed byte-identical. Drift reported: the `SessionRow` import at `:47` was deleted rather than kept - with construction moved producer-side the name became unused and ruff F401 flags it; AC-5 still holds (no db-layer `SessionRow` enters `scripts/agent/`).
+- Gates in the commit: AC-2 grep scoped to `_session_list` (`:100-141`) - no `.get(`, `int(r.`, `bool(r.`, or `raise TypeError` matches (the file-wide hits `:209`/`:437` are unrelated dispatch paths outside the function); `created_at.*""` grep empty (AC-3); command suite 85 passed with byte-identical assertions (AC-4). Full gates Pass at base cffb5f165b733415a1aaf7b9b6c848508992f608 (tests/agent 5779, no test-count delta; ruff/mypy/pre-commit/reference-drift green).

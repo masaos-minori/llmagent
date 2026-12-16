@@ -70,8 +70,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the boundary sentence in commit 2 | Pending | — | — | REQ-006; commit 2; Plan step 4; Gated: plans/done/20261215-184155_sessrev002_single-owner-message-writes.md phase 4 and plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 6 - both land prose in this same section first |
-| 2 | Run the docs gates; record the UNK-01 check result | Pending | — | — | AC-6 |
+| 1 | Add the boundary sentence in commit 2 | Completed | — | 2026-12-17 | REQ-006; commit 2; Plan step 4; Gated: plans/done/20261215-184155_sessrev002_single-owner-message-writes.md phase 4 and plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 6 - both land prose in this same section first |
+| 2 | Run the docs gates; record the UNK-01 check result | Completed | — | 2026-12-17 | AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-065325
 - **Related target files**: `docs/23_agent/agent_09_01_data-layer-session-db.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD cffb5f165: the session-lifecycle paragraph carrying the `sessrev002` accounting sentences and the `sessrev003` ownership sentences was confirmed byte-identical; the new sentence joins that paragraph's end without re-editing them.
+- Executed in commit 1a1ed6daf: one sentence - listed sessions cross the persistence boundary as `agent.services.models.SessionRow` values built where the rows are read, so command handlers only format them and never re-validate field types. One sentence, no field table (AC-6).
+- Gates in the commit: UNK-01 outcome: `generate_reference_table.py --check` "No drift found" - no regeneration; `agent_12`, `agent_13`, `agent_14` stayed absent from the diff; `check_docs_quality.py` and `check_docs_consistency.py --domain agent` green. Full gates Pass at base cffb5f165b733415a1aaf7b9b6c848508992f608 (tests/agent 5779, no test-count delta; ruff/mypy/pre-commit/reference-drift green).

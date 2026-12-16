@@ -174,16 +174,16 @@ This task is classified as **Path A**. It types one boundary, deletes a consumer
 - **Residual**: `UNK-01`/`UNK-02` are reported choices; no open owner question remains.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-capture baselines, confirm the owner row shape, spot-audit `created_at` | In Progress | 2026-12-15T21:56:06Z | — | REQ-003 precondition; UNK-03 |
-| 2 | Type the producer boundary in `session.py` | In Progress | 2026-12-15T21:56:06Z | — | REQ-001, REQ-003, REQ-004; AC-1, AC-3 |
-| 3 | Simplify `_session_list` and update both test files | In Progress | 2026-12-15T21:56:06Z | — | REQ-002, REQ-004, REQ-005; AC-2, AC-4, AC-5 |
-| 4 | Add the `agent_09_01` boundary sentence and docs gates | In Progress | 2026-12-15T21:56:06Z | — | REQ-006; AC-6; UNK-01 |
-| 5 | Run the gates and report the census | In Progress | 2026-12-15T21:56:06Z | — | REQ-007; AC-7 |
+| 1 | Re-capture baselines, confirm the owner row shape, spot-audit `created_at` | Completed | 2026-12-15T21:56:06Z | 2026-12-17 | Baselines 68/85 (Plan quotes 67/84 stale); owner raw-row shape confirmed; UNK-03 audit: production session.sqlite 1 row, 0 NULL created_at |
+| 2 | Type the producer boundary in `session.py` | Completed | 2026-12-15T21:56:06Z | 2026-12-17 | REQ-001, REQ-003, REQ-004; AC-1, AC-3 |
+| 3 | Simplify `_session_list` and update both test files | Completed | 2026-12-15T21:56:06Z | 2026-12-17 | Deviation: cmd_session.py:47 SessionRow import deleted (unused after construction moved producer-side, ruff F401); AC-5 holds - no db-layer SessionRow in scripts/agent |
+| 4 | Add the `agent_09_01` boundary sentence and docs gates | Completed | 2026-12-15T21:56:06Z | 2026-12-17 | REQ-006; AC-6; UNK-01 |
+| 5 | Run the gates and report the census | Completed | 2026-12-15T21:56:06Z | 2026-12-17 | REQ-007 report: created_at stays str (schema_sql.py NOT NULL DEFAULT + 0 legacy NULLs); fixture census 8 rows / 7 blocks + list_return annotation; single production consumer cmd_session.py:115 confirmed; collision guard clean; UNK-02 form rows[0].session_id is not None; UNK-01 no drift (no regeneration) |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -194,11 +194,11 @@ This task is classified as **Path A**. It types one boundary, deletes a consumer
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: none - the Needs-confirmation question was resolved by adversarial verification with DDL evidence (keep `str`, delete both fallbacks) | 5 | Issue candidate | Not created - resolved | — | — |
-| implementations/20261216-065325_01_scripts_agent_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-065325_02_scripts_agent_commands_cmd_session.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-065325_03_tests_agent_commands_test_agent_cmd_session.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261216-065325_04_tests_agent_test_agent_session.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261216-065325_05_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261216-065325_01_scripts_agent_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-065325_02_scripts_agent_commands_cmd_session.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-065325_03_tests_agent_commands_test_agent_cmd_session.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261216-065325_04_tests_agent_test_agent_session.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261216-065325_05_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

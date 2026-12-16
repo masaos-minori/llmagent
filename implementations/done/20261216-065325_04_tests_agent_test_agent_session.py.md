@@ -70,8 +70,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Switch the dict-index assertions to attribute access in commit 1 | Pending | — | — | REQ-005; commit 1; Plan step 3; Gated: plans/done/20261215-180605_sessrev013_build-session-test-schemas.md phase 2, plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2, plans/done/20261215-183513_sessrev001_remove-save-diagnostic-facade.md phase 3, and plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 4 - all edit this file first; re-locate lines by their dict-index text |
-| 2 | Run the module at baseline 67; report the UNK-02 form | Pending | — | — | AC-4 |
+| 1 | Switch the dict-index assertions to attribute access in commit 1 | Completed | — | 2026-12-17 | REQ-005; commit 1; Plan step 3; Gated: plans/done/20261215-180605_sessrev013_build-session-test-schemas.md phase 2, plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2, plans/done/20261215-183513_sessrev001_remove-save-diagnostic-facade.md phase 3, and plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 4 - all edit this file first; re-locate lines by their dict-index text |
+| 2 | Run the module at baseline 67; report the UNK-02 form | Completed | — | 2026-12-17 | AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-065325
 - **Related target files**: `tests/agent/test_agent_session.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD cffb5f165: the file is 833 lines (944 at 146f02001 - the `sessrev013` fixture swap and `sessrev001` deletion shrank it); all pins re-located by dict-index text as the Assumptions direct: `TestSetTitle` `:406`, `:413-414`, `:424`, `:434` (staleness map) and `TestListSessions` `:488-524`. Baseline 68 (re-captured; the Plan's 67 was stale).
+- Executed in commit 2ba878bce: nine dict-index expressions became attribute access (`r.title`, `r.session_id`, `r.is_current`, `r.message_count`; the staleness map became `{r.session_id: r.title ...}`, the message-count map `{r.session_id: r ...}` with `rows[sid].message_count` / `rows[1].message_count`); UNK-02 outcome: `assert "session_id" in rows[0]` became `assert rows[0].session_id is not None`. `assert rows == []` and every fake stayed byte-identical (zero fake rewrites).
+- Gates in the commit: 68 collected, all passed (AC-4); diff shows assertion lines only. Full gates Pass at base cffb5f165b733415a1aaf7b9b6c848508992f608 (tests/agent 5779, no test-count delta; ruff/mypy/pre-commit/reference-drift green).

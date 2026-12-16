@@ -75,8 +75,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type the mapper and import in commit 1 | Pending | — | — | REQ-001, REQ-003, REQ-004; commit 1; Plan step 2; Gated: plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 3 and plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2 - the delegated body and the widened import line land first; edit by content anchors |
-| 2 | Run mypy on scripts/agent (expect the two suites red until step 3 lands) | Pending | — | — | AC-1 |
+| 1 | Type the mapper and import in commit 1 | Completed | — | 2026-12-17 | REQ-001, REQ-003, REQ-004; commit 1; Plan step 2; Gated: plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 3 and plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2 - the delegated body and the widened import line land first; edit by content anchors |
+| 2 | Run mypy on scripts/agent (expect the two suites red until step 3 lands) | Completed | — | 2026-12-17 | AC-1 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -97,3 +97,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-065325
 - **Related target files**: `scripts/agent/session.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD cffb5f165 (after `sessrev003`): the delegated body was at `:285-299` (docstring + `{**row, is_current}` dict rebuild) and the models import at `:15` (doc quoted `:20` at 146f02001 - content anchors used); the `sessrev003` owner raw-row keys (`session_id`, `created_at`, `title`, `message_count`) matched the REQ-001 mapper input exactly. Baselines re-captured: `test_agent_session.py` 68 and `test_agent_cmd_session.py` 85 (the Plan's 67/84 quotes were stale - `sessrev010`/`sessrev011` added tests).
+- Executed in commit 2ba878bce: import line gained `SessionRow`; `list_sessions(self, limit: int = 20) -> list[SessionRow]` maps the owner rows through `SessionRow(session_id=..., title=..., created_at=row["created_at"], is_current=row["session_id"] == self.session_id, message_count=...)` with `created_at` passed through; docstring states the typed contract. UNK-03 audit: production `/opt/llm/db/session.sqlite` holds 1 session row, 0 NULL `created_at` (the DDL default format is what the row carries) - deleting the consumer fallback is safe.
+- Gates in the commit: `def list_sessions` shows `-> list[SessionRow]`, the import line includes `SessionRow`, mypy clean with no `list[dict]` return on the path (AC-1); `git diff` over `services/models.py`, `db/models.py`, `db/__init__.py`, `schema_sql.py` empty (AC-3). Full gates Pass at base cffb5f165b733415a1aaf7b9b6c848508992f608 (tests/agent 5779, no test-count delta; ruff/mypy/pre-commit/reference-drift green).

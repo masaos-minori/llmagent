@@ -70,8 +70,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Convert the eight fixture rows and the annotation in commit 1 | Pending | — | — | REQ-005; commit 1; Plan step 3; Gated: plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2, plans/done/20261215-182641_sessrev011_own-title-target-once.md phase 5, and plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 4 - all edit this file first; re-locate blocks by fixture-dict contents |
-| 2 | Run the module at baseline 84 with byte-identical assertions | Pending | — | — | AC-4 |
+| 1 | Convert the eight fixture rows and the annotation in commit 1 | Completed | — | 2026-12-17 | REQ-005; commit 1; Plan step 3; Gated: plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md phase 2, plans/done/20261215-182641_sessrev011_own-title-target-once.md phase 5, and plans/done/20261215-185245_sessrev003_extract-sessions-table-sql.md phase 4 - all edit this file first; re-locate blocks by fixture-dict contents |
+| 2 | Run the module at baseline 84 with byte-identical assertions | Completed | — | 2026-12-17 | AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-065325
 - **Related target files**: `tests/agent/commands/test_agent_cmd_session.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD cffb5f165: the seven fixture blocks and eight dict rows sat at exactly the quoted anchors (`:201`, `:237`, `:254`, `:271`, `:288`, `:464` two rows, `:492`); blocks 1 and 2 are content-identical and were mapped in one replace. Fixture kwarg `:39` and MagicMock wiring `:45` confirmed. Baseline 85 (re-captured; the Plan's 84 was stale).
+- Executed in commit 2ba878bce: all eight rows became `SessionRow(...)` constructions (`message_count=0` for the six blocks that used the old `int(r.get("message_count", 0))` default, `message_count=3` kept for the roundtrip); `list_return: list[SessionRow] | None` typed; `SessionRow` added to the `agent.services.models` import at `:25`; zero assertion edits (diff shows fixture blocks, annotation, and import only).
+- Gates in the commit: 85 collected, all passed including the roundtrip printed-id read-back and the truncation pins (AC-4). Full gates Pass at base cffb5f165b733415a1aaf7b9b6c848508992f608 (tests/agent 5779, no test-count delta; ruff/mypy/pre-commit/reference-drift green).
