@@ -60,7 +60,7 @@ Used by: `ingester.py` only.
 
 Used by: `rag-pipeline-mcp` only (the rag-pipeline MCP server process). Loaded via `RagPipelineConfig.from_dict()` in `mcp_servers/rag_pipeline/rag_pipeline_models.py`. Does NOT use `agent.toml` (as stated in the header comment).
 
-- Keys cover the SQLite path and `sqlite-vec` library, the LLM and embedding endpoints, the stage switches (`use_mqe`, `use_rrf`, `use_rerank`, `use_refiner`), search sizing (`top_k_search`, `top_k_rerank`, `rag_top_k`, `rag_min_score`, `max_chunks_per_doc`), `rrf_k`, `mqe_n_queries`, refiner limits, and the MQE/rerank prompt templates (placeholders `{n_queries}`, `{query}` and `{query}`, `{items_text}`).
+- Keys cover the SQLite path and `sqlite-vec` library, the LLM and embedding endpoints, the stage switches (`use_mqe`, `use_rrf`, `use_rerank`, `use_refiner`), search sizing (`top_k_search`, `top_k_rerank`, `rag_top_k`, `rag_min_score`, `max_chunks_per_doc`), `rrf_k` (rag-layer default 60, owned by `_DEFAULTS_FOR_ALL` in `rag/config_resolution.py`), `mqe_n_queries`, refiner limits, and the MQE/rerank prompt templates (placeholders `{n_queries}`, `{query}` and `{query}`, `{items_text}`).
 - `auth_token` is the inbound Bearer token required by the rag-pipeline MCP server itself; it is an `${ENV:...}` reference and must match the Agent's `[mcp_servers.rag_pipeline].auth_token` in `config/agent.toml`.
 
 **Single configuration object:** the server builds one immutable `RagPipelineConfig` at startup, and the security posture, the pipeline and the posture fingerprint all read that same object; nothing changes it afterwards, so the effective runtime values equal the validated file values.

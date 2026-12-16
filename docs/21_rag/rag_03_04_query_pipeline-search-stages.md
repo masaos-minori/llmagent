@@ -49,7 +49,7 @@ related:
 ### 5.3 FusionStage
 
 - Merges `ctx.search_results` using Reciprocal Rank Fusion: `score = sum(1 / (rrf_k + rank))`.
-- `rrf_k` is configurable (`cfg.rrf_k`).
+- `rrf_k` defaults to 60 for the rag layer (owned by `_DEFAULTS_FOR_ALL` in `rag/config_resolution.py`) and is configurable (`cfg.rrf_k`); values below 1 are rejected at config resolution.
 - Assigns an `rrf_score` to each `MergedHit` and stores it in `ctx.merged`.
 
 Using `use_rrf=False` triggers a fallback to deduplication only (all scores set to `0.0`).

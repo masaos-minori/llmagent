@@ -53,7 +53,7 @@ Sudachi is loaded upon first use (dictionary `core`, SplitMode `C`). `tokenize_p
 
 ### 7.2 RagScorer (`scripts/rag/repository.py`)
 
-Merges multiple search result lists using RRF (Reciprocal Rank Fusion) via `rrf_merge` (static method).
+Merges multiple search result lists using RRF (Reciprocal Rank Fusion) via `rrf_merge` (static method), which requires the caller to pass `rrf_k` explicitly.
 
 ### 7.3 RagLLM (`scripts/rag/llm_client.py`)
 
