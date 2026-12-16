@@ -169,6 +169,36 @@ async def test_generate_sqlite_error_wrapped_as_title_error() -> None:
     assert isinstance(exc_info.value.__cause__, sqlite3.Error)
 
 
+@pytest.mark.asyncio
+async def test_generate_refuses_title_when_session_changes_during_llm_call(
+    real_session: tuple[AgentSession, sqlite3.Connection],
+) -> None:
+    """A mid-await session transition makes the captured-target write refuse."""
+    from agent.services.session_title import SessionTitleService
+
+    session, conn = real_session
+    old_id = session.session_id
+    target = session.capture_target()
+
+    # Failing-test-first record (Plan step 2): the current `generate()` has no
+    # `target` parameter, so this call raises TypeError until the contract commit.
+    ctx = _llm_ctx(session)
+    resp = ctx.services_required.http.post.return_value
+
+    def _advance_then_respond(*_args: object, **_kwargs: object) -> MagicMock:
+        session.start()  # the transition happens inside the awaited HTTP call
+        return resp
+
+    ctx.services_required.http.post = AsyncMock(side_effect=_advance_then_respond)
+
+    result = await SessionTitleService().generate(ctx, "hello", target=target)
+    new_id = session.session_id
+
+    assert result.title == _TITLE
+    assert _titles(conn)[old_id] is None
+    assert _titles(conn)[new_id] is None
+
+
 _TITLE = "Secret Quarterly Plan"
 
 
