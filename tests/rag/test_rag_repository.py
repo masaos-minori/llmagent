@@ -345,7 +345,8 @@ class TestRagScorer:
             [
                 [_RawHit(chunk_id=1, content="a", distance=0.1)],
                 [_RawHit(chunk_id=1, content="b", distance=0.3)],
-            ], rrf_k=60
+            ],
+            rrf_k=60,
         )
         assert result[0].distance == pytest.approx(0.1)
 
@@ -354,7 +355,8 @@ class TestRagScorer:
             [
                 [_RawHit(chunk_id=1, content="a", bm25_score=-2.0)],
                 [_RawHit(chunk_id=1, content="b", bm25_score=-1.0)],
-            ], rrf_k=60
+            ],
+            rrf_k=60,
         )
         assert result[0].bm25_score == pytest.approx(-2.0)
 
