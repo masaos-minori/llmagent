@@ -22,6 +22,7 @@ def _cfg() -> models_module.RagPipelineConfig:
         llm_url="http://llm.local",
         embed_url="http://embed.local",
         rag_db_path=":memory:",
+        sqlite_vec_so="/test/vec0.so",
     )
 
 
