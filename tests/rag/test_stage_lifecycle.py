@@ -17,8 +17,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import orjson
 import pytest
+from rag.enums import StageStatus
 from rag.llm_client import RagLLM
 from rag.models_config import RagConfigImpl
+from rag.models_result import SearchDiagnostics
 from rag.stage import PipelineContext
 from rag.stage_lifecycle import RagPipelineStageLifecycle
 from rag.stages.mqe import MqeStage
@@ -161,6 +163,32 @@ class TestStageExecutionOrder:
             mock_run_stage.return_value = None
             await lifecycle.run(query="test query", db=MagicMock())
             assert "old" not in lifecycle.last_timings
+
+    @pytest.mark.asyncio
+    async def test_search_diagnostics_are_per_run(self, lifecycle, mock_cfg):
+        """Search diagnostics report each run's values only and do not accumulate."""
+        pairs = [(1, 2), (3, 4)]
+        run_index = {"next": 0}
+
+        def _write_counters(stage, ctx, db):
+            diag = ctx.search_diagnostics
+            if diag.embed_failed == 0 and diag.fts_errors == 0:
+                # A fresh PipelineContext arrives once per run(); claim the next pair.
+                embed_failed, fts_errors = pairs[run_index["next"]]
+                run_index["next"] += 1
+                ctx.search_diagnostics = SearchDiagnostics(
+                    embed_ok=1, embed_failed=embed_failed, fts_errors=fts_errors
+                )
+            return StageStatus.SUCCESS
+
+        with patch.object(lifecycle, "_run_stage") as mock_run_stage:
+            mock_run_stage.side_effect = _write_counters
+            await lifecycle.run(query="first query", db=MagicMock())
+            assert lifecycle.last_search_diagnostics.embed_failed == 1
+            assert lifecycle.last_search_diagnostics.fts_errors == 2
+            await lifecycle.run(query="second query", db=MagicMock())
+            assert lifecycle.last_search_diagnostics.embed_failed == 3
+            assert lifecycle.last_search_diagnostics.fts_errors == 4
 
     @pytest.mark.asyncio
     async def test_last_fetch_result_set(self, lifecycle, mock_cfg):

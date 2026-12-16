@@ -494,6 +494,29 @@ class TestGetDiagnostics:
         encoded = orjson.dumps(diag)
         assert isinstance(encoded, bytes)
 
+    @pytest.mark.asyncio
+    async def test_search_diagnostics_not_cumulative_across_runs(self) -> None:
+        """search_diagnostics in the payload reports the most recent run only."""
+        from unittest.mock import AsyncMock
+
+        hits = [RawHit(chunk_id=1, content="a", url="u")]
+        diag1 = SearchDiagnostics(embed_ok=1, embed_failed=1, fts_errors=2)
+        diag2 = SearchDiagnostics(embed_ok=2, embed_failed=3, fts_errors=4)
+        pipeline = self._make_pipeline()
+        with patch(
+            "rag.stages.search._search_all_queries",
+            new_callable=AsyncMock,
+            side_effect=[([hits], diag1), ([hits], diag2)],
+        ):
+            await pipeline.run("query", MagicMock())
+            payload = pipeline.get_diagnostics()["search_diagnostics"]
+            assert payload["embed_failed"] == 1
+            assert payload["fts_errors"] == 2
+            await pipeline.run("query", MagicMock())
+            payload = pipeline.get_diagnostics()["search_diagnostics"]
+            assert payload["embed_failed"] == 3
+            assert payload["fts_errors"] == 4
+
 
 # ── RagPipeline.last_outcome (rag/pipeline.py) ─────────────────────────────────
 
