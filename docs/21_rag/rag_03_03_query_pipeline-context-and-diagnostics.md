@@ -50,7 +50,7 @@ Field definitions: `SearchDiagnostics` in `scripts/rag/models_result.py` (summar
 
 **Safe to call before `run()` / `augment()`** — returns empty/zero values. Callers should serialize using `orjson.dumps(pipeline.get_diagnostics())`.
 
-`RagPipeline.run()` records one immutable `StageResult` (`stage_name`, `status`, `elapsed_seconds`, `fallback_reason`) per stage; `status` is one of the canonical statuses `success`, `degraded`, `skipped`, `disabled`, `failure`. Each stage reports its own status and reason, so several reasons survive the same run; `fallback_reason` is unset only for a `success` result, and a `skipped` result names the stage it could not depend on. A configured disablement is recorded as `disabled`, not as degradation. The full collection is available as `pipeline.last_stage_results` and is also stored in `PipelineContext.stage_results` for debugging and inspection.
+`RagPipeline.run()` records one immutable `StageResult` (`stage_name`, `status`, `elapsed_seconds`, `fallback_reason`) per stage; `status` is one of the canonical statuses `success`, `degraded`, `skipped`, `disabled`, `failure`. `stage_name` carries the stage class name for the lifecycle-recorded stages and the single declared `RefinerStageName.REFINER` value for the refiner record, and the `timings` keys are the class names. Each stage reports its own status and reason, so several reasons survive the same run; `fallback_reason` is unset only for a `success` result, and a `skipped` result names the stage it could not depend on. A configured disablement is recorded as `disabled`, not as degradation. The full collection is available as `pipeline.last_stage_results` and is also stored in `PipelineContext.stage_results` for debugging and inspection.
 
 ## Keywords
 
