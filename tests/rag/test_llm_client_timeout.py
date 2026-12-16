@@ -21,7 +21,7 @@ import pytest
 from db.store_protocols import get_embedding_dims
 from rag.exceptions import RagExpansionError
 from rag.llm_client import RagLLM, get_embedding
-from rag.models_config import RagConfigImpl
+from rag.models_data import RagConfigImpl
 from shared.types import RagConfig
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────

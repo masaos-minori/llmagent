@@ -108,7 +108,7 @@ Canonical sources for this area are defined in the [Canonical Source Registry](.
 | [rag_03_05_query_pipeline-augment-stages.md](rag_03_05_query_pipeline-augment-stages.md) | Augmentation stages |
 | [rag_03_06_query_pipeline-helpers-and-cache.md](rag_03_06_query_pipeline-helpers-and-cache.md) | Helpers + Retrieval Freshness |
 | [rag_03_07_query_pipeline-tests.md](rag_03_07_query_pipeline-tests.md) | Tests |
-| [rag_04_dto-models-types.md](rag_04_dto-models-types.md) | DTO: models_data, models_result, models_config, types |
+| [rag_04_dto-models-types.md](rag_04_dto-models-types.md) | DTO: models_data, models_result, types |
 | [rag_05_01-configuration-reference.md](rag_05_01-configuration-reference.md) | Configuration reference |
 | [rag_05_02-execution-guide.md](rag_05_02-execution-guide.md) | Execution guide |
 | [rag_05_03-logging.md](rag_05_03-logging.md) | Logging |

@@ -20,7 +20,7 @@ import pytest
 import rag.config_resolution as config_resolution  # noqa: F401 — module-level import proves the resolver stays reachable (REQ-014)
 from mcp_servers.rag_pipeline.rag_pipeline_models import RagPipelineConfig
 from rag.db_connection import RagDatabaseConnection
-from rag.models_config import RagConfigImpl
+from rag.models_data import RagConfigImpl
 from shared.types import RagConfig
 
 from tools._contract_manifests import CONFIG_DTO_CONTRACTS

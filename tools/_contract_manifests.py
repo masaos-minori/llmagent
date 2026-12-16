@@ -107,7 +107,7 @@ CONFIG_DTO_CONTRACTS: tuple[ConfigDtoContract, ...] = (
     ConfigDtoContract(
         config_file="config/ingester.toml",
         dto_class="RagConfigImpl",
-        dto_file="scripts/rag/models_config.py",
+        dto_file="scripts/rag/models_data.py",
         excluded_keys=frozenset(
             {
                 "rag_src_dir",

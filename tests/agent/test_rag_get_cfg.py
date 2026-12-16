@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-from rag.models_config import RagConfigImpl
+from rag.models_data import RagConfigImpl
 from shared.config_loader import ConfigLoader
 
 _RAG_CFG_BASE = RagConfigImpl(

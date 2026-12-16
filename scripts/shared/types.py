@@ -79,7 +79,7 @@ class RagConfig(Protocol):
 
     This is NOT a file-format DTO.  Related config types live in:
       - mcp_servers.rag_pipeline.rag_pipeline_models.RagPipelineConfig (MCP TOML)
-      - rag.models_config.RagConfigImpl (concrete implementation of this contract)
+      - rag.models_data.RagConfigImpl (concrete implementation of this contract)
 
     The RAG MCP server passes its frozen RagPipelineConfig directly (no adapter).
     """

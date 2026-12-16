@@ -11,7 +11,7 @@ import dataclasses
 
 import pytest
 from rag.augment import AugmentRefiner
-from rag.models_config import RagConfigImpl
+from rag.models_data import RagConfigImpl
 from shared.types import RagConfig
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────

@@ -217,7 +217,6 @@ rag/ingestion/orchestrator.py	missing separator
 rag/ingestion/pipeline_utils.py	missing separator
 rag/llm_client.py	empty description
 rag/llm_prompts.py	empty description
-rag/models_config.py	missing separator
 rag/models_data.py	missing separator
 rag/models_result.py	missing separator
 rag/pipeline.py	empty description

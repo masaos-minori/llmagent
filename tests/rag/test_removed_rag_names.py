@@ -12,6 +12,8 @@ Removed names by REQ:
 - REQ-005 (`rag.types`): `RagQuery`
 - REQ-006 (`rag.enums`): `HitKind`, `SearchBackend`, `MqeStatus`
 - REQ-007 (`rag.exceptions`): `EmbeddingSchemaError`, `SearchQueryError`, `UnknownMetadataError`
+
+Module-removal guards (Plan piprev013): `rag.maintenance`, `rag.mcp`, `rag.models_config`.
 """
 
 from __future__ import annotations
@@ -101,3 +103,11 @@ def test_rag_mcp_package_removed() -> None:
 
     with pytest.raises(ModuleNotFoundError):
         importlib.import_module("rag.mcp")
+
+
+def test_rag_models_config_module_removed() -> None:
+    """piprev013 REQ-004: the moved config module must not return as a wrapper."""
+    import importlib
+
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("rag.models_config")

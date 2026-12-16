@@ -27,7 +27,7 @@ from rag.config_resolution import (
     resolve_capacity_values,
     resolve_rag_config,
 )
-from rag.models_config import RagConfigImpl
+from rag.models_data import RagConfigImpl
 from rag.pipeline import RagPipeline
 from shared.config_validator import RagConfigValidator
 

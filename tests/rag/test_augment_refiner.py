@@ -17,7 +17,7 @@ import pytest
 from rag.augment import AugmentRefiner
 from rag.llm_client import RagLLM
 from rag.llm_prompts import _REFINER_TEMPERATURE
-from rag.models_config import RagConfigImpl
+from rag.models_data import RagConfigImpl
 from rag.utils import RAG_BLOCK_END, RAG_BLOCK_START
 from shared.types import RagConfig, RawHit
 

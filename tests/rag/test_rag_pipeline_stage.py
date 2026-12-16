@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-from rag.models_config import RagConfigImpl
+from rag.models_data import RagConfigImpl
 from rag.stage import PipelineContext
 from rag.stage_lifecycle import RagPipelineStageLifecycle
 from rag.stages.augment import AugmentStage

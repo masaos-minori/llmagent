@@ -19,7 +19,7 @@ import orjson
 import pytest
 from rag.enums import StageStatus
 from rag.llm_client import RagLLM
-from rag.models_config import RagConfigImpl
+from rag.models_data import RagConfigImpl
 from rag.models_result import SearchDiagnostics
 from rag.stage import PipelineContext
 from rag.stage_lifecycle import RagPipelineStageLifecycle

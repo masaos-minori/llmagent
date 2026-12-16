@@ -15,7 +15,7 @@ from shared.config_loader import ConfigLoader
 from shared.config_validator import RagConfigValidator
 from shared.types import RagConfig
 
-from rag.models_config import RagConfigImpl
+from rag.models_data import RagConfigImpl
 
 logger = logging.getLogger(__name__)
 

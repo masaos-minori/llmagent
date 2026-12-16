@@ -87,3 +87,32 @@ class TwoStageFetchResult:
     hits: list[RagHit]
     min_score_applied: float  # rag_min_score used (0.0 = no score filter)
     max_chunks_per_doc: int  # per-doc dedup limit applied
+
+
+@dataclass
+class RagConfigImpl:
+    """Concrete implementation of RagConfig Protocol."""
+
+    use_mqe: bool
+    top_k_search: int
+    use_rerank: bool
+    rag_top_k: int
+    max_chunks_per_doc: int
+    top_k_rerank: int
+    rag_min_score: float
+    use_rrf: bool
+    rrf_k: int
+    use_search: bool
+    use_refiner: bool
+    refiner_max_tokens: int
+    refiner_max_chars_per_chunk: int
+    refiner_timeout: float
+    llm_url: str
+    embed_url: str
+    rag_db_path: str
+    sqlite_vec_so: str
+    sqlite_timeout: int
+    sqlite_busy_timeout_ms: int
+    mqe_prompt_template: str
+    mqe_n_queries: int
+    rerank_prompt_template: str

@@ -12,8 +12,7 @@ from db.helper import SQLiteHelper
 
 from rag.enums import StageStatus
 from rag.llm_client import RagLLM
-from rag.models_config import RagConfigImpl
-from rag.models_data import TwoStageFetchResult
+from rag.models_data import RagConfigImpl, TwoStageFetchResult
 from rag.models_result import SearchDiagnostics
 from rag.stage import PipelineContext, PipelineStage, StageResult
 from rag.stages.augment import AugmentStage

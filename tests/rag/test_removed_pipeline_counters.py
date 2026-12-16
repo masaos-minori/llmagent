@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from rag.models_config import RagConfigImpl
+from rag.models_data import RagConfigImpl
 from rag.pipeline import RagPipeline
 from rag.stage_lifecycle import RagPipelineStageLifecycle
 
