@@ -204,9 +204,10 @@ class SessionPersister:
     ) -> tuple[int, int, int, list[str], bool]:
         """Return (workflow, task, retry counts, artifact URIs, skipped) from the state store.
 
-        ``skipped`` is True when the deadline had already passed: the counts are then
-        absent, not zero, and the summary says which sections it does not hold. The
-        deadline is checked before the read group starts, never inside a query.
+        ``skipped`` is True when the section was not read: the deadline had already
+        passed or the read failed: the counts are then absent, not zero, and the
+        summary says which sections it does not hold. The deadline is checked before
+        the read group starts, never inside a query.
         """
         if _deadline_spent(deadline):
             return 0, 0, 0, [], True
@@ -214,6 +215,7 @@ class SessionPersister:
         task_count = 0
         retry_count = 0
         artifacts: list[str] = []
+        skipped = False
         store: StateStore | None = None
         try:
             from agent.workflow.state_store import StateStore
@@ -234,8 +236,13 @@ class SessionPersister:
                 execute_attempts = 0
             retry_count = max(0, execute_attempts - task_count)
             artifacts = store.get_artifact_uris(sid)
-        except (RuntimeError, sqlite3.Error):
-            pass
+        except (RuntimeError, sqlite3.Error) as exc:
+            skipped = True
+            logger.warning(
+                "Failed to read workflow_counts for session %s: %s",
+                session_id,
+                format_sqlite_error(exc),
+            )
         finally:
             if store is not None:
                 try:
@@ -246,20 +253,23 @@ class SessionPersister:
                         session_id,
                         format_sqlite_error(exc),
                     )
-        return workflow_count, task_count, retry_count, artifacts, False
+        return workflow_count, task_count, retry_count, artifacts, skipped
 
     def _rag_summary(
         self, session_id: int, deadline: float | None = None
     ) -> tuple[int, list[dict], bool]:
         """Return (rag query count, stage outcomes, skipped) from the diagnostic store.
 
-        ``skipped`` is True when the deadline had already passed, exactly as in
-        ``_workflow_counts``: a bounded step reports what it did not read.
+        ``skipped`` is True when the section was not read: the deadline had already
+        passed or the read failed, exactly as in ``_workflow_counts``: a bounded step
+        reports what it did not read. A ``rag_query`` entry whose payload cannot be
+        parsed counts toward ``rag_query_count`` but contributes no stage outcomes.
         """
         if _deadline_spent(deadline):
             return 0, [], True
         rag_query_count = 0
         rag_stage_outcomes: list[dict] = []
+        skipped = False
         try:
             entries = self._diagnostic_store.fetch(session_id)
             rag_entries = [e for e in entries if e.get("kind") == "rag_query"]
@@ -268,11 +278,23 @@ class SessionPersister:
                 try:
                     diag = orjson.loads(e["content"])
                     rag_stage_outcomes.extend(diag.get("stage_results", []))
-                except (orjson.JSONDecodeError, KeyError):
-                    pass
-        except (sqlite3.Error, RuntimeError):
-            pass
-        return rag_query_count, rag_stage_outcomes, False
+                except (orjson.JSONDecodeError, KeyError) as exc:
+                    logger.warning(
+                        "Unparseable diagnostic payload in session %s: "
+                        "entry id=%s kind=%s: %s",
+                        session_id,
+                        e.get("id"),
+                        e.get("kind"),
+                        format_sqlite_error(exc),
+                    )
+        except (sqlite3.Error, RuntimeError) as exc:
+            skipped = True
+            logger.warning(
+                "Failed to read rag_summary for session %s: %s",
+                session_id,
+                format_sqlite_error(exc),
+            )
+        return rag_query_count, rag_stage_outcomes, skipped
 
     @staticmethod
     def _history_messages(snap: SessionPersistenceSnapshot) -> list[HistoryMessage]:

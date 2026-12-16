@@ -75,7 +75,9 @@ def db():
     mem = _MemDb()
     with (
         patch("agent.diagnostic_store.SQLiteHelper", return_value=mem),
-        patch("agent.workflow.state_store.StateStore", side_effect=RuntimeError),
+        # Store failures are injected per test from now on: a swallowed read
+        # failure is no longer invisible in the summary - it labels partial_sections.
+        patch("agent.workflow.state_store.StateStore", return_value=_mock_store()),
     ):
         yield mem
 
@@ -747,3 +749,115 @@ class TestPersistSessionMemories:
         await persister.persist_session_memories()
 
         ctx.session.record_memory_finalized.assert_not_called()
+
+
+class TestPersistSessionDiagnosticsReadFailure:
+    """A failed bounded read labels its section and logs itself once (REQ-001, REQ-002)."""
+
+    _FAIL = "unable to open database file: /opt/llm/rag.sqlite password=SECRETVALUE"
+    _MASKED = "unable to open database file: rag.sqlite password=***MASKED***"
+
+    @staticmethod
+    def _warnings(caplog) -> list:
+        return [
+            r
+            for r in caplog.records
+            if r.levelno == logging.WARNING and r.name == "agent.session_persister"
+        ]
+
+    @staticmethod
+    def _stored_summary(db) -> dict:
+        (content,) = db.conn.execute(
+            "SELECT content FROM session_diagnostics WHERE kind='session_summary'"
+        ).fetchone()
+        return orjson.loads(content)
+
+    @pytest.mark.asyncio
+    async def test_operational_error_labels_workflow_counts_and_logs_once(
+        self, db, caplog
+    ) -> None:
+        store = _mock_store()
+        store.get_task_count.side_effect = sqlite3.OperationalError(self._FAIL)
+        view = MagicMock()
+        persister = SessionPersister(
+            _ctx(1), DiagnosticStore(DiagnosticsConfig(), db_config=MIN_DB_CONFIG), view
+        )
+
+        with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
+            with patch("agent.workflow.state_store.StateStore", return_value=store):
+                await persister.persist_session_diagnostics()
+
+        assert self._stored_summary(db)["partial_sections"] == ["workflow_counts"]
+        assert db.count() == 1
+        warning = view.write_warning.call_args.args[0]
+        assert "captured partially" in warning and "workflow_counts" in warning
+        assert len(self._warnings(caplog)) == 1
+        assert f"OperationalError: {self._MASKED}" in caplog.text
+        assert "SECRETVALUE" not in caplog.text
+        assert "/opt/llm" not in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_runtime_error_labels_workflow_counts_and_logs_once(
+        self, db, caplog
+    ) -> None:
+        store = _mock_store()
+        store.get_task_count.side_effect = RuntimeError(self._FAIL)
+        view = MagicMock()
+        persister = SessionPersister(
+            _ctx(1), DiagnosticStore(DiagnosticsConfig(), db_config=MIN_DB_CONFIG), view
+        )
+
+        with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
+            with patch("agent.workflow.state_store.StateStore", return_value=store):
+                await persister.persist_session_diagnostics()
+
+        assert self._stored_summary(db)["partial_sections"] == ["workflow_counts"]
+        assert len(self._warnings(caplog)) == 1
+        assert f"RuntimeError: {self._MASKED}" in caplog.text
+        assert "SECRETVALUE" not in caplog.text
+        assert "/opt/llm" not in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_fetch_error_labels_rag_summary_and_logs_once(
+        self, db, caplog
+    ) -> None:
+        view = MagicMock()
+        persister = SessionPersister(
+            _ctx(1), DiagnosticStore(DiagnosticsConfig(), db_config=MIN_DB_CONFIG), view
+        )
+
+        with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
+            with patch.object(
+                persister._diagnostic_store,
+                "fetch",
+                side_effect=sqlite3.Error("rag read failed"),
+            ):
+                await persister.persist_session_diagnostics()
+
+        assert self._stored_summary(db)["partial_sections"] == ["rag_summary"]
+        assert db.count() == 1
+        warning = view.write_warning.call_args.args[0]
+        assert "captured partially" in warning and "rag_summary" in warning
+        assert len(self._warnings(caplog)) == 1
+        assert "Error: rag read failed" in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_malformed_payload_counts_and_is_reported(self, db, caplog) -> None:
+        # _MemDb defaults to tuple rows; fetch() needs mapping rows to read real rows.
+        db.conn.row_factory = sqlite3.Row
+        store = DiagnosticStore(DiagnosticsConfig(), db_config=MIN_DB_CONFIG)
+        store.save(1, kind="rag_query", content="{not valid json")
+        view = MagicMock()
+        persister = SessionPersister(_ctx(1), store, view)
+
+        with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
+            await persister.persist_session_diagnostics()
+
+        summary = self._stored_summary(db)
+        assert summary["rag_query_count"] == 1
+        # DiagnosticStore.save() redacts list fields in stored content (agent_09_01
+        # storage posture): the empty outcomes list lands as its redaction descriptor.
+        assert summary["rag_stage_outcomes"] == {"_redacted": True, "count": 0}
+        assert "partial_sections" not in summary
+        assert len(self._warnings(caplog)) == 1
+        assert "kind=rag_query" in caplog.text

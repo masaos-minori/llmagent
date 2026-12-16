@@ -1,6 +1,6 @@
 import builtins
 import sqlite3
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent.cli_view import CLIView
@@ -67,8 +67,16 @@ async def test_repl_handles_diagnostic_save_error():
     # Create persister with the mocked diagnostic store
     persister = SessionPersister(ctx, diagnostic_store, view)
 
-    # Run persist_session_diagnostics — error is caught internally, warning is written
-    await persister.persist_session_diagnostics()
+    # Run persist_session_diagnostics — error is caught internally, warning is written.
+    # The workflow read gets a working store so the only reported failure is the save
+    # one this test injects (an unlabeled read failure would add a second warning).
+    workflow_store = MagicMock()
+    workflow_store.get_task_count.return_value = 0
+    workflow_store.get_workflow_count.return_value = 0
+    workflow_store.get_execute_attempt_count.return_value = 0
+    workflow_store.get_artifact_uris.return_value = []
+    with patch("agent.workflow.state_store.StateStore", return_value=workflow_store):
+        await persister.persist_session_diagnostics()
 
     # Verify that the warning was written to the view. The reported failure carries the
     # error type name plus the masked message, not the bare exception text.
