@@ -18,12 +18,8 @@ from unittest.mock import patch
 import pytest
 from agent.context import ConversationState
 from agent.services.models import SessionTarget
-from agent.session import (
-    SESSION_TITLE_DISPLAY_MAX_CHARS,
-    SESSION_TITLE_STORAGE_MAX_CHARS,
-    AgentSession,
-    SchemaMissingError,
-)
+from agent.session import SESSION_TITLE_DISPLAY_MAX_CHARS, AgentSession
+from agent.session_store_repo import SESSION_TITLE_STORAGE_MAX_CHARS, SchemaMissingError
 from agent.turn_persistence import TurnPersistence
 from db.schema_sql import build_session_schema_sql
 
@@ -64,7 +60,7 @@ def session() -> Generator[AgentSession]:
         return _FakeSQLiteHelper(conn)
 
     with (
-        patch("agent.session.SQLiteHelper", side_effect=_make),
+        patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
         patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
     ):
         yield AgentSession(db_config=MIN_DB_CONFIG)
@@ -194,7 +190,7 @@ class TestStartSchemaMissingFallback:
 
     def test_fallback_converts_schema_error_after_preflight(self) -> None:
         with patch(
-            "agent.session.SQLiteHelper",
+            "agent.session_store_repo.SQLiteHelper",
             side_effect=self._make_exploding(self._real_no_such_table_error()),
         ):
             s = AgentSession(db_config=MIN_DB_CONFIG)
@@ -203,7 +199,7 @@ class TestStartSchemaMissingFallback:
 
     def test_non_schema_operational_error_propagates(self) -> None:
         with patch(
-            "agent.session.SQLiteHelper",
+            "agent.session_store_repo.SQLiteHelper",
             side_effect=self._make_exploding(
                 sqlite3.OperationalError("table sessions is locked")
             ),
@@ -216,7 +212,7 @@ class TestStartSchemaMissingFallback:
         from db.helper import SQLiteHelper
 
         with patch(
-            "agent.session.SQLiteHelper",
+            "agent.session_store_repo.SQLiteHelper",
             side_effect=lambda _name, db_config=None: SQLiteHelper(
                 "session", db_path=str(tmp_path / "unseeded.db")
             ),
@@ -367,7 +363,7 @@ class TestFetchMessages:
         session.start()
         session.save("assistant", "text")
         # Corrupt the tool_calls column post-insert
-        with patch("agent.session.SQLiteHelper") as mock_cls:
+        with patch("agent.session_store_repo.SQLiteHelper") as mock_cls:
             conn = sqlite3.connect(":memory:")
             conn.executescript(_SCHEMA_SQL)
             conn.commit()
@@ -503,7 +499,7 @@ class TestListSessions:
             return _FakeSQLiteHelper(conn)
 
         with (
-            patch("agent.session.SQLiteHelper", side_effect=_make),
+            patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
             patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
         ):
             s = AgentSession(db_config=MIN_DB_CONFIG)
@@ -563,7 +559,7 @@ class TestSessionIdConcurrency:
 
         with (
             patch(
-                "agent.session.SQLiteHelper",
+                "agent.session_store_repo.SQLiteHelper",
                 side_effect=lambda target, db_config=None: _FakeSQLiteHelper(
                     sqlite3.connect(str(db_path), check_same_thread=False, timeout=5)
                 ),
@@ -594,7 +590,7 @@ class TestSessionIdConcurrency:
 
         with (
             patch(
-                "agent.session.SQLiteHelper",
+                "agent.session_store_repo.SQLiteHelper",
                 side_effect=lambda target, db_config=None: _FakeSQLiteHelper(
                     sqlite3.connect(str(db_path), check_same_thread=False, timeout=5)
                 ),
@@ -694,7 +690,7 @@ class TestUndoLastTurnBoundary:
             return _FakeSQLiteHelper(conn)
 
         with (
-            patch("agent.session.SQLiteHelper", side_effect=_make),
+            patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
             patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
         ):
             session = AgentSession(db_config=MIN_DB_CONFIG)
@@ -727,7 +723,7 @@ class TestUndoLastTurnBoundary:
             return _FakeSQLiteHelper(conn)
 
         with (
-            patch("agent.session.SQLiteHelper", side_effect=_make),
+            patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
             patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
         ):
             session = AgentSession(db_config=MIN_DB_CONFIG)

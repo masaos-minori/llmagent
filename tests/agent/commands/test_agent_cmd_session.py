@@ -1795,7 +1795,7 @@ class TestSetTitleContract:
         # AgentSession takes the typed configuration from the process that owns the file.
         session = AgentSession(db_config=MIN_DB_CONFIG)
         session.session_id = None
-        with patch("agent.session.SQLiteHelper") as helper:
+        with patch("agent.session_store_repo.SQLiteHelper") as helper:
             assert session.set_title("Title") is False
         helper.assert_not_called()
 
@@ -1803,7 +1803,7 @@ class TestSetTitleContract:
         # AgentSession takes the typed configuration from the process that owns the file.
         session = AgentSession(db_config=MIN_DB_CONFIG)
         session.session_id = 7
-        with patch("agent.session.SQLiteHelper") as helper:
+        with patch("agent.session_store_repo.SQLiteHelper") as helper:
             assert session.set_title("Title") is True
         db = helper.return_value.open.return_value.__enter__.return_value
         db.execute.assert_called_once()

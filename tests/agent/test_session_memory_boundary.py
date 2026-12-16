@@ -183,7 +183,7 @@ def conn() -> Generator[sqlite3.Connection]:
 def wired(conn: sqlite3.Connection) -> Generator[AgentSession]:
     fake = _FakeSQLiteHelper(conn)
     with (
-        patch("agent.session.SQLiteHelper", return_value=fake),
+        patch("agent.session_store_repo.SQLiteHelper", return_value=fake),
         # undo_last_turn() delegates to SessionMessageRepository.undo_deleted_rows,
         # which resolves SQLiteHelper in its own module; mock it too so the
         # delegation routes to this in-memory test connection.

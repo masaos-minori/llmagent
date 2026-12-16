@@ -225,7 +225,7 @@ def real_session() -> Generator[tuple[AgentSession, sqlite3.Connection]]:
         return _FakeSQLiteHelper(conn)
 
     with (
-        patch("agent.session.SQLiteHelper", side_effect=_make),
+        patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
         patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
     ):
         session = AgentSession(db_config=MIN_DB_CONFIG)

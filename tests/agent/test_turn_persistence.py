@@ -74,7 +74,7 @@ def wired() -> Generator[tuple[sqlite3.Connection, dict[str, int]]]:
         return fake
 
     with (
-        patch("agent.session.SQLiteHelper", side_effect=_make),
+        patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
         patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
     ):
         yield conn, state

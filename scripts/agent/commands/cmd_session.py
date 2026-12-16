@@ -377,7 +377,9 @@ class _SessionMixin(MixinBase):
             if not title:
                 self._out.write_validation_error("/session rename <title>")
                 return
-            from agent.session import SESSION_TITLE_STORAGE_MAX_CHARS  # lazy import
+            from agent.session_store_repo import (
+                SESSION_TITLE_STORAGE_MAX_CHARS,
+            )  # lazy import
 
             persisted = self._ctx.session.set_title(title)
             if not persisted:

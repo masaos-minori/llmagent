@@ -24,7 +24,7 @@ from agent.repl_input_controller import (
     ReplInputController,
     get_input_controller,
 )
-from agent.session import SchemaMissingError
+from agent.session_store_repo import SchemaMissingError
 from agent.shutdown_budget import ShutdownBudget, ShutdownPhase
 from agent.turn_persistence import ConversationPersistenceError
 

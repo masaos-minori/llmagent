@@ -1241,7 +1241,7 @@ class TestRunSqliteErrorMessage:
     @pytest.mark.asyncio
     async def test_schema_missing_is_reported_exactly_once(self) -> None:
         """A SchemaMissingError produces one operator-facing line, not two."""
-        from agent.session import SchemaMissingError
+        from agent.session_store_repo import SchemaMissingError
 
         repl = _make_bare_repl()
         with patch("agent.repl.StartupOrchestrator") as MockStartup:

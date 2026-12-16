@@ -3906,7 +3906,7 @@ class TestTurnPersistenceBoundaryWiring:
             return fake
 
         with (
-            patch("agent.session.SQLiteHelper", side_effect=_make),
+            patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
             patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
         ):
             # SQLiteHelper is patched to the fake connection below, so the config
@@ -3991,7 +3991,7 @@ class _InjectingSQLiteHelper(_FakeSQLiteHelper):
 
 class _RealTurnDB:
     """A real ``AgentSession`` bound to an in-memory SQLite DB, wired so both
-    ``agent.session.SQLiteHelper`` and ``agent.session_message_repo.SQLiteHelper``
+    ``agent.session_store_repo.SQLiteHelper`` and ``agent.session_message_repo.SQLiteHelper``
     resolve to :class:`_InjectingSQLiteHelper` backed by one shared connection."""
 
     def __init__(self, prior: list[tuple[str, str]] | None = None) -> None:
@@ -4021,7 +4021,7 @@ class _RealTurnDB:
     @contextmanager
     def patched(self):
         with (
-            patch("agent.session.SQLiteHelper", side_effect=self._make),
+            patch("agent.session_store_repo.SQLiteHelper", side_effect=self._make),
             patch("agent.session_message_repo.SQLiteHelper", side_effect=self._make),
         ):
             yield

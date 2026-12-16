@@ -869,7 +869,7 @@ class TestRunRoundAtomicity:
         conn.commit()
         fake = _FakeSQLiteHelper(conn)
         with (
-            patch("agent.session.SQLiteHelper", return_value=fake),
+            patch("agent.session_store_repo.SQLiteHelper", return_value=fake),
             patch("agent.session_message_repo.SQLiteHelper", return_value=fake),
         ):
             session = AgentSession(db_config=MIN_DB_CONFIG)

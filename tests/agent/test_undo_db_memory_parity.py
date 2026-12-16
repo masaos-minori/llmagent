@@ -57,7 +57,7 @@ def env() -> Generator[_Env]:
         return _FakeSQLiteHelper(conn)
 
     with (
-        patch("agent.session.SQLiteHelper", side_effect=_make),
+        patch("agent.session_store_repo.SQLiteHelper", side_effect=_make),
         patch("agent.session_message_repo.SQLiteHelper", side_effect=_make),
         patch("agent.diagnostic_store.SQLiteHelper", side_effect=_make),
     ):

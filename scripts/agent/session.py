@@ -7,15 +7,14 @@ AgentSession facade — delegates to domain-specific repository modules.
 from __future__ import annotations
 
 import logging
-import sqlite3
 from typing import TYPE_CHECKING
 
 from db.config import DbConfig
-from db.helper import SQLiteHelper
 from shared.types import LLMMessage
 
 from agent.services.models import DeletedRow, SessionTarget
 from agent.session_message_repo import SessionMessageRepository
+from agent.session_store_repo import SessionStoreRepository
 from agent.turn_persistence import TurnPersistence
 
 if TYPE_CHECKING:
@@ -24,19 +23,16 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class SchemaMissingError(RuntimeError):
-    """Raised when required SQLite schema tables are missing."""
-
-
-SESSION_TITLE_STORAGE_MAX_CHARS = 32
 SESSION_TITLE_DISPLAY_MAX_CHARS = 32
 
 
 class AgentSession:
     """Manages REPL session and message persistence in SQLite.
 
-    Owns session_id state and all DB operations related to sessions/messages.
-    Imported by REPLAgent to decouple persistence from REPL logic.
+    Owns session-identity state only: the sessions-table statements live in
+    :class:`SessionStoreRepository` and the message statements in
+    :class:`SessionMessageRepository`; every DB operation here is a
+    delegation. Imported by REPLAgent to decouple persistence from REPL logic.
     """
 
     _repo: SessionMessageRepository | None = None
@@ -157,6 +153,7 @@ class AgentSession:
         self._strict_mode = strict_mode
         self._title_pending_ids: set[int | None] = set()
         self._memory_finalized: dict[int, int] = {}
+        self._store_repo = SessionStoreRepository(db_config=db_config)
 
     # ── SessionMessageRepository delegation ──────────────────────────────────
 
@@ -236,38 +233,12 @@ class AgentSession:
     # ── Session lifecycle ────────────────────────────────────────────────────
 
     def start(self) -> None:
-        """Create a new session record in DB and store its ID. Raises SchemaMissingError on missing schema."""
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            write_mode=True
-        ) as db:
-            try:
-                # Pre-flight check: verify required table exists before attempting INSERT
-                cursor = db.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-                    ("sessions",),
-                )
-                if cursor.fetchone() is None:
-                    raise SchemaMissingError(
-                        "Session schema missing. Run: bash deploy/init_db.sh to initialize the database."
-                    )
-                cur = db.execute("INSERT INTO sessions (title) VALUES (NULL)")
-            except SchemaMissingError:
-                raise
-            except sqlite3.OperationalError as e:
-                # Fallback: check the real extended result code / name for SQLITE_ERROR (1)
-                err_code = getattr(e, "sqlite_errorcode", None)
-                err_name = getattr(e, "sqlite_errorname", "")
-                if (
-                    err_code == 1
-                    or err_name == "SQLITE_ERROR"
-                    or "no such table: sessions" in str(e)
-                ):
-                    raise SchemaMissingError(
-                        "Session schema missing. Run: bash deploy/init_db.sh to initialize the database."
-                    ) from e
-                raise
-            self.session_id = cur.lastrowid
-            db.commit()
+        """Create a new session record via the store owner and store its ID.
+
+        Raises the store owner's schema-missing error when the sessions table
+        is absent, then rebinds the message repository to the new session id.
+        """
+        self.session_id = self._store_repo.create_session()
         logger.info("Session started: id=%s", self.session_id)
         self._message_repo = SessionMessageRepository(
             self.session_id, strict_mode=self._strict_mode, db_config=self._db_config
@@ -293,7 +264,7 @@ class AgentSession:
             self._title_pending_ids.discard(key)
 
     def set_title(self, title: str, *, target: SessionTarget | None = None) -> bool:
-        """Set a session title (truncated to SESSION_TITLE_STORAGE_MAX_CHARS).
+        """Set a session title (the store owner truncates it at its storage cap).
 
         With no ``target`` the current session is written. With a ``target`` the
         write happens only while the target still names the live session and
@@ -308,38 +279,22 @@ class AgentSession:
         self.set_title_pending(False)
         if self._session_id is None:
             return False
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            write_mode=True
-        ) as db:
-            db.execute(
-                "UPDATE sessions SET title = ? WHERE session_id = ?",
-                (title[:SESSION_TITLE_STORAGE_MAX_CHARS], self._session_id),
-            )
-            db.commit()
+        self._store_repo.set_title(self._session_id, title)
         return True
 
     def list_sessions(self, limit: int = 20) -> list[dict]:
         """Return the most recent sessions from DB as structured data.
 
         Each dict: session_id, created_at, title, is_current (bool), message_count (int).
-        Raises sqlite3.Error on DB failure.
+        The store owner returns the raw rows; is_current is injected here (identity
+        rule). Raises sqlite3.Error on DB failure.
         """
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            row_factory=True
-        ) as db:
-            rows = db.fetchall(
-                "SELECT s.session_id, s.created_at, s.title, COUNT(m.message_id) AS message_count FROM sessions s LEFT JOIN messages m ON m.session_id = s.session_id GROUP BY s.session_id, s.created_at, s.title ORDER BY s.session_id DESC LIMIT ?",
-                (limit,),
-            )
         return [
             {
-                "session_id": r["session_id"],
-                "created_at": r["created_at"],
-                "title": r["title"],
-                "is_current": r["session_id"] == self.session_id,
-                "message_count": r["message_count"],
+                **row,
+                "is_current": row["session_id"] == self.session_id,
             }
-            for r in rows
+            for row in self._store_repo.list_sessions(limit)
         ]
 
     def undo_last_turn(self) -> list[DeletedRow]:
@@ -363,16 +318,7 @@ class AgentSession:
         ON DELETE CASCADE removes messages automatically.
         Returns True when found and deleted, False when not found.
         """
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            write_mode=True
-        ) as db:
-            row = db.execute(
-                "SELECT session_id FROM sessions WHERE session_id = ?",
-                (session_id,),
-            ).fetchone()
-            if row is None:
-                return False
-            db.execute("DELETE FROM sessions WHERE session_id = ?", (session_id,))
-            db.commit()
+        if not self._store_repo.delete_session(session_id):
+            return False
         logger.info("Session %s deleted", session_id)
         return True

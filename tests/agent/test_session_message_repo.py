@@ -460,7 +460,7 @@ class TestReplaceMessages:
         from agent.session import AgentSession
 
         with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            with patch("agent.session.SQLiteHelper", side_effect=_make):
+            with patch("agent.session_store_repo.SQLiteHelper", side_effect=_make):
                 agent_session = AgentSession(db_config=MIN_DB_CONFIG)
                 agent_session.replace_messages([{"role": "user", "content": "test"}])
 
