@@ -139,7 +139,7 @@ unexpected size) is rejected before the transaction (reason `validation_failed`,
 from `TransactionManager.commit` routes the group to `failed/` (`storage_failed`) with
 the transaction rolled back and no partial rows. Every other `sqlite3.Error` (for example
 a lock `OperationalError`) is treated as possibly transient: the files stay in `chunk/`
-for the next run. Reason values are the `scripts/rag/exceptions.py`
+for the next run. Reason values are the `scripts/rag/enums.py`
 `IngestionFailureReason` values (`parse_failed`, `validation_failed`,
 `group_validation_failed`, `storage_failed`).
 

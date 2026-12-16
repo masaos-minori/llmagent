@@ -28,11 +28,8 @@ from shared.logger import Logger
 from shared.runtime_paths import resolve_sudachi_dict_path
 from sudachipy import dictionary as sudachi_dict
 
-from rag.exceptions import (
-    ChunkFormatError,
-    IngestionFailureReason,
-    PipelineValidationError,
-)
+from rag.enums import IngestionFailureReason
+from rag.exceptions import ChunkFormatError, PipelineValidationError
 from rag.ingestion.chunk_english import ChunkEnglishMixin
 from rag.ingestion.chunk_japanese import ChunkJapaneseMixin, Tokenizer
 from rag.ingestion.chunk_utils import merge_text_items

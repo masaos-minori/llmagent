@@ -13,7 +13,7 @@ from pathlib import Path
 import httpx
 from shared.logger import Logger
 
-from rag.exceptions import IngestionFailureReason
+from rag.enums import IngestionFailureReason
 from rag.ingestion.embedding import EmbeddingService
 from rag.models_data import PreparedChunk
 

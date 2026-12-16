@@ -16,7 +16,8 @@ from pathlib import Path
 
 from shared.logger import Logger
 
-from rag.exceptions import ChunkFormatError, IngestionFailureReason
+from rag.enums import IngestionFailureReason
+from rag.exceptions import ChunkFormatError
 from rag.ingestion.pipeline_utils import read_chunk_json
 from rag.models_data import ChunkDocument
 from rag.utils import validate_url

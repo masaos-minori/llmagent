@@ -25,7 +25,8 @@ from shared.config_loader import ConfigLoader
 from shared.llm_client import build_embed_url
 from shared.logger import Logger
 
-from rag.exceptions import ChunkFormatError, IngestionFailureReason
+from rag.enums import IngestionFailureReason
+from rag.exceptions import ChunkFormatError
 from rag.ingestion.chunk_grouping import ChunkGeneration, ChunkGroupingStrategy
 from rag.ingestion.chunk_preparation import ChunkFactory
 from rag.ingestion.document_manager import DocumentManager

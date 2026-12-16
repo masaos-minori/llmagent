@@ -22,7 +22,7 @@ from unittest.mock import MagicMock, patch
 import orjson
 import pytest
 from db.store_protocols import get_embedding_dims
-from rag.exceptions import IngestionFailureReason
+from rag.enums import IngestionFailureReason
 from rag.ingestion.chunk_preparation import ChunkFactory
 from rag.ingestion.document_manager import DocumentManager
 from rag.ingestion.document_persistence import DocumentStore

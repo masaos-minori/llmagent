@@ -5,8 +5,6 @@ Exception hierarchy for the RAG and ingestion layer.
 
 from __future__ import annotations
 
-from enum import StrEnum
-
 
 class RagLayerError(Exception):
     """Base for all rag/ exceptions."""
@@ -34,14 +32,3 @@ class RagExpansionError(RagLayerError):
 
 class RagPipelineError(RagLayerError):
     """Raised when a pipeline-level operation fails (e.g. DB open, stage failure)."""
-
-
-class IngestionFailureReason(StrEnum):
-    """Reason why a chunk ingestion failed."""
-
-    PARSE_FAILED = "parse_failed"
-    VALIDATION_FAILED = "validation_failed"
-    EMBEDDING_FAILED = "embedding_failed"
-    STORAGE_FAILED = "storage_failed"
-    UNEXPECTED_FAILURE = "unexpected_failure"
-    GROUP_VALIDATION_FAILED = "group_validation_failed"

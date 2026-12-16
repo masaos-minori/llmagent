@@ -15,7 +15,7 @@ from pathlib import Path
 
 import orjson
 import rag.ingestion.chunk_grouping as chunk_grouping_module
-from rag.exceptions import IngestionFailureReason
+from rag.enums import IngestionFailureReason
 from rag.ingestion.chunk_grouping import ChunkGroupingStrategy
 
 

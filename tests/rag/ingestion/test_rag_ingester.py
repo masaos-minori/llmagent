@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 import orjson
 import pytest
 from db.helper import SQLiteHelper
-from rag.exceptions import IngestionFailureReason
+from rag.enums import IngestionFailureReason
 from rag.ingestion import ingester as ingester_module
 from rag.ingestion.chunk_grouping import ChunkGeneration
 from rag.ingestion.chunk_preparation import ChunkFactory

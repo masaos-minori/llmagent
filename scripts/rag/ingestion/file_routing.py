@@ -20,7 +20,8 @@ from pathlib import Path
 import orjson
 from shared.logger import Logger
 
-from rag.exceptions import ChunkFormatError, IngestionFailureReason
+from rag.enums import IngestionFailureReason
+from rag.exceptions import ChunkFormatError
 from rag.ingestion.pipeline_utils import (
     ARTIFACT_TYPE_CHUNK,
     ENVELOPE_SCHEMA_VERSION,

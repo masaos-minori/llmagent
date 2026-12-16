@@ -15,7 +15,8 @@ from unittest.mock import patch
 
 import orjson
 import pytest
-from rag.exceptions import IngestionFailureReason, PipelineValidationError
+from rag.enums import IngestionFailureReason
+from rag.exceptions import PipelineValidationError
 from rag.ingestion.chunk_japanese import ChunkJapaneseMixin
 from rag.ingestion.chunk_splitter import ChunkSplitter
 from rag.ingestion.pipeline_utils import read_chunk_json

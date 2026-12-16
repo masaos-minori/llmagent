@@ -1,7 +1,8 @@
 """scripts/rag/enums.py
 
-StrEnum definitions for the RAG pipeline layer: `RefinerStageName`,
-`PipelineOutcome`, and `StageStatus`. Lifecycle stage records are named by the
+StrEnum definitions for the RAG pipeline and ingestion layers:
+`RefinerStageName`, `PipelineOutcome`, `StageStatus`, and
+`IngestionFailureReason`. Lifecycle stage records are named by the
 stage class name (`rag/stage_lifecycle.py` records `stage.__class__.__name__`);
 only the refiner record is named by `RefinerStageName`.
 """
@@ -34,3 +35,14 @@ class StageStatus(StrEnum):
     SKIPPED = "skipped"
     DISABLED = "disabled"
     FAILURE = "failure"
+
+
+class IngestionFailureReason(StrEnum):
+    """Reason why a chunk ingestion failed."""
+
+    PARSE_FAILED = "parse_failed"
+    VALIDATION_FAILED = "validation_failed"
+    EMBEDDING_FAILED = "embedding_failed"
+    STORAGE_FAILED = "storage_failed"
+    UNEXPECTED_FAILURE = "unexpected_failure"
+    GROUP_VALIDATION_FAILED = "group_validation_failed"
