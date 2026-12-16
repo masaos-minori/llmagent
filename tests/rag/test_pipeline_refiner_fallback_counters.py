@@ -17,8 +17,8 @@ import pytest
 from rag.models_result import SearchDiagnostics
 from rag.pipeline import RagPipeline
 from rag.pipeline_refiner import RefineResult
+from rag.stage import PipelineRunResult
 from rag.stages.augment import _format_chunks
-from rag.types import PipelineRunResult
 from shared.types import RawHit
 
 

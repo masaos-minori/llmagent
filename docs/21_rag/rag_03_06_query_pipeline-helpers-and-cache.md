@@ -63,9 +63,9 @@ Every query-time path that embeds retrieved chunk content into an LLM prompt san
 
 The in-process HTTP calls in this module (`RagLLM._call_llm`, `get_embedding`) pass `timeout=client.timeout` explicitly at each POST, inheriting the injected client's configured timeout (see [rag_05_01-configuration-reference.md](rag_05_01-configuration-reference.md)).
 
-### 7.4 PipelineRunResult (`scripts/rag/types.py`)
+### 7.4 PipelineRunResult (`scripts/rag/stage.py`)
 
-Returned by `RagPipeline.run()`. Its fields are defined by the dataclass in `scripts/rag/types.py` (summary in [rag_04_dto-models-types.md](rag_04_dto-models-types.md)); the result origin (`result_source`) is carried by `SearchDiagnostics`, described in [rag_03_03_query_pipeline-context-and-diagnostics.md](rag_03_03_query_pipeline-context-and-diagnostics.md). The `augment_result` field carries the raw-chunk block the `AugmentStage` produced during the same `run()`, and `RagPipeline.augment()` reads it for the raw-chunk fallback.
+Returned by `RagPipeline.run()`. Its fields are defined by the dataclass in `scripts/rag/stage.py` (summary in [rag_04_dto-models-types.md](rag_04_dto-models-types.md)); the result origin (`result_source`) is carried by `SearchDiagnostics`, described in [rag_03_03_query_pipeline-context-and-diagnostics.md](rag_03_03_query_pipeline-context-and-diagnostics.md). The `augment_result` field carries the raw-chunk block the `AugmentStage` produced during the same `run()`, and `RagPipeline.augment()` reads it for the raw-chunk fallback.
 
 ## Keywords
 

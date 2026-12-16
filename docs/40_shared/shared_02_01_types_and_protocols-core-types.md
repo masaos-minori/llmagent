@@ -57,7 +57,7 @@ A structural contract covering search, re-ranking and refinement parameters and 
 
 `distance` and `bm25_score` are `float | None` on all three types. `None` means no retrieval list produced that signal for the chunk; a value of `0.0` is a real measurement (a perfect vector match) and is distinct from `None`. A merged hit carries the best available value (the minimum) of each signal across the merged lists. `rerank_score` is `None` until the rerank stage produces it.
 
-**Import:** `from shared.types import RagHit, RawHit, MergedHit, RankedHit`. Do NOT re-export these names from `scripts/rag/types.py`; always import directly from `shared.types`.
+**Import:** `from shared.types import RagHit, RawHit, MergedHit, RankedHit`. Do NOT re-export these names from `scripts/rag/stage.py`; always import directly from `shared.types`.
 
 ---
 

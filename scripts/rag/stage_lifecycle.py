@@ -14,13 +14,12 @@ from rag.enums import StageStatus
 from rag.llm_client import RagLLM
 from rag.models_data import RagConfigImpl, TwoStageFetchResult
 from rag.models_result import SearchDiagnostics
-from rag.stage import PipelineContext, PipelineStage, StageResult
+from rag.stage import PipelineContext, PipelineRunResult, PipelineStage, StageResult
 from rag.stages.augment import AugmentStage
 from rag.stages.fusion import FusionStage
 from rag.stages.mqe import MqeStage
 from rag.stages.rerank import RerankStage
 from rag.stages.search import SearchStage
-from rag.types import PipelineRunResult
 
 logger = logging.getLogger(__name__)
 

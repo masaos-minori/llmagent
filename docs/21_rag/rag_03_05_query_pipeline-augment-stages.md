@@ -38,7 +38,7 @@ related:
 
 ### 5.5 AugmentStage
 
-AugmentStage formats `ctx.reranked` for the LLM. `_format_chunks` (`scripts/rag/stages/augment.py`) is the sole block formatter, composing each chunk through `format_chunk_content` and `chunk_label` (`scripts/rag/utils.py`), the shared implementation point of the chunk rendering rule, and it is called by `AugmentStage` only; the produced block is carried out of the stage loop as `PipelineRunResult.augment_result` (`scripts/rag/types.py`), and `RagPipeline.augment()` reads that value for the raw-chunk fallback instead of calling the formatter.
+AugmentStage formats `ctx.reranked` for the LLM. `_format_chunks` (`scripts/rag/stages/augment.py`) is the sole block formatter, composing each chunk through `format_chunk_content` and `chunk_label` (`scripts/rag/utils.py`), the shared implementation point of the chunk rendering rule, and it is called by `AugmentStage` only; the produced block is carried out of the stage loop as `PipelineRunResult.augment_result` (`scripts/rag/stage.py`), and `RagPipeline.augment()` reads that value for the raw-chunk fallback instead of calling the formatter.
 
 - Formats each chunk as `[Source: {label} | {url}]\n{format_chunk_content(content)}`: `chunk_label()` applies the title-or-url rule — both inputs first pass through the single-line `sanitize_field()` helper, so the boundary markers are neutralized, injection phrases are replaced, and line breaks and control characters are collapsed to spaces, and the sanitized url stands in when the sanitized title is empty — and `format_chunk_content(c.content)` sanitizes the content with no truncation and newlines preserved.
 - Concatenates with `\n\n---\n\n` and wraps with `[RAG_CONTEXT_START]` / `[RAG_CONTEXT_END]`

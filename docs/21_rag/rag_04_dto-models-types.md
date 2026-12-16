@@ -1,5 +1,5 @@
 ---
-title: "DTO Models and Types (`scripts/rag/models_data.py`, `models_result.py`, `types.py`)"
+title: "DTO Models and Types (`scripts/rag/models_data.py`, `models_result.py`, `stage.py`)"
 area: rag
 tags:
   - rag
@@ -16,7 +16,7 @@ related:
 
 # DTO Models and Types
 
-This document covers the DTO and type definitions of the RAG layer: data models and the configuration model (`models_data.py`), result models (`models_result.py`), and pipeline types (`types.py`).
+This document covers the DTO and type definitions of the RAG layer: data models and the configuration model (`models_data.py`), result models (`models_result.py`), and pipeline types (`stage.py`).
 
 ## models_data.py (`scripts/rag/models_data.py`)
 
@@ -89,7 +89,7 @@ The remaining result DTOs (`SkipInfo`, `SanitizeResult`, `SearchDiagnostics`) ha
 
 **SearchDiagnostics** — Diagnostic counters for a single search call: the embedding counters (`embed_ok`, `embed_failed`) and the per-retrieval-leg counters, where each leg records attempted, succeeded, failed and hit counts (`vector_attempted`, `vector_succeeded`, `vector_errors`, `vector_hits`, `fts_attempted`, `fts_succeeded`, `fts_errors`, `fts_hits`). The two error counters are separate, so a failure in one leg does not count against the other. `degraded` is a property that is true when any embedding, vector, or FTS error occurred. Defaults are defined in `scripts/rag/models_result.py::SearchDiagnostics`.
 
-## types.py (`scripts/rag/types.py`)
+## stage.py (`scripts/rag/stage.py`)
 
 **PipelineRunResult** — Returned by `RagPipeline.run()`: the expanded queries, per-query search results, merged hits (RRF), reranked hits, the `augment_result` raw-chunk block the augment stage produced for the run, per-stage `StageResult` list, and `SearchDiagnostics`.
 

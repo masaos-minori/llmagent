@@ -156,8 +156,9 @@ def test_rag_llm_module_does_not_exist() -> None:
         importlib.import_module("rag.llm")
 
 
-def test_pipeline_stage_result_not_in_rag_types() -> None:
-    """PipelineStageResult must be removed from rag.types (canonical: StageResult in rag.stage)."""
-    import rag.types
+def test_rag_types_module_removed() -> None:
+    """rag.types must not survive as a wrapper: its declarations moved to rag.stage."""
+    import importlib
 
-    assert not hasattr(rag.types, "PipelineStageResult")
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("rag.types")

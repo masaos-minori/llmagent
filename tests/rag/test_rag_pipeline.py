@@ -354,7 +354,7 @@ class TestRagPipelineErrorOnDbOpen:
         """Empty DB results (0 hits) returns '' — distinct from DB failure."""
         pipeline = self._make_pipeline()
 
-        from rag.types import PipelineRunResult
+        from rag.stage import PipelineRunResult
 
         original_run = pipeline.run
 
@@ -384,7 +384,7 @@ class TestRagPipelineErrorOnDbOpen:
         it does not re-format."""
         pipeline = self._make_pipeline()
 
-        from rag.types import PipelineRunResult
+        from rag.stage import PipelineRunResult
 
         hits = [
             RankedHit(

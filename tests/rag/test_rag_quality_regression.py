@@ -13,7 +13,7 @@ import pytest
 from rag.enums import RefinerStageName
 from rag.models_result import SearchDiagnostics
 from rag.pipeline import RagPipeline
-from rag.types import PipelineRunResult
+from rag.stage import PipelineRunResult
 from shared.types import MergedHit, RawHit
 
 # ── Helpers ──────────────────────────────────────────────────────────────────

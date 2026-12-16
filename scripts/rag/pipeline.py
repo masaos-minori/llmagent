@@ -37,9 +37,8 @@ from rag.exceptions import RagPipelineError
 from rag.llm_client import RagLLM
 from rag.models_data import TwoStageFetchResult
 from rag.models_result import SearchDiagnostics
-from rag.stage import StageResult
+from rag.stage import PipelineRunResult, StageResult
 from rag.stage_lifecycle import RagPipelineStageLifecycle
-from rag.types import PipelineRunResult
 
 logger = logging.getLogger(__name__)
 

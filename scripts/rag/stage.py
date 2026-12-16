@@ -1,6 +1,7 @@
 """scripts/rag/stage.py
 
-PipelineStage Protocol and shared PipelineContext dataclass.
+PipelineStage Protocol, the shared PipelineContext dataclass, and the
+PipelineRunResult type RagPipeline.run() returns.
 """
 
 from __future__ import annotations
@@ -18,7 +19,9 @@ from rag.models_result import SearchDiagnostics
 
 __all__ = [
     "PipelineContext",
+    "PipelineRunResult",
     "PipelineStage",
+    "SearchDiagnostics",
     "StageResult",
     "StageStatus",
 ]
@@ -64,3 +67,17 @@ class PipelineStage(Protocol):
     def get_status(self, ctx: PipelineContext) -> tuple[StageStatus, str | None]:
         """Return the canonical execution status of this stage with an optional reason."""
         ...
+
+
+@dataclasses.dataclass
+class PipelineRunResult:
+    """Typed result from RagPipeline.run()."""
+
+    queries: list[str]
+    search_results: list[list[RawHit]]
+    merged: list[RagHit]
+    reranked: list[RagHit]
+    # Raw-chunk block the augment stage produced for this run.
+    augment_result: str
+    stage_results: list[StageResult]
+    diagnostics: SearchDiagnostics

@@ -9,11 +9,12 @@ Removed names by REQ:
 - REQ-002 (`rag.models_result`): `ExpandedQuerySet`, `RagSearchRequest`, `RagSearchResult`,
   `PipelineExecutionResult`, `SearchDocsResult`
 - REQ-003 (`rag.models_data`): `EmbeddingResponse`, `ChunkRecord`
-- REQ-005 (`rag.types`): `RagQuery`
+- REQ-005 (`rag.types`, the module piprev013 deleted): `RagQuery`
 - REQ-006 (`rag.enums`): `HitKind`, `SearchBackend`, `MqeStatus`
 - REQ-007 (`rag.exceptions`): `EmbeddingSchemaError`, `SearchQueryError`, `UnknownMetadataError`
 
-Module-removal guards (Plan piprev013): `rag.maintenance`, `rag.mcp`, `rag.models_config`.
+Module-removal guards (Plan piprev013): `rag.maintenance`, `rag.mcp`, `rag.models_config`,
+`rag.types`.
 """
 
 from __future__ import annotations
@@ -50,10 +51,15 @@ def test_dead_data_dtos_not_reintroduced() -> None:
 
 
 def test_dead_pipeline_type_not_reintroduced() -> None:
-    """REQ-005: the consumer-less pipeline type must not return to rag.types."""
-    from rag import types
+    """REQ-005: the consumer-less pipeline type must not return; piprev013 deleted its module."""
+    import importlib
 
-    assert not hasattr(types, "RagQuery"), "RagQuery was re-introduced in rag.types"
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("rag.types")
+
+    from rag import stage
+
+    assert not hasattr(stage, "RagQuery"), "RagQuery was re-introduced in rag.stage"
 
 
 def test_dead_enums_not_reintroduced() -> None:
