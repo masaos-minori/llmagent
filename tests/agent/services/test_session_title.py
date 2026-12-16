@@ -119,6 +119,36 @@ async def test_generate_success_returns_title() -> None:
 
 
 @pytest.mark.asyncio
+async def test_generate_caps_prompt_input_at_bound() -> None:
+    from agent.services.session_title import (
+        _TITLE_PROMPT,
+        _TITLE_PROMPT_INPUT_MAX_CHARS,
+        SessionTitleService,
+    )
+
+    ctx = MagicMock()
+    mock_resp = MagicMock()
+    mock_resp.raise_for_status = MagicMock()
+    mock_resp.content = orjson.dumps(
+        {"choices": [{"message": {"content": "My Session Title"}}]}
+    )
+    ctx.services_required.http.post = AsyncMock(return_value=mock_resp)
+
+    long_input = "a" * 500
+    await SessionTitleService().generate(ctx, long_input)
+    payload = ctx.services_required.http.post.call_args.kwargs["json"]
+    assert payload["messages"][0]["content"] == _TITLE_PROMPT.format(
+        text=long_input[:_TITLE_PROMPT_INPUT_MAX_CHARS]
+    )
+
+    await SessionTitleService().generate(ctx, "hello world")
+    payload = ctx.services_required.http.post.call_args.kwargs["json"]
+    assert payload["messages"][0]["content"] == _TITLE_PROMPT.format(text="hello world")
+    assert payload["temperature"] is ctx.cfg.llm.title_llm_temperature
+    assert payload["max_tokens"] is ctx.cfg.llm.title_llm_max_tokens
+
+
+@pytest.mark.asyncio
 async def test_generate_sqlite_error_wrapped_as_title_error() -> None:
     from agent.services.exceptions import SessionTitleGenerationError
     from agent.services.session_title import SessionTitleService
