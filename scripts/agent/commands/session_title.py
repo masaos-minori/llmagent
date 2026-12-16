@@ -1,4 +1,11 @@
-"""scripts/agent/commands/session_title.py — Session title generation logic."""
+"""scripts/agent/commands/session_title.py — Session title generation logic.
+
+This layer is the sole owner of target capture: it resolves the target with
+``current_task_target()``, falling back to the live session when the task was
+not created through the first-turn path, and hands the captured value to the
+service. A service call without a target is impossible by the service's
+signature; the service never decides which session to write.
+"""
 
 from __future__ import annotations
 
@@ -80,16 +87,17 @@ class SessionTitleGen:
     async def generate(self, first_input: str) -> None:
         """Generate and persist a session title via LLM (background task).
 
-        Every write goes to the session target captured when the task was created
-        (``current_task_target``), falling back to the live session when the task
-        was not created through the first-turn path. Neither logs nor audit carry
-        title text or raw failure reasons.
+        The target is captured once here - ``current_task_target()``, falling
+        back to the live session when the task was not created through the
+        first-turn path - and every write of the flow, the service write and
+        the fallback write, is checked against that same captured value.
+        Neither logs nor audit carry title text or raw failure reasons.
         """
         session = self._ctx.session
         target = current_task_target() or session.capture_target()
         session.set_title_pending(True, target.session_id)
         try:
-            await SessionTitleService().generate(self._ctx, first_input)
+            await SessionTitleService().generate(self._ctx, first_input, target=target)
         except SessionTitleGenerationError as e:
             error_class = type(e.__cause__ or e).__name__
             logger.warning(

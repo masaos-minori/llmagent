@@ -1,6 +1,11 @@
 """scripts/agent/services/session_title.py
 
 SessionTitleService — generate and persist a session title via LLM.
+
+The service owns title generation and persistence given the target the calling
+flow captured: the target arrives as a required keyword argument, so a service
+call without one is impossible by signature and the service never decides
+which session to write. Staleness of the target is judged by ``set_title``.
 """
 
 from __future__ import annotations
@@ -13,9 +18,8 @@ import httpx
 from shared.json_utils import extract_llm_content, parse_http_json
 from shared.llm_client import build_llm_url
 
-from agent.bg_task_monitor import current_task_target
 from agent.services.exceptions import SessionTitleGenerationError
-from agent.services.models import SessionTitleResult
+from agent.services.models import SessionTarget, SessionTitleResult
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
@@ -31,18 +35,18 @@ _TITLE_PROMPT_INPUT_MAX_CHARS = 200
 
 
 class SessionTitleService:
-    """Generate a short LLM-based title for a session and persist it."""
+    """Generate a short LLM-based title and persist it to a caller-supplied target."""
 
     @staticmethod
-    def _save(ctx: AgentContext, title: str) -> None:
-        """Write ``title`` to the session that created the task; never log the text.
+    def _save(ctx: AgentContext, title: str, target: SessionTarget) -> None:
+        """Write ``title`` to the target the calling flow captured; never log the text.
 
-        A stale target (the session changed since) is refused by set_title and
-        nothing is written.
+        The target arrives from the caller - the service never resolves which
+        session to write. ``set_title`` refuses a target that no longer names
+        the live session and generation, and nothing is written.
         """
-        target = current_task_target()
         persisted = ctx.session.set_title(title, target=target)
-        if target is not None and persisted is False:
+        if persisted is False:
             logger.info(
                 "Session title discarded: session %s generation %s is not current",
                 target.session_id,
@@ -51,11 +55,17 @@ class SessionTitleService:
         else:
             logger.info(
                 "Session title generated: session=%s",
-                ctx.session.session_id if target is None else target.session_id,
+                target.session_id,
             )
 
-    async def generate(self, ctx: AgentContext, first_input: str) -> SessionTitleResult:
-        """Call the chat LLM to produce a short title.
+    async def generate(
+        self, ctx: AgentContext, first_input: str, *, target: SessionTarget
+    ) -> SessionTitleResult:
+        """Call the chat LLM to produce a short title and persist it.
+
+        ``target`` is required keyword-only: the (session id, generation) pair
+        the calling flow captured, passed straight to ``set_title``. The service
+        never resolves which session to write.
 
         Raises SessionTitleGenerationError on any failure.
         Uses cfg.llm.title_llm_temperature and cfg.llm.title_llm_max_tokens.
@@ -82,7 +92,7 @@ class SessionTitleService:
                 raise SessionTitleGenerationError(
                     "LLM returned empty content — try adjusting your prompt"
                 )
-            self._save(ctx, title)
+            self._save(ctx, title, target)
             return SessionTitleResult(title=title)
         except SessionTitleGenerationError:
             raise
