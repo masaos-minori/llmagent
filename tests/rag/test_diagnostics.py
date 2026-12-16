@@ -387,3 +387,55 @@ class TestPipelineDiagnosticsConstruction:
         assert d["refiner_fallback_count"] == 1
         assert d["refiner_returned_empty"] == 1
         assert d["fallback_count"] == 1
+
+    def test_mixed_stage_name_vocabulary_counts_refiner_only(self):
+        """Only the RefinerStageName.REFINER record feeds the refiner counters."""
+        from rag.enums import RefinerStageName
+        from rag.stage import StageResult
+
+        diag = PipelineDiagnostics(
+            search_diagnostics=SearchDiagnostics(),
+            stage_results=(
+                StageResult(
+                    stage_name="SearchStage",
+                    status="degraded",
+                    elapsed_seconds=0.1,
+                    fallback_reason="search leg failure",
+                ),
+                StageResult(
+                    stage_name=RefinerStageName.REFINER.value,
+                    status="degraded",
+                    elapsed_seconds=0.2,
+                    fallback_reason="refiner_returned_empty",
+                ),
+            ),
+        )
+        d = diag.to_dict()
+        assert d["refiner_fallback_count"] == 1
+        assert d["refiner_returned_empty"] == 1
+        assert d["fallback_count"] == 2
+        assert d["fallback_reasons"] == [
+            "search leg failure",
+            "refiner_returned_empty",
+        ]
+
+    def test_class_named_refiner_record_counts_zero(self):
+        """Contract: a class-named refiner record yields zero refiner counters."""
+        from rag.stage import StageResult
+
+        diag = PipelineDiagnostics(
+            search_diagnostics=SearchDiagnostics(),
+            stage_results=(
+                StageResult(
+                    stage_name="AugmentRefiner",
+                    status="degraded",
+                    elapsed_seconds=0.1,
+                    fallback_reason="refiner_returned_empty",
+                ),
+            ),
+        )
+        d = diag.to_dict()
+        assert d["refiner_fallback_count"] == 0
+        assert d["refiner_returned_empty"] == 0
+        assert d["refiner_exception_count"] == 0
+        assert d["fallback_count"] == 1
