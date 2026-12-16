@@ -10,8 +10,9 @@ from agent.bg_task_monitor import current_task_target
 from agent.commands.output_port import OutputPort
 from agent.context import AgentContext
 from agent.services.exceptions import SessionTitleGenerationError
+from agent.services.models import SessionTarget
 from agent.services.session_title import SessionTitleService
-from agent.session import SESSION_TITLE_DISPLAY_MAX_CHARS, SessionTarget
+from agent.session import SESSION_TITLE_DISPLAY_MAX_CHARS
 from agent.tool_audit import append_event, build_event
 
 logger = logging.getLogger(__name__)

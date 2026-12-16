@@ -2,9 +2,11 @@
 
 Immutable DTO models for the agent/services subsystem.
 
-Imports only from agent.services.enums to avoid circular dependencies.
-db-layer DTOs (WalCheckpointCounts, PurgeCounts) are defined in
-db.models and re-exported here for agent-layer callers.
+Imports from db.models, shared.config_field_types, agent.services.enums,
+and agent.services.exceptions; db-layer DTOs (WalCheckpointCounts,
+PurgeCounts) are defined in db.models and re-exported here for agent-layer
+callers. Hosts session value types, including SessionTarget, alongside
+DeletedRow.
 """
 
 from __future__ import annotations
@@ -150,6 +152,18 @@ class DeletedRow:
     role: str
     content: str | None
     tool_call_id: str | None
+
+
+@dataclass(frozen=True)
+class SessionTarget:
+    """Immutable identity of a session at one point in time.
+
+    A task that must write into the session that created it carries a target and
+    is refused when the live session id or generation no longer matches.
+    """
+
+    session_id: int | None
+    generation: int
 
 
 @dataclass(frozen=True)

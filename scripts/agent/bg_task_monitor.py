@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING, Any
 
 from shared.logger import Logger
 
+from agent.services.models import SessionTarget
+
 logger = Logger(__name__, "/opt/llm/logs/agent.log")
 
 # Threshold for background task consecutive failures
@@ -24,7 +26,6 @@ BG_FAILURE_THRESHOLD: int = 10
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
-    from agent.session import SessionTarget
 
 _instance_ids = itertools.count(1)
 
@@ -79,8 +80,6 @@ def current_task_identity() -> TaskIdentity | None:
 
 def current_task_target() -> SessionTarget | None:
     """Return the session target captured where the running task was created."""
-    from agent.session import SessionTarget  # lazy import: avoids an import cycle
-
     identity = _TASK_IDENTITY.get()
     if identity is None:
         return None

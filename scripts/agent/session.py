@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import logging
 import sqlite3
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from db.config import DbConfig
@@ -17,7 +16,7 @@ from shared.types import LLMMessage
 
 from agent.config_builders import build_agent_config
 from agent.diagnostic_store import DiagnosticStore
-from agent.services.models import DeletedRow
+from agent.services.models import DeletedRow, SessionTarget
 from agent.session_message_repo import SessionMessageRepository
 from agent.turn_persistence import TurnPersistence
 
@@ -34,18 +33,6 @@ class SchemaMissingError(RuntimeError):
 
 SESSION_TITLE_STORAGE_MAX_CHARS = 32
 SESSION_TITLE_DISPLAY_MAX_CHARS = 32
-
-
-@dataclass(frozen=True)
-class SessionTarget:
-    """Immutable identity of a session at one point in time.
-
-    A task that must write into the session that created it carries a target and
-    is refused when the live session id or generation no longer matches.
-    """
-
-    session_id: int | None
-    generation: int
 
 
 class AgentSession:
