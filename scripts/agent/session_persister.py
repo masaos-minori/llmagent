@@ -48,8 +48,10 @@ from agent.wal_checkpoint_manager import format_sqlite_error
 
 logger = logging.getLogger(__name__)
 
-# Lazy imports inside methods to avoid circular dependency at module level.
-# StateStore is only needed when workflow tracking is active.
+# StateStore stays a lazy import: importing agent.workflow.state_store at module
+# level initializes the agent.workflow package through its __init__ re-exports
+# (workflow_engine pulls agent.tool_preparation), and StateStore is only needed
+# when a workflow read group runs.
 
 # Store key the revalidation tracker records for the Session store, the same key as the
 # `session` entry in `db.config.CAPACITY_STORE_PATH_KEYS`.
