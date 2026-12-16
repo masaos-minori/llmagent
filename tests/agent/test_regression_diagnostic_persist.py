@@ -5,7 +5,6 @@ Regression tests: diagnostic persistence isolation.
 Locks down:
   - DiagnosticStore.fetch() excludes rows from a different session_id.
   - Entries saved with session_id=None are stored and retrievable via direct query.
-  - AgentSession.save_diagnostic() routes to session_diagnostics, not messages.
 """
 
 from __future__ import annotations
@@ -104,51 +103,3 @@ class TestDiagnosticNullSessionId:
 
         assert len(rows) == 1
         assert rows[0][1] is None
-
-
-class TestSaveDiagnosticRoutesToDiagnosticsTable:
-    def test_save_diagnostic_does_not_write_to_messages(
-        self, fake_db: _FakeSQLiteHelper
-    ) -> None:
-        """AgentSession.save_diagnostic() must not insert into the messages table."""
-        from agent.session import AgentSession
-
-        fake_db._conn.executescript(_SCHEMA_SQL)
-
-        with (
-            patch("agent.session.SQLiteHelper", return_value=fake_db),
-            patch("agent.session_message_repo.SQLiteHelper", return_value=fake_db),
-            patch("agent.diagnostic_store.SQLiteHelper", return_value=fake_db),
-        ):
-            session = AgentSession(db_config=MIN_DB_CONFIG)
-            session.start()
-            session.save_diagnostic("transport error")
-
-        rows = fake_db.fetchall(
-            "SELECT COUNT(*) FROM messages WHERE session_id = ?", (session.session_id,)
-        )
-        assert rows[0][0] == 0
-
-    def test_save_diagnostic_writes_to_session_diagnostics(
-        self, fake_db: _FakeSQLiteHelper
-    ) -> None:
-        """AgentSession.save_diagnostic() writes to session_diagnostics."""
-        from agent.session import AgentSession
-
-        fake_db._conn.executescript(_SCHEMA_SQL)
-
-        with (
-            patch("agent.session.SQLiteHelper", return_value=fake_db),
-            patch("agent.session_message_repo.SQLiteHelper", return_value=fake_db),
-            patch("agent.diagnostic_store.SQLiteHelper", return_value=fake_db),
-        ):
-            session = AgentSession(db_config=MIN_DB_CONFIG)
-            session.start()
-            session.save_diagnostic("transport error")
-
-        rows = fake_db.fetchall(
-            "SELECT kind, content FROM session_diagnostics WHERE session_id = ?",
-            (session.session_id,),
-        )
-        assert len(rows) == 1
-        assert rows[0][0] == "llm_transport_error"

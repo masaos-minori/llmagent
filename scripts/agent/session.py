@@ -14,14 +14,11 @@ from db.config import DbConfig
 from db.helper import SQLiteHelper
 from shared.types import LLMMessage
 
-from agent.config_builders import build_agent_config
-from agent.diagnostic_store import DiagnosticStore
 from agent.services.models import DeletedRow, SessionTarget
 from agent.session_message_repo import SessionMessageRepository
 from agent.turn_persistence import TurnPersistence
 
 if TYPE_CHECKING:
-    from agent.config_dataclasses import DiagnosticsConfig
     from agent.context import ConversationState
 
 logger = logging.getLogger(__name__)
@@ -151,28 +148,15 @@ class AgentSession:
         self,
         *,
         strict_mode: bool = False,
-        diagnostics_cfg: DiagnosticsConfig | None = None,
         db_config: DbConfig,
     ) -> None:
-        """Initialize the session manager with optional strict mode and message repository.
-
-        ``diagnostics_cfg`` is the validated snapshot owned by ``AgentContext``. When
-        omitted (the ``AgentSession()`` call in ``context.py`` does not pass it), the
-        validated config is built once here via ``build_agent_config()`` so the store
-        never reads ``agent.toml`` per operation (REQ-001 / AC-6). A malformed
-        ``[diagnostics]`` table fails closed during this build.
-        """
+        """Initialize the session manager with optional strict mode and message repository."""
         self._db_config = db_config
         self._session_id = None
         self._generation = 0
         self._strict_mode = strict_mode
         self._title_pending_ids: set[int | None] = set()
         self._memory_finalized: dict[int, int] = {}
-        if diagnostics_cfg is None:
-            diagnostics_cfg = build_agent_config().diagnostics
-        self._diagnostic_store = DiagnosticStore(
-            diagnostics_cfg=diagnostics_cfg, db_config=self._db_config
-        )
 
     # ── SessionMessageRepository delegation ──────────────────────────────────
 
@@ -206,17 +190,6 @@ class AgentSession:
             )
             return None
         return self._message_repo.replace_messages(self.session_id, messages)
-
-    def save_diagnostic(self, content: str) -> None:
-        """Persist a diagnostic event to the session_diagnostics table via DiagnosticStore; never written to messages."""
-        if self.session_id is None:
-            logger.warning(
-                "save_diagnostic called before session.start(); skipping persist"
-            )
-            return
-        self._diagnostic_store.save(
-            self.session_id, kind="llm_transport_error", content=content
-        )
 
     @property
     def skipped_no_session_count(self) -> int:
