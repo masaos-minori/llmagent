@@ -90,7 +90,9 @@ TOOL_REGISTRY_SOURCES: dict[str, ToolRegistrySource] = {
 
 # Documented exceptions (recorded here, never hard-coded in the checker):
 # - [dedup] and [control] in rag_pipeline_mcp_server.toml have no RagPipelineConfig
-#   counterpart; use_search/embed_retry/embed_workers are fixed in MCP mode.
+#   counterpart; use_search is fixed in MCP mode, and embed_retry/embed_workers are
+#   ingestion-dict keys with no RagConfigImpl counterpart (the rag_pipeline contract
+#   already excludes all three).
 # - rag_src_dir is consumed directly, not through the DTO, in ingester.toml and
 #   chunk_splitter.toml. RagConfigImpl keys outside ingester.toml are supplied by
 #   resolve_rag_config layering (rag_pipeline_mcp_server.toml and built-in defaults).
@@ -109,6 +111,8 @@ CONFIG_DTO_CONTRACTS: tuple[ConfigDtoContract, ...] = (
         excluded_keys=frozenset(
             {
                 "rag_src_dir",
+                "embed_retry",
+                "embed_workers",
                 "use_mqe",
                 "top_k_search",
                 "use_rerank",

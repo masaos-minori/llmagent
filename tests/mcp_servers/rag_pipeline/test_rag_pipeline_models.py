@@ -105,12 +105,12 @@ class TestRagPipelineConfigFromDict:
         to the dataclass default."""
         cfg = RagPipelineConfig.from_dict(
             {
-                "sqlite_timeout": 0,
                 "use_mqe": False,
                 "rag_min_score": 0.0,
             }
         )
-        assert cfg.sqlite_timeout == 0
+        # sqlite_timeout's minimum is enforced on load(); see
+        # test_sqlite_timeout_range_is_enforced_on_load.
         assert cfg.use_mqe is False
         assert cfg.rag_min_score == 0.0
 
@@ -188,6 +188,22 @@ class TestRagPipelineConfigLoad:
         with pytest.raises(ValueError, match="rag_auth_token"):
             RagPipelineConfig.load()
 
+    def test_sqlite_timeout_range_is_enforced_on_load(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """REQ-012/AC-3: load() is the fail-fast gate; 1 and 30 stay accepted."""
+
+        def fake_load(self: ConfigLoader, *names: str) -> dict[str, Any]:
+            return {"llm_url": "http://from-toml", "sqlite_timeout": 0}
+
+        monkeypatch.setattr(ConfigLoader, "load", fake_load)
+
+        with pytest.raises(ValueError, match="sqlite_timeout"):
+            RagPipelineConfig.load()
+
+        assert RagPipelineConfig.from_dict({"sqlite_timeout": 1}).sqlite_timeout == 1
+        assert RagPipelineConfig.from_dict({"sqlite_timeout": 30}).sqlite_timeout == 30
+
 
 class TestRagPipelineConfigSingleObject:
     """`RagPipelineConfig` is the one immutable runtime configuration object."""
@@ -247,6 +263,13 @@ class TestRagPipelineConfigSingleObject:
         for name in RagConfig.__annotations__:
             assert hasattr(cfg, name), name
         assert cfg.use_search is True
+
+    def test_the_dto_carries_no_embedding_keys(self) -> None:
+        """REQ-007/AC-5: embed_retry and embed_workers are ingestion-dict keys;
+        the query-side MCP DTO carries neither."""
+        cfg = RagPipelineConfig()
+        assert not hasattr(cfg, "embed_retry")
+        assert not hasattr(cfg, "embed_workers")
 
     def test_the_view_reads_the_same_instance_values(self) -> None:
         cfg = RagPipelineConfig.from_dict({"top_k_search": 33, "use_mqe": False})

@@ -66,11 +66,9 @@ class RagPipelineConfig:
     refiner_max_chars_per_chunk: int = 300
     refiner_timeout: float = 30.0
     auth_token: str = ""
-    # Fixed in MCP mode: search is always on, and the embedding retry and worker counts
-    # are not MCP settings (they carry the resolve_rag_config defaults).
+    # Fixed in MCP mode: search is always on, and this DTO carries no embedding
+    # retry or worker setting.
     use_search: bool = True
-    embed_retry: int = 3
-    embed_workers: int = 4
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> RagPipelineConfig:

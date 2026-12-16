@@ -51,8 +51,6 @@ def mock_cfg():
         sqlite_vec_so="/opt/llm/sqlite-vec/vec0.so",
         sqlite_timeout=5,
         sqlite_busy_timeout_ms=5000,
-        embed_retry=3,
-        embed_workers=4,
         mqe_prompt_template="Expand query: {query}",
         mqe_n_queries=3,
         rerank_prompt_template="Rerank results for: {query}",

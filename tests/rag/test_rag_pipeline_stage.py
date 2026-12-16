@@ -39,8 +39,6 @@ class _RagCfg:
     sqlite_vec_so: str = "/opt/llm/sqlite-vec/vec0.so"
     sqlite_timeout: int = 5
     sqlite_busy_timeout_ms: int = 5000
-    embed_retry: int = 3
-    embed_workers: int = 4
     mqe_prompt_template: str = "Expand query: {query}"
     mqe_n_queries: int = 3
     rerank_prompt_template: str = "Rerank results for: {query}"
@@ -68,8 +66,6 @@ def _make_rag_cfg(**overrides) -> RagConfigImpl:
         sqlite_vec_so="/opt/llm/sqlite-vec/vec0.so",
         sqlite_timeout=5,
         sqlite_busy_timeout_ms=5000,
-        embed_retry=3,
-        embed_workers=4,
         mqe_prompt_template="Expand query: {query}",
         mqe_n_queries=3,
         rerank_prompt_template="Rerank results for: {query}",

@@ -33,8 +33,6 @@ class RagConfigImpl:
     sqlite_vec_so: str
     sqlite_timeout: int
     sqlite_busy_timeout_ms: int
-    embed_retry: int
-    embed_workers: int
     mqe_prompt_template: str
     mqe_n_queries: int
     rerank_prompt_template: str
