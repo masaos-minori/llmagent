@@ -10,7 +10,7 @@ from db.helper import SQLiteHelper
 from shared.runtime_paths import resolve_sudachi_dict_path
 from shared.types import (
     MergedHit,
-    RagHit,  # noqa: F401 — imported for use in this module
+    RagHit,
     RawHit,
 )
 

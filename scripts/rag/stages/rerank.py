@@ -4,12 +4,12 @@ Rerank stage for RAG pipeline."""
 
 import logging
 
-from shared.types import RagConfig
+from shared.types import RagConfig, RagHit
 
 from rag.enums import StageStatus
 from rag.exceptions import RagRerankError
 from rag.llm_client import RagLLM
-from rag.repository import RagHit, deduplicate_chunks
+from rag.repository import deduplicate_chunks
 from rag.stage import PipelineContext, PipelineStage
 
 logger = logging.getLogger(__name__)

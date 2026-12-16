@@ -9,7 +9,7 @@ import dataclasses
 from typing import Any, Protocol, TypedDict
 
 from shared.types import (
-    RagHit,  # noqa: F401 — imported for use in this module
+    RagHit,
     RawHit,
 )
 
@@ -19,7 +19,6 @@ from rag.models_result import SearchDiagnostics
 __all__ = [
     "PipelineContext",
     "PipelineStage",
-    "RagHit",
     "StageResult",
     "StageStatus",
 ]

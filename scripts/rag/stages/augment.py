@@ -2,8 +2,9 @@
 
 Augment stage for RAG pipeline."""
 
+from shared.types import RagHit
+
 from rag.enums import StageStatus
-from rag.repository import RagHit
 from rag.stage import PipelineContext, PipelineStage
 from rag.utils import (
     RAG_BLOCK_END,
