@@ -967,6 +967,26 @@ class TestSavePhaseGrouped:
             repo.save_phase_grouped([("assistant", "a", None, None)])
 
 
+class TestSavePhaseGroupedAccounting:
+    """REQ-006: save_phase_grouped() accounts for skipped invalid-role rows."""
+
+    def test_save_phase_grouped_counts_and_logs_invalid_role(
+        self, repo: SessionMessageRepository, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        # Group with one invalid role: counter 1, one aggregate warning naming
+        # the invalid count, returned count 1, exactly one written row.
+        count = repo.save_phase_grouped(
+            [("tool", "t", None, "x"), ("bogus", "b", None, None)]
+        )
+        assert count == 1
+        assert repo.stat_skipped_invalid_role == 1
+        assert [m["role"] for m in _msgs(repo.fetch_messages(1))] == ["tool"]
+        records = [r for r in caplog.records if r.name == "agent.session_message_repo"]
+        assert len(records) == 1
+        message = records[0].getMessage()
+        assert "invalid roles" in message and "1" in message
+
+
 class TestInsertedRowCounts:
     """REQ-002: the write methods report the number of rows actually inserted
     (decision D3), so a skipped or zero-row write is visible to the caller."""
