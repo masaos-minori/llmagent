@@ -142,7 +142,9 @@ class _ContextMixin(MixinBase, TokenDisplay):
         parsed = parse_command_args(args.split())
         new_session = parsed.subcommand == "new"
         try:
-            result = await clear_conversation(self._ctx, new_session=new_session)
+            result = await clear_conversation(
+                self._ctx, new_session=new_session, out=self._out
+            )
         except SessionTransitionRefusedError as e:
             self._out.write_validation_error(str(e))
             return

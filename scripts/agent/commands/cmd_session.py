@@ -522,9 +522,9 @@ class _SessionMixin(MixinBase):
         )
 
         try:
-            result = await SessionTransitionService.for_context(self._ctx).load(
-                session_id
-            )
+            result = await SessionTransitionService.for_context(
+                self._ctx, view=self._out
+            ).load(session_id)
         except SessionNotFoundError as e:
             self._out.write_no_data(str(e))
         except SessionTransitionRefusedError as e:

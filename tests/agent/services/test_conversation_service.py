@@ -98,7 +98,7 @@ class TestClearConversation:
             return_value=service,
         ) as for_context:
             result = await clear_conversation(ctx, new_session=True)
-        for_context.assert_called_once_with(ctx)
+        for_context.assert_called_once_with(ctx, view=None)
         service.clear_new.assert_awaited_once_with()
         ctx.session.set_title.assert_called_once_with("(New Session)")
         ctx.session.start.assert_not_called()

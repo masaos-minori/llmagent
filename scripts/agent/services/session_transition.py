@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING
 from agent.diagnostic_store import DiagnosticStore
 from agent.services.session_restore import RestoredSessionState, restore_session
 from agent.session_lifecycle import refresh_session_correlation, reset_session_stats
-from agent.session_persister import SessionPersister
+from agent.session_persister import LogWarningSink, SessionPersister, WarningSink
 
 if TYPE_CHECKING:
     from shared.types import LLMMessage
@@ -42,14 +42,6 @@ logger = logging.getLogger(__name__)
 
 class SessionTransitionRefusedError(RuntimeError):
     """Raised when a transition is requested while a turn is running."""
-
-
-class _LogWarningSink:
-    """Warning sink for finalization output when no CLI view is available."""
-
-    def write_warning(self, msg: str) -> None:
-        """Log the warning (never raises)."""
-        logger.warning("Session finalization: %s", msg)
 
 
 @dataclass(frozen=True)
@@ -90,12 +82,15 @@ class SessionTransitionService:
         self._persister = persister
 
     @classmethod
-    def for_context(cls, ctx: AgentContext) -> SessionTransitionService:
+    def for_context(
+        cls, ctx: AgentContext, *, view: WarningSink | None = None
+    ) -> SessionTransitionService:
         """Build a service whose finalization uses the context's diagnostic store."""
         store = ctx.diagnostics or DiagnosticStore(
             diagnostics_cfg=ctx.cfg.diagnostics, db_config=ctx.cfg.db
         )
-        return cls(ctx, SessionPersister(ctx, store, _LogWarningSink()))
+        sink = view if view is not None else LogWarningSink()
+        return cls(ctx, SessionPersister(ctx, store, sink))
 
     # ── Public API ───────────────────────────────────────────────────────────
 

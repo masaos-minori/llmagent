@@ -437,3 +437,70 @@ class TestClearNew:
         await service.clear_new()
 
         _assert_stats_fresh(ctx.stats)
+
+
+def _mock_state_store() -> MagicMock:
+    """A workflow StateStore stand-in whose count reads return zero (no real DB)."""
+    store = MagicMock()
+    store.get_task_count.return_value = 0
+    store.get_workflow_count.return_value = 0
+    store.get_execute_attempt_count.return_value = 0
+    store.get_artifact_uris.return_value = []
+    return store
+
+
+def _diagnostics_drive_ctx(ctx: SimpleNamespace) -> MagicMock:
+    """Extend the ctx with the fields the persist-diagnostics path reads.
+
+    The diagnostics store is a spy whose ``fetch`` read succeeds (empty), so the
+    only failure left in the persist path is the ``save`` each test injects.
+    """
+    store = MagicMock()
+    store.fetch.return_value = []
+    ctx.diagnostics = store
+    ctx.cfg = SimpleNamespace(db=None)
+    ctx.services.llm = None
+    ctx.services.hist_mgr = None
+    return store
+
+
+async def test_for_context_view_receives_finalization_warning(
+    ctx: SimpleNamespace,
+) -> None:
+    """AC-2 (a): a passed view is the sink - the save-failure warning reaches it."""
+    store = _diagnostics_drive_ctx(ctx)
+    store.save.side_effect = RuntimeError("store down")
+    view = MagicMock()
+    service = SessionTransitionService.for_context(ctx, view=view)
+
+    with patch(
+        "agent.workflow.state_store.StateStore", return_value=_mock_state_store()
+    ):
+        await service._persister.persist_session_diagnostics(
+            service._persister.capture_snapshot()
+        )
+
+    view.write_warning.assert_called_once()
+    warning = view.write_warning.call_args[0][0]
+    assert warning.startswith("Diagnostics could not be saved")
+
+
+async def test_for_context_without_view_logs_finalization_warning(
+    ctx: SimpleNamespace, caplog: pytest.LogCaptureFixture
+) -> None:
+    """AC-2 (b): with no view the logging fallback carries the same warning body."""
+    store = _diagnostics_drive_ctx(ctx)
+    store.save.side_effect = RuntimeError("store down")
+    service = SessionTransitionService.for_context(ctx)
+
+    with (
+        caplog.at_level(logging.WARNING),
+        patch(
+            "agent.workflow.state_store.StateStore", return_value=_mock_state_store()
+        ),
+    ):
+        await service._persister.persist_session_diagnostics(
+            service._persister.capture_snapshot()
+        )
+
+    assert "Session finalization: Diagnostics could not be saved" in caplog.text

@@ -401,7 +401,7 @@ class TestLoadSessionViaTransitionService:
         ) as for_context:
             await cmd._load_session(7)
 
-        for_context.assert_called_once_with(cmd._ctx)
+        for_context.assert_called_once_with(cmd._ctx, view=cmd._out)
         service.load.assert_awaited_once_with(7)
         assert (
             "Session 7 loaded: 9 fetched, 2 synthesized, 1 dropped, 10 restored."

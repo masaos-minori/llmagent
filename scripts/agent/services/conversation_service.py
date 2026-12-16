@@ -15,6 +15,7 @@ from agent.services.enums import ConversationActionType
 from agent.services.models import ConversationActionResult
 from agent.services.session_transition import SessionTransitionService
 from agent.session_lifecycle import reset_session_stats
+from agent.session_persister import WarningSink
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 async def clear_conversation(
-    ctx: AgentContext, *, new_session: bool = False
+    ctx: AgentContext, *, new_session: bool = False, out: WarningSink | None = None
 ) -> ConversationActionResult:
     """Reset in-memory conversation history to the system prompt and clear stats.
 
@@ -33,7 +34,7 @@ async def clear_conversation(
     propagates; ``SessionTransitionRefusedError`` when a turn is running).
     """
     if new_session:
-        await SessionTransitionService.for_context(ctx).clear_new()
+        await SessionTransitionService.for_context(ctx, view=out).clear_new()
         ctx.session.set_title("(New Session)")
         logger.info("History cleared; new session started")
         return ConversationActionResult(

@@ -77,6 +77,17 @@ class WarningSink(Protocol):
         ...
 
 
+class LogWarningSink:
+    """Logs session-finalization warnings when no presentation port is available.
+
+    Satisfies the ``WarningSink`` protocol above; it never raises.
+    """
+
+    def write_warning(self, msg: str) -> None:
+        """Log the warning (never raises)."""
+        logger.warning("Session finalization: %s", msg)
+
+
 @dataclass(frozen=True)
 class SessionStatsSnapshot:
     """Immutable copy of the session statistics the persisted summary reads."""

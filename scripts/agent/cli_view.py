@@ -27,7 +27,8 @@ class CLIView:
     and their clear sequence are terminal control and write to stdout directly, bypassing
     the port. The remaining writers forward to the injected OutputPort, which is the one
     interface of the writer surface and is shared with the command registry through
-    `port`.
+    `port`. It satisfies ``agent.session_persister.WarningSink`` for
+    session-finalization warnings.
     """
 
     HISTORY_FILE = Path.home() / ".agent_history"
