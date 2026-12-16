@@ -250,11 +250,6 @@ class RagScorer:
         ]
 
 
-def vector_search(embedding: list[float], top_k: int, db: SQLiteHelper) -> list[RagHit]:
-    """KNN vector search. Delegates to RagRepository."""
-    return RagRepository(db).vector_search(embedding, top_k)
-
-
 def fts_search(query: str, top_k: int, db: SQLiteHelper) -> list[RagHit]:
     """FTS5 BM25 search. Delegates to RagRepository."""
     return RagRepository(db).fts_search(query, top_k)
