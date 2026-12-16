@@ -79,10 +79,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the three old-name sites after the gated piprev008 edits landed (Plan Phase 1) | Pending | — | — | REQ-001, REQ-004; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phases 2, 3 - that Plan deletes `test_cumulative_counters_excluded` and adds tests to this module first; the 28-collected baseline is against its landed state |
-| 2 | Rename the docstring, import, and record-construction sites with no assertion change (Plan Phase 2) | Pending | — | — | REQ-004, AC-1; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phases 2, 3 - lands after its edits; rename lands in one commit with seq 01-03, 05 |
-| 3 | Add `test_mixed_stage_name_vocabulary_counts_refiner_only` (new) and `test_class_named_refiner_record_counts_zero` (new) with the probe-recorded expectations and record the probes in the commit message (Plan Phase 3) | Pending | — | — | REQ-001, REQ-005, AC-3, AC-6; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phases 2, 3 - the 30-collected expectation is defined against its landed state |
-| 4 | Run collect-only (30) and the module suite (Plan Phase 3) | Pending | — | — | AC-3, AC-7 |
+| 1 | Re-locate the three old-name sites after the gated piprev008 edits landed (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | sites at :371/:372/:379 after the landed piprev008 edits; collected 28 as planned |
+| 2 | Rename the docstring, import, and record-construction sites with no assertion change (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | executed in Commit 1 5e3756f56 |
+| 3 | Add `test_mixed_stage_name_vocabulary_counts_refiner_only` (new) and `test_class_named_refiner_record_counts_zero` (new) with the probe-recorded expectations and record the probes in the commit message (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | executed in Commit 2 d7337903d; probes and baselines recorded in its message, AC-6 met |
+| 4 | Run collect-only (30) and the module suite (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | 30 collected, 30 passed, AC-3 met |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -103,3 +103,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-015113
 - **Related target files**: `tests/rag/test_diagnostics.py`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD e76862bbe: the three sites re-locate at `:371` (docstring), `:372` (import), and `:379` (record), not `:385-393` - the gated piprev008 phase 2 deletion landed and the module collected 28, exactly the plan's post-piprev008 expectation; `TestPipelineDiagnosticsConstruction` sits at `:158` and `test_refiner_degraded_counted_by_enum_name` is the module's last method, so the two new methods were appended at file end inside the class. The two REQ-001 probes re-run at HEAD reproduced the plan's recorded values exactly (AugmentRefiner probe: 0/0/0 with `fallback_count = 1`; mixed probe: 1/1 with `fallback_count = 2` and the recorded reason order).
+- Executed in Commit 1 (5e3756f56, rename) and Commit 2 (d7337903d, new tests): collected 28 to 30 (AC-3); both new tests pass with the probe-recorded expectations; the probe values and the collected baselines (14 `test_rag_quality_regression`, 42 `test_stage_lifecycle`, 4 `test_stage_observability`, 57 `test_rag_pipeline` against the plan's 55, drift from landed piprev001/piprev008 additions; `tests/rag` 1085 before the additions) are recorded in Commit 2's message (AC-6).

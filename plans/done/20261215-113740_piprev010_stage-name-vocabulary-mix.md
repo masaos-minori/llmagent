@@ -212,17 +212,17 @@ Under Decision A the values are stage class names read from `stage.__class__.__n
 - **Residual**: the payload vocabulary split remains - `"refiner"` and class names coexist by design - and the fixture mismatch of `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py:240,274` remains until its follow-up issue is executed. Both are recorded in Assumptions and `REQ-009` rather than hidden.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-location and baseline capture | In Progress | 2026-12-16T02:17:44 | — | REQ-001 |
-| 2 | Rename and shrink the enum plus all consumer sites | In Progress | 2026-12-16T02:17:44 | — | REQ-002, REQ-003, REQ-004 |
-| 3 | Add the two counter tests | In Progress | 2026-12-16T02:17:44 | — | REQ-005 |
-| 4 | Append the guard function | In Progress | 2026-12-16T02:17:44 | — | REQ-006 |
-| 5 | Rewrite the two documentation sentences | In Progress | 2026-12-16T02:17:44 | — | REQ-007 |
-| 6 | Run the gates and open the follow-up issues | In Progress | 2026-12-16T02:17:44 | — | REQ-008, REQ-009; follow-up issue openings are Work Items rows below |
+| 1 | Re-location and baseline capture | Completed | 2026-12-16T02:17:44 | 2026-12-16 | REQ-001 baselines recorded 2026-12-16; probes reproduced plan values exactly; collected 28/14/5/42/4/57 |
+| 2 | Rename and shrink the enum plus all consumer sites | Completed | 2026-12-16T02:17:44 | 2026-12-16 | REQ-002, REQ-003, REQ-004 Commit 1 5e3756f56; rg pair and member scan no match; mypy clean on 512 files |
+| 3 | Add the two counter tests | Completed | 2026-12-16T02:17:44 | 2026-12-16 | REQ-005 Commit 2 d7337903d; 28 to 30 collected, AC-3 met |
+| 4 | Append the guard function | Completed | 2026-12-16T02:17:44 | 2026-12-16 | REQ-006 Commit 3 f37957534; guard functions 5 to 6 |
+| 5 | Rewrite the two documentation sentences | Completed | 2026-12-16T02:17:44 | 2026-12-16 | REQ-007 rag_04 sentence in Commit 1 (REQ-007 same-commit rule), rag_03_03 sentence in Commit 4 290d1adb6; docs checkers clean |
+| 6 | Run the gates and open the follow-up issues | Completed | 2026-12-16T02:17:44 | — | REQ-008, REQ-009; follow-up issue openings are Work Items rows below target gates green (tests/rag 1088, ruff, lint-imports, module size, compat shims, contract drift, reference table); follow-up issues 20261216-195217_mcpfix001 and 20261216-195218_agentobs001 opened; LOG_KEY_STAGE_NAME follow-up not created - already resolved by piprev006 full gates green 20261216: full suite 19966 passed 10 skipped, target gates green, follow-up issues 20261216-195217_mcpfix001 and 20261216-195218_agentobs001 filed, LOG_KEY_STAGE_NAME follow-up already resolved by piprev006 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -232,17 +232,17 @@ Under Decision A the values are stage class names read from `stage.__class__.__n
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| Follow-up: MCP timings fixture vocabulary mismatch | 6 | Issue | Pending | — | — |
-| Follow-up: unused `LOG_KEY_STAGE_NAME` constant | 6 | Issue | Pending | — | — |
-| Follow-up: missing production writer of `rag_query` diagnostics | 6 | Issue | Pending | — | — |
-| implementations/20261216-015113_01_scripts_rag_enums.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261216-015113_02_scripts_rag_diagnostics.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261216-015113_03_scripts_rag_augment.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261216-015113_04_tests_rag_test_diagnostics.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261216-015113_05_tests_rag_test_rag_quality_regression.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-015113_06_tests_rag_test_removed_rag_names.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-015113_07_docs_21_rag_rag_04_dto-models-types.md.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261216-015113_08_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 1,5 | Procedure | Pending | — | — |
+| Follow-up: MCP timings fixture vocabulary mismatch - `issues/20261216-195217_mcpfix001_rag-timings-fixture-keys.md` | 6 | Issue | Generated 2026-12-16 | — | — |
+| Follow-up: unused `LOG_KEY_STAGE_NAME` constant | 6 | Issue | Not created - already resolved by piprev006 (`tests/rag/test_removed_utils_names.py` guards the removal; measured 2026-12-16) | — | — |
+| Follow-up: missing production writer of `rag_query` diagnostics - `issues/20261216-195218_agentobs001_rag-query-diagnostics-writer.md` | 6 | Issue | Generated 2026-12-16 | — | — |
+| implementations/20261216-015113_01_scripts_rag_enums.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261216-015113_02_scripts_rag_diagnostics.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261216-015113_03_scripts_rag_augment.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261216-015113_04_tests_rag_test_diagnostics.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261216-015113_05_tests_rag_test_rag_quality_regression.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-015113_06_tests_rag_test_removed_rag_names.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-015113_07_docs_21_rag_rag_04_dto-models-types.md.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261216-015113_08_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 1,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - Finding: a stage-name enum whose members are 5/6 unused, one payload field carrying two vocabularies, and a cross-module name match that three diagnostics counters depend on.

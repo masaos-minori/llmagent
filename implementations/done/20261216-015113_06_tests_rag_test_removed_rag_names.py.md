@@ -78,9 +78,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm the landed guard module and record its function-count baseline (Plan Phase 1) | Pending | — | — | REQ-001, REQ-006; Gated: plans/done/20261215-082930_piprev004_drop-unused-rag-vocabulary.md phases 2, 5 - the module is created in its Phase 2 commit and its enums guard lands in Phase 5; count baseline is its landed state |
-| 2 | Append `test_pipeline_stage_name_renamed` (new) with the absence, member-set, and value assertions in the module's guard style (Plan Phase 4) | Pending | — | — | REQ-006, AC-4; Gated: plans/done/20261215-082930_piprev004_drop-unused-rag-vocabulary.md phases 2, 5 - the append runs against the landed module; lands after the seq 01-05 rename commit |
-| 3 | Run the guard module suite and the AC-4 count and scan checks (Plan Phase 4) | Pending | — | — | AC-4, AC-7 |
+| 1 | Confirm the landed guard module and record its function-count baseline (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | landed count 5 confirmed with contract marker and the enums guard function |
+| 2 | Append `test_pipeline_stage_name_renamed` (new) with the absence, member-set, and value assertions in the module's guard style (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | executed in Commit 3 f37957534 |
+| 3 | Run the guard module suite and the AC-4 count and scan checks (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | 6 passed; count 5 to 6; AC-4 scan holds - old name only inside the new assertions |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -101,3 +101,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-015113
 - **Related target files**: `tests/rag/test_removed_rag_names.py`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD e76862bbe: the guard module landed with exactly the five functions piprev004 recorded (`rg -c "def test_"` = 5), the `pytestmark = pytest.mark.contract` marker, and `test_dead_enums_not_reintroduced` in place. UNK-02 (piprev013) resolved as in seq 01: the guard's target `rag.enums` stays valid and piprev013 appends its own function to this same module rather than creating a second one.
+- Executed in Commit 3 (f37957534): `test_pipeline_stage_name_renamed` was appended in the module's parenthesized-message guard style with the absence, member-set, and value assertions; function count 5 to 6; the module passed 6; `rg -n "PipelineStageName" tests/rag/test_removed_rag_names.py` matches only inside the new function's assertion strings (AC-4).

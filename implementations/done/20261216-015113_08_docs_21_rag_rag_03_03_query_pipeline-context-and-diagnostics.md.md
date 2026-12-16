@@ -76,9 +76,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the StageResult paragraph after both gated docs edits landed (Plan Phase 1) | Pending | — | — | REQ-001, REQ-007; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 8 - that Plan edits this page first; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phase 4 - that Plan adds a sentence to this same paragraph area first |
-| 2 | Add the two-vocabulary sentence for `stage_results[].stage_name` and `timings` keys (Plan Phase 5) | Pending | — | — | REQ-007, AC-5; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 8 and plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phase 4 - both rewrote this paragraph area; this is the Plan's final docs commit |
-| 3 | Run the docs quality checker and the docs name scan (Plan Phase 5) | Pending | — | — | AC-5, AC-7 |
+| 1 | Re-locate the StageResult paragraph after both gated docs edits landed (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | paragraph at :53 after the gated piprev001/piprev008 edits |
+| 2 | Add the two-vocabulary sentence for `stage_results[].stage_name` and `timings` keys (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | executed in Commit 4 290d1adb6, the Plan final docs commit |
+| 3 | Run the docs quality checker and the docs name scan (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | check_docs_quality clean; docs scan names only RefinerStageName |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -99,3 +99,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-015113
 - **Related target files**: `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD e76862bbe: both gated edits landed (piprev001 phase 8 context edits, piprev008 phase 4 per-run ownership sentence in the 4.3 paragraph area); the `RagPipeline.run()` paragraph sits at `:53` as recorded; the page is longer than the recorded 59 lines.
+- Executed in Commit 4 (290d1adb6, the Plan's final docs commit): the vocabulary sentence was added after the canonical-statuses sentence stating both halves - the stage class name for lifecycle-recorded stages and the single declared `RefinerStageName.REFINER` value for the refiner record - and the class-name rule for `timings` keys; `check_docs_quality.py` reported no issues and the docs scan names only `RefinerStageName` on this page and `rag_04` (AC-5).

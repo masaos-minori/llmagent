@@ -75,9 +75,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the import line and the `stage_name=` write by content after the gated piprev003 commits landed (Plan Phase 1) | Pending | — | — | REQ-001, REQ-003; Gated: plans/done/20261215-075115_piprev003_refiner-concern-split.md phases 2, 4, 5, 6 - that Plan's edits move this file's cited lines; re-location happens against its landed state |
-| 2 | Rename both sites to `RefinerStageName` keeping `.value` and the record fields byte-identical (Plan Phase 2) | Pending | — | — | REQ-003, AC-1, AC-2; Gated: plans/done/20261215-075115_piprev003_refiner-concern-split.md phases 2, 4, 5, 6 - the rename commit lands after the piprev003 commits so the content anchors hold; lands in one commit with seq 01, 02, 04, 05 |
-| 3 | Run mypy, the rename `rg` pair, and the augment plus fallback-counter suites (Plan Phase 2) | Pending | — | — | AC-1, AC-2, AC-7; Gated: plans/done/20261215-075115_piprev003_refiner-concern-split.md phases 2, 4, 5, 6 - its test-file edits land before this row runs those suites |
+| 1 | Re-locate the import line and the `stage_name=` write by content after the gated piprev003 commits landed (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | re-located: import :21, write at :89 after the landed piprev003 edits, recorded drift |
+| 2 | Rename both sites to `RefinerStageName` keeping `.value` and the record fields byte-identical (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | executed in Commit 1 5e3756f56 |
+| 3 | Run mypy, the rename `rg` pair, and the augment plus fallback-counter suites (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | mypy clean; augment and fallback-counter suites green in the 427-passed run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -98,3 +98,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-015113
 - **Related target files**: `scripts/rag/augment.py`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD e76862bbe: the import matched at `:21`, but the `stage_name=` write sits at `:89`, not `:106` - the gated piprev003 phases 2/4/5/6 landed and moved the record block exactly as the Plan's Assumption 5 predicted; the content anchor (`stage_name=PipelineStageName.REFINER.value` in the `last_stage_results` append) was unique and used.
+- Executed in Commit 1 (5e3756f56): both sites renamed with `.value` kept and the record's status/elapsed/reason fields byte-identical; `tests/rag/test_augment_refiner.py`, `tests/rag/test_augment_integration.py`, and `tests/rag/test_pipeline_refiner_fallback_counters.py` (its six literal `"refiner"` selectors) passed unchanged in the 427-passed run, proving value preservation.

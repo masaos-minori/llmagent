@@ -75,9 +75,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the StageResult entry's final sentence after both gated docs edits landed (Plan Phase 1) | Pending | — | — | REQ-001, REQ-007; Gated: plans/done/20261215-082930_piprev004_drop-unused-rag-vocabulary.md phase 7 - that Plan rewrites this page first; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 9 - that Plan's DTO documentation edits land before this rewrite |
-| 2 | Rewrite the final sentence to name `RefinerStageName` (Plan Phase 5) | Pending | — | — | REQ-007, AC-5; Gated: plans/done/20261215-082930_piprev004_drop-unused-rag-vocabulary.md phase 7 and plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 9 - both rewrote paragraphs on this page; this is the Plan's Phase 5 commit |
-| 3 | Run the docs quality and consistency checkers and the docs name scan (Plan Phase 5) | Pending | — | — | AC-5, AC-7 |
+| 1 | Re-locate the StageResult entry's final sentence after both gated docs edits landed (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | StageResult entry at :90 after the gated piprev004/piprev001 edits, recorded drift |
+| 2 | Rewrite the final sentence to name `RefinerStageName` (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | executed in Commit 1 5e3756f56 per REQ-007 same-commit rule; deviation from the five-commit sketch recorded in Execution Result |
+| 3 | Run the docs quality and consistency checkers and the docs name scan (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | check_docs_quality and check_docs_consistency --domain rag clean; docs scan names only RefinerStageName |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -98,3 +98,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-015113
 - **Related target files**: `docs/21_rag/rag_04_dto-models-types.md`
+
+## Execution Result (2026-12-16)
+- Verification at HEAD e76862bbe: both gated docs edits had landed (piprev004 phase 7 page rewrite, piprev001 phase 9 `StageResult`/`PipelineRunResult` region edit) and the `StageResult` entry sits at `:90`, not `:99`.
+- Deviation recorded: the sentence landed in the rename commit, not as a separate Commit 4. REQ-007 states the rewrite happens "in the same commit as REQ-002 and REQ-003", and the Plan's Dependency graphing note requires the sentence not to survive a commit in which the class it names no longer exists; the Implementation Intent's five-commit sketch contradicts both and the requirement text was followed. No commit ever documented a class name that no longer existed.
+- Executed in Commit 1 (5e3756f56): the final sentence names `RefinerStageName`; `check_docs_quality.py` and `check_docs_consistency.py --domain rag` reported no issues; `rg -n "RefinerStageName|PipelineStageName" docs` names only the new enum (AC-5).
