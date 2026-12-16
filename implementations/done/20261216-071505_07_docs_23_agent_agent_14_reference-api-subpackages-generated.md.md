@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the index after commit 1 and review the diff row-by-row | Pending | — | — | REQ-005; commit 2; Plan step 3; UNK-02 review recorded |
-| 2 | Run the docs gates with the sibling sentence in the same commit | Pending | — | — | AC-6, AC-7 |
+| 1 | Regenerate the index after commit 1 and review the diff row-by-row | Completed | — | 2026-12-17 | REQ-005; commit 2; Plan step 3; UNK-02 review recorded |
+| 2 | Run the docs gates with the sibling sentence in the same commit | Completed | — | 2026-12-17 | AC-6, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-071505
 - **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD fda419eb4: the helper rows were still at `:51-52` against the `mixin_base.py` row despite two regeneration commits since 146f02001 (84224b116, 3c7c0a9c4) - the anchor held exactly.
+- Executed in commit 6cb05fbf9: `generate_reference_table.py --manifests` moved the two manifest entries from `scripts/agent/commands/mixin_base.py` to `scripts/agent/session_lifecycle.py` (registry/manifests/agent_api.yaml) and regenerated both guarded docs. Drift (recorded, UNK-02 reviewed): the new helper row pair lands in `agent_13` at :154-155, not in `agent_14` as the procedure's Details sentence expected - agent_13 is generated from `scripts/agent/*.py` top-level modules and session_lifecycle.py is top-level; in `agent_14` the mixin_base row now carries only `MixinBase`. The AC-6 intent holds: the helpers are attributed to session_lifecycle.py and gone from mixin_base.py. The regeneration diff is exactly the helper-row relocation in the two docs and the manifest - no unrelated churn (UNK-02 outcome).
+- Gates in the commit: `generate_reference_table.py --check` "No drift found" and `check_docs_quality.py` green (AC-6, AC-7). Full gates Pass at base fda419eb4045fbca9f3d587f46f0a8f60519e0e5 (tests/agent 5783, zero delta from the pre-batch baseline; lint-imports 10 kept / 0 broken with .importlinter absent from the diff; ruff/mypy/pre-commit/reference-drift green).

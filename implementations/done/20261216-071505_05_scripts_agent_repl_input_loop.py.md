@@ -69,8 +69,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Swap the :17 import line to agent.session_lifecycle in ruff-correct position | Pending | — | — | REQ-003; commit 1; Plan step 2 |
-| 2 | Run tests/agent/test_repl.py at 104 collected with the siblings landed | Pending | — | — | AC-4 |
+| 1 | Swap the :17 import line to agent.session_lifecycle in ruff-correct position | Completed | — | 2026-12-17 | REQ-003; commit 1; Plan step 2 |
+| 2 | Run tests/agent/test_repl.py at 104 collected with the siblings landed | Completed | — | 2026-12-17 | AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-071505
 - **Related target files**: `scripts/agent/repl_input_loop.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD fda419eb4: the file was touched since 146f02001 by sessrev003 commit 37fb65469 (the `:27` SchemaMissingError import line content was repointed there), but line-neutral: still 452 lines with the helper import at :17, the `:27` row position, and the startup call at :122 all holding exactly.
+- Executed in commit 7502e0c71: the only diff is the import row moving from :17 to `:26` - `agent.session_lifecycle` sorts after the `agent.repl_input_controller` block and before `agent.session_store_repo` - with the startup call at :122 and everything else byte-identical (the diff hunk pair was inspected: one deletion, one insertion).
+- Gates in the commit: `tests/agent/test_repl.py` 104 collected before and after, all green (AC-4); the AC-1 repo-wide grep lists this file under `from agent.session_lifecycle import` (AC-1). Full gates Pass at base fda419eb4045fbca9f3d587f46f0a8f60519e0e5 (tests/agent 5783, zero delta from the pre-batch baseline; lint-imports 10 kept / 0 broken with .importlinter absent from the diff; ruff/mypy/pre-commit/reference-drift green).

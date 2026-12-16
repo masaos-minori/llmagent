@@ -70,8 +70,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the ownership sentence to 'Separation of State Scopes' | Pending | — | — | REQ-006; commit 2; Plan step 3; Gated: plans/done/20261215-182134_sessrev010_name-title-truncation-caps.md and plans/done/20261215-182641_sessrev011_own-title-target-once.md landed prose in this file (different section) first |
-| 2 | Run the docs gates with the sibling regeneration | Pending | — | — | AC-7 |
+| 1 | Add the ownership sentence to 'Separation of State Scopes' | Completed | — | 2026-12-17 | REQ-006; commit 2; Plan step 3; Gated: plans/done/20261215-182134_sessrev010_name-title-truncation-caps.md and plans/done/20261215-182641_sessrev011_own-title-target-once.md landed prose in this file (different section) first |
+| 2 | Run the docs gates with the sibling regeneration | Completed | — | 2026-12-17 | AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-071505
 - **Related target files**: `docs/23_agent/agent_04_01_state-and-persistence-state-model.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD fda419eb4: `## Key Constraints` at :166 and `### Separation of State Scopes` at :168 held exactly even after the sessrev010/011 prose commits (637b602be, f0aa7943c) - those landed in different sections, the step 8b non-conflict judgment re-confirmed at HEAD.
+- Executed in commit 6cb05fbf9: one ownership sentence appended to the `Separation of State Scopes` paragraph - lifecycle state operations (counter reset, correlation refresh) live in the state layer (`agent.session_lifecycle`) and are called by services; the command layer only formats. No `.importlinter` contract-decision text anywhere in the diff (AC-7, Issue Q1 stays deliberately open); the sessrev010/011 sentences are byte-identical.
+- Gates in the commit: `check_docs_quality.py` and `check_docs_consistency.py --domain agent` green with the sibling regeneration. Full gates Pass at base fda419eb4045fbca9f3d587f46f0a8f60519e0e5 (tests/agent 5783, zero delta from the pre-batch baseline; lint-imports 10 kept / 0 broken with .importlinter absent from the diff; ruff/mypy/pre-commit/reference-drift green).

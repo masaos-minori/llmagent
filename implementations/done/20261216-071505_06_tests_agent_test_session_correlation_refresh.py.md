@@ -68,8 +68,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Swap the :13 import line to agent.session_lifecycle | Pending | — | — | REQ-004; commit 1; Plan step 2 |
-| 2 | Run the suite and confirm identical collection with the siblings landed | Pending | — | — | AC-4, AC-5 |
+| 1 | Swap the :13 import line to agent.session_lifecycle | Completed | — | 2026-12-17 | REQ-004; commit 1; Plan step 2 |
+| 2 | Run the suite and confirm identical collection with the siblings landed | Completed | — | 2026-12-17 | AC-4, AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -90,3 +90,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-071505
 - **Related target files**: `tests/agent/test_session_correlation_refresh.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD fda419eb4: no drift - the file is 144 lines, `:13` held the direct import, and the pinned guard/flow material below it was intact (git log since 146f02001 empty).
+- Executed in commit 7502e0c71: `git diff` shows exactly one changed line - the import moved from `:13` to `:17` (ruff/isort places `agent.session_lifecycle` after the `agent.services.*` block) - and every `TestHelperGuards` and flow test body is byte-identical (AC-5), so the moved guards are proven by the unchanged tests running against the new module path.
+- Gates in the commit: 9 tests collected before and after (paired with `test_conversation_service.py` at the re-captured combined 23->26 drift, see sibling procedure 04), all green (AC-4). Full gates Pass at base fda419eb4045fbca9f3d587f46f0a8f60519e0e5 (tests/agent 5783, zero delta from the pre-batch baseline; lint-imports 10 kept / 0 broken with .importlinter absent from the diff; ruff/mypy/pre-commit/reference-drift green).

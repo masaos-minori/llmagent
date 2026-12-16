@@ -70,8 +70,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Swap the :29 import line to agent.session_lifecycle in ruff-correct position | Pending | — | — | REQ-003; commit 1; Plan step 2 |
-| 2 | Run the suite at 19 collected with the siblings landed | Pending | — | — | REQ-007; AC-4, AC-5 |
+| 1 | Swap the :29 import line to agent.session_lifecycle in ruff-correct position | Completed | — | 2026-12-17 | REQ-003; commit 1; Plan step 2 |
+| 2 | Run the suite at 19 collected with the siblings landed | Completed | — | 2026-12-17 | REQ-007; AC-4, AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-071505
 - **Related target files**: `scripts/agent/services/session_transition.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD fda419eb4: no drift - the file is unchanged since e18fd3440 (git log empty since 146f02001 too), `:29` held the combined helper import, calls at :83/:187/:195 intact.
+- Executed in commit 7502e0c71: the only diff line is the import swap; ruff/isort placed `from agent.session_lifecycle import refresh_session_correlation, reset_session_stats` at `:31`, between `agent.services.session_restore` and `agent.session_persister` (alphabetical placement, not hand-ordered, per the procedure); the call sites and every other line are byte-identical.
+- Gates in the commit: `tests/agent/services/test_session_transition.py` 19 collected before and after, all green (AC-4); the patch targets at :260/:264/:364 (drift vs the recorded :257/:261/:361 from earlier test additions to the same file - the neutrality argument holds unchanged) are absent from the diff (AC-5). Full gates Pass at base fda419eb4045fbca9f3d587f46f0a8f60519e0e5 (tests/agent 5783, zero delta from the pre-batch baseline; lint-imports 10 kept / 0 broken with .importlinter absent from the diff; ruff/mypy/pre-commit/reference-drift green).

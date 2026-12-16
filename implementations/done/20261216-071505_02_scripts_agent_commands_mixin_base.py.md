@@ -67,8 +67,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the two helper blocks leaving MixinBase and imports byte-identical | Pending | — | — | REQ-002; commit 1; Plan step 2 |
-| 2 | Run ruff check with the sibling edits | Pending | — | — | AC-3, AC-4 |
+| 1 | Delete the two helper blocks leaving MixinBase and imports byte-identical | Completed | — | 2026-12-17 | REQ-002; commit 1; Plan step 2 |
+| 2 | Run ruff check with the sibling edits | Completed | — | 2026-12-17 | AC-3, AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -89,3 +89,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-071505
 - **Related target files**: `scripts/agent/commands/mixin_base.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD fda419eb4: no drift - the file is 50 lines and the deletion block :19-39 sits exactly as the procedure recorded (git log since 146f02001 empty).
+- Executed in commit 7502e0c71: `git diff` shows the deleted helper block as the only hunk (AC-3 verified against the diff itself); the module docstring, the import block, `MixinBase` and its docstring, and the `_out: OutputPort = CliOutputPort()  # overridden by CommandRegistry.__init__` line are byte-identical; the file is 28 lines after the deletion with `class MixinBase` the only top-level statement (`rg -n "^def |^class "` - one match, AC-2).
+- Gates in the commit: the seven `cmd_*` modules import `MixinBase` unchanged and `tests/agent/commands` passes at its re-captured baseline of 470 (drift vs the recorded 463 from later test commits since 146f02001; before/after identity holds); `ruff check scripts/agent` green. Full gates Pass at base fda419eb4045fbca9f3d587f46f0a8f60519e0e5 (tests/agent 5783, zero delta from the pre-batch baseline; lint-imports 10 kept / 0 broken with .importlinter absent from the diff; ruff/mypy/pre-commit/reference-drift green).

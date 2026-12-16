@@ -73,8 +73,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the new module with byte-identical bodies and the corrected caller list | Pending | — | — | REQ-001; commit 1; Plan step 2 |
-| 2 | Run ruff/mypy and the four target suites with the sibling edits landed | Pending | — | — | REQ-007; AC-2, AC-4 |
+| 1 | Write the new module with byte-identical bodies and the corrected caller list | Completed | — | 2026-12-17 | REQ-001; commit 1; Plan step 2 |
+| 2 | Run ruff/mypy and the four target suites with the sibling edits landed | Completed | — | 2026-12-17 | REQ-007; AC-2, AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -95,3 +95,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-071505
 - **Related target files**: `scripts/agent/session_lifecycle.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD fda419eb4: mixin_base.py is unchanged since 146f02001 (50 lines) and every quoted anchor held exactly - docstring :1-7, imports :9-16, `reset_session_stats` :19-27 (stale caller line :22), `refresh_session_correlation` :30-38, `MixinBase` :41-50; the census re-run (`rg reset_session_stats|refresh_session_correlation scripts/ tests/`) matched the Plan's site inventory with no survivor.
+- Executed in commit 7502e0c71: the 35-line module was created with `from __future__ import annotations`, the TYPE_CHECKING-only `from agent.context import AgentContext`, and both bodies and guard conditions copied byte-identically; `reset_session_stats`'s caller list now names `conversation_service.clear_conversation`, `SessionTransitionService._commit / _commit_clear`, and the startup path in `repl_input_loop` (REQ-001); the `refresh_session_correlation` docstring moved verbatim as replrev008 `_02` left it. Drift 1 (gate-driven): the module docstring is `scripts/agent/session_lifecycle.py` + blank + description with exactly one em-dash - the `check_docstrings.py` gate (em-dash separator, path prefix) is the format the new-module path must satisfy, and the procedure's responsibility phrase is carried inside that description.
+- Gates in the commit: `rg -n "def reset_session_stats|def refresh_session_correlation" scripts/` reports exactly one match each, both in this file (AC-2); `ruff check scripts/agent` and `mypy scripts/agent` green. Full gates Pass at base fda419eb4045fbca9f3d587f46f0a8f60519e0e5 (tests/agent 5783, zero delta from the pre-batch baseline; lint-imports 10 kept / 0 broken with .importlinter absent from the diff; ruff/mypy/pre-commit/reference-drift green).

@@ -68,8 +68,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Swap the :14 import line to agent.session_lifecycle in ruff-correct position | Pending | — | — | REQ-003; commit 1; Plan step 2 |
-| 2 | Run the suite with the siblings landed | Pending | — | — | AC-4, AC-5 |
+| 1 | Swap the :14 import line to agent.session_lifecycle in ruff-correct position | Completed | — | 2026-12-17 | REQ-003; commit 1; Plan step 2 |
+| 2 | Run the suite with the siblings landed | Completed | — | 2026-12-17 | AC-4, AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -90,3 +90,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-071505
 - **Related target files**: `scripts/agent/services/conversation_service.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD fda419eb4: no drift - `:14` held `from agent.commands.mixin_base import reset_session_stats`, the call at :48 intact, git log since 146f02001 empty.
+- Executed in commit 7502e0c71: the only diff line is the import swap to `from agent.session_lifecycle import reset_session_stats`, placed at `:17` after the `agent.services.*` block (isort order: services < session_lifecycle); the `clear_conversation` logic and call site are byte-identical.
+- Gates in the commit: `tests/agent/services/test_conversation_service.py` 17 collected (the Plan's 23-combined pairing re-captured at 26 = 9 + 17 - drift +3 from test commits 4253c0097/37fb65469/2ba878bce since 146f02001; before/after identity verified at the new number), all green; the patch target at :214 is absent from the diff (AC-5). Full gates Pass at base fda419eb4045fbca9f3d587f46f0a8f60519e0e5 (tests/agent 5783, zero delta from the pre-batch baseline; lint-imports 10 kept / 0 broken with .importlinter absent from the diff; ruff/mypy/pre-commit/reference-drift green).

@@ -171,15 +171,15 @@ This task is classified as **Path A**. It is a byte-identical relocation of two 
 - **Residual**: the direction-contract question (Issue Q1) stays open by decision; no risk to this Plan, but the convention remains unenforced until a separate decision.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm replrev008 landing, re-read files, re-capture baselines | In Progress | 2026-12-15T22:22:03Z | — | Dependencies, REQ-007 precondition |
-| 2 | Create `session_lifecycle.py`, delete the helpers from `mixin_base.py`, and sweep all import sites | In Progress | 2026-12-15T22:22:03Z | — | REQ-001..REQ-004, REQ-007 |
-| 3 | Regenerate the index and add the `agent_04_01` ownership sentence | In Progress | 2026-12-15T22:22:03Z | — | REQ-005, REQ-006 |
-| 4 | Run all gates, greps, and report the census | In Progress | 2026-12-15T22:22:03Z | — | AC-1..AC-8 |
+| 1 | Confirm replrev008 landing, re-read files, re-capture baselines | Completed | 2026-12-15T22:22:03Z | 2026-12-17 | All anchors held at HEAD fda419eb4; baselines re-captured: combined pair 23->26 (9+17), tests/agent/commands 463->470 (drift from later test commits since 146f02001), test_repl 104, session_transition 19 |
+| 2 | Create `session_lifecycle.py`, delete the helpers from `mixin_base.py`, and sweep all import sites | Completed | 2026-12-15T22:22:03Z | 2026-12-17 | Commit 7502e0c71: module + deletion + four import repoints atomic; new-module docstring needs check_docstrings em-dash format (drift recorded); isort placements :31/:17/:26/:17; all 619 suite tests identical before/after |
+| 3 | Regenerate the index and add the `agent_04_01` ownership sentence | Completed | 2026-12-15T22:22:03Z | 2026-12-17 | Commit 6cb05fbf9: regeneration moved rows to agent_13 :154-155 not agent_14 (top-level module, AC-6 intent holds; UNK-02 no unrelated churn); one ownership sentence in agent_04_01 Separation of State Scopes |
+| 4 | Run all gates, greps, and report the census | Completed | 2026-12-15T22:22:03Z | 2026-12-17 | Full gates Pass at base fda419eb4; tests/agent 5783 zero delta; lint-imports 10 kept / 0 broken; .importlinter absent from diff |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -190,14 +190,14 @@ This task is classified as **Path A**. It is a byte-identical relocation of two 
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: none - Question 2 (destination) was resolved by adversarial verification with the File Split Rule evidence; Question 1 (direction contract) is deliberately deferred per the Issue's Out-of-Scope | 4 | Issue candidate | Not created - deferred | — | — |
-| implementations/20261216-071505_01_scripts_agent_session_lifecycle.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-071505_02_scripts_agent_commands_mixin_base.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-071505_03_scripts_agent_services_session_transition.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-071505_04_scripts_agent_services_conversation_service.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-071505_05_scripts_agent_repl_input_loop.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-071505_06_tests_agent_test_session_correlation_refresh.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-071505_07_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-071505_08_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261216-071505_01_scripts_agent_session_lifecycle.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-071505_02_scripts_agent_commands_mixin_base.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-071505_03_scripts_agent_services_session_transition.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-071505_04_scripts_agent_services_conversation_service.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-071505_05_scripts_agent_repl_input_loop.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-071505_06_tests_agent_test_session_correlation_refresh.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-071505_07_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-071505_08_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
