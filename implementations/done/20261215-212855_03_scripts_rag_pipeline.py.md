@@ -62,8 +62,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the `_augment_format_chunks` import, read `pipeline_result.augment_result` at `:265`, and reword the docstring chain lines | Pending | — | — | REQ-003, REQ-007 |
-| 2 | Run the validation sequence (`rules/toolchain.md`); validate only after seq 01/02 land (release unit) | Pending | — | — | Plan AC-1, AC-3, AC-5, AC-7 |
+| 1 | Delete the `_augment_format_chunks` import, read `pipeline_result.augment_result` at `:265`, and reword the docstring chain lines | Completed | 20261216-134151 | 20261216-134210 | REQ-003, REQ-007 Files: scripts/rag/pipeline.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`); validate only after seq 01/02 land (release unit) | Completed | 20261216-134210 | 20261216-142603 | Plan AC-1, AC-3, AC-5, AC-7 release-unit allowed red: targeted run 8 failed/19764 passed unchanged from seq 02 run, only mock-constructor tests (seq 04-06); AC-1 rg no-match confirmed end-of-unit run: full suite 19775 passed/0 failed, diff-cover 100%, baseline 0 known failures |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

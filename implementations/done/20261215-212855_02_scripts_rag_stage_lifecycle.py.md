@@ -42,7 +42,7 @@
 
 ## Validation plan
 - `uv run pytest tests/rag/test_stage_lifecycle.py -q`: green once seq 01 lands; the returned DTO carries the populated field (Plan Tests, REQ-001/REQ-002).
-- `rg -n "augment_result" scripts` after the unit lands: exactly four matches (Plan AC-1).
+- `rg -n "augment_result" scripts` after the unit lands: the four contract sites of Plan AC-1 (declaration, stage write, lifecycle read, DTO field) plus the pipeline.py consumption line and seq 03's mandated docstring mentions (see the Step 3b correction recorded in seq 01).
 
 ## Completion criteria
 - `PipelineRunResult` returned by `run()` carries the block the stage produced, and the `AugmentStage` status record stays a single `degraded` or `success` entry (Plan Tests).
@@ -55,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `augment_result=ctx.augment_result` to the `PipelineRunResult` construction | Pending | — | — | REQ-002, REQ-007 |
-| 2 | Run the validation sequence (`rules/toolchain.md`); run tests only after seq 01 lands (release unit) | Pending | — | — | Plan AC-2, AC-7 |
+| 1 | Add `augment_result=ctx.augment_result` to the `PipelineRunResult` construction | Completed | 20261216-133601 | 20261216-133613 | REQ-002, REQ-007 Files: scripts/rag/stage_lifecycle.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`); run tests only after seq 01 lands (release unit) | Completed | 20261216-133613 | 20261216-142603 | Plan AC-2, AC-7 release-unit allowed red: targeted run 8 failed/19764 passed, only the 8 mock-constructor tests (seq 04-06); mypy scripts green end-of-unit run: full suite 19775 passed/0 failed, diff-cover 100%, baseline 0 known failures |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

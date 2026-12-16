@@ -16,6 +16,7 @@ import pytest
 from rag.models_result import SearchDiagnostics
 from rag.pipeline import RagPipeline
 from rag.pipeline_refiner import RefineResult
+from rag.stages.augment import _format_chunks
 from rag.types import PipelineRunResult
 from shared.types import RawHit
 
@@ -103,6 +104,7 @@ async def test_refiner_fallback_count_increments_on_empty_return() -> None:
             search_results=[],
             merged=[],
             reranked=[],
+            augment_result="",
             stage_results=pipeline.last_stage_results,
             diagnostics=SearchDiagnostics(),
         )
@@ -132,6 +134,7 @@ async def test_refiner_returned_empty_counter() -> None:
             search_results=[],
             merged=[],
             reranked=[],
+            augment_result="",
             stage_results=pipeline.last_stage_results,
             diagnostics=SearchDiagnostics(),
         )
@@ -161,6 +164,7 @@ async def test_refiner_exception_counter() -> None:
             search_results=[],
             merged=[],
             reranked=[],
+            augment_result="",
             stage_results=pipeline.last_stage_results,
             diagnostics=SearchDiagnostics(),
         )
@@ -190,6 +194,7 @@ async def test_refiner_no_retry_on_failure() -> None:
             search_results=[],
             merged=[],
             reranked=[],
+            augment_result="",
             stage_results=pipeline.last_stage_results,
             diagnostics=SearchDiagnostics(),
         )
@@ -235,3 +240,72 @@ async def test_refiner_handover_record_merges_and_derives_degraded_outcome() -> 
     assert diag["refiner_fallback_count"] == 1
     assert diag["refiner_returned_empty"] == 1
     assert diag["fallback_reasons"] == ["refiner_returned_empty"]
+
+
+@pytest.mark.asyncio
+async def test_raw_chunk_fallback_matches_stage_block() -> None:
+    """REQ-005/AC-3: the refiner-fallback return equals the block the real
+    AugmentStage produced for the same reranked hits, byte for byte.
+
+    The stage loop runs for real (search and refiner are patched); the reranked
+    hits are captured through augment()'s debug_fn and re-formatted with
+    rag.stages.augment._format_chunks to build the expected value.
+    """
+    pipeline = _make_pipeline(use_refiner=True)
+    hits = [RawHit(chunk_id=1, content="parity body", url="u")]
+    captured_reranked: list[object] = []
+
+    def debug_fn(queries, search_results, merged, reranked, **kwargs):
+        captured_reranked.clear()
+        captured_reranked.extend(reranked)
+
+    with (
+        patch("rag.pipeline.RagDatabaseConnection", _fake_db),
+        patch(
+            "rag.stages.search._search_all_queries",
+            new_callable=AsyncMock,
+            return_value=([hits], SearchDiagnostics()),
+        ),
+        patch(
+            "rag.augment.refine_context",
+            new_callable=AsyncMock,
+            return_value=RefineResult(text=None, reason="refiner_returned_empty"),
+        ),
+    ):
+        text = await pipeline.augment("query", debug_fn=debug_fn)
+
+    assert text.startswith("[RAG_CONTEXT_START]")
+    assert text == _format_chunks(captured_reranked)
+
+
+@pytest.mark.asyncio
+async def test_raw_chunk_block_is_per_request_fresh() -> None:
+    """REQ-005: two augment() calls on one long-lived pipeline never carry a
+    stale block — the second call returns only the second request's content."""
+    pipeline = _make_pipeline()
+    hits_1 = [RawHit(chunk_id=1, content="first request body", url="u1")]
+    hits_2 = [RawHit(chunk_id=2, content="second request body", url="u2")]
+    captured_reranked: list[object] = []
+
+    def debug_fn(queries, search_results, merged, reranked, **kwargs):
+        captured_reranked.clear()
+        captured_reranked.extend(reranked)
+
+    with (
+        patch("rag.pipeline.RagDatabaseConnection", _fake_db),
+        patch(
+            "rag.stages.search._search_all_queries",
+            new_callable=AsyncMock,
+            side_effect=[
+                ([hits_1], SearchDiagnostics()),
+                ([hits_2], SearchDiagnostics()),
+            ],
+        ),
+    ):
+        first = await pipeline.augment("q1", debug_fn=debug_fn)
+        second = await pipeline.augment("q2", debug_fn=debug_fn)
+
+    assert "first request body" in first
+    assert "second request body" in second
+    assert "first request body" not in second
+    assert second == _format_chunks(captured_reranked)

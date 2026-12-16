@@ -39,5 +39,7 @@ class PipelineRunResult:
     search_results: list[list[RawHit]]
     merged: list[RagHit]
     reranked: list[RagHit]
+    # Raw-chunk block the augment stage produced for this run.
+    augment_result: str
     stage_results: list[StageResult]
     diagnostics: SearchDiagnostics

@@ -272,6 +272,7 @@ class TestRagQualityRegression:
                     search_results=[fixed_hits],
                     merged=[],
                     reranked=[],
+                    augment_result="",
                     stage_results=pipeline.last_stage_results,
                     diagnostics=SearchDiagnostics(),
                 )
@@ -313,6 +314,7 @@ class TestRagQualityRegression:
                     search_results=[fixed_hits],
                     merged=[],
                     reranked=[],
+                    augment_result="",
                     stage_results=pipeline.last_stage_results,
                     diagnostics=SearchDiagnostics(),
                 )
@@ -354,6 +356,7 @@ class TestRagQualityRegression:
                     search_results=[fixed_hits],
                     merged=[],
                     reranked=[],
+                    augment_result="",
                     stage_results=pipeline.last_stage_results,
                     diagnostics=SearchDiagnostics(),
                 )

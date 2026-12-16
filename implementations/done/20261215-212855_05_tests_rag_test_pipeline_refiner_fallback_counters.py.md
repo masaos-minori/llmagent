@@ -58,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `augment_result=""` to the four constructions and the parity plus freshness regressions | Pending | — | — | REQ-004, REQ-005 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) after seq 01-03 land (release unit) | Pending | — | — | Plan AC-3, AC-4 |
+| 1 | Add `augment_result=""` to the four constructions and the parity plus freshness regressions | Completed | 20261216-135616 | 20261216-135651 | REQ-004, REQ-005 Files: tests/rag/test_pipeline_refiner_fallback_counters.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) after seq 01-03 land (release unit) | Completed | 20261216-135651 | 20261216-142603 | Plan AC-3, AC-4 release-unit allowed red: targeted run 3 failed/19772 passed, remaining only seq 06 constructor tests; 2 new regressions (parity, freshness) pass; file-local run 8 passed end-of-unit run: full suite 19775 passed/0 failed, diff-cover 100%, baseline 0 known failures |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

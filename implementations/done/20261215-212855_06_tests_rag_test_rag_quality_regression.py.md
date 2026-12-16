@@ -50,8 +50,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `augment_result=""` to the three constructions | Pending | — | — | REQ-004 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) after seq 01-03 land (release unit) | Pending | — | — | Plan AC-4 |
+| 1 | Add `augment_result=""` to the three constructions | Completed | 20261216-140213 | 20261216-140231 | REQ-004 Files: tests/rag/test_rag_quality_regression.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) after seq 01-03 land (release unit) | Completed | 20261216-140231 | 20261216-142603 | Plan AC-4 targeted run 19775 passed/0 failed: unit-1 mock constructions all green, new parity+freshness regressions pass end-of-unit run: full suite 19775 passed/0 failed, diff-cover 100%, baseline 0 known failures |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

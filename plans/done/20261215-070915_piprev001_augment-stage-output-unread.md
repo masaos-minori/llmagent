@@ -315,16 +315,16 @@ in-process dataclass.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the required `augment_result` field to `PipelineRunResult` in `scripts/rag/types.py` | In Progress | — | — | REQ-001 |
-| 2 | Populate `augment_result` in `RagPipelineStageLifecycle.run()` in `scripts/rag/stage_lifecycle.py` | In Progress | — | — | REQ-002 |
-| 3 | Read the DTO value and drop the formatter import in `scripts/rag/pipeline.py` | In Progress | — | — | REQ-003, REQ-007 |
-| 4 | Update the mocked construction and keep the empty-result contract in `tests/rag/test_rag_pipeline.py` | In Progress | — | — | REQ-004, REQ-005 |
-| 5 | Update four constructions and add parity plus freshness regressions in `tests/rag/test_pipeline_refiner_fallback_counters.py` | In Progress | — | — | REQ-004, REQ-005 |
-| 6 | Update three constructions in `tests/rag/test_rag_quality_regression.py` | In Progress | — | — | REQ-004 |
-| 7 | Rewrite the producer and status text in `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md` | In Progress | — | — | REQ-006 |
-| 8 | Name the consumer of `augment_result` in `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md` | In Progress | — | — | REQ-006 |
-| 9 | Add the field to `docs/21_rag/rag_04_dto-models-types.md` | In Progress | — | — | REQ-006 |
-| 10 | State the block origin in `docs/21_rag/rag_03_06_query_pipeline-helpers-and-cache.md` | In Progress | — | — | REQ-006 |
+| 1 | Add the required `augment_result` field to `PipelineRunResult` in `scripts/rag/types.py` | Completed | — | 20261216-142640 | REQ-001 |
+| 2 | Populate `augment_result` in `RagPipelineStageLifecycle.run()` in `scripts/rag/stage_lifecycle.py` | Completed | — | 20261216-142640 | REQ-002 |
+| 3 | Read the DTO value and drop the formatter import in `scripts/rag/pipeline.py` | Completed | — | 20261216-142640 | REQ-003, REQ-007 |
+| 4 | Update the mocked construction and keep the empty-result contract in `tests/rag/test_rag_pipeline.py` | Completed | — | 20261216-142640 | REQ-004, REQ-005 |
+| 5 | Update four constructions and add parity plus freshness regressions in `tests/rag/test_pipeline_refiner_fallback_counters.py` | Completed | — | 20261216-142640 | REQ-004, REQ-005 |
+| 6 | Update three constructions in `tests/rag/test_rag_quality_regression.py` | Completed | — | 20261216-142640 | REQ-004 |
+| 7 | Rewrite the producer and status text in `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md` | Completed | — | 20261216-143237 | REQ-006 |
+| 8 | Name the consumer of `augment_result` in `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md` | Completed | — | 20261216-143237 | REQ-006 |
+| 9 | Add the field to `docs/21_rag/rag_04_dto-models-types.md` | Completed | — | 20261216-143237 | REQ-006 |
+| 10 | State the block origin in `docs/21_rag/rag_03_06_query_pipeline-helpers-and-cache.md` | Completed | — | 20261216-143237 | REQ-006 |
 | 11 | Run the full gate sequence and hand off deployment | Pending | — | — | REQ-001 to REQ-007; deploy is the user's decision |
 
 ### Blocker Log
@@ -335,16 +335,16 @@ in-process dataclass.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-212855_01_scripts_rag_types.py.md | 1,11 | Procedure | Pending | — | — |
-| implementations/20261215-212855_02_scripts_rag_stage_lifecycle.py.md | 2,11 | Procedure | Pending | — | — |
-| implementations/20261215-212855_03_scripts_rag_pipeline.py.md | 3,11 | Procedure | Pending | — | — |
-| implementations/20261215-212855_04_tests_rag_test_rag_pipeline.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261215-212855_05_tests_rag_test_pipeline_refiner_fallback_counters.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261215-212855_06_tests_rag_test_rag_quality_regression.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261215-212855_07_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261215-212855_08_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 8 | Procedure | Pending | — | — |
-| implementations/20261215-212855_09_docs_21_rag_rag_04_dto-models-types.md.md | 9 | Procedure | Pending | — | — |
-| implementations/20261215-212855_10_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 10 | Procedure | Pending | — | — |
+| implementations/20261215-212855_01_scripts_rag_types.py.md | 1,11 | Procedure | Completed | — | — |
+| implementations/20261215-212855_02_scripts_rag_stage_lifecycle.py.md | 2,11 | Procedure | Completed | — | — |
+| implementations/20261215-212855_03_scripts_rag_pipeline.py.md | 3,11 | Procedure | Completed | — | — |
+| implementations/20261215-212855_04_tests_rag_test_rag_pipeline.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261215-212855_05_tests_rag_test_pipeline_refiner_fallback_counters.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261215-212855_06_tests_rag_test_rag_quality_regression.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261215-212855_07_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261215-212855_08_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 8 | Procedure | Completed | — | — |
+| implementations/20261215-212855_09_docs_21_rag_rag_04_dto-models-types.md.md | 9 | Procedure | Completed | — | — |
+| implementations/20261215-212855_10_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 10 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

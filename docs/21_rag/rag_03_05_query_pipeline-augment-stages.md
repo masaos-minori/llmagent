@@ -38,16 +38,16 @@ related:
 
 ### 5.5 AugmentStage
 
-AugmentStage formats `ctx.reranked` for the LLM. `_format_chunks` (`scripts/rag/stages/augment.py`) is the sole formatting implementation; both AugmentStage and the raw-chunk fallback in `RagPipeline.augment()` call it.
+AugmentStage formats `ctx.reranked` for the LLM. `_format_chunks` (`scripts/rag/stages/augment.py`) is the sole formatting implementation, called by `AugmentStage` only; the produced block is carried out of the stage loop as `PipelineRunResult.augment_result` (`scripts/rag/types.py`), and `RagPipeline.augment()` reads that value for the raw-chunk fallback instead of calling the formatter.
 
 - Formats each chunk as `[Source: {title or url} | {url}]\n{sanitize_document(content)}`. Title and url first pass through the single-line `sanitize_field()` helper: the boundary markers are neutralized, injection phrases are replaced, and line breaks and control characters are collapsed to spaces. The sanitized url stands in when the sanitized title is empty.
 - Concatenates with `\n\n---\n\n` and wraps with `[RAG_CONTEXT_START]` / `[RAG_CONTEXT_END]`
-- Stores in `ctx.augment_result`
+- Stores in `ctx.augment_result`; the stage lifecycle copies the value into `PipelineRunResult.augment_result` (`scripts/rag/stage_lifecycle.py`), which `RagPipeline.augment()` consumes
 - Sanitizes content using `rag.utils.sanitize_document(c.content)` before formatting
 - If `reranked` is empty, returns `[RAG_CONTEXT_START]\n\n[RAG_CONTEXT_END]`
 - Refined path: `scripts/rag/pipeline_refiner.py` passes the model output through `sanitize_document_full` and wraps the sanitized text with the same `[RAG_CONTEXT_START]` / `[RAG_CONTEXT_END]` markers, so the refined path produces the same outer structure as the raw-chunk path. Marker neutralization runs before the wrap, so a marker inside the model output cannot close the boundary. The detection categories and per-category counts are logged without document text. This is risk reduction at the formatting site, not a claim that retrieved content is trustworthy.
 
-**Stage Status (Explicit in code):** AugmentStage reports its own status through the same stage loop as the other stages, so its result carries a status and timings: `success` when the formatting produced a block from non-empty `ctx.reranked`, and `degraded` with reason `no reranked results` when `ctx.reranked` is empty (the empty boundary block is still stored in `ctx.augment_result`).
+**Stage Status (Explicit in code):** AugmentStage reports its own status through the same stage loop as the other stages, so its result carries a status and timings: `success` when the formatting produced a block from non-empty `ctx.reranked`, and `degraded` with reason `no reranked results` when `ctx.reranked` is empty (the empty boundary block is still stored in `ctx.augment_result` and carried in `PipelineRunResult.augment_result`, while `RagPipeline.augment()` returns `""` for empty `reranked` before reading the block).
 
 **Content-only Invariance Rule:** AugmentStage only formats `content` and never uses `normalized_content`. Meaning: AugmentStage formats and outputs only the raw `content` field, never the search-normalized `normalized_content` field. Rationale: FTS5 indexes `COALESCE(normalized_content, content)`, so `content` alone is always a complete, valid representation, while `normalized_content` is a lossy, non-reconstructible derivative (per ADR-009). Scope: This rule applies specifically to AugmentStage's output formatting, not to the search/indexing layer, which does use `normalized_content` when present. Limitation: For Japanese content, the LLM-facing output does not benefit from Sudachi normalization (stopword removal, etc.) since only the raw `content` is shown. See [ADR-009](../10_adr/adr_02_06_009_rag-fts5-text-separation.md) for rationale, alternatives, and tradeoffs.
 

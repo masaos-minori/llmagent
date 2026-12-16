@@ -364,6 +364,7 @@ class TestRagPipelineErrorOnDbOpen:
                 search_results=[],
                 merged=[],
                 reranked=[],
+                augment_result="",
                 stage_results=[],
                 diagnostics=pipeline.last_search_diagnostics,
             )
@@ -375,6 +376,43 @@ class TestRagPipelineErrorOnDbOpen:
             pipeline.run = original_run
 
         assert result == ""
+
+    @pytest.mark.asyncio
+    async def test_augment_raw_chunk_result_matches_stage_block(self) -> None:
+        """AC-3/REQ-005: the raw-chunk fallback returns the augment-stage block
+        byte for byte — the pipeline re-reads PipelineRunResult.augment_result,
+        it does not re-format."""
+        pipeline = self._make_pipeline()
+
+        from rag.types import PipelineRunResult
+
+        hits = [
+            RankedHit(
+                chunk_id=1, content="parity body", url="http://example.com", title=""
+            )
+        ]
+        stage_block = _augment_format_chunks(hits)
+
+        original_run = pipeline.run
+
+        async def mock_run(*args, **kwargs):
+            return PipelineRunResult(
+                queries=[],
+                search_results=[[]],
+                merged=[],
+                reranked=hits,
+                augment_result=stage_block,
+                stage_results=[],
+                diagnostics=pipeline.last_search_diagnostics,
+            )
+
+        pipeline.run = mock_run
+        try:
+            result = await pipeline.augment("test query")
+        finally:
+            pipeline.run = original_run
+
+        assert result == _augment_format_chunks(hits)
 
 
 # ── RagPipeline.get_diagnostics() (rag/pipeline.py) ────────────────────────────

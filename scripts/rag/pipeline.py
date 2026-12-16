@@ -41,9 +41,6 @@ from rag.models_data import TwoStageFetchResult
 from rag.models_result import SearchDiagnostics
 from rag.stage import StageResult
 from rag.stage_lifecycle import RagPipelineStageLifecycle
-from rag.stages.augment import (
-    _format_chunks as _augment_format_chunks,
-)
 from rag.types import PipelineRunResult
 
 logger = logging.getLogger(__name__)
@@ -194,15 +191,18 @@ class RagPipeline:
         Fallback chain (each step produces the final result unless it returns None):
             1. Search pipeline: semantic + FTS5 + RRF merge + rerank → reranked hits
             2. Refiner: ``refine_context()`` → refined text (final) or None (fallback)
-            3. Raw chunks: ``_format_chunks(reranked)`` → formatted text (final)
+            3. Raw chunks: the block the augment stage produced and carried as
+               ``PipelineRunResult.augment_result`` (final)
 
         Raw-chunk fallback conditions (step 3 is reached when):
             - ``use_refiner=False`` (config disabled) → skip refiner, go to raw chunks
             - Refiner returned ``None`` (empty LLM output or error) → use raw reranked hits
 
         Raw-chunk format:
-            ``_format_chunks()`` wraps reranked hits in ``[RAG_CONTEXT_START]...[RAG_CONTEXT_END]``
-            markers with chunk content and metadata (title, URL, score).
+            The augment-stage formatter wraps reranked hits in
+            ``[RAG_CONTEXT_START]...[RAG_CONTEXT_END]`` markers with chunk content and
+            metadata (title, URL, score); ``augment()`` reads that block from
+            ``PipelineRunResult.augment_result``.
 
         Side effects:
             - Updates ``self.last_stage_results`` with per-stage status
@@ -262,7 +262,7 @@ class RagPipeline:
             if refined.text is not None:
                 refined_text: str = refined.text
                 return refined_text
-        context_block: str = _augment_format_chunks(pipeline_result.reranked)
+        context_block: str = pipeline_result.augment_result
         return context_block
 
     def get_diagnostics(self) -> dict:

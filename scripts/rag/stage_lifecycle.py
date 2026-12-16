@@ -165,6 +165,7 @@ class RagPipelineStageLifecycle:
             search_results=ctx.search_results,
             merged=ctx.merged,
             reranked=ctx.reranked,
+            augment_result=ctx.augment_result,
             stage_results=list(ctx.stage_results),
             diagnostics=ctx.search_diagnostics,
         )

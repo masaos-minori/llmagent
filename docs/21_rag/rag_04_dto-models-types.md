@@ -94,7 +94,7 @@ The remaining result DTOs (`ExpandedQuerySet`, `SkipInfo`, `RagSearchRequest`, `
 
 **RagQuery** — A query with optional context (`query`, `context`); fields and defaults are defined in `scripts/rag/types.py`.
 
-**PipelineRunResult** — Returned by `RagPipeline.run()`: the expanded queries, per-query search results, merged hits (RRF), reranked hits, per-stage `StageResult` list, and `SearchDiagnostics`.
+**PipelineRunResult** — Returned by `RagPipeline.run()`: the expanded queries, per-query search results, merged hits (RRF), reranked hits, the `augment_result` raw-chunk block the augment stage produced for the run, per-stage `StageResult` list, and `SearchDiagnostics`.
 
 **StageResult** — A `TypedDict` recorded once per stage per run and never mutated after recording: `stage_name`, `status`, `elapsed_seconds`, `fallback_reason`. `status` is a `StageStatus` and takes one of the five canonical values: `success`, `degraded`, `skipped`, `disabled`, `failure`. `fallback_reason` is set only for `degraded` and `failure`, and a `skipped` result names the stage it could not depend on. `stage_name` is the stage class name for a stage object and the `PipelineStageName` value for the refiner record.
 

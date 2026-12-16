@@ -42,7 +42,7 @@
 
 ## Validation plan
 - `rg -n "raw-chunk fallback in \`RagPipeline.augment()\` call" docs/21_rag/rag_03_05_query_pipeline-augment-stages.md`: no match (two-call-site statement removed, Plan AC-6).
-- `uv run python tools/check_docs_claims.py` (or the doc gate reported by `tools/run_validation_gates.py`): clean.
+- `uv run python tools/run_validation_gates.py`: the doc gates it selects (`check_docs_quality.py`, `check_docs_structure.py`, `check_docs_content_policy.py`, `check_docs_japanese.py`; Step 3b correction: `check_docs_claims.py` as named here does not exist in `tools/` — the run_validation_gates doc gates are the applicable checkers per `rules/tool-gates.md`): clean.
 - `tests/rag/test_rag_pipeline_stage.py` keeps passing (row's Related Tests anchor; no code change here).
 
 ## Completion criteria
@@ -56,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the `:41` producer sentence, the store bullet, and the empty-block clause | Pending | — | — | REQ-006 |
-| 2 | Run the documentation checkers (`rules/tool-gates.md` doc gates) | Pending | — | — | Plan AC-6 |
+| 1 | Rewrite the `:41` producer sentence, the store bullet, and the empty-block clause | Completed | 20261216-142759 | 20261216-142948 | REQ-006 REQ-006 Files: docs/21_rag/rag_03_05_query_pipeline-augment-stages.md |
+| 2 | Run the documentation checkers (`rules/tool-gates.md` doc gates) | Completed | 20261216-142948 | 20261216-143224 | Plan AC-6 rg two-call-site statement removed; test_rag_pipeline_stage.py 28 passed; doc gates run at unit end end-of-unit doc gates: run_validation_gates all Pass, check_docs_structure clean, check_docs_consistency --domain rag clean; coverage N/A: documentation-only change |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

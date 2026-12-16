@@ -31,7 +31,7 @@ stage-populated field is written by a specific pipeline stage:
 - `search_results` — written by `SearchStage`
 - `merged` — written by `FusionStage`
 - `reranked` — written by `RerankStage`
-- `augment_result` — written by `AugmentStage`
+- `augment_result` — written by `AugmentStage`, read by `RagPipelineStageLifecycle.run()` and carried out of the stage loop as `PipelineRunResult.augment_result`, which `RagPipeline.augment()` consumes for the raw-chunk fallback
 - `stage_results` — appended by `RagPipeline.run()`
 - `search_diagnostics` — replaced by `SearchStage` with a new `SearchDiagnostics`
   object holding the per-run counters: embedding counters plus, for each retrieval
