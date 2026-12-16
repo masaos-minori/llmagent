@@ -7,7 +7,7 @@ Medium
 `WorkflowState` carries two fields that no production or test code ever reads: `last_session_id` has no write or read anywhere in the repository, and `current_workflow_version` is written by the adapter but never read outside test assignments. Delete both, and resolve the asymmetry the second one creates: `_activate_workflow()` sets it while `deactivate_workflow()` does not clear it.
 
 ## Background
-- `scripts/agent/context.py:321-333` defines the dataclass with its docstring "Per-session workflow runtime state; transient, not persisted. Display cache only - not the authoritative source of truth. The authoritative state is in workflow.sqlite (StateStore).". Fields: `active`, `current_task_id`, `tool_call_recorder`, `workflow_id`, `current_workflow_version` (line 332), `last_session_id` (line 333).
+- `scripts/agent/context.py` defines the dataclass (line numbers re-verified 2026-12-16: the two dead fields are at lines 335-336, not 332-333 as first drafted; the remaining text below keeps the original numbers for the class body, which has shifted by three lines) with its docstring "Per-session workflow runtime state; transient, not persisted. Display cache only - not the authoritative source of truth. The authoritative state is in workflow.sqlite (StateStore).". Fields: `active`, `current_task_id`, `tool_call_recorder`, `workflow_id`, `current_workflow_version` (line 332), `last_session_id` (line 333).
 - `rg "last_session_id" scripts tests docs registry` returns exactly one match: the field declaration at `context.py:333`. No writer, no reader, no doc, no manifest entry.
 - `rg "current_workflow_version" scripts tests docs` returns the declaration (`context.py:332`), one production write (`workflow_engine_adapter.py:309`: `ctx.workflow.current_workflow_version = self._workflow_engine.version`), and five test assignments (`tests/agent/test_orchestrator.py:497,590,689,1069,1159`, all of the form `ctx_obj.workflow.current_workflow_version = orch._workflow_def.version`). None of those six sites reads the field. The same rg over `docs/` and `registry/` returns nothing.
 - `workflow_engine_adapter._activate_workflow()` (lines 302-310) writes `current_task_id`, `tool_call_recorder`, `workflow_id`, `current_workflow_version`, then `active = True`. `deactivate_workflow()` (lines 312-318) clears `active`, `current_task_id`, `tool_call_recorder`, and `workflow_id` - it leaves `current_workflow_version` set. So even if a reader existed, it would observe the previous workflow's version after a session transition.
@@ -28,7 +28,7 @@ The workflow-state surface was reworked by `toolstate001` (the recorder wiring q
 Delete `last_session_id` and `current_workflow_version` from `WorkflowState`, delete the adapter's `ctx.workflow.current_workflow_version = ...` line, and delete the five test assignments. If the maintainer wants the version observable in diagnostics instead, the alternative is to keep the field, clear it in `deactivate_workflow()`, and consume it where the other three fields are consumed (the audit emitter reads `workflow_id` and `task_id` today) - that is a feature decision, recorded as an open question below, not something this issue should assume.
 
 ## Target Files or Areas
-- `scripts/agent/context.py` (lines 332-333)
+- `scripts/agent/context.py` (lines 335-336)
 - `scripts/agent/workflow_engine_adapter.py` (line 309, and `deactivate_workflow()` if the field is kept)
 - `tests/agent/test_orchestrator.py` (lines 497, 590, 689, 1069, 1159)
 

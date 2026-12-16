@@ -16,7 +16,7 @@ The `attempts` table is written by two modules that sit one import apart: `scrip
 (Explicit in code, Confidence: High.)
 
 ## Problem
-The split does not separate responsibilities; it separates one table's lifecycle by accident of history. A reader tracing "how does an attempt start, get a lease, and end" must open two modules plus the engine, and a change to lease rules (for example a renewal, a different margin, or a new lease-validating check) must be applied in both modules in the correct order. `attempt_ops.py` is also misleadingly named as the attempt CRUD module while the actual attempt insert lives in the other file: `wfaudit009` recorded that coupling as a maintenance trap and left a "change together" comment on the insert path.
+The split does not separate responsibilities; it separates one table's lifecycle by accident of history. A reader tracing "how does an attempt start, get a lease, and end" must open two modules plus the engine, and a change to lease rules (for example a renewal, a different margin, or a new lease-validating check) must be applied in both modules in the correct order. `attempt_ops.py` is also misleadingly named as the attempt CRUD module while the actual attempt insert lives in the other file: `wfaudit009` recorded that coupling as a maintenance trap; its "change together" comment has since been removed (no such text remains in `scripts/agent/workflow/`, verified 2026-12-16), so the coupling is now undocumented rather than annotated.
 The docs are pinned to the current split: three documents name `idempotency_ops.py::begin_stage_if_new()` as the sole `attempts` writer, so any future move of that function silently invalidates three normative statements unless they are updated in the same change.
 
 ## Reason for Change
@@ -29,13 +29,13 @@ Move `begin_stage_if_new()`, `_validate_lease_duration()`, and `is_event_process
 - `scripts/agent/workflow/attempt_ops.py`
 - `scripts/agent/workflow/idempotency_ops.py` (delete)
 - `scripts/agent/workflow/state_store.py` (import block, delegate targets, docstrings)
-- `tests/agent/workflow/test_workflow_state_store.py`, `tests/agent/workflow/test_workflow_engine.py`, `tests/agent/workflow/test_stale_recovery_lease.py`, `tests/agent/workflow/test_workflow_status_vocabulary.py`, `tests/agent/workflow/test_workflow_stage_persistence.py`
+- `tests/agent/workflow/test_workflow_state_store.py`, `tests/agent/workflow/test_workflow_engine.py`, `tests/agent/workflow/test_state_store.py`, `tests/agent/workflow/test_workflow_status_vocabulary.py`, `tests/agent/workflow/test_workflow_stage_persistence.py` (importers of `idempotency_ops`, verified 2026-12-16: `test_workflow_state_store.py:22`, `test_workflow_engine.py:16`, `test_workflow_status_vocabulary.py:22`, `test_workflow_stage_persistence.py:12`, `test_state_store.py:416`; `test_stale_recovery_lease.py:292` imports only `attempt_ops`, which survives, so it needs no repoint), `registry/manifests/agent_api.yaml` (lines 2387, 2392, regenerated)
 - `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md`, `docs/41_db/db_02_architecture_and_schema-schema-reference.md`, `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md`, `docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 
 ## Required Changes
 - Relocate the attempt-start insert, its lease validation, and its event check into the module that also owns `finish_attempt()`.
 - Delete the emptied module and drop it from the `state_store.py` import block; update the "Delegates to ..." docstrings.
-- Repoint the five test files that import the deleted module path.
+- Repoint the five test files that import the deleted module path (list in Target Files), including the string patch target `patch("agent.workflow.idempotency_ops.get_owner_id", ...)` at `tests/agent/workflow/test_workflow_state_store.py:245`, which must become `agent.workflow.attempt_ops.get_owner_id` (the call then resolves inside the surviving module), and the stale `idempotency_ops INSERT` comment at `tests/agent/workflow/test_workflow_status_vocabulary.py:31`.
 - Update the ADR Implementation References list and the two narrative docs so the named sole-writer path matches the new module.
 - Regenerate the agent reference manifest.
 
@@ -72,7 +72,7 @@ Update required in three places: `docs/10_adr/adr_02_02_001_agent-workflow-engin
 
 ## Unresolved Questions
 - Needs confirmation: whether the `processed_events` / `attempts` pairing deserves its own module boundary for a stated reason (no doc or rule records one today). If the owner's reason is "the idempotency check is a separate concern from attempt CRUD", this issue should close as wontfix and instead record that boundary in `docs/23_agent/agent_03_03_...`.
-- Needs confirmation: whether any operator runbook or `deploy/` script references `agent.workflow.idempotency_ops` by module path. `rg` over `scripts`, `tests`, and `docs` found none; `deploy/` was not surveyed for this name (`不明`).
+- Needs confirmation: whether any operator runbook or `deploy/` script references `agent.workflow.idempotency_ops` by module path. `rg` over `scripts`, `tests`, and `docs` found none; `deploy/` and `registry/` were surveyed on 2026-12-16: `deploy/` has no reference; `registry/manifests/agent_api.yaml` does (regenerated by the reference-table tool). Resolved for `deploy/`.
 
 ## AI Implementation Instruction
 Move code, do not redesign it: same names, same signatures, same transaction boundaries. Update the three docs that name the deleted module path in the same commit as the move, then run the ADR gates and the reference-table check before reporting.

@@ -70,7 +70,7 @@ No narrative doc names `_row_to_state()` today (`rg` over `docs/` found only `_c
 - Provides the traced root cause for a future `SQLiteHelper` typing issue; file that separately if the owner wants it.
 
 ## Unresolved Questions
-- Needs confirmation: whether `-> list[Any]` on `fetchall()` is deliberate (the helper supports multiple row factories, and `SQLiteHelper` may be constructed with `row_factory` variants) or simply convenient. If `row_factory` is configurable, `sqlite3.Row` as the mapper parameter would be a false assumption and the correct fix is a shared `Row` protocol instead (`不明`: `scripts/db/helper.py` was not inspected for `row_factory` configuration in this review).
+- Resolved for this issue (2026-12-16): `SQLiteHelper.open(..., row_factory: bool)` sets `conn.row_factory = sqlite3.Row` only when the flag is true (`scripts/db/helper.py:367-383,396,412`), and the workflow store always opens with `self._db.open(write_mode=True, row_factory=True)` (`scripts/agent/workflow/state_store.py:62`). So every row `tool_call_state_ops` maps is a `sqlite3.Row` at runtime and the `sqlite3.Row` parameter type is accurate for this store. Whether `fetchall()` should be narrower stays out of scope.
 - Needs confirmation: whether the repository wants `sqlite3` imported into workflow modules (currently only `task_ops.py` imports it) or prefers a shared row type alias in `db/`.
 
 ## AI Implementation Instruction

@@ -40,7 +40,7 @@ The asymmetry with the sibling function makes the oddity concrete: `reconstruct_
 Make the scan carry what the function needs, and reuse it:
 - Widen `_STALE_SCAN_SQL` to `SELECT *` (keeping the same `WHERE` clause, the same state tuple, the same `# nosec B608` justification and its reasoning), map each scanned row through `_row_to_state()` once, and use that object for both the `source_state` decision and the resolver consultation. The resolver call then takes the already-loaded row, deleting one query per dispatched row.
 - Decide and document the post-UPDATE read: either keep it as an explicit hedge with a comment stating what it detects, or replace it with `dataclasses.replace(row, state=target_state, updated_at=now)` built from the scanned row. Prefer the replacement only if the maintainer accepts that a concurrent re-transition between the UPDATE and the return is not worth a query - this is a semantic choice, not a mechanical one, so the chosen option and its reason must be recorded in the function docstring.
-- Replace `fetchall(...)[0]` in `get_tool_call_state()` with the helper's single-row read if one exists on `SQLiteHelper` (`fetchone`), so the remaining single-key lookups stop pretending to be multi-row reads.
+- (Dropped after verification, 2026-12-16: `SQLiteHelper` has no `fetchone`; `rg "def fetch" scripts/db/helper.py` finds only `fetchall` at line 593. `get_tool_call_state()` keeps `fetchall(...)[0]`-style access, and no helper change is in scope.)
 
 ## Target Files or Areas
 - `scripts/agent/workflow/tool_call_state_ops.py` (`_STALE_SCAN_SQL`, `classify_stale_pending()`, `get_tool_call_state()`)
@@ -94,7 +94,7 @@ Make the scan carry what the function needs, and reuse it:
 ## Unresolved Questions
 - Needs confirmation: whether the post-UPDATE `get_tool_call_state()` is an intentional hedge against a concurrent writer re-transitioning the row between the guarded UPDATE and the return. The docstring's idempotency paragraph explains the UPDATE guard but never mentions the re-read (`不明`).
 - Needs confirmation: whether returning `ToolCallState` objects that were read after the write is part of the contract callers rely on (for example an operator surface that must show the persisted `updated_at`), or whether a value-equivalent reconstructed object is acceptable. `tests/agent/test_mcp_call_recovery.py` compares fields, not read-time provenance.
-- Needs confirmation: whether `SQLiteHelper` has a single-row read helper that preserves `row_factory=True` behavior, which `get_tool_call_state()` would then use. `scripts/db/helper.py` was inspected for `fetchall` only in this review (`fetchone` is referenced by other packages but was not verified for the workflow store's row factory).
+- Resolved (2026-12-16): `SQLiteHelper` exposes no `fetchone` (only `fetchall`, `scripts/db/helper.py:593`), so there is no single-row helper to adopt and the `get_tool_call_state()` part of this issue is void.
 
 ## AI Implementation Instruction
 Widen the scan, map once, and delete the per-row SELECTs. If you keep the post-UPDATE read, add the sentence that says why; if you drop it, prove with the existing tests that the returned fields are identical. Do not change the UPDATE text, the commit point, or the state vocabulary.

@@ -26,7 +26,8 @@ Contradicted documentation:
 - `docs/23_agent/agent_03_01_turn-processing-flow-overview.md:77` labels the turn-end step as happening inside the stage: `⑥ Turn End Processing  [Within WorkflowEngine's verify stage]`, while its own next line annotates that very step with "(same _execute_turn bracket)".
 - `docs/23_agent/agent_03_01_turn-processing-flow-overview.md:84`: "`plan_fn` and `verify_fn` cover turn start and end." Read with line 77, this tells the reader turn-end work runs in `verify_fn`; the code makes `verify_fn` a no-op and the bracket owns turn end.
 - `docs/23_agent/agent_02_runtime-architecture.md:46` states `handle_turn()` "executes the plan/execute/verify stages via the workflow engine", which is accurate about the loop but leaves `verify`'s emptiness unexplained; it is the summary most readers reach first.
-- The stage's retry semantics are documented consistently with code (`agent_03_03:127`: stages where `retryable` is `false` (default: `plan` and `verify`) run once), matching `config/workflows/default.json`.
+- The ADR was checked for this issue's constraint (2026-12-16): `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md` says only that the basic states are `plan -> execute -> verify -> completed/failed` (line 66) and that a task is complete only after its `verify` stage runs (line 223); neither says `verify` performs LLM verification, so there is no ADR conflict with the corrected wording.
+- The stage's retry semantics are documented consistently with code (`agent_03_03:129`, first draft 127: stages where `retryable` is `false` (default: `plan` and `verify`) run once), matching `config/workflows/default.json`.
 (Explicit in code, Confidence: High.)
 
 ## Problem

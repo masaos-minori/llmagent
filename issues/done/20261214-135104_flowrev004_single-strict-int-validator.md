@@ -11,6 +11,7 @@ Two private validators in the workflow package implement the same rule - "this m
 - `scripts/agent/workflow/idempotency_ops.py:13-27` `_validate_lease_duration(lease_duration_sec)`: `if not isinstance(lease_duration_sec, int) or isinstance(lease_duration_sec, bool): raise TypeError(f"lease_duration_sec must be an int, got {type(lease_duration_sec).__name__}")`, then `if lease_duration_sec <= 0: raise ValueError(f"lease_duration_sec must be positive, got {lease_duration_sec!r}")`. Its docstring restates the same reason: "bool is excluded explicitly because bool is a subclass of int; a bare isinstance(x, int) check would accept True/False".
 - They validate the same number twice along one path: `WorkflowLoader._validate()` runs `_require_int(stage["timeout_sec"], "stages[i].timeout_sec", 1)`; `WorkflowEngine.run_stage` then computes `lease_duration_sec = stage_def.timeout_sec + _LEASE_MARGIN_SEC` and passes it to `StateStore.begin_stage_if_new()`, which calls `_validate_lease_duration()` before any DB mutation. `models.RetryPolicy` fields take the same loader route.
 - Different exception types for the same defect: a bool `timeout_sec` in a workflow JSON raises `WorkflowLoadError`; a bool `lease_duration_sec` at runtime raises `TypeError`. Callers catch these differently - `startup_component_init.py` and `services/workflow_schema.py` catch `WorkflowLoadError`, the engine's retry loop does not catch `TypeError`.
+- A third implementation of the same rule already lives in `shared/` (verified 2026-12-16; the first draft did not mention it): `shared.config_field_types.strict_int(value, field_path)` (`scripts/shared/config_field_types.py:103-110`, `isinstance(value, bool) or not isinstance(value, int)` -> `ConfigFieldTypeError`). It is already imported from `agent` (`agent/services/typed_validators.py:24`, `agent/services/config_validators.py:34`), so `agent -> shared` placement is established, and a new `is_strict_int` in `shared/json_utils.py` would add a fourth spelling rather than remove one. Other bool-excluding int checks exist in `shared/mcp_health_contract.py:592,630,670` and `agent/services/config_validators.py:434`; they are outside this issue.
 - Precedent for where this rule came from: `issues/done/20261103-134147_wfreview003_workflow-loader-bare-int-coercion.md` and `issues/done/20261107-203217_wfaudit004_loader-validation-gaps.md` (both resolved) built the loader-side validator; the lease-side validator was written later for the lease work and re-derived the rule.
 (Explicit in code, Confidence: High.)
 
@@ -27,7 +28,7 @@ The second, weaker form of this issue is also acceptable to the maintainer: keep
 ## Target Files or Areas
 - `scripts/agent/workflow/workflow_loader.py`
 - `scripts/agent/workflow/idempotency_ops.py`
-- `scripts/shared/json_utils.py` (only if the shared-predicate option is chosen)
+- `scripts/shared/config_field_types.py` (only if the shared-predicate option is chosen; this is where `strict_int` already lives, replacing the first draft's `scripts/shared/json_utils.py`)
 - `tests/agent/workflow/test_workflow_loader.py`, `tests/agent/workflow/test_workflow_state_store.py`
 
 ## Required Changes
@@ -65,7 +66,7 @@ No narrative doc quotes either validator's message today. If the shared helper l
 
 ## Unresolved Questions
 - Needs confirmation: whether a bool `lease_duration_sec` at runtime should raise `TypeError` or the same `WorkflowLoadError` family, i.e. whether the repository wants config-shape errors and runtime argument errors kept as distinct classes. `不明`: no doc states this policy.
-- Needs confirmation: whether a shared numeric-validation helper is allowed in `scripts/shared/` or whether such helpers must stay inside the package that uses them. `rules/coding.md` and `skills/DESIGN.md` state the import-layer contract but do not address validation helpers.
+- Resolved (2026-12-16): shared numeric-validation helpers are allowed in `scripts/shared/`: `shared.config_field_types.strict_int` already exists there and is consumed by `agent`. The open question becomes which existing owner to use: the new predicate must live next to `strict_int` in `shared/config_field_types.py` (or `strict_int` itself must be reused with the loader/lease error types translated at the call site), not in `shared/json_utils.py`.
 
 ## AI Implementation Instruction
 Extract only the boolean predicate; keep both error types and messages unless the owner has decided otherwise. Add the two bool tests before refactoring, and if the shared-vs-package placement question is unresolved, keep the helper inside `agent.workflow` rather than guessing at the `shared/` boundary.

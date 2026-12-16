@@ -4,11 +4,11 @@
 Medium
 
 ## Summary
-`tool_call_state_ops.pending_tool_calls()` documents itself as a "Test-only helper", has no caller in `scripts/`, and is not reachable through the `StateStore` facade - but it is still registered as a documented public API in the agent manifest and the generated reference table, and 16 test sites reach into `store._db` to call it. Delete the function and move those assertions onto the production entry point (`classify_stale_pending` / `reconstruct_replay_directives`) or a test-local helper.
+`tool_call_state_ops.pending_tool_calls()` documents itself as a "Test-only helper", has no caller in `scripts/`, and is not reachable through the `StateStore` facade - but it is still registered as a documented public API in the agent manifest and the generated reference table, and 17 test sites reach into `store._db` to call it. Delete the function and move those assertions onto the production entry point (`classify_stale_pending` / `reconstruct_replay_directives`) or a test-local helper.
 
 ## Background
 - `scripts/agent/workflow/tool_call_state_ops.py:124-135`: `def pending_tool_calls(db: SQLiteHelper, task_id: str) -> list[ToolCallState]` with the docstring "Test-only helper: exercised by the workflow state-store tests. Kept cheap via the `idx_tool_call_state_task_state` index. The turn-entry stale-detection entry point is `classify_stale_pending` (`workflow_engine.py:180`)."
-- `rg "pending_tool_calls" scripts` returns only the definition. `rg "pending_tool_calls" tests` returns 16 call sites: `tests/agent/workflow/test_workflow_engine.py:896` and `tests/agent/workflow/test_workflow_state_store.py:887,893,911,922,927,960,963,974,990,1024,1048,1056,1072,1074,1076,1215`, all of the form `tool_call_state_ops.pending_tool_calls(store._db, task.task_id)` - i.e. tests bypass the facade and pass the store's private `_db`.
+- `rg "pending_tool_calls" scripts` returns only the definition. `rg "pending_tool_calls" tests` returns 17 call sites (the first draft counted 16 throughout; verified 2026-12-16): `tests/agent/workflow/test_workflow_engine.py:896` (1) and `tests/agent/workflow/test_workflow_state_store.py:887,893,911,922,927,960,963,974,990,1024,1048,1056,1072,1074,1076,1215` (16), all of the form `tool_call_state_ops.pending_tool_calls(store._db, task.task_id)` - i.e. tests bypass the facade and pass the store's private `_db`.
 - `StateStore` has no `pending_tool_calls` method (`rg "^    def " scripts/agent/workflow/state_store.py` lists `record_tool_call`, `finalize_tool_call`, `classify_stale_pending`, `reconstruct_replay_directives`, and the count/URI helpers). The facade methods delegate only to `record_tool_call`, `finalize_tool_call`, `classify_stale_pending`, and `reconstruct_replay_directives` (`state_store.py:156,162,178,189`).
 - History: `issues/done/20261107-203222_wfaudit009_test-only-state-helpers.md` found `StateStore.pending_tool_calls` test-only (its record: "callers are five test sites in `test_workflow_state_store.py:706-735`, zero in `scripts/`") and removed the facade method, while its Constraints stated "Keep the ops-level query functions (used by the engine) intact". That constraint assumed the ops-level function is engine-used; `pending_tool_calls` is not - the engine's path is `classify_stale_pending` and `reconstruct_replay_directives`, which select `state='pending'`-derived and `state='interrupted'` rows respectively.
 - The function is published as documentation-grade API: `registry/manifests/agent_api.yaml:2514-2518` registers it (`kind: function`, summary "Return the task's pending tool-call rows, oldest first.") and `docs/23_agent/agent_14_reference-api-subpackages-generated.md:295` renders that row.
@@ -18,7 +18,7 @@ Medium
 ## Problem
 A function whose own docstring says "test-only" is nonetheless listed in the generated public API reference, so a reader looking for "how do I read a task's pending tool calls" is pointed at an entry no production code uses, while the real entry point (`classify_stale_pending`) does different work (it classifies stale rows and writes `interrupted`/`outcome_unknown`). That is the documentation-drift failure mode this repository has repeatedly filed as its own bug class.
 
-Second, keeping the function pushes 16 test assertions onto `store._db`, a private attribute. Those tests therefore keep the `SQLiteHelper` shape of `StateStore` pinned: any change to how the store owns its connection requires editing this test file in 16 places, even though the production behavior under test is facade-level.
+Second, keeping the function pushes 17 test assertions onto `store._db`, a private attribute. Those tests therefore keep the `SQLiteHelper` shape of `StateStore` pinned: any change to how the store owns its connection requires editing this test file in 16 places, even though the production behavior under test is facade-level.
 
 Third, the "pending" state is the transient dispatch-intent state that `classify_stale_pending()` rewrites at turn entry. A query whose contract is "rows still in `pending`" has no production meaning after the classification pass has run, so it drifts further from the domain every time dispatch states are extended (`mcpdl001` added `dispatch_starting`, `dispatched`, `response_received` to the vocabulary in `scripts/db/schema_sql.py:253`).
 
@@ -39,12 +39,12 @@ Do not add a replacement facade method unless the retargeting proves one is genu
 
 ## Required Changes
 - Delete the function and the `idx_tool_call_state_task_state` rationale comment tied to it.
-- Retarget the 16 test call sites, preserving each test's asserted property (row count, ordering by `created_at`, specific field values).
+- Retarget the 17 test call sites (1 in `test_workflow_engine.py`, 16 in `test_workflow_state_store.py`), preserving each test's asserted property (row count, ordering by `created_at`, specific field values).
 - Remove the manifest entry and regenerate the reference block with `uv run python tools/generate_reference_table.py --manifests --type agent`.
 - If a test-local helper is introduced, put it in the tests directory, not in `scripts/`.
 
 ## Constraints
-- Test coverage must not drop: each of the 16 sites asserts something; the replacement must assert the same property. `wfaudit009` Constraints ("Test coverage must not drop: each removed helper's assertions must survive on the production helper") applies unchanged.
+- Test coverage must not drop: each of the 17 sites asserts something; the replacement must assert the same property. `wfaudit009` Constraints ("Test coverage must not drop: each removed helper's assertions must survive on the production helper") applies unchanged.
 - Tests must stop passing `store._db` for this query; keep `store._db` usage elsewhere out of scope (other sites legitimately use it).
 - No change to `classify_stale_pending()`, `reconstruct_replay_directives()`, `get_tool_call_state()`, or `record_tool_call()` behavior in this issue.
 - `reconstruct_replay_directives()` selects `state='interrupted'`, so tests that assert on `pending` rows cannot be retargeted onto it blindly; use `classify_stale_pending()` or a test-local query for those.
@@ -79,7 +79,7 @@ Update required: delete the `agent_api.yaml` entry and regenerate `docs/23_agent
 - Needs confirmation: whether the manifest registry intends to list private-package helper functions at all; `registry/manifests/agent_api.yaml` contains other helper-level entries, so the inclusion of a test-only function may be a generator policy rather than a mistake. Check `tools/generate_reference_table.py` selection rules before deleting the entry.
 
 ## AI Implementation Instruction
-Delete the function, retarget all 16 test call sites without weakening any assertion, remove the manifest entry, then regenerate the reference table and run `--check`. Prefer a test-local helper over inventing a production facade method.
+Delete the function, retarget all 17 test call sites without weakening any assertion, remove the manifest entry, then regenerate the reference table and run `--check`. Prefer a test-local helper over inventing a production facade method.
 
 ## Traceability
 - **Workflow phase**: python-code-review

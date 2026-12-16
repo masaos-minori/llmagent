@@ -9,8 +9,9 @@ Low
 ## Background
 - `scripts/agent/workflow/artifact_ops.py` contains one public function, `record_artifact(db, task_id, stage_id, uri, workflow_id=None, attempt_number=None) -> ArtifactRef`: it builds `artifact_id = str(uuid.uuid4())`, stamps `created_at` through `shared.json_utils.now_iso`, INSERTs one row into `artifacts`, commits, and returns `ArtifactRef`.
 - Production call graph (one path only): `workflow_engine.py:454` calls `self._store.record_artifact(...)`; `state_store.py:19` imports `artifact_ops` and `StateStore.record_artifact()` (lines 193-205) delegates to it, with the docstring note "Delegates to artifact_ops.record_artifact; that function commits". `rg "artifact_ops|record_artifact" scripts` returns no production caller outside those three sites.
-- Tests import the private module directly: `tests/agent/workflow/test_workflow_stage_persistence.py:10` (`from agent.workflow.artifact_ops import record_artifact`).
-- Size census for `scripts/agent/workflow/`: `artifact_ops.py` 1016 B, `__init__.py` 1209 B, `validate.py` 1794 B, `attempt_ops.py` 2081 B, `models.py` 3527 B, `idempotency_ops.py` 3954 B, `task_ops.py` 6196 B, `workflow_loader.py` 7727 B, `tool_call_state_ops.py` 12540 B, `workflow_engine.py` 19079 B, `state_store.py` 19095 B. `artifact_ops.py` is the only sub-2KB module in the package with a production user.
+- Tests import the private module directly in two files (verified 2026-12-16; the first draft listed only the first): `tests/agent/workflow/test_workflow_stage_persistence.py:10` (`from agent.workflow.artifact_ops import record_artifact`; tests at lines 93 and 111) and `tests/agent/workflow/test_workflow_state_store.py:20` (tests at lines 307 and 315-316; `test_store_facade_record_artifact_delegates` compares the facade against the ops function, so its premise disappears when the function is absorbed and it must be rewritten, not just repointed).
+- `registry/manifests/agent_api.yaml:2365-2368` registers `scripts/agent/workflow/artifact_ops.py` / `record_artifact`; it is regenerated, not hand-edited.
+- Size census for `scripts/agent/workflow/`: `artifact_ops.py` 1016 B, `__init__.py` 1209 B, `validate.py` 1794 B, `attempt_ops.py` 2081 B, `models.py` 3527 B, `idempotency_ops.py` 3954 B, `task_ops.py` 6196 B, `workflow_loader.py` 7727 B, `tool_call_state_ops.py` 12540 B, `workflow_engine.py` 19079 B, `state_store.py` 19095 B. `artifact_ops.py` is the only sub-2KB single-function ops module in the package (`validate.py`, 1794 B, is also under 2 KB but is a deploy-gate CLI, not an ops module, and is not a merge candidate).
 - `tools/check_module_size.py` reports "ALL OK - every scripts/ module is at most 32768 B", so absorbing 1016 B into `state_store.py` (19095 B) stays far inside the ceiling.
 - `agent.workflow.__init__` does not re-export `record_artifact`, so the module path is not part of the package's documented public API; `docs/23_agent/agent_14_reference-api-subpackages-generated.md` renders it from `registry/manifests/agent_api.yaml`.
 (Explicit in code, Confidence: High.)
@@ -27,13 +28,13 @@ Move the body of `record_artifact()` into `StateStore.record_artifact()` as the 
 ## Target Files or Areas
 - `scripts/agent/workflow/artifact_ops.py` (delete)
 - `scripts/agent/workflow/state_store.py` (absorb, or `scripts/agent/workflow/task_ops.py`)
-- `tests/agent/workflow/test_workflow_stage_persistence.py`
+- `tests/agent/workflow/test_workflow_stage_persistence.py`, `tests/agent/workflow/test_workflow_state_store.py`
 - `registry/manifests/agent_api.yaml`, `docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 
 ## Required Changes
 - Relocate the `record_artifact` insert and return construction into the facade method that already delegates to it.
 - Delete `artifact_ops.py` and remove `artifact_ops` from the `state_store.py` import block.
-- Repoint the test import to the surviving name and keep both artifact tests (`with workflow_id and attempt_number`, `null fields by default`) asserting the same rows.
+- Repoint the test imports in both test files to the facade and keep the artifact tests (`with workflow_id and attempt_number`, `null fields by default`, `test_record_artifact`) asserting the same rows; fold `test_store_facade_record_artifact_delegates` into them, since no separate ops function remains to compare against.
 - Re-render the generated agent reference block from the manifests.
 
 ## Constraints
@@ -46,7 +47,7 @@ Move the body of `record_artifact()` into `StateStore.record_artifact()` as the 
 ## Acceptance Criteria
 - `scripts/agent/workflow/` contains no `artifact_ops.py`, and `rg "artifact_ops" scripts tests docs` returns no live reference.
 - `StateStore.record_artifact()` is the only `artifacts` insert writer, and its behavior is byte-identical (same columns, same `created_at` source, same commit).
-- `tests/agent/workflow/test_workflow_stage_persistence.py` passes against the facade method.
+- `tests/agent/workflow/test_workflow_stage_persistence.py` and `tests/agent/workflow/test_workflow_state_store.py` pass against the facade method, and `rg "artifact_ops" registry` returns no match after regeneration.
 - `uv run python tools/generate_reference_table.py --check` reports no manifest or doc-block drift.
 
 ## Testing Expectations

@@ -10,7 +10,8 @@ Medium
 - `scripts/shared/json_utils.py:45-51`: `now_iso()` documents itself as a "Wrapper around `datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")` that centralizes the format so it cannot drift across the codebase", and `now_iso_raw()` (lines 54-60) does the same for the `isoformat()` shape. `parse_iso_utc()` (line 64) is the matching parser. There is no helper that formats a datetime the caller already holds.
 - `scripts/agent/workflow/attempt_ops.py:31-38` `lease_expires_from(started_at, lease_duration_sec)`: `expires = parse_iso_utc(started_at) + timedelta(seconds=lease_duration_sec)`, then `return expires.strftime("%Y-%m-%dT%H:%M:%SZ")`. Its own docstring promises "The result uses the same ``Z`` format as ``started_at`` so both values round-trip through :func:`parse_iso_utc`" - a contract maintained by hand-copying the literal that `parse_iso_utc` parses.
 - `scripts/agent/workflow/state_store.py:378-380` `purge_finished_workflow_events()`: `cutoff = (datetime.now(UTC) - timedelta(seconds=_EVENT_RETENTION_SEC)).strftime("%Y-%m-%dT%H:%M:%SZ")`, with the docstring note that the cutoff "is computed in the same UTC ISO Z form the tasks table stores, so the ``updated_at <`` comparison is same-format lexicographic". The retention comparison's correctness depends on that literal matching what `task_ops` writes through `now_iso`.
-- `scripts/agent/session_persister.py:321`: `"timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())` - a third spelling of the same instant using `time.strftime`/`time.gmtime` instead of `datetime`/`UTC`.
+- `scripts/agent/session_persister.py:410` (the first draft said line 321; verified 2026-12-16): `"timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())` - a third spelling of the same instant using `time.strftime`/`time.gmtime` instead of `datetime`/`UTC`.
+- A fourth agent-package site the first draft missed: `scripts/agent/diagnostic_store.py:105-108` computes a retention cutoff as `(datetime.now(UTC) - timedelta(days=retention_days)).strftime("%Y-%m-%dT%H:%M:%SZ")` (the literal sits on its own continuation line), the same offset-a-datetime shape as `purge_finished_workflow_events()`.
 - The same literal also appears in two other packages: `scripts/rag/ingestion/orchestrator.py:313` and `scripts/rag/ingestion/crawl_persister.py:162` (both `datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")`), and `scripts/eventbus/json_utils.py:23` re-implements `now_iso` itself rather than importing the shared one.
 - `scripts/db/schema_sql.py` stores `created_at DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))` for the sessions tables, i.e. the format is also fixed in DDL.
 (Explicit in code, Confidence: High.)
@@ -29,13 +30,14 @@ def format_iso_utc(value: datetime) -> str:
     """Format an aware datetime as YYYY-MM-DDTHH:MM:SSZ (the DDL-compatible form)."""
 ```
 
-`now_iso()` becomes `format_iso_utc(datetime.now(UTC))`. `lease_expires_from()` returns `format_iso_utc(expires)`; `purge_finished_workflow_events()` computes `format_iso_utc(datetime.now(UTC) - timedelta(seconds=_EVENT_RETENTION_SEC))`; `session_persister.py:321` uses `format_iso_utc(datetime.now(UTC))` instead of `time.strftime(..., time.gmtime())`. Keep output byte-identical at every site.
+`now_iso()` becomes `format_iso_utc(datetime.now(UTC))`. `lease_expires_from()` returns `format_iso_utc(expires)`; `purge_finished_workflow_events()` computes `format_iso_utc(datetime.now(UTC) - timedelta(seconds=_EVENT_RETENTION_SEC))`; `session_persister.py:410` uses `format_iso_utc(datetime.now(UTC))` instead of `time.strftime(..., time.gmtime())`; `diagnostic_store.py:105-108` computes its cutoff through `format_iso_utc(...)`. Keep output byte-identical at every site.
 
 ## Target Files or Areas
 - `scripts/shared/json_utils.py`
 - `scripts/agent/workflow/attempt_ops.py`
 - `scripts/agent/workflow/state_store.py`
-- `scripts/agent/session_persister.py` (line 321 only)
+- `scripts/agent/session_persister.py` (line 410 only)
+- `scripts/agent/diagnostic_store.py` (lines 105-108 only)
 - `tests/shared/test_json_utils.py`, `tests/agent/workflow/test_stale_recovery_lease.py`, `tests/agent/workflow/test_state_store.py`
 
 ## Required Changes
@@ -52,7 +54,7 @@ def format_iso_utc(value: datetime) -> str:
 - `scripts/db/schema_sql.py` DDL stays as it is.
 
 ## Acceptance Criteria
-- `rg 'strftime\("%Y-%m-%dT%H:%M:%SZ"' scripts/agent` returns no match.
+- `rg -F '%Y-%m-%dT%H:%M:%SZ' scripts/agent` returns no match. (The first draft's single-line pattern `strftime\("%Y-...` could not match `state_store.py:379` or `diagnostic_store.py:107`, where the literal is on its own line, so it would have passed while those sites were unfixed.)
 - `now_iso()` and `format_iso_utc()` produce identical strings, and `parse_iso_utc(format_iso_utc(dt)) == dt` for aware UTC datetimes is asserted by a test.
 - Lease behavior is unchanged: `tests/agent/workflow/test_stale_recovery_lease.py` passes unmodified.
 - Retention purge still deletes the same rows: the retention tests in `tests/agent/workflow/test_state_store.py` (lines 447-472) pass unmodified.

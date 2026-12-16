@@ -43,7 +43,7 @@ If the engine's protocol surface must stay wider than `SpanProtocol` (because it
 - Add one test per module asserting the no-tracer path yields the shared `NoOpSpan` instance (mirroring `tests/shared/test_otel_tracer.py:54`).
 
 ## Constraints
-- `shared-is-leaf` contract (`scripts/.importlinter`): the shared no-op module must not import anything from `agent`, `rag`, `db`, or `mcp_servers`. Adding `record_exception` keeps it stdlib-only.
+- `shared-is-leaf` contract (`.importlinter` at the repository root; there is no `scripts/.importlinter`): the shared no-op module must not import anything from `agent`, `rag`, `db`, or `mcp_servers`. Adding `record_exception` keeps it stdlib-only.
 - `PYTHONPATH=scripts uv run lint-imports` must stay at 10 contracts kept, 0 broken.
 - The engine's `with self._span_ctx(...) as span:` usage must keep working with no tracer: `nullcontext(NoOpSpan())` already satisfies it today, so keep the `nullcontext` wrapping rather than returning the span directly.
 - Span names and attribute keys must not change: `workflow.run`, `workflow.stage`, `workflow.retry`, `workflow.attempt`, `workflow.task_id`, `workflow.session_id`, `workflow.workflow_id`, `workflow.stage_id`, `workflow.attempt_id`, `llm.model_url`, `final_answer` are the observable telemetry contract when OTel is enabled.

@@ -17,12 +17,12 @@ Medium
 ## Problem
 Three distinct contracts live inside an untyped dict here: which keys are always present, which appear only when a timestamp parsed, and which classification values are possible. `list[dict]` states none of them, so mypy checks nothing about the eight indexing sites in `recover_stale_attempts()` - a typo in a key name, a rename of `lease_expires_at`, or a refactor that moves `elapsed_sec` into another branch would be caught only at runtime, on the startup path that runs before any turn, in the one code path whose whole job is repairing other processes' abandoned rows.
 
-The `elapsed_sec` case shows the concrete risk: the log call at line 291-296 formats `item["elapsed_sec"]`, and the only reason it cannot raise `KeyError` is that the loop iterates `stale`, which the classifier produces only after `elapsed_sec` was set. Nothing in the code or types states that coupling. A change as small as logging unparseable rows with their elapsed time - which `issues/20261214-135110_flowrev010_wire-recovery-report-reader.md` proposes - would hit that `KeyError` directly.
+The `elapsed_sec` case shows the concrete risk: the log call at line 291-296 formats `item["elapsed_sec"]`, and the only reason it cannot raise `KeyError` is that the loop iterates `stale`, which the classifier produces only after `elapsed_sec` was set. Nothing in the code or types states that coupling. A change as small as logging unparseable rows with their elapsed time would hit that `KeyError` directly. (The first draft said `flowrev010` proposes exactly that; after verification `flowrev010` no longer does, because unparseable rows are already logged inside `_classify_running_attempts()`. The risk is therefore latent rather than imminent, but the typing gap itself is unchanged.)
 
 The classification value is also a three-way string union (`"stale" | "live" | "unparseable"`) that three call sites compare against string literals. `scripts/agent/workflow/models.py` already shows the repository's pattern for pinning a column vocabulary to a frozenset plus DDL; this classification vocabulary has no such declaration.
 
 ## Reason for Change
-`flowrev010` needs to log unparseable rows outside the stale branch, which makes the "elapsed_sec may be missing" fact live rather than latent. Typing the row first means that change is checked by mypy instead of discovered in a test run.
+The "elapsed_sec may be missing" fact is currently latent (the sole consumer sits inside the stale loop). `flowrev010` moves the summary log outside `if stale:` and may read the classified rows there, so typing the row first means that change is checked by mypy instead of discovered in a test run. (The first draft also said `flowrev010` would log unparseable rows outside the stale branch; that part was refuted, see `flowrev010`.)
 
 ## Implementation Intent
 Declare, in `scripts/agent/workflow/state_store.py` (or `models.py` if the maintainer wants the classification vocabulary next to the status vocabularies):
@@ -82,7 +82,7 @@ No narrative change expected: `docs/23_agent/agent_03_03_turn-processing-flow-wo
 - Recovery behavior, lease semantics, or the compare-and-swap UPDATE.
 
 ## Dependencies
-- Sequence before `issues/20261214-135110_flowrev010_wire-recovery-report-reader.md`, whose logging change depends on `elapsed_sec` being explicitly optional.
+- Sequence before `issues/20261214-135110_flowrev010_wire-recovery-report-reader.md`, whose summary-log change reads the classified rows outside the stale loop and therefore benefits from `elapsed_sec` being explicitly optional (a preference, not a hard dependency).
 - Independent of `flowrev001`-`flowrev006`; it touches only `state_store.py`'s classify helper and its consumers.
 
 ## Unresolved Questions
