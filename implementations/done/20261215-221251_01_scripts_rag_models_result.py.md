@@ -49,6 +49,7 @@
 - `uv run ruff check scripts/rag/models_result.py`: no F401 for `MqeStatus`, `TYPE_CHECKING`, or `RankedHit` (Plan Validation plan).
 - `uv run mypy scripts` and `uv run pytest tests/rag -q`: green after the deletion (Plan Validation plan; AC-7).
 - `rg -n "\bExpandedQuerySet\b" scripts`: no match (AC-1).
+- Executed 2026-12-16 (commit 140ae54f7): all anchors re-verified unchanged at HEAD 7565e6f03; baseline drift against the Plan's recorded numbers - `tests/rag` 1067 passed at execution (1050 at the 146f02001 baseline; piprev001-003 added tests) and `check_docstrings.py` reports 255 grandfathered rows (258 in the Plan). REQ-001 per-name counts went into the commit message.
 
 ## Completion criteria
 - The module defines exactly `SkipInfo`, `SanitizeResult`, `SearchDiagnostics`, carries no `rag.enums`, `TYPE_CHECKING`, or `RankedHit` reference, and its guard function exists in `tests/rag/test_removed_rag_names.py` from the same commit (REQ-002, REQ-008, REQ-011; AC-1, AC-2).
@@ -61,9 +62,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the per-name consumer counts and gate baselines (Plan Phase 1) | Pending | — | — | REQ-001; counts go into the commit messages |
-| 2 | Delete the five DTOs and the three stranded imports with the guard function (Plan Phase 2) | Pending | — | — | REQ-002, REQ-008; one commit with the seq 07 guard creation |
-| 3 | Run ruff, mypy, the rag suite, and the AC-1 scan (Plan Phase 2, 9) | Pending | — | — | AC-1, AC-2, AC-7 |
+| 1 | Record the per-name consumer counts and gate baselines (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | REQ-001; counts go into the commit messages |
+| 2 | Delete the five DTOs and the three stranded imports with the guard function (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-002, REQ-008; one commit with the seq 07 guard creation |
+| 3 | Run ruff, mypy, the rag suite, and the AC-1 scan (Plan Phase 2, 9) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-2, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

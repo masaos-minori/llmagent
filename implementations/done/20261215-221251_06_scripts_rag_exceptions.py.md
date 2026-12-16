@@ -45,6 +45,7 @@
 - `rg -n "except .*Error" scripts/rag/stages/search.py`: the two leg catch tuples unchanged (Plan Validation plan).
 - `uv run pytest tests/rag tests/mcp_servers/rag_pipeline -q`: green (AC-6, AC-7).
 - `rg -n "\b(SearchQueryError|EmbeddingSchemaError|UnknownMetadataError)\b" scripts`: no match (AC-1).
+- Executed 2026-12-16 (commit 93bd97228): `scripts/rag/stages/search.py` was not touched, so both leg catch tuples are byte-identical; `tests/rag tests/mcp_servers/rag_pipeline` green with 1316 passed; the seq 09 paragraph rewrite landed in the same commit as required by REQ-010.
 
 ## Completion criteria
 - The module defines exactly the eight surviving classes listed in REQ-007, no catch site changed, and the guard function and docs paragraph exist from the same commit (REQ-007, REQ-008; AC-1, AC-2, AC-6).
@@ -57,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the three exception classes with the guard function and the seq 09 paragraph (Plan Phase 6) | Pending | — | — | REQ-007, REQ-008; same commit as seq 09 per REQ-010 |
-| 2 | Run the catch-tuple scan, the rag and pipeline suites, and the AC-1 scan (Plan Phase 6, 9) | Pending | — | — | AC-1, AC-6, AC-7 |
+| 1 | Delete the three exception classes with the guard function and the seq 09 paragraph (Plan Phase 6) | Completed | 2026-12-16 | 2026-12-16 | REQ-007, REQ-008; same commit as seq 09 per REQ-010 |
+| 2 | Run the catch-tuple scan, the rag and pipeline suites, and the AC-1 scan (Plan Phase 6, 9) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-6, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

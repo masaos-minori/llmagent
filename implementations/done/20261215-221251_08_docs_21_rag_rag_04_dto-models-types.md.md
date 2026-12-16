@@ -47,6 +47,7 @@
 - `rg -n "\b(EmbeddingResponse|ChunkRecord|RagQuery)\b" docs/21_rag/rag_04_dto-models-types.md`: no match (AC-5).
 - `uv run python tools/check_docs_quality.py` and `uv run python tools/check_docs_consistency.py --domain rag`: no issues (AC-7).
 - `uv run python -m tools.check_compat_shims --check-removed-names --check-doc-symbols`: "All checks passed" (AC-7).
+- Gate resolved and executed 2026-12-16: the gating piprev001 docs edit landed in commit bca9ac43a; re-read the page at execution and all four content anchors (`:29-30`, `:58-60`, `:89`, `:95`) were confirmed unchanged from the baseline, so the deletions applied at the recorded positions. The enumeration now names `SkipInfo`, `SanitizeResult`, `SearchDiagnostics`; the `ChunkRecord` "used by query pipeline" claim is deleted, not reworded; no removal note added anywhere (the `git diff` shows only the four regions). `check_docs_quality.py` and `check_docs_structure.py` clean on this page; `check_docs_content_policy.py` and `check_docs_consistency.py --domain rag` clean globally; `generate_reference_table.py --check`: no drift.
 
 ## Completion criteria
 - The page names none of the deleted DTOs, its result-DTO sentence names only the surviving three, and the title, section headings, live descriptions, and piprev014-owned claim are untouched (REQ-009; AC-5).
@@ -59,8 +60,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the three sections and rewrite the result-DTO enumeration (Plan Phase 7) | Pending | — | — | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 9 - that Plan edits the `PipelineRunResult` description on this page first, so every region here is content-located after it lands |
-| 2 | Run the page scan and the docs checkers (Plan Phase 7, 9) | Pending | — | — | AC-5, AC-7; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 9 - the page text these checks read lands with it |
+| 1 | Delete the three sections and rewrite the result-DTO enumeration (Plan Phase 7) | Completed | 2026-12-16 | 2026-12-16 | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 9 - that Plan edits the `PipelineRunResult` description on this page first, so every region here is content-located after it lands |
+| 2 | Run the page scan and the docs checkers (Plan Phase 7, 9) | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-7; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 9 - the page text these checks read lands with it |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -49,6 +49,7 @@
 - `uv run pytest tests/rag/test_removed_rag_names.py -q`: five guards pass, each naming its module (Plan Validation plan; AC-4).
 - `rg -n "search|ChunkRecord" tests/mcp_servers/rag_pipeline/test_mcp_rag_pipeline.py` diff check: the file is unchanged (AC-4).
 - Full gate: `uv run python tools/run_validation_gates.py --full` stays green with the new contract tests included (AC-7).
+- Executed 2026-12-16: the file was created in commit 140ae54f7 with `test_dead_result_dtos_not_reintroduced`, and the four later functions were appended in the commits that performed their deletions - a5f303ad5 (data DTOs), a3fc47e42 (`RagQuery`), ea58baa8f (enums), 93bd97228 (exception classes) - so AC-4's same-commit rule holds for all five. Full-suite gate: 19794 passed, 1 skipped, 0 failed; `tools/compare_test_baseline.py` reported 0 known failures; the cited-ADR run passed all 137 tests.
 
 ## Completion criteria
 - The file exists with five contract-marked guard functions, each asserting absence of exactly the names its module lost, each landed in the commit that performed the deletion, and `test_mcp_rag_pipeline.py` untouched (REQ-008; AC-4).
@@ -61,12 +62,12 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module with the docstring, contract marker, and the result-DTO guard in the Phase 2 commit (Plan Phase 2) | Pending | — | — | REQ-008; created with seq 01 |
-| 2 | Append the data-DTO guard in the Phase 3 commit (Plan Phase 3) | Pending | — | — | REQ-008; lands with seq 02/03 |
-| 3 | Append the pipeline-type guard in the Phase 4 commit (Plan Phase 4) | Pending | — | — | REQ-008; lands with seq 04 |
-| 4 | Append the enum guard in the Phase 5 commit (Plan Phase 5) | Pending | — | — | REQ-008; lands with seq 05 |
-| 5 | Append the exception guard in the Phase 6 commit (Plan Phase 6) | Pending | — | — | REQ-008; lands with seq 06/09 |
-| 6 | Run the guard suite and confirm the AC-4 untouched file (Plan Phase 9) | Pending | — | — | AC-4, AC-7 |
+| 1 | Create the module with the docstring, contract marker, and the result-DTO guard in the Phase 2 commit (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-008; created with seq 01 |
+| 2 | Append the data-DTO guard in the Phase 3 commit (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-008; lands with seq 02/03 |
+| 3 | Append the pipeline-type guard in the Phase 4 commit (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | REQ-008; lands with seq 04 |
+| 4 | Append the enum guard in the Phase 5 commit (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | REQ-008; lands with seq 05 |
+| 5 | Append the exception guard in the Phase 6 commit (Plan Phase 6) | Completed | 2026-12-16 | 2026-12-16 | REQ-008; lands with seq 06/09 |
+| 6 | Run the guard suite and confirm the AC-4 untouched file (Plan Phase 9) | Completed | 2026-12-16 | 2026-12-16 | AC-4, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

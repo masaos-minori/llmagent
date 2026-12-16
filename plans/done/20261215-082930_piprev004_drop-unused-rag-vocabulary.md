@@ -229,13 +229,13 @@ Required. Under `docs/00_index.md`'s Document References by Task table, the appl
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Record the per-name consumer counts and the gate baselines | In Progress | — | — | REQ-001 |
-| 2 | Delete the five dead result DTOs and their stranded imports, with the guard | In Progress | — | — | REQ-002, REQ-008 |
-| 3 | Delete the two dead data DTOs and the mdq homonym, with the guard | In Progress | — | — | REQ-003, REQ-004, REQ-008 |
-| 4 | Delete `RagQuery` and its `__all__` entry, with the guard | In Progress | — | — | REQ-005, REQ-008 |
-| 5 | Delete the three dead enums, with the guard | In Progress | — | — | REQ-006, REQ-008 |
-| 6 | Delete the three dead exception classes, with the guard | In Progress | — | — | REQ-007, REQ-008 |
-| 7 | Remove the deleted DTO entries from `docs/21_rag/rag_04_dto-models-types.md` | In Progress | — | — | REQ-009 |
-| 8 | Rewrite the exception-sibling paragraph in `docs/21_rag/rag_05_04-error-handling-reference.md` | In Progress | — | — | REQ-010 |
+| 2 | Delete the five dead result DTOs and their stranded imports, with the guard | Completed | — | 20261216-160350 | REQ-002, REQ-008 |
+| 3 | Delete the two dead data DTOs and the mdq homonym, with the guard | Completed | — | 20261216-160350 | REQ-003, REQ-004, REQ-008 |
+| 4 | Delete `RagQuery` and its `__all__` entry, with the guard | Completed | — | 20261216-160350 | REQ-005, REQ-008 |
+| 5 | Delete the three dead enums, with the guard | Completed | — | 20261216-160350 | REQ-006, REQ-008 |
+| 6 | Delete the three dead exception classes, with the guard | Completed | — | 20261216-160350 | REQ-007, REQ-008 |
+| 7 | Remove the deleted DTO entries from `docs/21_rag/rag_04_dto-models-types.md` | Completed | — | 20261216-160350 | REQ-009 |
+| 8 | Rewrite the exception-sibling paragraph in `docs/21_rag/rag_05_04-error-handling-reference.md` | Completed | — | 20261216-160350 | REQ-010 |
 | 9 | Run the full gate sequence and hand off deployment | In Progress | — | — | REQ-001 to REQ-011; deploy is the user's decision |
 
 ### Blocker Log
@@ -246,15 +246,15 @@ Required. Under `docs/00_index.md`'s Document References by Task table, the appl
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-221251_01_scripts_rag_models_result.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-221251_02_scripts_rag_models_data.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-221251_03_scripts_mcp_servers_mdq_mdq_models.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-221251_04_scripts_rag_types.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261215-221251_05_scripts_rag_enums.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261215-221251_06_scripts_rag_exceptions.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261215-221251_07_tests_rag_test_removed_rag_names.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261215-221251_08_docs_21_rag_rag_04_dto-models-types.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261215-221251_09_docs_21_rag_rag_05_04-error-handling-reference.md.md | 8 | Procedure | Pending | — | — |
+| implementations/20261215-221251_01_scripts_rag_models_result.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-221251_02_scripts_rag_models_data.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-221251_03_scripts_mcp_servers_mdq_mdq_models.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-221251_04_scripts_rag_types.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261215-221251_05_scripts_rag_enums.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261215-221251_06_scripts_rag_exceptions.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261215-221251_07_tests_rag_test_removed_rag_names.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261215-221251_08_docs_21_rag_rag_04_dto-models-types.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261215-221251_09_docs_21_rag_rag_05_04-error-handling-reference.md.md | 8 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

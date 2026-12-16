@@ -45,6 +45,7 @@
 ## Validation plan
 - `uv run pytest tests/mcp_servers/mdq -q`: green including `test_every_defined_model_has_a_consumer_in_scripts` (Plan Validation plan; AC-3).
 - `rg -n "class ChunkRecord" scripts`: no match across both layers (AC-1, AC-3).
+- Executed 2026-12-16 (commit a5f303ad5): landed in the same commit as the rag deletions; the mdq guard `test_every_defined_model_has_a_consumer_in_scripts` passed on the reduced model set (731 mdq tests green).
 
 ## Completion criteria
 - The module no longer defines `ChunkRecord`, every surviving mdq model still has a textual consumer, and the rag deletion landed in the same commit (REQ-004; AC-1, AC-3).
@@ -57,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the consumer-less `ChunkRecord` TypedDict with the rag co-deletion (Plan Phase 3) | Pending | — | — | REQ-004; one commit with seq 02/07 |
-| 2 | Run the mdq suite and the class scan (Plan Phase 3, 9) | Pending | — | — | AC-1, AC-3 |
+| 1 | Delete the consumer-less `ChunkRecord` TypedDict with the rag co-deletion (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-004; one commit with seq 02/07 |
+| 2 | Run the mdq suite and the class scan (Plan Phase 3, 9) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -45,7 +45,8 @@
 ## Validation plan
 - `rg -n "\b(EmbeddingSchemaError|SearchQueryError|UnknownMetadataError)\b" docs/21_rag/rag_05_04-error-handling-reference.md`: no match (AC-5).
 - `git diff` review confirms `:114-116` untouched.
-- `uv run python tools/check_docs_quality.py` and `uv run python tools/check_docs_consistency.py --domain rag`: no issues (AC-7).
+- `uv run python tools/check_docs_quality.py`, `uv run python tools/check_docs_structure.py`, and `uv run python tools/check_docs_consistency.py --domain rag`: no issues (AC-7).
+- Executed 2026-12-16 (commit 93bd97228): landed in the same commit as the exception deletions (REQ-010); the sibling list now names only `PipelineValidationError`, `TokenizationError`, `RagRerankError`, `RagExpansionError`, `RagPipelineError`, and the guidance states the current `SearchDiagnostics.fts_errors` leg behavior without taxonomy language; `git diff` confirms the `#### Exception hierarchy` paragraph untouched. `check_docs_quality.py` and `check_docs_structure.py` clean on this page.
 
 ## Completion criteria
 - The paragraph names only classes defined in `scripts/rag/exceptions.py` today, the raise guidance states the counter-based behavior, and the hierarchy paragraph is untouched (REQ-010; AC-5).
@@ -58,8 +59,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the sibling list and the raise guidance in seq 06's commit (Plan Phase 8) | Pending | — | — | REQ-010; same commit as the exception deletions |
-| 2 | Run the page scan and the docs checkers (Plan Phase 8, 9) | Pending | — | — | AC-5, AC-7 |
+| 1 | Rewrite the sibling list and the raise guidance in seq 06's commit (Plan Phase 8) | Completed | 2026-12-16 | 2026-12-16 | REQ-010; same commit as the exception deletions |
+| 2 | Run the page scan and the docs checkers (Plan Phase 8, 9) | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -47,6 +47,7 @@
 - `uv run pytest tests/rag tests/mcp_servers/mdq -q`: green with 731 mdq tests including the consumer guard (Plan Phase 3; AC-3).
 - `rg -n "class ChunkRecord" scripts`: no match (AC-3).
 - `uv run ruff check scripts/rag/models_data.py` and `uv run mypy scripts`: no new violation (AC-7).
+- Executed 2026-12-16 (commit a5f303ad5): `tests/rag tests/mcp_servers/mdq` green with 1800 passed (1069 rag incl. the new guard + 731 mdq); `field` stays used in the surviving DTOs (`:29`, `:46`); `rg -n "class ChunkRecord" scripts` no match.
 
 ## Completion criteria
 - The module defines the five live data DTOs and nothing else, keeps its `RagHit` type-checking import, and its guard function exists from the same commit as seq 03's deletion (REQ-003, REQ-008, REQ-011; AC-1, AC-2, AC-3).
@@ -59,8 +60,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the two data DTOs with the mdq co-deletion and the guard function (Plan Phase 3) | Pending | — | — | REQ-003, REQ-004, REQ-008; one commit with seq 03/07 |
-| 2 | Run the rag and mdq suites, the class scan, and the static checks (Plan Phase 3, 9) | Pending | — | — | AC-1, AC-3, AC-7 |
+| 1 | Delete the two data DTOs with the mdq co-deletion and the guard function (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-003, REQ-004, REQ-008; one commit with seq 03/07 |
+| 2 | Run the rag and mdq suites, the class scan, and the static checks (Plan Phase 3, 9) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-3, AC-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
