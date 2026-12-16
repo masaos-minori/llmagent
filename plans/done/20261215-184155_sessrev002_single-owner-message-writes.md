@@ -167,16 +167,16 @@ This task is classified as **Path A**. It is a within-class extraction with ever
 - **Residual**: `UNK-01` / `UNK-02` are implementation-time choices, reported.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-capture baselines and confirm the boundary pre-validation | In Progress | 2026-12-15T21:20:48Z | — | REQ-008 |
-| 2 | Add the failing `save_phase_grouped()` accounting test | In Progress | 2026-12-15T21:20:48Z | — | REQ-006; AC-2 |
-| 3 | Extract the helper, route the four entry points, add the accounting | In Progress | 2026-12-15T21:20:48Z | — | REQ-001 to REQ-005; AC-1 to AC-4 |
-| 4 | Add the `agent_09_01` prose | In Progress | 2026-12-15T21:20:48Z | — | REQ-007; AC-5 |
-| 5 | Run the gates and report the Question resolutions | In Progress | 2026-12-15T21:20:48Z | — | REQ-007, REQ-008; AC-3 to AC-7 |
+| 1 | Re-capture baselines and confirm the boundary pre-validation | Completed | 2026-12-15T21:20:48Z | 2026-12-16 | Baselines re-captured at 3aafab2ae: repo suite 79, boundary suites 133 (27/6/63/12/18/7), tests/agent 5770; turn_persistence.py:130-146 pre-validation and :233 boundary default confirmed |
+| 2 | Add the failing `save_phase_grouped()` accounting test | Completed | 2026-12-15T21:20:48Z | 2026-12-16 | REQ-006; commit 02ec312d8; recorded failure mode: counter flat (assert 0 == 1), no log line |
+| 3 | Extract the helper, route the four entry points, add the accounting | Completed | 2026-12-15T21:20:48Z | 2026-12-16 | REQ-001 to REQ-005; commit 1d9068ba5; UNK-01: no log_context parameter, MessageRow alias; UNK-02: exact save_many wording shared; replace_messages counter gap closed |
+| 4 | Add the `agent_09_01` prose | Completed | 2026-12-15T21:20:48Z | 2026-12-16 | REQ-007; commit 2a86ef71a; two prose sentences at the :33 paragraph; docs gates + reference-table check clean (no drift) |
+| 5 | Run the gates and report the Question resolutions | Completed | 2026-12-15T21:20:48Z | 2026-12-16 | Full gates Pass at base 3aafab2aeda9942b5888d529c068e228b07597ef; tests/agent 5771 = baseline + 1; turn_persistence.py/session.py absent from all three diffs; REQ-008: Question 1 oversight-now-reported (not raised, D2 pins), Question 2 default confined to replace_messages, REQ-004 overlap consequence in the module docstring |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -187,9 +187,9 @@ This task is classified as **Path A**. It is a within-class extraction with ever
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: none - both Issue Needs-confirmation questions were resolved by adversarial verification with documented evidence (oversight, not AC-005 design; default role defensive only) | 5 | Issue candidate | Not created - resolved | — | — |
-| implementations/20261216-061802_01_scripts_agent_session_message_repo.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-061802_02_tests_agent_test_session_message_repo.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-061802_03_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261216-061802_01_scripts_agent_session_message_repo.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-061802_02_tests_agent_test_session_message_repo.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-061802_03_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

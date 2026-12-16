@@ -80,8 +80,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extract the private helper, route the four entry points, add the save_phase_grouped accounting and the docstring rules in commit 2 | Pending | — | — | REQ-001 to REQ-005; commit 2; Plan step 3 |
-| 2 | Run the repo suite at baseline + 1 and the boundary suites; decide UNK-01/UNK-02 | Pending | — | — | AC-1 to AC-4, AC-7 |
+| 1 | Extract the private helper, route the four entry points, add the save_phase_grouped accounting and the docstring rules in commit 2 | Completed | — | 2026-12-16 | REQ-001 to REQ-005; commit 1d9068ba5; Plan step 3; UNK-01/UNK-02 decided |
+| 2 | Run the repo suite at baseline + 1 and the boundary suites; decide UNK-01/UNK-02 | Completed | — | 2026-12-16 | repo suite 80, -k all_invalid_roles 2, boundary 133; ruff/mypy green; AC-1/AC-3 rg clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -102,3 +102,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-061802
 - **Related target files**: `scripts/agent/session_message_repo.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 3aafab2ae: all Assumptions anchors byte-identical (`save()` `:74-112`, `save_many()` `:114-166`, `replace_messages()` `:168-216`, `save_phase_grouped()` `:390-427` with `open` `:421` and `begin_immediate()` `:424`, `restore_session_image()` `:284-337`, `_INSERT_MESSAGE_SQL` `:23`, `_tool_calls_json` `:42`, 508 lines) - no drift annotation needed. Plan step 1 facts confirmed: `TurnPersistence._validate_phase_group` `scripts/agent/turn_persistence.py:130-146` pre-validates turn groups and the boundary `user` default is `:233`; baselines re-captured (repo suite 79, boundary suites 27/6/63/12/18/7 = 133, tests/agent 5770).
+- Executed in commit 1d9068ba5: `_build_message_rows(self, session_id: int, entries: Sequence[tuple[str, str | None, object | None, str | None]]) -> tuple[list[MessageRow], tuple[str, ...]]` added after `__init__`; the four entry points routed; the four inline 5-tuple blocks deleted. UNK-01 outcome: the `log_context` parameter was dropped (REQ-002 byte-identical wordings require each entry point to own its log) and a `MessageRow` alias was added beside the `SessionImageRow` alias (module precedent). UNK-02 outcome: `save_phase_grouped()` reuses the exact `save_many()` wording "Persistence skipped: %d messages had invalid roles"; the new test asserts the substring `invalid roles`.
+- One deliberate behavior delta beyond the warning: `replace_messages()` previously skipped invalid roles without incrementing `stat_skipped_invalid_role` (the gap in the four variants); it now increments per skipped row, and the strict raise still fires before any counter move or log - no test pinned the flat counter (`stat_skipped_invalid_role` appears in the suite only at `:198`, `:209`, `:235`, all `save`/`save_many` pins).
+- Gates in the commit: repo suite 80 passed (79 + commit 1's test); `-k "all_invalid_roles"` 2 passed (no-connection property kept - filtering and counting run before `SQLiteHelper.open`); boundary suites 133 passed; ruff/format/mypy green; AC-1 - `rg -n "_INSERT_MESSAGE_SQL"` shows the constants plus the four routed call sites, `restore_session_image()` untouched on `_INSERT_MESSAGE_SQL_WITH_IDS`; AC-3 - the ephemeral keys match only in `replace_messages()`'s filter code and the module docstring, the helper body and docstring are key-free (the REQ-004 consequence sentence was moved to the module docstring for this reason); `scripts/agent/turn_persistence.py` and `scripts/agent/session.py` absent from the diff. Full gates Pass at base 3aafab2aeda9942b5888d529c068e228b07597ef; `check_module_size` ALL OK (module 546 lines, under the byte cap).

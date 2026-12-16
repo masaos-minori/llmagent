@@ -70,8 +70,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the accounting and default-role prose sentences in commit 3 | Pending | — | — | REQ-007; commit 3; Plan step 4 |
-| 2 | Run the docs gates and the reference-table check; regenerate only on drift | Pending | — | — | AC-5 |
+| 1 | Add the accounting and default-role prose sentences in commit 3 | Completed | — | 2026-12-16 | REQ-007; commit 2a86ef71a; Plan step 4; prose at :33 paragraph |
+| 2 | Run the docs gates and the reference-table check; regenerate only on drift | Completed | — | 2026-12-16 | AC-5; docs gates clean; reference-table no drift, no regeneration |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-061802
 - **Related target files**: `docs/23_agent/agent_09_01_data-layer-session-db.md`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 3aafab2ae: prose region `:27-96` and the valid-roles sentence `:87` byte-identical - no drift annotation needed; the two sentences were joined to the Session Message Persistence paragraph at `:33` (the repository-behavior paragraph, not the Key Constraints bullet).
+- Executed in commit 2a86ef71a: sentence 1 names `stat_skipped_invalid_role` and the warning with `save_phase_grouped()` included; sentence 2 confines the default-role rule to the snapshot-replacement path (`replace_messages()` only, positional elsewhere). Prose-only, no per-method table (AC-5).
+- Gates in the commit: `check_docs_quality.py` "No issues found", `check_docs_consistency.py --domain agent` "No drift found"; UNK-02-era reference check - `generate_reference_table.py --check` reports "No drift found", so `agent_13`/`agent_14` were not regenerated and stayed absent from the diff. Full gates Pass at base 3aafab2aeda9942b5888d529c068e228b07597ef; `scripts/agent/turn_persistence.py` byte-identical across all three commits. The REQ-008 report (plan step-5 note): Question 1 - silent skip confirmed an undocumented oversight, now counter + warning, not a raise (D2 pins `:188-240` would break on a raise); Question 2 - default role stays confined to `replace_messages()`; REQ-004 consequence - invalid+ephemeral overlap rows become uncounted silent skips (still not written), recorded in the module docstring.
