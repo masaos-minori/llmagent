@@ -28,7 +28,7 @@ The Agent layer owns two stores: `session.sqlite` (sessions, messages, conversat
 
 **Design judgment:** `session_diagnostics` is separated from `messages` — since diagnostic events are not visible to the LLM, they are managed separately from conversation history.
 
-Session lifecycle storage is owned by `SessionStoreRepository` in `agent.session_store_repo`: it holds the create, set-title, list, and delete statements for the `sessions` table, defines `SchemaMissingError` and the title storage cap, and selects the store name in one private helper. The `AgentSession` facade holds session-identity state only — `session_id`, generation, the degraded flag, the title-pending set, and the `is_current` injection — and delegates every `sessions`-table statement to that owner.
+Session lifecycle storage is owned by `SessionStoreRepository` in `agent.session_store_repo`: it holds the create, set-title, list, and delete statements for the `sessions` table, defines `SchemaMissingError` and the title storage cap, and selects the store name in one private helper. The `AgentSession` facade holds session-identity state only — `session_id`, generation, the degraded flag, the title-pending set, and the `is_current` injection — and delegates every `sessions`-table statement to that owner. Listed sessions cross the persistence boundary as `agent.services.models.SessionRow` values built where the rows are read, so command handlers only format them and never re-validate field types.
 
 ### Session Message Persistence
 
