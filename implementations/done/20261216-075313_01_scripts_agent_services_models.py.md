@@ -71,8 +71,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the n_messages field line and the mirrors-fetched docstring sentence | Pending | — | — | REQ-001; commit 1; Plan step 2 |
-| 2 | Run ruff/mypy with the sibling edits landed | Pending | — | — | AC-1, AC-5 |
+| 1 | Delete the n_messages field line and the mirrors-fetched docstring sentence | Completed | — | 2026-12-17 | REQ-001; commit 1; Plan step 2 |
+| 2 | Run ruff/mypy with the sibling edits landed | Completed | — | 2026-12-17 | AC-1, AC-5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -93,3 +93,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-075313
 - **Related target files**: `scripts/agent/services/models.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD b5f1d5b63 (predecessors confirmed landed: `plans/done/20261215-190403_sessrev004_...` and `plans/done/20261215-191808_sessrev006_...` in `plans/done/`, the sessrev007 procedures closed in commit b5f1d5b63): the file is 467 lines, not the census'd 453 - `SessionRestoreResult` sits at :130 with the docstring sentence spanning :135-136 and `n_messages: int` at :140, and `ExportResult` moved to :373-379 (`n_messages` at :374); every pinned shape held, only the line numbers shifted. `rg -n n_messages scripts/` confirmed the production census - outside the DTO only the export API (`io_ports.py:18`, `output_port.py:99`/`:229`/`:233`, `export_formatter.py:72`/`:81`, `cmd_session.py:227` - the pinned `:243` citation shifted) and `session.py:120-122`.
+- Executed in commit 324552af0: the field line and the "``n_messages`` mirrors ``fetched``." sentence were deleted; the remaining sentences (`fetched`/`synthesized`/`dropped`/`restored`) are verbatim in the diff and every other class in the file is byte-identical - `git diff` shows exactly the docstring splice and one field line (REQ-001, REQ-006). Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): models.py 453 -> 467 lines (class at :130, the docstring sentence :133-134 -> :135-136, field :138 -> :140, ExportResult :360-364 -> :373-379); session_restore.py 257 -> 256 (construction :247-254 -> :246-253, kwarg :249 -> :248, `fetched` :250 -> :249); session_transition.py 223 lines unchanged with the :63 and :75 pins exact, while the `refresh_session_correlation` import moved :29 -> :31 (the sessrev006 repoint) and `_rollback()` reads :197-207 (pinned :197-208); test_session_restore.py 781 -> 733 (sites :70 -> :72, :166-170 -> :168-172, :572-573 -> :574-575); test_agent_cmd_session.py 1729 -> 1827 (construction :390-392 -> :394-395); agent_14 rows :215/:246 -> :213/:245; cmd_session.py consumer prints :548-550 -> :534-536 and the export call :243 -> :227.
+- Gates in the commit: `rg -n "n_messages" scripts/agent/services/` reports only the export API (`models.py:374` in `ExportResult`, `io_ports.py:18`, `export_formatter.py:72`/`:81`) - no DTO field and no construction arg (AC-1); `git diff -- .../models.py` shows no `ExportResult` change and the export-seam files are absent from the diff entirely (AC-5); `ruff`/`mypy scripts/agent` green, and `tests/agent/test_docstrings.py` stayed green with the sentence removed. Full gates Pass at base b5f1d5b63ec46984e909bdc983ac6a8cce7eec62 (tests/agent 5787 = the sessrev007 closeout count, zero delta as the Plan predicted; lint-imports 10 kept / 0 broken; ruff/mypy/pre-commit/reference-drift green).

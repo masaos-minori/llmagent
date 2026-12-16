@@ -68,8 +68,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Drop "correlation id," from the :44 prose list | Pending | — | — | REQ-004; commit 2; Plan step 3 |
-| 2 | Run the docs gates with the sibling docs row | Pending | — | — | AC-4 |
+| 1 | Drop "correlation id," from the :44 prose list | Completed | — | 2026-12-17 | REQ-004; commit 2; Plan step 3 |
+| 2 | Run the docs gates with the sibling docs row | Completed | — | 2026-12-17 | AC-4 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -90,3 +90,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-075313
 - **Related target files**: `docs/23_agent/agent_04_01_state-and-persistence-state-model.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD b5f1d5b63: no drift - the file is 196 lines and `:44` is exactly the pinned sentence in the Transition and persistence snapshots section, the only documentation row citing the removed field; the sessrev006 ownership sentence and the sessrev007 declaration sentence sit in the Key Constraints section (`:166-168`), a disjoint span, so the step 8b non-conflict judgment held.
+- Executed in commit e230836c2: "correlation id," was dropped from the prose list, which now reads "id, generation, history, undo boundary, and statistics" - the five fields the snapshot now carries after commit 1; all remaining clauses are verbatim and no field table was added (REQ-004). Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): models.py 453 -> 467 lines (class at :130, the docstring sentence :133-134 -> :135-136, field :138 -> :140, ExportResult :360-364 -> :373-379); session_restore.py 257 -> 256 (construction :247-254 -> :246-253, kwarg :249 -> :248, `fetched` :250 -> :249); session_transition.py 223 lines unchanged with the :63 and :75 pins exact, while the `refresh_session_correlation` import moved :29 -> :31 (the sessrev006 repoint) and `_rollback()` reads :197-207 (pinned :197-208); test_session_restore.py 781 -> 733 (sites :70 -> :72, :166-170 -> :168-172, :572-573 -> :574-575); test_agent_cmd_session.py 1729 -> 1827 (construction :390-392 -> :394-395); agent_14 rows :215/:246 -> :213/:245; cmd_session.py consumer prints :548-550 -> :534-536 and the export call :243 -> :227.
+- Gates in the commit: `check_docs_quality.py` reports no issues (179 files checked) and `check_docs_consistency.py --domain agent` reports no issues with the sibling docs row. Full gates Pass at base b5f1d5b63ec46984e909bdc983ac6a8cce7eec62 (tests/agent 5787 = the sessrev007 closeout count, zero delta as the Plan predicted; lint-imports 10 kept / 0 broken; ruff/mypy/pre-commit/reference-drift green).

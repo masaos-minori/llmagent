@@ -163,15 +163,15 @@ This task is classified as **Path A**. It is a behavior-preserving deletion of t
 - **Residual**: none - both questions in the Issue (doc citation, keep-or-delete) are resolved by verification and recorded here.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm predecessors landed; re-read files; re-capture baselines | In Progress | — | — | — |
-| 2 | Delete fields and construction sites; replace test assertions; run suites | In Progress | — | — | REQ-001..REQ-003 |
-| 3 | Docs edit, regeneration review, docs gates | In Progress | — | — | REQ-004, REQ-005 |
-| 4 | AC greps, diff checks, full gates, report | In Progress | — | — | AC-1..AC-6 |
+| 1 | Confirm predecessors landed; re-read files; re-capture baselines | Completed | — | 2026-12-17 | Predecessors confirmed landed (004/006/007); anchors re-verified with predecessor line shifts recorded (models 453->467, restore 257->256, transition file unchanged with :63/:75 exact, restore test 781->733, cmd_session test 1729->1827, agent_14 rows :215/:246 -> :213/:245); baselines 31/21/85 = 137 (commands suite 85 not 84 - 004 added a test) |
+| 2 | Delete fields and construction sites; replace test assertions; run suites | Completed | — | 2026-12-17 | Commit 324552af0: both fields + construction sites + docstring sentence deleted; three assertions replaced with fetched and the equality test renamed; commands kwarg removed; export API absent from diff |
+| 3 | Docs edit, regeneration review, docs gates | Completed | — | 2026-12-17 | Commit e230836c2: agent_04_01 :44 prose list now five items; regeneration a true no-op (UNK-02 empty), --check green |
+| 4 | AC greps, diff checks, full gates, report | Completed | — | 2026-12-17 | AC greps clean (n_messages export-only, correlation_id none); mutation guard TypeError for both fields; tests/agent 5787 zero delta; full gates Pass at base b5f1d5b63 |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -182,13 +182,13 @@ This task is classified as **Path A**. It is a behavior-preserving deletion of t
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: none - the Issue's single "Needs confirmation" (external citation of `n_messages`) was resolved by verification: no documentation cites it | 4 | Issue candidate | Not created - resolved | — | — |
-| implementations/20261216-075313_01_scripts_agent_services_models.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261216-075313_02_scripts_agent_services_session_restore.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261216-075313_03_scripts_agent_services_session_transition.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261216-075313_04_tests_agent_test_session_restore.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-075313_05_tests_agent_commands_test_agent_cmd_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-075313_06_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-075313_07_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261216-075313_01_scripts_agent_services_models.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261216-075313_02_scripts_agent_services_session_restore.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261216-075313_03_scripts_agent_services_session_transition.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261216-075313_04_tests_agent_test_session_restore.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-075313_05_tests_agent_commands_test_agent_cmd_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-075313_06_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-075313_07_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

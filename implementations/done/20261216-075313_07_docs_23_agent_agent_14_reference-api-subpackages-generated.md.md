@@ -67,8 +67,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run --manifests, review the diff, run --check | Pending | — | — | REQ-005; commit 2; Plan step 3 |
-| 2 | Record the reviewed outcome (expected empty for the two rows) | Pending | — | — | AC-4, UNK-02 |
+| 1 | Run --manifests, review the diff, run --check | Completed | — | 2026-12-17 | REQ-005; commit 2; Plan step 3 |
+| 2 | Record the reviewed outcome (expected empty for the two rows) | Completed | — | 2026-12-17 | AC-4, UNK-02 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -89,3 +89,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-075313
 - **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD b5f1d5b63: the rows had shifted again since the revalidation - `SessionRestoreResult` is at `:213` and `SessionTransitionSnapshot` at `:245` (pinned `:215`/`:246`, moved by the sessrev007 regeneration), both still rendering the unchanged first-line docstrings; the unrelated `write_export` row stayed in the export name surface, and `rg` confirmed `agent_13` has no row for either dataclass.
+- Executed in commit e230836c2 (tool-owned, zero hand edits): `generate_reference_table.py --manifests` rewrote the manifests and `git diff` over `docs/` and `registry/` showed no change to `agent_14`, `agent_13` or any manifest - the predicted no-op, confirming dataclass fields are not manifest entries (UNK-02 resolved as empty; UNK-01's predicted shift was the row positions recorded above, not content). Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): models.py 453 -> 467 lines (class at :130, the docstring sentence :133-134 -> :135-136, field :138 -> :140, ExportResult :360-364 -> :373-379); session_restore.py 257 -> 256 (construction :247-254 -> :246-253, kwarg :249 -> :248, `fetched` :250 -> :249); session_transition.py 223 lines unchanged with the :63 and :75 pins exact, while the `refresh_session_correlation` import moved :29 -> :31 (the sessrev006 repoint) and `_rollback()` reads :197-207 (pinned :197-208); test_session_restore.py 781 -> 733 (sites :70 -> :72, :166-170 -> :168-172, :572-573 -> :574-575); test_agent_cmd_session.py 1729 -> 1827 (construction :390-392 -> :394-395); agent_14 rows :215/:246 -> :213/:245; cmd_session.py consumer prints :548-550 -> :534-536 and the export call :243 -> :227.
+- Gates in the commit: `generate_reference_table.py --check` reports "No drift found" (AC-4); `agent_13` and the export row are absent from the diff (AC-4). Full gates Pass at base b5f1d5b63ec46984e909bdc983ac6a8cce7eec62 (tests/agent 5787 = the sessrev007 closeout count, zero delta as the Plan predicted; lint-imports 10 kept / 0 broken; ruff/mypy/pre-commit/reference-drift green).

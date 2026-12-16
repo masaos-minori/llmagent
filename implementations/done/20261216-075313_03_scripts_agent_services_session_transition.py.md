@@ -71,8 +71,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the correlation_id field and its _capture() assignment | Pending | — | — | REQ-002; commit 1; Plan step 2 |
-| 2 | Run the transition suite (21 post-007) with the siblings landed | Pending | — | — | AC-2, AC-6 |
+| 1 | Delete the correlation_id field and its _capture() assignment | Completed | — | 2026-12-17 | REQ-002; commit 1; Plan step 2 |
+| 2 | Run the transition suite (21 post-007) with the siblings landed | Completed | — | 2026-12-17 | AC-2, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -93,3 +93,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-075313
 - **Related target files**: `scripts/agent/services/session_transition.py`
+## Execution Result (2026-12-17)
+- Adversarial verification at HEAD b5f1d5b63: the file is still 223 lines and both pins were exact - `correlation_id: str | None` at :63 and the `_capture()` assignment at :75; `_capture()` :67-76, `_rollback()` at :197-207 (the pinned `:197-208` window), its restore order history -> `undo_floor` -> identity -> the `dataclasses.fields(snapshot.stats)` loop at :204-205 -> `_refresh_correlation()` (:80-83, now importing from `agent.session_lifecycle` at :31 - the sessrev006 repoint of the pinned `:29` line). A repo-wide `rg correlation_id` outside this file hits only the unrelated `scripts/shared/events.py:15`, confirming the field was unread; no test constructs `SessionTransitionSnapshot` (constructed only inside `_capture()`).
+- Executed in commit 324552af0: the two lines were deleted; `git diff` shows exactly two deletions, with the remaining `_capture()` arguments, `_rollback()` and the class docstring "Immutable copy of every field a transition commit changes." byte-identical - after the deletion the snapshot has five fields (session_id, generation, history, undo_floor, stats), each captured, committed and restored (REQ-002; AC-2/AC-4). Execution-time drift vs the doc baselines (predecessor line shifts, all anchors content-held): models.py 453 -> 467 lines (class at :130, the docstring sentence :133-134 -> :135-136, field :138 -> :140, ExportResult :360-364 -> :373-379); session_restore.py 257 -> 256 (construction :247-254 -> :246-253, kwarg :249 -> :248, `fetched` :250 -> :249); session_transition.py 223 lines unchanged with the :63 and :75 pins exact, while the `refresh_session_correlation` import moved :29 -> :31 (the sessrev006 repoint) and `_rollback()` reads :197-207 (pinned :197-208); test_session_restore.py 781 -> 733 (sites :70 -> :72, :166-170 -> :168-172, :572-573 -> :574-575); test_agent_cmd_session.py 1729 -> 1827 (construction :390-392 -> :394-395); agent_14 rows :215/:246 -> :213/:245; cmd_session.py consumer prints :548-550 -> :534-536 and the export call :243 -> :227.
+- Gates in the commit: `rg -n "correlation_id" scripts/agent/services/session_transition.py` reports no match while the `_refresh_correlation()` wrapper and its "correlation id" docstring stay (AC-2); `tests/agent/services/test_session_transition.py` ran at 21 collected (post-007, as the procedure predicted) with identical outcomes, its failure-restore tests leaving the untouched rollback order pinned. Full gates Pass at base b5f1d5b63ec46984e909bdc983ac6a8cce7eec62 (tests/agent 5787 = the sessrev007 closeout count, zero delta as the Plan predicted; lint-imports 10 kept / 0 broken; ruff/mypy/pre-commit/reference-drift green).
