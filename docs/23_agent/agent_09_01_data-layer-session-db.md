@@ -79,6 +79,8 @@ A `session.sqlite` file that does not match the current schema is archived and r
 
 Residual risk: pattern detection is best-effort. The Fernet key is supplied only through deployed out-of-band configuration and is never committed to the repository.
 
+A section named in a stored `session_summary` row's `partial_sections` is absent rather than zero, whether the read group was skipped by the deadline or its read failed.
+
 ## Responsibility Boundary
 
 - **Implementation**: `agent/diagnostic_store.py`, `db/maintenance.py`

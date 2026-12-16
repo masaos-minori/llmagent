@@ -123,6 +123,7 @@ In addition to `session_summary` and `mid_turn_error`, the following `kind` valu
 `session_summary` is a JSON document of per-session counters: turns, tool calls and errors, LLM transport counters (partial completions, parse errors, heartbeat timeouts, reconnects), token totals, compression and fallback-truncation counts, latency, workflow counts (workflows, tasks, retries, artifact URIs) and RAG query aggregates (`rag_query_count`, `rag_stage_outcomes`). The field set is defined by the summary builder in code, not here.
 
 - The workflow fields fall back to zero or an empty list if querying the workflow DB fails.
+- `partial_sections` names the sections the summary does not assert, and a `rag_query` entry whose payload cannot be parsed counts toward `rag_query_count` while contributing no `rag_stage_outcomes`.
 - A failure to persist diagnostics is logged at DEBUG level and never blocks conversation continuation or session shutdown.
 - The `[diagnostics]` settings (`encryption_key`, `retention_days`,
   `sensitive_fields`) are read fresh once per `DiagnosticStore` operation: edits
