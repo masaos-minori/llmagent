@@ -242,7 +242,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/services/session_restore.py` | `repair_orphan_tool_calls` | `def repair_orphan_tool_calls(messages, session_id, *, boundary_index) -> tuple[list[LLMMessage], int]` | Pair assistant tool_calls rows with tool-result rows at load time. |
 |  | `RestoredSessionState` | `class RestoredSessionState` | State rebuilt from a stored session, ready to be committed atomically. |
 |  | `restore_session` | `async def restore_session(ctx, session_id) -> RestoredSessionState` | Build the restored state of a stored session without mutating ``ctx``. |
-| `scripts/agent/services/session_title.py` | `SessionTitleService` | `class SessionTitleService` | Generate a short LLM-based title for a session and persist it. |
+| `scripts/agent/services/session_title.py` | `SessionTitleService` | `class SessionTitleService` | Generate a short LLM-based title and persist it to a caller-supplied target. |
 | `scripts/agent/services/session_transition.py` | `SessionTransitionRefusedError` | `class SessionTransitionRefusedError` | Raised when a transition is requested while a turn is running. |
 |  | `SessionTransitionSnapshot` | `class SessionTransitionSnapshot` | Immutable copy of every field a transition commit changes. |
 |  | `SessionTransitionService` | `class SessionTransitionService` | Runs ``/clear new`` and ``/session load`` as one atomic transition. |

@@ -1661,7 +1661,7 @@ entries:
   kind: class
   name: SessionTitleService
   signature: class SessionTitleService
-  summary: Generate a short LLM-based title for a session and persist it.
+  summary: Generate a short LLM-based title and persist it to a caller-supplied target.
 - file: scripts/agent/services/session_transition.py
   kind: class
   name: SessionTransitionRefusedError
