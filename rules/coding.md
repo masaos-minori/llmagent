@@ -12,6 +12,7 @@ Enforced by ruff, mypy, and ast-grep. Do not violate.
 | Import order | enforced by ruff `I` rules (isort-compatible) |
 | Module addition | see `rules/env.md`, section "Architecture", for the `deploy.sh` impact |
 | MCP server addition | create `config/<key>_mcp_server.toml` with app config and `[mcp_servers.<key>]` transport section |
+| Session test schema | agent-domain tests build session databases from `db.schema_sql` via `tests/agent/_session_test_store.py`; never copy DDL into test modules |
 
 ## Deprecation policy
 
