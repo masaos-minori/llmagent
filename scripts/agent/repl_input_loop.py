@@ -14,7 +14,6 @@ from collections.abc import Callable
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, cast
 
-from agent.commands.mixin_base import refresh_session_correlation
 from agent.output_tags import OutputTag
 from agent.repl_input_controller import (
     InputOutcome,
@@ -24,6 +23,7 @@ from agent.repl_input_controller import (
     ReplInputController,
     get_input_controller,
 )
+from agent.session_lifecycle import refresh_session_correlation
 from agent.session_store_repo import SchemaMissingError
 from agent.shutdown_budget import ShutdownBudget, ShutdownPhase
 from agent.turn_persistence import ConversationPersistenceError

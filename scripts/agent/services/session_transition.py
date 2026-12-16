@@ -26,9 +26,9 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from agent.commands.mixin_base import refresh_session_correlation, reset_session_stats
 from agent.diagnostic_store import DiagnosticStore
 from agent.services.session_restore import RestoredSessionState, restore_session
+from agent.session_lifecycle import refresh_session_correlation, reset_session_stats
 from agent.session_persister import SessionPersister
 
 if TYPE_CHECKING:

@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from agent.commands.mixin_base import refresh_session_correlation
 from agent.context import ConversationState
 from agent.services.conversation_service import clear_conversation
 from agent.services.session_restore import restore_session
 from agent.services.session_transition import SessionTransitionService
+from agent.session_lifecycle import refresh_session_correlation
 
 
 def _make_corr_ctx(session_id: int | None = 1) -> MagicMock:

@@ -11,10 +11,10 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from agent.commands.mixin_base import reset_session_stats
 from agent.services.enums import ConversationActionType
 from agent.services.models import ConversationActionResult
 from agent.services.session_transition import SessionTransitionService
+from agent.session_lifecycle import reset_session_stats
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
