@@ -25,7 +25,10 @@ from agent.services.session_transition import (
 from agent.session import AgentSession
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
-from tests.agent.test_session_restore import _SCHEMA_SQL, _FakeSQLiteHelper
+from tests.agent._session_test_store import FakeSQLiteHelper as _FakeSQLiteHelper
+from tests.agent._session_test_store import session_ddl
+
+_SCHEMA_SQL = session_ddl()
 
 SYSTEM = {"role": "system", "content": "Canonical prompt."}
 OLD_HISTORY = [

@@ -44,9 +44,6 @@ from tests.agent._session_test_store import (
     FaultInjectingFakeSQLiteHelper as _FakeSQLiteHelper,
 )
 from tests.agent._session_test_store import session_ddl
-from tests.agent._session_test_store import (
-    write_lock as _write_lock,  # noqa: F401 - orchestrator bridge until Phase 6
-)
 
 _SCHEMA_SQL = session_ddl()
 

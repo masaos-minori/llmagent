@@ -44,12 +44,18 @@ from shared.llm_exceptions import LLMErrorKind, LLMTransportError
 from shared.llm_types import LLMMessage, LLMResponse
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
-from tests.agent.test_turn_persistence import (
-    _SCHEMA_SQL,
-    _FakeSQLiteHelper,
-    _write_lock,
+from tests.agent._session_test_store import (
+    FaultInjectingFakeSQLiteHelper as _FakeSQLiteHelper,
+)
+from tests.agent._session_test_store import (
+    session_ddl,
+)
+from tests.agent._session_test_store import (
+    write_lock as _write_lock,
 )
 from tests.conftest import attach_audit
+
+_SCHEMA_SQL = session_ddl()
 
 
 async def _await_raising(
@@ -3960,6 +3966,8 @@ class _InjectingSQLiteHelper(_FakeSQLiteHelper):
     so one flag fails every turn write without derailing the compensation
     DELETE or marker capture."""
 
+    _initialized_conns: set[int] = set()
+
     def _guard(self, sql: str = "") -> None:
         if self._state is not None and self._state.get("fail_inserts"):
             if sql.lstrip().upper().startswith("INSERT"):
@@ -3967,11 +3975,11 @@ class _InjectingSQLiteHelper(_FakeSQLiteHelper):
 
     def execute(self, sql: str, params: tuple | dict = ()) -> sqlite3.Cursor:
         conn_id = id(self._conn)
-        if conn_id not in _FakeSQLiteHelper._initialized_conns:
+        if conn_id not in _InjectingSQLiteHelper._initialized_conns:
             with _write_lock:
-                if conn_id not in _FakeSQLiteHelper._initialized_conns:
+                if conn_id not in _InjectingSQLiteHelper._initialized_conns:
                     self._conn.executescript(_SCHEMA_SQL)
-                    _FakeSQLiteHelper._initialized_conns.add(conn_id)
+                    _InjectingSQLiteHelper._initialized_conns.add(conn_id)
         self._guard(sql)
         return self._conn.execute(sql, params)
 
