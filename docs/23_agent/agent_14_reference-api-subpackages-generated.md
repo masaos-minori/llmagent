@@ -214,6 +214,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `McpProbeResult` | `class McpProbeResult` | Result of probing a single MCP server's health status. |
 |  | `SessionRestoreResult` | `class SessionRestoreResult` | Result of restoring a session from the database. |
 |  | `DeletedRow` | `class DeletedRow` | A single deleted message row's identity, returned by the DB-side undo. |
+|  | `SessionTarget` | `class SessionTarget` | Immutable identity of a session at one point in time. |
 |  | `UndoResult` | `class UndoResult` | Result of undoing a conversation action. |
 |  | `ConversationActionResult` | `class ConversationActionResult` | Result of executing a conversation action. |
 |  | `ContextStateView` | `class ContextStateView` | Current context state view including character/token budgets and compression info. |

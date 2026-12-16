@@ -151,7 +151,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `redact_url` | `def redact_url(url) -> str` | Strip userinfo, query, and fragment from a URL, keeping scheme, host, and path. |
 |  | `redact_path` | `def redact_path(path) -> str` | Return a logical identifier for a filesystem path, never the absolute path. |
 | `scripts/agent/session.py` | `SchemaMissingError` | `class SchemaMissingError` | Raised when required SQLite schema tables are missing. |
-|  | `SessionTarget` | `class SessionTarget` | Immutable identity of a session at one point in time. |
 |  | `AgentSession` | `class AgentSession` | Manages REPL session and message persistence in SQLite. |
 | `scripts/agent/session_message_repo.py` | `SessionMessageRepository` | `class SessionMessageRepository` | Repository for session message operations. |
 | `scripts/agent/session_persister.py` | `WarningSink` | `class WarningSink` | Where non-fatal persistence warnings are written (``CLIView`` satisfies it). |

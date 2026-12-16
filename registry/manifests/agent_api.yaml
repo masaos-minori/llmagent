@@ -1513,6 +1513,11 @@ entries:
   summary: A single deleted message row's identity, returned by the DB-side undo.
 - file: scripts/agent/services/models.py
   kind: class
+  name: SessionTarget
+  signature: class SessionTarget
+  summary: Immutable identity of a session at one point in time.
+- file: scripts/agent/services/models.py
+  kind: class
   name: UndoResult
   signature: class UndoResult
   summary: Result of undoing a conversation action.
@@ -1707,11 +1712,6 @@ entries:
   name: SchemaMissingError
   signature: class SchemaMissingError
   summary: Raised when required SQLite schema tables are missing.
-- file: scripts/agent/session.py
-  kind: class
-  name: SessionTarget
-  signature: class SessionTarget
-  summary: Immutable identity of a session at one point in time.
 - file: scripts/agent/session.py
   kind: class
   name: AgentSession
