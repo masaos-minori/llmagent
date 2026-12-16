@@ -168,16 +168,16 @@ This task is classified as **Path A**. It is a single dead-code deletion with a 
 - **Residual**: none - both Issue Needs-confirmation questions were resolved by verification.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-capture baselines and run the no-caller scan | In Progress | 2026-12-15T21:11:02Z | — | REQ-003; AC-3 |
-| 2 | Delete the method, store, docstring half, and imports | In Progress | 2026-12-15T21:11:02Z | — | REQ-001, REQ-002; AC-1, AC-2 |
-| 3 | Replace the facade tests with the absence guard | In Progress | 2026-12-15T21:11:02Z | — | REQ-004, REQ-005; AC-4 |
-| 4 | Correct `agent_12` and run the docs gates | In Progress | 2026-12-15T21:11:02Z | — | REQ-006; AC-5 |
-| 5 | Run the gates and report scan results | In Progress | 2026-12-15T21:11:02Z | — | REQ-007; AC-1 to AC-7 |
+| 1 | Re-capture baselines and run the no-caller scan | Completed | 2026-12-15T21:11:02Z | 2026-12-16 | Baselines re-captured at 9c094999f: test_agent_session 69, regression_persist 6, tests/agent 5773; REQ-003 scan clean (sole site context.py:431, no diagnostics_cfg caller) |
+| 2 | Delete the method, store, docstring half, and imports | Completed | 2026-12-15T21:11:02Z | 2026-12-16 | REQ-001, REQ-002; AC-1, AC-2; commit 7656f735a; AC-1 note: only tests/ matches are the guard's three lines |
+| 3 | Replace the facade tests with the absence guard | Completed | 2026-12-15T21:11:02Z | 2026-12-16 | REQ-004, REQ-005; AC-4; commit 7656f735a; 69 to 68 and 6 to 4; -k session-or-diagnostic 585 |
+| 4 | Correct `agent_12` and run the docs gates | Completed | 2026-12-15T21:11:02Z | 2026-12-16 | REQ-006; AC-5; commit e514b4a06; Ownership bullet added; UNK-02 no reference drift |
+| 5 | Run the gates and report scan results | Completed | 2026-12-15T21:11:02Z | 2026-12-16 | Full gates Pass at base 9c094999f8f248a69a0826db3410f9bcf53310fe; AC-6 paths empty; REQ-007 census: four sites at HEAD, dead session.py site removed, live orchestrator.py:91-92 / repl.py:83 / session_transition.py:97-98 untouched; UNK-01: no diagnostics_cfg caller appeared |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -188,10 +188,10 @@ This task is classified as **Path A**. It is a single dead-code deletion with a 
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: none - both Issue Needs-confirmation questions were resolved by adversarial verification (no external caller; no constructor-contract conflict) | 5 | Issue candidate | Not created - resolved | — | — |
-| implementations/20261216-060700_01_scripts_agent_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-060700_02_tests_agent_test_agent_session.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-060700_03_tests_agent_test_regression_diagnostic_persist.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-060700_04_docs_23_agent_agent_12_reference-api.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261216-060700_01_scripts_agent_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-060700_02_tests_agent_test_agent_session.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-060700_03_tests_agent_test_regression_diagnostic_persist.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-060700_04_docs_23_agent_agent_12_reference-api.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

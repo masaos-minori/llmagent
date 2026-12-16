@@ -11,6 +11,7 @@
 - Verified at HEAD 146f02001 (418 lines): `__init__` spans `:163-188` (`diagnostics_cfg` keyword `:167`, fallback `:184-185`, construction `:186-188`); `save_diagnostic` is `:223-232` (warn-and-return on `session_id is None`, else `self._diagnostic_store.save(self.session_id, kind="llm_transport_error", ...)`); the import block is `:10-26` with `SQLiteHelper` at `:15` and the `TYPE_CHECKING` block at `:24-26`.
 - The `sessrev009` procedure (pass 20261216-051735) edits the same import block (`SessionTarget` move, `dataclass` import removal at `:11`); this file lands after it (Plan `Depends on` bullet), so locate the three deleted imports by name, not by line number.
 - `scripts/agent/context.py:431` (`AgentSession(db_config=self.cfg.db)`) is the only production construction site and passes no `diagnostics_cfg`; if the REQ-003 scan at Plan step 1 finds any caller passing the keyword, stop and report (Issue stop condition).
+- Re-verified at execution time 2026-12-16 (HEAD 9c094999f, post-`sessrev011` closeout): the `sessrev009`/`sessrev013` edits shifted the file -13 lines (405 lines now) - `SQLiteHelper` `:14`, `build_agent_config` `:17`, `DiagnosticStore` `:18`, the `TYPE_CHECKING` block `:23-26` (`DiagnosticsConfig` `:24`, keep `ConversationState` `:25`); `__init__` spans `:150-175` (`diagnostics_cfg` keyword `:154`, docstring paragraphs `:159-163`, fallback `:171-172`, construction `:173-175`); `save_diagnostic` is `:210-219`. The REQ-003 scan re-ran clean: `scripts/agent/context.py:431` (`AgentSession(db_config=self.cfg.db)`) is still the sole production construction site and no `AgentSession(` call passes `diagnostics_cfg`.
 - Commit order is the Plan's Implementation steps and Release unit 1: commit 1 combines phases 2 and 3 (production deletion plus the facade-test replacement) so the suite is green at every commit; commit 2 (phase 4) is the doc edit. Phase 1 is the baseline capture plus the REQ-003 stop-condition scan, phase 5 the gate run.
 - Verified at HEAD 146f02001: no commits between evidence revision e18fd3440 and HEAD touch the four target files, the sole production `AgentSession` construction site is `scripts/agent/context.py:431` (no `diagnostics_cfg`), and the three live `DiagnosticStore` sites (`scripts/agent/orchestrator.py:91`, `scripts/agent/repl.py:83`, `scripts/agent/services/session_transition.py:97`) are absent from this Plan's diff.
 
@@ -76,8 +77,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the facade method, the store half of __init__, the docstring paragraphs, and the three imports in commit 1 | Pending | — | — | REQ-001, REQ-002; commit 1; Plan step 2 |
-| 2 | Run the AC-1 greps and the static gates for this file | Pending | — | — | AC-1, AC-2 |
+| 1 | Delete the facade method, the store half of __init__, the docstring paragraphs, and the three imports in commit 1 | Completed | — | 2026-12-16 | REQ-001, REQ-002; commit 7656f735a; Plan step 2 |
+| 2 | Run the AC-1 greps and the static gates for this file | Completed | — | 2026-12-16 | AC-1 greps + ruff/mypy; lint-imports 10 kept 0 broken |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -98,3 +99,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-060700
 - **Related target files**: `scripts/agent/session.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 9c094999f (post-`sessrev011` closeout): -13-line shift recorded (annotation bullet) - `SQLiteHelper` `:14`, `build_agent_config` `:17`, `DiagnosticStore` `:18`, `TYPE_CHECKING` block `:23-26` (`DiagnosticsConfig` `:24`, `ConversationState` `:25` kept), `__init__` `:150-175`, `diagnostics_cfg` `:154`, docstring paragraphs `:159-163`, fallback `:171-172`, construction `:173-175`, `save_diagnostic` `:210-219`. The REQ-003 scan re-ran clean: `scripts/agent/context.py:431` is still the sole production construction site and no `AgentSession(` call passes `diagnostics_cfg` (stop condition not triggered).
+- Executed in commit 7656f735a: the method, the keyword, the fallback, the construction, and the `:159-163` paragraphs deleted (the remaining `__init__` docstring is the first sentence on one line); the `:17`, `:18`, `:24` imports deleted; `SQLiteHelper` and every other import byte-identical (Procedure step 2).
+- Gates in the commit: AC-1 - `rg save_diagnostic scripts/ tests/` has zero `scripts/` matches and only the guard test's three lines in `tests/` (the AC's intent is the facade call/definition gone; the REQ-004 guard necessarily names the method); `rg -n "diagnostics_cfg|_diagnostic_store|build_agent_config|DiagnosticStore|DiagnosticsConfig" scripts/agent/session.py` empty; `SQLiteHelper` present at `:14`; ruff and mypy green; `lint-imports` "Contracts: 10 kept, 0 broken" with the `config_builders` / `diagnostic_store` / type-only `config_dataclasses` edges removed from `agent.session`; AC-6 paths byte-identical. Full gates Pass at base 9c094999f (hidden runtime-arg gates run standalone: `check_docs_consistency --domain agent` clean, `check_module_size` ALL OK).

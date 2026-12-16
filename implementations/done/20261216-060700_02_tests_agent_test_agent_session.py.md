@@ -10,6 +10,7 @@
 
 - Verified at HEAD 146f02001 (944 lines, 68 tests): the precedent guard is `:863-865` (`assert not hasattr(AgentSession, "delete_last_turn")` with a one-line comment); `TestSaveDiagnosticIsolation` spans `:868-900` (tests at `:871` and `:885`; `diag_mock = MagicMock()` at `:877` and `:891`; `session._diagnostic_store = diag_mock` at `:878` and `:892`; `save_diagnostic` calls at `:879` and `:893`); the next section comment (`# ── turn_boundary()`) starts at `:903`.
 - The guard test goes inside the same class-region slot the deleted class occupied, immediately after the `delete_last_turn` guard, so the two absence guards sit together.
+- Re-verified at execution time 2026-12-16 (HEAD 9c094999f): the anchors sit -85 lines lower - the `delete_last_turn` guard is `:778-780` (inside `TestAgentSessionRagBoundary`, which starts `:755`) and `TestSaveDiagnosticIsolation` spans `:783-815` (tests at `:786` and `:800`; `diag_mock = MagicMock()` at `:792` and `:806`; `session._diagnostic_store = diag_mock` at `:793` and `:807`; `save_diagnostic` calls at `:794` and `:808`); the `# ── turn_boundary() ──` section comment follows at `:818`. Collected baseline re-captured: 69 (the Plan's 68 pre-dates the `sessrev013`/`sessrev009` additions), so the executed target is 68 (-2 deleted, +1 guard).
 - Commit order is the Plan's Implementation steps and Release unit 1: commit 1 combines phases 2 and 3 (production deletion plus the facade-test replacement) so the suite is green at every commit; commit 2 (phase 4) is the doc edit. Phase 1 is the baseline capture plus the REQ-003 stop-condition scan, phase 5 the gate run.
 - Verified at HEAD 146f02001: no commits between evidence revision e18fd3440 and HEAD touch the four target files, the sole production `AgentSession` construction site is `scripts/agent/context.py:431` (no `diagnostics_cfg`), and the three live `DiagnosticStore` sites (`scripts/agent/orchestrator.py:91`, `scripts/agent/repl.py:83`, `scripts/agent/services/session_transition.py:97`) are absent from this Plan's diff.
 
@@ -69,8 +70,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete TestSaveDiagnosticIsolation and add the absence guard in commit 1 | Pending | — | — | REQ-004; commit 1; Plan step 3 |
-| 2 | Run the module at baseline - 1 and confirm byte-identical siblings | Pending | — | — | AC-4 |
+| 1 | Delete TestSaveDiagnosticIsolation and add the absence guard in commit 1 | Completed | — | 2026-12-16 | REQ-004; commit 7656f735a; Plan step 3 |
+| 2 | Run the module at baseline - 1 and confirm byte-identical siblings | Completed | — | 2026-12-16 | module 69 to 68; diff is deleted class + guard only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +92,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-060700
 - **Related target files**: `tests/agent/test_agent_session.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 9c094999f: -85-line shift recorded (annotation bullet) - guard precedent `:778-780` inside `TestAgentSessionRagBoundary` (`:755`), deleted class `:783-815`; collected baseline re-captured at 69, so the Plan's "68 at HEAD / 67 at execution" wording is an arithmetic slip against the moved tree - the executed delta wording (execution-time baseline -1) holds.
+- Executed in commit 7656f735a: `TestSaveDiagnosticIsolation` (both tests, MagicMock store swap and kind assertion) deleted and `test_save_diagnostic_absent_from_facade` added in the precedent's style (one comment line plus `assert not hasattr(...)`) immediately after the `delete_last_turn` guard in the same class - the two absence guards now sit together.
+- Gates in the commit: module 69 to 68 passed (`-2 +1`); the `git diff` contains the deleted class and the added guard only (REQ-004); ruff and format clean; the `patch("agent.session.SQLiteHelper")` convention users elsewhere untouched. Full gates Pass at base 9c094999f.
