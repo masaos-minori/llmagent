@@ -11,6 +11,7 @@
 - Verified at HEAD 146f02001: the file has 12 tests; `test_generate_success_returns_title` (`:101-118`) is the mocked-`http.post` pattern to copy (`AsyncMock` on `ctx.services_required.http.post`, `mock_resp.content` via `orjson.dumps`, `target=None` pin at `:118`); no test today constructs input longer than 200 chars or asserts the prompt payload.
 - `sessrev013`'s procedure (`implementations/20261216-044110_12_tests_agent_services_test_session_title.py.md`) repoints this file's fixture import at `:19` to `tests.agent._session_test_store` and lands before this Plan; locate the mock pattern by name rather than trusting `:101-118` line numbers at execution time.
 - The behavior locks this test must not disturb: the staleness trio at `:175`, `:193`, `:215` and the `target=None` pin at `:118` (which `sessrev011` will later move deliberately).
+- Re-verified at execution time 2026-12-16 (HEAD 7cff7d7d1): `test_generate_success_returns_title` measures `:104-121` and the staleness trio sits at `:178`, `:196`, `:218` - a uniform +3 shift from the fixture-import repoint that `sessrev013` landed, as this document anticipated; the `target=None` pin stays at `:118` and the fixture import is at `:19`-`:20`. Baselines re-captured: module 12, `tests/agent/services` 775, `test_agent_cmd_session.py` 84.
 - Commit order (Plan Implementation steps): commit 1 (phase 2) is the constant plus slice switch, commit 2 (phase 3) the pin test, commit 3 (phase 4) the doc sentence; each revert removes exactly one concern.
 
 ## Design decisions
@@ -73,8 +74,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the prompt-pinning test following the mocked http.post pattern | Pending | — | — | REQ-005; commit 2; Plan step 3 |
-| 2 | Run the module and services suites and confirm the added-only diff | Pending | — | — | AC-3, AC-6 |
+| 1 | Add the prompt-pinning test following the mocked http.post pattern | Completed | — | 2026-12-16 | REQ-005; commit d28968439; Plan step 3 |
+| 2 | Run the module and services suites and confirm the added-only diff | Completed | — | 2026-12-16 | AC-3, AC-6; 12 to 13 / 775 to 776; added-only diff |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -95,3 +96,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-053236
 - **Related target files**: `tests/agent/services/test_session_title.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 7cff7d7d1: +3 line shift recorded (annotation bullet) as the document anticipated - success test `:104-121`, staleness trio `:178/:196/:218`; the `target=None` pin stayed at `:118` and the `sessrev013` fixture import at `:19-20`. Baselines re-captured: module 12, `tests/agent/services` 775, cmd_session 84.
+- Executed in commit d28968439: `test_generate_caps_prompt_input_at_bound` inserted after the success test following its mocked-`http.post` pattern; payload captured via `call_args.kwargs["json"]`; over-bound `long_input = "a" * 500` asserted against `_TITLE_PROMPT.format(text=long_input[:_TITLE_PROMPT_INPUT_MAX_CHARS])`, the under-bound `"hello world"` case asserted exactly, and `temperature`/`max_tokens` compared by `is` identity with the `ctx.cfg.llm` attributes (REQ-005c request-shape coupling named).
+- Gates in the commit: AC-3 - module 12 to 13, all pass; AC-6 - `tests/agent/services` 775 to 776; the diff is added-only (0 deleted lines), so the 12 existing tests, the staleness trio and the `target=None` pin are byte-identical; ruff (order-by-type from-import order) and format clean.

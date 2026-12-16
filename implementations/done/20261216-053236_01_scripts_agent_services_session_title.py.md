@@ -12,6 +12,7 @@
 - `_TITLE_PROMPT` has no consumer outside the module (`rg -n "_TITLE_PROMPT" scripts/ tests/` matches only this module plus the Plan's phase-3 test import); the constant is private, so the generated API index is unaffected.
 - The closed ownership decision (`plans/done/20261019-215053_plan.md`) puts `SESSION_TITLE_STORAGE_MAX_CHARS` / `SESSION_TITLE_DISPLAY_MAX_CHARS` at `scripts/agent/session.py:35-36` and `SESSION_TITLE_TRUNCATE_AT` at `scripts/agent/commands/session_title.py:18`; all three stay byte-identical (REQ-003).
 - `scripts/agent/config_dataclasses.py:141-142` (`title_llm_temperature: float = 0.1`, `title_llm_max_tokens: int = 20`) and `:160` ("no validators per repo convention") are the evidence for keeping the bound a code constant; that file must stay byte-identical (REQ-004).
+- Re-verified at execution time 2026-12-16 (HEAD 7cff7d7d1, post-`sessrev009`): the two `session.py` constants now sit at `:34-35` and `SESSION_TITLE_TRUNCATE_AT` at `commands/session_title.py:20` - line drift from `sessrev009` commit f66805cdc; all cited regions are byte-identical in content. `_TITLE_PROMPT` `:25`, `generate()` `:52`, the `:60` slice, the `:66-72` request body and `config_dataclasses.py:141-142`/`:160` match with no drift.
 - Commit order (Plan Implementation steps): commit 1 (phase 2) is the constant plus slice switch, commit 2 (phase 3) the pin test, commit 3 (phase 4) the doc sentence; each revert removes exactly one concern.
 
 ## Design decisions
@@ -78,8 +79,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the constant beside the prompt and switch the slice | Pending | — | — | REQ-001 to REQ-003; commit 1; Plan step 2 |
-| 2 | Run the AC-1 greps, the untouchable-file diff check, ruff and mypy | Pending | — | — | AC-1, AC-2; REQ-004 no-config gate |
+| 1 | Add the constant beside the prompt and switch the slice | Completed | — | 2026-12-16 | REQ-001 to REQ-003; commit e134532cb; Plan step 2 |
+| 2 | Run the AC-1 greps, the untouchable-file diff check, ruff and mypy | Completed | — | 2026-12-16 | AC-1, AC-2; REQ-004 gate: untouchable diff empty; 12+84 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -100,3 +101,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-053236
 - **Related target files**: `scripts/agent/services/session_title.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 7cff7d7d1 (post-`sessrev009` closeout): drift recorded (annotation bullet) - the two `session.py` constants at `:34-35` and `SESSION_TITLE_TRUNCATE_AT` at `commands/session_title.py:20` from `sessrev009` line moves; `_TITLE_PROMPT` `:25`, `generate()` `:52`, the `:60` slice, the `:66-72` request body and `config_dataclasses.py:141-142`/`:160` byte-identical. REQ-007 confirmation: `rg -n "_TITLE_PROMPT" scripts/ tests/` matches only the module (definition `+` use), so no outside consumer exists.
+- Executed in commit e134532cb: the comment block `:27-29` (LLM-seen text; independent of the SESSION_TITLE_ family; code constant, not configuration) plus `_TITLE_PROMPT_INPUT_MAX_CHARS = 200` at `:30` immediately after the prompt, and the `:65` slice `first_input[:_TITLE_PROMPT_INPUT_MAX_CHARS]` - value 200 unchanged, so generated-title behavior is byte-identical (REQ-003).
+- Gates in the commit: AC-1 - `rg "\[:[0-9]+\]"` 0 matches, definition plus the one use; AC-2 - diff of `session.py`, `commands/session_title.py`, `config_dataclasses.py` empty; ruff, ruff format and mypy green; test_session_title 12 and cmd_session 84 passed unchanged; module size growth ~200 bytes, `check_module_size` Pass inside the full gates at base 7cff7d7d1. UNK-02 reported: no request-size assertion exists in the HTTP layer, and the unchanged value cannot regress it.

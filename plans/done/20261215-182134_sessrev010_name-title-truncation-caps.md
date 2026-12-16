@@ -169,16 +169,16 @@ This task is classified as **Path A**. Three target rows, one constant, one test
 - **Residual**: `UNK-01` (config owner decision) and `UNK-02` (value intentionality) are reported, not implemented.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-capture baselines and confirm the agent_07_07 no-edit finding | In Progress | 2026-12-15T20:36:25Z | — | Baselines for AC-3 to AC-6 |
-| 2 | Add the constant and switch the slice | In Progress | 2026-12-15T20:36:25Z | — | REQ-001 to REQ-003; AC-1, AC-2 |
-| 3 | Add the prompt-pinning test | In Progress | 2026-12-15T20:36:25Z | — | REQ-005; AC-3 |
-| 4 | Add the `agent_04_01` sentence | In Progress | 2026-12-15T20:36:25Z | — | REQ-006; AC-4 |
-| 5 | Run the gates and report confirmations | In Progress | 2026-12-15T20:36:25Z | — | REQ-004, REQ-007; AC-2, AC-4 to AC-6; the `UNK-01` / `UNK-02` residuals |
+| 1 | Re-capture baselines and confirm the agent_07_07 no-edit finding | Completed | 2026-12-15T20:36:25Z | 2026-12-16 | Baselines 12/775/84 re-captured at 7cff7d7d1; agent_07_07 no-edit finding confirmed (:60 is only the /session rename row) |
+| 2 | Add the constant and switch the slice | Completed | 2026-12-15T20:36:25Z | 2026-12-16 | REQ-001 to REQ-003; AC-1, AC-2; commit e134532cb |
+| 3 | Add the prompt-pinning test | Completed | 2026-12-15T20:36:25Z | 2026-12-16 | REQ-005; AC-3; commit d28968439 |
+| 4 | Add the `agent_04_01` sentence | Completed | 2026-12-15T20:36:25Z | 2026-12-16 | REQ-006; AC-4; commit 637b602be |
+| 5 | Run the gates and report confirmations | Completed | 2026-12-15T20:36:25Z | 2026-12-16 | Full gates Pass at base 7cff7d7d1; diff = 3 in-scope files; UNK-01/UNK-02 reported, not implemented |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -189,9 +189,9 @@ This task is classified as **Path A**. Three target rows, one constant, one test
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: config move candidate - if the owner overrides the code-constant recommendation (`UNK-01`), the bound moves to the `scripts/agent/config_dataclasses.py` `LLMConfig` `title_llm_*` neighborhood as a new Issue | 5 | Issue candidate | Not created - owner decision | — | — |
-| implementations/20261216-053236_01_scripts_agent_services_session_title.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-053236_02_tests_agent_services_test_session_title.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-053236_03_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261216-053236_01_scripts_agent_services_session_title.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-053236_02_tests_agent_services_test_session_title.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-053236_03_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
