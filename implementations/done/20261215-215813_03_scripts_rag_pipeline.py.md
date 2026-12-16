@@ -45,6 +45,7 @@
 - `rg -n "search_diagnostics" scripts/rag`: only the five permitted files match (AC-1).
 - `uv run pytest tests/rag/test_stage_observability.py tests/rag/test_pipeline_outcomes.py -q`: passes unchanged (Plan Validation plan).
 - After Phase 8: `rg -n "refine_context()" scripts/rag/pipeline.py`: no match (docstring names the renamed function; AC-2, AC-7).
+- Gate resolved (2026-12-16): piprev001 phase 3 landed in commit bca9ac43a; located by content at execution, the construction argument sat at `:132` and the docstring step-2 line at `:193` (both shifted from the frozen `:135` / `:194-197` baseline). The reset comment's "carries stale diagnostics" phrasing was removed as a derived detail of the collaborator deletion.
 
 ## Completion criteria
 - The construction site carries no `search_diagnostics` argument and the fallback-chain docstring names the renamed function with its owning file, with the stage-record reads unchanged (REQ-002, REQ-009; AC-1, AC-7).
@@ -57,9 +58,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Drop the constructor argument at the `AugmentRefiner` construction site (Plan Phase 2) | Pending | — | — | REQ-002; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 3 - that Plan edits this file's :44-46 and :194-197, so the site is re-located by content after its edits land |
-| 2 | Rename the function named in the fallback-chain docstring (Plan Phase 8) | Pending | — | — | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 3 - that Plan rewrites the same docstring region first |
-| 3 | Run the AC-1 `rg` check and the pipeline construction tests (Plan Phase 2, 9) | Pending | — | — | AC-1, AC-7, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 3 - that Plan edits this file first |
+| 1 | Drop the constructor argument at the `AugmentRefiner` construction site (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-002; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 3 - that Plan edits this file's :44-46 and :194-197, so the site is re-located by content after its edits land |
+| 2 | Rename the function named in the fallback-chain docstring (Plan Phase 8) | Completed | 2026-12-16 | 2026-12-16 | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 3 - that Plan rewrites the same docstring region first |
+| 3 | Run the AC-1 `rg` check and the pipeline construction tests (Plan Phase 2, 9) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-7, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 3 - that Plan edits this file first |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

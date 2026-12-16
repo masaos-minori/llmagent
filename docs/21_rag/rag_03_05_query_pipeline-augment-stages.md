@@ -45,7 +45,7 @@ AugmentStage formats `ctx.reranked` for the LLM. `_format_chunks` (`scripts/rag/
 - Stores in `ctx.augment_result`; the stage lifecycle copies the value into `PipelineRunResult.augment_result` (`scripts/rag/stage_lifecycle.py`), which `RagPipeline.augment()` consumes
 - Sanitizes content inside `format_chunk_content()`, which applies `rag.utils.sanitize_document()` first — the shared sanitize-then-truncate-then-flatten contract, with no truncation or flattening at this site
 - If `reranked` is empty, returns `[RAG_CONTEXT_START]\n\n[RAG_CONTEXT_END]`
-- Refined path: `scripts/rag/pipeline_refiner.py` passes the model output through `sanitize_document_full` and wraps the sanitized text with the same `[RAG_CONTEXT_START]` / `[RAG_CONTEXT_END]` markers, so the refined path produces the same outer structure as the raw-chunk path. Marker neutralization runs before the wrap, so a marker inside the model output cannot close the boundary. The detection categories and per-category counts are logged without document text. This is risk reduction at the formatting site, not a claim that retrieved content is trustworthy.
+- Refined path: `refine_reranked_chunks()` (`scripts/rag/pipeline_refiner.py`) produces the refined text by compressing the reranked hits through `RagLLM.refine_context()`, then passes the model output through `sanitize_document_full` and wraps the sanitized text with the same `[RAG_CONTEXT_START]` / `[RAG_CONTEXT_END]` markers, so the refined path produces the same outer structure as the raw-chunk path. Marker neutralization runs before the wrap, so a marker inside the model output cannot close the boundary. The detection categories and per-category counts are logged without document text. This is risk reduction at the formatting site, not a claim that retrieved content is trustworthy.
 
 **Stage Status (Explicit in code):** AugmentStage reports its own status through the same stage loop as the other stages, so its result carries a status and timings: `success` when the formatting produced a block from non-empty `ctx.reranked`, and `degraded` with reason `no reranked results` when `ctx.reranked` is empty (the empty boundary block is still stored in `ctx.augment_result` and carried in `PipelineRunResult.augment_result`, while `RagPipeline.augment()` returns `""` for empty `reranked` before reading the block).
 
@@ -59,19 +59,18 @@ This differs from `sanitize_document_full()`, which also returns a `SanitizeResu
 
 ### 5.6 AugmentRefiner Class (`scripts/rag/augment.py`)
 
-**Purpose:** Owns context refinement related state and behavior extracted from `RagPipeline`. Dependencies (`RagConfig`, optional status callback, diagnostics object, optional `RagLLM`) are injected through the constructor.
+**Purpose:** Owns context refinement related state and behavior extracted from `RagPipeline`. Dependencies (`RagConfig`, optional status callback, optional `RagLLM`) are injected through the constructor.
 
-The optional constructor parameters fall into three categories by consequence of omission:
+The optional constructor parameters fall into two categories by consequence of omission:
 
 - **Observational callback** (`on_status`): purely informational — it forwards data to an external caller and has no effect on `AugmentRefiner`'s own refiner behavior if omitted. Leaving it as its no-op default means the caller loses visibility into those events but nothing else changes.
 - **Functionally required** (`llm`): omitting `llm` while `run_refiner()` is invoked with `use_refiner=true` raises `ValueError` at call time; there is no silent degradation.
-- **Functionally inert default** (`search_diagnostics`): its default value (a fresh `SearchDiagnostics()`) only determines the diagnostics object's starting state before the first update; omitting it has no other functional consequence.
 
 #### Methods
 
 ##### `run_refiner(reranked, query)` — Context refinement
 
-Returns `RefineResult` (`scripts/rag/pipeline_refiner.py`): `text` is the summarized context, or `None` on failure (raw chunks are then used); `reason` is the failure reason, `None` on success.
+Returns `RefineResult` produced by `refine_reranked_chunks()` (`scripts/rag/pipeline_refiner.py`): `text` is the summarized context, or `None` on failure (raw chunks are then used); `reason` is the failure reason, `None` on success.
 
 Raises `ValueError` if `llm` dependency not injected.
 
@@ -79,7 +78,7 @@ Side effects: appends a `StageResult` recorded under the `refiner` stage name wi
 
 #### Integration with RagPipeline
 
-`RagPipeline` instantiates `AugmentRefiner` via constructor injection and delegates refiner operations to it. The class maintains its own `SearchDiagnostics` and `StageResult` tracking separate from `RagPipeline`'s own diagnostics.
+`RagPipeline` instantiates `AugmentRefiner` via constructor injection and delegates refiner operations to it. The class maintains its own `StageResult` tracking separate from `RagPipeline`'s own diagnostics, which `RagPipeline` exposes through `get_diagnostics()` (see [rag_03_03_query_pipeline-context-and-diagnostics.md](rag_03_03_query_pipeline-context-and-diagnostics.md)).
 
 #### Refiner Fallback Reasons
 

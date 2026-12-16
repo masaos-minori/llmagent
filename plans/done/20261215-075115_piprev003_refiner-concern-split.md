@@ -229,14 +229,14 @@ Required. Under `docs/00_index.md`'s Document References by Task table, the task
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the stage-record non-mutation characterization test | In Progress | — | — | REQ-001 |
-| 2 | Delete the diagnostics collaborator and the unused setter | In Progress | — | — | REQ-002, REQ-003 |
-| 3 | Update the two augment constructor test files | In Progress | — | — | REQ-004 |
-| 4 | Rename the policy-layer refiner function across its consumers | In Progress | — | — | REQ-005, REQ-010 |
-| 5 | Make the refiner budgets required and pin the pass-through | In Progress | — | — | REQ-006, REQ-007 |
-| 6 | Add the end-to-end refiner-exception counter test | In Progress | — | — | REQ-008 |
-| 7 | Restate the AugmentRefiner sections in `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md` | In Progress | — | — | REQ-009 |
-| 8 | Disambiguate the refiner naming in `docs/21_rag/rag_03_01_query_pipeline-overview.md` | In Progress | — | — | REQ-009 |
+| 1 | Add the stage-record non-mutation characterization test | Completed | — | 20261216-152529 | REQ-001 |
+| 2 | Delete the diagnostics collaborator and the unused setter | Completed | — | 20261216-152529 | REQ-002, REQ-003 |
+| 3 | Update the two augment constructor test files | Completed | — | 20261216-152529 | REQ-004 |
+| 4 | Rename the policy-layer refiner function across its consumers | Completed | — | 20261216-152529 | REQ-005, REQ-010 |
+| 5 | Make the refiner budgets required and pin the pass-through | Completed | — | 20261216-152529 | REQ-006, REQ-007 |
+| 6 | Add the end-to-end refiner-exception counter test | Completed | — | 20261216-152529 | REQ-008 |
+| 7 | Restate the AugmentRefiner sections in `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md` | Completed | — | 20261216-152529 | REQ-009 |
+| 8 | Disambiguate the refiner naming in `docs/21_rag/rag_03_01_query_pipeline-overview.md` | Completed | — | 20261216-152529 | REQ-009 |
 | 9 | Run the full gate sequence and hand off deployment | In Progress | — | — | REQ-001 to REQ-010; deploy is the user's decision |
 
 ### Blocker Log
@@ -247,15 +247,15 @@ Required. Under `docs/00_index.md`'s Document References by Task table, the task
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261215-215813_01_scripts_rag_pipeline_refiner.py.md | 4,5,9 | Procedure | Pending | — | — |
-| implementations/20261215-215813_02_scripts_rag_augment.py.md | 2,4,9 | Procedure | Pending | — | — |
-| implementations/20261215-215813_03_scripts_rag_pipeline.py.md | 2,9 | Procedure | Pending | — | — |
-| implementations/20261215-215813_04_tests_rag_test_pipeline_refiner_fallback.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261215-215813_05_tests_rag_test_pipeline_refiner_fallback_counters.py.md | 1,4,6 | Procedure | Pending | — | — |
-| implementations/20261215-215813_06_tests_rag_test_augment_refiner.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-215813_07_tests_rag_test_augment_integration.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261215-215813_08_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261215-215813_09_docs_21_rag_rag_03_01_query_pipeline-overview.md.md | 8 | Procedure | Pending | — | — |
+| implementations/20261215-215813_01_scripts_rag_pipeline_refiner.py.md | 4,5,9 | Procedure | Completed | — | — |
+| implementations/20261215-215813_02_scripts_rag_augment.py.md | 2,4,9 | Procedure | Completed | — | — |
+| implementations/20261215-215813_03_scripts_rag_pipeline.py.md | 2,9 | Procedure | Completed | — | — |
+| implementations/20261215-215813_04_tests_rag_test_pipeline_refiner_fallback.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261215-215813_05_tests_rag_test_pipeline_refiner_fallback_counters.py.md | 1,4,6 | Procedure | Completed | — | — |
+| implementations/20261215-215813_06_tests_rag_test_augment_refiner.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-215813_07_tests_rag_test_augment_integration.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261215-215813_08_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261215-215813_09_docs_21_rag_rag_03_01_query_pipeline-overview.md.md | 8 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

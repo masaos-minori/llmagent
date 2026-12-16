@@ -47,6 +47,7 @@
 - `uv run pytest tests/rag/test_pipeline_refiner_fallback_counters.py -q`: the new non-mutation test passes against the pre-change source, and the six existing counter assertions pass unchanged after each commit (Plan Validation plan; AC-4).
 - `rg -n "rg.augment.refine_context" tests`: no match after the rename (AC-2).
 - `uv run pytest tests/rag tests/mcp_servers/rag_pipeline -q` at the final gate (Plan Tests).
+- Correction (execution, 2026-12-16): the piprev001 phase-5 additions (landed in commit bca9ac43a) shifted the anchors — `_augment_with_refiner` sits at `:69-85`, the patch string appears at `:80` (the helper) and at `:270` (inside piprev001's `test_raw_chunk_fallback_matches_stage_block`), and the six existing counter assertions sit at `:115,145,175,205,222,240-241`. AC-2 (`rg -n "rg.augment.refine_context" tests`: no match) requires renaming both patch strings, so both were renamed in the rename commit; the six assertions were kept byte-identical.
 
 ## Completion criteria
 - Both new tests exist and pass, the patch string names the renamed function, and all six existing counter assertions are byte-identical (REQ-001, REQ-005, REQ-008; AC-2, AC-4).
@@ -59,10 +60,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the stage-record non-mutation test and confirm it passes before any source edit (Plan Phase 1) | Pending | — | — | REQ-001; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 5 - that Plan adds constructions and tests to this file first |
-| 2 | Update the patch string for the renamed function (Plan Phase 4) | Pending | — | — | REQ-005; same commit as seq 01/02/04 |
-| 3 | Add the end-to-end refiner-exception counter test (Plan Phase 6) | Pending | — | — | REQ-008, AC-4 |
-| 4 | Re-run this suite after every commit of the release units (Plan Phase 9) | Pending | — | — | AC-4; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 5 - assertions are located by content after its additions |
+| 1 | Add the stage-record non-mutation test and confirm it passes before any source edit (Plan Phase 1) | Completed | 2026-12-16 | 2026-12-16 | REQ-001; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 5 - that Plan adds constructions and tests to this file first |
+| 2 | Update the patch string for the renamed function (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | REQ-005; same commit as seq 01/02/04 |
+| 3 | Add the end-to-end refiner-exception counter test (Plan Phase 6) | Completed | 2026-12-16 | 2026-12-16 | REQ-008, AC-4 |
+| 4 | Re-run this suite after every commit of the release units (Plan Phase 9) | Completed | 2026-12-16 | 2026-12-16 | AC-4; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 5 - assertions are located by content after its additions |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

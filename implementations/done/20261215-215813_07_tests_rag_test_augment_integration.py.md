@@ -44,6 +44,7 @@
 ## Validation plan
 - `uv run pytest tests/rag/test_augment_integration.py -q`: all remaining cases pass (Plan Validation plan).
 - `rg -n "search_diagnostics" tests/rag/test_augment_integration.py`: no match (AC-6).
+- Executed 2026-12-16: the four edits mirror seq 06 exactly and the `SearchDiagnostics` import was removed; the duplicated class stays byte-identical to `tests/rag/test_augment_refiner.py`'s.
 
 ## Completion criteria
 - Both files' helpers construct `AugmentRefiner` without diagnostics arguments, both property tests are gone, and both rewritten empty-list cases pass (REQ-004; AC-1, AC-6).
@@ -56,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit `_make_refiner`, delete the property test, rewrite the empty-list case (Plan Phase 3) | Pending | — | — | REQ-004; lands with seq 02/03/06 |
-| 2 | Run this suite and the two-file AC-6 `rg` check (Plan Phase 3) | Pending | — | — | AC-1, AC-6 |
+| 1 | Edit `_make_refiner`, delete the property test, rewrite the empty-list case (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-004; lands with seq 02/03/06 |
+| 2 | Run this suite and the two-file AC-6 `rg` check (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

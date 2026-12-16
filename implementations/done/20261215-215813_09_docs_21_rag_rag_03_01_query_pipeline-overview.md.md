@@ -44,7 +44,7 @@
 ## Validation plan
 - `rg -n "refine_context()" docs/21_rag/rag_03_01_query_pipeline-overview.md`: no match - both mentions now name the policy-layer function (AC-7).
 - `git diff` review confirms the "3. Raw Chunks" row and all other rows are untouched.
-- `uv run python tools/check_docs_claims.py` (or the doc gate reported by `tools/run_validation_gates.py`): clean.
+- Correction (Step 3b): `tools/check_docs_claims.py` named in the frozen text does not exist; the applied doc gates are `run_validation_gates.py` plus `check_docs_quality.py`, `check_docs_structure.py`, `check_docs_content_policy.py` (global run), and `check_docs_consistency.py --domain rag` - all clean. The recorded anchors `:42` and `:55` were re-confirmed unchanged at execution; `git diff` shows only those two rows/lines changed.
 
 ## Completion criteria
 - Both the diagram line and the Refiner row name `refine_reranked_chunks` with `scripts/rag/pipeline_refiner.py`, and the rest of the page is unchanged (REQ-009; AC-7).
@@ -57,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite `:42` and `:55` to name the renamed function with its owning file (Plan Phase 8) | Pending | — | — | REQ-009 |
-| 2 | Run the page `rg` check and the documentation checkers (Plan Phase 8) | Pending | — | — | AC-7, AC-8 |
+| 1 | Rewrite `:42` and `:55` to name the renamed function with its owning file (Plan Phase 8) | Completed | 2026-12-16 | 2026-12-16 | REQ-009 |
+| 2 | Run the page `rg` check and the documentation checkers (Plan Phase 8) | Completed | 2026-12-16 | 2026-12-16 | AC-7, AC-8 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

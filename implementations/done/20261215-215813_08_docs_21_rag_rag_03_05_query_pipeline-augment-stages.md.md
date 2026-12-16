@@ -46,7 +46,8 @@
 ## Validation plan
 - `rg -n "search_diagnostics" docs/21_rag/rag_03_05_query_pipeline-augment-stages.md`: no match (the collaborator is no longer documented).
 - `rg -n "refine_reranked_chunks" docs/21_rag/rag_03_05_query_pipeline-augment-stages.md`: the policy-layer function named with `scripts/rag/pipeline_refiner.py` (AC-7).
-- `uv run python tools/check_docs_claims.py` and `uv run python tools/generate_reference_table.py --check`: clean (Plan Documentation Impact).
+- Correction (Step 3b): `tools/check_docs_claims.py` named in the frozen text does not exist; the applied doc gates are `run_validation_gates.py` plus `check_docs_quality.py`, `check_docs_structure.py`, `check_docs_content_policy.py` (global run), and `check_docs_consistency.py --domain rag` - all clean. `uv run python tools/generate_reference_table.py --check`: no drift.
+- Gate resolved (2026-12-16): the marker's piprev002 file name `..._dedupe-chunk-formatting-sides.md` is a frozen typo for `plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sites.md`; both gates landed (piprev001 phase 7 in commit bca9ac43a, piprev002 commit c2b20a12c) and the page was re-read: the anchors `:48`, `:62`, `:66-68`, `:74`, `:82` were preserved unchanged. Reading record: the `refine_context` mentions in `docs/21_rag/rag_03_06_query_pipeline-helpers-and-cache.md` (`:62`, `:64`) are scoped to the `RagLLM` section and resolve to `RagLLM.refine_context` - no edit needed (AC-7).
 
 ## Completion criteria
 - The page names each refiner function with its owning file, lists two constructor parameter categories, and carries no `AugmentRefiner` diagnostics-collaborator claim (REQ-009; AC-5, AC-7).
@@ -59,8 +60,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read the page after both gating docs units land and restate the four sections (`:48`, `:62`, `:66-68`, `:74`, `:82` baseline anchors) (Plan Phase 7) | Pending | — | — | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 7; plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sides.md phase 10 - both Plans rewrite lines above these sections first |
-| 2 | Run the doc `rg` checks and the documentation checkers (Plan Phase 7) | Pending | — | — | AC-5, AC-7, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 7; plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sides.md phase 10 - the page text these checks read lands with them |
+| 1 | Re-read the page after both gating docs units land and restate the four sections (`:48`, `:62`, `:66-68`, `:74`, `:82` baseline anchors) (Plan Phase 7) | Completed | 2026-12-16 | 2026-12-16 | REQ-009; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 7; plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sides.md phase 10 - both Plans rewrite lines above these sections first |
+| 2 | Run the doc `rg` checks and the documentation checkers (Plan Phase 7) | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-7, AC-8; Gated: plans/done/20261215-070915_piprev001_augment-stage-output-unread.md phase 7; plans/done/20261215-072405_piprev002_dedupe-chunk-formatting-sides.md phase 10 - the page text these checks read lands with them |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

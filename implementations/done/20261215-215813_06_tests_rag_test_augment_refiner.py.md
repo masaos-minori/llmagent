@@ -44,6 +44,7 @@
 
 ## Validation plan
 - `uv run pytest tests/rag/test_augment_refiner.py -q`: all remaining cases pass (Plan Validation plan).
+- Executed 2026-12-16: the four edits applied; the `SearchDiagnostics` import was removed from both files (no remaining use after the test deletions) and the AC-6 `rg` check returns no match across the two files.
 - `rg -n "search_diagnostics" tests/rag/test_augment_refiner.py`: no match (AC-6).
 - `rg -n "test_augment_refiner|pipeline_refiner" registry docs/10_adr`: no match, re-confirmed - no ADR-cited or manifest-pinned test name changes (Plan consumer scan "not affected").
 
@@ -58,8 +59,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit `_make_refiner`, delete the property test, rewrite the empty-list case (Plan Phase 3) | Pending | — | — | REQ-004; lands with seq 02/03/07 |
-| 2 | Run this suite and the AC-6 `rg` checks (Plan Phase 3) | Pending | — | — | AC-1, AC-6 |
+| 1 | Edit `_make_refiner`, delete the property test, rewrite the empty-list case (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | REQ-004; lands with seq 02/03/07 |
+| 2 | Run this suite and the AC-6 `rg` checks (Plan Phase 3) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

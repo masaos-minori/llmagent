@@ -39,7 +39,7 @@ RagPipeline.augment(query)
       [3] FusionStage      — Merges via RRF (Σ 1/(rrf_k+rank); rrf_k is configurable), or deduplication only when use_rrf=False
       [4] RerankStage      — Scoring via Cross-Encoder; filtered by rag_min_score; limits chunks per document URL (`deduplicate_chunks`) after reranking
       [5] AugmentStage     — Formats as [RAG_CONTEXT_START]...[RAG_CONTEXT_END]
-  → use_refiner=True? → refine_context() (compresses chunks; falls back to raw chunks on error)
+  → use_refiner=True? → refine_reranked_chunks() (scripts/rag/pipeline_refiner.py; compresses chunks; falls back to raw chunks on error)
   → Returns context block string
 ```
 
@@ -52,7 +52,7 @@ RagPipeline.augment(query)
 | Step | Produces | Fallback Trigger | Final Result | Diagnostics |
 |---|---|---|---|---|
 | 1. Search Pipeline | `ctx.reranked` (list of ranked chunks) | Not a fallback/final step — produces input for subsequent steps | N/A (intermediate) | `last_search_diagnostics` (`SearchDiagnostics`) |
-| 2. Refiner | Compressed text (`str`) or `None` | Returns `None` | Compressed/refined context text | `last_stage_results` (`StageResult` recorded under the `refiner` stage name; `status` `success` when it produced text, `degraded` when it handed over) |
+| 2. Refiner | Compressed text (`str`) or `None` produced by `refine_reranked_chunks()` (`scripts/rag/pipeline_refiner.py`) | Returns `None` | Compressed/refined context text | `last_stage_results` (`StageResult` recorded under the `refiner` stage name; `status` `success` when it produced text, `degraded` when it handed over) |
 | 3. Raw Chunks | Formatted text (`str`) | Reached if Step 2 returned `None`, or if `use_refiner=False` | Chunk-formatted context text | Not directly tracked — inferable from the absence of a `refiner` `StageResult` (`use_refiner=False`), or from a `refiner` `StageResult` with `status` `degraded` |
 
 **Identity vs Truthiness (Explicit in code):** The refiner result is determined using an identity check (`is not None`), not a truthiness check, so only an explicit `None` hands over to the raw chunks.

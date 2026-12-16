@@ -49,6 +49,7 @@
 - `rg -n "= 2048|= 512" scripts/rag/pipeline_refiner.py` and `rg -n "2048" scripts config`: no match (AC-3).
 - `uv run pytest tests/rag/test_pipeline_refiner_fallback.py -q`: passes with the explicit budgets from seq 04.
 - `uv run python tools/check_docstrings.py`: no new violation.
+- Executed 2026-12-16: all checks green. The `See Also` text at `:96-97` names the `augment` module, not the renamed function, so REQ-005's "update" resolves to a verified no-textual-change; the `RefineResult` docstring line was updated to the new name as the Assumptions-derived detail.
 
 ## Completion criteria
 - The file defines `refine_reranked_chunks` (new) with three required budgets, no `2048`/`512`/`30.0` literals, unchanged failure contract and wrap, and a complete docstring (REQ-005, REQ-006, REQ-010; AC-2, AC-3).
@@ -61,8 +62,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rename the function and make the budgets required with the docstring rewrite (Plan Phase 4-5) | Pending | — | — | REQ-005, REQ-006; same commit as seq 02/04/05 consumer updates |
-| 2 | Run the rename-parity and dead-default checks plus `tests/rag/test_pipeline_refiner_fallback.py` (Plan Phase 5) | Pending | — | — | AC-2, AC-3 |
+| 1 | Rename the function and make the budgets required with the docstring rewrite (Plan Phase 4-5) | Completed | 2026-12-16 | 2026-12-16 | REQ-005, REQ-006; same commit as seq 02/04/05 consumer updates |
+| 2 | Run the rename-parity and dead-default checks plus `tests/rag/test_pipeline_refiner_fallback.py` (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | AC-2, AC-3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

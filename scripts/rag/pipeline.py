@@ -129,7 +129,6 @@ class RagPipeline:
             self._augment_refiner = AugmentRefiner(
                 cfg=self._cfg,
                 on_status=self._on_status,
-                search_diagnostics=self.last_search_diagnostics,
                 llm=self._llm,
             )
 
@@ -190,7 +189,8 @@ class RagPipeline:
 
         Fallback chain (each step produces the final result unless it returns None):
             1. Search pipeline: semantic + FTS5 + RRF merge + rerank → reranked hits
-            2. Refiner: ``refine_context()`` → refined text (final) or None (fallback)
+            2. Refiner: ``refine_reranked_chunks()`` (``scripts/rag/pipeline_refiner.py``)
+               → refined text (final) or None (fallback)
             3. Raw chunks: the block the augment stage produced and carried as
                ``PipelineRunResult.augment_result`` (final)
 
@@ -213,7 +213,7 @@ class RagPipeline:
         if not self._cfg.use_search:
             return ""
         # Reset per-request refiner state so a long-lived pipeline never accumulates
-        # stage records or carries stale diagnostics.
+        # stage records.
         self._augment_refiner.reset_request_state()
         try:
             with RagDatabaseConnection(

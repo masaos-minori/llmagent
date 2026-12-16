@@ -12,6 +12,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 from rag.models_result import SearchDiagnostics
 from rag.pipeline import RagPipeline
@@ -77,7 +78,7 @@ async def _augment_with_refiner(pipeline: RagPipeline, refined: RefineResult) ->
             return_value=([hits], SearchDiagnostics()),
         ),
         patch(
-            "rag.augment.refine_context",
+            "rag.augment.refine_reranked_chunks",
             new_callable=AsyncMock,
             return_value=refined,
         ),
@@ -267,7 +268,7 @@ async def test_raw_chunk_fallback_matches_stage_block() -> None:
             return_value=([hits], SearchDiagnostics()),
         ),
         patch(
-            "rag.augment.refine_context",
+            "rag.augment.refine_reranked_chunks",
             new_callable=AsyncMock,
             return_value=RefineResult(text=None, reason="refiner_returned_empty"),
         ),
@@ -309,3 +310,63 @@ async def test_raw_chunk_block_is_per_request_fresh() -> None:
     assert "second request body" in second
     assert "first request body" not in second
     assert second == _format_chunks(captured_reranked)
+
+
+@pytest.mark.asyncio
+async def test_stage_records_held_by_first_request_are_not_mutated() -> None:
+    """REQ-001/AC-4: reset_request_state() assigns fresh objects, so the stage
+    records handed out by the first augment() are never mutated in place by a
+    second request on the same long-lived pipeline (scripts/rag/augment.py).
+    """
+    pipeline = _make_pipeline(use_refiner=True)
+    await _augment_with_refiner(
+        pipeline, RefineResult(text="first request refined", reason=None)
+    )
+    held_records = pipeline.last_stage_results
+    held_refiner_records = [
+        dict(record) for record in held_records if record["stage_name"] == "refiner"
+    ]
+    refiner_list = pipeline._augment_refiner.last_stage_results
+
+    await _augment_with_refiner(
+        pipeline, RefineResult(text="second request refined", reason=None)
+    )
+
+    assert len(held_refiner_records) == 1
+    assert held_refiner_records[0]["status"] == "success"
+    assert held_refiner_records[0]["fallback_reason"] is None
+    assert held_refiner_records == [
+        dict(record) for record in held_records if record["stage_name"] == "refiner"
+    ]
+    assert pipeline._augment_refiner.last_stage_results is not refiner_list
+    assert len(refiner_list) == 1
+
+
+@pytest.mark.asyncio
+async def test_refiner_exception_through_real_policy_layer_counts_once() -> None:
+    """REQ-008/AC-4: with only the RagLLM transport mocked, the real policy layer
+    converts httpx.RequestError into a refiner_exception record under the refiner
+    stage name and the diagnostics counter reaches 1 (scripts/rag/diagnostics.py
+    matches this reason prefix)."""
+    pipeline = _make_pipeline(use_refiner=True)
+    pipeline._llm.refine_context = AsyncMock(
+        side_effect=httpx.RequestError("conn down")
+    )
+    hits = [RawHit(chunk_id=1, content="a", url="u")]
+    with (
+        patch("rag.pipeline.RagDatabaseConnection", _fake_db),
+        patch(
+            "rag.stages.search._search_all_queries",
+            new_callable=AsyncMock,
+            return_value=([hits], SearchDiagnostics()),
+        ),
+    ):
+        text = await pipeline.augment("query")
+
+    assert text.startswith("[RAG_CONTEXT_START]")  # raw-chunk fallback
+    records = [r for r in pipeline.last_stage_results if r["stage_name"] == "refiner"]
+    assert len(records) == 1
+    assert records[0]["status"] == "degraded"
+    assert records[0]["fallback_reason"].startswith("refiner_exception:")
+    diag = pipeline.get_diagnostics()
+    assert diag["refiner_exception_count"] == 1

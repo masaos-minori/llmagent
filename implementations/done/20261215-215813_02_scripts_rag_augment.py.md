@@ -47,6 +47,7 @@
 - `rg -n "search_diagnostics" scripts/rag/augment.py`: no match; `rg -n "search_diagnostics" scripts/rag`: matches only in `pipeline.py`, `stage.py`, `stage_lifecycle.py`, `diagnostics.py`, `stages/search.py` (AC-1).
 - `uv run pytest tests/rag/test_augment_refiner.py tests/rag/test_augment_integration.py -q`: passes with the seq 06-07 updates.
 - `uv run mypy scripts`: reports any residual assignment to the deleted property (Plan Validation plan).
+- Executed 2026-12-16: `mypy` clean, no residual writer. As a derived detail of the collaborator deletion, the class docstring "status callback, diagnostics, and RagLLM" phrasing and the `reset_request_state()` docstring "carry stale diagnostics" phrasing were removed; the non-mutation guarantee sentence was kept.
 
 ## Completion criteria
 - `AugmentRefiner` has no diagnostics collaborator, no unused setter, and imports the renamed function; the stage-record append and constructor injection are unchanged (REQ-002, REQ-003, REQ-005, REQ-010; AC-1, AC-4).
@@ -59,9 +60,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the diagnostics collaborator, the setter, and the unused import (Plan Phase 2) | Pending | — | — | REQ-002, REQ-003; lands with seq 03 and seq 06-07 |
-| 2 | Update the import, call, and `Module layout` line for the renamed function (Plan Phase 4) | Pending | — | — | REQ-005; lands with seq 01, 04, 05 |
-| 3 | Run the AC-1 `rg` checks, the two augment test files, and mypy (Plan Phase 2-3) | Pending | — | — | AC-1, AC-8 |
+| 1 | Delete the diagnostics collaborator, the setter, and the unused import (Plan Phase 2) | Completed | 2026-12-16 | 2026-12-16 | REQ-002, REQ-003; lands with seq 03 and seq 06-07 |
+| 2 | Update the import, call, and `Module layout` line for the renamed function (Plan Phase 4) | Completed | 2026-12-16 | 2026-12-16 | REQ-005; lands with seq 01, 04, 05 |
+| 3 | Run the AC-1 `rg` checks, the two augment test files, and mypy (Plan Phase 2-3) | Completed | 2026-12-16 | 2026-12-16 | AC-1, AC-8 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

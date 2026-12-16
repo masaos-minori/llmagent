@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 @dataclasses.dataclass
 class RefineResult:
-    """Result of a refine_context() call."""
+    """Result of a refine_reranked_chunks() call."""
 
     text: str | None
     reason: (
@@ -31,15 +31,15 @@ class RefineResult:
     )  # None on success; "refiner_returned_empty" or "refiner_exception: ..." on fallback
 
 
-async def refine_context(
+async def refine_reranked_chunks(
     llm: RagLLM,
     on_status: Callable[[str], None],
     reranked: list[RawHit | MergedHit | RankedHit],
     query: str,
     *,
-    max_tokens: int = 2048,
-    per_chunk_chars: int = 512,
-    timeout: float | None = None,
+    max_tokens: int,
+    per_chunk_chars: int,
+    timeout: float,
 ) -> RefineResult:
     """Run the chunk refiner to compress reranked hits into query-relevant key points.
 
@@ -84,9 +84,12 @@ async def refine_context(
         on_status: Callback for UI status updates (e.g. ``"refining context..."``).
         reranked: List of hit objects from the fusion/rerank stage.
         query: The original user query (used in the refiner prompt).
-        max_tokens: Maximum tokens in the refined output (default: 2048).
-        per_chunk_chars: Max characters per chunk in the prompt (default: 512).
-        timeout: Request timeout in seconds; None uses a 30.0s default.
+        max_tokens: Maximum tokens in the refined output; supplied by the caller
+            from ``RagConfig``.
+        per_chunk_chars: Max characters per chunk in the prompt; supplied by the
+            caller from ``RagConfig``.
+        timeout: Request timeout in seconds; supplied by the caller from
+            ``RagConfig``.
 
     Returns:
         ``RefineResult`` with text set on success, or text=None with a reason
@@ -96,7 +99,6 @@ async def refine_context(
     See Also:
         augment: Complete fallback chain including raw-chunk formatting.
     """
-    effective_timeout: float = timeout if timeout is not None else 30.0
     try:
         on_status("refining context...")
         refined = await llm.refine_context(
@@ -104,7 +106,7 @@ async def refine_context(
             query,
             max_tokens=max_tokens,
             per_chunk_chars=per_chunk_chars,
-            timeout=effective_timeout,
+            timeout=timeout,
         )
         if refined:
             audit = sanitize_document_full(refined)

@@ -12,7 +12,6 @@ import dataclasses
 import pytest
 from rag.augment import AugmentRefiner
 from rag.models_config import RagConfigImpl
-from rag.models_result import SearchDiagnostics
 from shared.types import RagConfig
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -56,12 +55,10 @@ def _make_refiner(**kwargs: object) -> AugmentRefiner:
     """Create an AugmentRefiner with minimal dependencies."""
     cfg = kwargs.pop("cfg", _make_cfg())
     on_status = kwargs.pop("on_status", lambda _: None)
-    search_diagnostics = kwargs.pop("search_diagnostics", SearchDiagnostics())
     llm = kwargs.pop("llm", None)
     return AugmentRefiner(
         cfg=cfg,
         on_status=on_status,
-        search_diagnostics=search_diagnostics,
         llm=llm,
     )
 
@@ -83,18 +80,9 @@ class TestAugmentRefinerConstructor:
         assert status_calls == ["hello"]
 
     def test_last_stage_results_returns_empty_when_no_diagnostics(self) -> None:
-        """last_stage_results returns empty list when search_diagnostics is None."""
-        refiner = _make_refiner(search_diagnostics=None)
+        """last_stage_results returns an empty list on a freshly built refiner."""
+        refiner = _make_refiner()
         assert refiner.last_stage_results == []
-
-    def test_search_diagnostics_property(self) -> None:
-        """search_diagnostics property should get/set diagnostics."""
-        diagnostics = SearchDiagnostics()
-        refiner = _make_refiner(search_diagnostics=diagnostics)
-        assert refiner.search_diagnostics is diagnostics
-        new_diag = SearchDiagnostics(embed_ok=1, embed_failed=0, fts_errors=0)
-        refiner.search_diagnostics = new_diag
-        assert refiner.search_diagnostics.embed_ok == 1
 
     @pytest.mark.asyncio
     async def test_llm_required_for_refiner(self) -> None:

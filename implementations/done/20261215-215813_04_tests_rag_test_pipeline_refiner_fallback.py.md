@@ -44,6 +44,7 @@
 ## Validation plan
 - `uv run pytest tests/rag/test_pipeline_refiner_fallback.py -q`: all fallback and marker cases pass with explicit budgets and the new pass-through test passes (Plan Validation plan; AC-3).
 - `rg -n "assert_called|call_args" tests/rag/test_pipeline_refiner_fallback.py`: the new assertion exists (AC-3).
+- Executed 2026-12-16: the seven calls now carry `max_tokens=123`, `per_chunk_chars=456`, `timeout=7.5`; `test_budgets_pass_through_to_the_transport` asserts `call.args == ([], "query")` and the exact kwargs; the file docstring header was renamed to `refine_reranked_chunks()`.
 
 ## Completion criteria
 - The seven calls use explicit distinguishable budgets, the pass-through assertion pins the exact kwargs reaching the transport, and no existing assertion was removed or weakened (REQ-006, REQ-007; AC-3, AC-6).
@@ -56,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rename the import and the seven calls, add the pass-through test (Plan Phase 4-5) | Pending | — | — | REQ-006, REQ-007; same commit as seq 01/02/05 rename updates |
-| 2 | Run `tests/rag/test_pipeline_refiner_fallback.py` and the call-site enumeration (Plan Phase 5) | Pending | — | — | AC-3, AC-6 |
+| 1 | Rename the import and the seven calls, add the pass-through test (Plan Phase 4-5) | Completed | 2026-12-16 | 2026-12-16 | REQ-006, REQ-007; same commit as seq 01/02/05 rename updates |
+| 2 | Run `tests/rag/test_pipeline_refiner_fallback.py` and the call-site enumeration (Plan Phase 5) | Completed | 2026-12-16 | 2026-12-16 | AC-3, AC-6 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
