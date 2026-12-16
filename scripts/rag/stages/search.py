@@ -44,10 +44,10 @@ async def _search_all_queries(
     concurrently up to `_EMBED_CONCURRENCY`. Sequential DB access avoids
     shared-connection conflicts.
     """
-    import httpx as _httpx  # lazy: avoids circular import at module level
-
     from rag.llm_client import (
-        get_embedding,  # lazy: avoids circular import at module level
+        # Imported at call time so tests/rag/test_rag_stages.py can patch
+        # rag.llm_client.get_embedding and have it apply to this module.
+        get_embedding,
     )
 
     async def _vector_leg(
@@ -88,7 +88,7 @@ async def _search_all_queries(
 
     async def _embed_limited(q: str) -> list[float]:
         async with sem:
-            return await get_embedding(q, cast(_httpx.AsyncClient, http), embed_url)
+            return await get_embedding(q, cast("httpx.AsyncClient", http), embed_url)
 
     raw = await asyncio.gather(
         *(_embed_limited(q) for q in queries),
