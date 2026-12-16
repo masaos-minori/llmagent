@@ -11,6 +11,7 @@
 - Verified at HEAD 146f02001 (121 lines): capture `:88` (`current_task_target() or session.capture_target()`), pending set `:89`, service call `:91`, generation-failure warning `:93-100`, fallback write `:103`, stale-discard log `:111-117`, `_emit_fallback_audit` call `:119`, pending reset `:121`; audit keys `generation` + `session_id` confirmed at `:60-70`. The pending lifecycle `:89`/`:121`, fallback path `:92-121`, and audit keys stay byte-identical (REQ-003).
 - `sessrev009` already repointed the `SessionTarget` import at `:14` to `agent.services.models`; this procedure must not re-edit that import block.
 - The commands suite's mock-service pattern patches `agent.commands.session_title.SessionTitleService` with AsyncMock objects that never inspect the call kwargs (`tests/agent/commands/test_agent_cmd_session.py:551-556` pattern), so the new kwarg cannot break the 84 existing tests.
+- Re-verified at execution time 2026-12-16 (HEAD 6c4f1c7e2): the commands file sits +1 line against the `146f02001` anchors - `sessrev009`'s import split landed after verification - so capture is `:89`, pending set `:90`, the service call `:92`, the `current_task_target` name at `:9` and `:89` plus the `generate()` docstring mention `:84`, and the generation-failure warning starts `:94`. All cited regions byte-identical in content; the `SessionTarget` import stays `:13` (`agent.services.models`).
 - Commit order is the Plan's Implementation steps and Release unit 1: commit 1 (phase 2) adds the failing mid-await services test, commit 2 (phase 3) is the contract (service signature, imports, both docstrings, the `:91` call site), commit 3 (phase 4) updates the 13 service call sites; the three commits revert bottom-up and phases 2-4 form one release unit that must move together for the tree and the suite to be green.
 - Verified at HEAD 146f02001: the service reads the target at `scripts/agent/services/session_title.py:38` and writes at `:39`; the sole production call site is `scripts/agent/commands/session_title.py:91`; the three dependency Plans are archived as plans/done/20261215-180605_sessrev013_build-session-test-schemas.md, plans/done/20261215-181516_sessrev009_recheck-stale-lazy-imports.md and plans/done/20261215-182134_sessrev010_name-title-truncation-caps.md (procedure passes 20261216-044110, 20261216-051735, 20261216-053236).
 
@@ -72,8 +73,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pass target=target at the service call and rewrite the two docstrings (contract commit half) | Pending | — | — | REQ-002, REQ-003; commit 2; Plan step 3 |
-| 2 | Run the AC-1 grep and the commands suite at baseline unchanged | Pending | — | — | AC-1, AC-5 |
+| 1 | Pass target=target at the service call and rewrite the two docstrings (contract commit half) | Completed | — | 2026-12-16 | REQ-002, REQ-003; commit bbf3a751c; Plan step 3 |
+| 2 | Run the AC-1 grep and the commands suite at baseline unchanged | Completed | — | 2026-12-16 | AC-1 grep holds (only command file + bg_task_monitor); commands 84 at baseline |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -94,3 +95,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-054719
 - **Related target files**: `scripts/agent/commands/session_title.py`
+## Execution Result (2026-12-16)
+- Adversarial verification at HEAD 6c4f1c7e2: +1-line shift recorded (annotation bullet) - capture `:89`, pending set `:90`, service call `:92`; byte-identical content; the `SessionTarget` import stayed `:13` and was not re-edited (procedure rule honored).
+- Executed in commit bbf3a751c (call-site half of the contract commit): `target=target` appended to the service call and nothing else in the method body; the module docstring extended with the sole-capture-owner wording and `generate()`'s docstring rewritten to name the once-captured target governing both writes - the live-session fallback is stated as a command-layer decision and `current_task_target` is named only as the command layer's own concept (REQ-002, AC-4).
+- Gates in the commit: AC-1 - post-commit the name matches `:16`/`:97` plus the two docstring mentions (`:4`, `:90`), still only this command file and `bg_task_monitor.py`; the commands suite stayed at baseline 84 passed (mock-service pattern unaffected); the `:89`/`:90` and fallback-path statements stayed byte-identical in the diff (REQ-003); full gates Pass at base 6c4f1c7e2.

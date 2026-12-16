@@ -190,18 +190,18 @@ This task is classified as **Path B**. It changes a service-boundary contract (r
 - **Residual**: `REQ-009`'s severity fact (latent, not live) is reported, closing the Issue's Unresolved Question 1 with evidence rather than a behavior change.
 
 ## Execution Status
-**Status**: Not started
+**Status**: Completed
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-capture baselines and the identity-consumer scan | In Progress | 2026-12-15T20:55:32Z | — | Baselines for AC-3 to AC-6 |
-| 2 | Write the failing mid-await services test | In Progress | 2026-12-15T20:55:32Z | — | REQ-006; AC-3 |
-| 3 | Contract commit: signature, imports, docstrings, call site | In Progress | 2026-12-15T20:55:32Z | — | REQ-001 to REQ-004; AC-1, AC-2, AC-4 |
-| 4 | Update the 13 service call sites and the quartet scaffolding | In Progress | 2026-12-15T20:55:32Z | — | REQ-005; AC-5 |
-| 5 | Add the commands integration test | In Progress | 2026-12-15T20:55:32Z | — | REQ-007; AC-3, AC-5 |
-| 6 | Extend the `agent_04_01` target sentence | In Progress | 2026-12-15T20:55:32Z | — | REQ-008; AC-6 |
-| 7 | Run the gates and report the severity fact | In Progress | 2026-12-15T20:55:32Z | — | REQ-009, REQ-010; AC-1 to AC-8; the `UNK-01` / `UNK-02` resolutions |
+| 1 | Re-capture baselines and the identity-consumer scan | Completed | 2026-12-15T20:55:32Z | 2026-12-16 | Baselines 13/84/776/5771 re-captured at 6c4f1c7e2; consumer scan: current_task_target only in bg_task_monitor + commands + services (pre-change) |
+| 2 | Write the failing mid-await services test | Completed | 2026-12-15T20:55:32Z | 2026-12-16 | REQ-006; AC-3 first half; commit 780a0e472; recorded TypeError 1 failed/13 passed |
+| 3 | Contract commit: signature, imports, docstrings, call site | Completed | 2026-12-15T20:55:32Z | 2026-12-16 | REQ-001 to REQ-004; AC-1, AC-2, AC-4; commit bbf3a751c; mid-unit 13 failed/1 passed + commands 84 recorded |
+| 4 | Update the 13 service call sites and the quartet scaffolding | Completed | 2026-12-15T20:55:32Z | 2026-12-16 | REQ-005; AC-5; commit 42688e6dd; module 14, services 777; UNK-02: no quartet test kept bind_task_identity |
+| 5 | Add the commands integration test | Completed | 2026-12-15T20:55:32Z | 2026-12-16 | REQ-007; commit 4253c0097; commands 85; added-only diff |
+| 6 | Extend the `agent_04_01` target sentence | Completed | 2026-12-15T20:55:32Z | 2026-12-16 | REQ-008; AC-6; commit f0aa7943c; agent_07_07 untouched |
+| 7 | Run the gates and report the severity fact | Completed | 2026-12-15T20:55:32Z | 2026-12-16 | Full gates Pass at base 6c4f1c7e2 (first run pytest/pre-commit/reference-drift Fail: stale manifest + transient, all green on re-run); UNK-01 regenerated in 84224b116; REQ-009 fact: latent-hole closure, every production flow binds identity (conversation_state_manager.py:131-145); AC-7 paths empty; tests/agent 5771 to 5773 |
 
 ### Blocker Log
 | Date | Blocker | Impact | Resolution / Status |
@@ -212,11 +212,11 @@ This task is classified as **Path B**. It changes a service-boundary contract (r
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: none - the Issue's two Needs-confirmation questions were resolved by adversarial verification (identity always bound in production; no flow needs the live-session write) and are recorded as `Assumptions` / `REQ-009` | 7 | Issue candidate | Not created - resolved | — | — |
-| implementations/20261216-054719_01_scripts_agent_services_session_title.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-054719_02_scripts_agent_commands_session_title.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-054719_03_tests_agent_services_test_session_title.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261216-054719_04_tests_agent_commands_test_agent_cmd_session.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-054719_05_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261216-054719_01_scripts_agent_services_session_title.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-054719_02_scripts_agent_commands_session_title.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-054719_03_tests_agent_services_test_session_title.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261216-054719_04_tests_agent_commands_test_agent_cmd_session.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-054719_05_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
