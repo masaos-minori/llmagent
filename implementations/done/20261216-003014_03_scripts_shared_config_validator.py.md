@@ -68,9 +68,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate `_INT_MINIMUMS` by content after the gated piprev007 entry lands, then add `"sqlite_timeout": 1` and extend the comment in the Commit 2 commit | Pending | — | — | REQ-003, AC-3; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 2 - adds "rrf_k": 1 to this same map and shifts the recorded line spans |
-| 2 | Confirm `_check_numeric_ranges` is byte-identical and no shipped `config/` file is rejected | Pending | — | — | REQ-003, AC-2, AC-3 |
-| 3 | Run the validator suite plus the tests/rag regression set and mypy | Pending | — | — | AC-3, AC-8 |
+| 1 | Re-locate `_INT_MINIMUMS` by content after the gated piprev007 entry lands, then add `"sqlite_timeout": 1` and extend the comment in the Commit 2 commit | Completed | 2026-12-16 | 2026-12-16 | REQ-003, AC-3; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 2 - adds "rrf_k": 1 to this same map and shifts the recorded line spans ; executed in Commit 2 1237e6660; gates green at Plan Phase 5 |
+| 2 | Confirm `_check_numeric_ranges` is byte-identical and no shipped `config/` file is rejected | Completed | 2026-12-16 | 2026-12-16 | REQ-003, AC-2, AC-3 ; executed in Commit 2 1237e6660; gates green at Plan Phase 5 |
+| 3 | Run the validator suite plus the tests/rag regression set and mypy | Completed | 2026-12-16 | 2026-12-16 | AC-3, AC-8 ; executed in Commit 2 1237e6660; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,3 +91,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `scripts/shared/config_validator.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 9bbbf3427: the gated piprev007 entry has landed - `_INT_MINIMUMS` now carries `"rrf_k": 1` and the comment already names "the RRF constant"; the map ends with `"sqlite_busy_timeout_ms": 0`. The recorded spans shifted exactly as the Procedure anticipated; edits are located by content. `_check_numeric_ranges` and its docstring are byte-identical to the record.
+- No existing suite passes a `sqlite_timeout` below 1 through the real `RagConfigValidator`: the map is consumed only by `_check_numeric_ranges`, `RagConfigValidator` is used in production only by `rag.config_resolution` (MCP DTOs use `shared.config_utils.get_typed` in `rag_pipeline_models.py`, not this validator), and every shipped config and fixture value for the key is 30, 15, 9, or 5. Commit 2's entry therefore breaks nothing it does not intend to bound.

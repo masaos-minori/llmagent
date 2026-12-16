@@ -259,13 +259,13 @@ Required. Under `docs/00_index.md`'s RAG task-scope rows the applicable routes a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record baselines, probes, and the collected-count evidence | In Progress | 20261216-013218 | — | REQ-001 |
-| 2 | Introduce the db-layer constants and the db-side parity test | In Progress | 20261216-013218 | — | REQ-002, UNK-02 approval gate |
-| 3 | Land the rag-side resolver, validator, and search-field contract | In Progress | 20261216-013218 | — | REQ-003 to REQ-005, REQ-010, REQ-011 |
-| 4 | Remove the `RagDatabaseConnection` literals and validate the knobs | In Progress | 20261216-013218 | — | REQ-006, REQ-009 |
-| 5 | Delete the two embedding fields across four declarations plus the guard | In Progress | 20261216-013218 | — | REQ-007, REQ-008, REQ-012 to REQ-014 |
-| 6 | State the ownership on the three documentation pages | In Progress | 20261216-013218 | — | REQ-015 |
-| 7 | Run the full gates, open the follow-up issues, hand off deployment | In Progress | 20261216-013218 | — | REQ-016; deploy is the user's decision |
+| 1 | Record baselines, probes, and the collected-count evidence | Completed | 20261216-013218 | 20261216-201500 | baselines recorded at 20261216-013218; drift vs plan baselines recorded in procedure notes |
+| 2 | Introduce the db-layer constants and the db-side parity test | Completed | 20261216-013218 | 20261216-193435 | REQ-002, UNK-02 approval gate |
+| 3 | Land the rag-side resolver, validator, and search-field contract | Completed | 20261216-013218 | 20261216-193435 | REQ-003 to REQ-005, REQ-010, REQ-011 |
+| 4 | Remove the `RagDatabaseConnection` literals and validate the knobs | Completed | 20261216-013218 | 20261216-193435 | REQ-006, REQ-009 |
+| 5 | Delete the two embedding fields across four declarations plus the guard | Completed | 20261216-013218 | 20261216-193435 | REQ-007, REQ-008, REQ-012 to REQ-014 |
+| 6 | State the ownership on the three documentation pages | Completed | 20261216-013218 | 20261216-193435 | REQ-015 |
+| 7 | Run the full gates, open the follow-up issues, hand off deployment | In Progress | 20261216-013218 | — | full gates green 20261216 (19822 passed 1 skipped, diff-cover 100 percent, 0 known baseline failures); follow-up issues 20261216-173747_mcpdto001, 20261216-192752_contract001, 20261216-192753_testfix001; deploy awaits the user's decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -275,30 +275,30 @@ Required. Under `docs/00_index.md`'s RAG task-scope rows the applicable routes a
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261216-003014_01_scripts_db_config.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-003014_02_scripts_db_helper.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-003014_03_scripts_shared_config_validator.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-003014_04_scripts_rag_config_resolution.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-003014_05_scripts_rag_db_connection.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-003014_06_scripts_shared_types.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_07_scripts_rag_models_config.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_08_scripts_mcp_servers_rag_pipeline_rag_pipeline_models.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_09_tools__contract_manifests.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_10_tests_rag_test_db_connection.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-003014_11_tests_rag_test_config_resolution.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_12_tests_shared_test_config_validator.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-003014_13_tests_db_test_db_config.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-003014_14_tests_mcp_servers_rag_pipeline_test_rag_pipeline_models.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_15_tests_rag_test_removed_rag_config_fields.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_16_tests_rag_test_rag_pipeline_stage.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_17_tests_rag_test_stage_lifecycle.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_18_tests_rag_test_augment_refiner.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_19_tests_rag_test_augment_integration.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_20_tests_rag_test_llm_client_timeout.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_21_tests_agent_test_rag_get_cfg.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-003014_22_docs_21_rag_rag_05_01-configuration-reference.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261216-003014_23_docs_21_rag_rag_05_04-error-handling-reference.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261216-003014_24_docs_21_rag_rag_01_system_overview.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261216-003014_01_scripts_db_config.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-003014_02_scripts_db_helper.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-003014_03_scripts_shared_config_validator.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-003014_04_scripts_rag_config_resolution.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-003014_05_scripts_rag_db_connection.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-003014_06_scripts_shared_types.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_07_scripts_rag_models_config.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_08_scripts_mcp_servers_rag_pipeline_rag_pipeline_models.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_09_tools__contract_manifests.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_10_tests_rag_test_db_connection.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-003014_11_tests_rag_test_config_resolution.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_12_tests_shared_test_config_validator.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-003014_13_tests_db_test_db_config.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-003014_14_tests_mcp_servers_rag_pipeline_test_rag_pipeline_models.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_15_tests_rag_test_removed_rag_config_fields.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_16_tests_rag_test_rag_pipeline_stage.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_17_tests_rag_test_stage_lifecycle.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_18_tests_rag_test_augment_refiner.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_19_tests_rag_test_augment_integration.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_20_tests_rag_test_llm_client_timeout.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_21_tests_agent_test_rag_get_cfg.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-003014_22_docs_21_rag_rag_05_01-configuration-reference.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261216-003014_23_docs_21_rag_rag_05_04-error-handling-reference.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261216-003014_24_docs_21_rag_rag_01_system_overview.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

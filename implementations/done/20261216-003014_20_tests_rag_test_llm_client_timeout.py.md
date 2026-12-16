@@ -63,9 +63,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the module's 16-case collection and the two fixture kwargs before editing | Pending | — | — | REQ-001, REQ-013 |
-| 2 | Delete the two embedding kwargs from the `_make_cfg` construction in the Commit 4 commit | Pending | — | — | REQ-013, AC-5 |
-| 3 | Run the module suite and the rag regression set | Pending | — | — | AC-5, AC-8 |
+| 1 | Record the module's 16-case collection and the two fixture kwargs before editing | Completed | 2026-12-16 | 2026-12-16 | REQ-001, REQ-013 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 2 | Delete the two embedding kwargs from the `_make_cfg` construction in the Commit 4 commit | Completed | 2026-12-16 | 2026-12-16 | REQ-013, AC-5 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 3 | Run the module suite and the rag regression set | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-8 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -86,3 +86,5 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `tests/rag/test_llm_client_timeout.py`
+## Execution Result (2026-12-16)
+- Executed in Commit 4 (ecf433273) via the count-asserted strip script: the two kwargs are deleted from the `RagConfigImpl(` fixture construction; collected count unchanged, module green.

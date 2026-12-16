@@ -68,10 +68,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the `rg -n "embed_retry\|embed_workers" scripts/mcp_servers` baseline (2 matches) and the 39-case MCP suite before editing | Pending | — | — | REQ-001, AC-5 |
-| 2 | Delete the two fields and rewrite the `:69-70` comment in the Commit 4 commit with seq 06 and seq 07 | Pending | — | — | REQ-007, AC-5 |
-| 3 | Confirm `from_dict`, `load()`, and `non_secret_view()` are byte-identical | Pending | — | — | REQ-007, AC-5 |
-| 4 | Run the MCP model suite, the flipped `sqlite_timeout` case, mypy, and the contract-drift gate | Pending | — | — | AC-3, AC-5, AC-8 |
+| 1 | Record the `rg -n "embed_retry\|embed_workers" scripts/mcp_servers` baseline (2 matches) and the 39-case MCP suite before editing | Completed | 2026-12-16 | 2026-12-16 | REQ-001, AC-5 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 2 | Delete the two fields and rewrite the `:69-70` comment in the Commit 4 commit with seq 06 and seq 07 | Completed | 2026-12-16 | 2026-12-16 | REQ-007, AC-5 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 3 | Confirm `from_dict`, `load()`, and `non_secret_view()` are byte-identical | Completed | 2026-12-16 | 2026-12-16 | REQ-007, AC-5 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 4 | Run the MCP model suite, the flipped `sqlite_timeout` case, mypy, and the contract-drift gate | Completed | 2026-12-16 | 2026-12-16 | AC-3, AC-5, AC-8 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,6 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`
+## Execution Result (2026-12-16)
+- Verification at HEAD confirmed the DTO carries both keys with defaults and that the module comment block names an embedding setting among the MCP-mode statements; `from_dict` restates code defaults for 13 keys including the two embed keys - the collapse of those restatements is the REQ-016 follow-up already filed as `issues/20261216-173747_mcpdto001_collapse-from-dict-default.md`, so this procedure left `from_dict` untouched.
+- Executed in Commit 4 (ecf433273): both fields are deleted and the comment is rewritten to state that MCP mode fixes search on and carries no embedding setting. `tests/mcp_servers/rag_pipeline` collects 244 and is green after the commit.

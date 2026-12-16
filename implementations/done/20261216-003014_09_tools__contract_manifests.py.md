@@ -66,10 +66,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the `No drift found` baseline and the 11-case drift-test collection before editing | Pending | — | — | REQ-001, REQ-008 |
-| 2 | Add both keys to the ingester contract's `excluded_keys` in the Commit 4 commit | Pending | — | — | REQ-008, AC-5 |
-| 3 | Rewrite the `:91-96` documented-exception comment to record the three REQ-008 facts | Pending | — | — | REQ-008 |
-| 4 | Run the drift gate, the drift test suite, and the validation gates | Pending | — | — | AC-5, AC-8 |
+| 1 | Record the `No drift found` baseline and the 11-case drift-test collection before editing | Completed | 2026-12-16 | 2026-12-16 | REQ-001, REQ-008 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 2 | Add both keys to the ingester contract's `excluded_keys` in the Commit 4 commit | Completed | 2026-12-16 | 2026-12-16 | REQ-008, AC-5 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 3 | Rewrite the `:91-96` documented-exception comment to record the three REQ-008 facts | Completed | 2026-12-16 | 2026-12-16 | REQ-008 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 4 | Run the drift gate, the drift test suite, and the validation gates | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-8 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -90,3 +90,6 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `tools/_contract_manifests.py`
+## Execution Result (2026-12-16)
+- Verification at HEAD: the ingester contract's `excluded_keys` held 19 entries and the documented-exception comment block above `CONFIG_DTO_CONTRACTS` explained why the ingester entry pairs only a subset; `tools/check_contract_drift.py` pairs manifest keys against the DTO fields, so the procedure's exclusion requirement is the mechanism that keeps the pairing valid after the DTO deletion (UNK-05 keep decision).
+- Executed in Commit 4 (ecf433273): both keys are added to `excluded_keys` (19 to 21) after `"rag_db_path",` and the comment is rewritten. `uv run python tools/check_contract_drift.py` reports `No drift found.` and `tests/tools/test_check_contract_drift.py` is green. The resulting nominal pairing (5 paired fields of 23) is filed as `issues/20261216-192752_contract001_nominal-ingester-contract-pairing.md`.

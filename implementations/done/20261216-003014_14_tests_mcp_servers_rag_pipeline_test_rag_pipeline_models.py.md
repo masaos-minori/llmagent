@@ -72,10 +72,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the 39-case collection and the empty `embed_retry|embed_workers` module scan before editing | Pending | — | — | REQ-001, REQ-012 |
-| 2 | Add `test_sqlite_timeout_range_is_enforced_on_load` (new) and strip the `sqlite_timeout` pair from the falsy case in the Commit 2 commit | Pending | — | — | REQ-012, REQ-003, AC-3 |
-| 3 | Add `test_the_dto_carries_no_embedding_keys` (new) in the Commit 4 commit with seq 08 | Pending | — | — | REQ-012, REQ-007, AC-5 |
-| 4 | Run the MCP suite (39 to 41 collected) plus mypy and the contract-drift gate | Pending | — | — | AC-3, AC-5, AC-8 |
+| 1 | Record the 39-case collection and the empty `embed_retry\|embed_workers` module scan before editing | Completed | 2026-12-16 | 2026-12-16 | REQ-001, REQ-012 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 2 | Add `test_sqlite_timeout_range_is_enforced_on_load` (new) and strip the `sqlite_timeout` pair from the falsy case in the Commit 2 commit | Completed | 2026-12-16 | 2026-12-16 | REQ-012, REQ-003, AC-3 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 3 | Add `test_the_dto_carries_no_embedding_keys` (new) in the Commit 4 commit with seq 08 | Completed | 2026-12-16 | 2026-12-16 | REQ-012, REQ-007, AC-5 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 4 | Run the MCP suite (39 to 41 collected) plus mypy and the contract-drift gate | Completed | 2026-12-16 | 2026-12-16 | AC-3, AC-5, AC-8 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -96,3 +96,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `tests/mcp_servers/rag_pipeline/test_rag_pipeline_models.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD cdd759d8f: the module collects 39; `test_falsy_present_values_are_not_treated_as_missing` carries the `"sqlite_timeout": 0` entry plus `assert cfg.sqlite_timeout == 0` exactly as recorded; `TestRagPipelineConfigLoad` exists with `test_load_rejects_removed_rag_auth_token` as the shape to copy; `load()` does run the real `RagConfigValidator` (`scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py:120-127`), so the new `load()`-range case passes against the Commit 2 map entry already landed.
+- Procedure step-2/4 commit placement recorded as superseded: Commit 2 landed without this row, and the module's `from_dict`-level falsy case stayed green because `from_dict` does not consult the validator; the five failures the validator entry caused were in the sibling service/lifespan modules, fixed in a recorded fixup commit (see seq 04 Execution Result). Steps 2 to 4 therefore land with this row's Commit 4 batch rather than a retroactive Commit 2 amendment.

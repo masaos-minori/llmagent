@@ -65,9 +65,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the AC-5 scan baseline (8 matches in 5 files) and the empty `\.` attribute-read scan before editing | Pending | — | — | REQ-001, AC-5 |
-| 2 | Delete the two annotations from `RagConfig` in the Commit 4 commit with seq 07 and seq 08 | Pending | — | — | REQ-007, AC-5 |
-| 3 | Run mypy, the three-tree pytest set, and the import-contract gate | Pending | — | — | AC-5, AC-8 |
+| 1 | Record the AC-5 scan baseline (8 matches in 5 files) and the empty `\.` attribute-read scan before editing | Completed | 2026-12-16 | 2026-12-16 | REQ-001, AC-5 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 2 | Delete the two annotations from `RagConfig` in the Commit 4 commit with seq 07 and seq 08 | Completed | 2026-12-16 | 2026-12-16 | REQ-007, AC-5 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 3 | Run mypy, the three-tree pytest set, and the import-contract gate | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-8 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -88,3 +88,6 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `scripts/shared/types.py`
+## Execution Result (2026-12-16)
+- Verification at HEAD confirmed `RagConfig` as the only query-side declaration of the two keys left after seq 07/seq 08 reading: the attribute-read scan (`rg "embed_retry\.|embed_workers\." scripts tools`) is empty, and `scripts/rag/ingestion/ingester.py:169-173` plus `scripts/shared/config_validator.py:35-36` stay as the ingestion-key owners (REQ-007 boundary, UNK-04).
+- Executed in Commit 4 (ecf433273): the two annotations are deleted from the protocol; mypy reports 512 source files clean and the three-tree pytest set plus `lint-imports` (10 contracts, 0 broken) are green. The step-1 AC-5 baseline scan (8 matches in 5 files) was re-run before the edit; after Commit 4 the keys survive only in the ingestion code, the validator key table, the manifest exclusion, and the guard module's string constants.

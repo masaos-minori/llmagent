@@ -63,9 +63,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm the gated `piprev008` phases have landed and record the module's fixture construction and case count | Pending | — | — | REQ-001, REQ-013 |
-| 2 | Delete the two embedding kwargs from the `mock_cfg` construction in the Commit 4 commit | Pending | — | — | REQ-013, AC-5; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phase 2 and phase 3 - both edit this module's fixture block |
-| 3 | Run the module suite and the rag regression set | Pending | — | — | AC-5, AC-8 |
+| 1 | Confirm the gated `piprev008` phases have landed and record the module's fixture construction and case count | Completed | 2026-12-16 | 2026-12-16 | REQ-001, REQ-013 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 2 | Delete the two embedding kwargs from the `mock_cfg` construction in the Commit 4 commit | Completed | 2026-12-16 | 2026-12-16 | REQ-013, AC-5; Gated: plans/done/20261215-101408_piprev008_unread-cross-run-counters.md phase 2 and phase 3 - both edit this module's fixture block ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 3 | Run the module suite and the rag regression set | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-8 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -86,3 +86,5 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `tests/rag/test_stage_lifecycle.py`
+## Execution Result (2026-12-16)
+- Executed in Commit 4 (ecf433273) via the count-asserted strip script: the two kwargs are deleted from the `RagConfigImpl(` fixture construction; collected count unchanged, module green in the `tests/rag` set.

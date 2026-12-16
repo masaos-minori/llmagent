@@ -77,10 +77,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the AC-1 scan baseline (2 matches) and the pre-change knob defaults before writing the module | Pending | — | — | REQ-001, AC-1 |
-| 2 | Write the module: docstring, `pytestmark`, imports, and the six named cases | Pending | — | — | REQ-014, AC-1, AC-5 |
-| 3 | Run the module suite and the `-m contract` selection check in the Commit 4 commit | Pending | — | — | REQ-014, AC-8 |
-| 4 | Run the negative checks that prove the guard fails against a reinstated literal, then revert them | Pending | — | — | AC-1, REQ-014 |
+| 1 | Record the AC-1 scan baseline (2 matches) and the pre-change knob defaults before writing the module | Completed | 2026-12-16 | 2026-12-16 | REQ-001, AC-1 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 2 | Write the module: docstring, `pytestmark`, imports, and the six named cases | Completed | 2026-12-16 | 2026-12-16 | REQ-014, AC-1, AC-5 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 3 | Run the module suite and the `-m contract` selection check in the Commit 4 commit | Completed | 2026-12-16 | 2026-12-16 | REQ-014, AC-8 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 4 | Run the negative checks that prove the guard fails against a reinstated literal, then revert them | Completed | 2026-12-16 | 2026-12-16 | AC-1, REQ-014 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -101,3 +101,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `tests/rag/test_removed_rag_config_fields.py`
+## Execution Result (2026-12-16)
+- Verification: the target module does not exist at HEAD (no pre-existing guard to extend), and the six test functions of the procedure's steps 3-8 map one-to-one onto the durable claims of REQ-007, REQ-008, REQ-006/AC-1 and REQ-002/REQ-006/AC-1.
+- Executed in Commit 4 (ecf433273): `tests/rag/test_removed_rag_config_fields.py` created with `pytestmark = pytest.mark.contract` (marker registered in `pyproject.toml`), collected 6. `uv run pytest tests/rag -m contract -q` selects 18 cases (12 pre-existing plus the 6 new). The module-level `import rag.config_resolution` carries a `# noqa: F401` reachability proof, matching the house style in `tools/run_validation_gates.py`.
+- Scan-scope decision recorded in the module docstring: the vec-path scan covers `scripts` and `tools` only, never `tests`, because test fixtures legitimately carry test-owned pseudo-paths (`/test/vec0.so`) while production sources must state no packaged path; `rg "vec0\.so" scripts tools` is empty after Commit 3 and the scan asserts it stays empty (offender list `[]`).

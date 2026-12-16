@@ -68,10 +68,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the collected count (18) and the `inspect.signature` default probe before any edit | Pending | — | — | REQ-001, REQ-009 |
-| 2 | Add the four values to the 17 omitting sites and rewrite the `:31-36` expectation in the Commit 3 commit with seq 05 | Pending | — | — | REQ-009, AC-1 |
-| 3 | Add the three named cases and the `import inspect` line | Pending | — | — | REQ-009, AC-6 |
-| 4 | Run the module suite (18 to 21 collected) plus the rag regression set and mypy | Pending | — | — | AC-6, AC-8 |
+| 1 | Record the collected count (18) and the `inspect.signature` default probe before any edit | Completed | 2026-12-16 | 2026-12-16 | REQ-001, REQ-009 ; executed in Commit 3 cdd759d8f; gates green at Plan Phase 5 |
+| 2 | Add the four values to the 17 omitting sites and rewrite the `:31-36` expectation in the Commit 3 commit with seq 05 | Completed | 2026-12-16 | 2026-12-16 | REQ-009, AC-1 ; executed in Commit 3 cdd759d8f; gates green at Plan Phase 5 |
+| 3 | Add the three named cases and the `import inspect` line | Completed | 2026-12-16 | 2026-12-16 | REQ-009, AC-6 ; executed in Commit 3 cdd759d8f; gates green at Plan Phase 5 |
+| 4 | Run the module suite (18 to 21 collected) plus the rag regression set and mypy | Completed | 2026-12-16 | 2026-12-16 | AC-6, AC-8 ; executed in Commit 3 cdd759d8f; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,10 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `tests/rag/test_db_connection.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 1237e6660: the module collects 18, holds 20 sites (18 omitting: `:29`, `:46`, `:63` (no-argument, stays byte-identical), `:90`, `:103`, `:106`, `:118`, `:130`, `:136`, `:152`, `:153`, `:162`, `:189`, `:207`, `:226`, `:239`, `:258`, `:282`; 1 typed-config `:55`; 1 explicit four-value `:71-76`), and `:31-36` pins the three literals exactly as recorded.
+- The `:136` site is the only rewritten site whose `__enter__` reaches a real `SQLiteHelper` (it patches `_db` only), so its `sqlite_vec_so` must be the path that exists on the runner while the timeout pair stays test-owned; the 16 other rewritten sites run under a patched `SQLiteHelper` and can use the mock-shaped values.
+
+## Execution Result (2026-12-16)
+- Landed in the Commit 3 commit: 16 mock-patched sites expanded via `/tmp/opencode/piprev009_rewrite_db_connection_tests.py` (count-asserted 16 + 1 real-helper site = the 17 rewrites), the `:31-36` expectation re-pinned to the supplied `/custom/vec0.so`/10/10000 pair, `import inspect`, and the three new cases; collected 18 to 21 green with zero deletions, `tests/rag` green at 1079, mypy green over 512 files.

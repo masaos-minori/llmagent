@@ -66,10 +66,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the AC-5 scan baseline and the eight `RagConfigImpl(` construction sites before editing | Pending | — | — | REQ-001, REQ-013 |
-| 2 | Delete the two fields from `RagConfigImpl` in the Commit 4 commit with seq 06 and seq 08 | Pending | — | — | REQ-007, AC-5 |
-| 3 | Land the six fixture-module edits and seq 09's exclusion in the same commit | Pending | — | — | REQ-008, REQ-013 |
-| 4 | Run mypy, the rag and agent suites, the contract-drift gate, and the module-size gate | Pending | — | — | AC-5, AC-8 |
+| 1 | Record the AC-5 scan baseline and the eight `RagConfigImpl(` construction sites before editing | Completed | 2026-12-16 | 2026-12-16 | REQ-001, REQ-013 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 2 | Delete the two fields from `RagConfigImpl` in the Commit 4 commit with seq 06 and seq 08 | Completed | 2026-12-16 | 2026-12-16 | REQ-007, AC-5 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 3 | Land the six fixture-module edits and seq 09's exclusion in the same commit | Completed | 2026-12-16 | 2026-12-16 | REQ-008, REQ-013 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
+| 4 | Run mypy, the rag and agent suites, the contract-drift gate, and the module-size gate | Completed | 2026-12-16 | 2026-12-16 | AC-5, AC-8 ; executed in Commit 4 ecf433273; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -90,3 +90,6 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `scripts/rag/models_config.py`
+## Execution Result (2026-12-16)
+- Verification at HEAD: `RagConfigImpl` carried 25 required fields (no defaults), and the `RagConfigImpl(` construction-site count is 9, not the Plan's 8 - the extra site is `tests/rag/test_removed_pipeline_counters.py` (`_make_cfg`), added by piprev008 after the Plan baseline; it joined the Commit 4 fixture edits.
+- Executed in Commit 4 (ecf433273): the two annotations are deleted and the DTO now carries 23 required fields. Commit-placement correction recorded during landing: the `config_resolution.py` `_DTO_FIELDS` deletion had to move from Commit 2 to Commit 4 because the DTO fields are all required - keeping the two embed keys in `_DTO_FIELDS` after the annotation deletion would raise `TypeError` on construction, which Commit 2 would have surfaced against the still-passing resolver tests.

@@ -64,9 +64,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the `sqlite-vec` prerequisites row and confirm the three shipped files supply the key | Pending | — | — | REQ-015 |
-| 2 | Widen the attribution in that row | Pending | — | — | REQ-015 |
-| 3 | Run the documentation checker set | Pending | — | — | AC-7 |
+| 1 | Re-locate the `sqlite-vec` prerequisites row and confirm the three shipped files supply the key | Completed | 2026-12-16 | 2026-12-16 | REQ-015 ; executed in Commit 5 d36b477cc; gates green at Plan Phase 5 |
+| 2 | Widen the attribution in that row | Completed | 2026-12-16 | 2026-12-16 | REQ-015 ; executed in Commit 5 d36b477cc; gates green at Plan Phase 5 |
+| 3 | Run the documentation checker set | Completed | 2026-12-16 | 2026-12-16 | AC-7 ; executed in Commit 5 d36b477cc; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -87,3 +87,6 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `docs/21_rag/rag_01_system_overview.md`
+## Execution Result (2026-12-16)
+- Anchor re-confirmed at HEAD: the prerequisites-table row attributing `sqlite_vec_so` to `config/ingester.toml` only was byte-identical to the record.
+- Executed in Commit 5 (d36b477cc): the row now attributes `sqlite_vec_so` to `config/ingester.toml`, `config/agent.toml` and `config/rag_pipeline_mcp_server.toml`, matching the three shipped configs that carry the key. Docs gates after the edit: `check_docs_quality.py`, `check_docs_consistency.py --domain rag`, `check_compat_shims.py --check-removed-names --check-doc-symbols`, and `run_validation_gates.py` all clean.

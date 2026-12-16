@@ -71,15 +71,15 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate `_make_cfg`, `_adapter_cfg`, and the named-fields case by content after the gated piprev007 phase 2 cases land | Pending | — | — | REQ-010; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 2 - appends eight cases to this module and shifts every recorded span |
-| 2 | Delete the three embedding fixture pairs in the Commit 2 and Commit 4 commits the DTO deletions require | Pending | — | — | REQ-010, REQ-013, AC-5 |
-| 3 | Add the four named unmocked cases and the `db.config` import | Pending | — | — | REQ-010, AC-2, AC-3, AC-4, AC-6 |
-| 4 | Extend the named-fields case and run the resolver, agent, and rag suites | Pending | — | — | AC-6, AC-8 |
+| 1 | Re-locate `_make_cfg`, `_adapter_cfg`, and the named-fields case by content after the gated piprev007 phase 2 cases land | Completed | 2026-12-16 | 2026-12-16 | REQ-010; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 2 - appends eight cases to this module and shifts every recorded span ; executed in Commits 2 and 4 (1237e6660, ecf433273); gates green at Plan Phase 5 |
+| 2 | Delete the three embedding fixture pairs in the Commit 2 and Commit 4 commits the DTO deletions require | Completed | 2026-12-16 | 2026-12-16 | REQ-010, REQ-013, AC-5 ; executed in Commits 2 and 4 (1237e6660, ecf433273); gates green at Plan Phase 5 |
+| 3 | Add the four named unmocked cases and the `db.config` import | Completed | 2026-12-16 | 2026-12-16 | REQ-010, AC-2, AC-3, AC-4, AC-6 ; executed in Commits 2 and 4 (1237e6660, ecf433273); gates green at Plan Phase 5 |
+| 4 | Extend the named-fields case and run the resolver, agent, and rag suites | Completed | 2026-12-16 | 2026-12-16 | AC-6, AC-8 ; executed in Commits 2 and 4 (1237e6660, ecf433273); gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | piprev007 phase 2 is unexecuted at HEAD, so this module's collected count and spans must be re-measured after that Plan lands before the 28 to 32 delta is applied | No | — |
+| 1 | piprev007 phase 2 is unexecuted at HEAD, so this module's collected count and spans must be re-measured after that Plan lands before the 28 to 32 delta is applied | Yes | 2026-12-16 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
@@ -95,3 +95,8 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `tests/rag/test_config_resolution.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 9bbbf3427: the gated piprev007 phase 2 cases have landed (the module collects 36, not 28: the eight `rrf_k` cases are at `:33-56` plus module-level cases at `:205-266`), so the recorded span delta becomes 36 to 40 and every recorded span was re-located by content. `_make_cfg` carries the two embedding keys at `:59-60`, the `RagConfigImpl(` construction at `:104-105`, `_adapter_cfg` at `:289-290`, and the named-fields case is at `:353-359` with its three assertions.
+- Constant-equality case correction (measured): the supplied call `resolve_rag_config({"use_search": True, "rag_db_path": "/x", "llm_url": "u", "embed_url": "e"})` would, in the post-seq-04 state this same commit produces, raise from `_require_search_fields` because the absent `sqlite_vec_so` resolves to the new `""` sentinel. The case must supply a non-empty `sqlite_vec_so` value in its dict; the assertion pair on the resolved timeouts is unchanged.
+- Fixture-deletion placement: deleting the two kwargs from the direct `RagConfigImpl(` construction at `:104-105` before the DTO fields exist would raise `TypeError` (all 25 DTO fields are required, probed at HEAD), so all three embedding fixture pairs land in Commit 4 together with the DTO deletions, exactly as the Plan's Phase 5 bullet lists this module's fixtures; Commit 2 adds the four cases and the extended assertion only. `test_none_rag_db_path_raises_when_use_search` keeps passing after seq 04 because its `match="rag_db_path"` substring still appears in the four-name message.

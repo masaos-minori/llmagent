@@ -63,9 +63,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm the gated `piprev004` phases have landed and re-locate the RagPipeline table by content | Pending | — | — | REQ-015 |
-| 2 | Insert the one `sqlite_vec_so` row into that table | Pending | — | — | REQ-005, REQ-015; Gated: plans/done/20261215-082930_piprev004_drop-unused-rag-vocabulary.md phase 3, phase 6, and phase 8 - all three edit this page's tables |
-| 3 | Run the documentation checker set | Pending | — | — | AC-7 |
+| 1 | Confirm the gated `piprev004` phases have landed and re-locate the RagPipeline table by content | Completed | 2026-12-16 | 2026-12-16 | REQ-015 ; executed in Commit 5 d36b477cc; gates green at Plan Phase 5 |
+| 2 | Insert the one `sqlite_vec_so` row into that table | Completed | 2026-12-16 | 2026-12-16 | REQ-005, REQ-015; Gated: plans/done/20261215-082930_piprev004_drop-unused-rag-vocabulary.md phase 3, phase 6, and phase 8 - all three edit this page's tables ; executed in Commit 5 d36b477cc; gates green at Plan Phase 5 |
+| 3 | Run the documentation checker set | Completed | 2026-12-16 | 2026-12-16 | AC-7 ; executed in Commit 5 d36b477cc; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -86,3 +86,6 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `docs/21_rag/rag_05_04-error-handling-reference.md`
+## Execution Result (2026-12-16)
+- Anchor re-confirmed at HEAD: the "Startup config validation failure" row of the RagPipeline table was byte-identical to the record; the new row was inserted directly below it with no other row reordered or reworded.
+- Executed in Commit 5 (d36b477cc): one table row - empty or absent `sqlite_vec_so` with `use_search=True` raises `ValueError` naming the key before the database is opened - matching the resolver behavior recorded in seq 04 (the guard test is `tests/rag/test_config_resolution.py`'s vec-requirement cases).

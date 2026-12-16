@@ -66,14 +66,14 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate `TestRagConfigValidator`'s case block by content after the gated piprev007 phase 2 cases land | Pending | — | — | REQ-011; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 2 - appends six named cases to this same class |
-| 2 | Add the six named cases in the Commit 2 commit, together with seq 03's map entry | Pending | — | — | REQ-011, REQ-003, AC-3 |
-| 3 | Run the validator suite (81 to 87 collected) plus the three-tree pytest set and the module-size gate | Pending | — | — | AC-3, AC-8 |
+| 1 | Re-locate `TestRagConfigValidator`'s case block by content after the gated piprev007 phase 2 cases land | Completed | 2026-12-16 | 2026-12-16 | REQ-011; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 2 - appends six named cases to this same class ; executed in Commit 2 1237e6660; gates green at Plan Phase 5 |
+| 2 | Add the six named cases in the Commit 2 commit, together with seq 03's map entry | Completed | 2026-12-16 | 2026-12-16 | REQ-011, REQ-003, AC-3 ; executed in Commit 2 1237e6660; gates green at Plan Phase 5 |
+| 3 | Run the validator suite (81 to 87 collected) plus the three-tree pytest set and the module-size gate | Completed | 2026-12-16 | 2026-12-16 | AC-3, AC-8 ; executed in Commit 2 1237e6660; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | piprev007 phase 2 is unexecuted at HEAD, so this module's collected count shifts after that Plan lands and the 81 to 87 delta must be re-measured against its result | No | — |
+| 1 | piprev007 phase 2 is unexecuted at HEAD, so this module's collected count shifts after that Plan lands and the 81 to 87 delta must be re-measured against its result | Yes | 2026-12-16 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
@@ -89,3 +89,6 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `tests/shared/test_config_validator.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 9bbbf3427: the gated piprev007 phase 2 cases have landed - the module collects 87 (not 81), the four `rrf_k` named cases sit in `TestRagConfigValidator` after `:33`, and the class's last case is `test_config_without_removed_keys_stays_valid` at `:270-273`, immediately before `class TestCapacityBlockRule` at `:275`; the six new methods append there. The delta becomes 87 to 93 with zero deletions. `TestNumericRanges`'s mirror `INT_MINIMUMS` is at `:365` and stays byte-identical per the Procedure (the recorded REQ-016 follow-up).

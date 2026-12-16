@@ -71,10 +71,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm the REQ-001 scans (`vec0.so` count 2, anchored rag-side default count 2 at `:26-27`) and the `inspect.signature` probe before editing | Pending | — | — | REQ-001, AC-1 |
-| 2 | Rewrite the signature, docstring, and `__enter__` guard in the Commit 3 commit | Pending | — | — | REQ-006, AC-6 |
-| 3 | Land seq 10's 17 site rewrites and three new cases in the same commit | Pending | — | — | REQ-009 |
-| 4 | Run the module suite (18 to 21 collected), the rag regression set, and mypy | Pending | — | — | AC-6, AC-8 |
+| 1 | Confirm the REQ-001 scans (`vec0.so` count 2, anchored rag-side default count 2 at `:26-27`) and the `inspect.signature` probe before editing | Completed | 2026-12-16 | 2026-12-16 | REQ-001, AC-1 ; executed in Commit 3 cdd759d8f; gates green at Plan Phase 5 |
+| 2 | Rewrite the signature, docstring, and `__enter__` guard in the Commit 3 commit | Completed | 2026-12-16 | 2026-12-16 | REQ-006, AC-6 ; executed in Commit 3 cdd759d8f; gates green at Plan Phase 5 |
+| 3 | Land seq 10's 17 site rewrites and three new cases in the same commit | Completed | 2026-12-16 | 2026-12-16 | REQ-009 ; executed in Commit 3 cdd759d8f; gates green at Plan Phase 5 |
+| 4 | Run the module suite (18 to 21 collected), the rag regression set, and mypy | Completed | 2026-12-16 | 2026-12-16 | AC-6, AC-8 ; executed in Commit 3 cdd759d8f; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -95,3 +95,12 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `scripts/rag/db_connection.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 1237e6660: the `__init__` signature `:22-30` carries the three literals at `:25-27`, `:48-52` (neither-nor raise), the `SQLiteHelper(...)` call `:55-60`, the `db_config` branch `:61-64`, and the `RuntimeError` wrap `:65-66` are byte-identical to the record. REQ-001 re-measured after Commit 2: `rg -n "vec0\.so" scripts tools` is now 1 match (only `:25`; the resolver match left in Commit 2) and the anchored rag-side default scan is exactly `:26-27`; both must reach 0 in this commit.
+- Real-helper site constraint (measured): `test_exit_sets_db_to_none_after_close` (`:136`) does not patch `SQLiteHelper` - `__enter__` opens a real connection - so its rewritten form must supply a vec path that exists at test time rather than the mock-shaped `/custom/vec0.so`; the recorded values stay test-owned.
+- mypy narrowing: the guard must be a compound `is None` check on the stored attributes followed by the name-building block and the raise, so the post-guard `SQLiteHelper(...)` call sees narrowed non-`None` attribute types; the comprehension-only shape would not narrow and a cast is forbidden by the row's Details.
+
+## Execution Result (2026-12-16)
+- Guard placement correction (measured): a guard written as `if self._rag_db_path and (knob checks)` before the `try`, and even a nested guard before the `try`, lose mypy's attribute narrowing at the state join with the `db_config`-route path - mypy reported the three `arg-type` errors on the unchanged `SQLiteHelper(` call. The row's Details prescribe the fix ("structure the check so the raise precedes the call"): the guard now sits inside the `try: if self._rag_db_path:` branch immediately before the call, which narrows correctly; the call, the `:48-52` neither-nor `ValueError`, the `db_config` branch, the `except` clause, and the `RuntimeError` wrap are byte-identical, and the `ValueError` passes unwrapped because the `except` catches only sqlite errors.
+- Stale citation: `tests/rag/test_pipeline_db_error.py` named in the Validation plan does not exist at HEAD; the real-connection coverage is `tests/rag/test_db_connection.py` plus the stage suites under the full `tests/rag` run.

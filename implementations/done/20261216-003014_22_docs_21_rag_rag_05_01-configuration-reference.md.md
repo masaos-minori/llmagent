@@ -68,10 +68,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm the gated `piprev007` documentation phase has landed and re-locate the four sentences by content | Pending | — | — | REQ-015 |
-| 2 | Edit the key bullet and the startup-validation sentence | Pending | — | — | REQ-015, REQ-003; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 5 - that phase edits the same key bullet and validation sentence |
-| 3 | Edit the precedence rule and the ingester-section bullet | Pending | — | — | REQ-004, REQ-005, REQ-015; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 5 - that phase edits the same precedence rule |
-| 4 | Run the documentation checker set | Pending | — | — | AC-7 |
+| 1 | Confirm the gated `piprev007` documentation phase has landed and re-locate the four sentences by content | Completed | 2026-12-16 | 2026-12-16 | REQ-015 ; executed in Commit 5 d36b477cc; gates green at Plan Phase 5 |
+| 2 | Edit the key bullet and the startup-validation sentence | Completed | 2026-12-16 | 2026-12-16 | REQ-015, REQ-003; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 5 - that phase edits the same key bullet and validation sentence ; executed in Commit 5 d36b477cc; gates green at Plan Phase 5 |
+| 3 | Edit the precedence rule and the ingester-section bullet | Completed | 2026-12-16 | 2026-12-16 | REQ-004, REQ-005, REQ-015; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phase 5 - that phase edits the same precedence rule ; executed in Commit 5 d36b477cc; gates green at Plan Phase 5 |
+| 4 | Run the documentation checker set | Completed | 2026-12-16 | 2026-12-16 | AC-7 ; executed in Commit 5 d36b477cc; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,3 +92,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `docs/21_rag/rag_05_01-configuration-reference.md`
+## Execution Result (2026-12-16)
+- Anchors re-confirmed at HEAD before editing: all four recorded sentences were byte-identical to the live file and each edit applied on the first attempt.
+- Executed in Commit 5 (d36b477cc): (1) the rag_pipeline key bullet names `sqlite_timeout` and `sqlite_busy_timeout_ms`; (2) the startup-validation sentence moves `sqlite_timeout` into the at-least-1 integer group and states that `embed_retry` and `embed_workers` are validated when present although `RagPipelineConfig` does not carry them; (3) the precedence rule attributes the resolver's connection values to `DEFAULT_SQLITE_TIMEOUT` and `DEFAULT_SQLITE_BUSY_TIMEOUT_MS` in `scripts/db/config.py` rather than restated numbers and states the non-empty `sqlite_vec_so` requirement under `use_search=True`; (4) the ingester bullet states the two embedding keys are ingestion-dict keys with no query-side DTO field.
+- AC-7 state: no edited sentence restates `30` or `30000` (the numeric statement stays in `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`), and no edited sentence uses removed/previously/no longer wording; the two pre-existing `removed` matches in `rag_01_system_overview.md` (lines 73 and 180, out-of-scope sentences about `rag_query_service_url` and file retention) were left byte-identical.

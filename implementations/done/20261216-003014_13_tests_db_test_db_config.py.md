@@ -62,8 +62,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two constant imports and the named case in the Commit 1 commit after seq 01 and seq 02 land | Pending | — | — | REQ-002, AC-2 |
-| 2 | Run `uv run pytest tests/db tests/agent/test_startup.py tests/integration/test_standard_config_integration.py -q` and confirm 25 to 26 collected | Pending | — | — | REQ-002, AC-2, AC-8 |
+| 1 | Add the two constant imports and the named case in the Commit 1 commit after seq 01 and seq 02 land | Completed | 2026-12-16 | 2026-12-16 | REQ-002, AC-2 ; executed in Commit 1 adc7ae23b; gates green at Plan Phase 5 |
+| 2 | Run `uv run pytest tests/db tests/agent/test_startup.py tests/integration/test_standard_config_integration.py -q` and confirm 25 to 26 collected | Completed | 2026-12-16 | 2026-12-16 | REQ-002, AC-2, AC-8 ; executed in Commit 1 adc7ae23b; gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -84,3 +84,7 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `tests/db/test_db_config.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD ebab84edb: the module collects 25; `test_non_integer_sqlite_timeout_is_rejected` at `:126-129` and `test_empty_vec_so_is_rejected_naming_the_key` at `:131-134` carry the `build_db_config` default cases the new case joins (class block opened at `:100`); `_mapping` is the module-level helper at `:43`; the `db.config` import block at `:25` already imports `build_db_config` and `DbConfig` names.
+- The supplied `_mapping` carries both timeout keys today (the `_CONFIG_PY` literal-scan case at `:136` shows this module guards literals), so the new case must `del` both keys from the supplied mapping before calling `build_db_config` to exercise the `default=` path, then add the direct `DbConfig(...)` field-default proof in the same body.

@@ -76,15 +76,15 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-locate the docstring, `_DTO_FIELDS`, `_DEFAULTS_FOR_ALL`, and the early return by content after the gated piprev007 phase 4 edits land | Pending | — | — | REQ-004; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phases 2 and 4 |
-| 2 | Import both constants, replace `:92-94`, and delete the four embedding entries in the Commit 2 commit | Pending | — | — | REQ-004, REQ-007, AC-1 |
-| 3 | Extend `_require_search_fields` and the `Raises:` section to name `sqlite_vec_so`, keeping the `use_search` gate | Pending | — | — | REQ-005, AC-4, AC-6 |
-| 4 | Run the resolver and agent suites, the full rag regression set, mypy, and the import-contract gate | Pending | — | — | AC-4, AC-6, AC-8 |
+| 1 | Re-locate the docstring, `_DTO_FIELDS`, `_DEFAULTS_FOR_ALL`, and the early return by content after the gated piprev007 phase 4 edits land | Completed | 2026-12-16 | 2026-12-16 | REQ-004; Gated: plans/done/20261215-094805_piprev007_single-source-rrf-k.md phases 2 and 4 ; executed in Commits 2 and 4 (1237e6660, ecf433273); gates green at Plan Phase 5 |
+| 2 | Import both constants, replace `:92-94`, and delete the four embedding entries in the Commit 2 commit | Completed | 2026-12-16 | 2026-12-16 | REQ-004, REQ-007, AC-1 ; executed in Commits 2 and 4 (1237e6660, ecf433273); gates green at Plan Phase 5 |
+| 3 | Extend `_require_search_fields` and the `Raises:` section to name `sqlite_vec_so`, keeping the `use_search` gate | Completed | 2026-12-16 | 2026-12-16 | REQ-005, AC-4, AC-6 ; executed in Commits 2 and 4 (1237e6660, ecf433273); gates green at Plan Phase 5 |
+| 4 | Run the resolver and agent suites, the full rag regression set, mypy, and the import-contract gate | Completed | 2026-12-16 | 2026-12-16 | AC-4, AC-6, AC-8 ; executed in Commits 2 and 4 (1237e6660, ecf433273); gates green at Plan Phase 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | piprev007 phases 2 and 4 are unexecuted at HEAD, so the recorded spans shift after that Plan lands; the gated edits must be applied first or this row re-locates every span by content | No | — |
+| 1 | piprev007 phases 2 and 4 are unexecuted at HEAD, so the recorded spans shift after that Plan lands; the gated edits must be applied first or this row re-locates every span by content | Yes | 2026-12-16 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
@@ -100,3 +100,11 @@
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261216-003014
 - **Related target files**: `scripts/rag/config_resolution.py`
+
+## Adversarial Verification (2026-12-16)
+- Confirmed at HEAD 9bbbf3427: the gated piprev007 and piprev003 edits have landed - the docstring names `_DEFAULTS_FOR_ALL` ownership of `rrf_k`, `_DTO_FIELDS` carries `"rrf_k"`, and `_DEFAULTS_FOR_ALL` carries `"rrf_k": 60`; every recorded span shifted, edits located by content. The two embedding entries to delete sit after `"sqlite_busy_timeout_ms"` in both maps; `_require_search_fields` carries the three-field tuple; the `Raises:` section names the three fields; the trust-boundary early return is byte-identical.
+- Commit-placement correction (measured): `RagConfigImpl` has 25 fields and zero dataclass defaults (probed at HEAD: constructing it without `embed_retry`/`embed_workers` raises `TypeError: RagConfigImpl.__init__() missing 2 required positional arguments`), and `resolve_rag_config` ends with `RagConfigImpl(**{k: v for k, v in filtered_cfg.items() if k in _DTO_FIELDS})`. Deleting the four embedding entries in the Commit 2 commit (as the Plan's Phase 3 bullet and the Execution Status step 2 note phrase it) makes every resolution raise that `TypeError` while the DTO still requires the two fields - the Plan's own Commit 4 paragraph and this row's Procedure step 3 ("in the same commit as the protocol and DTO deletions", REQ-007) are the technically correct landing, so the four deletions move to Commit 4 with the DTO declarations. Commit 2 keeps the pair at `3`/`4` in both maps, which keeps every resolver path constructible.
+- `RagConfigValidator` is not on the MCP construction path (`from_dict` uses `get_typed`), so Commit 2's `"sqlite_timeout": 1` entry cannot flip `tests/mcp_servers/rag_pipeline` cases; the `sqlite_timeout = 0` acceptance flip stays scheduled in Commit 4 as REQ-012 states.
+
+## Execution Result (2026-12-16)
+- Measured blast radius beyond the target table: the new vec requirement also gates injected MCP configs. `RagPipelineConfig` carries `use_search: bool = True` fixed and `sqlite_vec_so` defaulting to `""`, so the three injected fixture configs in `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py` (`_cfg`) and `test_rag_pipeline_mcp_service.py` (two `fake_cfg`) raised `ValueError: RAG config requires non-empty sqlite_vec_so when use_search=True` through `RagPipeline -> resolve_rag_config` after this row landed (5 cases). The Plan's 24-row target table does not list these two files; the intended-contract reading is that an injected MCP config without a vec path must fail exactly like a TOML-shaped one, so the fixtures gained the test-owned `sqlite_vec_so="/test/vec0.so"` in a recorded fixup commit. The fourth construction site (`test_start_hands_the_same_dto_to_the_pipeline`) spies out `RagPipeline` and never resolves, so it stays byte-identical. All other suites verified green after Commit 2 (`tests/agent`, `tests/integration`, `tests/tools`, `tests/rag/ingestion`, `tests/shared`, `tests/db`, 9645 + 3374 passed).
