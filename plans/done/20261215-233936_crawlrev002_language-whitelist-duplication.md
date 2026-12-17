@@ -14,7 +14,7 @@ Medium
   - Merging the crawler constant with `scripts/rag/ingestion/document_persistence.py:17`'s `_VALID_LANGS` — that file is the ingestion batch's allocation and its shared owner is an open question there.
   - Adding a language value (`zh` or any other); that requires `detect_lang`, `scripts/rag/ingestion/chunk_splitter.py`'s language branch, and the ingestion-side decision.
   - Unifying the three rejection log messages and levels.
-  - The duplicated `auto` resolution (`crawl_persister.py:73-76` versus `scripts/rag/ingestion/language_resolver.py:25-32`), owned by `crawlrev011`.
+  - The duplicated `auto` resolution (`scripts/rag/ingestion/crawl_persister.py:73-76` versus `scripts/rag/ingestion/language_resolver.py:25-32`), owned by `crawlrev011`.
   - Renaming `_SUPPORTED_LANGS`.
   - Any `docs/` change: the two documentation statements that name accepted values are confirmed, not edited.
 - **Dependencies**: Should land before `crawlrev011` (merge crawler wrapper modules), which may delete `scripts/rag/ingestion/language_resolver.py` — the module whose docstring is the only reference to `_SUPPORTED_LANGS` today — so deciding the constant's owner first keeps the merge from inheriting literals. Pairs with `crawlrev012` (crawler docstring and CLI claims), which fixes the `scripts/rag/ingestion/crawler.py:5` docstring that names only `{en,ja}` for a CLI that accepts `auto`. Both are open issues, not Plans. No dependency on `scripts/db/`, `scripts/shared/`, or `scripts/mcp_servers/`; no schema change.
@@ -100,6 +100,7 @@ The accepted-language set has five spellings across four modules: the defined-bu
 - `ruff` rule `I` (isort, selected at `pyproject.toml:110`) sorts the added name in the existing multi-name import blocks, so the import block text changes even though behavior does not; `uv run ruff check scripts/rag/ingestion` is the gate that shows it.
 - The issue's constraint that the two named test files pass "unmodified" is read as: the existing test functions are unchanged, while `tests/rag/ingestion/test_crawl_persister_lang.py` gains the two new tests its own Testing Expectations request.
 - `tests/rag/ingestion/test_crawler_targets_file.py` requires no change, so it is a reference row rather than a target row; the issue lists it among target areas, and this is the verification finding that resolves it.
+- plan-to-implementation-procedure cycle findings (re-verified at HEAD): the source issue has moved to `issues/done/`, the only file the freshness check reports changed; the other 31 cited files are unchanged since the Evidence revision and every cited line re-reads as claimed (`scripts/rag/ingestion/crawler_utils.py:29`, `:31`, `:80`, `scripts/rag/ingestion/crawler.py:184`, `scripts/rag/ingestion/orchestrator.py:309`, `scripts/rag/ingestion/crawler_utils.py:318`, `scripts/rag/ingestion/crawl_persister.py:145-146`, `:77-80`, `docs/21_rag/rag_05_04-error-handling-reference.md:128`, `pyproject.toml:110` and `:175-176`). `tests/rag/ingestion` is green at 514 passed, `tests/rag/ingestion/test_crawl_persister_lang.py` at 15 passed; `radon cc -s -n C` reports the three recorded C (11) blocks and no C block in `crawl_persister.py`; the four recorded module sizes match. One citation defect was corrected: the bare `crawl_persister.py:73-76` in Scope, and the stale `Source issue` path. The five cross-plan overlaps naming this Plan (crawl_persister.py with crawlrev003/005/007/011, crawler.py with crawlrev003/004/006/008/011/012/013, crawler_utils.py with crawlrev010/011/012/013, orchestrator.py with crawlrev003/004/005/006/008/009/010/011/013, test_crawl_persister_lang.py with crawlrev003/007) are judged compatible: each sibling edits a different region of the same file and none touches the lang guards, the `choices` argument, or the two lang constants; this Plan lands first in the recommended order. Recorded in the generated documents' Assumptions. UNK-02 stays a recommendation needing owner confirmation before the implementation commit, so it is carried as a caveat in row 5's Assumptions.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -180,11 +181,11 @@ Blast radius basis: no signature, return type, or public API changes, so the cod
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the failing single-source and orchestrator-guard tests | Pending | — | — | |
-| 2 | Read the constant in `scripts/rag/ingestion/crawl_persister.py`, one literal at a time | Pending | — | — | |
-| 3 | Read the constant in `scripts/rag/ingestion/orchestrator.py` | Pending | — | — | |
-| 4 | Derive the CLI hint domain in `scripts/rag/ingestion/crawler.py` | Pending | — | — | |
-| 5 | Make the definition the authority in `scripts/rag/ingestion/crawler_utils.py` and write the role comment | Pending | — | — | |
+| 1 | Add the failing single-source and orchestrator-guard tests | In Progress | — | — |  |
+| 2 | Read the constant in `scripts/rag/ingestion/crawl_persister.py`, one literal at a time | In Progress | — | — |  |
+| 3 | Read the constant in `scripts/rag/ingestion/orchestrator.py` | In Progress | — | — |  |
+| 4 | Derive the CLI hint domain in `scripts/rag/ingestion/crawler.py` | In Progress | — | — |  |
+| 5 | Make the definition the authority in `scripts/rag/ingestion/crawler_utils.py` and write the role comment | In Progress | — | — |  |
 | 6 | Mutation check, static-analysis gates, targeted and full pytest, coverage, documentation read-back | Pending | — | — | |
 
 ### Blocker Log
@@ -195,11 +196,15 @@ Blast radius basis: no signature, return type, or public API changes, so the cod
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261216-211255_01_tests_rag_ingestion_test_crawl_persister_lang.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261216-211255_02_scripts_rag_ingestion_crawl_persister.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261216-211255_03_scripts_rag_ingestion_orchestrator.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261216-211255_04_scripts_rag_ingestion_crawler.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261216-211255_05_scripts_rag_ingestion_crawler_utils.py.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261214-221002_crawlrev002_language-whitelist-duplication.md`
+- **Source issue**: `issues/done/20261214-221002_crawlrev002_language-whitelist-duplication.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -220,3 +225,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 |  | `scripts/rag/ingestion/crawler.py` | 4 | AC-4 | `tests/rag/ingestion/test_crawler_targets_file.py` |  |
 | REQ-002 |  | `scripts/rag/ingestion/crawler_utils.py` | 5 | AC-1, AC-4, AC-5 | `tests/rag/ingestion/test_crawl_persister_lang.py`, `tests/rag/ingestion/test_crawler_targets_file.py`, `tests/rag/ingestion/test_crawler_config_validation.py` |  |
 | REQ-004 |  | `scripts/rag/ingestion/crawler_utils.py` | 5 | AC-1, AC-4, AC-5 | `tests/rag/ingestion/test_crawl_persister_lang.py`, `tests/rag/ingestion/test_crawler_targets_file.py`, `tests/rag/ingestion/test_crawler_config_validation.py` |  |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261216-211255 -->
