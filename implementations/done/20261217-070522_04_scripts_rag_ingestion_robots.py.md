@@ -19,7 +19,7 @@
 - Documentation keeps citing this module and does not restate the per-site detail, which is the convention the plan batch already applies to the crawler policy section.
 
 ## Alternatives considered
-- Putting the per-site statement in `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md`: rejected, that doc already records the eager start-host load and the per-host lazy load at `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:56` and `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:57`, and the convention is that docs cite the module rather than restate it.
+- Putting the per-site statement in `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md`: rejected, that doc already records the eager start-host load and the per-host lazy load at `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:60` and `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:61` (re-verified at execution; recorded cites `:56` and `:57` drift by 4 lines against HEAD), and the convention is that docs cite the module rather than restate it.
 - Writing the statement before crawlrev001 lands: rejected, it would state future behavior as current and leave a stale claim with no owner.
 
 ## Implementation
@@ -59,6 +59,9 @@
 - `uv run pytest tests/rag/ingestion/test_robots.py -q` at the 30 passed baseline, then `uv run pytest tests/rag -q` at the 1050 baseline with `TestRobotsCache` run unmodified (AC-6).
 - Read-back for `AC-4`: `is_allowed()` carries a docstring with the three facts, and the three-site statement appears exactly once in the module.
 - `uv run ruff check` and `uv run ruff format --check` are green for this file.
+- Findings recorded at execution: the two cites in this document (`:109` for the alias, `:112` for `is_allowed()`) land on the recorded lines at HEAD, so this document has no cite drift; the only corrected cite is the docs pair in Alternatives considered. The crawlrev001 ordering assumption is satisfied at HEAD — the hop path already loads the hop host's parser through `ensure_host()` before consulting `is_allowed()` (`scripts/rag/ingestion/http_fetcher.py:311` then `:272`), so the clause was written as the rule crawlrev001 produced and no file was flagged.
+- Execution results: the three-site statement is in `RobotsCache`'s class docstring at `scripts/rag/ingestion/robots.py:53`-`:60`, the module's single place for it (`grep -c "precondition"` = 1); `is_allowed()` at `:123` carries the docstring with the three facts. `check_docstrings.py` reports no violation in this file, 244 grandfathered elsewhere; the outcome-table tests pass unmodified (`tests/rag/ingestion/test_robots.py` 32 passed, of which `TestRobotsCache` is green); `tests/rag` 1120 passed; `uv run python tools/run_validation_gates.py --full` green, `diff-cover` on the cycle's changed lines at 100 percent against the 90 gate.
+- Documentation: `N/A: no docs/00_index.md task-scope mapping`; `docs/21_rag/rag_05_03-logging.md` has no robots rows, confirmed, and no `docs/` file was written in this cycle.
 
 ## Completion criteria
 - `RobotsCache.is_allowed()` has a docstring stating the allow-by-default answer, that it never loads a parser, and which site loads first; the module carries the three-site statement exactly once in the form crawlrev001's rule produces; the outcome-table tests pass unmodified; and the docstring checker reports no new violation (AC-4, AC-6, AC-8 for this row).
@@ -71,8 +74,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `is_allowed()` docstring and the three-site statement | Pending | — | — | Document generated this cycle (row 4); not a release-unit member |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the `is_allowed()` docstring and the three-site statement | Completed | 20261217-203142 | 20261217-203142 | Document generated this cycle (row 4); not a release-unit member; statement written once in `RobotsCache`'s class docstring (`:53`-`:60`), `is_allowed()` docstring at `:123`; outcome table, fail-closed rows, log names, and the opt-in default not restated |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-203142 | 20261217-203142 | Fast gates green on the changed files; `--full` green including `check_docstrings.py` (no new violation, 244 grandfathered), ruff format/check, bandit, the filtered full suite, and `diff-cover` at 100 percent; Started carries the completion-pass timestamp because the per-step time was not recorded in-session |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

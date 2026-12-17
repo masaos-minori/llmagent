@@ -920,6 +920,45 @@ class TestSessionConnectionLifecycle:
         assert extra_headers is None
 
 
+class TestSharedCrawlSession:
+    """Verify the loop helpers read one session object rather than copies (REQ-007)."""
+
+    @pytest.mark.asyncio
+    async def test_helpers_read_one_shared_session(self, mock_config, stub_dns):
+        """The process helper's counter write is the value read through the same session."""
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
+        crawler = WebCrawler(config=mock_config)
+        orch = crawler.orchestrator
+
+        drained: list = []
+        processed: list = []
+
+        async def process_double(session, url: str, depth: int) -> None:
+            processed.append(session)
+            session.budget.persisted += 1
+
+        def drain_double(session):
+            drained.append(session)
+            if len(drained) == 1:
+                # one fake task so the loop reaches the counter, then an empty set
+                # lets the loop stop
+                return {
+                    asyncio.create_task(
+                        process_double(session, "http://example.com/page", 0)
+                    )
+                }
+            return set()
+
+        orch._drain_queue_to_tasks = drain_double
+        orch._process_crawl_url_async = process_double
+
+        await crawler.crawl_site("http://example.com/page", "en")
+
+        assert processed and drained
+        assert processed[0] is drained[0]
+        assert drained[0].budget.persisted == 1
+
+
 class TestNotModifiedLinkDiscovery:
     """Verify a not-modified page still reaches its subtree (ragrev011, REQ-002/003/004/005)."""
 

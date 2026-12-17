@@ -140,6 +140,7 @@ class WebCrawler:
             http_fetcher=self.http_fetcher,
             content_extractor=self.content_extractor,
             link_discovery=self.link_discovery,
+            robots_cache=robots_cache,
             language_resolver=self.language_resolver,
             persister=self.crawl_persister,
             fetch_timeout=fetch_timeout,

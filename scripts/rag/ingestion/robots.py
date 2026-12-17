@@ -48,7 +48,17 @@ def _disallow_all_parser() -> RobotFileParser:
 
 
 class RobotsCache:
-    """Fetches and parses robots.txt per host; answers can_fetch queries."""
+    """Fetches and parses robots.txt per host; answers can_fetch queries.
+
+    The three enforcement sites have three load preconditions, stated once here.
+    The enqueue site (``LinkDiscovery.should_enqueue_link``) consults without
+    loading, so its answer can be allow-by-default. The fetch site
+    (``CrawlOrchestrator._process_crawl_url_async``) is the site responsible for
+    loading first: it calls ``ensure_host()`` before consulting, so its answer is
+    authoritative. The hop site (``HttpFetcher._hop_policy``) loads the hop host's
+    parser before consulting when the hop crosses hosts, and consults the parser
+    the fetch site already loaded for a same-host hop.
+    """
 
     def __init__(
         self,
@@ -110,6 +120,12 @@ class RobotsCache:
         await self.ensure_host(origin, client)
 
     def is_allowed(self, url: str) -> bool:
+        """Answer the policy for ``url``; an unloaded host answers allow-by-default.
+
+        This method never loads a parser itself, so an authoritative answer
+        requires a caller that loaded the host first: the fetch site
+        ``CrawlOrchestrator._process_crawl_url_async`` does that before consulting.
+        """
         host = urlparse(url).netloc
         parser = self._parsers.get(host)
         if parser is None:

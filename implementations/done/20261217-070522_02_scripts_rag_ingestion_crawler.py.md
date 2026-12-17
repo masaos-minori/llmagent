@@ -5,9 +5,9 @@
 **Release unit**: the injected collaborator and its wiring
 
 ## Assumptions
-- `UNK-01` recommendation taken, not owner-confirmed: the composition root owns construction and hands the same instance to both, so no second `RobotsCache` is constructed here; `scripts/rag/ingestion/crawler.py:104` stays the single construction site, which the consumer scan confirms.
+- `UNK-01` recommendation taken, not owner-confirmed: the composition root owns construction and hands the same instance to both, so no second `RobotsCache` is constructed here; `scripts/rag/ingestion/crawler.py:130` stays the single construction site, which the consumer scan confirms (re-verified at execution; recorded cite `:104`).
 - The conditional construction stays: the value is `None` when `respect_robots` is off, and `None` is still a legal value for a required argument, so the off state does not need a default.
-- Only one keyword argument is added at `scripts/rag/ingestion/crawler.py:112`, the `CrawlOrchestrator` construction, because the value is already in scope from `scripts/rag/ingestion/crawler.py:104` and used at `scripts/rag/ingestion/crawler.py:109` for `LinkDiscovery`.
+- Only one keyword argument is added at `scripts/rag/ingestion/crawler.py:139`, the `CrawlOrchestrator` construction, because the value is already in scope from `scripts/rag/ingestion/crawler.py:130` and used at `scripts/rag/ingestion/crawler.py:131` for `LinkDiscovery` (re-verified at execution; recorded cites `:112`, `:104`, `:109` drift by 26 lines against HEAD).
 - Row 1 defines the constructor argument this row supplies; the two rows are one release unit because neither passes validation alone.
 
 ## Design decisions
@@ -23,7 +23,7 @@
 `scripts/rag/ingestion/crawler.py`
 
 ### Procedure
-- Pass the constructed cache to `CrawlOrchestrator` at `scripts/rag/ingestion/crawler.py:112` as the `robots_cache` keyword argument, from the same value `LinkDiscovery` receives at `scripts/rag/ingestion/crawler.py:109` (`REQ-001`).
+- Pass the constructed cache to `CrawlOrchestrator` at `scripts/rag/ingestion/crawler.py:139` (re-verified at execution; recorded cite `:112`) as the `robots_cache` keyword argument, from the same value `LinkDiscovery` receives at `scripts/rag/ingestion/crawler.py:131` (`REQ-001`). Landed at `scripts/rag/ingestion/crawler.py:143`.
 
 ### Method
 - The argument name matches the constructor parameter row 1 creates; the value expression is unchanged, so the `respect_robots` conditional remains the single place the off state is decided.
@@ -51,6 +51,10 @@
 - `uv run pytest tests/rag/ingestion -q` at the 514 baseline, then `uv run pytest tests/rag -q` at the 1050 baseline (AC-6).
 - `uv run ruff check`, `uv run ruff format --check`, `uv run mypy scripts` at the 512-file baseline, `PYTHONPATH=tools uv run lint-imports` (AC-8).
 - Read-back for `AC-1`: one `RobotsCache` construction in `scripts/rag/ingestion/crawler.py` and the same value supplied to both collaborators.
+- Findings recorded at execution: the three cites drift by 26 lines against HEAD (`:104`→`:130`, `:109`→`:131`, `:112`→`:139`); `tools/detect_stale_references.py` reports no stale reference. The file's recorded 9805 B is unchanged in character (`check_module_size` green), `check_docstrings.py` reports no row for this file, `bandit` 0 findings.
+- Execution results: read-back green — one construction, the same variable passed to both collaborators; `tests/rag/ingestion` 537 passed and `tests/rag` 1120 passed, against the generation-time values recorded in this document (514 and 1050); `uv run python tools/run_validation_gates.py --full` green, `diff-cover` on the cycle's changed lines at 100 percent against the 90 gate.
+- Documentation: no `docs/` file was written in this cycle. `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` was read for the crawler task-scope row and still matches: it records the eager start-host load and the per-host lazy load, and no doc asserts that the orchestrator obtains the cache through `LinkDiscovery`, so nothing became stale by moving the wiring.
+- Deploy hand-off: not this row's step — the plan's step 6. `scripts/` is changed and `deploy.sh` rsyncs it, so the hand-off modifies shared infrastructure and needs user confirmation; it was not run and stays `Pending` in the plan's Execution Status table.
 
 ## Completion criteria
 - The composition root passes the constructed instance to both collaborators from one construction, the eight executing test modules pass unmodified, and `AC-1` reads as stated (AC-1, AC-8 for this row).
@@ -63,8 +67,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pass the constructed cache to `CrawlOrchestrator` from the same construction | Pending | — | — | Document generated this cycle (row 2); release-unit member with rows 1 and 3 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Pass the constructed cache to `CrawlOrchestrator` from the same construction | Completed | 20261217-203142 | 20261217-203142 | Document generated this cycle (row 2); release-unit member with rows 1 and 3; keyword landed at `crawler.py:143`; cites corrected against HEAD before implementing |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-203142 | 20261217-203142 | Fast gates green on the changed files; `--full` green (mypy, lint-imports 10, bandit, filtered full suite, diff-cover 100 percent); Started carries the completion-pass timestamp because the per-step time was not recorded in-session |
+| 3 | Documentation check (`docs/00_index.md` task-scope row) | Completed | 20261217-203142 | 20261217-203142 | `N/A: no documentation edit required`; the crawler task-scope doc read and still matches, so no `docs/` file written |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

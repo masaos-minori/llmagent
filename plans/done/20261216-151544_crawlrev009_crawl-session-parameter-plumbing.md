@@ -165,12 +165,12 @@ N/A: no release unit — every phase leaves the targeted suite green on its own,
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Mutation evidence and session construction | In Progress | — | — | row 1 |
-| 2 | Delete arguments from the process helper | In Progress | — | — | row 1 |
-| 3 | Delete arguments from the dequeue helper | In Progress | — | — | row 1 |
-| 4 | Delete arguments from the discovery helper | In Progress | — | — | row 1 |
-| 5 | New test | In Progress | — | — | row 2, covered as row 1's companion test row |
-| 6 | Verification and deployment hand-off | Pending | — | — | unmapped: cites both rows but modifies neither file |
+| 1 | Mutation evidence and session construction | Completed | 20261217-203142 | 20261217-203142 | row 1; mutation check: swapping `visited` and `origin` at the task-creation site failed 22 tests in `tests/rag/ingestion`, then reverted; `_CrawlSession` landed at `orchestrator.py:43`, built once at `:135`; the execution-order caveat was superseded (crawlrev003/004/008 already landed) |
+| 2 | Delete arguments from the process helper | Completed | 20261217-203142 | 20261217-203142 | row 1; landed at `:225`, `uv run pytest tests/rag/ingestion -q` green after each removal |
+| 3 | Delete arguments from the dequeue helper | Completed | 20261217-203142 | 20261217-203142 | row 1; landed at `:207`, targeted run green after each removal |
+| 4 | Delete arguments from the discovery helper | Completed | 20261217-203142 | 20261217-203142 | row 1; landed at `:308`, `session.queue` at call sites `:305` and `:323`; `AC-2` read-back green (no bare `queue: asyncio.Queue,` annotation remains) |
+| 5 | New test | Completed | 20261217-203142 | 20261217-203142 | row 2, covered as row 1's companion test row; `TestSharedCrawlSession.test_helpers_read_one_shared_session` at `tests/rag/ingestion/test_crawler_integration.py:923`-`:927`; file 33 passed at HEAD → 34 |
+| 6 | Verification and deployment hand-off | Pending | — | — | unmapped: cites both rows but modifies neither file; verification green (gates, mypy 507 source files, full filtered suite, `diff-cover` 100 percent against the 90 gate); the deploy hand-off was not run — `scripts/` is changed and `deploy.sh` rsyncs it, so it modifies shared infrastructure and needs user confirmation |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -180,7 +180,7 @@ N/A: no release unit — every phase leaves the targeted suite green on its own,
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-073730_01_scripts_rag_ingestion_orchestrator.py.md | 1,2,3,4,6 | Procedure | Pending | — | — |
+| implementations/20261217-073730_01_scripts_rag_ingestion_orchestrator.py.md | 1,2,3,4,6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

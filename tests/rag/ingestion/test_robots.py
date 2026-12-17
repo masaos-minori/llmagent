@@ -12,7 +12,7 @@ followed automatically.
 
 import ipaddress
 import logging
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.robotparser import RobotFileParser
 
 import httpx
@@ -367,7 +367,7 @@ class TestLinkDiscoveryRobots:
 
 
 class TestOrchestratorEagerFetch:
-    def _orchestrator(self, robots_cache):
+    def _orchestrator(self, robots_cache, stub_process: bool = True):
         disc = LinkDiscovery(
             skip_nofollow=False,
             skip_external=False,
@@ -378,6 +378,91 @@ class TestOrchestratorEagerFetch:
             http_fetcher=MagicMock(),
             content_extractor=MagicMock(),
             link_discovery=disc,
+            robots_cache=robots_cache,
+            language_resolver=MagicMock(),
+            persister=MagicMock(),
+            fetch_timeout=5,
+            crawl_delay=0,
+            crawl_concurrency=1,
+            max_pages=500,
+            rag_db_path="",
+            sqlite_timeout=30,
+            sqlite_busy_timeout_ms=30000,
+        )
+        if stub_process:
+            orch._process_crawl_url_async = AsyncMock(return_value=None)
+        return orch, disc
+
+    @pytest.mark.asyncio
+    async def test_fetch_called_before_loop_when_cache_present(self):
+        """The start host's robots.txt is fetched before any page is processed."""
+        cache = RobotsCache("agent")
+        order: list[str] = []
+
+        async def spy_fetch(*args, **kwargs):
+            order.append("robots")
+
+        async def spy_process(*args, **kwargs):
+            order.append("process")
+
+        # The spy is on the instance the constructor is given, not on
+        # LinkDiscovery's copy of it.
+        cache.fetch_host = spy_fetch
+        orch, _ = self._orchestrator(cache)
+        orch._process_crawl_url_async = spy_process
+        await orch.crawl_site("http://example.com/start", "en")
+        assert order == ["robots", "process"]
+
+    @pytest.mark.asyncio
+    async def test_fetch_not_called_when_cache_absent(self):
+        """With no cache injected the fetch boundary is reached without a robots carrier."""
+        orch, _ = self._orchestrator(None, stub_process=False)
+        orch._content_extractor.extract_content.return_value = ("title", "", [])
+        orch._http_fetcher.fetch_html = AsyncMock(
+            return_value=Fetched("", None, None, "http://example.com/start")
+        )
+        await orch.crawl_site("http://example.com/start", "en")
+        assert orch._http_fetcher.fetch_html.await_args.args[4] is None
+
+    def test_construction_without_the_cache_raises(self):
+        """The cache is a required collaborator: omitting it fails at construction (AC-5)."""
+        with pytest.raises(TypeError):
+            CrawlOrchestrator(
+                http_fetcher=MagicMock(),
+                content_extractor=MagicMock(),
+                link_discovery=MagicMock(),
+                language_resolver=MagicMock(),
+                persister=MagicMock(),
+                fetch_timeout=5,
+                crawl_delay=0,
+                crawl_concurrency=1,
+                max_pages=500,
+                rag_db_path="",
+                sqlite_timeout=30,
+                sqlite_busy_timeout_ms=30000,
+            )
+
+    @pytest.mark.asyncio
+    async def test_injected_cache_is_used_when_link_discovery_has_none(self):
+        """An injected cache still fetches the start host when LinkDiscovery has none."""
+        cache = RobotsCache("agent")
+        fetched: list[str] = []
+
+        async def spy_fetch(origin: str, client: object) -> None:
+            fetched.append(origin)
+
+        cache.fetch_host = spy_fetch
+        disc = LinkDiscovery(
+            skip_nofollow=False,
+            skip_external=False,
+            max_depth=0,
+            robots_cache=None,
+        )
+        orch = CrawlOrchestrator(
+            http_fetcher=MagicMock(),
+            content_extractor=MagicMock(),
+            link_discovery=disc,
+            robots_cache=cache,
             language_resolver=MagicMock(),
             persister=MagicMock(),
             fetch_timeout=5,
@@ -389,31 +474,8 @@ class TestOrchestratorEagerFetch:
             sqlite_busy_timeout_ms=30000,
         )
         orch._process_crawl_url_async = AsyncMock(return_value=None)
-        return orch, disc
-
-    @pytest.mark.asyncio
-    async def test_fetch_called_before_loop_when_cache_present(self):
-        """The start host's robots.txt is fetched before any page is processed."""
-        orch, disc = self._orchestrator(RobotsCache("agent"))
-        order: list[str] = []
-
-        async def spy_fetch(*args, **kwargs):
-            order.append("robots")
-
-        async def spy_process(*args, **kwargs):
-            order.append("process")
-
-        disc._robots_cache.fetch_host = spy_fetch
-        orch._process_crawl_url_async = spy_process
         await orch.crawl_site("http://example.com/start", "en")
-        assert order == ["robots", "process"]
-
-    @pytest.mark.asyncio
-    async def test_fetch_not_called_when_cache_absent(self):
-        """With no cache wired, zero robots.txt requests are issued."""
-        orch, disc = self._orchestrator(None)
-        await orch.crawl_site("http://example.com/start", "en")
-        assert disc._robots_cache is None
+        assert fetched == ["http://example.com"]
 
 
 class TestOrchestratorRobotsGuard:
@@ -446,6 +508,7 @@ class TestOrchestratorRobotsGuard:
             http_fetcher=MagicMock(),
             content_extractor=extractor,
             link_discovery=disc,
+            robots_cache=robots_cache,
             language_resolver=lang_resolver,
             persister=MagicMock(),
             fetch_timeout=5,
@@ -542,19 +605,35 @@ class TestCrawlerWiring:
             cfg["respect_robots"] = respect_robots
         return cfg
 
+    def _supplied_caches(self, respect_robots: bool | None) -> tuple[object, object]:
+        """Construct WebCrawler and capture the robots_cache each collaborator is given."""
+        link_discovery = MagicMock()
+        orchestrator = MagicMock()
+        with (
+            patch("rag.ingestion.crawler.LinkDiscovery", link_discovery),
+            patch("rag.ingestion.crawler.CrawlOrchestrator", orchestrator),
+        ):
+            WebCrawler(config=self._config(respect_robots))
+        return (
+            link_discovery.call_args.kwargs["robots_cache"],
+            orchestrator.call_args.kwargs["robots_cache"],
+        )
+
     def test_respect_robots_false_injects_none(self):
-        """Flag off leaves robots_cache=None (unchanged behavior)."""
-        crawler = WebCrawler(config=self._config(False))
-        assert crawler.link_discovery._robots_cache is None
+        """Flag off leaves the cache None at both collaborators (unchanged behavior)."""
+        link_cache, orchestrator_cache = self._supplied_caches(False)
+        assert link_cache is None
+        assert orchestrator_cache is None
 
     def test_respect_robots_true_injects_cache(self):
-        """Flag on injects a RobotsCache bound to the crawler user agent."""
-        crawler = WebCrawler(config=self._config(True))
-        cache = crawler.link_discovery._robots_cache
-        assert isinstance(cache, RobotsCache)
-        assert cache._user_agent == WebCrawler._USER_AGENT
+        """Flag on injects one RobotsCache bound to the crawler user agent, given to both."""
+        link_cache, orchestrator_cache = self._supplied_caches(True)
+        assert isinstance(link_cache, RobotsCache)
+        assert link_cache is orchestrator_cache
+        assert link_cache._user_agent == WebCrawler._USER_AGENT
 
     def test_respect_robots_unset_defaults_none(self):
-        """Absent flag defaults to off (robots_cache=None)."""
-        crawler = WebCrawler(config=self._config(None))
-        assert crawler.link_discovery._robots_cache is None
+        """Absent flag defaults to off (the cache is None at both collaborators)."""
+        link_cache, orchestrator_cache = self._supplied_caches(None)
+        assert link_cache is None
+        assert orchestrator_cache is None

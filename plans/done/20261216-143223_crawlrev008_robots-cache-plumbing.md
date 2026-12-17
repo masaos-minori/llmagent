@@ -229,12 +229,12 @@ Blast radius basis (author judgment, supplied to `tools/fill_affected_areas.py -
 
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Orchestrator collaborator injection | In Progress | — | — | row 1 |
-| 2 | Composition-root wiring | In Progress | — | — | row 2 |
-| 3 | Re-pin and add the new pins | In Progress | — | — | row 3 |
-| 4 | Single precondition statement | In Progress | — | — | row 4 |
-| 5 | Verification | Pending | — | — | rows 1, 2, 3, 4 |
-| 6 | Deployment hand-off | Pending | — | — | rows 1, 2, 3, 4 |
+| 1 | Orchestrator collaborator injection | Completed | 20261217-203142 | 20261217-203142 | row 1; landed at `orchestrator.py:83` and `:97`; the `config: dict` caveat was superseded (crawlrev003 already landed) |
+| 2 | Composition-root wiring | Completed | 20261217-203142 | 20261217-203142 | row 2; keyword argument landed at `crawler.py:143`, supplied from the single construction at `:130` |
+| 3 | Re-pin and add the new pins | Completed | 20261217-203142 | 20261217-203142 | row 3; file 30 passed at HEAD → 32 with the two new pins; private-attribute reads removed; owner-confirmed forms recorded in the procedure |
+| 4 | Single precondition statement | Completed | 20261217-203142 | 20261217-203142 | row 4; three-site statement in `RobotsCache`'s class docstring, `is_allowed()` docstring added; `check_docstrings.py` no new violation |
+| 5 | Verification | Completed | 20261217-203142 | 20261217-203142 | rows 1, 2, 3, 4; read-backs green (`getattr(` no hit in `scripts/rag/ingestion`, `robots_cache` count 10, one construction), full validation sequence green, `diff-cover` 100 percent on the cycle's changed lines against the 90 gate |
+| 6 | Deployment hand-off | Pending | — | — | rows 1, 2, 3, 4; `scripts/` is changed and `deploy.sh` rsyncs it, so the hand-off modifies shared infrastructure and needs user confirmation — not run |
 
 ### Blocker Log
 
@@ -246,10 +246,10 @@ Blast radius basis (author judgment, supplied to `tools/fill_affected_areas.py -
 
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-070522_01_scripts_rag_ingestion_orchestrator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261217-070522_02_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-070522_03_tests_rag_ingestion_test_robots.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-070522_04_scripts_rag_ingestion_robots.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261217-070522_01_scripts_rag_ingestion_orchestrator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-070522_02_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-070522_03_tests_rag_ingestion_test_robots.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-070522_04_scripts_rag_ingestion_robots.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 
