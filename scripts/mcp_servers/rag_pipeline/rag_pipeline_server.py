@@ -49,7 +49,6 @@ from mcp_servers.rag_pipeline.rag_pipeline_service import (
 from mcp_servers.rag_pipeline.rag_pipeline_tools import TOOL_LIST
 from mcp_servers.server import (
     MCPServer,
-    _FastAPIApp,
     attach_auth_middleware,
     build_tools_response,
     extract_execution_context,
@@ -135,7 +134,7 @@ app = FastAPI(
 )
 
 attach_auth_middleware(
-    cast(_FastAPIApp, app),
+    app,
     require_auth_token(
         "rag-pipeline-mcp", "MCP_RAG_PIPELINE_AUTH_TOKEN", _cfg.auth_token
     ),

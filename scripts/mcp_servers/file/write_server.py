@@ -54,7 +54,6 @@ from mcp_servers.file.write_tools import TOOL_LIST
 from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool, ToolArgs
 from mcp_servers.server import (
     MCPServer,
-    _FastAPIApp,
     attach_auth_middleware,
     build_tools_response,
     extract_execution_context,
@@ -113,7 +112,7 @@ app = FastAPI(
 )
 
 require_auth_token("file-write-mcp", "MCP_FILE_WRITE_AUTH_TOKEN", _cfg.auth_token)
-attach_auth_middleware(cast(_FastAPIApp, app), _cfg.auth_token)
+attach_auth_middleware(app, _cfg.auth_token)
 
 app.add_exception_handler(FileAuthorizationError, _on_auth_error)
 app.add_exception_handler(FileNotFoundError, _on_not_found)

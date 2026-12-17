@@ -78,7 +78,6 @@ from mcp_servers.health_response import dedup_health_details, make_health_respon
 from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool, ToolArgs
 from mcp_servers.server import (
     MCPServer,
-    _FastAPIApp,
     attach_auth_middleware,
     build_tools_response,
     extract_execution_context,
@@ -177,7 +176,7 @@ app = FastAPI(
 )
 
 require_auth_token("github-mcp", "MCP_GITHUB_AUTH_TOKEN", _cfg.auth_token)
-attach_auth_middleware(cast(_FastAPIApp, app), _cfg.auth_token)
+attach_auth_middleware(app, _cfg.auth_token)
 
 
 # ──────────────────────────────────────────────────────────────────────────────

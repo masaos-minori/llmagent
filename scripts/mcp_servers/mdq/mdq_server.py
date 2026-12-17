@@ -63,7 +63,6 @@ from mcp_servers.mdq.startup_config import StartupConfig, load_startup_config
 from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool, ToolArgs
 from mcp_servers.server import (
     MCPServer,
-    _FastAPIApp,
     attach_auth_middleware,
     build_tools_response,
     extract_execution_context,
@@ -576,7 +575,7 @@ class MdqMCPServer(MCPServer):
 # Attach the common Bearer authentication middleware. allowed_dirs path authorization
 # is applied afterwards, inside the service, and does not replace authentication.
 require_auth_token("mdq-mcp", "MCP_MDQ_AUTH_TOKEN", _cfg.auth_token)
-attach_auth_middleware(cast(_FastAPIApp, app), _cfg.auth_token)
+attach_auth_middleware(app, _cfg.auth_token)
 
 
 def _enforce_posture_gate() -> None:
