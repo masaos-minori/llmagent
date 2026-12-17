@@ -53,7 +53,7 @@ Provides document retrieval augmentation for LLM agents by crawling web pages an
 ## System Architecture
 
 - **Component Responsibilities**:
-  - Ingestion: Admin/Operator initiates crawling via `crawler.py`; `WebCrawler` performs BFS crawl of same-origin URLs producing `{yyyymmddhhmmss}-{slug}.json` artifacts; `ChunkSplitter` splits crawled content using language-aware strategies (JA: Sudachi / EN: sentence / code: blank-line); `RagIngester` generates embeddings via embed-llm and upserts into SQLite; processed chunks are moved to `rag-src/registered/`.
+  - Ingestion: Admin/Operator initiates crawling via `crawler.py`; `WebCrawler` performs BFS crawl of same-origin URLs producing `{yyyymmddhhmmss}-{slug}-{hash8}.json` artifacts; `ChunkSplitter` splits crawled content using language-aware strategies (JA: Sudachi / EN: sentence / code: blank-line); `RagIngester` generates embeddings via embed-llm and upserts into SQLite; processed chunks are moved to `rag-src/registered/`.
   - Query: the Agent calls the `rag_run_pipeline` MCP tool; `RagPipelineMCPService` calls `RagPipeline.augment(query)`; RagPipeline executes the MQE → Search → Fusion → Rerank → Augment stages, followed by the optional Refiner; KNN + BM25 search operates over `rag.sqlite`.
 - **Owned State**: `crawler.py` owns crawled JSON artifacts; `chunk_splitter.py` owns chunked JSON artifacts; `rag-src/registered/` owns the post-ingestion staging area (see Retention of `registered/` below). RagPipeline owns the query execution lifecycle; SQLite (`rag.sqlite`) owns the vector store layer.
 - **Allowed Dependency Direction**: Ingestion: Admin → crawler.py → chunk_splitter.py → ingester.py → rag-src/registered/. Query: Agent → MCP → RagPipeline → KNN + BM25 → SQLite. No circular dependencies among pipeline stages.
@@ -80,7 +80,7 @@ Chunk files are moved to `rag-src/registered/` after ingestion. No automated ret
 
 | Script | Phase | Input | Output |
 |---|---|---|---|
-| `crawler.py` | Crawling | URL or local path | `rag-src/yyyymmddhhmmss-{slug}.json` (JSON) |
+| `crawler.py` | Crawling | URL or local path | `rag-src/yyyymmddhhmmss-{slug}-{hash8}.json` (JSON) |
 | `chunk_splitter.py` | Chunking | `rag-src/*.json` | `rag-src/chunk/{stem}-{idx:04d}.json` (JSON) |
 | `ingester.py` | Embedding | `rag-src/chunk/*.json` | Embedding API call |
 | `ingester.py` | Storage | Embedding vector | SQLite table + `rag-src/registered/` |
