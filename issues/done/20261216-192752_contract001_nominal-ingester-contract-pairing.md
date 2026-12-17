@@ -66,3 +66,10 @@ Change nothing before the owner's decision is recorded. On removal, delete the e
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261216-192752
 - **Related target files**: `tools/_contract_manifests.py`, `tests/rag/test_removed_rag_config_fields.py`
+
+## Owner Decision (recorded 20261217)
+- **Decision**: keep (Option A). No code, config, or test change.
+- **Rationale**: the entry still pairs five keys (`embed_url`, `rag_db_path`, `sqlite_vec_so`, `sqlite_timeout`, `sqlite_busy_timeout_ms`) and is the only guard that flags a rename of them between `config/ingester.toml` and `RagConfigImpl`; it forces any new `config/ingester.toml` key to be classified; narrowing needs new checker logic outside this issue's scope.
+- **Measurement correction**: `excluded_keys` has 21 entries, but 3 of them (`embed_retry`, `embed_workers`, `rag_src_dir`) are toml-side keys, not DTO fields; of the 23 `RagConfigImpl` fields, 18 are excluded and 5 are paired.
+- **Verification**: `tools/check_contract_drift.py` reports no drift; `tests/tools/test_check_contract_drift.py` and `tests/rag/test_removed_rag_config_fields.py` pass. Unrelated pre-existing failure in the same marker run: `tests/rag/test_removed_rag_names.py::test_rag_mcp_package_removed` (DID NOT RAISE ModuleNotFoundError); this issue changes nothing, so it is not addressed here.
+- **Plan**: none generated (no implementation work remains on the keep path).
