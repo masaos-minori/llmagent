@@ -196,7 +196,6 @@ rag/ingestion/chunk_english.py	missing separator
 rag/ingestion/chunk_japanese.py	missing separator
 rag/ingestion/chunk_splitter.py	missing separator
 rag/ingestion/chunk_utils.py	missing separator
-rag/ingestion/content_extractor.py	missing separator
 rag/ingestion/crawl_persister.py	missing separator
 rag/ingestion/crawler_utils.py	missing separator
 rag/ingestion/document_manager.py	missing separator
@@ -204,7 +203,6 @@ rag/ingestion/etag_manager.py	missing separator
 rag/ingestion/file_routing.py	missing separator
 rag/ingestion/http_fetcher.py	missing separator
 rag/ingestion/ingester.py	missing separator
-rag/ingestion/language_resolver.py	missing separator
 rag/ingestion/link_discovery.py	missing separator
 rag/ingestion/orchestrator.py	missing separator
 rag/ingestion/pipeline_utils.py	missing separator

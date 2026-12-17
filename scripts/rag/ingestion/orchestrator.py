@@ -14,12 +14,11 @@ from datetime import UTC, datetime
 import httpx
 from db.helper import SQLiteHelper
 
-from rag.ingestion.content_extractor import ContentExtractor
 from rag.ingestion.crawl_persister import CrawlPersister
 from rag.ingestion.crawler_utils import _SUPPORTED_LANGS, normalize_url, origin_of
 from rag.ingestion.http_fetcher import Fetched, FetchFailed, HttpFetcher, NotModified
-from rag.ingestion.language_resolver import LanguageResolver
 from rag.ingestion.link_discovery import LinkDiscovery
+from rag.ingestion.page_content import ContentExtractor, LanguageResolver
 from rag.ingestion.robots import RobotsCache
 
 logger = logging.getLogger(__name__)

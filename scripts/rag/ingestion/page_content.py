@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""scripts/rag/ingestion/content_extractor.py
+"""scripts/rag/ingestion/page_content.py — page content extraction and language resolution.
 
-ContentExtractor: owns HTML content extraction concern.
+ContentExtractor and LanguageResolver, merged from the two single-class wrapper modules.
 """
 
 from __future__ import annotations
 
-import logging
-
 from bs4 import BeautifulSoup
 
-from rag.ingestion.crawler_utils import extract_text
-
-logger = logging.getLogger(__name__)
+from rag.ingestion.crawler_utils import detect_lang, extract_text
+from rag.utils import MIN_TEXT_LENGTH_FOR_DETECTION
 
 
 class ContentExtractor:
@@ -39,3 +36,16 @@ class ContentExtractor:
                 code_blocks.append(stripped)
             pre.decompose()
         return code_blocks
+
+
+class LanguageResolver:
+    """Owns CJK-ratio-based language detection."""
+
+    def resolve_lang(self, text: str, hint_lang: str) -> str:
+        """Determine page language; 'auto' uses CJK-ratio detection with 'en' fallback for short/inconclusive texts; returns a _SUPPORTED_LANGS value."""
+        if len(text) < MIN_TEXT_LENGTH_FOR_DETECTION:
+            return "en" if hint_lang == "auto" else hint_lang
+        detected = detect_lang(text)
+        if hint_lang == "auto":
+            return detected or "en"
+        return detected if detected is not None else hint_lang

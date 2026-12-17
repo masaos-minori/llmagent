@@ -19,7 +19,6 @@ from shared.config_loader import ConfigLoader
 from shared.config_validator import RagConfigValidator
 from shared.logger import Logger
 
-from rag.ingestion.content_extractor import ContentExtractor
 from rag.ingestion.crawl_persister import CrawlPersister
 from rag.ingestion.crawler_utils import (
     _VALID_HINT_LANGS,
@@ -28,9 +27,9 @@ from rag.ingestion.crawler_utils import (
     validate_url,
 )
 from rag.ingestion.http_fetcher import HttpFetcher
-from rag.ingestion.language_resolver import LanguageResolver
 from rag.ingestion.link_discovery import LinkDiscovery
 from rag.ingestion.orchestrator import CrawlOrchestrator
+from rag.ingestion.page_content import ContentExtractor, LanguageResolver
 from rag.ingestion.robots import RobotsCache
 
 logger = Logger(__name__, "/opt/llm/logs/crawl.log", structured_log=True)
