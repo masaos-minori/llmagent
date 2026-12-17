@@ -55,9 +55,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the CLI agreement, order and origin pins and the `file://` asymmetry pin | Pending | — | — | |
-| 2 | Run them green against the current code and record the four mutation checks | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the diff coverage gate | Pending | — | — | |
+| 1 | Write the CLI agreement, order and origin pins and the `file://` asymmetry pin | Completed | 2026-12-18 | 2026-12-18 | 8 pins (6 named tests, 2 parametrized over the two sources) written green against the current code at HEAD ed546f6bf. |
+| 2 | Run them green against the current code and record the four mutation checks | Completed | 2026-12-18 | 2026-12-18 | Mutation checks recorded by tools-run at /tmp/opencode/batch9/mutation_check_cli_claims.py. M1 shape check moved after the lang check: the order pin fails for the config path (2 failed, 6 passed). M2 origin labels removed from both shape messages: both origin pins fail. M3 parser accepted set changed to en, ja: the agreement pin fails. M4 post-coercion guard restored: no pin fails, 8 passed; probe through the restored guard with entry [123, en] answers with the URL rule, Invalid URL in target_urls '123', so the guard never fires and is dead code. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the diff coverage gate | Completed | 20261218-075532 | 20261218-075532 | Per-member gates pass: ruff format and check, check_mock_patch_targets, check_adr checks, check_test_taxonomy. End-of-batch run for this plan batch: full suite with coverage 20051 passed, 10 skipped in 346.60s; diff-cover --fail-under=90 exit 0 with no lines to measure because both changed scripts/ files are on the coverage omit list, so the gate measured nothing for this batch, recorded rather than worked around. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

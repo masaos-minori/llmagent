@@ -211,13 +211,13 @@ N/A: no release unit — every phase leaves the targeted suite green on its own,
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pins | In Progress | — | — | Procedures generated 20261217-155222_01..07; implementation pending |
-| 2 | Prose | In Progress | — | — | Procedures generated 20261217-155222_01..07; implementation pending |
-| 3 | Dead guards | In Progress | — | — | Procedures generated 20261217-155222_01..07; implementation pending |
-| 4 | Entry-shape merge | In Progress | — | — | Procedures generated 20261217-155222_01..07; implementation pending |
-| 5 | `host_is_public` | In Progress | — | — | Procedures generated 20261217-155222_01..07; implementation pending |
-| 6 | Documentation alignment | In Progress | — | — | Procedures generated 20261217-155222_01..07; implementation pending |
-| 7 | Verification and deployment hand-off | In Progress | — | — | Procedures generated 20261217-155222_01..07; implementation pending |
+| 1 | Pins | Completed | 2026-12-18 | 2026-12-18 | Procedures generated 20261217-155222_01..07; implementation pending Commit 1f581765a. Pins green against the current code before any change (8 pins). Mutation checks: order pin fails when the shape check moves after the lang check; both origin pins fail when the origin label is removed from the shape message; the agreement pin fails when the accepted set becomes en, ja; no pin fails for the restored post-coercion guard, which is the recorded proof the guard was dead. AC-7 met. |
+| 2 | Prose | Completed | 2026-12-18 | 2026-12-18 | Procedures generated 20261217-155222_01..07; implementation pending Commit 30871d1c0. AC-1 met, no hit for the en,ja wording; the accepted-language statement lists en, ja, auto. AC-2 met: one artifact-name spelling with hash8 in the prose, the docstring, the argparse description and the two docs rows; the field-list symbols are absent from the source and the docstring now references CrawlJsonPayload; the long-prefix filename test passes unmodified. AC-3 met: help lists the same four arguments, default en, nargs plus, mutual-exclusion test unchanged. Suite did not move (565 passed). check_docstrings green with no baseline row for this file, fix_docstring_paths dry-run reports nothing. |
+| 3 | Dead guards | Completed | 2026-12-18 | 2026-12-18 | Procedures generated 20261217-155222_01..07; implementation pending Commit 85e960711. AC-4 met: no isinstance guards on the coerced values remain in the ingestion package, and the experiment output Invalid URL in target_urls '123' is in the commit message as the proof the guards were unreachable. Entry-parsing test modules 33 passed after the deletion. |
+| 4 | Entry-shape merge | Completed | 2026-12-18 | 2026-12-18 | Procedures generated 20261217-155222_01..07; implementation pending Commit 6bb7a30c6. AC-6 met: one entry-shape validator exists, both origin labels appear in its messages, file:// is still accepted only on the targets-file path, and the rejection order is shape, scheme, lang. Pins plus the targets-file tests green after the merge. |
+| 5 | `host_is_public` | Completed | 2026-12-18 | 2026-12-18 | Procedures generated 20261217-155222_01..07; implementation pending Commit 746bd4dab. AC-5 met: the deleted name appears nowhere in scripts or tests; _ip_is_public keeps its definition and its resolve_and_classify use; mypy green (501 source files, not the recorded 508 because the module count moved after earlier plans); the 25 to 18 delta is in the commit message. Seven tests deleted, import trimmed, fixture docstring names only resolve_and_classify. |
+| 6 | Documentation alignment | Completed | 2026-12-18 | 2026-12-18 | Procedures generated 20261217-155222_01..07; implementation pending Commit 0a23469cf. AC-9 met for the docs gates. Read-back of the three docs completed: the crawler doc already lists auto, the configuration reference keeps the entry shape without quoted error text, the error-handling reference has no row for the deleted classifier. One pre-existing content-policy warning in an unrelated query-stage file predates this change. |
+| 7 | Verification and deployment hand-off | In Progress | 2026-12-18 | — | Procedures generated 20261217-155222_01..07; implementation pending AC-8 and AC-9 verification met: full suite with coverage 20051 passed, 10 skipped in 346.60s; diff-cover --fail-under=90 exit 0, measuring no lines because both changed scripts files are on the coverage omit list, recorded as the plan expected. Ruff, bandit (0 findings for the changed module), lint-imports 10 kept contracts, check_test_taxonomy, check_module_size, canonical checks all green. The deploy hand-off is not run: deploying is the owner's decision, so this row stays open pending confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -227,13 +227,13 @@ N/A: no release unit — every phase leaves the targeted suite green on its own,
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-155222_01_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-155222_02_scripts_rag_ingestion_crawler_utils.py.md | 3,4,5 | Procedure | Pending | — | — |
-| implementations/20261217-155222_03_tests_rag_ingestion_test_crawler_cli_claims.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261217-155222_04_tests_rag_ingestion_test_crawler_redirects.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261217-155222_05_tests_conftest.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261217-155222_06_docs_21_rag_rag_01_system_overview.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261217-155222_07_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261217-155222_01_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-155222_02_scripts_rag_ingestion_crawler_utils.py.md | 3,4,5 | Procedure | Completed | — | — |
+| implementations/20261217-155222_03_tests_rag_ingestion_test_crawler_cli_claims.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-155222_04_tests_rag_ingestion_test_crawler_redirects.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261217-155222_05_tests_conftest.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261217-155222_06_docs_21_rag_rag_01_system_overview.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261217-155222_07_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

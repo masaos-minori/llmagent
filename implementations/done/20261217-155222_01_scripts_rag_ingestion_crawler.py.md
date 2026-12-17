@@ -57,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the three stale docstring claims and the argparse description | Pending | — | — | |
-| 2 | Run the suite and the docstring checks (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Rewrite the three stale docstring claims and the argparse description | Completed | 2026-12-18 | 2026-12-18 | Docstring entry-point line now lists the parser set en, ja, auto; the output line names the form the writer produces and defines hash8 as the first eight hex characters of the SHA-256 of the canonical URL; the field list is replaced by the reference to pipeline_utils.CrawlJsonPayload. The argparse description now carries the hash8 segment. Em-dash separator kept. |
+| 2 | Run the suite and the docstring checks (`rules/toolchain.md`) | Completed | 2026-12-18 | 2026-12-18 | tests/rag/ingestion 565 passed, unchanged by the prose commit. check_docstrings green with no new baseline row; fix_docstring_paths dry-run reports 0 changes; ruff format and check and mypy green. Completion criteria confirmed: the two-language brace form and the four field names no longer appear in the file. Full-suite run and diff-cover gate deferred to the end of the plan batch per Batch mode. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

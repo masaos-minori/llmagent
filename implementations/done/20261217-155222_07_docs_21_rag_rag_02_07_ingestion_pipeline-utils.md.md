@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace `ingester.toml` by `crawler.toml` in the entry-parser bullet | Pending | — | — | |
-| 2 | Run the docs gates (`tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Replace `ingester.toml` by `crawler.toml` in the entry-parser bullet | Completed | 2026-12-18 | 2026-12-18 | Commit 0a23469cf. The paragraph now names crawler.toml, where the target_urls key is defined. Private helper not named in docs, per the docs content policy. |
+| 2 | Run the docs gates (`tools/run_validation_gates.py`) | Completed | 2026-12-18 | 2026-12-18 | check_docs_structure, check_docs_content_policy and the gates tool green. Paragraph describes the responsibility, not message text, so the shape-helper merge does not require a docs change here. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

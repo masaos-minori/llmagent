@@ -54,8 +54,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the seven `host_is_public` tests and trim the import | Pending | — | — | |
-| 2 | Run the file, record the 25 to 18 delta, and run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the seven `host_is_public` tests and trim the import | Completed | 2026-12-18 | 2026-12-18 | Commit 746bd4dab. Seven methods deleted, import trimmed to redirect_allowed, class docstring now describes the kept hop test. asyncio, pytest, respx, ipaddress and HttpFetcher imports stay used by the kept tests (the module-level public-IP constant still has uses), confirmed by ruff. |
+| 2 | Run the file, record the 25 to 18 delta, and run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-075532 | 20261218-075532 | Count delta recorded in the commit message: 25 passed before, 18 after. Kept test passes. stub_dns fixture test 4 passed, network-policy tests 24 passed. Read-back: the module docstring still describes both policy classes as testing pure helpers in crawler_utils, which is now imprecise for the kept hop test that drives the fetcher; left unchanged as it is out of this procedure's scope. End-of-batch run for this plan batch: full suite with coverage 20051 passed, 10 skipped in 346.60s, and the seven deleted tests are the only suite movement in this file. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

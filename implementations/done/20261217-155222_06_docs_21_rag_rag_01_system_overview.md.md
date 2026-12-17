@@ -53,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `-hash8` segment to the two artifact-name mentions | Pending | — | — | |
-| 2 | Run the docs gates (`tools/run_validation_gates.py`) and read back the three reference docs | Pending | — | — | |
+| 1 | Add the `-hash8` segment to the two artifact-name mentions | Completed | 2026-12-18 | 2026-12-18 | Commit 0a23469cf. Both mentions carry the hash8 segment, spelled the same as the writer's docstring. Language wording left as is. |
+| 2 | Run the docs gates (`tools/run_validation_gates.py`) and read back the three reference docs | Completed | 2026-12-18 | 2026-12-18 | check_docs_consistency --domain rag, check_docs_structure, check_docs_content_policy and the gates tool green. Read-back: the crawler doc already lists the auto language and names no artifact pattern; the configuration reference keeps the entry shape without quoted error text; the error-handling reference has no row for the deleted classifier. The content-policy warning is in an unrelated query-stage file and predates this change. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

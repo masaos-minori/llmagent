@@ -59,10 +59,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the two unreachable post-coercion guards and run the config-validation tests | Pending | — | — | |
-| 2 | Add the shared entry-shape helper and call it from both parsers | Pending | — | — | |
-| 3 | Delete `host_is_public` (with documents 04 and 05) | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the two unreachable post-coercion guards and run the config-validation tests | Completed | 2026-12-18 | 2026-12-18 | Commit 85e960711. Experiment recorded in the commit message: entry [123, en] answers with the URL rule, Invalid URL in target_urls '123', so the guards could never fire. ruff and mypy green; the three entry-parsing test modules 33 passed. |
+| 2 | Add the shared entry-shape helper and call it from both parsers | Completed | 2026-12-18 | 2026-12-18 | Commit 6bb7a30c6. One private helper takes the entry and an origin label, returns the pair as str values, and raises the shape message naming the origin; both parsers call it and keep their own scheme and lang rejections. Order stays shape, scheme, lang. Pins green after the merge. Config-path wording now uses the origin-labelled family; no test or doc pinned the old literal text. |
+| 3 | Delete `host_is_public` (with documents 04 and 05) | Completed | 2026-12-18 | 2026-12-18 | Commit 746bd4dab with documents 04 and 05. _ip_is_public untouched; asyncio and socket stay used by resolve_and_classify, confirmed by ruff. grep for the deleted name in scripts and tests is empty. |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-075532 | 20261218-075532 | Per-member gates green: ruff format and check, mypy, check_mock_patch_targets, check_workitem_structure, check_docstrings, check_module_size, bandit for this module (0 findings), lint-imports (10 kept contracts). End-of-batch run for this plan batch: full suite with coverage 20051 passed, 10 skipped in 346.60s; diff-cover --fail-under=90 exit 0 with no lines to measure because both changed scripts/ files are on the coverage omit list, recorded rather than worked around. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
