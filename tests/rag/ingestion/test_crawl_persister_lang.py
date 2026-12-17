@@ -7,7 +7,9 @@ dispatch through WebCrawler.crawl().
 
 from __future__ import annotations
 
+import hashlib
 import logging
+from datetime import UTC, datetime
 from pathlib import Path
 
 import orjson
@@ -21,6 +23,8 @@ from rag.ingestion.pipeline_utils import (
     ARTIFACT_TYPE_CRAWL,
     CREATED_BY_BY_TYPE,
     ENVELOPE_KEYS,
+    ENVELOPE_SCHEMA_VERSION,
+    compute_crawl_generation_id,
     read_crawl_json,
 )
 
@@ -69,6 +73,122 @@ def _read_written_json(rag_src: Path) -> dict:
     assert len(files) == 1, f"expected exactly one JSON, found {len(files)}"
     parsed: dict[str, object] = orjson.loads(files[0].read_bytes())
     return parsed
+
+
+def _persister_records(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    """Return the records emitted by the persister's own logger."""
+    return [
+        record
+        for record in caplog.records
+        if record.name == "rag.ingestion.crawl_persister"
+    ]
+
+
+class TestCrawlPayloadCharacterization:
+    """REQ-008: the written payload keys and the two log records are pinned as they are."""
+
+    def _assert_keys(self, payload: dict, expected: dict[str, object]) -> None:
+        assert set(payload) == set(expected)
+        for key, value in expected.items():
+            assert payload[key] == value
+
+    def test_save_writes_the_expected_payload_and_log_record(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level(logging.INFO)
+        persister = CrawlPersister(rag_src_dir=str(tmp_path / "rag-src"))
+        target = tmp_path / "doc.txt"
+        target.write_text(_ENGLISH_FIXTURE)
+
+        assert persister.save(target, "en") == 1
+
+        url = f"file://{target.resolve()}"
+        mtime_utc = datetime.fromtimestamp(target.stat().st_mtime, tz=UTC).strftime(
+            "%Y-%m-%dT%H:%M:%SZ"
+        )
+        expected: dict[str, object] = {
+            "url": url,
+            "title": target.name,
+            "lang": "en",
+            "fetched_at": mtime_utc,
+            "content": _ENGLISH_FIXTURE,
+            "code_blocks": [],
+            "etag": hashlib.sha256(
+                _ENGLISH_FIXTURE.encode("utf-8", errors="ignore")
+            ).hexdigest(),
+            "last_modified": mtime_utc,
+            "schema_version": ENVELOPE_SCHEMA_VERSION,
+            "artifact_type": ARTIFACT_TYPE_CRAWL,
+            "created_by": CREATED_BY_BY_TYPE[ARTIFACT_TYPE_CRAWL],
+            "generation_id": compute_crawl_generation_id(url, _ENGLISH_FIXTURE, []),
+        }
+        self._assert_keys(_read_written_json(tmp_path / "rag-src"), expected)
+
+        records = _persister_records(caplog)
+        assert [record.getMessage() for record in records] == ["saved local file"]
+        assert records[0].levelno == logging.INFO
+        assert records[0].url == url
+        assert records[0].source_type == "file"
+
+    def test_save_http_writes_the_expected_payload_and_log_record(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level(logging.INFO)
+        persister = CrawlPersister(rag_src_dir=str(tmp_path / "rag-src"))
+        url = "https://example.com/page"
+
+        path = persister.save_http(
+            url,
+            title="Page",
+            lang="en",
+            content="body text",
+            code_blocks=["print(1)"],
+            etag="etag-value",
+            last_modified="2026-12-17T00:00:00Z",
+            fetched_at="2026-12-17T00:00:01Z",
+        )
+
+        assert path is not None
+        expected: dict[str, object] = {
+            "url": url,
+            "title": "Page",
+            "lang": "en",
+            "fetched_at": "2026-12-17T00:00:01Z",
+            "content": "body text",
+            "code_blocks": ["print(1)"],
+            "etag": "etag-value",
+            "last_modified": "2026-12-17T00:00:00Z",
+            "schema_version": ENVELOPE_SCHEMA_VERSION,
+            "artifact_type": ARTIFACT_TYPE_CRAWL,
+            "created_by": CREATED_BY_BY_TYPE[ARTIFACT_TYPE_CRAWL],
+            "generation_id": compute_crawl_generation_id(
+                url, "body text", ["print(1)"]
+            ),
+        }
+        self._assert_keys(orjson.loads(path.read_bytes()), expected)
+
+        records = _persister_records(caplog)
+        assert [record.getMessage() for record in records] == ["saved"]
+        assert records[0].levelno == logging.INFO
+        assert records[0].url == url
+        assert records[0].source_type == "http"
+
+    def test_save_stores_a_python_file_as_one_code_block(self, tmp_path: Path) -> None:
+        """REQ-005: the computed .py split is what the payload carries."""
+        persister = CrawlPersister(rag_src_dir=str(tmp_path / "rag-src"))
+        target = tmp_path / "script.py"
+        target.write_text("print(1)")
+
+        assert persister.save(target, "en") == 1
+
+        payload = _read_written_json(tmp_path / "rag-src")
+        url = f"file://{target.resolve()}"
+        assert payload["content"] == ""
+        assert payload["code_blocks"] == ["print(1)"]
+        assert payload["generation_id"] == compute_crawl_generation_id(
+            url, "", ["print(1)"]
+        )
+        assert payload["etag"] == hashlib.sha256(b"print(1)").hexdigest()
 
 
 class TestCrawlEnvelope:
@@ -156,6 +276,46 @@ class TestCrawlEnvelope:
             ids.append(orjson.loads(path.read_bytes())["generation_id"])
             path.unlink()
         assert ids[0] != ids[1]
+
+
+class TestWritePathRouting:
+    """REQ-008: both public save methods route through the private writer."""
+
+    def test_both_save_methods_call_the_private_writer(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        persister = CrawlPersister(rag_src_dir=str(tmp_path / "rag-src"))
+        target = tmp_path / "doc.txt"
+        target.write_text(_ENGLISH_FIXTURE)
+        calls: list[tuple[str, str, str]] = []
+
+        def fake_writer(
+            self: CrawlPersister,
+            payload: dict,
+            url: str,
+            message: str,
+            source_type: str,
+        ) -> Path:
+            calls.append((url, message, source_type))
+            return tmp_path / "rag-src" / "stub.json"
+
+        monkeypatch.setattr(CrawlPersister, "_write_crawl_payload", fake_writer)
+
+        assert persister.save(target, "en") == 1
+        written = persister.save_http(
+            "https://example.com/page",
+            title="Page",
+            lang="en",
+            content="body text",
+            code_blocks=[],
+        )
+        assert written == tmp_path / "rag-src" / "stub.json"
+        assert calls == [
+            (f"file://{target.resolve()}", "saved local file", "file"),
+            ("https://example.com/page", "saved", "http"),
+        ]
+        # The writer is the only place that writes, so nothing reaches rag-src here.
+        assert not list((tmp_path / "rag-src").glob("*.json"))
 
 
 class TestSaveAutoResolution:

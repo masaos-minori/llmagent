@@ -147,14 +147,7 @@ CONFIG_DTO_CONTRACTS: tuple[ConfigDtoContract, ...] = (
 ARTIFACT_CONTRACT_PAIRS: tuple[ArtifactContractPair, ...] = (
     ArtifactContractPair(
         writer_file="scripts/rag/ingestion/crawl_persister.py",
-        writer_symbol="save",
-        reader_file="scripts/rag/ingestion/pipeline_utils.py",
-        reader_symbol="read_crawl_json",
-        artifact_type="crawl",
-    ),
-    ArtifactContractPair(
-        writer_file="scripts/rag/ingestion/crawl_persister.py",
-        writer_symbol="save_http",
+        writer_symbol="_build_crawl_payload",
         reader_file="scripts/rag/ingestion/pipeline_utils.py",
         reader_symbol="read_crawl_json",
         artifact_type="crawl",

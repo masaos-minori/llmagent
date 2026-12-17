@@ -15,6 +15,12 @@ from typing import TYPE_CHECKING
 import orjson
 
 from rag.ingestion.crawler_utils import _SUPPORTED_LANGS, detect_lang, url_to_slug
+from rag.ingestion.pipeline_utils import (
+    ARTIFACT_TYPE_CRAWL,
+    CREATED_BY_BY_TYPE,
+    ENVELOPE_SCHEMA_VERSION,
+    compute_crawl_generation_id,
+)
 
 if TYPE_CHECKING:
     from rag.ingestion.pipeline_utils import CrawlJsonPayload
@@ -22,17 +28,26 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _crawl_envelope(url: str, content: str, code_blocks: list[str]) -> dict[str, str]:
-    """Return the artifact envelope of a crawl payload, with its generation id."""
-    # Local import: pipeline_utils is imported lazily in this module (see above).
-    from rag.ingestion.pipeline_utils import (
-        ARTIFACT_TYPE_CRAWL,
-        CREATED_BY_BY_TYPE,
-        ENVELOPE_SCHEMA_VERSION,
-        compute_crawl_generation_id,
-    )
-
+def _build_crawl_payload(
+    url: str,
+    title: str | None,
+    lang: str,
+    content: str,
+    code_blocks: list[str],
+    etag: str | None,
+    last_modified: str | None,
+    fetched_at: str,
+) -> CrawlJsonPayload:
+    """Return the crawl payload, with the artifact envelope keys it must carry."""
     return {
+        "url": url,
+        "title": title,
+        "lang": lang,
+        "fetched_at": fetched_at,
+        "content": content,
+        "code_blocks": code_blocks,
+        "etag": etag,
+        "last_modified": last_modified,
         "schema_version": ENVELOPE_SCHEMA_VERSION,
         "artifact_type": ARTIFACT_TYPE_CRAWL,
         "created_by": CREATED_BY_BY_TYPE[ARTIFACT_TYPE_CRAWL],
@@ -45,9 +60,20 @@ class CrawlPersister:
 
     def __init__(self, *, rag_src_dir: str) -> None:
         self._rag_src_dir: Path = Path(rag_src_dir)
-        from rag.ingestion.pipeline_utils import CrawlJsonPayload
 
-        self.CrawlJsonPayload = CrawlJsonPayload
+    def _write_crawl_payload(
+        self,
+        payload: CrawlJsonPayload,
+        url: str,
+        message: str,
+        source_type: str,
+    ) -> Path:
+        """Write one crawl payload and log the record for it."""
+        self._rag_src_dir.mkdir(parents=True, exist_ok=True)
+        out = self.make_crawl_filepath(url)
+        out.write_bytes(orjson.dumps(payload, option=orjson.OPT_INDENT_2))
+        logger.info(message, extra={"url": url, "source_type": source_type})
+        return out
 
     def save(
         self,
@@ -83,30 +109,23 @@ class CrawlPersister:
         sha256 = hashlib.sha256(content.encode("utf-8", errors="ignore")).hexdigest()
         # Python files are stored as code blocks so the code chunker applies.
         is_python = path.suffix == ".py"
-        env = _crawl_envelope(
-            url, "" if is_python else content, [content] if is_python else []
+        if is_python:
+            payload_content = ""
+            payload_code_blocks: list[str] = [content]
+        else:
+            payload_content = content
+            payload_code_blocks = []
+        payload = _build_crawl_payload(
+            url=url,
+            title=path.name,
+            lang=resolved_lang,
+            content=payload_content,
+            code_blocks=payload_code_blocks,
+            etag=sha256,
+            last_modified=mtime_utc,
+            fetched_at=mtime_utc,
         )
-        payload: CrawlJsonPayload = {
-            "url": url,
-            "title": path.name,
-            "lang": resolved_lang,
-            "fetched_at": mtime_utc,
-            "content": "" if is_python else content,
-            "code_blocks": [content] if is_python else [],
-            "etag": sha256,
-            "last_modified": mtime_utc,
-            "schema_version": env["schema_version"],
-            "artifact_type": env["artifact_type"],
-            "created_by": env["created_by"],
-            "generation_id": env["generation_id"],
-        }
-        self._rag_src_dir.mkdir(parents=True, exist_ok=True)
-        out = self.make_crawl_filepath(url)
-        out.write_bytes(orjson.dumps(payload, option=orjson.OPT_INDENT_2))
-        logger.info(
-            "saved local file",
-            extra={"url": url, "source_type": "file"},
-        )
+        self._write_crawl_payload(payload, url, "saved local file", "file")
         return 1
 
     def make_crawl_filepath(self, url: str) -> Path:
@@ -146,27 +165,14 @@ class CrawlPersister:
         if not content and not code_blocks:
             logger.warning("empty content without code blocks, skipping save: %s", url)
             return None
-        self._rag_src_dir.mkdir(parents=True, exist_ok=True)
-        path = self.make_crawl_filepath(url)
-        env = _crawl_envelope(url, content, code_blocks)
-        payload: CrawlJsonPayload = {
-            "url": url,
-            "title": title,
-            "lang": lang,
-            "fetched_at": fetched_at
-            or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "content": content,
-            "code_blocks": code_blocks,
-            "etag": etag,
-            "last_modified": last_modified,
-            "schema_version": env["schema_version"],
-            "artifact_type": env["artifact_type"],
-            "created_by": env["created_by"],
-            "generation_id": env["generation_id"],
-        }
-        path.write_bytes(orjson.dumps(payload, option=orjson.OPT_INDENT_2))
-        logger.info(
-            "saved",
-            extra={"url": url, "source_type": "http"},
+        payload = _build_crawl_payload(
+            url=url,
+            title=title,
+            lang=lang,
+            content=content,
+            code_blocks=code_blocks,
+            etag=etag,
+            last_modified=last_modified,
+            fetched_at=fetched_at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         )
-        return path
+        return self._write_crawl_payload(payload, url, "saved", "http")
