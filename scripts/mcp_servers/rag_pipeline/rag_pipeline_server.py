@@ -21,7 +21,7 @@ from typing import Any, cast
 from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from shared.logger import Logger
+from shared.logger import Logger, server_log_path
 from shared.security.posture_contract import SecurityPosture
 from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
@@ -56,7 +56,11 @@ from mcp_servers.server import (
     require_auth_token,
 )
 
-logger = Logger(__name__, "/opt/llm/logs/rag-mcp.log")
+SERVER_NAME = "rag-pipeline-mcp"
+# Exception to the <server_name>.log rule: this server has always logged to
+# rag-mcp.log; the stem stays for operational continuity (docs mcp_04_03, mcp_06_05).
+SERVER_LOG_STEM = "rag-mcp"
+logger = Logger(__name__, server_log_path(SERVER_LOG_STEM))
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Typed config object (module-level singleton)
@@ -335,7 +339,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
 class RagPipelineMCPServer(MCPServer):
     """MCPServer subclass for rag-pipeline-mcp."""
 
-    server_name = "rag-pipeline-mcp"
+    server_name = SERVER_NAME
     server_version = "1.0.0"
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
     server_key = RAG_PIPELINE_SERVER_KEY

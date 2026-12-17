@@ -17,7 +17,7 @@ from typing import Any, cast
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from shared.logger import Logger
+from shared.logger import Logger, server_log_path
 from shared.security.posture_contract import SecurityPosture
 from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
@@ -45,7 +45,8 @@ from mcp_servers.server import (
     require_auth_token,
 )
 
-logger = Logger(__name__, "/opt/llm/logs/file-read-mcp.log")
+SERVER_NAME = "file-read-mcp"
+logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 _cfg = FileReadConfig.load()
 _service: ReadFileService = build_service(_cfg)
@@ -198,7 +199,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
 class FileReadMCPServer(MCPServer):
     """MCPServer subclass for file-read-mcp."""
 
-    server_name = "file-read-mcp"
+    server_name = SERVER_NAME
     server_version = "1.0.0"
     http_port = 8005
     own_config_file = "file_read_mcp_server.toml"

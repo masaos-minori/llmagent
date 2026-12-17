@@ -30,7 +30,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.error_codes import UNEXPECTED_ERROR
 from shared.formatters import fmt_kvlog
-from shared.logger import Logger
+from shared.logger import Logger, server_log_path
 from shared.security.posture_contract import SecurityPosture
 from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 from shared.tool_constants import GIT_WRITE_TOOLS
@@ -82,7 +82,8 @@ from mcp_servers.server import (
     require_auth_token,
 )
 
-logger = Logger(__name__, "/opt/llm/logs/git-mcp.log")
+SERVER_NAME = "git-mcp"
+logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 _cfg = GitConfig.load()
 _service = build_service(_cfg)
@@ -592,7 +593,7 @@ class GitMCPServer(MCPServer):
     subclasses and prevent ``NotImplementedError`` when called programmatically.
     """
 
-    server_name = "git-mcp"
+    server_name = SERVER_NAME
     server_version = "1.0.0"
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
     server_key = "git"

@@ -24,7 +24,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
 from shared.formatters import fmt_kvlog
-from shared.logger import Logger
+from shared.logger import Logger, server_log_path
 from shared.security.posture_contract import SecurityPosture
 from shared.security.startup_flow import enforce_posture_gate
 
@@ -70,7 +70,8 @@ from mcp_servers.server import (
     require_auth_token,
 )
 
-logger = Logger(__name__, "/opt/llm/logs/mdq-mcp.log")
+SERVER_NAME = "mdq-mcp"
+logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 app = FastAPI(
     title="mdq-mcp",
@@ -546,7 +547,7 @@ class MdqMCPServer(MCPServer):
       allowed_dirs is a separate path authorization applied after authentication
     """
 
-    server_name = "mdq-mcp"
+    server_name = SERVER_NAME
     server_version = "1.0.0"
     http_host = "127.0.0.1"
     http_port = 8013

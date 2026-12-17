@@ -23,7 +23,7 @@ from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.error_codes import EXCEPTION_CODE_FIELD, derive_audit_outcome
-from shared.logger import Logger
+from shared.logger import Logger, server_log_path
 from shared.mcp_health_contract import (
     CAPABILITY_STATE_OK,
     derive_readiness,
@@ -82,7 +82,8 @@ from mcp_servers.shell.shell_service import (
 from mcp_servers.shell.shell_service_static_helpers import validate_shell_security
 from mcp_servers.shell.shell_tools import TOOL_LIST
 
-logger = Logger(__name__, "/opt/llm/logs/shell-mcp.log")
+SERVER_NAME = "shell-mcp"
+logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 SHELL_SERVER_KEY = "shell"
 SHELL_OWN_CONFIG_FILE = "shell_mcp_server.toml"
@@ -427,7 +428,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
 class ShellMCPServer(MCPServer):
     """MCPServer subclass for shell-mcp."""
 
-    server_name = "shell-mcp"
+    server_name = SERVER_NAME
     server_version = "1.0.0"
     # The key this process's audit client stamps as its `service`.
     server_key = "shell"

@@ -42,7 +42,7 @@ from typing import Any, cast
 from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from shared.logger import Logger
+from shared.logger import Logger, server_log_path
 from shared.mcp_health_contract import (
     CAPABILITY_STATE_DEGRADED,
     CAPABILITY_STATE_OK,
@@ -86,7 +86,8 @@ from mcp_servers.server import (
 )
 
 # Log path is owned here; service module uses logging.getLogger(__name__)
-logger = Logger(__name__, "/opt/llm/logs/github-mcp.log")
+SERVER_NAME = "github-mcp"
+logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 _cfg = GitHubConfig.load()  # noqa: F821
 _service: GitHubService = build_service(_cfg)
@@ -358,7 +359,7 @@ async def call_tool(req: CallToolRequest, request: "Request") -> CallToolRespons
 class GithubMCPServer(MCPServer):
     """MCPServer subclass for github-mcp."""
 
-    server_name = "github-mcp"
+    server_name = SERVER_NAME
     server_version = "1.0.0"
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
     server_key = "github"

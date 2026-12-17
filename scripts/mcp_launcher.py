@@ -57,6 +57,98 @@ def _literal_class_attrs(node: ast.ClassDef) -> dict[str, object]:
     return attrs
 
 
+def _module_bindings(
+    tree: ast.Module,
+) -> tuple[dict[str, ast.expr], dict[str, tuple[str, str]]]:
+    """Return a module's module-level constant values and mcp_servers import bindings.
+
+    Constants are `NAME = <Constant or Name>` and `NAME: <type> = <Constant or Name>`
+    assignments; bindings map an imported name (or its alias) to the dotted
+    mcp_servers.* module it came from. Only _resolve_server_name_literal reads
+    them; nothing here imports anything.
+    """
+    constants: dict[str, ast.expr] = {}
+    imports: dict[str, tuple[str, str]] = {}
+    for stmt in tree.body:
+        if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
+            if stmt.value is not None and isinstance(
+                stmt.value, (ast.Constant, ast.Name)
+            ):
+                constants[stmt.target.id] = stmt.value
+        elif (
+            isinstance(stmt, ast.Assign)
+            and len(stmt.targets) == 1
+            and isinstance(stmt.targets[0], ast.Name)
+            and isinstance(stmt.value, (ast.Constant, ast.Name))
+        ):
+            constants[stmt.targets[0].id] = stmt.value
+        elif (
+            isinstance(stmt, ast.ImportFrom)
+            and stmt.module
+            and stmt.module.startswith("mcp_servers")
+        ):
+            for alias in stmt.names:
+                if alias.name != "*":
+                    imports[alias.asname or alias.name] = (stmt.module, alias.name)
+    return constants, imports
+
+
+def _resolve_server_name_literal(
+    node: ast.ClassDef,
+    path: Path,
+    cache: dict[Path, tuple[dict[str, ast.expr], dict[str, tuple[str, str]]] | None],
+) -> object | None:
+    """Resolve a `server_name = <Name>` class attribute to a literal string.
+
+    Follows same-file module constants and mcp_servers import bindings outward
+    from the server module, bounded by a seen set so cycles terminate. Pure AST:
+    no imports, no side effects. Returns None when no string literal is reachable.
+    """
+    start: ast.Name | None = None
+    for stmt in node.body:
+        if (
+            isinstance(stmt, ast.Assign)
+            and len(stmt.targets) == 1
+            and isinstance(stmt.targets[0], ast.Name)
+            and stmt.targets[0].id == "server_name"
+            and isinstance(stmt.value, ast.Name)
+        ):
+            start = stmt.value
+            break
+    if start is None:
+        return None
+    seen: set[tuple[Path, str]] = set()
+    stack: list[tuple[Path, str]] = [(path, start.id)]
+    while stack:
+        module_path, name = stack.pop()
+        if (module_path, name) in seen:
+            continue
+        seen.add((module_path, name))
+        if module_path not in cache:
+            try:
+                parsed = ast.parse(module_path.read_text(encoding="utf-8"))
+            except (OSError, SyntaxError, UnicodeDecodeError):
+                cache[module_path] = None
+            else:
+                cache[module_path] = _module_bindings(parsed)
+        bindings = cache[module_path]
+        if bindings is None:
+            continue
+        constants, imports = bindings
+        if name in constants:
+            value = constants[name]
+            if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                return value.value
+            if isinstance(value, ast.Name):
+                stack.append((module_path, value.id))
+        elif name in imports:
+            module, original = imports[name]
+            target = _SCRIPTS_DIR.joinpath(*module.split(".")).with_suffix(".py")
+            if target.is_file():
+                stack.append((target, original))
+    return None
+
+
 def _is_mcp_server_subclass(node: ast.ClassDef) -> bool:
     """Return True when a class directly derives from MCPServer."""
     return any(
@@ -69,9 +161,14 @@ def discover_server_metadata() -> dict[str, ServerMeta]:
 
     Parses source files with `ast`; nothing is imported, so no module-level side
     effect (config loading, log files, database probes) runs. A file that cannot
-    be parsed is skipped with a warning.
+    be parsed is skipped with a warning. A `server_name` attribute whose value
+    names a module-level constant or an `mcp_servers.*` import binding is resolved
+    to that literal by _resolve_server_name_literal.
     """
     registry: dict[str, ServerMeta] = {}
+    cache: dict[
+        Path, tuple[dict[str, ast.expr], dict[str, tuple[str, str]]] | None
+    ] = {}
     for path in sorted(_SERVERS_DIR.rglob("*_server.py")):
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -84,6 +181,8 @@ def discover_server_metadata() -> dict[str, ServerMeta]:
                 continue
             attrs = _literal_class_attrs(node)
             name = attrs.get("server_name")
+            if not isinstance(name, str):
+                name = _resolve_server_name_literal(node, path, cache)
             if not isinstance(name, str):
                 continue
             key = attrs.get("server_key") or name.removesuffix("-mcp")

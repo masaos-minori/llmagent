@@ -52,7 +52,7 @@ The operator surface is one command per process, run through the Audit Writer's 
 
 ## Application logs
 
-A server's application log (`<log_dir>/<server>-mcp.log`) and the Agent's `agent.log` are operational logs: they carry the counted-failure warning line a consumer reports, not an audit record. An audit record is not written to any application log, so a log file is never the source for audit evidence.
+A server's application log (`<log_dir>/<server>-mcp.log`) and the Agent's `agent.log` are operational logs: they carry the counted-failure warning line a consumer reports, not an audit record. An audit record is not written to any application log, so a log file is never the source for audit evidence. The rag pipeline server is the single naming exception: its log file is `<log_dir>/rag-mcp.log`, not `<log_dir>/rag-pipeline-mcp.log`.
 
 ---
 

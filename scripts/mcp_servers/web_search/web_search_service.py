@@ -22,7 +22,7 @@ import time
 from typing import Any
 
 from shared.formatters import fmt_kvlog
-from shared.logger import Logger
+from shared.logger import Logger, server_log_path
 
 from mcp_servers.web_search import health, metrics
 from mcp_servers.web_search.search_provider import (
@@ -30,6 +30,7 @@ from mcp_servers.web_search.search_provider import (
 )
 from mcp_servers.web_search.search_provider import search_duckduckgo
 from mcp_servers.web_search.web_search_models import (
+    WEB_SEARCH_SERVER_NAME,
     BrowserAuthorizationError,
     BrowserConfig,
     BrowserFetchRequest,
@@ -46,7 +47,7 @@ from mcp_servers.web_search.web_search_models import (
     _cfg,
 )
 
-logger = Logger(__name__, "/opt/llm/logs/web-search-mcp.log")
+logger = Logger(__name__, server_log_path(WEB_SEARCH_SERVER_NAME))
 
 
 def _classify_upstream_error(exc: WebSearchUpstreamError) -> str:

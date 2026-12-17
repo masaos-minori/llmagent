@@ -37,6 +37,88 @@ def test_static_scan_finds_the_ten_servers() -> None:
     assert shell.http_port == 8009
 
 
+def _scan_synthetic_servers(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    files: dict[str, str],
+) -> dict[str, mcp_launcher.ServerMeta]:
+    """Write synthetic server files under tmp_path and scan them with the launcher."""
+    servers_dir = tmp_path / "mcp_servers"
+    for rel, text in files.items():
+        target = servers_dir / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(mcp_launcher, "_SCRIPTS_DIR", tmp_path)
+    monkeypatch.setattr(mcp_launcher, "_SERVERS_DIR", servers_dir)
+    return mcp_launcher.discover_server_metadata()
+
+
+def test_static_scan_resolves_same_file_constant_server_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    registry = _scan_synthetic_servers(
+        tmp_path,
+        monkeypatch,
+        {
+            "constname/const_server.py": (
+                'SERVER_NAME = "const-mcp"\n\n'
+                "class ConstServer(MCPServer):\n"
+                "    server_name = SERVER_NAME\n"
+                '    server_key = "const"\n'
+                "    http_port = 9101\n"
+                '    own_config_file = "const_mcp_server.toml"\n'
+            )
+        },
+    )
+    meta = registry["const"]
+    assert meta.module == "mcp_servers.constname.const_server"
+    assert meta.class_name == "ConstServer"
+    assert meta.http_port == 9101
+
+
+def test_static_scan_resolves_imported_constant_server_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Mirrors the web_search chain: models owns the name, the server aliases it.
+    registry = _scan_synthetic_servers(
+        tmp_path,
+        monkeypatch,
+        {
+            "aliasmod/models.py": 'WEB_SEARCH_SERVER_NAME: str = "alias-mcp"\n',
+            "aliasmod/alias_server.py": (
+                "from mcp_servers.aliasmod.models import WEB_SEARCH_SERVER_NAME\n\n"
+                "SERVER_NAME = WEB_SEARCH_SERVER_NAME\n\n"
+                "class AliasServer(MCPServer):\n"
+                "    server_name = SERVER_NAME\n"
+                "    http_port = 9102\n"
+                '    own_config_file = "alias_mcp_server.toml"\n'
+            ),
+        },
+    )
+    meta = registry["alias"]
+    assert meta.module == "mcp_servers.aliasmod.alias_server"
+    assert meta.class_name == "AliasServer"
+
+
+def test_static_scan_skips_unresolved_name_server_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    registry = _scan_synthetic_servers(
+        tmp_path,
+        monkeypatch,
+        {
+            "badmod/bad_server.py": (
+                "class BadServer(MCPServer):\n"
+                "    server_name = NOT_DEFINED_ANYWHERE\n"
+                '    server_key = "bad"\n'
+                "    http_port = 9103\n"
+                '    own_config_file = "bad_mcp_server.toml"\n'
+            )
+        },
+    )
+    assert registry == {}
+
+
 def test_list_imports_no_server_module() -> None:
     env = {key: os.environ[key] for key in ("PATH", "HOME") if key in os.environ}
     env["PYTHONPATH"] = str(_SCRIPTS)

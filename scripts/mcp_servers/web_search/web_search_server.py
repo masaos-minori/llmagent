@@ -19,7 +19,7 @@ from fastapi import FastAPI, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from shared.logger import Logger
+from shared.logger import Logger, server_log_path
 from shared.security.posture_contract import SecurityPosture
 from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
@@ -50,6 +50,7 @@ from mcp_servers.web_search.host_normalization import (
 )
 from mcp_servers.web_search.web_search_models import (
     WEB_SEARCH_OWN_CONFIG_FILE,
+    WEB_SEARCH_SERVER_NAME,
     BrowserAuthorizationError,
     BrowserHttpStatusError,
     BrowserUnsupportedContentError,
@@ -65,7 +66,8 @@ from mcp_servers.web_search.web_search_security_checks import (
 )
 from mcp_servers.web_search.web_search_tools import TOOL_LIST
 
-logger = Logger(__name__, "/opt/llm/logs/web-search-mcp.log")
+SERVER_NAME = WEB_SEARCH_SERVER_NAME
+logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Typed config object (module-level singleton)
@@ -431,7 +433,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
 class WebSearchMCPServer(MCPServer):
     """MCPServer subclass for web-search-mcp."""
 
-    server_name = "web-search-mcp"
+    server_name = SERVER_NAME
     server_version = "4.0.0"
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
     server_key = WEB_SEARCH_SERVER_KEY

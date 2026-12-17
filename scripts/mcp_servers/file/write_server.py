@@ -19,7 +19,7 @@ from typing import Any, cast
 from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from shared.logger import Logger
+from shared.logger import Logger, server_log_path
 from shared.security.posture_contract import SecurityPosture
 from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
@@ -61,7 +61,8 @@ from mcp_servers.server import (
     require_auth_token,
 )
 
-logger = Logger(__name__, "/opt/llm/logs/file-write-mcp.log")
+SERVER_NAME = "file-write-mcp"
+logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 _cfg = FileWriteConfig.load()
 _service: WriteFileService = build_service(_cfg)
@@ -303,7 +304,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
 class FileWriteMCPServer(MCPServer):
     """MCPServer subclass for file-write-mcp."""
 
-    server_name = "file-write-mcp"
+    server_name = SERVER_NAME
     server_version = "1.0.0"
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
     server_key = FILE_WRITE_SERVER_KEY

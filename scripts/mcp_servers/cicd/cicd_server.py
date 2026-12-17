@@ -33,7 +33,7 @@ from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.formatters import fmt_kvlog
-from shared.logger import Logger
+from shared.logger import Logger, server_log_path
 from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import (
     REASON_AUTH_TOKEN_MISSING,
@@ -90,7 +90,8 @@ from mcp_servers.server import (
     require_auth_token,
 )
 
-logger = Logger(__name__, "/opt/llm/logs/cicd-mcp.log")
+SERVER_NAME = "cicd-mcp"
+logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 _cfg = CicdConfig.load()
 # The lifespan is the single owner of the shared client and of the service built from it,
@@ -474,7 +475,7 @@ async def health() -> JSONResponse:
 class CiCdMCPServer(MCPServer):
     """MCPServer subclass for cicd-mcp (GitHub Actions backend)."""
 
-    server_name = "cicd-mcp"
+    server_name = SERVER_NAME
     server_version = "1.0.0"
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
     server_key = "cicd"

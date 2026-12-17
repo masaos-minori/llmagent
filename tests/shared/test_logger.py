@@ -19,6 +19,7 @@ from shared.logger import (
     _fallback_logger,
     _JsonFormatter,
     _RedactionFilter,
+    server_log_path,
 )
 
 
@@ -395,3 +396,25 @@ class TestAgentLogPath:
     def test_agent_log_path_is_production_agent_log(self) -> None:
         assert AGENT_LOG_PATH == "/opt/llm/logs/agent.log"
         assert AGENT_LOG_PATH.startswith(_PRODUCTION_LOG_PREFIX)
+
+
+class TestServerLogPath:
+    def test_server_log_path_builds_the_production_literal(self) -> None:
+        assert server_log_path("shell-mcp") == "/opt/llm/logs/shell-mcp.log"
+        assert server_log_path("shell-mcp").startswith(_PRODUCTION_LOG_PREFIX)
+
+    def test_helper_built_path_redirects_through_logger(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import uuid
+
+        monkeypatch.setenv("LLMAGENT_LOG_DIR", str(tmp_path / "logs"))
+        logger = Logger(f"helper-{uuid.uuid4().hex}", server_log_path("helper-mcp"))
+        handler = next(
+            h for h in logger._logger.handlers if isinstance(h, logging.FileHandler)
+        )
+        try:
+            assert Path(handler.baseFilename) == tmp_path / "logs" / "helper-mcp.log"
+        finally:
+            logger._logger.removeHandler(handler)
+            handler.close()

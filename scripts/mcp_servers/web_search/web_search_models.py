@@ -88,6 +88,7 @@ HARD_BROWSER_TIMEOUT_SEC_LIMIT: int = 120
 HARD_BROWSER_MAX_RESPONSE_KB: int = 4096
 # The one config file this server reads; the posture fingerprint names it.
 WEB_SEARCH_OWN_CONFIG_FILE: str = "web_search_mcp_server.toml"
+WEB_SEARCH_SERVER_NAME: str = "web-search-mcp"
 
 
 def _validate_config_bounds(

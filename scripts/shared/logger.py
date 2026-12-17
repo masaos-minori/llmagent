@@ -52,6 +52,16 @@ _PRODUCTION_LOG_PREFIX = "/opt/llm/logs/"
 AGENT_LOG_PATH = "/opt/llm/logs/agent.log"
 
 
+def server_log_path(name: str) -> str:
+    """Build the production log path for a server log stem.
+
+    name is the server's log stem (for example "shell-mcp"). The LLMAGENT_LOG_DIR
+    redirect stays in Logger via _apply_log_dir_override; this function only
+    composes the production path from the module-private prefix.
+    """
+    return f"{_PRODUCTION_LOG_PREFIX}{name}.log"
+
+
 def _apply_log_dir_override(log_file: str) -> str:
     """Redirect a /opt/llm/logs/ path into LLMAGENT_LOG_DIR when that variable is set.
 
