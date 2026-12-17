@@ -67,6 +67,10 @@ allowed_private_hosts = []
 max_body_bytes = 2097152
 
 skip_nofollow = true
+
+# Gates cross-origin work for both the BFS link queue and the redirect hops at the
+# fetch path: with the flag on, a hop to a host outside the start host is refused.
+# Default on; when false, the address policy alone decides each hop.
 skip_external = true
 
 # Respect robots.txt Disallow rules per host during external crawls.
