@@ -151,10 +151,6 @@ mcp_servers/github/github_models_issues.py	missing separator
 mcp_servers/github/github_models_pull_requests.py	missing separator
 mcp_servers/github/github_models_repository.py	missing separator
 mcp_servers/github/github_server.py	empty description
-mcp_servers/github/github_server_file.py	missing separator
-mcp_servers/github/github_server_issues.py	missing separator
-mcp_servers/github/github_server_pull_requests.py	missing separator
-mcp_servers/github/github_server_repository.py	missing separator
 mcp_servers/github/github_service_business.py	missing separator
 mcp_servers/github/github_service_dispatch.py	missing separator
 mcp_servers/github/github_service_file.py	missing separator

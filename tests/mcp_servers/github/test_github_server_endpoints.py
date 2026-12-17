@@ -1,8 +1,7 @@
 """tests/mcp_servers/github/test_github_server_endpoints.py
 
 Characterization tests for scripts/mcp_servers/github/github_server.py's own
-FastAPI wiring (not the included domain routers, which have their own test
-files):
+FastAPI wiring:
   - GET  /v1/tools
   - POST /v1/call_tool (success and unknown-tool paths, with audit logging,
     including the audit record's session_id/request_id field order and the
