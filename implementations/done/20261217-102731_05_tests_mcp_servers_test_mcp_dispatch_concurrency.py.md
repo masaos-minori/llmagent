@@ -55,9 +55,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterize `test_lease_renewed_while_the_handler_runs` with `--rerun-alone`; record the label | Pending | — | — | |
-| 2 | Raise `TestLeaseHeartbeat.LEASE_SECONDS` to 2 | Pending | — | — | |
-| 3 | Run the targeted validation commands and ruff/mypy on the file | Pending | — | — | |
+| 1 | Characterize `test_lease_renewed_while_the_handler_runs` with `--rerun-alone`; record the label | Completed | 20261217-111727 | 20261217-111727 |  |
+| 2 | Raise `TestLeaseHeartbeat.LEASE_SECONDS` to 2 | Completed | 20261217-111727 | 20261217-111727 |  |
+| 3 | Run the targeted validation commands and ruff/mypy on the file | Completed | 20261217-111727 | 20261217-111727 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

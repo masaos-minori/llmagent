@@ -177,11 +177,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Batch tool test: characterize, pin stamps, add the two-stamp case | In Progress | — | — |  |
-| 2 | Retention test: characterize, pin `now_iso` | In Progress | — | — |  |
-| 3 | Writer-server capacity test: per-test gated store, regression test, first-job wait | In Progress | — | — |  |
-| 4 | Dedup heartbeat test: 2 s lease | In Progress | — | — |  |
-| 5 | Dispatch lease-renewal test: `LEASE_SECONDS` 2 | In Progress | — | — |  |
+| 1 | Batch tool test: characterize, pin stamps, add the two-stamp case | Completed | — | 20261217-111741 |  |
+| 2 | Retention test: characterize, pin `now_iso` | Completed | — | 20261217-111741 |  |
+| 3 | Writer-server capacity test: per-test gated store, regression test, first-job wait | Completed | — | 20261217-111741 |  |
+| 4 | Dedup heartbeat test: 2 s lease | Completed | — | 20261217-111741 |  |
+| 5 | Dispatch lease-renewal test: `LEASE_SECONDS` 2 | Completed | — | 20261217-111741 |  |
 | 6 | Verification: five counted runs, static gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -192,11 +192,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-102731_01_tests_tools_test_set_step_status_batch.py.md | 1,6 | Procedure | Pending | — | — |
-| implementations/20261217-102731_02_tests_audit_store_test_retention.py.md | 2,6 | Procedure | Pending | — | — |
-| implementations/20261217-102731_03_tests_audit_store_test_writer_server.py.md | 3,6 | Procedure | Pending | — | — |
-| implementations/20261217-102731_04_tests_shared_test_mcp_dedup_concurrency.py.md | 4,6 | Procedure | Pending | — | — |
-| implementations/20261217-102731_05_tests_mcp_servers_test_mcp_dispatch_concurrency.py.md | 5,6 | Procedure | Pending | — | — |
+| implementations/20261217-102731_01_tests_tools_test_set_step_status_batch.py.md | 1,6 | Procedure | Completed | — | — |
+| implementations/20261217-102731_02_tests_audit_store_test_retention.py.md | 2,6 | Procedure | Completed | — | — |
+| implementations/20261217-102731_03_tests_audit_store_test_writer_server.py.md | 3,6 | Procedure | Completed | — | — |
+| implementations/20261217-102731_04_tests_shared_test_mcp_dedup_concurrency.py.md | 4,6 | Procedure | Completed | — | — |
+| implementations/20261217-102731_05_tests_mcp_servers_test_mcp_dispatch_concurrency.py.md | 5,6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

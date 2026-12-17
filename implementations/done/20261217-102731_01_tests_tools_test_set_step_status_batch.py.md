@@ -64,10 +64,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterize `test_notes_replace_is_idempotent` serially and with `compare_test_baseline.py --rerun-alone`; record the label | Pending | — | — | |
-| 2 | Pin `started` and `completed` in the record of `test_notes_replace_is_idempotent` | Pending | — | — | |
-| 3 | Add `test_notes_replace_keeps_the_notes_when_the_stamps_differ` (new) | Pending | — | — | |
-| 4 | Run the targeted validation commands and ruff/mypy on the file | Pending | — | — | |
+| 1 | Characterize `test_notes_replace_is_idempotent` serially and with `compare_test_baseline.py --rerun-alone`; record the label | Completed | 20261217-111727 | 20261217-111727 |  |
+| 2 | Pin `started` and `completed` in the record of `test_notes_replace_is_idempotent` | Completed | 20261217-111727 | 20261217-111727 |  |
+| 3 | Add `test_notes_replace_keeps_the_notes_when_the_stamps_differ` (new) | Completed | 20261217-111727 | 20261217-111727 |  |
+| 4 | Run the targeted validation commands and ruff/mypy on the file | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

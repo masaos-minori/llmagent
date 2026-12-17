@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterize `test_heartbeat_blocks_stale_recovery` with `--rerun-alone`; record the label | Pending | — | — | |
-| 2 | Open the store with `LEASE_SECONDS` in the node and size the loop from it | Pending | — | — | |
-| 3 | Run the targeted validation commands and ruff/mypy on the file | Pending | — | — | |
+| 1 | Characterize `test_heartbeat_blocks_stale_recovery` with `--rerun-alone`; record the label | Completed | 20261217-111727 | 20261217-111727 |  |
+| 2 | Open the store with `LEASE_SECONDS` in the node and size the loop from it | Completed | 20261217-111727 | 20261217-111727 |  |
+| 3 | Run the targeted validation commands and ruff/mypy on the file | Completed | 20261217-111727 | 20261217-111727 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

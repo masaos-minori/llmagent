@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterize `test_the_default_stamp_is_the_shared_iso_format` with `--rerun-alone`; record the label | Pending | — | — | |
-| 2 | Pin `now_iso` in `audit_store.retention` for the node and assert the pinned value | Pending | — | — | |
-| 3 | Run the targeted validation commands and ruff/mypy on the file | Pending | — | — | |
+| 1 | Characterize `test_the_default_stamp_is_the_shared_iso_format` with `--rerun-alone`; record the label | Completed | 20261217-111727 | 20261217-111727 |  |
+| 2 | Pin `now_iso` in `audit_store.retention` for the node and assert the pinned value | Completed | 20261217-111727 | 20261217-111727 |  |
+| 3 | Run the targeted validation commands and ruff/mypy on the file | Completed | 20261217-111727 | 20261217-111727 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

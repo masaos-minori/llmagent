@@ -23,7 +23,6 @@ from audit_store import retention as mod
 from audit_store import store as store_mod
 from audit_store.events import AuditEvent
 from audit_store.maintenance_store import MaintenanceStore
-from shared.json_utils import now_iso
 
 STREAM = "instance-a"
 NOW = time.time()
@@ -32,6 +31,7 @@ CUTOFF_DAYS = 365
 BATCH_ROWS = 1000
 
 PLACEHOLDER_HASH = "0" * 64
+_PINNED_STAMP = "2026-12-07T00:00:00Z"
 EMITTED: list[AuditEvent] = []
 
 
@@ -571,11 +571,16 @@ class TestHoldWrite:
             runtime.close()
             maintenance.close()
 
-    def test_the_default_stamp_is_the_shared_iso_format(self, tmp_path) -> None:
+    def test_the_default_stamp_is_the_shared_iso_format(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        # One pinned clock for the insert and the assertion: two real reads could straddle
+        # a second boundary.
+        monkeypatch.setattr(mod, "now_iso", lambda: _PINNED_STAMP)
         maintenance = MaintenanceStore(str(tmp_path / "audit.sqlite"))
         try:
             mod.create_hold(maintenance.connection, hold_id="h1", scope="all")
-            assert _holds(maintenance) == [("h1", now_iso(), "all")]
+            assert _holds(maintenance) == [("h1", _PINNED_STAMP, "all")]
         finally:
             maintenance.close()
 

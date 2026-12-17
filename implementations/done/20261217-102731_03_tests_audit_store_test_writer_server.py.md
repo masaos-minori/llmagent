@@ -69,10 +69,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterize the capacity node serially and under load; record the label and the load method | Pending | — | — | |
-| 2 | Replace class-level gate state with a per-test gated store class and update all users | Pending | — | — | |
-| 3 | Add the entry-state regression test and the first-job-finished wait in the capacity node | Pending | — | — | |
-| 4 | Run the targeted validation commands, taxonomy and conftest checks, and ruff/mypy on the file | Pending | — | — | |
+| 1 | Characterize the capacity node serially and under load; record the label and the load method | Completed | 20261217-111727 | 20261217-111727 |  |
+| 2 | Replace class-level gate state with a per-test gated store class and update all users | Completed | 20261217-111727 | 20261217-111727 | full suite 19954 tests, 4 failed (pre-existing at HEAD: 3 firejail integration, test_rag_mcp_package_removed; none of the six flaky nodes); docs N/A (test-only) |
+| 3 | Add the entry-state regression test and the first-job-finished wait in the capacity node | Completed | 20261217-111727 | 20261217-111727 |  |
+| 4 | Run the targeted validation commands, taxonomy and conftest checks, and ruff/mypy on the file | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

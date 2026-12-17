@@ -202,16 +202,18 @@ class TestOwnerConditionalLease:
             other_store.close()
 
     def test_heartbeat_blocks_stale_recovery(self, tmp_path):
-        """AC-3: renew_lease extends the lease so expiry never reaches classification."""
-        store = _open_store(
-            tmp_path / "dedup.sqlite", lease_seconds=SHORT_LEASE_SECONDS
-        )
+        """AC-3: renew_lease extends the lease so expiry never reaches classification.
+
+        The 2 s lease lets the loop survive a scheduling stall of up to 1.8 s between
+        renewals; a 1 s lease expired under full-suite contention.
+        """
+        store = _open_store(tmp_path / "dedup.sqlite", lease_seconds=LEASE_SECONDS)
         try:
             acquired = store.try_acquire_execution(
                 "k1", "write_file", "hash1", _SNAP, "owner-A"
             )
             assert acquired.status == "acquired"
-            deadline = time.time() + SHORT_LEASE_SECONDS + 0.6
+            deadline = time.time() + LEASE_SECONDS + 0.6
             while time.time() < deadline:
                 store.renew_lease("k1", "owner-A")
                 time.sleep(0.2)

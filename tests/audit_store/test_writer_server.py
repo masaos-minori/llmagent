@@ -243,11 +243,16 @@ class TestAppend:
 
 
 class _GatedStore(AuditStore):
-    """A store whose append blocks until released, to saturate the queue."""
+    """A store whose append blocks until released, to saturate the queue.
 
-    started = threading.Event()
-    gate = threading.Event()
-    threads: set[int] = set()
+    The gate state lives on the class object, so a test takes a fresh subclass from the
+    `gated_store` fixture: no event or thread set is shared between tests of one worker.
+    """
+
+    started: threading.Event
+    gate: threading.Event
+    finished: threading.Event
+    threads: set[int]
 
     def __init__(self, db_path: str) -> None:
         type(self).threads.add(threading.get_ident())
@@ -257,7 +262,9 @@ class _GatedStore(AuditStore):
         type(self).threads.add(threading.get_ident())
         type(self).started.set()
         type(self).gate.wait(timeout=10)
-        return super().append(event)
+        record_hash = super().append(event)
+        type(self).finished.set()
+        return record_hash
 
 
 class _FirstGateStore(_GatedStore):
@@ -268,20 +275,67 @@ class _FirstGateStore(_GatedStore):
             type(self).threads.add(threading.get_ident())
             type(self).started.set()
             type(self).gate.wait(timeout=10)
-            return AuditStore.append(self, event)
+            record_hash = AuditStore.append(self, event)
+            type(self).finished.set()
+            return record_hash
         return super().append(event)
+
+
+def _fresh_gated(base: type[_GatedStore]) -> type[_GatedStore]:
+    """A subclass of `base` that owns its own gate events and thread set."""
+    return type(
+        f"Fresh{base.__name__}",
+        (base,),
+        {
+            "started": threading.Event(),
+            "gate": threading.Event(),
+            "finished": threading.Event(),
+            "threads": set(),
+        },
+    )
+
+
+@pytest.fixture
+def gated_store() -> type[_GatedStore]:
+    return _fresh_gated(_GatedStore)
+
+
+@pytest.fixture
+def first_gate_store() -> type[_GatedStore]:
+    return _fresh_gated(_FirstGateStore)
+
+
+class TestGatedStoreIsolation:
+    def test_a_fresh_gated_store_starts_in_the_entry_state(
+        self, gated_store: type[_GatedStore]
+    ) -> None:
+        assert not gated_store.started.is_set()
+        assert not gated_store.gate.is_set()
+        assert not gated_store.finished.is_set()
+        assert gated_store.threads == set()
+        gated_store.started.set()
+        gated_store.gate.set()
+        gated_store.finished.set()
+        gated_store.threads.add(1)
+        other = _fresh_gated(_GatedStore)
+        assert not other.started.is_set()
+        assert not other.gate.is_set()
+        assert not other.finished.is_set()
+        assert other.threads == set()
+        assert other.started is not gated_store.started
+        assert other.gate is not gated_store.gate
+        assert other.finished is not gated_store.finished
+        assert other.threads is not gated_store.threads
 
 
 class TestQueueAndThreading:
     async def test_full_queue_answers_queue_full_then_drains(
-        self, workdir: Path
+        self, workdir: Path, gated_store: type[_GatedStore]
     ) -> None:
-        _GatedStore.started.clear()
-        _GatedStore.gate.clear()
         instance = mod.AuditWriterServer(
             _config(workdir, queue_bound=1),
             _socket(workdir),
-            store_factory=_GatedStore,
+            store_factory=gated_store,
         )
         await instance.start()
         try:
@@ -289,7 +343,7 @@ class TestQueueAndThreading:
                 _call(_socket(workdir), _append_payload(_event(1)))
             )
             await asyncio.get_running_loop().run_in_executor(
-                None, _GatedStore.started.wait, 5
+                None, gated_store.started.wait, 5
             )
             second = asyncio.create_task(
                 _call(_socket(workdir), _append_payload(_event(2)))
@@ -300,52 +354,48 @@ class TestQueueAndThreading:
                 await asyncio.sleep(0.02)
             refused = await _call(_socket(workdir), _append_payload(_event(3)))
             assert refused == {"ok": False, "error": proto.ERR_QUEUE_FULL}
-            _GatedStore.gate.set()
+            gated_store.gate.set()
             assert (await first)["ok"] is True
             assert (await second)["ok"] is True
             assert len(_rows(workdir)) == 2
         finally:
-            _GatedStore.gate.set()
+            gated_store.gate.set()
             await instance.stop()
 
     async def test_timeout_of_a_running_job_answers_unknown(
-        self, workdir: Path
+        self, workdir: Path, first_gate_store: type[_GatedStore]
     ) -> None:
         # The requester gave up while the job was already running, so the record
         # may still appear (REQ-003, AC-4).
-        _FirstGateStore.started.clear()
-        _FirstGateStore.gate.clear()
         instance = mod.AuditWriterServer(
             _config(workdir, request_timeout_seconds=1.0),
             _socket(workdir),
-            store_factory=_FirstGateStore,
+            store_factory=first_gate_store,
         )
         await instance.start()
         try:
             reply = await _call(_socket(workdir), _append_payload(_event(1)))
             assert reply == {"ok": False, "error": proto.ERR_APPEND_UNKNOWN}
-            _FirstGateStore.gate.set()
+            first_gate_store.gate.set()
             for _ in range(100):
                 if len(_rows(workdir)) == 1:
                     break
                 await asyncio.sleep(0.02)
             assert len(_rows(workdir)) == 1
         finally:
-            _FirstGateStore.gate.set()
+            first_gate_store.gate.set()
             await instance.stop()
 
     async def test_timeout_of_an_abandoned_job_answers_store_refused(
-        self, workdir: Path
+        self, workdir: Path, first_gate_store: type[_GatedStore]
     ) -> None:
         # A job the worker never started is never written, so the refusal stays
         # `store_refused` (REQ-003, AC-4). The blocked job is put on the queue
         # directly, so the worker stays occupied and cannot start the timed-out one.
-        _FirstGateStore.started.clear()
-        _FirstGateStore.gate.clear()
         instance = mod.AuditWriterServer(
             _config(workdir, queue_bound=2, request_timeout_seconds=1.0),
             _socket(workdir),
-            store_factory=_FirstGateStore,
+            store_factory=first_gate_store,
         )
         await instance.start()
         try:
@@ -356,20 +406,18 @@ class TestQueueAndThreading:
             # UNK-03: the timed-out job was still unstarted, so its future is cancelled.
             abandoned = instance._queue.get_nowait()
             assert abandoned.future.cancelled() is True
-            _FirstGateStore.gate.set()
+            first_gate_store.gate.set()
             assert blocking.future.result(timeout=5) is not None
         finally:
-            _FirstGateStore.gate.set()
+            first_gate_store.gate.set()
             await instance.stop()
 
     async def test_only_the_worker_thread_touches_the_store(
-        self, workdir: Path
+        self, workdir: Path, gated_store: type[_GatedStore]
     ) -> None:
-        _GatedStore.threads.clear()
-        _GatedStore.started.clear()
-        _GatedStore.gate.set()
+        gated_store.gate.set()
         instance = mod.AuditWriterServer(
-            _config(workdir), _socket(workdir), store_factory=_GatedStore
+            _config(workdir), _socket(workdir), store_factory=gated_store
         )
         await instance.start()
         try:
@@ -378,8 +426,8 @@ class TestQueueAndThreading:
                 assert reply["ok"] is True
         finally:
             await instance.stop()
-        assert len(_GatedStore.threads) == 1
-        assert threading.get_ident() not in _GatedStore.threads
+        assert len(gated_store.threads) == 1
+        assert threading.get_ident() not in gated_store.threads
 
     async def test_stop_drains_the_queue(self, workdir: Path) -> None:
         instance = mod.AuditWriterServer(_config(workdir), _socket(workdir))
@@ -646,18 +694,16 @@ class TestCapacityState:
             await instance.stop()
 
     async def test_the_counters_and_the_commit_time_reach_the_published_reading(
-        self, workdir: Path
+        self, workdir: Path, gated_store: type[_GatedStore]
     ) -> None:
         """The handler increments a counter and the worker records the commit, so `status`
         reports both at the next interval (AC-1)."""
-        _GatedStore.started.clear()
-        _GatedStore.gate.clear()
         instance = mod.AuditWriterServer(
             _config(
                 workdir, request_timeout_seconds=0.5, sampling_interval_seconds=0.2
             ),
             _socket(workdir),
-            store_factory=_GatedStore,
+            store_factory=gated_store,
             thresholds=HEALTHY_THRESHOLDS,
         )
         await instance.start()
@@ -669,7 +715,12 @@ class TestCapacityState:
             assert refused == {"ok": False, "error": proto.ERR_APPEND_UNKNOWN}
             snapshot = await _published_reading(instance, "timeout_count", 1)
             assert snapshot["readings"]["p50_ms"] is None
-            _GatedStore.gate.set()
+            gated_store.gate.set()
+            # The released first job commits before the second append is sent, so the
+            # second request's budget covers one commit, not two.
+            await asyncio.get_running_loop().run_in_executor(
+                None, gated_store.finished.wait, 5
+            )
             reply = await _call(
                 _socket(workdir), _append_payload(_event(2, **_COMPLETION))
             )
@@ -685,7 +736,7 @@ class TestCapacityState:
             assert snapshot["readings"]["last_commit_time"] is not None
             assert snapshot["readings"]["p50_ms"] is not None
         finally:
-            _GatedStore.gate.set()
+            gated_store.gate.set()
             await instance.stop()
 
     async def test_an_intent_append_is_refused_at_critical_while_its_completion_is_written(
@@ -712,14 +763,12 @@ class TestCapacityState:
             await instance.stop()
 
     async def test_a_full_queue_still_answers_queue_full_at_critical(
-        self, workdir: Path
+        self, workdir: Path, gated_store: type[_GatedStore]
     ) -> None:
-        _GatedStore.started.clear()
-        _GatedStore.gate.clear()
         instance = mod.AuditWriterServer(
             _config(workdir, queue_bound=1),
             _socket(workdir),
-            store_factory=_GatedStore,
+            store_factory=gated_store,
             thresholds=CRITICAL_THRESHOLDS,
         )
         await instance.start()
@@ -731,7 +780,7 @@ class TestCapacityState:
                 _call(_socket(workdir), _append_payload(_event(1, **_COMPLETION)))
             )
             await asyncio.get_running_loop().run_in_executor(
-                None, _GatedStore.started.wait, 5
+                None, gated_store.started.wait, 5
             )
             second = asyncio.create_task(
                 _call(_socket(workdir), _append_payload(_event(2, **_COMPLETION)))
@@ -745,12 +794,12 @@ class TestCapacityState:
                 _socket(workdir), _append_payload(_event(3, **_INTENT))
             )
             assert refused == {"ok": False, "error": proto.ERR_QUEUE_FULL}
-            _GatedStore.gate.set()
+            gated_store.gate.set()
             assert (await first)["ok"] is True
             assert (await second)["ok"] is True
             assert len(_rows(workdir)) == 2
         finally:
-            _GatedStore.gate.set()
+            gated_store.gate.set()
             await instance.stop()
 
 
@@ -1183,14 +1232,12 @@ class TestMaintenanceSocket:
             await instance.stop()
 
     async def test_a_full_queue_answers_queue_full_for_a_maintenance_job(
-        self, workdir: Path
+        self, workdir: Path, gated_store: type[_GatedStore]
     ) -> None:
-        _GatedStore.started.clear()
-        _GatedStore.gate.clear()
         instance = mod.AuditWriterServer(
             _config(workdir, queue_bound=1),
             _socket(workdir),
-            store_factory=_GatedStore,
+            store_factory=gated_store,
         )
         await instance.start()
         try:
@@ -1198,7 +1245,7 @@ class TestMaintenanceSocket:
                 _call(_socket(workdir), _append_payload(_event(1)))
             )
             await asyncio.get_running_loop().run_in_executor(
-                None, _GatedStore.started.wait, 5
+                None, gated_store.started.wait, 5
             )
             # The worker is busy, so the second append fills the queue before the job does.
             second = asyncio.create_task(
@@ -1211,21 +1258,22 @@ class TestMaintenanceSocket:
             assert await _call(
                 _maintenance_socket(workdir), {"kind": mp.KIND_VERIFY, "arguments": {}}
             ) == {"ok": False, "error": proto.ERR_QUEUE_FULL}
-            _GatedStore.gate.set()
+            gated_store.gate.set()
             assert (await first)["ok"] is True
             assert (await second)["ok"] is True
         finally:
-            _GatedStore.gate.set()
+            gated_store.gate.set()
             await instance.stop()
 
-    async def test_one_worker_owns_both_connections(self, workdir: Path) -> None:
-        _GatedStore.threads.clear()
-        _GatedStore.gate.set()
+    async def test_one_worker_owns_both_connections(
+        self, workdir: Path, gated_store: type[_GatedStore]
+    ) -> None:
+        gated_store.gate.set()
         _TrackingMaintenance.threads.clear()
         instance = mod.AuditWriterServer(
             _config(workdir),
             _socket(workdir),
-            store_factory=_GatedStore,
+            store_factory=gated_store,
             maintenance_factory=_TrackingMaintenance,
         )
         await instance.start()
@@ -1237,9 +1285,9 @@ class TestMaintenanceSocket:
             assert reply["ok"] is True
         finally:
             await instance.stop()
-        assert _GatedStore.threads == _TrackingMaintenance.threads
-        assert len(_GatedStore.threads) == 1
-        assert threading.get_ident() not in _GatedStore.threads
+        assert gated_store.threads == _TrackingMaintenance.threads
+        assert len(gated_store.threads) == 1
+        assert threading.get_ident() not in gated_store.threads
 
 
 class TestStartupVerification:

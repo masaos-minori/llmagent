@@ -27,6 +27,10 @@ TABLE = """# Procedure
 """
 
 
+_STAMP_A = "20261217-090000"
+_STAMP_B = "20261217-090001"
+
+
 @pytest.fixture()
 def procedure(tmp_path: Path) -> Path:
     doc = tmp_path / "proc.md"
@@ -58,13 +62,46 @@ def test_record_applies_row_and_stamps_started(procedure: Path, tmp_path: Path) 
 
 
 def test_notes_replace_is_idempotent(procedure: Path, tmp_path: Path) -> None:
+    # Both calls carry the same explicit stamps, so no wall-clock read can straddle a second.
     record = [
-        {"path": str(procedure), "step": 1, "status": "Completed", "notes": "done"}
+        {
+            "path": str(procedure),
+            "step": 1,
+            "status": "Completed",
+            "notes": "done",
+            "started": _STAMP_A,
+            "completed": _STAMP_A,
+        }
     ]
     assert _run(record, tmp_path) == 0
     first = procedure.read_text(encoding="utf-8")
     assert _run(record, tmp_path) == 0
     assert procedure.read_text(encoding="utf-8") == first
+
+
+def test_notes_replace_keeps_the_notes_when_the_stamps_differ(
+    procedure: Path, tmp_path: Path
+) -> None:
+    """Two calls one second apart replace the stamps and leave the notes cell unchanged."""
+
+    def record(stamp: str) -> list[object]:
+        return [
+            {
+                "path": str(procedure),
+                "step": 1,
+                "status": "Completed",
+                "notes": "done",
+                "started": stamp,
+                "completed": stamp,
+            }
+        ]
+
+    assert _run(record(_STAMP_A), tmp_path) == 0
+    first = _cells(procedure, 1)
+    assert first[2:] == ["Completed", _STAMP_A, _STAMP_A, "done"]
+    assert _run(record(_STAMP_B), tmp_path) == 0
+    second = _cells(procedure, 1)
+    assert second[2:] == ["Completed", _STAMP_B, _STAMP_B, "done"]
 
 
 def test_description_selects_row_and_keeps_other_rows(

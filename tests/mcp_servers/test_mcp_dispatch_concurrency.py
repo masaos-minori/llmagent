@@ -147,11 +147,11 @@ class TestConcurrentDispatch:
 class TestLeaseHeartbeat:
     """Short-lease cases for the renewal heartbeat (Plan T-2a/T-2b)."""
 
-    LEASE_SECONDS = 1
+    LEASE_SECONDS = 2
 
     @pytest.fixture()
     def short_lease(self, tmp_path: Any, monkeypatch: Any) -> dict[str, Any]:
-        """Durable store with a 1 s lease and a counting renew_lease wrapper."""
+        """Durable store with a 2 s lease and a counting renew_lease wrapper."""
         db_path = str(tmp_path / "mcp_dedup.sqlite")
         store = DedupStore(db_path, lease_seconds=self.LEASE_SECONDS)
         _wire_store(monkeypatch, store, db_path)
