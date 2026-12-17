@@ -49,6 +49,17 @@ def compute_source_content_hash(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def doc_id_for_path(path: Path) -> str:
+    """Hash the path string as stored in `documents.doc_id` (REQ-001).
+
+    Single definition of the doc_id rule (the sha256 of the stored path string):
+    the writer, the postcondition reader, and the delete helper all derive from
+    this function, so a rule change is a one-function edit. This is a hash
+    definition, not a write.
+    """
+    return hashlib.sha256(str(path).encode()).hexdigest()
+
+
 def _estimate_token_count(text: str) -> int:
     """Approximate token count via a chars-per-token-~4 heuristic.
 
@@ -73,7 +84,7 @@ def write_document_chunks(
     The caller owns the connection and the transaction, commits after the postcondition
     check, and rolls back on a sqlite3.Error.
     """
-    doc_id = hashlib.sha256(str(path).encode()).hexdigest()
+    doc_id = doc_id_for_path(path)
     now = path.stat().st_mtime_ns
     indexed_at = time.time()
     normalized_path = path.resolve().as_posix()

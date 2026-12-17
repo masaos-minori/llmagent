@@ -46,6 +46,7 @@ from mcp_servers.mdq.index_counters import (
 )
 from mcp_servers.mdq.index_scan import iter_indexable_files
 from mcp_servers.mdq.index_state import (
+    index_state_key_for_path,
     is_stale_index_key,
     load_index_state,
     stored_document_snapshot,
@@ -180,10 +181,10 @@ async def decide_file(
     if record_state:
         # Forced mode records the same canonical pair incremental mode uses, so a forced run
         # followed by an incremental run reports no change (REQ-004).
-        state_key = f"mtime:{path}"
+        state_key = index_state_key_for_path(path)
         state_value = current_mtime
     else:
-        state_key = f"mtime:{str(path)}"
+        state_key = index_state_key_for_path(path)
         # A caller that passes no pair is recording the canonical mtime pair for this file, so
         # the value is never None when the writer inserts the state row.
         if state_value is None:

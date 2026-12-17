@@ -20,6 +20,10 @@ from pathlib import Path
 
 import pytest
 from mcp_servers.mdq.index_delete import delete_file_from_index
+from mcp_servers.mdq.index_state import (
+    index_state_key_for_path,
+    path_from_index_state_key,
+)
 from mcp_servers.mdq.indexer import refresh_paths
 from mcp_servers.mdq.mdq_models import RefreshIndexRequest
 from mcp_servers.mdq.mdq_service import MdqService
@@ -147,3 +151,12 @@ class TestForcedRefreshLeavesIncrementalState:
             incremental["unchanged_file_count"],
         ) == (0, 2)
         assert _state_rows(service) == rows
+
+
+class TestKeyConstructorAndParserPair:
+    def test_construct_then_parse_round_trips_and_a_non_file_key_is_none(
+        self, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "note.md"
+        assert path_from_index_state_key(index_state_key_for_path(path)) == str(path)
+        assert path_from_index_state_key("other:key") is None

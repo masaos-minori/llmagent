@@ -28,6 +28,21 @@ def load_index_state(conn: sqlite3.Connection) -> dict[str, str]:
     return current_state
 
 
+MCP_STATE_KEY_PREFIX: str = "mtime:"
+
+
+def index_state_key_for_path(path: Path) -> str:
+    """Build the canonical `index_state` key for one path (a key definition, not a write)."""
+    return f"{MCP_STATE_KEY_PREFIX}{path}"
+
+
+def path_from_index_state_key(key: str) -> str | None:
+    """Return the path a canonical key encodes, or None when the key is not a file record."""
+    if not key.startswith(MCP_STATE_KEY_PREFIX):
+        return None
+    return key[len(MCP_STATE_KEY_PREFIX) :]
+
+
 def is_stale_index_key(
     path_str_key: str, current_md_files: set[str], dir_path: Path
 ) -> bool:
@@ -35,9 +50,9 @@ def is_stale_index_key(
 
     Keys that are not `mtime:` entries are not file records and never match.
     """
-    if not path_str_key.startswith("mtime:"):
+    file_path = path_from_index_state_key(path_str_key)
+    if file_path is None:
         return False
-    file_path = path_str_key[6:]
     return file_path not in current_md_files and dir_path in Path(file_path).parents
 
 

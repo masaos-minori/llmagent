@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from mcp_servers.mdq.db_schema import create_production_tables
 from mcp_servers.mdq.index_delete import delete_file_from_index
+from mcp_servers.mdq.index_write import doc_id_for_path
 
 pytestmark = pytest.mark.characterization
 
@@ -290,3 +291,11 @@ class TestServiceArgumentIsAcceptedButUnused:
         path = tmp_path / "a.md"
 
         _call(conn, path)  # cast(None) for `service` -- must not raise
+
+
+class TestDocIdForPathIsTheLockedRule:
+    def test_helper_matches_the_locked_derivation_for_a_path_with_spaces_unicode_and_colon(
+        self, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "sp ace \u00fcnicode:colon.md"
+        assert doc_id_for_path(path) == sha256(str(path).encode()).hexdigest()

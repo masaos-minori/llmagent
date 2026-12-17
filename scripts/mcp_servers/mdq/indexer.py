@@ -9,13 +9,12 @@ writer here. The decision, path validation, and the deletion set are read from t
 this one owns the connection, the tallies, and the transaction.
 
 Dependency direction: indexer → index_decision, index_counters, index_delete, index_scan,
-index_state, index_write, models, parser's caller contracts only
+index_state (path_from_index_state_key), index_write (doc_id_for_path), models, parser's caller contracts only
 Import from here:  from mcp_servers.mdq.indexer import index_paths, refresh_paths
 """
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import sqlite3
 import time
@@ -45,8 +44,8 @@ from mcp_servers.mdq.index_decision import (
 )
 from mcp_servers.mdq.index_delete import delete_file_from_index
 from mcp_servers.mdq.index_scan import iter_indexable_files
-from mcp_servers.mdq.index_state import load_index_state
-from mcp_servers.mdq.index_write import write_document_chunks
+from mcp_servers.mdq.index_state import load_index_state, path_from_index_state_key
+from mcp_servers.mdq.index_write import doc_id_for_path, write_document_chunks
 from mcp_servers.mdq.mdq_models import (
     FileOutcome,
     IndexPathsRequest,
@@ -116,7 +115,7 @@ def _write_decided_file(
     and reports failure, so state is never recorded for a partial write (REQ-006).
     """
     outcome_path = _outcome_path(service, decision.path)
-    doc_id = hashlib.sha256(str(decision.path).encode()).hexdigest()
+    doc_id = doc_id_for_path(decision.path)
     try:
         conn.execute("BEGIN IMMEDIATE")
         write_document_chunks(
@@ -339,8 +338,13 @@ def _delete_stale_entries(
     try:
         current_md_files = {str(f) for f in iter_indexable_files(service, dir_path)}
         for path_str_key in plan_stale_keys(current_state, current_md_files, dir_path):
+            file_path = path_from_index_state_key(path_str_key)
+            if file_path is None:
+                # Unreachable: plan_stale_keys only yields keys that passed
+                # is_stale_index_key's prefix guard.
+                continue
             # File was deleted — remove from index
-            delete_file_from_index(service, conn, Path(path_str_key[6:]))
+            delete_file_from_index(service, conn, Path(file_path))
             conn.commit()
             tally.deleted += 1
     except Exception as e:  # noqa: BLE001 — a single directory's deletion scan failure must not abort the rest of the refresh
