@@ -40,6 +40,10 @@ class SpanProtocol(Protocol):
         """Set an attribute on the span."""
         ...
 
+    def record_exception(self, exc: BaseException) -> None:
+        """Record an exception on the span."""
+        ...
+
 
 class TracerProtocol(Protocol):
     """Minimal protocol for OTel-compatible tracers used by the agent pipeline."""

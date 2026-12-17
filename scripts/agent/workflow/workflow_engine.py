@@ -14,8 +14,9 @@ import logging
 from collections.abc import Awaitable, Callable
 from contextlib import nullcontext
 from dataclasses import dataclass
-from typing import Protocol
 
+from shared.otel_noop import NoOpSpan
+from shared.otel_tracer import SpanProtocol, TracerProtocol
 from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 
 from agent.tool_preparation import ReplayDirective
@@ -42,50 +43,6 @@ _LEASE_MARGIN_SEC = 30
 _DEFAULT_PENDING_TIMEOUT_MINUTES = 10
 
 StageCallback = Callable[[], Awaitable[str | None]]  # returns artifact URI or None
-
-
-class _Span(Protocol):
-    """Protocol for OTel span-like objects."""
-
-    def start_as_current_span(self, name: str) -> _Span:
-        """Start a new child span and enter it as the current span."""
-        ...
-
-    def set_attribute(self, key: str, value: object) -> None:
-        """Set an attribute on the span."""
-        ...
-
-    def record_exception(self, exc: BaseException) -> None:
-        """Record an exception on the span."""
-        ...
-
-    def __enter__(self) -> _Span: ...
-
-    def __exit__(self, *args: object) -> None: ...
-
-
-class _NoOpSpan(_Span):
-    """No-op OTel span used when no tracer is configured."""
-
-    def start_as_current_span(self, name: str) -> _Span:
-        """Return self as a no-op span."""
-        return self
-
-    def set_attribute(self, key: str, value: object) -> None:
-        """No-op; ignores the attribute."""
-        pass
-
-    def record_exception(self, exc: BaseException) -> None:
-        """No-op; ignores the exception."""
-        pass
-
-    def __enter__(self) -> _Span:
-        """Return self as context manager."""
-        return self
-
-    def __exit__(self, *args: object) -> None:
-        """No-op exit handler."""
-        pass
 
 
 class WorkflowHaltError(Exception):
@@ -152,7 +109,7 @@ class WorkflowEngine:
         workflow_def: WorkflowDef,
         store: StateStore,
         pending_timeout_minutes: int = _DEFAULT_PENDING_TIMEOUT_MINUTES,
-        tracer: _Span | None = None,
+        tracer: TracerProtocol | None = None,
         call_state_resolver: CallStateResolver | None = None,
     ) -> None:
         """Initialize the workflow engine with its definition, state store, and optional tracer.
@@ -176,11 +133,11 @@ class WorkflowEngine:
         """The workflow definition version, exposed so callers avoid reading _wdef."""
         return self._wdef.version
 
-    def _span_ctx(self, name: str) -> _Span | nullcontext[_NoOpSpan]:
+    def _span_ctx(self, name: str) -> SpanProtocol | nullcontext[NoOpSpan]:
         """Return a span context manager; uses NoOpSpan when no tracer is available."""
         if self._tracer is not None:
             return self._tracer.start_as_current_span(name)
-        return nullcontext(_NoOpSpan())
+        return nullcontext(NoOpSpan())
 
     def build_turn_control_message(self, task_id: str) -> TurnControl | None:
         """Build the turn-entry control report for a task's stale tool calls.

@@ -11,6 +11,18 @@
 - Step 3a re-run at HEAD: the three private classes, the engine's `tracer: _Span | None` annotation, `_span_ctx` and the runner's fallback are unchanged; `NoOpSpan` has no `record_exception`; no test passes a tracer to the engine or runner. Overlap judgments (Step 2): other Frozen Plans (flowrev006, flowrev008, flowrev011 and others) edit other regions of `workflow_engine.py`; compatible, locate by content. The flowrev011 Plan consumes the shared `TracerProtocol` this Plan makes the engine annotation, so it follows this one.
 
 
+- Memo3 adversarial revalidation at HEAD `2e05acd4e` (2026-12-17): `NoOpSpan` (`shared/otel_noop.py`)
+  has `set_attribute` and no `record_exception`, and the module's only import is stdlib
+  (`typing.Any`); `SpanProtocol.set_attribute` is `otel_tracer.py:39` with no `record_exception`,
+  `TracerProtocol` (`:44`) returns `SpanProtocol`; the engine's `_Span` is `workflow_engine.py:47`,
+  `_NoOpSpan` `:67`, `tracer: _Span | None` `:155`, `_span_ctx()` `:179-183`, and `Protocol`
+  (`:17`) is used only by `_Span`; the runner's `_NoOpSpan` is `llm_turn_runner.py:43` with the
+  fallback `nullcontext(_NoOpSpan())` at `:478` and `tracer: Any` at `:67`; the adapter holds
+  `tracer: Any = None` (`:97`); no test passes a tracer to the engine or runner; span names
+  `workflow.run` `:286`, `workflow.retry` `:358` and `workflow.stage` `:383`, runner `final_answer`
+  `:489`; the existing disabled-tracer pins are `tests/shared/test_otel_tracer.py:26/54/57/110`.
+  Note: the `workflow.retry` span exists in the current engine; a successful run records no retry
+  span, so the document-05 recording test pins only `workflow.run` and `workflow.stage`.
 ## Design decisions
 - The span variable is unused at the sole caller, so the narrower shared class is safe.
 
@@ -58,9 +70,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the companion tests and run them on the current code | Pending | — | — | |
-| 2 | Import the shared class, delete the private class and change the fallback | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the companion tests and run them on the current code | Completed | 20261217-221153 | 20261217-221153 | implemented 2026-12-17: shared NoOpSpan.record_exception + SpanProtocol member added with pins; engine and runner private span classes deleted and repointed to the shared helper; companion tests pin run/stage/final_answer spans; 329 targeted tests green; canonical mypy clean; lint-imports 10 kept |
+| 2 | Import the shared class, delete the private class and change the fallback | Completed | 20261217-221153 | 20261217-221153 | implemented 2026-12-17: shared NoOpSpan.record_exception + SpanProtocol member added with pins; engine and runner private span classes deleted and repointed to the shared helper; companion tests pin run/stage/final_answer spans; 329 targeted tests green; canonical mypy clean; lint-imports 10 kept |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-221153 | 20261217-221153 | implemented 2026-12-17: shared NoOpSpan.record_exception + SpanProtocol member added with pins; engine and runner private span classes deleted and repointed to the shared helper; companion tests pin run/stage/final_answer spans; 329 targeted tests green; canonical mypy clean; lint-imports 10 kept |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

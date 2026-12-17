@@ -9,6 +9,7 @@ Verifies:
   - Multiple build_tracer() calls do NOT modify the global trace provider (R10)
   - _NoOpTracer.start_as_current_span() works as a context manager
   - _NoOpSpan.set_attribute() accepts calls without raising
+  - _NoOpSpan.record_exception() accepts calls without raising
   - build_tracer(enabled=True, otlp_endpoint=<set>) attaches an OTLP exporter
   - Fallback paths (SDK unavailable, OTLP exporter unavailable) return/attach
     the NoOp tracer / ConsoleSpanExporter respectively, with a warning logged
@@ -58,6 +59,13 @@ class TestBuildTracerDisabled:
         span.set_attribute("int_key", 42)
         span.set_attribute("bool_key", True)
         span.set_attribute("str_key", "value")
+
+    def test_noop_span_record_exception_does_not_raise(self) -> None:
+        """Pin the shared no-op span's record_exception (flowrev007 REQ-001/REQ-004)."""
+        tracer = build_tracer(enabled=False)
+        with tracer.start_as_current_span("test_span") as span:
+            assert span.record_exception(ValueError("boom")) is None
+        assert hasattr(_NoOpSpan, "record_exception")
 
 
 # ── build_tracer(enabled=True) ────────────────────────────────────────────────

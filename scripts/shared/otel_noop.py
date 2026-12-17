@@ -20,7 +20,8 @@ class NoOpTracer:
 
 
 class NoOpSpan:
-    """No-op span that supports context manager protocol and set_attribute()."""
+    """No-op span that supports context manager protocol, set_attribute() and
+    record_exception()."""
 
     def __enter__(self) -> "NoOpSpan":
         """Enter the span context manager (no-op)."""
@@ -32,4 +33,8 @@ class NoOpSpan:
 
     def set_attribute(self, _key: str, _value: Any) -> None:
         """Set an attribute on this no-op span (no-op)."""
+        pass
+
+    def record_exception(self, _exc: BaseException) -> None:
+        """Record an exception on this no-op span (no-op)."""
         pass

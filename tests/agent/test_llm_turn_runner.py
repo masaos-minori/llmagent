@@ -1724,3 +1724,61 @@ class TestPayloadBudgetEnforcement:
 
         assert exc_info.value.reason == REASON_TOKENIZER_FAILURE
         runner._ctx.services_required.llm.stream.assert_not_awaited()
+
+
+class TestLLMTurnRunnerSpanOwnership:
+    """flowrev007: runner spans come from the injected tracer or the shared no-op."""
+
+    def test_no_tracer_span_ctx_gives_shared_noop_span(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        from shared.otel_noop import NoOpSpan
+
+        with runner._span_ctx("final_answer") as span:
+            assert isinstance(span, NoOpSpan)
+
+    def test_tracer_records_final_answer_span_with_attributes(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        rec = _RecordingTracer()
+        runner = LLMTurnRunner(runner._ctx, runner._guard, tracer=rec)
+        with runner._span_ctx("final_answer", task_id="t1", model_url="http://m"):
+            pass
+        assert [span.name for span in rec.spans] == ["final_answer"]
+        assert rec.spans[0].attributes == {
+            "workflow.task_id": "t1",
+            "llm.model_url": "http://m",
+        }
+        with runner._span_ctx("final_answer"):
+            pass
+        assert rec.spans[1].name == "final_answer"
+        assert rec.spans[1].attributes is None
+
+
+class _RecordingSpan:
+    """Span stub recording name and attributes (flowrev007)."""
+
+    def __init__(self, name: str, attributes: dict[str, object] | None) -> None:
+        self.name = name
+        self.attributes = attributes
+
+    def __enter__(self) -> _RecordingSpan:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        return None
+
+
+class _RecordingTracer:
+    """Tracer stub collecting every span the runner starts (flowrev007)."""
+
+    def __init__(self) -> None:
+        self.spans: list[_RecordingSpan] = []
+
+    def start_as_current_span(self, name: str, **kwargs: object) -> _RecordingSpan:
+        attributes = kwargs.get("attributes")
+        span = _RecordingSpan(
+            name, attributes if isinstance(attributes, dict) else None
+        )
+        self.spans.append(span)
+        return span

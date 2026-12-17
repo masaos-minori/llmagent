@@ -9,6 +9,7 @@ import asyncio
 import sqlite3
 import time
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -92,6 +93,39 @@ def store(workflow_db: Path):
 
 async def _noop() -> str | None:
     return None
+
+
+class _RecordingSpan:
+    """Span stub that records its name and set_attribute calls (flowrev007)."""
+
+    def __init__(self, name: str, attributes: dict[str, object] | None) -> None:
+        self.name = name
+        self.attributes = attributes
+        self.attrs: dict[str, object] = {}
+
+    def __enter__(self) -> _RecordingSpan:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        return None
+
+    def set_attribute(self, key: str, value: object) -> None:
+        self.attrs[key] = value
+
+    def record_exception(self, exc: BaseException) -> None:
+        pass
+
+
+class _RecordingTracer:
+    """Tracer stub collecting every span the engine starts (flowrev007)."""
+
+    def __init__(self) -> None:
+        self.spans: list[_RecordingSpan] = []
+
+    def start_as_current_span(self, name: str, **kwargs: Any) -> _RecordingSpan:
+        span = _RecordingSpan(name, kwargs.get("attributes"))
+        self.spans.append(span)
+        return span
 
 
 def _attempt_lease_rows(
@@ -1098,3 +1132,34 @@ class TestCapacityAdmissionAtTaskCreation:
         assert found is not None
         assert found.task_id == task.task_id
         assert get_task_count(store._db, "s-cap-existing") == 1
+
+
+class TestWorkflowEngineSpanOwnership:
+    """flowrev007: engine spans come from the injected tracer or the shared no-op."""
+
+    @pytest.mark.asyncio
+    async def test_successful_run_records_run_and_stage_spans(self, store) -> None:
+        wdef = _make_wdef()
+        task = create_task(store._db, "s", 1, wdef.version, "wf-test")
+        tracer = _RecordingTracer()
+        engine = WorkflowEngine(wdef, store, tracer=tracer)
+        await engine.run(task, _noop, _noop, _noop)
+        assert [span.name for span in tracer.spans] == [
+            "workflow.run",
+            "workflow.stage",
+            "workflow.stage",
+            "workflow.stage",
+        ]
+        assert tracer.spans[0].attrs["workflow.task_id"] == task.task_id
+        assert tracer.spans[0].attrs["workflow.version"] == wdef.version
+        for index, stage_id in enumerate(("plan", "execute", "verify")):
+            assert tracer.spans[1 + index].attrs["workflow.stage_id"] == stage_id
+            assert tracer.spans[1 + index].attrs["workflow.attempt"] == 1
+
+    def test_no_tracer_span_ctx_gives_shared_noop_span(self, store) -> None:
+        from shared.otel_noop import NoOpSpan
+
+        wdef = _make_wdef()
+        engine = WorkflowEngine(wdef, store)
+        with engine._span_ctx("workflow.stage") as span:
+            assert isinstance(span, NoOpSpan)

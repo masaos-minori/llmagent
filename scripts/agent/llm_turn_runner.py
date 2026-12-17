@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from shared.json_utils import dumps, now_iso_raw
 from shared.llm_exceptions import LLMTransportError
+from shared.otel_noop import NoOpSpan
 from shared.token_counter import TokenizerUnavailableError, get_exact_token_count
 from shared.types import LLMMessage
 
@@ -38,18 +39,6 @@ if TYPE_CHECKING:
     from agent.context import AgentContext
 
 logger = logging.getLogger(__name__)
-
-
-class _NoOpSpan:
-    """No-op OTel span returned by _span_ctx when no tracer is configured."""
-
-    def set_attribute(self, key: str, value: object) -> None:
-        """No-op: set an attribute on the span."""
-        pass
-
-    def record_exception(self, exc: BaseException) -> None:
-        """No-op: record an exception on the span."""
-        pass
 
 
 class LLMTurnRunner:
@@ -475,7 +464,7 @@ class LLMTurnRunner:
             if attempt_id:
                 attrs["workflow.attempt_id"] = attempt_id
             return self._tracer.start_as_current_span(name, attributes=attrs or None)
-        return nullcontext(_NoOpSpan())
+        return nullcontext(NoOpSpan())
 
     async def _finalize_answer_text(self, message: LLMMessage) -> str:
         """Append the done-turn message to history and return the answer text."""

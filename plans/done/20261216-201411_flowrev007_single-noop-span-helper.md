@@ -150,10 +150,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `record_exception` to the shared `NoOpSpan` and `SpanProtocol` and test it (`scripts/shared/otel_noop.py`, `scripts/shared/otel_tracer.py`, `tests/shared/test_otel_tracer.py`) | In Progress | — | — |  |
-| 2 | Add engine tests, then delete `_Span` and `_NoOpSpan` and repoint `_span_ctx()` (`tests/agent/workflow/test_workflow_engine.py`, `scripts/agent/workflow/workflow_engine.py`) | In Progress | — | — |  |
-| 3 | Add runner tests, then delete `_NoOpSpan` and repoint the fallback (`tests/agent/test_llm_turn_runner.py`, `scripts/agent/llm_turn_runner.py`) | In Progress | — | — |  |
-| 4 | Verify (pytest order, mypy, ruff, lint-imports, reference check, rg) and hand off deployment of the changed `scripts/` files | Pending | — | — | |
+| 1 | Add `record_exception` to the shared `NoOpSpan` and `SpanProtocol` and test it (`scripts/shared/otel_noop.py`, `scripts/shared/otel_tracer.py`, `tests/shared/test_otel_tracer.py`) | Completed | — | 20261217-221153 |  |
+| 2 | Add engine tests, then delete `_Span` and `_NoOpSpan` and repoint `_span_ctx()` (`tests/agent/workflow/test_workflow_engine.py`, `scripts/agent/workflow/workflow_engine.py`) | Completed | — | 20261217-221153 |  |
+| 3 | Add runner tests, then delete `_NoOpSpan` and repoint the fallback (`tests/agent/test_llm_turn_runner.py`, `scripts/agent/llm_turn_runner.py`) | Completed | — | 20261217-221153 |  |
+| 4 | Verify (pytest order, mypy, ruff, lint-imports, reference check, rg) and hand off deployment of the changed `scripts/` files | Completed | — | 20261217-221153 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -163,11 +163,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-191450_01_scripts_shared_otel_noop.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261217-191450_02_scripts_shared_otel_tracer.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261217-191450_03_tests_shared_test_otel_tracer.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261217-191450_05_scripts_agent_workflow_workflow_engine.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261217-191450_07_scripts_agent_llm_turn_runner.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261217-191450_01_scripts_shared_otel_noop.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261217-191450_02_scripts_shared_otel_tracer.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261217-191450_03_tests_shared_test_otel_tracer.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-191450_05_scripts_agent_workflow_workflow_engine.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261217-191450_07_scripts_agent_llm_turn_runner.py.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
