@@ -88,6 +88,10 @@ class HttpFetcher:
         self._max_body_bytes: int = int(
             config.get("max_body_bytes", _DEFAULT_MAX_BODY_BYTES)
         )
+        # crawlrev001: the flag gates redirect hops as well as links; the fetch
+        # path reads the same config dict as LinkDiscovery (single source, default
+        # stays True so optional-key tests are unaffected).
+        self._skip_external: bool = bool(config.get("skip_external", True))
         # Guards against logging the empty-path warning on every fetch when
         # rag_db_path is misconfigured (see get_conditional_headers).
         self._logged_empty_path: bool = False
@@ -175,7 +179,7 @@ class HttpFetcher:
             if target is None:
                 return FetchFailed()
             allowed, reason = await self._hop_policy(
-                origin, target, robots_cache, judged
+                origin, target, robots_cache, judged, client
             )
             if not allowed:
                 logger.error("refused redirect hop: %s (%s)", target, reason)
@@ -232,26 +236,53 @@ class HttpFetcher:
         url: str,
         robots_cache: RobotsCache | None = None,
         judged: dict[str, str] | None = None,
+        client: httpx.AsyncClient | None = None,
     ) -> tuple[bool, str]:
         """Return ``(allowed, reason)`` for following a redirect hop to ``url``.
 
-        A hop to the crawl start host is governed by :func:`redirect_allowed`
-        (same scheme or an http-to-https upgrade allowed, a downgrade refused),
-        and the address check now runs for same-host hops too (ragrem008). A hop
-        to any other host is allowed only through the policy point
-        (:func:`resolve_and_classify`, fail closed). When ``judged`` is supplied,
-        the judged address is recorded there so the request is pinned to the
-        address that was judged (single resolution per hop, the rebinding guard).
-        A configured robots cache then disallows a hop path for a host whose
-        parser is loaded.
+        While ``skip_external`` is on, the origin rule (:func:`redirect_allowed`)
+        governs every hop, not only the same-host hop: a hop to a host other
+        than the crawl start host is refused with ``cross-origin hop refused``,
+        and a same-host scheme downgrade with ``same-host downgrade refused``.
+        With the flag off, the address policy alone decides the hop, as before
+        (crawlrev001, Option A). The address check runs for same-host hops too
+        (ragrem008). When ``judged`` is supplied, the judged address is recorded
+        there so the request is pinned to the address that was judged (single
+        resolution per hop, the rebinding guard). A configured robots cache
+        answers for a cross-origin hop only after the hop host's parser is
+        loaded, so ``robots denied`` comes from a loaded parser rather than an
+        empty cache.
         """
         origin_host = urlparse(origin).hostname if origin else None
         url_host = urlparse(url).hostname
         if url_host is None:
             return False, "non-public destination"
-        if origin and origin_host is not None and url_host == origin_host:
+        if self._skip_external and origin and origin_host is not None:
+            if url_host != origin_host:
+                return False, "cross-origin hop refused"
             if not redirect_allowed(origin, url):
                 return False, "same-host downgrade refused"
+        address = await self._judge_hop_address(url_host, origin_host, judged)
+        if address is None:
+            return False, "non-public destination"
+        if robots_cache is not None:
+            if client is not None and url_host != origin_host:
+                await self._load_hop_parser(robots_cache, url, client)
+            if not robots_cache.is_allowed(url):
+                return False, "robots denied"
+        return True, ""
+
+    async def _judge_hop_address(
+        self,
+        url_host: str,
+        origin_host: str | None,
+        judged: dict[str, str] | None,
+    ) -> str | None:
+        """Resolve the hop host once, reusing the judged cache when it holds it.
+
+        Mechanical helper for the decision point (it decides nothing); records
+        the judged address in ``judged`` so the request is pinned to it.
+        """
         address = judged.get(url_host) if judged is not None else None
         if address is None:
             address = await resolve_and_classify(
@@ -261,11 +292,22 @@ class HttpFetcher:
             )
             if judged is not None and address is not None:
                 judged[url_host] = address
-        if address is None:
-            return False, "non-public destination"
-        if robots_cache is not None and not robots_cache.is_allowed(url):
-            return False, "robots denied"
-        return True, ""
+        return address
+
+    async def _load_hop_parser(
+        self,
+        robots_cache: RobotsCache,
+        url: str,
+        client: httpx.AsyncClient,
+    ) -> None:
+        """Load the hop host's robots parser before the gate is consulted.
+
+        Mechanical helper for the decision point (it decides nothing);
+        idempotent per host through ``ensure_host``, so the flag-off path costs
+        at most one robots.txt request per distinct hop host.
+        """
+        parsed = urlparse(url)
+        await robots_cache.ensure_host(f"{parsed.scheme}://{parsed.netloc}", client)
 
     @staticmethod
     def _request_headers(req_headers: dict[str, str], netloc: str) -> dict[str, str]:
