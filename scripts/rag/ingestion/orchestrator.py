@@ -10,14 +10,13 @@ import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from urllib.parse import urlparse
 
 import httpx
 from db.helper import SQLiteHelper
 
 from rag.ingestion.content_extractor import ContentExtractor
 from rag.ingestion.crawl_persister import CrawlPersister
-from rag.ingestion.crawler_utils import _SUPPORTED_LANGS, normalize_url
+from rag.ingestion.crawler_utils import _SUPPORTED_LANGS, normalize_url, origin_of
 from rag.ingestion.http_fetcher import Fetched, FetchFailed, HttpFetcher, NotModified
 from rag.ingestion.language_resolver import LanguageResolver
 from rag.ingestion.link_discovery import LinkDiscovery
@@ -127,8 +126,7 @@ class CrawlOrchestrator:
                 ).open(reuse_connection=True, row_factory=True)
             # The crawl start origin (scheme://netloc) is the hop-policy anchor for
             # every fetch; robots enforcement is layered on top when configured.
-            parsed_start = urlparse(normalize_url(start_url))
-            origin = f"{parsed_start.scheme}://{parsed_start.netloc}"
+            origin = origin_of(start_url)
             try:
                 # One named owner for the per-crawl state (crawlrev009): the nine
                 # values this method creates, recorded once here.
@@ -238,8 +236,7 @@ class CrawlOrchestrator:
             # one robots.txt fetch each, and refuses disallowed URLs (including
             # the start URL) before any HTTP request is issued.
             if self._robots_cache is not None:
-                parsed_url = urlparse(url)
-                url_origin = f"{parsed_url.scheme}://{parsed_url.netloc}"
+                url_origin = origin_of(url)
                 await self._robots_cache.ensure_host(url_origin, session.client)
                 if not self._robots_cache.is_allowed(url):
                     logger.info("robots disallowed: url=%s host=%s", url, url_origin)
