@@ -16,6 +16,7 @@ from pathlib import Path
 
 import httpx
 from shared.config_loader import ConfigLoader
+from shared.config_validator import RagConfigValidator
 from shared.logger import Logger
 
 from rag.ingestion.content_extractor import ContentExtractor
@@ -69,15 +70,23 @@ class WebCrawler:
         """Initialize with optional config override and load crawler settings.
 
         Raises:
-            ValueError: If any key in _REQUIRED_KEYS is missing from the config.
+            ValueError: If any key in _REQUIRED_KEYS is missing from the config, or a
+                value in the shared numeric minimum set is out of range.
         """
         # Local read of config/crawler.toml; the config attribute is gone (REQ-002).
         cfg: dict = config or ConfigLoader().load("crawler.toml")
         missing = [key for key in _REQUIRED_KEYS if key not in cfg]
-        if missing:
-            raise ValueError(
-                f"crawler config is missing required keys: {', '.join(missing)}"
-            )
+        # The shared validator owns the numeric minimums (crawlrev004); the crawl path
+        # executes them here. One ValueError names every problem, missing keys first.
+        errors = RagConfigValidator().validate(cfg).errors
+        if missing or errors:
+            problems = []
+            if missing:
+                problems.append(
+                    f"crawler config is missing required keys: {', '.join(missing)}"
+                )
+            problems.extend(errors)
+            raise ValueError("; ".join(problems))
         # Required keys, read once here: this is the single parse point (REQ-001).
         rag_src_dir: str = str(cfg["rag_src_dir"])
         crawl_delay: float = float(cfg["crawl_delay"])
@@ -101,7 +110,6 @@ class WebCrawler:
 
         # Only the values this file itself reads stay as attributes (REQ-002).
         self._min_chunk: int = min_chunk
-        self._max_depth: int = max_depth
         # Skip links with rel="nofollow" when True
         self._skip_nofollow: bool = skip_nofollow
         self._skip_external: bool = skip_external
@@ -125,7 +133,7 @@ class WebCrawler:
         self.link_discovery = LinkDiscovery(
             skip_nofollow=self._skip_nofollow,
             skip_external=self._skip_external,
-            max_depth=self._max_depth,
+            max_depth=max_depth,
             robots_cache=robots_cache,
         )
         self.language_resolver = LanguageResolver()
@@ -138,7 +146,6 @@ class WebCrawler:
             persister=self.crawl_persister,
             fetch_timeout=fetch_timeout,
             crawl_delay=crawl_delay,
-            max_depth=max_depth,
             crawl_concurrency=concurrency,
             max_pages=max_pages,
             rag_db_path=rag_db_path,

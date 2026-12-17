@@ -58,9 +58,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the validator call at the parse point and stop supplying the depth argument to the orchestrator | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 6 case only) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the validator call at the parse point and stop supplying the depth argument to the orchestrator | Completed | — | — | Verification findings: cites match by content, :75-79 is now :76-80, the parse at :82 is :83, the LinkDiscovery construction at :105-110 is :125-130, the orchestrator construction at :113-120 is :133-147, and this file stays in [tool.coverage.run] omit at pyproject.toml:175 so diff-cover measures nothing here. Applied: the validator call sits between the missing-key check and the parse, one ValueError names the missing-key part first then the validator errors. Extra beyond the procedure: the parse point kept a field copy at :113 that AC-1 forbids, so the attribute is gone and the construction reads the parsed local, which also matches the file's own rule that only values it reads stay as attributes |
+| 2 | Add or update tests per Validation plan (row 6 case only) | Completed | — | — | Row 6's negative case landed in seq order and the module is 17 passed. Mutation check for the rule: with the validator call replaced by an empty error list the case fails with DID NOT RAISE, reverted after the run. Error text measured at HEAD: single ValueError, missing-key list first, then Configuration key 'max_depth' must be >= 0, got -1 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | bandit reports no finding on this file, lint-imports stays at 10 contracts kept with shared.config_validator as a legal import for rag.ingestion; the required-key ValueError shape is unchanged for the existing cases, which pass unmodified |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -53,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the required value at the four constructions and trim the helper's second copy | Pending | — | — | |
-| 2 | Run the module tests and the test gate (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the required value at the four constructions and trim the helper's second copy | Completed | — | — | Verification findings: the four construction cites :323 :339 :353 :368 still match, at :324 :340 :356 :374; the helper cite :428-456 is :434-462. Finding beyond the procedure: a ninth site, the direct CrawlOrchestrator construction at :381, supplied max_depth=0 as the named argument crawlrev003 introduced, and it is removed together with the helper's second copy because row 2 deletes the parameter; the helper's call to the owner is now a named argument, not the config dict the procedure describes |
+| 2 | Run the module tests and the test gate (`rules/tool-gates.md`) | Completed | — | — | 30 passed; the pins that record depth 0 keep their meaning because the supplied value is identical to the removed default; check_test_taxonomy reports no findings |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

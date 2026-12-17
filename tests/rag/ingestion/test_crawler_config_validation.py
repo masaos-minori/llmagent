@@ -2,7 +2,8 @@
 
 Missing-required-key validation for WebCrawler.__init__ (ragrev019):
 single-key removal, several keys named in declared order, complete config,
-and a drift guard keeping the required-key tuple and config/crawler.toml in sync.
+a negative-value case for the shared numeric minimum set, and a drift guard
+keeping the required-key tuple and config/crawler.toml in sync.
 
 Also covers the component construction boundary after crawlrev003: the negative
 case that the address-policy allowlist is a required argument of HttpFetcher, and
@@ -59,6 +60,14 @@ def test_complete_config_constructs(tmp_path: Path) -> None:
     assert crawler._target_urls == []
 
 
+def test_negative_depth_rejected_at_construction(tmp_path: Path) -> None:
+    """A negative depth value raises one ValueError naming the key through the crawl-path validator call (REQ-005)."""
+    cfg = _complete_config(tmp_path)
+    cfg["max_depth"] = -1
+    with pytest.raises(ValueError, match="max_depth"):
+        WebCrawler(config=cfg)
+
+
 def test_shipped_crawler_toml_covers_required_keys() -> None:
     """The shipped config/crawler.toml defines every key in the required tuple."""
     toml_path = Path(__file__).resolve().parents[3] / "config" / "crawler.toml"
@@ -98,11 +107,10 @@ def test_fetcher_effective_values_for_its_required_keys(tmp_path: Path) -> None:
 
 
 def test_orchestrator_effective_values_for_its_required_keys(tmp_path: Path) -> None:
-    """CrawlOrchestrator holds the parse point's values for its two required keys (REQ-007)."""
+    """CrawlOrchestrator holds the parse point's value for its one required key (REQ-007); the depth bound is no longer held here, it lives in the LinkDiscovery owner (crawlrev004)."""
     cfg = _complete_config(tmp_path)
     crawler = WebCrawler(config=cfg)
     assert crawler.orchestrator._crawl_delay == float(cfg["crawl_delay"])
-    assert crawler.orchestrator._max_depth == int(cfg["max_depth"])
 
 
 def test_content_extractor_effective_value_for_min_chunk(tmp_path: Path) -> None:

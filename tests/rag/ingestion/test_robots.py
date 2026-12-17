@@ -321,7 +321,7 @@ class TestLinkDiscoveryRobots:
         cache = RobotsCache("agent")
         cache._parsers["example.com"] = _parser_with_disallow()
         disc = LinkDiscovery(
-            skip_nofollow=False, skip_external=False, robots_cache=cache
+            skip_nofollow=False, skip_external=False, max_depth=0, robots_cache=cache
         )
         assert (
             disc.should_enqueue_link(
@@ -337,7 +337,7 @@ class TestLinkDiscoveryRobots:
         cache = RobotsCache("agent")
         cache._parsers["example.com"] = _parser_with_disallow()
         disc = LinkDiscovery(
-            skip_nofollow=False, skip_external=False, robots_cache=cache
+            skip_nofollow=False, skip_external=False, max_depth=0, robots_cache=cache
         )
         assert (
             disc.should_enqueue_link(
@@ -351,7 +351,10 @@ class TestLinkDiscoveryRobots:
     def test_none_cache_preserves_behavior(self):
         """With robots_cache=None the filter behaves as before (no robots check)."""
         disc = LinkDiscovery(
-            skip_nofollow=False, skip_external=False, robots_cache=None
+            skip_nofollow=False,
+            skip_external=False,
+            max_depth=0,
+            robots_cache=None,
         )
         assert (
             disc.should_enqueue_link(
@@ -366,7 +369,10 @@ class TestLinkDiscoveryRobots:
 class TestOrchestratorEagerFetch:
     def _orchestrator(self, robots_cache):
         disc = LinkDiscovery(
-            skip_nofollow=False, skip_external=False, robots_cache=robots_cache
+            skip_nofollow=False,
+            skip_external=False,
+            max_depth=0,
+            robots_cache=robots_cache,
         )
         orch = CrawlOrchestrator(
             http_fetcher=MagicMock(),
@@ -378,7 +384,6 @@ class TestOrchestratorEagerFetch:
             crawl_delay=0,
             crawl_concurrency=1,
             max_pages=500,
-            max_depth=0,
             rag_db_path="",
             sqlite_timeout=30,
             sqlite_busy_timeout_ms=30000,
@@ -447,7 +452,6 @@ class TestOrchestratorRobotsGuard:
             crawl_delay=0,
             crawl_concurrency=1,
             max_pages=50,
-            max_depth=max_depth,
             rag_db_path="",
             sqlite_timeout=30,
             sqlite_busy_timeout_ms=30000,

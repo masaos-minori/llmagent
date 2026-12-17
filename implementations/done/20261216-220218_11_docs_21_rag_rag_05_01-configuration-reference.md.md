@@ -54,8 +54,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the range rule and the enforcing module to the crawler configuration section | Pending | — | — | |
-| 2 | Read back the page against the code and run the documentation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the range rule and the enforcing module to the crawler configuration section | Completed | — | — | Verification findings: the crawler section cite :27-47 is :29-40 at HEAD and the sentence named as :33 is the first bullet; the equivalent validated-integer sentence cited at :68 is :68 and belongs to the pipeline config, so it was not touched as the procedure states. Applied: the bullet states the visited range as 0..max_depth inclusive for depth only, and the numeric minimums are stated with max_depth allowed 0, a negative value rejected at construction, and scripts/shared/config_validator.py named as the owner of the constraint executed by the constructor at the parse point |
+| 2 | Read back the page against the code and run the documentation gates (`rules/tool-gates.md`) | Completed | — | — | Read back: the stated minimum matches _INT_MINIMUMS at scripts/shared/config_validator.py and the row 6 case that asserts ValueError naming max_depth; the shipped config keeps max_depth = 3 and the NC-035 marker is unchanged. Gates pass. The page links the error detail to rag_05_04, which row 12 rewrote to match |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

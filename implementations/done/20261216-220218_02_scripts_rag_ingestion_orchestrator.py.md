@@ -61,9 +61,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the clause and the copy, call the predicate at the guard, correct the docstring | Pending | — | — | |
-| 2 | Run the characterization run that proves the clause was dead | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the clause and the copy, call the predicate at the guard, correct the docstring | Completed | — | — | Verification findings: cite drift, procedure cites :220 :91 :341 :101 :111 :135, current source is :227 :99 :348 :109 :118 :142; recorded size 14309 B is 14487 B at HEAD, below the 32768 B gate; radon stays C (11) at crawl_site. Applied: the depth clause is deleted from the dequeue condition keeping the visited check, the field copy is deleted, the refetch guard calls the owner's predicate, the docstring states depths 0..max_depth inclusive and names the owner. Extra beyond the procedure: the max_depth parameter in __init__ is part of the same copy, so it goes with the assignment because row 3's call site stops supplying the value |
+| 2 | Run the characterization run that proves the clause was dead | Completed | — | — | No test pins the deleted clause, so the green run after the deletion is the evidence it was dead. Deadness argument re-checked at HEAD: the queue holds only the depth-0 seed and depths the owner approved, so a dequeued depth cannot exceed a non-negative bound. The pinned depth-0 case passes unmodified. Ingestion run 530 passed after the batch, 523 at HEAD before the change, recorded 514 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | ruff clean, mypy green on 728 source files, lint-imports 10 contracts kept; rg for the deleted clause reports no hit and the assignment stays only in link_discovery.py, which is AC-1 and holds because row 3 also removed the parse point's attribute copy |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

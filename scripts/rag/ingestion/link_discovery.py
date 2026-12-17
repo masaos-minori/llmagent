@@ -33,13 +33,18 @@ class LinkDiscovery:
         self,
         skip_nofollow: bool = False,
         skip_external: bool = True,
-        max_depth: int = 0,
+        *,
+        max_depth: int,
         robots_cache: RobotsCache | None = None,
     ) -> None:
         self._skip_nofollow = skip_nofollow
         self._skip_external = skip_external
         self._max_depth = max_depth
         self._robots_cache = robots_cache
+
+    def depth_within_bound(self, depth: int) -> bool:
+        """Return True when depth is within the bound inclusively: at or below max_depth, False above it."""
+        return depth <= self._max_depth
 
     def enqueue_links(
         self,
@@ -50,7 +55,11 @@ class LinkDiscovery:
         queue: Queue[tuple[str, int]],
     ) -> None:
         """Parse links from HTML and put URLs into the BFS queue; nofollow/external filtering applies; dedup happens at dequeue time."""
-        if depth >= self._max_depth:
+        # This file is the single enforcement point for the crawl depth bound
+        # (crawlrev004): the shared validator guarantees the bound is non-negative at
+        # the parse point, so no sign check runs here, and links are enqueued at
+        # depth + 1 only when that next depth stays within the inclusive bound.
+        if not self.depth_within_bound(depth + 1):
             return
         soup = BeautifulSoup(html, "lxml")
         for a in soup.find_all("a", href=True):

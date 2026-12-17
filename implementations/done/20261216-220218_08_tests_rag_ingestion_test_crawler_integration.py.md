@@ -57,9 +57,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Give the four constructions the required value | Pending | — | — | |
-| 2 | Add the boundary-as-decision case and the negative construction case | Pending | — | — | |
-| 3 | Run the module tests and the test gate (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Give the four constructions the required value | Completed | — | — | Verification findings: the four construction cites :504 :522 :539 :556 are :541 :559 :576 :593 at HEAD; the supplied values are 0, identical to the removed default. The file is 1105 lines at HEAD, not the recorded 1014, and the size gate applies to scripts only |
+| 2 | Add the boundary-as-decision case and the negative construction case | Completed | — | — | Applied: the bound-as-decision pair, bound 1 fetches the depth-1 page and persists it while contributing no links, and bound 0 fetches only the start page; plus the negative construction case asserting TypeError naming max_depth. The pinned depth-0 case cite :936 is :1027 at HEAD and the bound-1 crawl cites :900 and :975 are :1001 and :1070; all pass unmodified. The added cases live in TestNotModifiedLinkDiscovery because that class owns the depth-aware config helper and the saved-URL reader |
+| 3 | Run the module tests and the test gate (`rules/tool-gates.md`) | Completed | — | — | 33 passed in this module, 530 in the ingestion suite against the recorded 514; check_test_taxonomy reports no findings |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

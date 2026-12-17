@@ -32,12 +32,16 @@ related:
 
 ### 2.1 Class Overview
 
-`WebCrawler` performs a BFS crawl from a starting URL within the same origin up to `max_depth` levels and saves each page as a JSON file in `rag-src/`. It supports Conditional GET (ETag/Last-Modified), local files, and automatic language detection by CJK ratio per page (`--lang auto`). Concurrency is bounded by an `asyncio.Semaphore`. The crawl output payload shape is defined by `CrawlJsonPayload` in `scripts/rag/ingestion/pipeline_utils.py`.
+`WebCrawler` performs a BFS crawl from a starting URL within the same origin visiting depths `0..max_depth` inclusive and saves each page as a JSON file in `rag-src/`. It supports Conditional GET (ETag/Last-Modified), local files, and automatic language detection by CJK ratio per page (`--lang auto`). Concurrency is bounded by an `asyncio.Semaphore`. The crawl output payload shape is defined by `CrawlJsonPayload` in `scripts/rag/ingestion/pipeline_utils.py`.
 
 ### 2.1.1 Configuration Parameters
 
 `max_depth` bounds the crawl's BFS traversal depth to prevent unbounded growth
-in processing time, storage, and external-site load. `max_pages` bounds the
+in processing time, storage, and external-site load. The single owner of the bound is
+`scripts/rag/ingestion/link_discovery.py`: `LinkDiscovery` states the rule inclusively,
+a depth at or below `max_depth` is within the bound and one above it is not, so the
+crawl visits depths `0..max_depth` and the BFS paths ask it for the decision.
+`max_pages` bounds the
 number of pages **persisted** by the crawl for the site: the BFS persists until
 `max_pages` pages are written to `rag-src/` and then stops. Because 304 /
 empty-content / language-rejected / failed fetches do not persist, the BFS
@@ -71,8 +75,11 @@ request is issued and crawling behavior is unchanged when the flag is off. See
 ### 2.1.2 Configuration Validation At Construction
 
 The crawler constructor validates that the configuration keys it requires are present in
-the loaded configuration and raises `ValueError` naming every missing key before the crawl
-starts. A key the crawler treats as optional is not reported when absent. See
+the loaded configuration and that the values in the shared numeric minimum set are in
+range, including `max_depth`, whose minimum of 0 is owned by
+`scripts/shared/config_validator.py` and executed by the constructor at the parse point.
+It raises one `ValueError` naming every problem, the missing-key list first and the range
+errors after, before the crawl starts. A key the crawler treats as optional is not reported when absent. See
 [rag_05_04-error-handling-reference.md, "Crawler"](rag_05_04-error-handling-reference.md).
 
 ### 2.1.3 `crawl_file` Behavior

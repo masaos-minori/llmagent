@@ -54,8 +54,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the predicate cases and the both-sides enqueue case | Pending | — | — | |
-| 2 | Run the module tests and the test gate (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the predicate cases and the both-sides enqueue case | Completed | — | — | Verification findings: the shape cite :287 is :284 at HEAD, the boundary test cite :300 still matches. Applied: the two predicate cases at bound 2 and the both-sides enqueue case, which reads the bound from both sides by calling the predicate with depth + 1, the reading row 1 uses at the guard |
+| 2 | Run the module tests and the test gate (`rules/tool-gates.md`) | Completed | — | — | 13 passed. Mutation check in this cycle before implementation: flipping the enqueue guard comparison from inclusive to exclusive fails the pinned boundary test, then reverted; check_test_taxonomy reports no findings |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

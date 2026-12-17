@@ -53,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the Crawler configuration-error paragraph | Pending | — | — | |
-| 2 | Read back the page against the code and run the documentation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Rewrite the Crawler configuration-error paragraph | Completed | — | — | Verification findings: the paragraph cite :26-30 is :26-31 at HEAD, content match. Applied: the paragraph says the constructor validates the values in the shared numeric minimum set as well as key presence, and that one ValueError names every problem with the missing-key list first then the range errors, which is the order the code produces; the optional-key sentence is kept and now reads as the missing-key part of the error |
+| 2 | Read back the page against the code and run the documentation gates (`rules/tool-gates.md`) | Completed | — | — | Read back against row 3's implementation and row 6's case, the code side of the claim: the case passes and the error names the key. Gates pass. No other row on this page changed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

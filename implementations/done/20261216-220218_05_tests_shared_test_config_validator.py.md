@@ -53,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the key to the mirrored dict | Pending | — | — | |
-| 2 | Run the module tests and the test gate (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the key to the mirrored dict | Completed | — | — | Verification findings: the mirrored dict cite :323 is :398-407 at HEAD with 8 keys, the three families cited at :337 :342 :348 are :413 :418 :424. Applied: the mirror gains max_depth 0 only; the two keys the source dict has and the mirror lacks are recorded as pre-existing drift from the same UNK-06 decision, and no guard was added |
+| 2 | Run the module tests and the test gate (`rules/tool-gates.md`) | Completed | — | — | 98 passed, the recorded count 93 at HEAD plus the five collected cases the key adds; check_test_taxonomy reports no findings |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

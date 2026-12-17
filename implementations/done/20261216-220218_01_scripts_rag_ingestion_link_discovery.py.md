@@ -62,9 +62,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the predicate, make the depth argument required, call the predicate at the guard, add the comment | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 7 predicate cases) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the predicate, make the depth argument required, call the predicate at the guard, add the comment | Completed | — | — | Verification findings: constructor/guard cites (:36, :41, :53, :61, :63-80) match HEAD; docstring baseline cite :215 is now :214; test_crawler_integration cites :504/:522/:539/:556 are :541/:559/:576/:593; the pinned integration test cite :936 is :1027. The predicate is called with depth + 1 at the enqueue guard so REQ-003 holds: at depth equal to the bound the guard must still return, the predicate itself stays inclusive as row 7 pins. Mutation check run in this cycle before implementation: flipping the raw comparison to exclusive fails test_enqueue_links_respects_max_depth, reverted. Applied: required keyword-only max_depth, depth_within_bound with the inclusive docstring, guard calls the predicate, enforcement-point comment names the validation guarantee at the guard. Module green: 10 passed |
+| 2 | Add or update tests per Validation plan (row 7 predicate cases) | Completed | 20261217-130000 | 20261217-134500 | Predicate cases landed in this cycle through row 7 in seq order; module 13 passed. Recorded count 514 is 523 at HEAD and 530 after the batch's test additions |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Sequence run at end of batch: mypy 728 source files clean, lint-imports 10 contracts kept, check_docstrings 251 grandfathered with no new violation, bandit clean on this file, check_module_size and check_test_taxonomy no findings, full filtered suite 19886 passed 1 skipped, diff-cover 100 percent on this file. Recorded docstring count 255 is 251 at HEAD, below the recorded number and gate green regardless |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

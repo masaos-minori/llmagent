@@ -41,7 +41,7 @@
 - N/A: revert the commit.
 
 ## Validation plan
-- `uv run pytest tests/shared/test_config_validator.py -q` after row 5 lands: 86 collected cases against the recorded baseline 81 passed (AC-4).
+- `uv run pytest tests/shared/test_config_validator.py -q` after row 5 lands: 86 collected cases against the recorded count 81 passed (AC-4).
 - `uv run python tools/check_contract_drift.py` and `tools/check_generated_blocks.py` see no change, because `rg -n "_INT_MINIMUMS" docs/ tools/` finds no generated citation of the dict.
 
 ## Completion criteria
@@ -55,9 +55,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the dict entry and name it in the comment | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 5 mirror) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the dict entry and name it in the comment | Completed | — | — | Verification findings: the dict cite :33-42 is :34-45 at HEAD and holds 10 keys, since rrf_k and sqlite_timeout landed after the procedure was written; the comment cite :30-32 is :30-33; the loop cite :148-167 is the loop at :160; recorded size 10923 B is 11004 B, below the gate. Applied: the comment names the crawl depth bound as a key that may be 0 and the dict gains max_depth 0 |
+| 2 | Add or update tests per Validation plan (row 5 mirror) | Completed | — | — | Row 5's mirror landed in seq order; the module is 98 passed, which is the recorded count 93 at HEAD plus the five cases the key adds, against the procedure's recorded 81. The mirror already drifted from the source dict before this change, it lacks rrf_k and sqlite_timeout, which is the observable form of the plan's UNK-06 decision to add no drift guard; recorded as a finding, not repaired here because the mirror's other keys are out of this row's scope |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | check_contract_drift reports no drift and rg for the dict name finds no citation in docs/ or tools/, so no generated block is affected; tools/check_generated_blocks.py is not present in tools/ at HEAD, so that part of the plan could not run and is recorded here. ruff clean, bandit clean on this file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -238,13 +238,13 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Baseline proof and mutation check before editing | Pending | — | — | Unmapped: runs checks only, modifies no file |
-| 2 | Name the owner: predicate, required argument, guard, comment | In Progress | — | — | Document generated this cycle (row 1) |
-| 3 | Delete the dead guard and the second copy, correct the docstring | In Progress | — | — | Document generated this cycle (row 2) |
-| 4 | The rule in `_INT_MINIMUMS` and where the crawl path runs it | In Progress | — | — | Documents generated this cycle (rows 3, 4) |
-| 5 | Tests: predicate cases, boundary case, mirror dict, negative case, call sites | In Progress | — | — | Documents generated this cycle (rows 5, 6, 7, 8, 9) |
-| 6 | Documentation: three pages, `config/crawler.toml` unchanged | In Progress | — | — | Documents generated this cycle (rows 10, 11, 12) |
-| 7 | Verification and hand-off | Pending | — | — | Unmapped: runs gates and the deploy hand-off, modifies no file |
+| 1 | Baseline proof and mutation check before editing | Completed | — | — | Unmapped: runs checks only, modifies no file Baseline proof and mutation checks run in this cycle. Predicate flip from inclusive to exclusive at link_discovery failed the pinned boundary test; replacing the validator call with an empty error list failed the negative construction case; both reverted and re-run green. Recorded baselines were stale at HEAD: shared 81 is 93, crawl validation 11 is 16, ingestion 514 is 523 before the batch's additions |
+| 2 | Name the owner: predicate, required argument, guard, comment | Completed | — | 20261217-150928 | Document generated this cycle (row 1) |
+| 3 | Delete the dead guard and the second copy, correct the docstring | Completed | — | 20261217-150928 | Document generated this cycle (row 2) |
+| 4 | The rule in `_INT_MINIMUMS` and where the crawl path runs it | Completed | — | 20261217-150928 | Documents generated this cycle (rows 3, 4) |
+| 5 | Tests: predicate cases, boundary case, mirror dict, negative case, call sites | Completed | — | 20261217-150928 | Documents generated this cycle (rows 5, 6, 7, 8, 9) |
+| 6 | Documentation: three pages, `config/crawler.toml` unchanged | Completed | — | 20261217-150928 | Documents generated this cycle (rows 10, 11, 12) |
+| 7 | Verification and hand-off | Completed | — | — | Unmapped: runs gates and the deploy hand-off, modifies no file Gates pass on the 25 changed files: docs quality, content policy, frontmatter, metadata field policy, Japanese check, contract drift, module size, docstrings, needs-confirmation inventory, mock patch targets, ADR gates, test taxonomy, archived status, ruff format and check, stale references clean on all 12 procedures. Full filtered suite 19886 passed 1 skipped, diff-cover 100 percent. Deploy hand-off not run because it modifies shared infrastructure and needs user confirmation |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -254,18 +254,18 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261216-220218_01_scripts_rag_ingestion_link_discovery.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-220218_02_scripts_rag_ingestion_orchestrator.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-220218_03_scripts_rag_ingestion_crawler.py.md | 4,7 | Procedure | Pending | — | — |
-| implementations/20261216-220218_04_scripts_shared_config_validator.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-220218_05_tests_shared_test_config_validator.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-220218_06_tests_rag_ingestion_test_crawler_config_validation.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-220218_07_tests_rag_ingestion_test_crawler_retry_boundary.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-220218_08_tests_rag_ingestion_test_crawler_integration.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-220218_09_tests_rag_ingestion_test_robots.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261216-220218_10_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261216-220218_11_docs_21_rag_rag_05_01-configuration-reference.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261216-220218_12_docs_21_rag_rag_05_04-error-handling-reference.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261216-220218_01_scripts_rag_ingestion_link_discovery.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-220218_02_scripts_rag_ingestion_orchestrator.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-220218_03_scripts_rag_ingestion_crawler.py.md | 4,7 | Procedure | Completed | — | — |
+| implementations/20261216-220218_04_scripts_shared_config_validator.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-220218_05_tests_shared_test_config_validator.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-220218_06_tests_rag_ingestion_test_crawler_config_validation.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-220218_07_tests_rag_ingestion_test_crawler_retry_boundary.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-220218_08_tests_rag_ingestion_test_crawler_integration.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-220218_09_tests_rag_ingestion_test_robots.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261216-220218_10_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261216-220218_11_docs_21_rag_rag_05_01-configuration-reference.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261216-220218_12_docs_21_rag_rag_05_04-error-handling-reference.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

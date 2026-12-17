@@ -82,7 +82,6 @@ class CrawlOrchestrator:
         persister: CrawlPersister,
         fetch_timeout: float,
         crawl_delay: float,
-        max_depth: int,
         crawl_concurrency: int,
         max_pages: int,
         rag_db_path: str,
@@ -96,7 +95,6 @@ class CrawlOrchestrator:
         self._persister = persister
         self._fetch_timeout: float = float(fetch_timeout)
         self._crawl_delay: float = float(crawl_delay)
-        self._max_depth: int = int(max_depth)
         self._concurrency: int = int(crawl_concurrency)
         self._max_pages: int = int(max_pages)
         # Session-scoped SQLite connection settings (crawl004); supplied by the
@@ -106,7 +104,7 @@ class CrawlOrchestrator:
         self._sqlite_busy_timeout_ms: int = int(sqlite_busy_timeout_ms)
 
     async def crawl_site(self, start_url: str, hint_lang: str) -> None:
-        """Async BFS crawl within the same origin up to max_depth levels via asyncio.Semaphore concurrency and FIRST_COMPLETED loop; max_pages bounds persisted pages and 2 * max_pages bounds scheduled URLs."""
+        """Async BFS crawl within the same origin visiting depths 0..max_depth inclusive via asyncio.Semaphore concurrency and FIRST_COMPLETED loop; the depth bound is decided by the LinkDiscovery owner; max_pages bounds persisted pages and 2 * max_pages bounds scheduled URLs."""
         sem = asyncio.Semaphore(self._concurrency)
         queue: asyncio.Queue[tuple[str, int]] = asyncio.Queue()
         visited: set[str] = set()
@@ -224,7 +222,7 @@ class CrawlOrchestrator:
         tasks: set[asyncio.Task] = set()
         while not queue.empty():
             url, depth = queue.get_nowait()
-            if url in visited or depth > self._max_depth:
+            if url in visited:
                 continue
             if len(visited) >= budget.max_scheduled:
                 break
@@ -345,7 +343,7 @@ class CrawlOrchestrator:
         robots_cache: RobotsCache | None,
     ) -> None:
         """Re-fetch a not-modified page without conditional headers and enqueue its links; nothing is extracted, saved, or counted."""
-        if depth >= self._max_depth:
+        if not self._link_discovery.depth_within_bound(depth + 1):
             return
         await asyncio.sleep(self._crawl_delay)
         result = await self._http_fetcher.fetch_html(

@@ -538,7 +538,7 @@ class TestLinkFiltering:
         from rag.ingestion.link_discovery import LinkDiscovery
 
         mock_config["skip_nofollow"] = True
-        discovery = LinkDiscovery(skip_nofollow=True, skip_external=False)
+        discovery = LinkDiscovery(skip_nofollow=True, skip_external=False, max_depth=0)
 
         html = '<a href="http://example.com/link" rel="nofollow">nofollow</a>'
         soup = BeautifulSoup(html, "lxml")
@@ -556,7 +556,7 @@ class TestLinkFiltering:
 
         mock_config["skip_nofollow"] = False
         mock_config["skip_external"] = False  # Allow external links too
-        discovery = LinkDiscovery(skip_nofollow=False, skip_external=False)
+        discovery = LinkDiscovery(skip_nofollow=False, skip_external=False, max_depth=0)
 
         html = '<a href="http://example.com/link" rel="nofollow">nofollow</a>'
         soup = BeautifulSoup(html, "lxml")
@@ -573,7 +573,7 @@ class TestLinkFiltering:
         from rag.ingestion.link_discovery import LinkDiscovery
 
         mock_config["skip_external"] = True
-        discovery = LinkDiscovery(skip_nofollow=False, skip_external=True)
+        discovery = LinkDiscovery(skip_nofollow=False, skip_external=True, max_depth=0)
 
         html = '<a href="http://other-domain.com/link">external</a>'
         soup = BeautifulSoup(html, "lxml")
@@ -590,7 +590,7 @@ class TestLinkFiltering:
         from rag.ingestion.link_discovery import LinkDiscovery
 
         mock_config["skip_external"] = True
-        discovery = LinkDiscovery(skip_nofollow=False, skip_external=True)
+        discovery = LinkDiscovery(skip_nofollow=False, skip_external=True, max_depth=0)
 
         html = '<a href="/page">internal</a>'
         soup = BeautifulSoup(html, "lxml")
@@ -600,6 +600,16 @@ class TestLinkFiltering:
             a_tag, "http://same-origin.com/page", "http://same-origin.com/"
         )
         assert result is True
+
+    def test_construction_without_depth_names_the_argument(self) -> None:
+        """The depth argument is required, so a construction that omits it raises TypeError naming it (REQ-004)."""
+        from rag.ingestion.link_discovery import LinkDiscovery
+
+        with pytest.raises(TypeError, match="max_depth"):
+            LinkDiscovery(  # type: ignore[call-arg]  # — omitting the required argument is the assertion's subject
+                skip_nofollow=False,
+                skip_external=True,
+            )
 
 
 class TestConditionalHeadersMisconfiguration:
@@ -1050,6 +1060,77 @@ class TestNotModifiedLinkDiscovery:
             assert not child_route.called
 
         assert self._saved_urls(config["rag_src_dir"]) == []
+
+    @pytest.mark.asyncio
+    async def test_bound_decision_fetches_and_persists_at_the_bound(
+        self, mock_config: dict, tmp_path: Path, stub_dns
+    ) -> None:
+        """The boundary is the owner's decision: at bound 1 the depth-1 page is fetched and persisted and contributes no links (REQ-003)."""
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
+        config = self._config(mock_config, tmp_path, max_depth=1)
+
+        with respx.mock:
+            respx.route(method="GET", path="/page").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Index", ("/child",)),
+                )
+            )
+            respx.route(method="GET", path="/child").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Child", ("/grandchild",)),
+                )
+            )
+            grandchild_route = respx.route(method="GET", path="/grandchild").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Grandchild"),
+                )
+            )
+            crawler = WebCrawler(config=config)
+            await crawler.crawl_site(self.START, "en")
+
+            assert len(respx.calls) == 2
+            assert not grandchild_route.called
+
+        assert sorted(self._saved_urls(config["rag_src_dir"])) == sorted(
+            [self.START, self.CHILD]
+        )
+
+    @pytest.mark.asyncio
+    async def test_bound_decision_at_bound_zero_fetches_only_the_start_page(
+        self, mock_config: dict, tmp_path: Path, stub_dns
+    ) -> None:
+        """At bound 0 the decision fetches the start page only; its links contribute nothing (REQ-003)."""
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
+        config = self._config(mock_config, tmp_path, max_depth=0)
+
+        with respx.mock:
+            respx.route(method="GET", path="/page").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Index", ("/child",)),
+                )
+            )
+            child_route = respx.route(method="GET", path="/child").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Child"),
+                )
+            )
+            crawler = WebCrawler(config=config)
+            await crawler.crawl_site(self.START, "en")
+
+            assert len(respx.calls) == 1
+            assert not child_route.called
+
+        assert self._saved_urls(config["rag_src_dir"]) == [self.START]
 
     @pytest.mark.asyncio
     async def test_failed_fetch_and_304_log_distinctly(

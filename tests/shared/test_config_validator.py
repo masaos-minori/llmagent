@@ -404,6 +404,7 @@ class TestNumericRanges:
         "max_chunks_per_doc": 1,
         "mqe_n_queries": 1,
         "sqlite_busy_timeout_ms": 0,
+        "max_depth": 0,
     }
 
     def setup_method(self) -> None:

@@ -56,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the depth-range sentence, name the owner, extend the validation paragraph | Pending | — | — | |
-| 2 | Read back the page against the code and run the documentation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Rewrite the depth-range sentence, name the owner, extend the validation paragraph | Completed | — | — | Verification findings: the sentence cite :35 is the class-overview sentence at :35, the configuration-parameters section cite :39-46 is :37-49 at HEAD, the validation section cite :70-76 is :73-80; the sibling-plan regions named in Assumptions are still present and were not touched. Applied: the range is stated as depths 0..max_depth inclusive, the owner is named with the inclusive reading the predicate docstring states, and the validation paragraph records that the constructor also rejects an out-of-range value naming the key, with the missing-key part first |
+| 2 | Read back the page against the code and run the documentation gates (`rules/tool-gates.md`) | Completed | — | — | Read back against the code: the page's range matches the crawl_site docstring row 2 wrote and the predicate docstring row 1 wrote, so AC-5 holds and no document states the exclusive reading. Gates pass: docs quality, content policy, frontmatter, metadata field policy, Japanese check, stale references. The Not-modified rule sentence is unchanged and remains consistent with the inclusive reading |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

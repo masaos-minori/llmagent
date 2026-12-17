@@ -308,3 +308,35 @@ def test_enqueue_links_respects_max_depth() -> None:
         queue,
     )
     assert queue.empty()
+
+
+def test_depth_within_bound_true_at_the_bound() -> None:
+    """Predicate decision, bound 2: a depth of 2 is within the inclusive bound."""
+    assert LinkDiscovery(skip_external=True, max_depth=2).depth_within_bound(2) is True
+
+
+def test_depth_within_bound_false_above_the_bound() -> None:
+    """Predicate decision, bound 2: a depth of 3 is above the inclusive bound."""
+    assert LinkDiscovery(skip_external=True, max_depth=2).depth_within_bound(3) is False
+
+
+def test_enqueue_links_reads_the_boundary_from_both_sides() -> None:
+    """At bound 2 a depth-1 page contributes a link enqueued at depth 2; a depth-2 page contributes none."""
+    queue: asyncio.Queue[tuple[str, int]] = asyncio.Queue()
+    discovery = LinkDiscovery(skip_external=True, max_depth=2)
+    discovery.enqueue_links(
+        '<html><body><a href="/a">a</a></body></html>',
+        "http://example.com",
+        "http://example.com",
+        1,
+        queue,
+    )
+    assert queue.get_nowait() == ("http://example.com/a", 2)
+    discovery.enqueue_links(
+        '<html><body><a href="/a">a</a></body></html>',
+        "http://example.com/a",
+        "http://example.com",
+        2,
+        queue,
+    )
+    assert queue.empty()

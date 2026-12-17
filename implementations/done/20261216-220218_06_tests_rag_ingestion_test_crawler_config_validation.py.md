@@ -56,9 +56,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the negative-value case | Pending | — | — | |
-| 2 | Update the module docstring scope line | Pending | — | — | |
-| 3 | Run the module tests and the test gate (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the negative-value case | Completed | — | — | Verification findings: the four functions cited at :29 :38 :50 :56 are :37 :45 :57 and the fourth is now the shipped-toml case at :71, because crawlrev003 added the construction-boundary and effective-value families after this procedure was written; the helper cite :15-26 is :22-33. Applied: the negative case asserts one ValueError naming max_depth, the missing-key part first. Finding beyond the procedure: the existing orchestrator effective-value case asserted crawler.orchestrator._max_depth, which row 2 deletes, so that assertion is gone and the case now covers one required key; the procedure's claim that all four functions pass unmodified cannot hold while row 2 removes the copy |
+| 2 | Update the module docstring scope line | Completed | — | — | Scope line names the range case for the shared numeric minimum set. Recorded count 16 passed is 17 with the added case; check_test_taxonomy reports no findings |
+| 3 | Run the module tests and the test gate (`rules/tool-gates.md`) | Completed | — | — | 17 passed; mutation check run in this cycle: replacing the validator call with an empty error list makes this module's negative case fail, then reverted, so the case pins the rule rather than the record |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -24,10 +24,12 @@ skips just that URL without stopping the overall crawl — see
 `scripts/rag/ingestion/crawler.py` for the exact retry count/backoff formula.
 
 Configuration errors are a different class. The crawler constructor validates that the
-configuration keys it requires are present before any request is issued, and raises
-`ValueError` naming every missing key. Such a failure aborts the crawl before it starts
-and is not caught by the per-URL handling above. A key the crawler treats as optional is
-not reported when absent, so this error names only the keys proven to be missing.
+configuration keys it requires are present and that the values in the shared numeric
+minimum set are in range before any request is issued, and raises one `ValueError` naming
+every problem: the missing-key list first, then the range errors naming their key. Such a
+failure aborts the crawl before it starts and is not caught by the per-URL handling above.
+A key the crawler treats as optional is not reported when absent, so the missing-key part
+of the error names only the keys proven to be missing.
 
 ## ChunkSplitter
 
