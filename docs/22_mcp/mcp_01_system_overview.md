@@ -124,7 +124,7 @@ Responsibilities:
 
 | Constraint | Value | Source |
 |---|---|---|
-| Max response size | Fixed limit (`MCP_MAX_RESPONSE_BYTES`) | `scripts/mcp_servers/server.py` |
+| Max response size | No server-side bound: `/v1/call_tool` results are returned in full; the agent context budget bounds prompts, not tool responses | `scripts/mcp_servers/dispatch.py` (`_to_call_tool_response`) |
 | Auth header | `Authorization: Bearer <token>` (`auth_token` is required on both sides for every HTTP server including mdq-mcp, and every server verifies it) | `scripts/mcp_servers/server.py` |
 | Health threshold | Consecutive failures reaching `failure_threshold` → UNAVAILABLE | `shared/mcp_health.py` (`McpServerHealthRegistry`) |
 | Circuit breaker recovery | `UNAVAILABLE` auto-transitions to `HALF_OPEN` (a trial state allowing one request) after `half_open_cooldown_sec` on `is_unavailable()`. | `shared/mcp_health.py` (`McpServerHealthRegistry`) |

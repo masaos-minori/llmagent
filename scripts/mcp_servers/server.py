@@ -12,7 +12,6 @@ record shape and the closed vocabularies live in `audit_store`, and the MCP-side
 
 from __future__ import annotations
 
-import dataclasses
 import hmac
 import json
 import logging
@@ -45,9 +44,6 @@ logger = logging.getLogger(__name__)
 # Type alias for MCP tool argument dictionaries.
 # Pydantic models in each server validate the actual structure at runtime.
 ToolArgs = dict[str, Any]
-
-# Maximum response size returned to the agent; larger responses are truncated.
-MCP_MAX_RESPONSE_BYTES: int = 512 * 1024
 
 # Schema version advertised in each server's /v1/tools response; bump when the
 # tool-schema shape changes in a way that matters to Agent-side discovery/validation.
@@ -82,40 +78,6 @@ class _FastAPIApp(Protocol):
     def middleware(self, middleware_type: str) -> Callable[[Callable], Callable]:
         """Attach a middleware function to the FastAPI application."""
         ...
-
-
-@dataclasses.dataclass(frozen=True)
-class TruncationResult:
-    """Metadata returned by _truncate_with_meta()."""
-
-    text: str
-    truncated: bool
-    total_bytes: int
-    actual_visible_bytes: int = 0
-
-
-def _truncate_with_meta(
-    text: str, max_bytes: int = MCP_MAX_RESPONSE_BYTES
-) -> TruncationResult:
-    """Return TruncationResult with truncated text and metadata."""
-    encoded = text.encode("utf-8")
-    total = len(encoded)
-    if total <= max_bytes:
-        return TruncationResult(
-            text=text, truncated=False, total_bytes=total, actual_visible_bytes=total
-        )
-    shown = encoded[:max_bytes].decode("utf-8", errors="ignore")
-    actual_visible = len(shown.encode("utf-8"))
-    truncated_text = (
-        shown
-        + f"\n[TRUNCATED: {total:,} bytes total, showing {actual_visible:,} bytes]"
-    )
-    return TruncationResult(
-        text=truncated_text,
-        truncated=True,
-        total_bytes=total,
-        actual_visible_bytes=actual_visible,
-    )
 
 
 def attach_auth_middleware(

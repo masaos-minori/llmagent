@@ -152,17 +152,11 @@ Every HTTP MCP server MUST have a non-empty `McpServerConfig.auth_token`; Agent 
 
 ---
 
-## Response Truncation
+## Response Size
 
-If the result exceeds the response size limit (`MCP_MAX_RESPONSE_BYTES`):
-``` text
-[TRUNCATED: {total:,} bytes total, showing {actual_visible:,} bytes]
-```
-
-- `total_bytes` = original byte count (before truncation)
-- `actual_visible_bytes` = bytes actually displayed (may be less than the limit if a multi-byte UTF-8 character falls on the truncation boundary)
-- The suffix shows `actual_visible_bytes`, not the configured limit; the two differ only when a multi-byte UTF-8 character straddles the boundary.
-- `total_bytes` and `actual_visible_bytes` in the HTTP response metadata describe the *original* dispatch output, not the truncated text. This allows clients to distinguish between short responses that do not require truncation and long responses that have been truncated.
+`/v1/call_tool` results are returned in full: the server applies no size bound and appends no
+truncation notice. The agent's context budget bounds prompts, not tool responses, so an
+oversized tool output reaches the agent unchanged.
 
 ---
 

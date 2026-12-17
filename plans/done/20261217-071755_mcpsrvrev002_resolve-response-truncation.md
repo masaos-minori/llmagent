@@ -125,7 +125,7 @@ Persisted schema check: N/A. No table, index, or stored-format change; the dedup
 1. **Phase 1: Delete the mechanism and its tests**
    - [ ] In `scripts/mcp_servers/server.py`: delete `:49-50` (comment + `MCP_MAX_RESPONSE_BYTES`), `:87-94` (`TruncationResult` incl. its decorator), `:97-118` (`_truncate_with_meta`), and `:15` (`import dataclasses`); leave `MCP_TOOL_SCHEMA_VERSION` and everything else byte-identical (REQ-001). In `tests/mcp_servers/test_mcp_server_base.py`: delete `class TestTruncateWithMeta` (`:317-439`) (REQ-002). Run `uv run pytest tests/mcp_servers/test_mcp_server_base.py -q` (expect 29 passed), `uv run pytest tests/mcp_servers -k "call_tool or response" -q`, `uv run ruff check scripts`, `uv run mypy scripts`. Do not commit alone (Release unit — stale docs would still reference deleted symbols). (REQ-001, REQ-002; rows 1-2)
 2. **Phase 2: Rewrite the four documents**
-   - [ ] Replace `docs/22_mcp/mcp_01_system_overview.md:127` with the unbounded-response constraint row; replace the `mcp_02_02:155-169` Response Truncation section with a Response Size statement; delete the `mcp_05_02:46` bullet; correct the `shared_03_03:27` `ToolCallResult` clause (REQ-003). Commit Phases 1-2 together as the Issue's AI Implementation Instruction demands ("helper deletion plus test deletion plus docs rewrite" in one commit). (REQ-003; rows 3-6)
+   - [ ] Replace `docs/22_mcp/mcp_01_system_overview.md` (`:127`) with the unbounded-response constraint row; replace the Response Truncation section in `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` (`:155-169`) with a Response Size statement; delete the bullet at `docs/22_mcp/mcp_05_02_auth-profiles-and-sandboxing.md` (`:46`); correct the `ToolCallResult` clause at `docs/40_shared/shared_03_03_runtime_and_execution-llm-and-mcp-clients.md` (`:27`) (REQ-003). Commit Phases 1-2 together as the Issue's AI Implementation Instruction demands ("helper deletion plus test deletion plus docs rewrite" in one commit). (REQ-003; rows 3-6)
 3. **Phase 3: Full validation and report**
    - [ ] Run `uv run pytest tests/mcp_servers -q` (expect 4751), `uv run pytest tests/integration`, the AC-1/AC-2/AC-3 greps, `git diff` emptiness for `dispatch.py`/`models.py` (AC-4), the domain docs checkers (`--domain mcp` x3 files, `--domain shared` x1), `generate_reference_table.py --manifests` + `--check` (expected empty-diff), `lint-imports`, `check_module_size.py`, then `uv run python tools/run_validation_gates.py --full`; report test counts, the four verification corrections, and the UNK-01 to UNK-03 disposition. (AC-1 to AC-6)
 
@@ -157,9 +157,9 @@ Persisted schema check: N/A. No table, index, or stored-format change; the dedup
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete constant/helper/dataclass import + `TestTruncateWithMeta` | Pending | — | — | REQ-001, REQ-002 |
-| 2 | Rewrite the four documents | Pending | — | — | REQ-003; commit with step 1 |
-| 3 | Full validation and report | Pending | — | — | AC-1 to AC-6 |
+| 1 | Delete constant/helper/dataclass import + `TestTruncateWithMeta` | Completed | — | 20261217-130618 | REQ-001, REQ-002 |
+| 2 | Rewrite the four documents | Completed | — | 20261217-130618 | REQ-003; commit with step 1 |
+| 3 | Full validation and report | Completed | 20261217-123000 | 20261217-130600 | AC-1 to AC-6 gates green: tests/mcp_servers 4770 passed 4 skipped (4774 collected = 4786 at HEAD - 12 deleted); integration 196 passed 6 skipped; run_validation_gates --full Pass (filtered full suite, coverage, diff-cover, pre-commit); AC-1 to AC-6 pass; corrections: Phase-3 expected 4751 outdated (4774 actual at HEAD 7a5571834), docs sweep adds mcp_05_02 and shared_03_03 (Issue miss), consistency domain for shared_03_03 is shared not agent; UNK-01 proceeded as deletion per owner default, UNK-02/03 resolved by greps |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -169,7 +169,11 @@ Persisted schema check: N/A. No table, index, or stored-format change; the dedup
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261217-122707_01_scripts_mcp_servers_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-122707_03_docs_22_mcp_mcp_01_system_overview.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-122707_04_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-122707_05_docs_22_mcp_mcp_05_02_auth-profiles-and-sandboxing.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-122707_06_docs_40_shared_shared_03_03_runtime_and_execution-llm-and-mcp-clients.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

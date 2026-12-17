@@ -43,7 +43,6 @@ secret in the TOML file — see section 2.5 (MCP Authentication Tokens) of the d
 
 Every limit below is set by the owning server; values are owned by the server config files and fixed code limits.
 
-- All servers: maximum response size (`MCP_MAX_RESPONSE_BYTES`, truncated).
 - shell-mcp: output (`max_output_kb`), memory (`max_memory_mb`, `RLIMIT_AS`), timeout (`max_timeout_sec`).
 - file-read-mcp `max_read_bytes`; file-write-mcp `max_write_bytes`; github-mcp `max_per_page`; cicd-mcp `max_log_size_kb` plus a fixed job limit; git-mcp `git_show` fixed character limit.
 
