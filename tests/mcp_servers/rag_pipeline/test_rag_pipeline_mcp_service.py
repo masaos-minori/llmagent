@@ -237,7 +237,7 @@ class TestRunDebugPipeline:
         pipeline.last_fetch_result = TwoStageFetchResult(
             hits=[hit_reranked], min_score_applied=0.0, max_chunks_per_doc=0
         )
-        pipeline.last_timings = {"mqe": 0.1, "search": 0.2}
+        pipeline.last_timings = {"MqeStage": 0.1, "SearchStage": 0.2}
 
         svc = _make_service_with_pipeline(pipeline)
         req = RagRunRequest(query="debug query")
@@ -247,7 +247,7 @@ class TestRunDebugPipeline:
         assert result.queries == ["q1", "q2"]
         assert result.merged_hits == [dataclasses.asdict(hit_merged)]
         assert result.reranked_hits == [dataclasses.asdict(hit_reranked)]
-        assert result.elapsed == {"mqe": 0.1, "search": 0.2}
+        assert result.elapsed == {"MqeStage": 0.1, "SearchStage": 0.2}
         assert result.augmented_text == "result"
 
     @pytest.mark.asyncio
@@ -271,7 +271,7 @@ class TestRunDebugPipeline:
         pipeline.last_fetch_result = TwoStageFetchResult(
             hits=[hit_reranked], min_score_applied=0.0, max_chunks_per_doc=0
         )
-        pipeline.last_timings = {"mqe": 0.1}
+        pipeline.last_timings = {"MqeStage": 0.1}
 
         svc = _make_service_with_pipeline(pipeline)
         req = RagRunRequest(query="debug query")
