@@ -3,8 +3,8 @@
 Split from mcp_servers.dispatch under plan
 plans/20261123-130937_mcpai001_atomic-dedup-state-machine.md (REQ-008): the
 typed-acquisition branch mapping, the refusal constructors, the degraded-mode
-overlay cache, and the owner-nonce helper live here so the dispatcher and this
-module both stay under the 24576 B size gate. The module imports only shared/
+overlay cache, and the owner-nonce helper live here so the dispatcher stays within
+the `scripts/` module-size gate (`tools/check_module_size.py`). The module imports only shared/
 and the standard library and never imports mcp_servers.dispatch; the dispatcher
 re-exports these names and passes its already-resolved retry permission and its
 monotonic clock reading as explicit arguments, keeping the gate policy-agnostic

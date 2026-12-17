@@ -4,7 +4,8 @@ The claim half of the ledger state machine: the one typed acquisition
 (`try_acquire_execution`), its locked classification body, the owner-lease renewal
 the dispatcher heartbeat calls, and the single-transaction, history-append and
 locked row-read helpers those paths share. Split from `shared/mcp_dedup_ledger.py`
-by the scripts/ module size gate (24576 B); `shared.mcp_dedup_ledger.DedupLedger`
+under the scripts/ module-size gate (`tools/check_module_size.py`);
+`shared.mcp_dedup_ledger.DedupLedger`
 inherits this class, so the store's public API, the row vocabulary and every
 existing call site are unchanged. These methods run on the `_conn` / `_lock` /
 `_lease_seconds` / `_max_attempts` attributes that the shared.mcp_dedup.DedupStore

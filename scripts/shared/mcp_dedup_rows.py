@@ -2,7 +2,8 @@
 
 The ledger row/acquisition records, the stored-result cap, read-time lease
 classification, and the typed store/lease errors (REQ-002/REQ-006). Split from
-shared/mcp_dedup.py by the scripts/ module size gate (24576 B); re-exported
+shared/mcp_dedup.py under the scripts/ module-size gate
+(`tools/check_module_size.py`); re-exported
 through the shared.mcp_dedup facade.
 
 The metrics view at the end of this file is the read-only projection of one

@@ -6,7 +6,8 @@ text-plus-metadata pair. They carry state as data, so display wording is never t
 only place a state exists (REQ-003).
 
 Split out of mcp_servers.mdq.mdq_models on 2026-11-29: that module passed the
-24576 B size gate at the plan's evidence revision (12071 B) and exceeded it once this
+size gate then enforced by `tools/check_module_size.py` at the plan's evidence
+revision (12071 B) and exceeded it once this
 plan's field constraints and property descriptions were added, so the metadata shapes
 are their own module. The request models, response models, and domain exceptions stay
 in `mdq_models.py` (Plan row 01, `rules/tool-gates.md` `check_module_size.py` row).
