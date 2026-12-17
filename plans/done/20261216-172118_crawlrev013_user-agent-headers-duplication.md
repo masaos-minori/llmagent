@@ -33,7 +33,8 @@ Step 2 corrections to the Issue's wording:
 - `Accept-Language` provenance: the header block, including `Accept-Language`, is in commit `6b56ecfa1` (initial commit) as a hand-written crawler block; `scripts/rag/ingestion/orchestrator.py`'s copy arrived in `f85ca756a`. It is not an httpx default, which supports reading it as an intended preference rather than a leftover.
 - Import graph: `rag.ingestion.crawler_utils` has fan-in 8 and no cycle, and all three consumers of the request identity already import it, so placing the shared definition there adds no import edge.
 - Dead-code gates cannot see the two dead names: `vulture --min-confidence 80` reports nothing on these modules, and `ruff`'s selected rules flag unused imports only, not unused class attributes (the same class of finding recorded in crawlrev012).
-- Baselines at the evidence revision: `tests/rag` 1050 passed, `tests/rag/ingestion` 514 passed, `tests/rag/ingestion/test_robots.py` 30 passed, mypy green at 512 source files (the Issue says 516).
+- Baselines at the evidence revision: `tests/rag` 1112 collected, `tests/rag/ingestion` 530 collected, `tests/rag/ingestion/test_robots.py` 30 passed, mypy green at 508 source files (the Issue says 516).
+- Step 3a re-measure at `5e8a0d425` (crawlrev001-004 landed): the three identity literals, the two header dicts, the single client construction, the `Host`-only robots request, the one `TestCrawlerWiring` comparison and the documentation sentence were re-read against the current sources and still hold; the baseline counts above were restated. crawlrev008's and crawlrev010's procedures exist but are not implemented, so the execution preconditions in the procedures state: locate the composition-root construction by content and stop if the `crawler_utils.py` hop vocabulary is missing.
 - Coverage: `scripts/rag/ingestion/crawler.py` and `scripts/rag/ingestion/crawler_utils.py` are in `pyproject.toml`'s `omit` list; `scripts/rag/ingestion/orchestrator.py`, `http_fetcher.py`, and `robots.py` are measured, so the wire change is measured by `diff-cover --fail-under=90`.
 - Docstring gate: none of the five source files has a row in `tools/check_docstrings_baseline.txt`; each module docstring must keep the em-dash separator form. Function docstrings are not checked by that gate.
 - `tests/rag` is not a `tools/check_test_taxonomy.py` classified area, so the new test file needs no taxonomy marker; `check_test_taxonomy.py` is green at the evidence revision.
@@ -106,7 +107,7 @@ Recommendations taken: Option A. Take it further than the Issue's wording by del
 - `AC-6` (REQ-003, REQ-006): `RobotsCache.__init__` keeps its positional `user_agent`, every existing one-argument call site in `tests/rag/ingestion/test_robots.py` still runs, and the page-path pin shows the identity on the wire through the client construction.
 - `AC-7` (REQ-006): the docs pin fails when only the documentation's quoted identity is edited, and fails when the definition is edited without the docs, which is the recorded answer to the Issue's untestable-copy question.
 - `AC-8` (REQ-005): one sentence in the crawler document states the request-side preference and that it is not the detection mechanism; no page states it as the language mechanism, and `check_canonical_document_prose.py` stays green with no new warning on the edited line.
-- `AC-9` (all): `uv run pytest tests/rag/ingestion -q` is green with the recorded delta (`tests/rag/ingestion` 514 plus the new file's tests, `test_robots.py` unchanged at 30); `uv run pytest tests/rag -q` matches the 1050 baseline plus the added tests; `uv run mypy scripts` is green at 512 source files; `uv run ruff check`, `uv run bandit -c pyproject.toml -r scripts`, `PYTHONPATH=scripts uv run lint-imports` (10 kept contracts), `uv run python tools/check_docstrings.py` with no new baseline row, `check_test_taxonomy.py`, `check_module_size.py`, and the docs gates are green.
+- `AC-9` (all): `uv run pytest tests/rag/ingestion -q` is green with the recorded delta (`tests/rag/ingestion` 530 plus the new file's tests, `test_robots.py` unchanged at 30); `uv run pytest tests/rag -q` matches the 1112 baseline plus the added tests; `uv run mypy scripts` is green at 508 source files; `uv run ruff check`, `uv run bandit -c pyproject.toml -r scripts`, `PYTHONPATH=scripts uv run lint-imports` (10 kept contracts), `uv run python tools/check_docstrings.py` with no new baseline row, `check_test_taxonomy.py`, `check_module_size.py`, and the docs gates are green.
 
 ## Tests
 - New file `tests/rag/ingestion/test_crawler_request_identity.py`, written first and green against today's code:
@@ -169,13 +170,13 @@ Blast radius basis (author judgment, supplied to `tools/fill_affected_areas.py -
 - Public contracts: `RobotsCache.__init__` keeps its positional `user_agent` and optional allowlist; `fetch_html` keeps its signature and its merged-headers behavior; the client construction keeps its timeout and `follow_redirects=False`. The observable change is one request header on the `robots.txt` path: the identity is now the value the cache answers for instead of whatever the caller's client carried. The observable deletions are five class attributes that no in-repo caller reads.
 - Error handling and lifecycle: nothing in the outcome table, retry loop, fail-closed rows, or hop policy changes. `tests/conftest.py`'s `stub_dns` fixture keeps patching `BaseEventloop`'s `getaddrinfo`, which is the seam the pins use; the pins that read the wire use a mock transport, as the existing ingestion modules do.
 - Predictable fallout checks: `check_docstrings.py` must stay green with no new baseline row for any of the five source files; `check_test_taxonomy.py` is unaffected because `tests/rag` is not a classified area; `check_module_size.py` is unaffected (`crawler_utils.py` grows by two definitions, `crawler.py`, `orchestrator.py`, and `http_fetcher.py` shrink); `vulture --min-confidence 80` and `ruff` cannot see the deleted names today, which is why the deletion is a human decision recorded in UNK-05; `bandit -c pyproject.toml` reports nothing for these modules; `lint-imports` reports the same 10 kept contracts; `check_canonical_document_prose.py` must stay green on the edited sentence, so the wording avoids canonical-source terms; `check_docs_consistency.py --domain rag` is green at the evidence revision and its crawler check does not cover the identity.
-- Test baseline at the evidence revision: `tests/rag` 1050 passed, `tests/rag/ingestion` 514 passed, `tests/rag/ingestion/test_robots.py` 30 passed; mypy green at 512 source files.
+- Test baseline at the evidence revision: `tests/rag` 1112 collected, `tests/rag/ingestion` 530 collected, `tests/rag/ingestion/test_robots.py` 30 passed; mypy green at 508 source files.
 
 ## Implementation steps
 1. **Phase 1: Pins**
    - [ ] Write `tests/rag/ingestion/test_crawler_request_identity.py` (wire pins for both request types, the sent header set, the docs agreement) and record the experiment output as the gap evidence. Run `uv run pytest tests/rag/ingestion/test_crawler_request_identity.py -q`; the `robots.txt` pin is a characterization pin that documents today's wire state, so the file is green before Phase 3. Run each mutation check and record which test fails for each (REQ-006; AC-3, AC-6, AC-7).
 2. **Phase 2: Single definition**
-   - [ ] Add `CRAWLER_USER_AGENT` and `CRAWLER_REQUEST_HEADERS` to `scripts/rag/ingestion/crawler_utils.py`, delete the five class-level copies, point the composition root, the client construction, and `tests/rag/ingestion/test_robots.py`'s comparison at the shared definition, and re-point the new file's pins to it. Run `uv run pytest tests/rag/ingestion -q`; a failure here means something reads a deleted name (REQ-001, REQ-002, REQ-006; AC-1, AC-2, AC-4).
+   - [ ] Add `CRAWLER_USER_AGENT` and `CRAWLER_REQUEST_HEADERS` to `scripts/rag/ingestion/crawler_utils.py`, delete the five class-level copies in `scripts/rag/ingestion/crawler.py`, `scripts/rag/ingestion/orchestrator.py`, and `scripts/rag/ingestion/http_fetcher.py`, point the composition root, the client construction, and `tests/rag/ingestion/test_robots.py`'s comparison at the shared definition, and re-point the new file's pins to it. Run `uv run pytest tests/rag/ingestion -q`; a failure here means something reads a deleted name (REQ-001, REQ-002, REQ-006; AC-1, AC-2, AC-4).
 3. **Phase 3: Wire change**
    - [ ] Add the identity to `scripts/rag/ingestion/robots.py`'s request and flip the `robots.txt` pin to assert equality with the agent the cache answers for, in the same commit, with the recorded experiment output in the commit message. Run `uv run pytest tests/rag/ingestion/test_robots.py tests/rag/ingestion/test_crawler_request_identity.py -q` (REQ-003; AC-3, AC-6).
 4. **Phase 4: Header-origin statements**
@@ -216,12 +217,12 @@ N/A: no release unit beyond Phase 3, which is its own commit because it changes 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pins | Pending | — | — | |
-| 2 | Single definition | Pending | — | — | |
-| 3 | Wire change | Pending | — | — | |
-| 4 | Header-origin statements | Pending | — | — | |
-| 5 | Documentation | Pending | — | — | |
-| 6 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Pins | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
+| 2 | Single definition | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
+| 3 | Wire change | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
+| 4 | Header-origin statements | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
+| 5 | Documentation | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
+| 6 | Verification and deployment hand-off | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -231,7 +232,14 @@ N/A: no release unit beyond Phase 3, which is its own commit because it changes 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261217-155403_01_scripts_rag_ingestion_crawler_utils.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261217-155403_02_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261217-155403_03_scripts_rag_ingestion_orchestrator.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261217-155403_04_scripts_rag_ingestion_http_fetcher.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261217-155403_05_scripts_rag_ingestion_robots.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261217-155403_06_tests_rag_ingestion_test_crawler_request_identity.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261217-155403_07_tests_rag_ingestion_test_robots.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261217-155403_08_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -255,3 +263,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Implementation Intent, fourth bullet plus Documentation Impact; confirmed at Step 2: no test pins the header value, no page mentions it, provenance commit `6b56ecfa1` shows it is hand-written, `f85ca756a` copied the block | `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` | 5 | AC-8 | docs gates, read-back of `rag_05_01` and `rag_05_04` | Confirmed by repository evidence |
 | REQ-006 | Testing Expectations; confirmed at Step 2: no test asserts a request identity, `test_robots.py`'s `Host` pin observes mock kwargs, precedent for a docs-vs-code pin exists, `tests/rag` is not a classified taxonomy area | `tests/rag/ingestion/test_crawler_request_identity.py`, `tests/rag/ingestion/test_robots.py` | 1 | AC-3, AC-6, AC-7 | the four pins, five mutation checks | Confirmed by repository evidence |
 | REQ-007 | Documentation Impact; confirmed at Step 2: the request-boundary sentence is the only docs copy, no docs gate compares it with code, the Canonical Source Registry has no entry for the identity | `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` | 5 | AC-8, AC-9 | docs gates, `check_canonical_document_prose.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261217-155403 -->
