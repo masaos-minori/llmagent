@@ -277,47 +277,6 @@ class SessionPersister:
                     )
         return workflow_count, task_count, retry_count, artifacts, skipped
 
-    def _rag_summary(
-        self, session_id: int, deadline: float | None = None
-    ) -> tuple[int, list[dict], bool]:
-        """Return (rag query count, stage outcomes, skipped) from the diagnostic store.
-
-        ``skipped`` is True when the section was not read: the deadline had already
-        passed or the read failed, exactly as in ``_workflow_counts``: a bounded step
-        reports what it did not read. A ``rag_query`` entry whose payload cannot be
-        parsed counts toward ``rag_query_count`` but contributes no stage outcomes.
-        """
-        if _deadline_spent(deadline):
-            return 0, [], True
-        rag_query_count = 0
-        rag_stage_outcomes: list[dict] = []
-        skipped = False
-        try:
-            entries = self._diagnostic_store.fetch(session_id)
-            rag_entries = [e for e in entries if e.get("kind") == "rag_query"]
-            rag_query_count = len(rag_entries)
-            for e in rag_entries:
-                try:
-                    diag = orjson.loads(e["content"])
-                    rag_stage_outcomes.extend(diag.get("stage_results", []))
-                except (orjson.JSONDecodeError, KeyError) as exc:
-                    logger.warning(
-                        "Unparseable diagnostic payload in session %s: "
-                        "entry id=%s kind=%s: %s",
-                        session_id,
-                        e.get("id"),
-                        e.get("kind"),
-                        format_sqlite_error(exc),
-                    )
-        except (sqlite3.Error, RuntimeError) as exc:
-            skipped = True
-            logger.warning(
-                "Failed to read rag_summary for session %s: %s",
-                session_id,
-                format_sqlite_error(exc),
-            )
-        return rag_query_count, rag_stage_outcomes, skipped
-
     @staticmethod
     def _history_messages(snap: SessionPersistenceSnapshot) -> list[HistoryMessage]:
         """Convert snapshot history to memory-layer messages, warning on odd keys."""
@@ -439,17 +398,7 @@ class SessionPersister:
                 artifacts,
                 workflow_skipped,
             ) = self._workflow_counts(session_id, deadline)
-            rag_query_count, rag_stage_outcomes, rag_skipped = self._rag_summary(
-                session_id, deadline
-            )
-            partial_sections = [
-                name
-                for name, skipped in (
-                    ("workflow_counts", workflow_skipped),
-                    ("rag_summary", rag_skipped),
-                )
-                if skipped
-            ]
+            partial_sections = ["workflow_counts"] if workflow_skipped else []
 
             summary = {
                 "session_id": session_id,
@@ -476,8 +425,6 @@ class SessionPersister:
                 "task_count": task_count,
                 "retry_count": retry_count,
                 "artifacts": artifacts,
-                "rag_query_count": rag_query_count,
-                "rag_stage_outcomes": rag_stage_outcomes,
                 "counter_scopes": PROCESS_LIFETIME_COUNTER_KEYS,
             }
 
@@ -490,12 +437,11 @@ class SessionPersister:
                     f"{', '.join(partial_sections)}"
                 )
 
-            if artifacts or rag_stage_outcomes:
+            if artifacts:
                 logger.warning(
-                    "Session diagnostics contain sensitive fields (artifacts=%d, "
-                    "rag_stage_outcomes=%d) that will be filtered before persistence",
+                    "Session diagnostics contain sensitive fields (artifacts=%d) "
+                    "that will be filtered before persistence",
                     len(artifacts),
-                    len(rag_stage_outcomes),
                 )
 
             try:

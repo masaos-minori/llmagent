@@ -116,14 +116,13 @@ In addition to `session_summary` and `mid_turn_error`, the following `kind` valu
 | `guard_hint` | Tool Loop Guard Function | Hints emitted when tool loop guards (cycle detection, duplicate threshold exceeded) trigger |
 | `transport_failure` | Tool Runner | Transport layer failure during tool execution (tool name, server_key, error details) |
 | `serialization_event` | Tool Runner | Round-based serialization execution events |
-| `rag_query` | RAG Export Command | Pipeline diagnostics (`stage_results`, etc.) for RAG queries. Aggregated into `rag_query_count`/`rag_stage_outcomes` in `session_summary` |
 
 ### Session Summary
 
-`session_summary` is a JSON document of per-session counters: turns, tool calls and errors, LLM transport counters (partial completions, parse errors, heartbeat timeouts, reconnects), token totals, compression and fallback-truncation counts, latency, workflow counts (workflows, tasks, retries, artifact URIs) and RAG query aggregates (`rag_query_count`, `rag_stage_outcomes`). The field set is defined by the summary builder in code, not here.
+`session_summary` is a JSON document of per-session counters: turns, tool calls and errors, LLM transport counters (partial completions, parse errors, heartbeat timeouts, reconnects), token totals, compression and fallback-truncation counts, latency, and workflow counts (workflows, tasks, retries, artifact URIs). The field set is defined by the summary builder in code, not here.
 
 - The workflow fields fall back to zero or an empty list if querying the workflow DB fails.
-- `partial_sections` names the sections the summary does not assert, and a `rag_query` entry whose payload cannot be parsed counts toward `rag_query_count` while contributing no `rag_stage_outcomes`.
+- `partial_sections` names the sections the summary does not assert: `workflow_counts` when the workflow read group was skipped by the deadline or its read failed.
 - A failure to persist diagnostics is logged at DEBUG level and never blocks conversation continuation or session shutdown.
 - Session-finalization warnings go to the active output sink when the transition entry point supplies one (`CLIView` for `/clear new` and `/session load`), and fall back to the `agent.session_persister` logger otherwise.
 - `counter_scopes` lists the five process-lifetime keys (`parse_errors`, `heartbeat_timeouts`, `reconnects`, `compress_count`, `fallback_truncate_count`): their owners are `LLMClient` and `HistoryManager`, and they carry across sessions instead of resetting with the per-session counters.

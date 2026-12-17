@@ -9,7 +9,6 @@ StartupOrchestrator._start_servers().
 from __future__ import annotations
 
 import asyncio
-import json
 import os
 import re
 import sqlite3
@@ -727,7 +726,6 @@ class TestPersistSessionDiagnostics:
         mock_state_store.get_workflow_count.return_value = 0
         mock_state_store.get_execute_attempt_count.return_value = 0
         mock_state_store.get_artifact_uris.return_value = ["file:///tmp/a.txt"]
-        repl._diagnostic_store.fetch.return_value = []
 
         with (
             patch(
@@ -741,43 +739,10 @@ class TestPersistSessionDiagnostics:
         args = mock_logger.warning.call_args.args
         assert "sensitive fields" in args[0]
         assert args[1] == 1  # artifacts count
-        assert args[2] == 0  # rag_stage_outcomes count
-
-    @pytest.mark.asyncio
-    async def test_warns_when_rag_stage_outcomes_present(self):
-        """Non-empty `rag_stage_outcomes` triggers a warning naming the sensitive fields."""
-        repl = self._make_repl()
-        repl._ctx.services = None
-
-        mock_state_store = MagicMock()
-        mock_state_store.get_task_count.return_value = 0
-        mock_state_store.get_workflow_count.return_value = 0
-        mock_state_store.get_execute_attempt_count.return_value = 0
-        mock_state_store.get_artifact_uris.return_value = []
-        repl._diagnostic_store.fetch.return_value = [
-            {
-                "kind": "rag_query",
-                "content": json.dumps({"stage_results": [{"stage": "retrieve"}]}),
-            }
-        ]
-
-        with (
-            patch(
-                "agent.workflow.state_store.StateStore", return_value=mock_state_store
-            ),
-            patch("agent.session_persister.logger") as mock_logger,
-        ):
-            await repl._persister.persist_session_diagnostics()
-
-        mock_logger.warning.assert_called_once()
-        args = mock_logger.warning.call_args.args
-        assert "sensitive fields" in args[0]
-        assert args[1] == 0  # artifacts count
-        assert args[2] == 1  # rag_stage_outcomes count
 
     @pytest.mark.asyncio
     async def test_no_warning_when_no_sensitive_fields(self):
-        """Empty `artifacts` and `rag_stage_outcomes` log no warning."""
+        """Empty `artifacts` logs no warning."""
         repl = self._make_repl()
         repl._ctx.services = None
 
@@ -786,7 +751,6 @@ class TestPersistSessionDiagnostics:
         mock_state_store.get_workflow_count.return_value = 0
         mock_state_store.get_execute_attempt_count.return_value = 0
         mock_state_store.get_artifact_uris.return_value = []
-        repl._diagnostic_store.fetch.return_value = []
 
         with (
             patch(

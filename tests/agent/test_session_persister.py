@@ -330,8 +330,6 @@ class TestPersistSessionDiagnosticsRoundTrip:
         "task_count",
         "retry_count",
         "artifacts",
-        "rag_query_count",
-        "rag_stage_outcomes",
         "counter_scopes",
     }
 
@@ -517,7 +515,7 @@ class TestSingleSnapshotAndBoundedReads:
         assert orjson.loads(row[0])["turns"] == 3
 
     @pytest.mark.asyncio
-    async def test_spent_deadline_skips_both_read_groups_and_labels_the_summary(
+    async def test_spent_deadline_skips_the_read_group_and_labels_the_summary(
         self, db
     ) -> None:
         """A bounded step reports the sections it did not read instead of hiding them."""
@@ -533,12 +531,12 @@ class TestSingleSnapshotAndBoundedReads:
         summary = orjson.loads(
             db.conn.execute("SELECT content FROM session_diagnostics").fetchone()[0]
         )
-        assert summary["partial_sections"] == ["workflow_counts", "rag_summary"]
+        assert summary["partial_sections"] == ["workflow_counts"]
         # The values the snapshot already holds are still persisted.
         assert summary["turns"] == 3
         warning = view.write_warning.call_args.args[0]
         assert "captured partially" in warning
-        assert "workflow_counts" in warning and "rag_summary" in warning
+        assert "workflow_counts" in warning
 
     @pytest.mark.asyncio
     async def test_live_deadline_reads_normally_and_labels_nothing(self, db) -> None:
@@ -556,6 +554,9 @@ class TestSingleSnapshotAndBoundedReads:
             db.conn.execute("SELECT content FROM session_diagnostics").fetchone()[0]
         )
         assert "partial_sections" not in summary
+        # The removed rag_query aggregates are never written (agentobs001).
+        assert "rag_query_count" not in summary
+        assert "rag_stage_outcomes" not in summary
         view.write_warning.assert_not_called()
 
     @pytest.mark.asyncio
@@ -574,15 +575,11 @@ class TestSingleSnapshotAndBoundedReads:
             patch.object(
                 persister, "_workflow_counts", wraps=persister._workflow_counts
             ) as wf,
-            patch.object(
-                persister, "_rag_summary", wraps=persister._rag_summary
-            ) as rag,
             caplog.at_level(logging.WARNING, logger="agent.session_persister"),
         ):
             await persister.persist_session_diagnostics(deadline=deadline)
 
         assert wf.call_args.args[1] == deadline
-        assert rag.call_args.args[1] == deadline
         assert db.count() == 1  # the shortened summary is still written, labeled
 
 
@@ -825,51 +822,6 @@ class TestPersistSessionDiagnosticsReadFailure:
         assert f"RuntimeError: {self._MASKED}" in caplog.text
         assert "SECRETVALUE" not in caplog.text
         assert "/opt/llm" not in caplog.text
-
-    @pytest.mark.asyncio
-    async def test_fetch_error_labels_rag_summary_and_logs_once(
-        self, db, caplog
-    ) -> None:
-        view = MagicMock()
-        persister = SessionPersister(
-            _ctx(1), DiagnosticStore(DiagnosticsConfig(), db_config=MIN_DB_CONFIG), view
-        )
-
-        with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
-            with patch.object(
-                persister._diagnostic_store,
-                "fetch",
-                side_effect=sqlite3.Error("rag read failed"),
-            ):
-                await persister.persist_session_diagnostics()
-
-        assert self._stored_summary(db)["partial_sections"] == ["rag_summary"]
-        assert db.count() == 1
-        warning = view.write_warning.call_args.args[0]
-        assert "captured partially" in warning and "rag_summary" in warning
-        assert len(self._warnings(caplog)) == 1
-        assert "Error: rag read failed" in caplog.text
-
-    @pytest.mark.asyncio
-    async def test_malformed_payload_counts_and_is_reported(self, db, caplog) -> None:
-        # _MemDb defaults to tuple rows; fetch() needs mapping rows to read real rows.
-        db.conn.row_factory = sqlite3.Row
-        store = DiagnosticStore(DiagnosticsConfig(), db_config=MIN_DB_CONFIG)
-        store.save(1, kind="rag_query", content="{not valid json")
-        view = MagicMock()
-        persister = SessionPersister(_ctx(1), store, view)
-
-        with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
-            await persister.persist_session_diagnostics()
-
-        summary = self._stored_summary(db)
-        assert summary["rag_query_count"] == 1
-        # DiagnosticStore.save() redacts list fields in stored content (agent_09_01
-        # storage posture): the empty outcomes list lands as its redaction descriptor.
-        assert summary["rag_stage_outcomes"] == {"_redacted": True, "count": 0}
-        assert "partial_sections" not in summary
-        assert len(self._warnings(caplog)) == 1
-        assert "kind=rag_query" in caplog.text
 
 
 class TestSessionResetSummaryContract:

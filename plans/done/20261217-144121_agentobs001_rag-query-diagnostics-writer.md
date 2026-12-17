@@ -119,10 +119,10 @@ Update `docs/23_agent/agent_10_05_operations-and-observability-monitoring.md` (l
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the persister tests | Pending | — | — | |
-| 2 | Update the REPL warning tests | Pending | — | — | |
-| 3 | Remove the read side | Pending | — | — | |
-| 4 | Update the documentation | Pending | — | — | |
+| 1 | Update the persister tests | Completed | — | 20261217-153221 |  |
+| 2 | Update the REPL warning tests | Completed | — | 20261217-153221 |  |
+| 3 | Remove the read side | Completed | — | 20261217-153221 |  |
+| 4 | Update the documentation | Completed | — | 20261217-153252 |  |
 | 5 | Verification and hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -133,7 +133,8 @@ Update `docs/23_agent/agent_10_05_operations-and-observability-monitoring.md` (l
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261217-151419_03_scripts_agent_session_persister.py.md | 1, 2, 3 | Procedure | Completed | — | — |
+| implementations/20261217-151419_04_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -157,3 +158,5 @@ Update `docs/23_agent/agent_10_05_operations-and-observability-monitoring.md` (l
 | REQ-002 | Derived: removal leaves the warning's rag term unreachable | `scripts/agent/session_persister.py` | 3 | AC-1, AC-2 | `tests/agent/test_session_persister.py`, `tests/agent/test_repl.py` | Derived from confirmed evidence |
 | REQ-004 | Issue Documentation Impact; Acceptance Criteria 2 | `docs/23_agent/agent_10_05_operations-and-observability-monitoring.md` | 4 | AC-4 | N/A | Explicit in issue |
 | REQ-005 | Issue Acceptance Criteria 1; Required Changes first item | `docs/23_agent/agent_10_05_operations-and-observability-monitoring.md` | 4 | AC-4 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261217-151419 -->
