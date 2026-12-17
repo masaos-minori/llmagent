@@ -154,8 +154,8 @@ Persisted schema check: N/A. No table, index, or stored-format change.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Four docstring rewrites | In Progress | — | — | REQ-001 to REQ-005 |
-| 2 | Regression runs and report | Pending | — | — | REQ-006 |
+| 1 | Four docstring rewrites | Completed | — | 20261217-220643 | REQ-001 to REQ-005 |
+| 2 | Regression runs and report | Completed | — | — | REQ-006 regression runs 2026-12-17: rg sweep clean; targeted gates green (mcp dedup 130, shared dedup 171); full suite 20024 passed 10 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -165,10 +165,10 @@ Persisted schema check: N/A. No table, index, or stored-format change.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-213211_01_scripts_mcp_servers_dedup_gate.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261217-213211_02_scripts_shared_mcp_dedup_rows.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261217-213211_03_scripts_shared_mcp_dedup_claim.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261217-213211_04_scripts_mcp_servers_mdq_mdq_models_audit.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261217-213211_01_scripts_mcp_servers_dedup_gate.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-213211_02_scripts_shared_mcp_dedup_rows.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-213211_03_scripts_shared_mcp_dedup_claim.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-213211_04_scripts_mcp_servers_mdq_mdq_models_audit.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
