@@ -264,7 +264,7 @@ def test_invalid_rrf_k_fails_before_rrf_merge():
 
 
 def _adapter_cfg(**overrides) -> SimpleNamespace:
-    """Adapter-shaped RagConfig lacking rag_db_path (as build_rag_cfg_adapter produces)."""
+    """Service-shaped RagConfig lacking rag_db_path; resolve_rag_config(..., module_cfg=...) completes it by layering."""
     attrs = dict(
         use_search=True,
         use_refiner=False,
