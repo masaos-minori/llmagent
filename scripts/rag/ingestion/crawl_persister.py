@@ -101,7 +101,7 @@ class CrawlPersister:
             )
             return 0
         url = f"file://{path.resolve()}"
-        # Compute mtime and SHA-256 for freshness detection in ingester
+        # File-mtime conversion for freshness detection in the ingester, not a "now" value
         stat = path.stat()
         mtime_utc = datetime.fromtimestamp(stat.st_mtime, tz=UTC).strftime(
             "%Y-%m-%dT%H:%M:%SZ"
@@ -135,7 +135,7 @@ class CrawlPersister:
         unique per URL even when two URLs share an 80-character-or-longer common
         prefix and are saved within the same wall-clock second.
         """
-        ts = datetime.now().strftime("%Y%m%d%H%M%S")
+        ts = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
         slug = url_to_slug(url)
         hash8 = hashlib.sha256(url.encode("utf-8")).hexdigest()[:8]
         return self._rag_src_dir / f"{ts}-{slug}-{hash8}.json"

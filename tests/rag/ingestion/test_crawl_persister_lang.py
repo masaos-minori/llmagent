@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import orjson
@@ -451,6 +451,27 @@ class TestMakeCrawlFilePathUniqueness:
         assert len(files) == 2
         contents = {orjson.loads(f.read_bytes())["content"] for f in files}
         assert contents == {"content-a", "content-b"}
+
+
+class TestCrawlFilenameTimestamp:
+    """REQ-006: the filename prefix is the UTC rendering of the taken "now"."""
+
+    def test_prefix_is_the_utc_rendering_of_a_non_utc_now(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        fixed = datetime(2026, 12, 17, 12, 0, 0, tzinfo=timezone(timedelta(hours=9)))
+
+        class FixedDatetime(datetime):
+            @classmethod
+            def now(cls, tz: timezone | None = None) -> datetime:
+                return fixed.astimezone(tz) if tz else fixed
+
+        monkeypatch.setattr(crawl_persister, "datetime", FixedDatetime)
+        persister = CrawlPersister(rag_src_dir=str(tmp_path / "rag-src"))
+
+        name = persister.make_crawl_filepath("https://example.com/page").name
+
+        assert name.startswith("20261217030000-")
 
 
 class TestSaveHttpSkipContract:
