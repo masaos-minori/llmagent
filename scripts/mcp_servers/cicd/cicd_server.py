@@ -42,7 +42,7 @@ from shared.security.result_dto import (
     REASON_OK,
     SecurityCheckStatus,
 )
-from shared.security.startup_flow import run_startup_validation
+from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
 from mcp_servers.audit import AuditEmission, audit_failure_count, count_and_report
 from mcp_servers.cicd.cicd_credential import resolve_effective_credential
@@ -503,15 +503,7 @@ def _enforce_posture_gate() -> None:
     invents its own Ready rule. The log line carries check ids and reason codes only;
     repository and workflow names are allowlist entries.
     """
-    if _security_posture.validated:
-        return
-    failed = ", ".join(
-        f"{check.check_id}:{check.reason_code}"
-        for check in _security_posture.checks
-        if check.status is SecurityCheckStatus.FAILED
-    )
-    logger.error("cicd-mcp: security posture FAILED (%s) — refusing to bind", failed)
-    raise SystemExit(1)
+    enforce_posture_gate(_security_posture, logger, "cicd-mcp")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""scripts/shared/security/startup_flow.py — the one startup-validation ordering every MCP server runs."""
+"""scripts/shared/security/startup_flow.py — the one startup-validation ordering every MCP server runs.
+
+Members: StartupStage, StageOutcome, check_own_config_only, check_auth_token_present,
+check_published_tools_declared, run_startup_validation, enforce_posture_gate. Consumers run the
+stages in the order this module defines and gate HTTP bind on the posture they return.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +14,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
+from shared.logger import Logger
 from shared.security.posture_contract import (
     CHECK_ID_AUTH_TOKEN,
     CHECK_ID_OWN_CONFIG_ONLY,
@@ -230,6 +236,24 @@ def run_startup_validation(
         fingerprint=_posture_fingerprint(server_key, config_view),
         checks=tuple(checks),
     )
+
+
+def enforce_posture_gate(posture: SecurityPosture, logger: Logger, label: str) -> None:
+    """Refuse HTTP bind when the posture is not validated; the one copy of the gate rule.
+
+    The gate reads only `validated`: the payload `ready` is derived in
+    `make_health_response()` from dependencies plus `validated`, so no server invents its own
+    Ready rule. The log line carries check ids and reason codes only.
+    """
+    if posture.validated:
+        return
+    failed = ", ".join(
+        f"{check.check_id}:{check.reason_code}"
+        for check in posture.checks
+        if check.status is SecurityCheckStatus.FAILED
+    )
+    logger.error("%s: security posture FAILED (%s) — refusing to bind", label, failed)
+    raise SystemExit(1)
 
 
 def _log_fatal_stage(

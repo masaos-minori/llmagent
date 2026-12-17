@@ -216,13 +216,13 @@ This task is classified as **Path B**. It changes a shared leaf package and all 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `enforce_posture_gate()` to `startup_flow.py` | Pending | — | — | REQ-001 |
-| 2 | Create the characterization test file | Pending | — | — | REQ-004; commit with step 1 |
-| 3 | Delegate git, shell, mdq | Pending | — | — | REQ-002, REQ-003 |
-| 4 | Delegate read, write, delete | Pending | — | — | REQ-002, REQ-003 |
-| 5 | Delegate rag_pipeline, github, cicd | Pending | — | — | REQ-002, REQ-003, REQ-005 |
-| 6 | Delegate web_search; verify AC-1/AC-2 greps | Pending | — | — | REQ-002, REQ-003 |
-| 7 | Docs, gates, drift proof, report | Pending | — | — | REQ-007, AC-8 |
+| 1 | Add `enforce_posture_gate()` to `startup_flow.py` | In Progress | — | — | REQ-001 |
+| 2 | Create the characterization test file | In Progress | — | — | REQ-004; commit with step 1 |
+| 3 | Delegate git, shell, mdq | In Progress | — | — | REQ-002, REQ-003 |
+| 4 | Delegate read, write, delete | In Progress | — | — | REQ-002, REQ-003 |
+| 5 | Delegate rag_pipeline, github, cicd | In Progress | — | — | REQ-002, REQ-003, REQ-005 |
+| 6 | Delegate web_search; verify AC-1/AC-2 greps | In Progress | — | — | REQ-002, REQ-003 |
+| 7 | Docs, gates, drift proof, report | In Progress | — | — | REQ-007, AC-8 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -232,7 +232,18 @@ This task is classified as **Path B**. It changes a shared leaf package and all 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261217-112847_01_scripts_shared_security_startup_flow.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261217-112847_03_scripts_mcp_servers_git_git_server.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261217-112847_04_scripts_mcp_servers_shell_shell_server.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261217-112847_05_scripts_mcp_servers_mdq_mdq_server.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261217-112847_06_scripts_mcp_servers_file_read_server.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261217-112847_07_scripts_mcp_servers_file_write_server.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261217-112847_08_scripts_mcp_servers_file_delete_server.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261217-112847_09_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261217-112847_10_scripts_mcp_servers_github_github_server.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261217-112847_11_scripts_mcp_servers_cicd_cicd_server.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261217-112847_12_scripts_mcp_servers_web_search_web_search_server.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261217-112847_13_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 7 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -254,3 +265,5 @@ This task is classified as **Path B**. It changes a shared leaf package and all 
 | REQ-005 | Issue Constraints bullets 1-2, 6; `issues/done/20261029-012525_ebrev003_serverbase-posture-gate-outside-try.md` | `scripts/shared/security/startup_flow.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` | 1, 5 | AC-5 | Production path row | Explicit in issue |
 | REQ-006 | Issue Constraints bullets 5/8, Acceptance bullet 5 | `scripts/shared/security/startup_flow.py` (import shape) | 1, 3-6 | AC-6, AC-7 | Static gates row | Explicit in issue |
 | REQ-007 | Issue Documentation Impact; manifest inspection (`registry/manifests/` has no `scripts/shared/` manifest) | `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` | 7 | AC-8 | Docs row | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261217-112847 -->

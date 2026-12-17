@@ -51,8 +51,7 @@ from shared.mcp_health_contract import (
 )
 from shared.repo_identity import normalize_repo_key
 from shared.security.posture_contract import SecurityPosture
-from shared.security.result_dto import SecurityCheckStatus
-from shared.security.startup_flow import run_startup_validation
+from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 from shared.write_outcome import APPLIED_AUDIT_FAILED
 
 from mcp_servers.audit import AuditEmission, audit_failure_count, count_and_report
@@ -404,15 +403,7 @@ def _enforce_posture_gate() -> None:
     invents its own Ready rule. The log line carries check ids and reason codes only;
     repository names are allowlist entries.
     """
-    if _security_posture.validated:
-        return
-    failed = ", ".join(
-        f"{check.check_id}:{check.reason_code}"
-        for check in _security_posture.checks
-        if check.status is SecurityCheckStatus.FAILED
-    )
-    logger.error("github-mcp: security posture FAILED (%s) — refusing to bind", failed)
-    raise SystemExit(1)
+    enforce_posture_gate(_security_posture, logger, "github-mcp")
 
 
 if __name__ == "__main__":

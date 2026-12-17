@@ -39,7 +39,7 @@ from shared.security.result_dto import (
     SecurityCheckResult,
     SecurityCheckStatus,
 )
-from shared.security.startup_flow import run_startup_validation
+from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
 from mcp_servers.audit import AuditEmission, count_and_report
 from mcp_servers.dispatch import (
@@ -455,15 +455,7 @@ def _enforce_posture_gate() -> None:
     `make_health_response()` from dependencies plus `validated`, so this module never
     invents its own Ready rule. The log line carries check ids and reason codes only.
     """
-    if _security_posture.validated:
-        return
-    failed = ", ".join(
-        f"{check.check_id}:{check.reason_code}"
-        for check in _security_posture.checks
-        if check.status is SecurityCheckStatus.FAILED
-    )
-    logger.error("shell-mcp: security posture FAILED (%s) — refusing to bind", failed)
-    raise SystemExit(1)
+    enforce_posture_gate(_security_posture, logger, "shell-mcp")
 
 
 if __name__ == "__main__":

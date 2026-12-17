@@ -23,8 +23,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.logger import Logger
 from shared.security.posture_contract import SecurityPosture
-from shared.security.result_dto import SecurityCheckStatus
-from shared.security.startup_flow import run_startup_validation
+from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
 from mcp_servers.audit import AuditEmission, count_and_report, hash_query_value
 from mcp_servers.dispatch import (
@@ -368,17 +367,7 @@ def _enforce_posture_gate() -> None:
     invents its own Ready rule. The log line carries check ids and reason codes only;
     database paths, the extension path, and the internal service hosts are excluded.
     """
-    if _security_posture.validated:
-        return
-    failed = ", ".join(
-        f"{check.check_id}:{check.reason_code}"
-        for check in _security_posture.checks
-        if check.status is SecurityCheckStatus.FAILED
-    )
-    logger.error(
-        "rag-pipeline-mcp: security posture FAILED (%s) — refusing to bind", failed
-    )
-    raise SystemExit(1)
+    enforce_posture_gate(_security_posture, logger, "rag-pipeline-mcp")
 
 
 if __name__ == "__main__":

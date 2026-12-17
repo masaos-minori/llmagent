@@ -21,8 +21,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from shared.logger import Logger
 from shared.security.posture_contract import SecurityPosture
-from shared.security.result_dto import SecurityCheckStatus
-from shared.security.startup_flow import run_startup_validation
+from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
 from mcp_servers.audit import (
     INVALID_URL,
@@ -460,17 +459,7 @@ def _enforce_posture_gate() -> None:
     invents its own Ready rule. The log line carries check ids and reason codes only;
     auth tokens and browser_allowed_domains entries are excluded.
     """
-    if _security_posture.validated:
-        return
-    failed = ", ".join(
-        f"{check.check_id}:{check.reason_code}"
-        for check in _security_posture.checks
-        if check.status is SecurityCheckStatus.FAILED
-    )
-    logger.error(
-        "web-search-mcp: security posture FAILED (%s) — refusing to bind", failed
-    )
-    raise SystemExit(1)
+    enforce_posture_gate(_security_posture, logger, "web-search-mcp")
 
 
 if __name__ == "__main__":
