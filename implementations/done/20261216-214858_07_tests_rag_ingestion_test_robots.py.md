@@ -51,8 +51,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move both fixtures to the named-argument form and add the three connection values | Pending | — | — | |
-| 2 | Run the module tests and the test gate (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Move both fixtures to the named-argument form and add the three connection values | Completed | 20261217-122430 | 20261217-122430 | Files: tests/rag/ingestion/test_robots.py; Step 2 checks clean (structure no findings, stale clean, freshness re-verified after the change). Line drift: procedure cites the constructions at :371 and :439 and the dicts at :377-384 and :445-451; the current sites are the two helper methods at :371 and :440 after crawlrev002 and crawlrev007 added cases, located by content. Both fixtures pass the eight values as keyword arguments with the values the defaults produced for the three connection settings, empty path, 30, and 30000. No assertion and no mocked collaborator changed |
+| 2 | Run the module tests and the test gate (`rules/tool-gates.md`) | Completed | 20261217-122430 | 20261217-124630 | check_test_taxonomy.py passes for this module. The run is 27 passed 3 failed at 20261217-122400; the three failures are the TypeError from the WebCrawler construction path, scripts/rag/ingestion/crawler.py:103, attributed to row 8 inside the release unit. The cases that build through these two fixtures are green, which shows the added values keep the same meaning. Recorded red state, not a blocker Cleared at the end-of-unit run, 30 passed for this module at 20261217-124630 against the recorded baseline count. The 3 failures attributed to row 8 are green. check_test_taxonomy.py stays clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

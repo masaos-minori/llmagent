@@ -202,12 +202,12 @@ Blast radius basis (author judgment, supplied to `tools/fill_affected_areas.py -
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | `CrawlPersister` constructor argument and its 5 test call sites | In Progress | — | — |  |
-| 2 | `HttpFetcher` constructor arguments, fixture, and the empty-dict call site | In Progress | — | — |  |
-| 3 | `CrawlOrchestrator` constructor arguments and its 2 fixtures | In Progress | — | — |  |
-| 4 | Single parse point, deletion of the eight dead attributes, integration fixture and replaced assertion | In Progress | — | — |  |
-| 5 | Negative construction case and per-component effective-value assertions | In Progress | — | — |  |
-| 6 | Static gates, targeted and full pytest, coverage, documentation read-back, deploy hand-off | Pending | — | — | |
+| 1 | `CrawlPersister` constructor argument and its 5 test call sites | Completed | — | 20261217-125016 |  |
+| 2 | `HttpFetcher` constructor arguments, fixture, and the empty-dict call site | Completed | — | 20261217-124933 |  |
+| 3 | `CrawlOrchestrator` constructor arguments and its 2 fixtures | Completed | — | 20261217-124933 |  |
+| 4 | Single parse point, deletion of the eight dead attributes, integration fixture and replaced assertion | Completed | — | 20261217-124933 |  |
+| 5 | Negative construction case and per-component effective-value assertions | Completed | — | 20261217-124933 |  |
+| 6 | Static gates, targeted and full pytest, coverage, documentation read-back, deploy hand-off | Completed | 20261217-125200 | 20261217-125200 | Static gates green at 20261217-124630, ruff format check and check pass for scripts/rag/ingestion and tests/rag/ingestion, mypy 728 source files clean, lint-imports 10 contracts kept, check_docstrings no new violation, module size OK, vulture and bandit report nothing in the four Python targets, radon unchanged with three pre-existing C grades. Targeted and full pytest, tests/rag/ingestion 523 passed against the recorded 514 baseline, tests/rag 1105 passed against 1050, full suite 19849 passed 1 skipped. Coverage, diff-cover 100 percent on crawl_persister.py, http_fetcher.py, and orchestrator.py, and scripts/rag/ingestion/crawler.py is reported as not measured because pyproject.toml:175-176 omits it. Documentation read-back, no edit needed, rag_05_01-configuration-reference.md:33 keeps crawler.py as the only reader of config/crawler.toml and rag_02_02_ingestion_pipeline-crawler.md:70-76 still describes the required-key ValueError naming every missing key. Deploy hand-off, N/A, the four targets are rsynced as a whole and config/crawler.toml is copied unchanged, no service restart for a behavior-preserving signature change, and deploying is the user's decision, so no deploy was performed. The commit message records Option A and the four taken recommendations plus the proving test |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -217,16 +217,16 @@ Blast radius basis (author judgment, supplied to `tools/fill_affected_areas.py -
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261216-214858_01_scripts_rag_ingestion_crawl_persister.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261216-214858_02_tests_rag_ingestion_test_crawl_persister_lang.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261216-214858_03_scripts_rag_ingestion_http_fetcher.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-214858_04_tests_rag_ingestion_test_crawler_network_policy.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-214858_05_tests_rag_ingestion_test_crawler_redirects.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-214858_06_scripts_rag_ingestion_orchestrator.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-214858_07_tests_rag_ingestion_test_robots.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-214858_08_scripts_rag_ingestion_crawler.py.md | 4,6 | Procedure | Pending | — | — |
-| implementations/20261216-214858_09_tests_rag_ingestion_test_crawler_integration.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-214858_10_tests_rag_ingestion_test_crawler_config_validation.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261216-214858_01_scripts_rag_ingestion_crawl_persister.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261216-214858_02_tests_rag_ingestion_test_crawl_persister_lang.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261216-214858_03_scripts_rag_ingestion_http_fetcher.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-214858_04_tests_rag_ingestion_test_crawler_network_policy.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-214858_05_tests_rag_ingestion_test_crawler_redirects.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-214858_06_scripts_rag_ingestion_orchestrator.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-214858_07_tests_rag_ingestion_test_robots.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-214858_08_scripts_rag_ingestion_crawler.py.md | 4,6 | Procedure | Completed | — | — |
+| implementations/20261216-214858_09_tests_rag_ingestion_test_crawler_integration.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-214858_10_tests_rag_ingestion_test_crawler_config_validation.py.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

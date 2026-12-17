@@ -51,8 +51,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the five construction sites to the named-argument form | Pending | — | — | |
-| 2 | Run the file's tests and the test gate (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Move the five construction sites to the named-argument form | Completed | 20261217-121600 | 20261217-121600 | Files: tests/rag/ingestion/test_crawl_persister_lang.py; Step 2 checks clean (structure no findings, stale clean, freshness re-verified after the change). Line drift: procedure cites :98 :111 :131 :212 :243, current sites are :102 :115 :145 :267 :298, located by content per the procedure's Assumptions. Applied the five sites to the named-argument form with identical values; no assertion or test body change; the two helper fixtures that return the persister are included. The recorded baseline count of 15 tests is unchanged |
+| 2 | Run the file's tests and the test gate (`rules/tool-gates.md`) | Completed | 20261217-121600 | 20261217-124600 | check_test_taxonomy.py passes for this module. Test run is 9 passed 8 failed, 17 collected. All 8 failures are the TypeError at the WebCrawler construction path, scripts/rag/ingestion/crawler.py:113 still passes a dict, attributed to row 8 inside the release unit; the tests that construct the persister directly are green. Recorded red state, not a blocker; the file is not coverage-measured until the end-of-unit run Cleared at the end-of-unit run, 17 passed for this module at 20261217-124600, matching the count recorded after crawlrev002 and crawlrev007 added cases. The 8 failures attributed to row 8 are green now that the parse point supplies the value. check_test_taxonomy.py stays clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
