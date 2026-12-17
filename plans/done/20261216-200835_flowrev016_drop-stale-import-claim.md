@@ -122,9 +122,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure the import closure and a module-level scratch import (`scripts/agent/services/workflow_schema.py`) | Pending | — | — | |
-| 2 | Apply the outcome the measurement supports, default module-level import (`scripts/agent/services/workflow_schema.py`) | In Progress | — | — |  |
-| 3 | Run lint-imports, type, lint and test suites, then hand off deployment (`scripts/agent/services/workflow_schema.py`) | Pending | — | — | |
+| 1 | Measure the import closure and a module-level scratch import (`scripts/agent/services/workflow_schema.py`) | Completed | — | 20261217-221052 |  |
+| 2 | Apply the outcome the measurement supports, default module-level import (`scripts/agent/services/workflow_schema.py`) | Completed | — | 20261217-221052 |  |
+| 3 | Run lint-imports, type, lint and test suites, then hand off deployment (`scripts/agent/services/workflow_schema.py`) | Completed | — | 20261217-221052 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -134,7 +134,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-191350_01_scripts_agent_services_workflow_schema.py.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261217-191350_01_scripts_agent_services_workflow_schema.py.md | 1,2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

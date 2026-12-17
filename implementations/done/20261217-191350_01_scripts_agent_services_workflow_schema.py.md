@@ -11,6 +11,12 @@
 - Owner decision recorded as recommendation taken: outcome 1 (module-level import, comment deleted) when the measurement is green, outcome 2 (verified-reason comment) otherwise; outcome 3 (silence) is not taken.
 - Module-level import evaluates `WORKFLOWS_DIR` at first import of this module instead of first call; the sole production importer already loads the orchestrator (hence the loader) first, and the tests pass `workflows_dir=tmp_path`.
 
+- Memo3 adversarial revalidation at HEAD `2e05acd4e` (2026-12-17): the function-local import with
+  the `lazy to avoid circular import` comment is `:23-26` inside `check_workflow_definition()`
+  (`:21`); `rg 'from agent\\.(services|orchestrator)|import agent\\.services' scripts/agent/workflow`
+  still finds no match; the sole production importer is `scripts/agent/startup_component_init.py:16`,
+  which imports `agent.orchestrator` at `:15` first (the `scripts/db` grep hits are the unrelated
+  `build_workflow_schema_sql` symbol). Scratch measurement still runs before the edit as planned.
 ## Design decisions
 - The measurement decides: green means outcome 1, otherwise outcome 2.
 
@@ -55,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the scratch measurement and record the result | Pending | — | — | |
-| 2 | Move the import (or replace the comment) per the measurement | Pending | — | — | |
-| 3 | Run lint-imports, the three pytest orders and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Run the scratch measurement and record the result | Completed | 20261217-221052 | 20261217-221052 | implemented 2026-12-17: scratch import-closure measurement green (workflow_loader loads no agent.services), outcome 1 applied; lint-imports 10 kept; 553+244 tests green; canonical mypy clean |
+| 2 | Move the import (or replace the comment) per the measurement | Completed | 20261217-221052 | 20261217-221052 | implemented 2026-12-17: scratch import-closure measurement green (workflow_loader loads no agent.services), outcome 1 applied; lint-imports 10 kept; 553+244 tests green; canonical mypy clean |
+| 3 | Run lint-imports, the three pytest orders and the validation sequence (`rules/toolchain.md`) | Completed | 20261217-221052 | 20261217-221052 | implemented 2026-12-17: scratch import-closure measurement green (workflow_loader loads no agent.services), outcome 1 applied; lint-imports 10 kept; 553+244 tests green; canonical mypy clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

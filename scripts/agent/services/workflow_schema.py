@@ -13,6 +13,12 @@ from db.config import DbConfig
 from shared.logger import Logger
 from shared.schema_fingerprint import assert_matches
 
+from agent.workflow.workflow_loader import (
+    WORKFLOWS_DIR,
+    WorkflowLoader,
+    WorkflowLoadError,
+)
+
 logger = Logger(__name__, "/opt/llm/logs/agent.log")
 
 # ── Workflow definition check ──────────────────────────────────────────────────
@@ -20,12 +26,6 @@ logger = Logger(__name__, "/opt/llm/logs/agent.log")
 
 def check_workflow_definition(workflows_dir: Path | None = None) -> None:
     """Raise RuntimeError if the workflow definition file is missing or invalid."""
-    from agent.workflow.workflow_loader import (  # lazy to avoid circular import
-        WORKFLOWS_DIR,
-        WorkflowLoader,
-        WorkflowLoadError,
-    )
-
     target_dir = workflows_dir if workflows_dir is not None else WORKFLOWS_DIR
     workflow_file = target_dir / "default.json"
     if not workflow_file.exists():
