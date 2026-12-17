@@ -6,7 +6,7 @@ Used by FileopMCPServer.py, WebSearchMCPServer.py, and GithubMCPServer.py.
 """
 
 from collections.abc import Mapping
-from typing import Any, Literal, NotRequired, Required, TypedDict
+from typing import Any, Literal, Required, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from shared.mcp_call_state_contract import (
@@ -273,11 +273,3 @@ class McpTool(TypedDict):
     idempotency_required: Required[bool]
     preview_capability: Required[PreviewCapability]
     policy_version: Required[str]
-
-
-class McpToolProperty(TypedDict):
-    """TypedDict for a single MCP tool property definition."""
-
-    type: Required[str]
-    description: Required[str]
-    minItems: NotRequired[int]

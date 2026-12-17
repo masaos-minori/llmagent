@@ -142,9 +142,9 @@ Persisted schema check: N/A. No table, index, or stored-format change; `TOOL_FIE
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `TOOL_SCHEMA_V2_FIELDS` block; reword `:54` pointer | Pending | — | — | REQ-001 |
-| 2 | Delete `McpToolProperty` + orphaned `NotRequired` import | Pending | — | — | REQ-002; commit with step 1 |
-| 3 | Full validation and report | Pending | — | — | AC-1 to AC-5 |
+| 1 | Delete `TOOL_SCHEMA_V2_FIELDS` block; reword `:54` pointer | Completed | — | 20261217-133755 | REQ-001 |
+| 2 | Delete `McpToolProperty` + orphaned `NotRequired` import | Completed | — | 20261217-133755 | REQ-002; commit with step 1 |
+| 3 | Full validation and report | Completed | 20261217-131500 | 20261217-133400 | AC-1 to AC-5 gates green: discovery 109, validator 67, test_models 12, tests/mcp_servers 4770 passed 4 skipped (= post-002 baseline, 4751 expectation outdated); run_validation_gates --full Pass incl. filtered full suite + diff-cover + pre-commit; AC-1 to AC-5 pass; vulture 9 findings unchanged (server.py middleware_type row shifted line, pre-existing); UNK-01/UNK-02 proceeded as deletion per owner default |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -154,7 +154,8 @@ Persisted schema check: N/A. No table, index, or stored-format change; `TOOL_FIE
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261217-131111_01_scripts_mcp_servers_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-131111_02_scripts_mcp_servers_models.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
