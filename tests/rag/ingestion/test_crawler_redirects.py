@@ -19,6 +19,7 @@ import logging
 from pathlib import Path
 from urllib.parse import urlparse
 
+import httpx
 import pytest
 import respx
 from httpx import Response
@@ -202,6 +203,11 @@ class TestCrawlRedirects:
                 DOWNGRADE_TARGET,
                 id="downgrade",
             ),
+            pytest.param(
+                "https://example.com/start",
+                "https://other.example/page",
+                id="cross-host",
+            ),
         ],
     )
     async def test_refused_hop_persists_nothing(
@@ -222,6 +228,15 @@ class TestCrawlRedirects:
         # The start host resolves publicly so the refusal is pinned at the hop,
         # not at the initial URL.
         stub_dns.dns["example.com"] = [PUBLIC_IP]
+        # A named hop host must also resolve publicly (crawlrev001, REQ-005) so the
+        # cross-host refusal comes from the origin rule, not the address policy.
+        # Literal hop hosts already pass through the stub, so only named hosts are added.
+        hop_host = urlparse(target).hostname
+        if hop_host is not None:
+            try:
+                ipaddress.ip_address(hop_host)
+            except ValueError:
+                stub_dns.dns.setdefault(hop_host, [PUBLIC_IP])
         config = self._config(crawl_config, tmp_path)
 
         with respx.mock:
@@ -394,3 +409,63 @@ class TestCrawlRedirects:
         assert not denied_route.called
 
         assert _saved_urls(config["rag_src_dir"]) == []
+
+    async def test_hop_host_parser_loaded_before_robots_check(
+        self,
+        crawl_config,
+        tmp_path,
+        stub_dns,
+    ) -> None:
+        """REQ-004/AC-2: the hop host's parser is loaded before robots is consulted.
+
+        With ``skip_external = false`` the flag-off path can reach another host,
+        and the hop host's parser must be loaded through ``ensure_host`` before
+        ``is_allowed`` answers for the hop URL. Before the hop policy lands
+        (crawlrev001 row 3), ``is_allowed`` answers from the empty cache without a
+        load, so this order assertion fails; it is the red-first case the Plan's
+        release unit records.
+        """
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["other.example"] = [PUBLIC_IP]
+        config = self._config(crawl_config, tmp_path)
+        config["respect_robots"] = True
+        config["skip_external"] = False
+        start = "https://example.com/start"
+        hop = "https://other.example/page"
+
+        crawler = WebCrawler(config=config)
+        cache = crawler.link_discovery._robots_cache
+        assert cache is not None
+        hop_netloc = urlparse(hop).netloc
+        order: list[str] = []
+        real_ensure_host = cache.ensure_host
+        real_is_allowed = cache.is_allowed
+
+        async def spy_ensure_host(origin: str, client: httpx.AsyncClient) -> None:
+            if urlparse(origin).netloc == hop_netloc:
+                order.append("ensure_host")
+            await real_ensure_host(origin, client)
+
+        def spy_is_allowed(url: str) -> bool:
+            if urlparse(url).netloc == hop_netloc:
+                order.append("is_allowed")
+            return real_is_allowed(url)
+
+        cache.ensure_host = spy_ensure_host
+        cache.is_allowed = spy_is_allowed
+
+        with respx.mock:
+            respx.route(method="GET", path="/robots.txt").mock(
+                return_value=Response(200, text="User-agent: *\nDisallow:")
+            )
+            respx.route(method="GET", path=self._path(start)).mock(
+                side_effect=self._redirect(hop)
+            )
+            respx.route(method="GET", path=self._path(hop)).mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=_page("Reached")
+                )
+            )
+            await crawler.crawl_site(start, "en")
+
+        assert order == ["ensure_host", "is_allowed"]

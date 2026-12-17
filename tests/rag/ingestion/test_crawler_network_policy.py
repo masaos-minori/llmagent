@@ -173,16 +173,19 @@ class TestFetchPathPolicy:
         stub_dns.dns["example.com"] = [RFC1918]
         fetcher = HttpFetcher(fetch_config)
 
-        allowed, reason = await fetcher._hop_policy(
-            "http://example.com", "http://example.com/landing"
-        )
-        assert (allowed, reason) == (False, "non-public destination")
+        async with httpx.AsyncClient() as client:
+            # The client is passed for the hop-host parser load the decision point needs
+            # (crawlrev001, REQ-004); no request is made here.
+            allowed, reason = await fetcher._hop_policy(
+                "http://example.com", "http://example.com/landing", client=client
+            )
+            assert (allowed, reason) == (False, "non-public destination")
 
-        stub_dns.dns["example.com"] = [PUBLIC_V4]
-        allowed, reason = await fetcher._hop_policy(
-            "http://example.com", "http://example.com/landing"
-        )
-        assert allowed is True
+            stub_dns.dns["example.com"] = [PUBLIC_V4]
+            allowed, reason = await fetcher._hop_policy(
+                "http://example.com", "http://example.com/landing", client=client
+            )
+            assert allowed is True
 
     @pytest.mark.asyncio
     async def test_same_host_hop_pinned_to_the_judged_address(
@@ -405,21 +408,35 @@ class TestFetchPathPolicy:
         which is what the single-resolution-per-hop guard means (ragrem008).
         """
         stub_dns.dns["other.test"] = [SECOND_PUBLIC_V4]
+        # State the flag explicitly (crawlrev001, REQ-001): this test pins the
+        # address-policy path, which the chosen rule leaves open only when the flag
+        # is off. The shared `fetch_config` fixture stays on the default for the
+        # other tests, so the flag is set in this test only.
+        fetch_config["skip_external"] = False
         fetcher = HttpFetcher(fetch_config)
         judged: dict[str, str] = {}
 
-        allowed, reason = await fetcher._hop_policy(
-            "http://example.com", "http://other.test/landing", judged=judged
-        )
-        assert (allowed, reason) == (True, "")
-        assert judged == {"other.test": SECOND_PUBLIC_V4}
+        async with httpx.AsyncClient() as client:
+            # The client is passed for the hop-host parser load the decision point
+            # needs (crawlrev001, REQ-004); no request is made here.
+            allowed, reason = await fetcher._hop_policy(
+                "http://example.com",
+                "http://other.test/landing",
+                judged=judged,
+                client=client,
+            )
+            assert (allowed, reason) == (True, "")
+            assert judged == {"other.test": SECOND_PUBLIC_V4}
 
-        stub_dns.dns["other.test"] = [str(ipaddress.ip_address("1.1.1.1"))]
-        allowed, _ = await fetcher._hop_policy(
-            "http://example.com", "http://other.test/landing", judged=judged
-        )
-        assert allowed is True
-        assert judged["other.test"] == SECOND_PUBLIC_V4
+            stub_dns.dns["other.test"] = [str(ipaddress.ip_address("1.1.1.1"))]
+            allowed, _ = await fetcher._hop_policy(
+                "http://example.com",
+                "http://other.test/landing",
+                judged=judged,
+                client=client,
+            )
+            assert allowed is True
+            assert judged["other.test"] == SECOND_PUBLIC_V4
 
     @pytest.mark.asyncio
     async def test_unparseable_content_length_falls_back_to_read_length(
