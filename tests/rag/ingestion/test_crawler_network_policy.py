@@ -41,13 +41,16 @@ METADATA = _from_range("169.254.169.0/24", 4)
 
 @pytest.fixture
 def fetch_config():
-    """Return a minimal config dict for HttpFetcher initialization."""
+    """Return the construction keyword arguments for HttpFetcher."""
     return {
         "fetch_retry": 1,
         "fetch_timeout": 5,
         "rag_db_path": "",
         "sqlite_timeout": 30,
         "sqlite_busy_timeout_ms": 30000,
+        "allowed_private_hosts": (),
+        "max_body_bytes": 2097152,
+        "skip_external": True,
     }
 
 
@@ -155,7 +158,7 @@ class TestFetchPathPolicy:
     ):
         """The initial URL is refused when its host resolves privately, before any request."""
         stub_dns.dns["example.com"] = [LOOPBACK]
-        fetcher = HttpFetcher(fetch_config)
+        fetcher = HttpFetcher(**fetch_config)
 
         with respx.mock:
             route = respx.route(method="GET", path="/start").mock(
@@ -171,7 +174,7 @@ class TestFetchPathPolicy:
     async def test_same_host_hop_runs_the_address_check(self, fetch_config, stub_dns):
         """AC-1: the same-host bypass is closed; the address check runs for same-host hops too."""
         stub_dns.dns["example.com"] = [RFC1918]
-        fetcher = HttpFetcher(fetch_config)
+        fetcher = HttpFetcher(**fetch_config)
 
         async with httpx.AsyncClient() as client:
             # The client is passed for the hop-host parser load the decision point needs
@@ -193,7 +196,7 @@ class TestFetchPathPolicy:
     ):
         """A same-host hop is requested on the judged address with Host and TLS server name preserved."""
         stub_dns.dns["example.com"] = [PUBLIC_V4]
-        fetcher = HttpFetcher(fetch_config)
+        fetcher = HttpFetcher(**fetch_config)
 
         def redirect(request: httpx.Request) -> Response:
             return Response(
@@ -227,7 +230,7 @@ class TestFetchPathPolicy:
         """A hop to a host that resolves privately is refused before the hop is requested."""
         stub_dns.dns["example.com"] = [PUBLIC_V4]
         stub_dns.dns["evil.test"] = [LOOPBACK]
-        fetcher = HttpFetcher(fetch_config)
+        fetcher = HttpFetcher(**fetch_config)
 
         def redirect(request: httpx.Request) -> Response:
             return Response(307, headers={"Location": "http://evil.test/secret"})
@@ -265,7 +268,7 @@ class TestFetchPathPolicy:
         monkeypatch.setattr(
             asyncio.base_events.BaseEventLoop, "getaddrinfo", rebinding_getaddrinfo
         )
-        fetcher = HttpFetcher(fetch_config)
+        fetcher = HttpFetcher(**fetch_config)
 
         with respx.mock:
             respx.route(method="GET", path="/start").mock(
@@ -287,7 +290,7 @@ class TestFetchPathPolicy:
     ):
         """AC-3: a non-HTML response is refused before any parse call."""
         stub_dns.dns["example.com"] = [PUBLIC_V4]
-        fetcher = HttpFetcher(fetch_config)
+        fetcher = HttpFetcher(**fetch_config)
 
         with respx.mock:
             respx.route(method="GET", path="/start").mock(
@@ -308,7 +311,7 @@ class TestFetchPathPolicy:
         stub_dns.dns["example.com"] = [PUBLIC_V4]
         config = dict(fetch_config)
         config["max_body_bytes"] = 100
-        fetcher = HttpFetcher(config)
+        fetcher = HttpFetcher(**config)
 
         with respx.mock:
             respx.route(method="GET", path="/start").mock(
@@ -331,7 +334,7 @@ class TestFetchPathPolicy:
         stub_dns.dns["example.com"] = [PUBLIC_V4]
         config = dict(fetch_config)
         config["max_body_bytes"] = 100
-        fetcher = HttpFetcher(config)
+        fetcher = HttpFetcher(**config)
 
         with respx.mock:
             respx.route(method="GET", path="/start").mock(
@@ -348,10 +351,11 @@ class TestFetchPathPolicy:
 
     @pytest.mark.asyncio
     async def test_documented_defaults_stay_fail_closed(self, fetch_config, stub_dns):
-        """AC-4: the default empty allowlist keeps a private host refused through the fetch path."""
+        """AC-4: the documented default values keep a private host refused through the fetch path."""
         stub_dns.dns["internal.test"] = [RFC1918]
-        # fetch_config carries neither new key: the documented defaults apply.
-        fetcher = HttpFetcher(fetch_config)
+        # The two policy values come from the fixture, which carries the documented
+        # defaults; no component-side default is exercised here anymore.
+        fetcher = HttpFetcher(**fetch_config)
 
         with respx.mock:
             route = respx.route(method="GET", path="/start").mock(
@@ -369,7 +373,7 @@ class TestFetchPathPolicy:
     ):
         """The documented default body bound (2097152) accepts a small HTML page through the fetch path."""
         stub_dns.dns["example.com"] = [PUBLIC_V4]
-        fetcher = HttpFetcher(fetch_config)
+        fetcher = HttpFetcher(**fetch_config)
 
         with respx.mock:
             respx.route(method="GET", path="/start").mock(
@@ -385,7 +389,7 @@ class TestFetchPathPolicy:
         self, fetch_config, stub_dns
     ):
         """AC-1: a URL with no host cannot be judged, so it is refused before any lookup."""
-        fetcher = HttpFetcher(fetch_config)
+        fetcher = HttpFetcher(**fetch_config)
 
         with respx.mock:
             route = respx.route(method="GET", path="/start").mock(
@@ -413,7 +417,7 @@ class TestFetchPathPolicy:
         # is off. The shared `fetch_config` fixture stays on the default for the
         # other tests, so the flag is set in this test only.
         fetch_config["skip_external"] = False
-        fetcher = HttpFetcher(fetch_config)
+        fetcher = HttpFetcher(**fetch_config)
         judged: dict[str, str] = {}
 
         async with httpx.AsyncClient() as client:
@@ -446,7 +450,7 @@ class TestFetchPathPolicy:
         stub_dns.dns["example.com"] = [PUBLIC_V4]
         config = dict(fetch_config)
         config["max_body_bytes"] = 100
-        fetcher = HttpFetcher(config)
+        fetcher = HttpFetcher(**config)
 
         with respx.mock:
             respx.route(method="GET", path="/start").mock(

@@ -374,13 +374,14 @@ class TestOrchestratorEagerFetch:
             link_discovery=disc,
             language_resolver=MagicMock(),
             persister=MagicMock(),
-            config={
-                "fetch_timeout": 5,
-                "crawl_delay": 0,
-                "crawl_concurrency": 1,
-                "max_pages": 500,
-                "max_depth": 0,
-            },
+            fetch_timeout=5,
+            crawl_delay=0,
+            crawl_concurrency=1,
+            max_pages=500,
+            max_depth=0,
+            rag_db_path="",
+            sqlite_timeout=30,
+            sqlite_busy_timeout_ms=30000,
         )
         orch._process_crawl_url_async = AsyncMock(return_value=None)
         return orch, disc
@@ -442,13 +443,14 @@ class TestOrchestratorRobotsGuard:
             link_discovery=disc,
             language_resolver=lang_resolver,
             persister=MagicMock(),
-            config={
-                "fetch_timeout": 5,
-                "crawl_delay": 0,
-                "crawl_concurrency": 1,
-                "max_pages": 50,
-                "max_depth": max_depth,
-            },
+            fetch_timeout=5,
+            crawl_delay=0,
+            crawl_concurrency=1,
+            max_pages=50,
+            max_depth=max_depth,
+            rag_db_path="",
+            sqlite_timeout=30,
+            sqlite_busy_timeout_ms=30000,
         )
         orch._http_fetcher.get_conditional_headers = MagicMock(return_value=None)
         return orch

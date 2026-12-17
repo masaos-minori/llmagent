@@ -66,7 +66,16 @@ class TestHttpRetryOnTransientFailure:
 
         config = dict(mock_config)
         config["fetch_retry"] = 3
-        fetcher = HttpFetcher(config=config)
+        fetcher = HttpFetcher(
+            fetch_retry=config["fetch_retry"],
+            fetch_timeout=config["fetch_timeout"],
+            sqlite_timeout=config["sqlite_timeout"],
+            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
+            rag_db_path=config["rag_db_path"],
+            allowed_private_hosts=config["allowed_private_hosts"],
+            max_body_bytes=config["max_body_bytes"],
+            skip_external=config["skip_external"],
+        )
 
         result = await fetcher.fetch_html(
             "http://example.com/page", client, extra_headers=None
@@ -105,7 +114,16 @@ class TestHttpRetryOnTransientFailure:
 
         config = dict(mock_config)
         config["fetch_retry"] = 2
-        fetcher = HttpFetcher(config=config)
+        fetcher = HttpFetcher(
+            fetch_retry=config["fetch_retry"],
+            fetch_timeout=config["fetch_timeout"],
+            sqlite_timeout=config["sqlite_timeout"],
+            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
+            rag_db_path=config["rag_db_path"],
+            allowed_private_hosts=config["allowed_private_hosts"],
+            max_body_bytes=config["max_body_bytes"],
+            skip_external=config["skip_external"],
+        )
 
         result = await fetcher.fetch_html(
             "http://example.com/page", client, extra_headers=None
@@ -131,7 +149,16 @@ class TestResponseSkippingContentFetch:
         resp_mock.is_success = True
         client.get = AsyncMock(return_value=resp_mock)
 
-        fetcher = HttpFetcher(config=mock_config)
+        fetcher = HttpFetcher(
+            fetch_retry=mock_config["fetch_retry"],
+            fetch_timeout=mock_config["fetch_timeout"],
+            sqlite_timeout=mock_config["sqlite_timeout"],
+            sqlite_busy_timeout_ms=mock_config["sqlite_busy_timeout_ms"],
+            rag_db_path=mock_config["rag_db_path"],
+            allowed_private_hosts=mock_config["allowed_private_hosts"],
+            max_body_bytes=mock_config["max_body_bytes"],
+            skip_external=mock_config["skip_external"],
+        )
 
         result = await fetcher.fetch_html(
             "http://example.com/page", client, extra_headers=None
@@ -156,7 +183,16 @@ class TestResponseSkippingContentFetch:
 
         config = dict(mock_config)
         config["rag_db_path"] = ":memory:"
-        fetcher = HttpFetcher(config=config)
+        fetcher = HttpFetcher(
+            fetch_retry=config["fetch_retry"],
+            fetch_timeout=config["fetch_timeout"],
+            sqlite_timeout=config["sqlite_timeout"],
+            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
+            rag_db_path=config["rag_db_path"],
+            allowed_private_hosts=config["allowed_private_hosts"],
+            max_body_bytes=config["max_body_bytes"],
+            skip_external=config["skip_external"],
+        )
 
         # Mock DB to return conditional headers
         with patch.object(
@@ -432,15 +468,16 @@ class TestMaxPagesBoundaryCondition:
         assert len(boom_logs) == 1
         assert "never retrieved" not in caplog.text
 
-    def test_max_pages_fallback_default(self, mock_config):
-        """Both consumers default max_pages to 200 (matching deployed config) when absent."""
+    def test_max_pages_default_applied_at_parse_point(self, mock_config):
+        """The parse point applies the 200 default for max_pages when the key is absent."""
         config_without_max_pages = {
             k: v for k, v in mock_config.items() if k != "max_pages"
         }
 
         crawler = WebCrawler(config=config_without_max_pages)
 
-        assert crawler._max_pages == 200
+        # The facade no longer holds the value, so the effective value the parse
+        # point supplied is read through the component that consumes it (REQ-007).
         assert crawler.orchestrator._max_pages == 200
 
 
@@ -572,7 +609,16 @@ class TestConditionalHeadersMisconfiguration:
         """Empty rag_db_path returns {} without raising ValueError (REQ-002)."""
         from rag.ingestion.http_fetcher import HttpFetcher
 
-        fetcher = HttpFetcher(config=mock_config)
+        fetcher = HttpFetcher(
+            fetch_retry=mock_config["fetch_retry"],
+            fetch_timeout=mock_config["fetch_timeout"],
+            sqlite_timeout=mock_config["sqlite_timeout"],
+            sqlite_busy_timeout_ms=mock_config["sqlite_busy_timeout_ms"],
+            rag_db_path=mock_config["rag_db_path"],
+            allowed_private_hosts=mock_config["allowed_private_hosts"],
+            max_body_bytes=mock_config["max_body_bytes"],
+            skip_external=mock_config["skip_external"],
+        )
         result = fetcher.get_conditional_headers("http://example.com/page")
 
         assert result == {}
@@ -583,7 +629,16 @@ class TestConditionalHeadersMisconfiguration:
 
         config = dict(mock_config)
         config["rag_db_path"] = ":memory:"
-        fetcher = HttpFetcher(config=config)
+        fetcher = HttpFetcher(
+            fetch_retry=config["fetch_retry"],
+            fetch_timeout=config["fetch_timeout"],
+            sqlite_timeout=config["sqlite_timeout"],
+            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
+            rag_db_path=config["rag_db_path"],
+            allowed_private_hosts=config["allowed_private_hosts"],
+            max_body_bytes=config["max_body_bytes"],
+            skip_external=config["skip_external"],
+        )
 
         # No documents table in a fresh :memory: DB -> caught OperationalError.
         result = fetcher.get_conditional_headers("http://example.com/page")
@@ -598,7 +653,16 @@ class TestConditionalHeadersMisconfiguration:
 
         from rag.ingestion.http_fetcher import HttpFetcher
 
-        fetcher = HttpFetcher(config=mock_config)
+        fetcher = HttpFetcher(
+            fetch_retry=mock_config["fetch_retry"],
+            fetch_timeout=mock_config["fetch_timeout"],
+            sqlite_timeout=mock_config["sqlite_timeout"],
+            sqlite_busy_timeout_ms=mock_config["sqlite_busy_timeout_ms"],
+            rag_db_path=mock_config["rag_db_path"],
+            allowed_private_hosts=mock_config["allowed_private_hosts"],
+            max_body_bytes=mock_config["max_body_bytes"],
+            skip_external=mock_config["skip_external"],
+        )
         with caplog.at_level(logging.WARNING, logger="rag.ingestion.http_fetcher"):
             fetcher.get_conditional_headers("http://example.com/a")
             fetcher.get_conditional_headers("http://example.com/b")
@@ -667,7 +731,16 @@ class TestSessionDbParameter:
 
         config = dict(mock_config)
         config["rag_db_path"] = str(tmp_path / "rag.db")
-        fetcher = HttpFetcher(config=config)
+        fetcher = HttpFetcher(
+            fetch_retry=config["fetch_retry"],
+            fetch_timeout=config["fetch_timeout"],
+            sqlite_timeout=config["sqlite_timeout"],
+            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
+            rag_db_path=config["rag_db_path"],
+            allowed_private_hosts=config["allowed_private_hosts"],
+            max_body_bytes=config["max_body_bytes"],
+            skip_external=config["skip_external"],
+        )
         helper = self._seeded_helper(tmp_path)
 
         with_db = fetcher.get_conditional_headers("http://example.com/page", db=helper)
@@ -686,7 +759,16 @@ class TestSessionDbParameter:
 
         config = dict(mock_config)
         config["rag_db_path"] = str(tmp_path / "rag.db")
-        fetcher = HttpFetcher(config=config)
+        fetcher = HttpFetcher(
+            fetch_retry=config["fetch_retry"],
+            fetch_timeout=config["fetch_timeout"],
+            sqlite_timeout=config["sqlite_timeout"],
+            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
+            rag_db_path=config["rag_db_path"],
+            allowed_private_hosts=config["allowed_private_hosts"],
+            max_body_bytes=config["max_body_bytes"],
+            skip_external=config["skip_external"],
+        )
         helper = self._seeded_helper(tmp_path)
 
         fetcher.get_conditional_headers("http://example.com/page", db=helper)
@@ -707,7 +789,16 @@ class TestSessionDbParameter:
         helper.open(row_factory=True)  # No documents table in a fresh DB
         config = dict(mock_config)
         config["rag_db_path"] = str(tmp_path / "rag.db")
-        fetcher = HttpFetcher(config=config)
+        fetcher = HttpFetcher(
+            fetch_retry=config["fetch_retry"],
+            fetch_timeout=config["fetch_timeout"],
+            sqlite_timeout=config["sqlite_timeout"],
+            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
+            rag_db_path=config["rag_db_path"],
+            allowed_private_hosts=config["allowed_private_hosts"],
+            max_body_bytes=config["max_body_bytes"],
+            skip_external=config["skip_external"],
+        )
 
         assert (
             fetcher.get_conditional_headers("http://example.com/page", db=helper) == {}

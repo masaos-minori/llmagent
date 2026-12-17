@@ -160,7 +160,16 @@ class TestHostIsPublicPolicy:
         monkeypatch.setattr(
             asyncio.base_events.BaseEventLoop, "getaddrinfo", failing_getaddrinfo
         )
-        fetcher = HttpFetcher({})
+        fetcher = HttpFetcher(
+            fetch_retry=3,
+            fetch_timeout=15,
+            sqlite_timeout=30,
+            sqlite_busy_timeout_ms=30000,
+            rag_db_path="",
+            allowed_private_hosts=(),
+            max_body_bytes=2097152,
+            skip_external=True,
+        )
         allowed, reason = await fetcher._hop_policy(START, "http:///x")
         assert (allowed, reason) == (False, "non-public destination")
 

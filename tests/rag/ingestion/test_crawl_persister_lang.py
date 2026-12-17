@@ -99,7 +99,7 @@ class TestCrawlEnvelope:
         self._assert_envelope(orjson.loads(path.read_bytes()), path)
 
     def test_http_payload_carries_the_envelope(self, tmp_path: Path) -> None:
-        persister = CrawlPersister({"rag_src_dir": str(tmp_path / "rag-src")})
+        persister = CrawlPersister(rag_src_dir=str(tmp_path / "rag-src"))
 
         persister.save_http(
             "http://example.com/a", title="A", lang="en", content="body", code_blocks=[]
@@ -112,7 +112,7 @@ class TestCrawlEnvelope:
         self, tmp_path: Path
     ) -> None:
         """Both crawl writers source the envelope values from the canonical constants."""
-        persister = CrawlPersister({"rag_src_dir": str(tmp_path / "rag-src-http")})
+        persister = CrawlPersister(rag_src_dir=str(tmp_path / "rag-src-http"))
         persister.save_http(
             "http://example.com/a", title="A", lang="en", content="body", code_blocks=[]
         )
@@ -142,7 +142,7 @@ class TestCrawlEnvelope:
         assert orchestrator._SUPPORTED_LANGS is crawler_utils._SUPPORTED_LANGS
 
     def test_generation_id_follows_the_content(self, tmp_path: Path) -> None:
-        persister = CrawlPersister({"rag_src_dir": str(tmp_path / "rag-src")})
+        persister = CrawlPersister(rag_src_dir=str(tmp_path / "rag-src"))
         ids = []
         for content in ("one", "two"):
             persister.save_http(
@@ -264,7 +264,7 @@ class TestCrawlFilePlusAutoDispatch:
 
 class TestMakeCrawlFilePathUniqueness:
     def _persister(self, tmp_path: Path) -> CrawlPersister:
-        return CrawlPersister({"rag_src_dir": str(tmp_path / "rag-src")})
+        return CrawlPersister(rag_src_dir=str(tmp_path / "rag-src"))
 
     def test_long_prefix_urls_produce_distinct_paths(self, tmp_path: Path) -> None:
         persister = self._persister(tmp_path)
@@ -295,7 +295,7 @@ class TestMakeCrawlFilePathUniqueness:
 
 class TestSaveHttpSkipContract:
     def _persister(self, tmp_path: Path) -> CrawlPersister:
-        return CrawlPersister({"rag_src_dir": str(tmp_path / "rag-src")})
+        return CrawlPersister(rag_src_dir=str(tmp_path / "rag-src"))
 
     @pytest.mark.parametrize(
         ("lang", "content", "code_blocks"),
