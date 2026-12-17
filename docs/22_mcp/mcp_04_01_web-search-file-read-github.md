@@ -77,7 +77,7 @@ Per-server design specification: purpose, security boundary, failure behavior, a
 - Traversal limits report a structured truncation reason in the response's `truncation_reason` field: `max_tree_nodes` (2000) reports `node_limit`, `max_scanned_files` (5000) reports `scanned_file_limit`, `max_total_scan_bytes` (10485760) reports `byte_limit`, and `traversal_deadline_sec` (10.0) reports `deadline`. Proven by `tests/mcp_servers/file/test_read_service.py::test_search_scanned_file_limit` and `test_search_byte_limit`; path traversal outside `allowed_dirs` is refused by `test_resolve_safe_rejects_traversal_etc_shadow`.
 - `read_text_file` rejects simultaneous `head` and `tail` through model validation (422).
 - On direct `POST /v1/call_tool`, the registered request-model validator enforces the exported `inputSchema`: unknown fields are rejected before the dispatch call. The failure shape is the handler-level error result (`is_error: true`, HTTP 200), not 422, because FastAPI never runs this validator. Proven by `tests/mcp_servers/file/test_call_tool_validation.py`.
-- Error mapping: `FileAuthorizationError` 403, `FileNotFoundError` 404, `FileValidationError` 400 or 422 (as registered by the server's validation-error handler).
+- Error mapping: `FileAuthorizationError` 403, `FileNotFoundError` 404, `FileValidationError` 422. Mapping is registered once by `setup_exception_handlers` in `file/common.py` and called by each file server.
 - `/health`: `dependencies.filesystem` reports a workspace root that is not a directory; HTTP 200 when ready, 503 when degraded.
 - `GET /list_allowed_directories` is an auxiliary endpoint, not an MCP tool.
 - Logs: `<log_dir>/file-read-mcp.log`. Audit: file-read-mcp writes no audit log (no shared or dedicated layer).

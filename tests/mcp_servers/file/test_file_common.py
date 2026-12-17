@@ -7,7 +7,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from fastapi import Request
+from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
 from mcp_servers.file.common import (
     FileAuthorizationError,
     FileValidationError,
@@ -22,6 +23,7 @@ from mcp_servers.file.common import (
     require_dir,
     require_file,
     resolve_safe,
+    setup_exception_handlers,
 )
 
 _DUMMY_REQUEST = Request({"type": "http", "method": "GET", "path": "/", "headers": []})
@@ -260,6 +262,46 @@ class TestExceptionHandlers:
         )
         assert response.status_code == 422
         assert b"bad input" in response.body
+
+
+class TestSetupExceptionHandlers:
+    def test_auth_error_maps_to_403(self) -> None:
+        app = FastAPI()
+        setup_exception_handlers(app)
+
+        @app.get("/auth-error")
+        async def _raise_auth_error() -> None:
+            raise FileAuthorizationError("denied")
+
+        response = TestClient(app, raise_server_exceptions=False).get("/auth-error")
+        assert response.status_code == 403
+        assert b"denied" in response.content
+
+    def test_not_found_maps_to_404(self) -> None:
+        app = FastAPI()
+        setup_exception_handlers(app)
+
+        @app.get("/not-found")
+        async def _raise_not_found() -> None:
+            raise FileNotFoundError("missing")
+
+        response = TestClient(app, raise_server_exceptions=False).get("/not-found")
+        assert response.status_code == 404
+        assert b"missing" in response.content
+
+    def test_validation_error_maps_to_422(self) -> None:
+        app = FastAPI()
+        setup_exception_handlers(app)
+
+        @app.get("/validation-error")
+        async def _raise_validation_error() -> None:
+            raise FileValidationError("bad input")
+
+        response = TestClient(app, raise_server_exceptions=False).get(
+            "/validation-error"
+        )
+        assert response.status_code == 422
+        assert b"bad input" in response.content
 
 
 class TestHealth:

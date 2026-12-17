@@ -16,7 +16,7 @@ import stat as _stat
 from collections.abc import Sequence
 from pathlib import Path
 
-from fastapi import Request
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import (
@@ -224,6 +224,13 @@ def _make_error_handler(status_code: int):
 _on_auth_error = _make_error_handler(403)
 _on_not_found = _make_error_handler(404)
 _on_validation_error = _make_error_handler(422)
+
+
+def setup_exception_handlers(app: FastAPI) -> None:
+    """Register the file domain's 403/404/422 exception handlers on the FastAPI app."""
+    app.add_exception_handler(FileAuthorizationError, _on_auth_error)
+    app.add_exception_handler(FileNotFoundError, _on_not_found)
+    app.add_exception_handler(FileValidationError, _on_validation_error)
 
 
 async def _health(

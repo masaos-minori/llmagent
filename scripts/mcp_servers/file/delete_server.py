@@ -38,12 +38,9 @@ from mcp_servers.dispatch import (
 from mcp_servers.execution_context import ExecutionContext, ExecutionContextError
 from mcp_servers.file.common import (
     FileAuthorizationError,
-    FileValidationError,
     _health,
-    _on_auth_error,
-    _on_not_found,
-    _on_validation_error,
     availability_flags,
+    setup_exception_handlers,
 )
 from mcp_servers.file.delete_models import (
     FileDeleteConfig,
@@ -117,9 +114,7 @@ app = FastAPI(
 require_auth_token("file-delete-mcp", "MCP_FILE_DELETE_AUTH_TOKEN", _cfg.auth_token)
 attach_auth_middleware(app, _cfg.auth_token)
 
-app.add_exception_handler(FileAuthorizationError, _on_auth_error)
-app.add_exception_handler(FileNotFoundError, _on_not_found)
-app.add_exception_handler(FileValidationError, _on_validation_error)
+setup_exception_handlers(app)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
