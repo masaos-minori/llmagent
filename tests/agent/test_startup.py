@@ -425,3 +425,14 @@ class TestCheckServicesFatalErrorMessageWithRemediation:
         assert isinstance(exc, RuntimeError)
         # Should contain both FATAL outcome messages
         assert "mcp_auth" in str(exc) or "MCP server(s)" in str(exc)
+
+
+class TestMCPServerMcpToolsDefault:
+    """Tests for the MCPServer.mcp_tools base-class default (mcpsrvrev012)."""
+
+    def test_base_default_exists_and_is_empty(self) -> None:
+        """Assert that MCPServer declares mcp_tools with a real empty-list default."""
+        from mcp_servers.server import MCPServer
+
+        assert "mcp_tools" in vars(MCPServer)
+        assert MCPServer.mcp_tools == []

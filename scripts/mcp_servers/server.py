@@ -273,7 +273,9 @@ class MCPServer:
     http_port: int  # e.g. 8004
     app_module: str  # uvicorn target, e.g. "WebSearchMCPServer:app"
     own_config_file: str = ""  # e.g. "web_search_mcp_server.toml"; set by subclasses
-    mcp_tools: list[McpTool]  # tool definitions (retained for subclass reference)
+    mcp_tools: list[
+        McpTool
+    ] = []  # tool definitions; every server overrides with its TOOL_LIST
 
     async def dispatch(
         self,
@@ -408,8 +410,8 @@ class MCPServer:
         # creation-time lookup that reads the store handle `configure_control` just
         # opened. Entries without a name or policy are skipped, matching the fail-safe
         # shape of the retry-policy call below.
-        configure_reconciliation_policies(getattr(self, "mcp_tools", ()))
-        register_audit_reconcilers(getattr(self, "mcp_tools", ()), created_epoch_for)
+        configure_reconciliation_policies(self.mcp_tools)
+        register_audit_reconcilers(self.mcp_tools, created_epoch_for)
 
         # Audit bootstrap (plan auditsql003 row 24, REQ-009): the process client is built once
         # here from this server's key, which is the `service` value the client stamps at append,
@@ -427,8 +429,8 @@ class MCPServer:
                 self.server_name,
             )
 
-        configure_tool_retry_policies(getattr(self, "mcp_tools", ()))
-        configure_tool_preview_capabilities(getattr(self, "mcp_tools", ()))
+        configure_tool_retry_policies(self.mcp_tools)
+        configure_tool_preview_capabilities(self.mcp_tools)
 
         self._enforce_startup_posture_gate()
 
