@@ -10,6 +10,7 @@
 - The Plan was re-verified at HEAD `5e8a0d425` after crawlrev001-004 landed; locate every site by content, not by line number (the Plan's line references predate those commits). The Plan's `Depends on` bullet (crawlrev001) is satisfied: its decision point `_hop_policy` is in `http_fetcher.py`.
 - The two spellings produce identical strings for the same URL (`normalize_url` cannot change scheme or netloc), so this is single-spelling only (Plan Step 2 correction).
 - Depends on procedure 01 for `origin_of`.
+- Findings: both sites were located by their content, as the procedure states. Both parsed locals became unused and were dropped, which left the `urllib.parse` import unused in this module, so it was removed to keep `ruff` clean. `normalize_url(start_url)` remains for the queue entry, so the anchor and the key are the same strings as before.
 
 ## Design decisions
 - Keep the robots cache keyed by host exactly as today; only the string construction moves.
@@ -55,9 +56,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the two origin derivations with `origin_of` | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) and `tests/rag/ingestion` | Pending | — | — | |
-| 3 | N/A: documentation is covered by the separate procedure for the crawler doc | Pending | — | — | |
+| 1 | Replace the two origin derivations with `origin_of` | Completed | 2026-12-17 | 2026-12-17 | both derivations call origin_of; unused locals and the unused import dropped |
+| 2 | Run the validation sequence (`rules/toolchain.md`) and `tests/rag/ingestion` | Completed | 2026-12-17 | 2026-12-17 | both derivations call origin_of; unused locals and the unused import dropped |
+| 3 | N/A: documentation is covered by the separate procedure for the crawler doc | Completed | 2026-12-17 | 2026-12-17 | both derivations call origin_of; unused locals and the unused import dropped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

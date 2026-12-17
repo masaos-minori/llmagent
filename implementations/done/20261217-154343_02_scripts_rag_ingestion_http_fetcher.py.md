@@ -10,6 +10,7 @@
 - The Plan was re-verified at HEAD `5e8a0d425` after crawlrev001-004 landed; locate every site by content, not by line number (the Plan's line references predate those commits). The Plan's `Depends on` bullet (crawlrev001) is satisfied: its decision point `_hop_policy` is in `http_fetcher.py`.
 - Step 3a correction recorded in the Plan: `origin_host = urlparse(origin).hostname` in `fetch_html` and `_hop_policy` is a lookup key for the judged-address map (`judged.get(origin_host)`, `_judge_hop_address`), not a comparison, so it stays; only the two `url_host != origin_host` comparisons become `same_host` calls.
 - Depends on the symbols created by procedure 01 (`REDIRECT_STATUSES`, `MAX_REDIRECT_HOPS`, `resolve_redirect_target`, `same_host`); this procedure runs after it.
+- Findings recorded at this run's HEAD (pre-implementation): the two `url_host != origin_host` comparisons are confirmed in `_hop_policy` (the cross-origin refusal and the `_load_hop_parser` guard), and `origin_host` is used only as a lookup key (`judged.get(origin_host)` in `fetch_html` and `_judge_hop_address`), so Step 3a's correction holds and it stays. No test reads this module's private hop names, so deleting `_REDIRECT_STATUS` and `_MAX_REDIRECT_HOPS` is safe; after the edit the `urllib.parse` import is `urlparse` only and the completion-criteria grep returns nothing. Both refusal logs and the `FetchFailed()` outcomes are unchanged, and the 49 pins pass unmodified.
 
 ## Design decisions
 - The page loop keeps its own trailing-slash strip: `_redirect_target` returns `resolve_redirect_target(...)` with `.rstrip("/")` applied, so the hop string it produces is byte-identical to today.
@@ -58,10 +59,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Switch the status set, hop cap and resolver to the shared vocabulary | Pending | — | — | |
-| 2 | Replace the two hostname comparisons in `_hop_policy` with `same_host` (release unit part) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the redirect and network-policy tests | Pending | — | — | |
-| 4 | N/A: documentation is covered by the separate procedure for the crawler doc | Pending | — | — | |
+| 1 | Switch the status set, hop cap and resolver to the shared vocabulary | Completed | 2026-12-17 | 2026-12-17 | shared vocabulary adopted; pins pass unmodified (49 passed), completion grep clean |
+| 2 | Replace the two hostname comparisons in `_hop_policy` with `same_host` (release unit part) | Completed | 2026-12-17 | 2026-12-17 | shared vocabulary adopted; pins pass unmodified (49 passed), completion grep clean |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the redirect and network-policy tests | Completed | 2026-12-17 | 2026-12-17 | shared vocabulary adopted; pins pass unmodified (49 passed), completion grep clean |
+| 4 | N/A: documentation is covered by the separate procedure for the crawler doc | N/A | 2026-12-17 | — | documentation covered by the separate procedure for the crawler doc |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

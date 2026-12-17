@@ -10,6 +10,7 @@
 - The Plan was re-verified at HEAD `5e8a0d425` after crawlrev001-004 landed; locate every site by content, not by line number (the Plan's line references predate those commits). The Plan's `Depends on` bullet (crawlrev001) is satisfied: its decision point `_hop_policy` is in `http_fetcher.py`.
 - After crawlrev004 the depth gate is `depth_within_bound` at the top of `enqueue_links`; it stays as is.
 - The decision logic (nofollow, `same_origin`, robots) is unchanged; only the return value changes, so an anchor that passed before returns a non-empty string and a rejected one returns `None`.
+- Findings: the second join and the `href` local in `enqueue_links` were confirmed at HEAD and removed; `urljoin` now appears as the import plus one call inside `should_enqueue_link`. `depth_within_bound` at the top of `enqueue_links` stays as is. The signature change is internal: the only production caller is `enqueue_links`.
 
 ## Design decisions
 - Return `str | None` rather than a tuple or a second helper: the resolved URL is the only extra datum, and `None` is the existing rejection signal.
@@ -57,9 +58,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change `should_enqueue_link` to return the resolved URL or `None` and enqueue that value | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) and the three affected test modules | Pending | — | — | |
-| 3 | N/A: documentation is covered by the separate procedure for the crawler doc | Pending | — | — | |
+| 1 | Change `should_enqueue_link` to return the resolved URL or `None` and enqueue that value | Completed | 2026-12-17 | 2026-12-17 | single join confirmed; pins re-pinned by docs 06 and 07; module green |
+| 2 | Run the validation sequence (`rules/toolchain.md`) and the three affected test modules | Completed | 2026-12-17 | 2026-12-17 | single join confirmed; pins re-pinned by docs 06 and 07; module green |
+| 3 | N/A: documentation is covered by the separate procedure for the crawler doc | Completed | 2026-12-17 | 2026-12-17 | single join confirmed; pins re-pinned by docs 06 and 07; module green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

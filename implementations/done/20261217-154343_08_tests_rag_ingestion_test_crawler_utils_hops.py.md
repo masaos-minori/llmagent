@@ -10,6 +10,8 @@
 - The Plan was re-verified at HEAD `5e8a0d425` after crawlrev001-004 landed; locate every site by content, not by line number (the Plan's line references predate those commits). The Plan's `Depends on` bullet (crawlrev001) is satisfied: its decision point `_hop_policy` is in `http_fetcher.py`.
 - The defrag parity test is written to fail against the pre-change robots loop and pass after procedure 03: record the failing run in this procedure's Execution Status Notes by running it before procedure 03 lands when the procedures are executed in one session, or by `git stash`-free means (a worktree) otherwise.
 - Uses the existing `stub_dns` fixture of `tests/conftest.py` and `respx` as `test_robots.py` does (`PUBLIC_IP`-style constants are redefined locally, not imported).
+- Finding against the Method as written: the defrag parity cannot be pinned through the recorded request URL. `httpx` drops the fragment when it builds the request, so `respx` records `http://93.184.216.34/a/` for both the join-only target and the defragged target — the wire request is identical. The pin therefore reads the `robots hop` line the robots loop logs for the target it judged, which is the observable boundary of the resolver result; the request-URL assertion stays as the record that the wire request is unchanged.
+- Red-then-green evidence: against HEAD's join-only robots loop the pin failed with `AssertionError: 'robots hop: http://example.com/robots.txt -> http://example.com/a/#frag' != '... -> http://example.com/a/'`; after procedure 03 the module is green (12 passed). The red run used a single-path `git checkout` of `scripts/rag/ingestion/robots.py` and the file was restored afterwards.
 
 ## Design decisions
 - Test the two loops through their public entry points (`HttpFetcher.fetch_html`, `RobotsCache.ensure_host`) with `respx`, not through private helpers, so the tests observe the shared behavior.
@@ -58,9 +60,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module with the resolver, origin and constant tests | Pending | — | — | |
-| 2 | Add the defrag parity and hop-cap parity tests; record the failing-then-passing sequence | Pending | — | — | |
-| 3 | Run the module and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Create the module with the resolver, origin and constant tests | Completed | 2026-12-17 | 2026-12-17 | defrag parity red at the join-only loop, green after procedure 03; 12 passed |
+| 2 | Add the defrag parity and hop-cap parity tests; record the failing-then-passing sequence | Completed | 2026-12-17 | 2026-12-17 | defrag parity red at the join-only loop, green after procedure 03; 12 passed |
+| 3 | Run the module and the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-17 | 2026-12-17 | defrag parity red at the join-only loop, green after procedure 03; 12 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

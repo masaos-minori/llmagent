@@ -10,6 +10,7 @@
 - Execution order across this Plan's procedures (the document numbers follow the Plan's target-row order, not the execution order): 08 (characterization tests, run green against the current two files first), then 01 (move step), 04 and 05 (repoint importers), 02 and 03 (delete the old modules), 09 (baseline rows; same commit as the move), then 06 and 07 (single owner for the auto rule), and last the single-owner steps of 01 and 08. Execution precondition: crawlrev005's procedures are implemented (no `# noqa: E402` in the two source files and in `orchestrator.py`'s import blocks); if they are not, stop and report, because the merged module must not inherit the false circular-import comment. The Plan was re-verified at HEAD `5e8a0d425` (crawlrev001-004 landed; crawlrev002's language-set change does not touch the moved bodies). Locate sites by content, not by line number.
 - The two class bodies are moved verbatim first; `ContentExtractor.extract_content` keeps the order `extract_code_blocks` then `extract_text` because the `<pre>` decompose must precede text extraction.
 - The merged size is measured after the move and recorded (UNK-05); if it is under 2048 B, report the number and do not split the module.
+- Findings: the execution precondition holds at HEAD — no E402 pragma anywhere in `scripts/rag/ingestion`, so nothing is inherited. REQ-002 is already satisfied at HEAD: neither source module carries a TYPE_CHECKING import or block, so the housekeeping step for it has nothing to delete and only the merged module has to keep the shape; REQ-003 still applies, because the constructor at HEAD carries `min_chunk: int = 0`. The importer set is confirmed by content scan: the two sites in crawler.py, the two in orchestrator.py, and the characterization module of document 08; no other file imports either class. Both source modules define a module logger that no code uses, so the merged module omits the logger and its import, as the Method's condition allows; this is recorded in the commit message.
 
 ## Design decisions
 - One module, two classes: no rule requires one concern per file (UNK-01). `LanguageResolver` stays a class so the facade attribute `crawler.language_resolver` and the patch seam survive (`REQ-005`).
@@ -58,10 +59,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `page_content.py` with both classes moved verbatim, the separator docstring and top-block imports | Pending | — | — | |
-| 2 | Delete the empty `TYPE_CHECKING` block and make `min_chunk` required | Pending | — | — | |
-| 3 | Redirect the `auto` branch to resolve_auto_lang and drop the length constant import (after document 06) | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) and record the merged module size | Pending | — | — | |
+| 1 | Create `page_content.py` with both classes moved verbatim, the separator docstring and top-block imports | Completed | 20261217-234321 | 20261217-234321 | move landed: the module was created with both class bodies verbatim, the separator docstring, and top-block runtime imports; the module logger is omitted because no moved code uses it |
+| 2 | Delete the empty `TYPE_CHECKING` block and make `min_chunk` required | Completed | 20261217-234321 | 20261217-234321 | REQ-002 had nothing to delete at HEAD; min_chunk is now a required parameter and landed as its own commit |
+| 3 | Redirect the `auto` branch to resolve_auto_lang and drop the length constant import (after document 06) | Completed | 20261217-234321 | 20261217-234321 | the auto branch reads resolve_auto_lang and the rag.utils length-constant import is dropped; rg reports the constant only in crawler_utils.py |
+| 4 | Run the validation sequence (`rules/toolchain.md`) and record the merged module size | Completed | 20261217-234321 | 20261217-234321 | merged size measured 2010 B, under the 2048 gate, so no split; targeted suite green, mypy clean, docstring checker reports no new violation, module-size and lint-imports gates green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

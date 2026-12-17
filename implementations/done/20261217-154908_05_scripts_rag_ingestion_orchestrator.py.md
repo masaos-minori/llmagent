@@ -9,6 +9,7 @@
 ## Assumptions
 - Execution order across this Plan's procedures (the document numbers follow the Plan's target-row order, not the execution order): 08 (characterization tests, run green against the current two files first), then 01 (move step), 04 and 05 (repoint importers), 02 and 03 (delete the old modules), 09 (baseline rows; same commit as the move), then 06 and 07 (single owner for the auto rule), and last the single-owner steps of 01 and 08. Execution precondition: crawlrev005's procedures are implemented (no `# noqa: E402` in the two source files and in `orchestrator.py`'s import blocks); if they are not, stop and report, because the merged module must not inherit the false circular-import comment. The Plan was re-verified at HEAD `5e8a0d425` (crawlrev001-004 landed; crawlrev002's language-set change does not touch the moved bodies). Locate sites by content, not by line number.
 - Overlap judged compatible: crawlrev010's procedure for this file replaces the two origin derivations (different region); crawlrev005 removes the `noqa` pragmas first and this procedure then replaces the blocks.
+- Findings: both import blocks located by content; the annotations `content_extractor: ContentExtractor` and `language_resolver: LanguageResolver` and the two private attributes stay, so the orchestrator still takes five collaborators. No test imports either class directly, so nothing in `tests/` needed repointing besides document 08's own import line.
 
 ## Design decisions
 - One import the import of ContentExtractor and LanguageResolver from the page_content module in the top import block, sorted by `ruff`.
@@ -52,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the two import blocks to the page_content module | Pending | — | — | |
-| 2 | Run the robots and integration tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Repoint the two import blocks to the page_content module | Completed | 20261217-234344 | 20261217-234344 | both import blocks repointed to the merged module; crawlrev010's origin region in the same file was untouched by this step |
+| 2 | Run the robots and integration tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261217-234344 | 20261217-234344 | test_robots.py 32 passed and test_crawler_integration.py green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

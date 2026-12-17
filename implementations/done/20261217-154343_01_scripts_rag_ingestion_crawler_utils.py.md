@@ -11,6 +11,8 @@
 - `normalize_url` equals the page loop's inline resolver body (`urldefrag` then `rstrip("/")`); the shared resolver deliberately omits the slash strip (Plan UNK-03).
 - The chosen origin rule is hostname-based (Plan UNK-01, recommended and pinned by `test_default_port_normalized`); the only behavior change is that a same-host non-default-port link passes the enqueue prefilter.
 - `crawler_utils.py` is excluded from the coverage report by `pyproject.toml`, so the new unit tests (document 08) are its coverage.
+- Findings recorded at this run's HEAD (pre-implementation): the two duplicate status literals are confirmed (`http_fetcher.py` `_REDIRECT_STATUS`, `robots.py` `_REDIRECT_STATUS`); the hop caps are private to those two modules plus `test_robots.py`, which imports `_MAX_ROBOTS_HOPS`. `normalize_url` equals the page-loop resolver body (`urldefrag` then `rstrip("/")`); the robots resolver is join-only, so UNK-03's no-strip rule is required. `same_origin` did compare `netloc` while its docstring stated hostname, confirmed at HEAD. `test_default_port_normalized` still asserts hostname equality, so UNK-01's hostname rule stands and the procedure was executed as written.
+- Drift against the Plan: `uv run mypy scripts` reports 502 source files at this HEAD, not the 508 the Plan cites; the file is 14286 B, still below the 32768 B gate.
 
 ## Design decisions
 - Public names without underscore (REDIRECT_STATUSES, MAX_REDIRECT_HOPS) because two modules import them. origin_of keeps the `scheme://netloc` spelling so the cache key and the hop anchor still carry a non-default port.
@@ -62,10 +64,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add REDIRECT_STATUSES, MAX_REDIRECT_HOPS, resolve_redirect_target, origin_of, and the `normalize_url` docstring statement | Pending | — | — | |
-| 2 | Add same_host and rewire `same_origin` and `redirect_allowed` (release unit part) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the redirect and network-policy tests | Pending | — | — | |
-| 4 | N/A: documentation is covered by the separate procedure for the crawler doc | Pending | — | — | |
+| 1 | Add REDIRECT_STATUSES, MAX_REDIRECT_HOPS, resolve_redirect_target, origin_of, and the `normalize_url` docstring statement | Completed | 2026-12-17 | 2026-12-17 | implemented at HEAD; redirect/network-policy pins pass unmodified (49 passed) |
+| 2 | Add same_host and rewire `same_origin` and `redirect_allowed` (release unit part) | Completed | 2026-12-17 | 2026-12-17 | implemented at HEAD; redirect/network-policy pins pass unmodified (49 passed) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the redirect and network-policy tests | Completed | 2026-12-17 | 2026-12-17 | implemented at HEAD; redirect/network-policy pins pass unmodified (49 passed) |
+| 4 | N/A: documentation is covered by the separate procedure for the crawler doc | N/A | 2026-12-17 | — | documentation covered by the separate procedure for the crawler doc |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

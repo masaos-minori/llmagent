@@ -193,11 +193,11 @@ N/A: no release unit — every phase leaves the targeted suite green on its own,
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterization tests against the current files | In Progress | — | — | Procedures generated 20261217-154908_01..09; implementation pending; execute after crawlrev005 procedures |
-| 2 | Move the two class bodies | In Progress | — | — | Procedures generated 20261217-154908_01..09; implementation pending; execute after crawlrev005 procedures |
-| 3 | Housekeeping in the merged module | In Progress | — | — | Procedures generated 20261217-154908_01..09; implementation pending; execute after crawlrev005 procedures |
-| 4 | Single owner for the `auto` rule | In Progress | — | — | Procedures generated 20261217-154908_01..09; implementation pending; execute after crawlrev005 procedures |
-| 5 | Baseline housekeeping | In Progress | — | — | Procedures generated 20261217-154908_01..09; implementation pending; execute after crawlrev005 procedures |
+| 1 | Characterization tests against the current files | Completed | 20261217-234405 | 20261217-234405 | row 08; six behaviors green against the two modules before anything moved |
+| 2 | Move the two class bodies | Completed | 20261217-234405 | 20261217-234405 | row 01 move plus rows 02 to 05; the merged module is 2010 B, under the 2048 gate so no split; the two modules deleted with git rm and the importers repointed, and the characterization module's import repointed |
+| 3 | Housekeeping in the merged module | Completed | 20261217-234405 | 20261217-234405 | row 01 housekeeping; nothing to delete for REQ-002 at HEAD, min_chunk is now required; landed as its own commit |
+| 4 | Single owner for the `auto` rule | Completed | 20261217-234405 | 20261217-234405 | rows 06, 07, 01 and 08 single-owner steps; resolve_auto_lang is the single owner and both call sites read it; mutation check 3 shows the length guard is still load-bearing |
+| 5 | Baseline housekeeping | Completed | 20261217-234405 | 20261217-234405 | row 09; the two baseline rows removed in the same commit as the move, no row added for the merged module |
 | 6 | Verification and deployment hand-off | In Progress | — | — | Procedures generated 20261217-154908_01..09; implementation pending; execute after crawlrev005 procedures |
 
 ### Blocker Log
@@ -208,15 +208,15 @@ N/A: no release unit — every phase leaves the targeted suite green on its own,
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-154908_01_scripts_rag_ingestion_page_content.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-154908_02_scripts_rag_ingestion_content_extractor.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-154908_03_scripts_rag_ingestion_language_resolver.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-154908_04_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-154908_05_scripts_rag_ingestion_orchestrator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-154908_06_scripts_rag_ingestion_crawler_utils.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-154908_07_scripts_rag_ingestion_crawl_persister.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-154908_08_tests_rag_ingestion_test_page_content.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261217-154908_09_tools_check_docstrings_baseline.txt.md | 5 | Procedure | Pending | — | — |
+| implementations/20261217-154908_01_scripts_rag_ingestion_page_content.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-154908_02_scripts_rag_ingestion_content_extractor.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-154908_03_scripts_rag_ingestion_language_resolver.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-154908_04_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-154908_05_scripts_rag_ingestion_orchestrator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-154908_06_scripts_rag_ingestion_crawler_utils.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-154908_07_scripts_rag_ingestion_crawl_persister.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-154908_08_tests_rag_ingestion_test_page_content.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261217-154908_09_tools_check_docstrings_baseline.txt.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

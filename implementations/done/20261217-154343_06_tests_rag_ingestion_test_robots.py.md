@@ -9,6 +9,7 @@
 ## Assumptions
 - The Plan was re-verified at HEAD `5e8a0d425` after crawlrev001-004 landed; locate every site by content, not by line number (the Plan's line references predate those commits). The Plan's `Depends on` bullet (crawlrev001) is satisfied: its decision point `_hop_policy` is in `http_fetcher.py`.
 - Runs after procedures 03 and 04 (the constant is removed and the return type changes there); until both land this file fails, so the three belong in one change set.
+- Findings: the import block is ordered so `rag.ingestion.crawler_utils` sits between `crawler` and `http_fetcher`, which is the position `ruff` requires for the new import; the cap assertion now reads the shared constant. The three pins were located by their test names and re-pinned by value (`is None`, the two exact URL strings); the module passes (32 tests) and no characterization assertion changed.
 
 ## Design decisions
 - Re-pin by value, not by truthiness: a rejected link asserts `is None`; an accepted link asserts the exact resolved URL string, so the test would fail if the method returned an unrelated string.
@@ -53,8 +54,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the import and the cap assertion; re-pin the three `should_enqueue_link` assertions | Pending | — | — | |
-| 2 | Run the module and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the import and the cap assertion; re-pin the three `should_enqueue_link` assertions | Completed | 2026-12-17 | 2026-12-17 | import and cap assertion updated; three pins re-pinned by value; module green |
+| 2 | Run the module and the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-17 | 2026-12-17 | import and cap assertion updated; three pins re-pinned by value; module green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

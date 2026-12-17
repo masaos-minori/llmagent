@@ -9,6 +9,7 @@
 ## Assumptions
 - The Plan was re-verified at HEAD `5e8a0d425` after crawlrev001-004 landed; locate every site by content, not by line number (the Plan's line references predate those commits). The Plan's `Depends on` bullet (crawlrev001) is satisfied: its decision point `_hop_policy` is in `http_fetcher.py`.
 - Runs after procedure 04 (the return type changes there).
+- Findings: the four call sites were located by their docstrings; inputs and decisions are unchanged, and the expected strings are `http://example.com/link` and `http://same-origin.com/page` (neither has a trailing slash to strip), so the value contract pins the same decisions as before. `test_enqueue_links_respects_max_depth` in `test_crawler_retry_boundary.py` stays unmodified.
 
 ## Design decisions
 - Same rule as document 06: rejected links assert `is None`, accepted links assert the exact resolved URL.
@@ -52,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-pin the four `should_enqueue_link` assertions to the value contract | Pending | — | — | |
-| 2 | Run the module and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Re-pin the four `should_enqueue_link` assertions to the value contract | Completed | 2026-12-17 | 2026-12-17 | four assertions re-pinned by value; module green |
+| 2 | Run the module and the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-17 | 2026-12-17 | four assertions re-pinned by value; module green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

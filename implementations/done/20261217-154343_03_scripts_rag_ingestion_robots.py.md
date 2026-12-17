@@ -10,6 +10,7 @@
 - The Plan was re-verified at HEAD `5e8a0d425` after crawlrev001-004 landed; locate every site by content, not by line number (the Plan's line references predate those commits). The Plan's `Depends on` bullet (crawlrev001) is satisfied: its decision point `_hop_policy` is in `http_fetcher.py`.
 - `_MAX_ROBOTS_HOPS` is imported by `tests/rag/ingestion/test_robots.py` (document 06 changes that import); this procedure removes the name, so document 06 must follow it in the same change.
 - Depends on procedure 01 for `REDIRECT_STATUSES`, `MAX_REDIRECT_HOPS`, `resolve_redirect_target`.
+- Findings: the completion grep is clean after the edit; the cache key stays `parsed.netloc` (REQ-006), so no `origin_of` call belongs in this module. The defrag is not observable through the wire request, because `httpx` drops the fragment when it builds the request; document 08 pins it at the logged hop target instead. `test_robots.py` passes with the import updated by document 06 in the same change set (32 tests).
 
 ## Design decisions
 - The resolver result is used as is (no slash strip) so the request path and the `robotparser` prefix match do not change (Plan UNK-03).
@@ -57,10 +58,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Switch the status set and the hop cap to the shared vocabulary | Pending | — | — | |
-| 2 | Resolve hop targets through `resolve_redirect_target` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the robots tests | Pending | — | — | |
-| 4 | N/A: documentation is covered by the separate procedure for the crawler doc | Pending | — | — | |
+| 1 | Switch the status set and the hop cap to the shared vocabulary | Completed | 2026-12-17 | 2026-12-17 | shared vocabulary adopted; completion grep clean; robots module green with document 06 |
+| 2 | Resolve hop targets through `resolve_redirect_target` | Completed | 2026-12-17 | 2026-12-17 | shared vocabulary adopted; completion grep clean; robots module green with document 06 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the robots tests | Completed | 2026-12-17 | 2026-12-17 | shared vocabulary adopted; completion grep clean; robots module green with document 06 |
+| 4 | N/A: documentation is covered by the separate procedure for the crawler doc | N/A | 2026-12-17 | — | documentation covered by the separate procedure for the crawler doc |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

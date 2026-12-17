@@ -175,12 +175,12 @@ Blast radius basis (author judgment, supplied to `tools/fill_affected_areas.py -
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Shared vocabulary in `crawler_utils.py` | In Progress | — | — | Procedures generated 20261217-154343_01..09; implementation pending |
-| 2 | Page loop uses the vocabulary | In Progress | — | — | Procedures generated 20261217-154343_01..09; implementation pending |
-| 3 | Robots loop uses the vocabulary | In Progress | — | — | Procedures generated 20261217-154343_01..09; implementation pending |
-| 4 | Single join in `LinkDiscovery` | In Progress | — | — | Procedures generated 20261217-154343_01..09; implementation pending |
-| 5 | Origin comparison (own commit) | In Progress | — | — | Procedures generated 20261217-154343_01..09; implementation pending |
-| 6 | Documentation, tests, verification, and deployment hand-off | In Progress | — | — | Procedures generated 20261217-154343_01..09; implementation pending |
+| 1 | Shared vocabulary in `crawler_utils.py` | Completed | 20261217-233254 | 20261217-233254 | rows 1; hop vocabulary landed in crawler_utils.py. Taken UNKs: UNK-01 hostname-based same_host pinned by test_default_port_normalized; UNK-02 per-loop hop budgets; UNK-03 shared resolver defrag-only with no trailing-slash strip; UNK-04 distinct cap outcomes preserved |
+| 2 | Page loop uses the vocabulary | Completed | 20261217-233254 | 20261217-233254 | row 2; the private constants are deleted and the shared vocabulary is imported |
+| 3 | Robots loop uses the vocabulary | Completed | 20261217-233254 | 20261217-233254 | row 3; robots uses the shared set and cap, the cache key stays parsed.netloc |
+| 4 | Single join in `LinkDiscovery` | Completed | 20261217-233254 | 20261217-233254 | row 4; should_enqueue_link returns str \| None with one join |
+| 5 | Origin comparison (own commit) | Completed | 20261217-233254 | 20261217-233254 | row 5; both origin derivations replaced by origin_of() and the unused urlparse import removed; landed as its own commit per the plan |
+| 6 | Documentation, tests, verification, and deployment hand-off | In Progress | — | — | Procedures generated 20261217-154343_01..09; implementation pending rows 1-9; pins converted: test_robots 32 passed, four test_crawler_integration enqueue pins moved to the value contract, new test_crawler_utils_hops 12 passed; fast gates green and tests/rag/ingestion 538 passed; full validation sequence green on every gate except pytest, which failed only on tests/eventbus/test_eventbus_startup.py::test_main_post_start_verification_binds_loopback because its assertion message reads a live subprocess stdout and deadlocked (the test passes standalone, so the failure is unrelated to this change set); diff-cover passes against the 90 gate; crawl_utils.py is in the coverage omit list so its changed lines measure nothing. Deploy hand-off not run: scripts/ is changed and deploy.sh rsyncs it, so it modifies shared infrastructure and needs user confirmation. re-run after the eventbus read-deadlock fix: the filtered suite is green (19901 passed, 1 skipped) and diff coverage is 98 percent against the 90 gate, the one uncovered changed line being the non-str href guard in should_enqueue_link, which no test exercises |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -190,15 +190,15 @@ Blast radius basis (author judgment, supplied to `tools/fill_affected_areas.py -
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-154343_01_scripts_rag_ingestion_crawler_utils.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261217-154343_02_scripts_rag_ingestion_http_fetcher.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261217-154343_03_scripts_rag_ingestion_robots.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-154343_04_scripts_rag_ingestion_link_discovery.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-154343_05_scripts_rag_ingestion_orchestrator.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261217-154343_06_tests_rag_ingestion_test_robots.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-154343_07_tests_rag_ingestion_test_crawler_integration.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-154343_08_tests_rag_ingestion_test_crawler_utils_hops.py.md | 3,6 | Procedure | Pending | — | — |
-| implementations/20261217-154343_09_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261217-154343_01_scripts_rag_ingestion_crawler_utils.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261217-154343_02_scripts_rag_ingestion_http_fetcher.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261217-154343_03_scripts_rag_ingestion_robots.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-154343_04_scripts_rag_ingestion_link_discovery.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-154343_05_scripts_rag_ingestion_orchestrator.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261217-154343_06_tests_rag_ingestion_test_robots.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-154343_07_tests_rag_ingestion_test_crawler_integration.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-154343_08_tests_rag_ingestion_test_crawler_utils_hops.py.md | 3,6 | Procedure | Completed | — | — |
+| implementations/20261217-154343_09_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

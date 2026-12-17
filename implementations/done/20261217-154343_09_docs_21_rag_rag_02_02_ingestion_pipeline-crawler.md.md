@@ -9,6 +9,7 @@
 ## Assumptions
 - The Plan was re-verified at HEAD `5e8a0d425` after crawlrev001-004 landed; locate every site by content, not by line number (the Plan's line references predate those commits). The Plan's `Depends on` bullet (crawlrev001) is satisfied: its decision point `_hop_policy` is in `http_fetcher.py`.
 - Runs after the source procedures so the doc describes the code as it stands. `rag_05_01` and `rag_05_04` are confirmed unedited (Plan Documentation Impact).
+- Findings: the robots bullet was found by its text and is the only place in `docs` naming a per-loop hop constant; it now names `MAX_REDIRECT_HOPS` and states the cap is shared with the page loop. The Address Policy and Redirect Handling bullets name no per-loop constant and no sentence became wrong, so both are confirmed unedited. After the edit the completion grep returns nothing.
 
 ## Design decisions
 - Name the public constant `MAX_REDIRECT_HOPS` and state that the page loop and the robots loop share it.
@@ -54,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rename the constant in the robots bullet and confirm the other bullets | Pending | — | — | |
-| 2 | Run the documentation checkers (`tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Rename the constant in the robots bullet and confirm the other bullets | Completed | 2026-12-17 | 2026-12-17 | robots bullet names MAX_REDIRECT_HOPS; other bullets confirmed unedited |
+| 2 | Run the documentation checkers (`tools/run_validation_gates.py`) | Completed | 2026-12-17 | 2026-12-17 | robots bullet names MAX_REDIRECT_HOPS; other bullets confirmed unedited |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

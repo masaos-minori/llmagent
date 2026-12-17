@@ -57,10 +57,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the characterization tests and run them green against the current two files | Pending | — | — | |
-| 2 | Run and record the three mutation checks | Pending | — | — | |
-| 3 | Repoint the import to the page_content module and add the single-owner test after document 06 | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) and the diff coverage gate | Pending | — | — | |
+| 1 | Write the characterization tests and run them green against the current two files | Completed | 20261217-234344 | 20261217-234344 | six behaviors written against content_extractor and language_resolver and run green before anything moved |
+| 2 | Run and record the three mutation checks | Completed | 20261217-234344 | 20261217-234344 | check 1: swapping extract_text and extract_code_blocks fails the order test; check 2: changing the title fallback to the whole URL fails the title test; check 3: removing the length guard fails the short-text test and the single-owner test, plus test_auto_short_text_falls_back_to_english, so the guard is load-bearing at both call sites. Source files restored after each check |
+| 3 | Repoint the import to the page_content module and add the single-owner test after document 06 | Completed | 20261217-234344 | 20261217-234344 | the import now reads the merged module and the single-owner test was added; the persister path is pinned by the existing test that reaches it through CrawlPersister.save |
+| 4 | Run the validation sequence (`rules/toolchain.md`) and the diff coverage gate | Completed | 20261217-235128 | 20261217-235128 | full filtered suite 19901 passed and 1 skipped; diff coverage on the changed lines is 98 percent against the 90 gate, with page_content.py at 100 percent |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
