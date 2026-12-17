@@ -54,10 +54,9 @@ from mcp_servers.file.delete_service import (
     validate_file_delete_security,
 )
 from mcp_servers.file.delete_tools import TOOL_LIST
-from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool
+from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool, ToolArgs
 from mcp_servers.server import (
     MCPServer,
-    ToolArgs,
     _FastAPIApp,
     attach_auth_middleware,
     build_tools_response,

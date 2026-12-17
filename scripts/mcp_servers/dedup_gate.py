@@ -20,14 +20,12 @@ import sqlite3
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import Any, Literal, cast, get_args
+from typing import Literal, cast, get_args
 
 from shared.mcp_dedup import DedupLeaseConflict, DedupStore, DedupStoreConfig
 from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES, WriteOutcome
 
 logger = logging.getLogger(__name__)
-
-ToolArgs = dict[str, Any]
 
 
 @dataclass(frozen=True)

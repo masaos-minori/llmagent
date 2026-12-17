@@ -28,6 +28,10 @@ from shared.write_outcome import WriteOutcome
 
 from mcp_servers.tool_validators import validate_tool_args
 
+# Type alias for MCP tool argument dictionaries.
+# Pydantic models in each server validate the actual structure at runtime.
+ToolArgs = dict[str, Any]
+
 
 class CallToolRequest(BaseModel):
     """Request body for POST /v1/call_tool."""

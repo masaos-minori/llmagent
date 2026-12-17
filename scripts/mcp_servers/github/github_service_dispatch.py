@@ -34,7 +34,7 @@ from mcp_servers.github.github_service_dispatch_writes import (
     WriteDispatchOps,
     _validate_request,
 )
-from mcp_servers.server import ToolArgs
+from mcp_servers.models import ToolArgs
 
 
 class GitHubService(WriteDispatchOps):

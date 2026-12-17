@@ -34,7 +34,7 @@ from mcp_servers.github.github_models_config import GitHubValidationError
 from mcp_servers.github.github_service_business import (
     GitHubService as _GitHubServiceCore,
 )
-from mcp_servers.server import ToolArgs
+from mcp_servers.models import ToolArgs
 
 
 class _DryRunRequest(Protocol):

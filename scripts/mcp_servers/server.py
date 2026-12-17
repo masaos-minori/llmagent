@@ -30,7 +30,7 @@ from mcp_servers.execution_context import (
     ExecutionContext,
     build_execution_context,
 )
-from mcp_servers.models import McpTool
+from mcp_servers.models import McpTool, ToolArgs
 
 # REQ-004 (mcproute001): the shared request-boundary check rejects a keyless
 # side-effecting /v1/call_tool before dispatch. The canonical side-effect tool set in
@@ -39,11 +39,6 @@ from mcp_servers.models import McpTool
 
 # Library module: use standard getLogger without a dedicated log file.
 logger = logging.getLogger(__name__)
-
-
-# Type alias for MCP tool argument dictionaries.
-# Pydantic models in each server validate the actual structure at runtime.
-ToolArgs = dict[str, Any]
 
 # Schema version advertised in each server's /v1/tools response; bump when the
 # tool-schema shape changes in a way that matters to Agent-side discovery/validation.

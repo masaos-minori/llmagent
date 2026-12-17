@@ -23,7 +23,7 @@ from shared.json_utils import dumps as _json_dumps
 from shared.protocols.shell import ShellPolicy
 
 from mcp_servers.dispatch import HandlerExecutionResult, HandlerResult
-from mcp_servers.server import ToolArgs
+from mcp_servers.models import ToolArgs
 from mcp_servers.shell.shell_execution_plan import (
     PlanDenial,
     _validate_arg_shape,

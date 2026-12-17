@@ -75,10 +75,9 @@ from mcp_servers.github.github_service_security import (
 )
 from mcp_servers.github.github_tools import TOOL_LIST
 from mcp_servers.health_response import dedup_health_details, make_health_response
-from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool
+from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool, ToolArgs
 from mcp_servers.server import (
     MCPServer,
-    ToolArgs,
     _FastAPIApp,
     attach_auth_middleware,
     build_tools_response,

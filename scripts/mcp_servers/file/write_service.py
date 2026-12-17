@@ -44,7 +44,7 @@ from mcp_servers.file.write_models import (
     WriteFileRequest,
     WriteFileResponse,
 )
-from mcp_servers.server import ToolArgs
+from mcp_servers.models import ToolArgs
 
 # Standard library logger; log path is owned by mcp/file/write_server.py
 logger = logging.getLogger(__name__)

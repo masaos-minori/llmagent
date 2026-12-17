@@ -20,6 +20,7 @@ from rag.exceptions import RagLayerError
 from rag.models_data import TwoStageFetchResult
 from shared.types import RagConfig, RagHit
 
+from mcp_servers.models import ToolArgs
 from mcp_servers.rag_pipeline.document_manager import DocumentManager
 from mcp_servers.rag_pipeline.rag_pipeline_models import (
     PipelineCapture,
@@ -29,7 +30,6 @@ from mcp_servers.rag_pipeline.rag_pipeline_models import (
     RagRunRequest,
     RagRunResponse,
 )
-from mcp_servers.server import ToolArgs
 
 logger = logging.getLogger(__name__)
 

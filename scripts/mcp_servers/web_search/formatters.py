@@ -13,8 +13,9 @@ from collections.abc import Awaitable, Callable
 
 from shared.formatters import MAX_SNIPPET_CHARS, truncate
 
-from mcp_servers.dispatch import DispatchResult, ToolArgs, dispatch_tool
+from mcp_servers.dispatch import DispatchResult, dispatch_tool
 from mcp_servers.execution_context import ExecutionContext
+from mcp_servers.models import ToolArgs
 from mcp_servers.web_search import web_search_service as service
 from mcp_servers.web_search.web_search_models import BrowserFetchResponse, SearchResult
 

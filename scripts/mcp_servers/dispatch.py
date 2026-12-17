@@ -55,7 +55,6 @@ from mcp_servers.dedup_gate import (
 from mcp_servers.dedup_gate import (
     _OWNED_STATES,
     DispatchResult,
-    ToolArgs,
     _dedup_decision,
     _duplicate_cache,
     _idem_now,
@@ -64,7 +63,7 @@ from mcp_servers.dedup_gate import (
     _new_owner_id,
 )
 from mcp_servers.execution_context import ExecutionContext
-from mcp_servers.models import CallToolResponse
+from mcp_servers.models import CallToolResponse, ToolArgs
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +92,7 @@ class HandlerExecutionResult:
 
 HandlerResult = str | tuple[str, HandlerOutcome] | HandlerExecutionResult
 
-# The durable-dedup decision machinery (DispatchResult, ToolArgs, the overlay
+# The durable-dedup decision machinery (DispatchResult, the overlay
 # cache, the owner nonce, the acquisition-branch mapping, the owned-state set)
 # lives in mcp_servers.dedup_gate and is re-exported here: every consumer keeps
 # importing it from mcp_servers.dispatch, and the re-exported `_duplicate_cache`

@@ -37,7 +37,7 @@ from mcp_servers.file.read_static_helpers import (
     fmt_tree_node,
     has_depth_limit,
 )
-from mcp_servers.server import ToolArgs
+from mcp_servers.models import ToolArgs
 
 logger = logging.getLogger(__name__)
 

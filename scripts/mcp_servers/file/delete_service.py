@@ -56,7 +56,7 @@ from mcp_servers.file.delete_models import (
     DeleteFileResponse,
     FileDeleteConfig,
 )
-from mcp_servers.server import ToolArgs
+from mcp_servers.models import ToolArgs
 
 # Standard library logger; log path is owned by file_delete_mcp_server.py
 logger = logging.getLogger(__name__)

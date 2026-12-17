@@ -32,7 +32,7 @@ from mcp_servers.cicd.cicd_models import (
     canonical_workflow_id,
 )
 from mcp_servers.cicd.cicd_service_defs import CiBackend
-from mcp_servers.server import ToolArgs
+from mcp_servers.models import ToolArgs
 
 from .cicd_service_guards import CiCdGuards
 

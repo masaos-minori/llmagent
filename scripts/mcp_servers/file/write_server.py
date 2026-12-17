@@ -51,10 +51,9 @@ from mcp_servers.file.write_models import (
 from mcp_servers.file.write_security_validation import validate_file_write_security
 from mcp_servers.file.write_service import WriteFileService, build_service
 from mcp_servers.file.write_tools import TOOL_LIST
-from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool
+from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool, ToolArgs
 from mcp_servers.server import (
     MCPServer,
-    ToolArgs,
     _FastAPIApp,
     attach_auth_middleware,
     build_tools_response,
