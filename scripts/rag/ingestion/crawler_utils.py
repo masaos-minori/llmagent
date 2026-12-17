@@ -59,6 +59,17 @@ def _validate_target_url(url: str) -> bool:
     return scheme in {"http", "https", "file"}
 
 
+def _entry_pair(entry: object, origin: str) -> tuple[str, str]:
+    """Return the (url, lang) pair from one entry, naming origin when its shape is wrong.
+
+    Both entry parsers share this shape rule and the same message family. The scheme and
+    lang rejections stay in each parser because the accepted schemes differ by input source.
+    """
+    if not isinstance(entry, list | tuple) or len(entry) != _TARGET_URL_ENTRY_LENGTH:
+        raise ValueError(f"{origin} must be a 2-element list [url, lang]")
+    return str(entry[0]), str(entry[1])
+
+
 def parse_targets_file(path: Path) -> list[tuple[str, str]]:
     """Read a TOML targets file and return validated (url, lang) pairs.
 
@@ -68,22 +79,15 @@ def parse_targets_file(path: Path) -> list[tuple[str, str]]:
 
     Raises:
         FileNotFoundError: when the file does not exist.
-        ValueError: when an entry has an unsupported URL scheme or an invalid
-            lang value.
+        ValueError: when an entry has the wrong shape, an unsupported URL scheme, or
+            an invalid lang value.
     """
     raw_text = path.read_text(encoding="utf-8")
     data = tomllib.loads(raw_text)
     target_raw: list[list[str]] = data.get("target_urls", [])
     result: list[tuple[str, str]] = []
     for i, entry in enumerate(target_raw):
-        if (
-            not isinstance(entry, list | tuple)
-            or len(entry) != _TARGET_URL_ENTRY_LENGTH
-        ):
-            raise ValueError(
-                f"targets-file entry [{i}] must be a 2-element list [url, lang]"
-            )
-        url, lang = str(entry[0]), str(entry[1])
+        url, lang = _entry_pair(entry, f"targets-file entry [{i}]")
         if not _validate_target_url(url):
             raise ValueError(
                 f"targets-file entry [{i}]: unsupported URL scheme in {url!r} (must be http, https, or file)"
@@ -355,15 +359,7 @@ def parse_target_urls(target_raw: list[list[str]]) -> list[tuple[str, str]]:
     """Validate and parse the target_urls config list into (url, lang) tuples."""
     result: list[tuple[str, str]] = []
     for entry in target_raw:
-        if not isinstance(entry, list | tuple):
-            raise ValueError(
-                "Each entry in target_urls must be a 2-element list of [url, lang]",
-            )
-        if len(entry) != _TARGET_URL_ENTRY_LENGTH:
-            raise ValueError(
-                "Each entry in target_urls must be a 2-element list of [url, lang]",
-            )
-        url, lang = str(entry[0]), str(entry[1])
+        url, lang = _entry_pair(entry, "target_urls")
         if not validate_url(url):
             raise ValueError(f"Invalid URL in target_urls: {url!r}")
         if lang not in _VALID_HINT_LANGS:
