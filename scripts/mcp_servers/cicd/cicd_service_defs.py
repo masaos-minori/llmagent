@@ -3,7 +3,9 @@
 
 Constants and CiBackend protocol for cicd-mcp.
 
-Extracted to break circular dependency between service_init and service_business.
+Shared-vocabulary leaf of the cicd split: the constants, the CiBackend protocol,
+and build_auth_headers live here so backends never import each other; a new
+backend implements CiBackend by importing this module directly.
 """
 
 from __future__ import annotations

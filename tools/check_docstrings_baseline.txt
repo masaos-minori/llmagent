@@ -110,7 +110,6 @@ mcp_launcher.py	missing separator
 mcp_servers/__init__.py	missing separator
 mcp_servers/cicd/cicd_models.py	missing separator
 mcp_servers/cicd/cicd_server.py	missing separator
-mcp_servers/cicd/cicd_service.py	empty description
 mcp_servers/cicd/cicd_service_business.py	missing separator
 mcp_servers/cicd/cicd_service_defs.py	missing separator
 mcp_servers/cicd/cicd_service_github_actions.py	missing separator

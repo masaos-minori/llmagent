@@ -8,8 +8,10 @@ backend call, so the guard comparison and the URL see the same canonical value (
 A form the canonicalizer rejects is denied as the guard denies it, so the observable
 authorization behavior is unchanged.
 
-Dependency direction: service_business → service_guards, service_github_actions
-Import from here:  from mcp_servers.cicd.cicd_service_business import CiCdService, GitHubActionsBackend
+Dependency direction: cicd_service_business → cicd_service_defs, cicd_service_guards
+(cicd_service_github_actions_composite is reached only by _parse_repo's function-local import).
+Import from here:  from mcp_servers.cicd.cicd_service_business import CiCdService
+GitHubActionsBackend lives in cicd_service_github_actions.py
 """
 
 from __future__ import annotations
@@ -61,7 +63,6 @@ class CiCdService(CiCdGuards):
     def _parse_repo(repo: str) -> tuple[str, str]:
         """Split 'owner/repo' slug; raise CicdValidationError on bad format."""
         try:
-            # Import here to avoid circular dependency
             from .cicd_service_github_actions_composite import (
                 GitHubActionsCompositeBackend,
             )

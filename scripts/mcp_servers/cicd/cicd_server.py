@@ -57,7 +57,7 @@ from mcp_servers.cicd.cicd_models import (
     CicdValidationError,
     canonical_repo_key,
 )
-from mcp_servers.cicd.cicd_service import CiCdService, build_service
+from mcp_servers.cicd.cicd_service_business import CiCdService
 from mcp_servers.cicd.cicd_service_defs import _GITHUB_API_BASE, build_auth_headers
 from mcp_servers.cicd.cicd_service_github_actions import (
     bind_call_identity,
@@ -68,6 +68,7 @@ from mcp_servers.cicd.cicd_service_guards import (
     probe_check,
     validate_cicd_security,
 )
+from mcp_servers.cicd.cicd_service_init import build_service
 from mcp_servers.cicd.cicd_tools import TOOL_LIST
 from mcp_servers.cicd.exception_handlers import setup_exception_handlers
 from mcp_servers.control_api import register_reconciler

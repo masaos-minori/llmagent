@@ -1,5 +1,6 @@
 """tests/test_cicd_mcp_service.py
-Unit tests for mcp/cicd/service.py: CiCdService guards and GitHubActionsBackend.
+Unit tests for mcp_servers.cicd.cicd_service_business (CiCdService guards) and
+mcp_servers.cicd.cicd_service_github_actions (GitHubActionsBackend).
 
 The guard tests compare canonical values, and the handler tests pin that each handler
 canonicalizes at entry so the guard and the backend receive the same value (REQ-005, AC-4).
@@ -28,7 +29,8 @@ from mcp_servers.cicd.cicd_models import (
     LogJobResult,
     LogTotals,
 )
-from mcp_servers.cicd.cicd_service import CiCdService, GitHubActionsBackend
+from mcp_servers.cicd.cicd_service_business import CiCdService
+from mcp_servers.cicd.cicd_service_github_actions import GitHubActionsBackend
 from mcp_servers.cicd.cicd_service_github_actions_job import GitHubActionsJobBackend
 from pydantic import ValidationError
 

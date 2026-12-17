@@ -121,7 +121,7 @@ def _shell_dispatch(tmp_path: Path) -> set[str]:
 
 def _cicd_dispatch() -> set[str]:
     from mcp_servers.cicd.cicd_models import CicdConfig
-    from mcp_servers.cicd.cicd_service import CiCdService
+    from mcp_servers.cicd.cicd_service_business import CiCdService
 
     cfg = CicdConfig(repo_allowlist=[], workflow_allowlist=[], max_log_size_kb=256)
     svc = CiCdService(cfg=cfg, backend=AsyncMock())

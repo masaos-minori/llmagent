@@ -7,7 +7,8 @@ The HTTP client is injected by the caller (the server's lifespan owns it), so th
 factory never creates one and has no shutdown path of its own. Tests inject their own
 client through the same parameter.
 
-Constants and CiBackend protocol live in service_defs.py to avoid circular imports.
+Constants and CiBackend protocol live in cicd_service_defs.py, the shared-vocabulary
+leaf, so backends never import each other.
 """
 
 from __future__ import annotations
