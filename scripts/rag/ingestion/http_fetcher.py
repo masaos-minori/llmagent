@@ -13,14 +13,18 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import TYPE_CHECKING
-from urllib.parse import urldefrag, urljoin, urlparse
+from urllib.parse import urlparse
 
 import httpx
 
 from rag.ingestion.crawler_utils import (
+    MAX_REDIRECT_HOPS,
+    REDIRECT_STATUSES,
     pinned_url,
     redirect_allowed,
     resolve_and_classify,
+    resolve_redirect_target,
+    same_host,
 )
 
 if TYPE_CHECKING:
@@ -29,12 +33,6 @@ if TYPE_CHECKING:
     from rag.ingestion.robots import RobotsCache
 
 logger = logging.getLogger(__name__)
-
-# Status codes that represent a redirect the hop loop must resolve itself.
-_REDIRECT_STATUS: frozenset[int] = frozenset({301, 302, 303, 307, 308})
-# Hard bound on redirect hops; a loop or an over-long chain past this
-# returns the failed outcome with a distinct log.
-_MAX_REDIRECT_HOPS = 8
 
 # Content types accepted before any parse call (ragrem008, AC-3); anything
 # else, including binaries, is refused before the HTML parser runs.
@@ -118,13 +116,13 @@ class HttpFetcher:
         ``NotModified`` on a 304, and ``FetchFailed`` on retry exhaustion, a
         missing Location header, a refused hop, a refused destination address, a
         refused content type, an oversized body, or a chain longer than
-        :data:`_MAX_REDIRECT_HOPS`.
+        :data:`MAX_REDIRECT_HOPS`.
         """
         req_headers = dict(extra_headers or {})
         judged: dict[str, str] = {}
         origin_host = urlparse(origin).hostname if origin else None
         current_url = url
-        for _hop in range(_MAX_REDIRECT_HOPS):
+        for _hop in range(MAX_REDIRECT_HOPS):
             parsed = urlparse(current_url)
             host = parsed.hostname
             if host is None:
@@ -160,7 +158,7 @@ class HttpFetcher:
                     current_url,
                 )
                 return NotModified()
-            if response.status_code not in _REDIRECT_STATUS:
+            if response.status_code not in REDIRECT_STATUSES:
                 if not self._content_type_ok(response):
                     logger.error(
                         "refused content type: %s (%s)",
@@ -188,7 +186,7 @@ class HttpFetcher:
             current_url = target
         logger.error(
             "redirect chain exceeds %d hops, refusing: %s",
-            _MAX_REDIRECT_HOPS,
+            MAX_REDIRECT_HOPS,
             url,
         )
         return FetchFailed()
@@ -259,7 +257,7 @@ class HttpFetcher:
         if url_host is None:
             return False, "non-public destination"
         if self._skip_external and origin and origin_host is not None:
-            if url_host != origin_host:
+            if not same_host(url, origin):
                 return False, "cross-origin hop refused"
             if not redirect_allowed(origin, url):
                 return False, "same-host downgrade refused"
@@ -267,7 +265,7 @@ class HttpFetcher:
         if address is None:
             return False, "non-public destination"
         if robots_cache is not None:
-            if client is not None and url_host != origin_host:
+            if client is not None and (origin is None or not same_host(url, origin)):
                 await self._load_hop_parser(robots_cache, url, client)
             if not robots_cache.is_allowed(url):
                 return False, "robots denied"
@@ -343,9 +341,7 @@ class HttpFetcher:
         location: str | None = response.headers.get("Location")
         if not location:
             return None
-        target = urljoin(current_url, location)
-        target, _ = urldefrag(target)
-        return target.rstrip("/")
+        return resolve_redirect_target(current_url, location).rstrip("/")
 
     @staticmethod
     def _build_fetched(response: httpx.Response, final_url: str) -> Fetched:

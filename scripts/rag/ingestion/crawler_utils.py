@@ -16,7 +16,7 @@ import socket
 import tomllib
 from collections.abc import Collection
 from pathlib import Path
-from urllib.parse import ParseResult, urldefrag, urlparse
+from urllib.parse import ParseResult, urldefrag, urljoin, urlparse
 
 import trafilatura
 from bs4 import BeautifulSoup
@@ -37,6 +37,14 @@ _CJK_RATIO_THRESHOLD: float = 0.1
 
 # Expected element count for target_urls entries: [url, lang]
 _TARGET_URL_ENTRY_LENGTH = 2
+
+# Hop vocabulary shared by the page loop (http_fetcher) and the robots.txt loop
+# (robots), so a redirect policy change is made in one place only.
+# Status codes that represent a redirect the hop loop must resolve itself.
+REDIRECT_STATUSES: frozenset[int] = frozenset({301, 302, 303, 307, 308})
+# Hard bound on redirect hops, shared by both loops; a loop or an over-long
+# chain past this returns the failed outcome with a distinct log.
+MAX_REDIRECT_HOPS = 8
 
 
 def _validate_target_url(url: str) -> bool:
@@ -110,15 +118,55 @@ def url_to_slug(url: str) -> str:
 
 
 def normalize_url(url: str) -> str:
-    """Normalize a URL by stripping the fragment and trailing slash."""
+    """Normalize a URL by stripping the fragment and trailing slash.
+
+    Canonical for queue entries and persisted URLs. The page loop applies the
+    trailing-slash strip to hop targets; the shared resolver
+    (:func:`resolve_redirect_target`) does not strip it, because on the robots
+    path a slash change alters both the request and the ``robotparser``
+    prefix-rule match.
+    """
     url, _ = urldefrag(url)
     return url.rstrip("/")
 
 
+def resolve_redirect_target(current_url: str, location: str) -> str:
+    """Resolve a redirect ``location`` against ``current_url`` and drop the fragment.
+
+    No trailing-slash strip: the caller's hop decision must see the target exactly
+    as the resolver produced it, so the robots path keeps its prefix-rule match.
+    """
+    target, _ = urldefrag(urljoin(current_url, location))
+    return target
+
+
+def origin_of(url: str) -> str:
+    """Return the origin spelling ``scheme://netloc`` for ``url``.
+
+    Keeps the non-default port, so the robots cache key and the hop anchor stay
+    distinct for a host serving a non-default port.
+    """
+    parsed = urlparse(url)
+    return f"{parsed.scheme}://{parsed.netloc}"
+
+
+def same_host(url: str, base: str) -> bool:
+    """Return True when ``url`` and ``base`` share the same hostname.
+
+    The single origin comparison used by :func:`same_origin` and the hop decision
+    point. Ports are not compared.
+    """
+    return urlparse(url).hostname == urlparse(base).hostname
+
+
 def same_origin(url: str, base: str) -> bool:
-    """Return True if url and base share the same origin (scheme + hostname)."""
+    """Return True if url and base share the same origin (scheme + hostname).
+
+    The hostname part is :func:`same_host`, so default and non-default ports are
+    not compared.
+    """
     p1, p2 = urlparse(url), urlparse(base)
-    return p1.scheme == p2.scheme and p1.netloc == p2.netloc
+    return p1.scheme == p2.scheme and same_host(url, base)
 
 
 def redirect_allowed(origin: str, target: str) -> bool:
@@ -133,7 +181,7 @@ def redirect_allowed(origin: str, target: str) -> bool:
     """
     p_origin = urlparse(origin)
     p_target = urlparse(target)
-    if p_origin.hostname != p_target.hostname:
+    if not same_host(origin, target):
         return False
     o_scheme, t_scheme = p_origin.scheme, p_target.scheme
     if o_scheme != t_scheme:

@@ -23,22 +23,26 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Collection
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
 
 import httpx
 
-from rag.ingestion.crawler_utils import pinned_url, resolve_and_classify
+from rag.ingestion.crawler_utils import (
+    MAX_REDIRECT_HOPS,
+    REDIRECT_STATUSES,
+    pinned_url,
+    resolve_and_classify,
+    resolve_redirect_target,
+)
 
 logger = logging.getLogger(__name__)
 
 # Statuses whose fetch failure must block the whole host.
 _DISALLOW_ALL_STATUSES = frozenset({401, 403})
-# Status codes that represent a redirect the hop loop resolves itself (ragrem008).
-_REDIRECT_STATUS: frozenset[int] = frozenset({301, 302, 303, 307, 308})
-# Same hop bound as the page-fetch path: a refused hop or an over-long chain
-# stores the fail-closed outcome instead of being followed.
-_MAX_ROBOTS_HOPS = 8
+# Same hop bound as the page-fetch path, read from the shared hop vocabulary: a
+# refused hop or an over-long chain stores the fail-closed outcome instead of
+# being followed.
 
 
 def _disallow_all_parser() -> RobotFileParser:
@@ -88,7 +92,7 @@ class RobotsCache:
         if host in self._parsers:
             return
         current = f"{parsed.scheme}://{host}/robots.txt"
-        for _hop in range(_MAX_ROBOTS_HOPS):
+        for _hop in range(MAX_REDIRECT_HOPS):
             hop = urlparse(current)
             address = await resolve_and_classify(hop.hostname or "", self._allowlist)
             if address is None:
@@ -102,7 +106,7 @@ class RobotsCache:
                 # The transport-error row of the outcome table; _request logged it.
                 self._parsers[host] = _disallow_all_parser()
                 return
-            if response.status_code in _REDIRECT_STATUS:
+            if response.status_code in REDIRECT_STATUSES:
                 target = self._hop_target(current, response)
                 if target is None:
                     self._parsers[host] = _disallow_all_parser()
@@ -112,7 +116,7 @@ class RobotsCache:
             self._parsers[host] = self._parser_for_status(current, response)
             return
         logger.warning(
-            "redirect chain exceeds %d hops, refusing: %s", _MAX_ROBOTS_HOPS, current
+            "redirect chain exceeds %d hops, refusing: %s", MAX_REDIRECT_HOPS, current
         )
         self._parsers[host] = _disallow_all_parser()
 
@@ -166,7 +170,7 @@ class RobotsCache:
                 "Failed to fetch %s (redirect without Location); disallowing all", url
             )
             return None
-        target = str(urljoin(url, location))
+        target = resolve_redirect_target(url, location)
         logger.info("robots hop: %s -> %s", url, target)
         return target
 

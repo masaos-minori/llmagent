@@ -539,7 +539,7 @@ class TestLinkFiltering:
         result = discovery.should_enqueue_link(
             a_tag, "http://start.com/", "http://start.com/"
         )
-        assert result is False
+        assert result is None
 
     def test_nofollow_links_included_when_skip_nofollow_false(self, mock_config):
         """Links with rel=nofollow are included when skip_nofollow=False."""
@@ -557,7 +557,7 @@ class TestLinkFiltering:
         result = discovery.should_enqueue_link(
             a_tag, "http://start.com/", "http://start.com/"
         )
-        assert result is True
+        assert result == "http://example.com/link"
 
     def test_cross_origin_links_excluded_when_skip_external_true(self, mock_config):
         """Cross-origin links are excluded when skip_external=True."""
@@ -574,7 +574,7 @@ class TestLinkFiltering:
         result = discovery.should_enqueue_link(
             a_tag, "http://same-origin.com/page", "http://same-origin.com/"
         )
-        assert result is False
+        assert result is None
 
     def test_same_origin_links_included_when_skip_external_true(self, mock_config):
         """Same-origin links are included even when skip_external=True."""
@@ -591,7 +591,7 @@ class TestLinkFiltering:
         result = discovery.should_enqueue_link(
             a_tag, "http://same-origin.com/page", "http://same-origin.com/"
         )
-        assert result is True
+        assert result == "http://same-origin.com/page"
 
     def test_construction_without_depth_names_the_argument(self) -> None:
         """The depth argument is required, so a construction that omits it raises TypeError naming it (REQ-004)."""

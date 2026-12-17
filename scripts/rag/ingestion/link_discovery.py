@@ -59,29 +59,34 @@ class LinkDiscovery:
             return
         soup = BeautifulSoup(html, "lxml")
         for a in soup.find_all("a", href=True):
-            if not self.should_enqueue_link(a, current_url, start_url):
+            next_url = self.should_enqueue_link(a, current_url, start_url)
+            if next_url is None:
                 continue
-            href = str(a["href"])
-            next_url = normalize_url(urljoin(current_url, href))
             queue.put_nowait((next_url, depth + 1))
 
-    def should_enqueue_link(self, a_tag: Tag, current_url: str, start_url: str) -> bool:
-        """Check if a link should be enqueued based on nofollow and cross-origin rules."""
+    def should_enqueue_link(
+        self, a_tag: Tag, current_url: str, start_url: str
+    ) -> str | None:
+        """Return the normalized absolute URL to enqueue, or None when the link is filtered.
+
+        The single join is shared by the decision and the enqueued value, so both
+        come from the same computation.
+        """
         href = a_tag.get("href")
         if not isinstance(href, str):
-            return False
+            return None
         next_url = normalize_url(urljoin(current_url, str(href)))
         if self._skip_nofollow:
             rel = a_tag.get("rel")
             if isinstance(rel, str):
                 rel = rel.split()
             if rel and "nofollow" in rel:
-                return False
+                return None
         if self._skip_external:
             if not same_origin(next_url, start_url):
-                return False
+                return None
         if self._robots_cache is not None and not self._robots_cache.is_allowed(
             next_url
         ):
-            return False
-        return True
+            return None
+        return next_url

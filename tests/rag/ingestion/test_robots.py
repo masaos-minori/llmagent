@@ -21,10 +21,11 @@ import respx
 from bs4 import BeautifulSoup
 from httpx import Response
 from rag.ingestion.crawler import WebCrawler
+from rag.ingestion.crawler_utils import MAX_REDIRECT_HOPS
 from rag.ingestion.http_fetcher import Fetched
 from rag.ingestion.link_discovery import LinkDiscovery
 from rag.ingestion.orchestrator import CrawlOrchestrator
-from rag.ingestion.robots import _MAX_ROBOTS_HOPS, RobotsCache
+from rag.ingestion.robots import RobotsCache
 
 # Public test address for the stub resolver; the request is pinned to the judged
 # address, so the pins observe this address, not the host name (ragrem008).
@@ -296,7 +297,7 @@ class TestRobotsCache:
             async with httpx.AsyncClient(follow_redirects=False) as client:
                 await cache.ensure_host("http://example.com", client)
 
-            assert route.call_count == _MAX_ROBOTS_HOPS
+            assert route.call_count == MAX_REDIRECT_HOPS
             assert cache.is_allowed("http://example.com/anything") is False
 
     @pytest.mark.asyncio
@@ -329,7 +330,7 @@ class TestLinkDiscoveryRobots:
                 "http://example.com/",
                 "http://example.com/",
             )
-            is False
+            is None
         )
 
     def test_allowed_url_enqueued_when_cache_present(self):
@@ -345,7 +346,7 @@ class TestLinkDiscoveryRobots:
                 "http://example.com/",
                 "http://example.com/",
             )
-            is True
+            == "http://example.com/public"
         )
 
     def test_none_cache_preserves_behavior(self):
@@ -362,7 +363,7 @@ class TestLinkDiscoveryRobots:
                 "http://example.com/",
                 "http://example.com/",
             )
-            is True
+            == "http://example.com/private/x"
         )
 
 
