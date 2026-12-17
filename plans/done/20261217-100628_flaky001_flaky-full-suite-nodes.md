@@ -54,19 +54,6 @@ Low
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| REQ-002 | Issue Problem (batch node) corrected: no --date option; tools/set_step_status_batch.py:52-57 | `tests/tools/test_set_step_status_batch.py` | 1, 6 | AC-2 | `tests/tools/test_set_step_status_batch.py` | Confirmed by repository evidence |
-| REQ-001 | Issue Acceptance Criteria, Implementation Intent (characterization and mechanism labels) | `tests/tools/test_set_step_status_batch.py` | 1, 6 | AC-2 | `tests/tools/test_set_step_status_batch.py` | Explicit in issue |
-| REQ-003 | Issue Problem (retention node); tests/audit_store/test_retention.py:578 | `tests/audit_store/test_retention.py` | 2, 6 | AC-3 | `tests/audit_store/test_retention.py` | Confirmed by repository evidence |
-| REQ-001 | Issue Acceptance Criteria, Implementation Intent (characterization and mechanism labels) | `tests/audit_store/test_retention.py` | 2, 6 | AC-3 | `tests/audit_store/test_retention.py` | Explicit in issue |
-| REQ-004 | Issue Required Changes (gated store state); tests/audit_store/test_writer_server.py:245-270, :676 | `tests/audit_store/test_writer_server.py` | 3, 6 | AC-4 | `tests/audit_store/test_writer_server.py` | Derived from confirmed evidence |
-| REQ-001 | Issue Acceptance Criteria, Implementation Intent (characterization and mechanism labels) | `tests/audit_store/test_writer_server.py` | 3, 6 | AC-4 | `tests/audit_store/test_writer_server.py` | Explicit in issue |
-| REQ-005 | Issue Problem (dedup node); scripts/shared/mcp_dedup_claim.py:236-262 | `tests/shared/test_mcp_dedup_concurrency.py` | 4, 6 | AC-5 | `tests/shared/test_mcp_dedup_concurrency.py` | Needs confirmation |
-| REQ-001 | Issue Acceptance Criteria, Implementation Intent (characterization and mechanism labels) | `tests/shared/test_mcp_dedup_concurrency.py` | 4, 6 | AC-5 | `tests/shared/test_mcp_dedup_concurrency.py` | Explicit in issue |
-| REQ-006 | Issue Problem (lease-renewal node); scripts/mcp_servers/dedup_gate.py:397-450 | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` | 5, 6 | AC-6 | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` | Derived from confirmed evidence |
-| REQ-001 | Issue Acceptance Criteria, Implementation Intent (characterization and mechanism labels) | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` | 5, 6 | AC-6 | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` | Explicit in issue |
-| REQ-007 | Issue Problem (session node), Constraints (integration-included runs) | N/A: verification only, no file row | 6 | AC-7 | five counted full runs (`tests/integration/test_session_sqlite.py` executed) | Needs confirmation |
-| REQ-008 | Issue Constraints | N/A: verification only, no file row | 6 | AC-7 | git diff --stat check and unchanged tools/known_test_failures_baseline.txt | Explicit in issue |
-| REQ-009 | Issue Acceptance Criteria (five consecutive runs, exit 0) | N/A: verification only, no file row | 6 | AC-8 | five counted runs with compare_test_baseline.py | Explicit in issue |
 | `tests/tools/test_set_step_status_batch.py` | Pin the stamps of both calls in `test_notes_replace_is_idempotent`; add a case with two different stamps | The node calls `_run(record, tmp_path)` twice with no `started`/`completed`, so the tool stamps both from `_ts()` (`tools/set_step_status_batch.py:52-57`, `:80-86`); the recorded failure differs by one second | `REQ-002`, `REQ-001`; AC-2 | `tests/tools/test_set_step_status_batch.py:60-67`; `tools/set_step_status_batch.py:51-57` and `:79-86` (`Completed` stamps `started` and `completed` from `now`); the tool has no `--date` option (`rg -- "--date"` finds none) (checked in Step 2) | itself | Verified |
 | `tests/audit_store/test_retention.py` | Pin `now_iso` for `test_the_default_stamp_is_the_shared_iso_format` | The assertion reads `now_iso()` after `create_hold` read it at insert time; a second boundary between them fails the equality | `REQ-003`, `REQ-001`; AC-3 | `tests/audit_store/test_retention.py:573-579`; `scripts/audit_store/retention.py:182` (`created_at or now_iso()`); `scripts/shared/json_utils.py:45-51` (second-resolution format) (checked in Step 2) | itself | Verified |
 | `tests/audit_store/test_writer_server.py` | Make `_GatedStore`/`_FirstGateStore` state per test; add the entry-state regression test; remove the two-commits-in-0.5-s dependence in the capacity node | Class-level `started`, `gate`, `threads` are shared by every test of a worker; the node releases the gate and then sends the second append under `request_timeout_seconds=0.5`, behind the released first job | `REQ-004`, `REQ-001`; AC-4 | `tests/audit_store/test_writer_server.py:245-270` (class-level state), `:279-382` and `:1188-1242` (other users), `:649-688` (the node, failing assert at `:676`), `scripts/audit_store/writer_server.py:504-506` and `:540-542` (`asyncio.wait_for` with the request timeout) (checked in Step 2) | itself | Verified |
@@ -190,11 +177,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Batch tool test: characterize, pin stamps, add the two-stamp case | Pending | — | — | |
-| 2 | Retention test: characterize, pin `now_iso` | Pending | — | — | |
-| 3 | Writer-server capacity test: per-test gated store, regression test, first-job wait | Pending | — | — | |
-| 4 | Dedup heartbeat test: 2 s lease | Pending | — | — | |
-| 5 | Dispatch lease-renewal test: `LEASE_SECONDS` 2 | Pending | — | — | |
+| 1 | Batch tool test: characterize, pin stamps, add the two-stamp case | In Progress | — | — |  |
+| 2 | Retention test: characterize, pin `now_iso` | In Progress | — | — |  |
+| 3 | Writer-server capacity test: per-test gated store, regression test, first-job wait | In Progress | — | — |  |
+| 4 | Dedup heartbeat test: 2 s lease | In Progress | — | — |  |
+| 5 | Dispatch lease-renewal test: `LEASE_SECONDS` 2 | In Progress | — | — |  |
 | 6 | Verification: five counted runs, static gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -205,7 +192,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261217-102731_01_tests_tools_test_set_step_status_batch.py.md | 1,6 | Procedure | Pending | — | — |
+| implementations/20261217-102731_02_tests_audit_store_test_retention.py.md | 2,6 | Procedure | Pending | — | — |
+| implementations/20261217-102731_03_tests_audit_store_test_writer_server.py.md | 3,6 | Procedure | Pending | — | — |
+| implementations/20261217-102731_04_tests_shared_test_mcp_dedup_concurrency.py.md | 4,6 | Procedure | Pending | — | — |
+| implementations/20261217-102731_05_tests_mcp_servers_test_mcp_dispatch_concurrency.py.md | 5,6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -222,16 +213,18 @@ See `templates/requirement-traceability.md` for the canonical column format.
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-002 |  | `tests/tools/test_set_step_status_batch.py` | 1, 6 | AC-2 | `tests/tools/test_set_step_status_batch.py` |  |
-| REQ-001 |  | `tests/tools/test_set_step_status_batch.py` | 1, 6 | AC-2 | `tests/tools/test_set_step_status_batch.py` |  |
-| REQ-003 |  | `tests/audit_store/test_retention.py` | 2, 6 | AC-3 | `tests/audit_store/test_retention.py` |  |
-| REQ-001 |  | `tests/audit_store/test_retention.py` | 2, 6 | AC-3 | `tests/audit_store/test_retention.py` |  |
-| REQ-004 |  | `tests/audit_store/test_writer_server.py` | 3, 6 | AC-4 | `tests/audit_store/test_writer_server.py` |  |
-| REQ-001 |  | `tests/audit_store/test_writer_server.py` | 3, 6 | AC-4 | `tests/audit_store/test_writer_server.py` |  |
-| REQ-005 |  | `tests/shared/test_mcp_dedup_concurrency.py` | 4, 6 | AC-5 | `tests/shared/test_mcp_dedup_concurrency.py` |  |
-| REQ-001 |  | `tests/shared/test_mcp_dedup_concurrency.py` | 4, 6 | AC-5 | `tests/shared/test_mcp_dedup_concurrency.py` |  |
-| REQ-006 |  | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` | 5, 6 | AC-6 | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` |  |
-| REQ-001 |  | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` | 5, 6 | AC-6 | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` |  |
-| REQ-007 |  | N/A: verification only, no file row | 6 | AC-7 |  |  |
-| REQ-008 |  | N/A: verification only, no file row | 6 | AC-7 |  |  |
-| REQ-009 |  | N/A: verification only, no file row | 6 | AC-8 |  |  |
+| REQ-002 | Issue Problem (batch node) corrected: no --date option; tools/set_step_status_batch.py:52-57 | `tests/tools/test_set_step_status_batch.py` | 1, 6 | AC-2 | `tests/tools/test_set_step_status_batch.py` | Confirmed by repository evidence |
+| REQ-001 | Issue Acceptance Criteria, Implementation Intent (characterization and mechanism labels) | `tests/tools/test_set_step_status_batch.py` | 1, 6 | AC-2 | `tests/tools/test_set_step_status_batch.py` | Explicit in issue |
+| REQ-003 | Issue Problem (retention node); tests/audit_store/test_retention.py:578 | `tests/audit_store/test_retention.py` | 2, 6 | AC-3 | `tests/audit_store/test_retention.py` | Confirmed by repository evidence |
+| REQ-001 | Issue Acceptance Criteria, Implementation Intent (characterization and mechanism labels) | `tests/audit_store/test_retention.py` | 2, 6 | AC-3 | `tests/audit_store/test_retention.py` | Explicit in issue |
+| REQ-004 | Issue Required Changes (gated store state); tests/audit_store/test_writer_server.py:245-270, :676 | `tests/audit_store/test_writer_server.py` | 3, 6 | AC-4 | `tests/audit_store/test_writer_server.py` | Derived from confirmed evidence |
+| REQ-001 | Issue Acceptance Criteria, Implementation Intent (characterization and mechanism labels) | `tests/audit_store/test_writer_server.py` | 3, 6 | AC-4 | `tests/audit_store/test_writer_server.py` | Explicit in issue |
+| REQ-005 | Issue Problem (dedup node); scripts/shared/mcp_dedup_claim.py:236-262 | `tests/shared/test_mcp_dedup_concurrency.py` | 4, 6 | AC-5 | `tests/shared/test_mcp_dedup_concurrency.py` | Needs confirmation |
+| REQ-001 | Issue Acceptance Criteria, Implementation Intent (characterization and mechanism labels) | `tests/shared/test_mcp_dedup_concurrency.py` | 4, 6 | AC-5 | `tests/shared/test_mcp_dedup_concurrency.py` | Explicit in issue |
+| REQ-006 | Issue Problem (lease-renewal node); scripts/mcp_servers/dedup_gate.py:397-450 | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` | 5, 6 | AC-6 | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` | Derived from confirmed evidence |
+| REQ-001 | Issue Acceptance Criteria, Implementation Intent (characterization and mechanism labels) | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` | 5, 6 | AC-6 | `tests/mcp_servers/test_mcp_dispatch_concurrency.py` | Explicit in issue |
+| REQ-007 | Issue Problem (session node), Constraints (integration-included runs) | N/A: verification only, no file row | 6 | AC-7 | five counted full runs (tests/integration/test_session_sqlite.py executed) | Needs confirmation |
+| REQ-008 | Issue Constraints | N/A: verification only, no file row | 6 | AC-7 | git diff --stat check and unchanged tools/known_test_failures_baseline.txt | Explicit in issue |
+| REQ-009 | Issue Acceptance Criteria (five consecutive runs, exit 0) | N/A: verification only, no file row | 6 | AC-8 | five counted runs with compare_test_baseline.py | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261217-102731 -->
