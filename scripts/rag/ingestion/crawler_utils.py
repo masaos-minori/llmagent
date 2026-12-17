@@ -14,8 +14,9 @@ import logging
 import re
 import socket
 import tomllib
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from pathlib import Path
+from types import MappingProxyType
 from urllib.parse import ParseResult, urldefrag, urljoin, urlparse
 
 import trafilatura
@@ -45,6 +46,19 @@ REDIRECT_STATUSES: frozenset[int] = frozenset({301, 302, 303, 307, 308})
 # Hard bound on redirect hops, shared by both loops; a loop or an over-long
 # chain past this returns the failed outcome with a distinct log.
 MAX_REDIRECT_HOPS = 8
+
+# The identity the crawler presents on every outbound request. The page client and the
+# robots request both read it, so the values exist once here rather than as a class-level
+# copy in each consumer. Immutable so a consumer cannot mutate the shared set.
+CRAWLER_USER_AGENT = "Mozilla/5.0 (compatible; RAG-bot/1.0; +local)"
+CRAWLER_REQUEST_HEADERS: Mapping[str, str] = MappingProxyType(
+    {
+        "User-Agent": CRAWLER_USER_AGENT,
+        "Accept-Language": "ja,en;q=0.9",
+        "Accept-Encoding": "gzip, deflate",
+        "Connection": "keep-alive",
+    }
+)
 
 
 def _validate_target_url(url: str) -> bool:
