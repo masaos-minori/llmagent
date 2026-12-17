@@ -197,10 +197,19 @@ def test_main_post_start_verification_binds_loopback(tmp_path: Path) -> None:
                 if proc.poll() is not None:
                     break
                 time.sleep(0.2)
-        assert connected, (
-            "eventbus subprocess did not accept a loopback connection: "
-            f"{proc.stdout.read() if proc.stdout else ''}"
-        )
+        if not connected:
+            # The assertion message must not read a live subprocess: an unbounded
+            # proc.stdout.read() blocks forever while the server is running, so the
+            # process is stopped first and the output is read with a deadline.
+            proc.terminate()
+            try:
+                captured = proc.communicate(timeout=5.0)[0]
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                captured = ""
+            pytest.fail(
+                "eventbus subprocess did not accept a loopback connection: " + captured
+            )
     finally:
         proc.terminate()
         try:
