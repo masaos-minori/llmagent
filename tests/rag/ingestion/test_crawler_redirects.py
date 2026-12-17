@@ -24,7 +24,7 @@ import pytest
 import respx
 from httpx import Response
 from rag.ingestion.crawler import WebCrawler
-from rag.ingestion.crawler_utils import host_is_public, redirect_allowed
+from rag.ingestion.crawler_utils import redirect_allowed
 from rag.ingestion.http_fetcher import HttpFetcher
 
 START = "http://example.com/start"
@@ -110,45 +110,7 @@ class TestRedirectAllowedPolicy:
 
 
 class TestHostIsPublicPolicy:
-    """Unit tests for host_is_public (REQ-002)."""
-
-    @pytest.mark.asyncio
-    async def test_public_literal_ip(self):
-        """A global IPv4 address is public."""
-        assert await host_is_public("93.184.216.34") is True
-
-    @pytest.mark.asyncio
-    async def test_loopback_refused(self):
-        """Loopback is not public."""
-        assert await host_is_public("127.0.0.1") is False
-
-    @pytest.mark.asyncio
-    async def test_link_local_refused(self):
-        """Link-local (cloud metadata) is not public."""
-        assert await host_is_public("169.254.169.254") is False
-
-    @pytest.mark.asyncio
-    async def test_private_range_refused(self):
-        """Private ranges are not public."""
-        assert await host_is_public("192.168.1.10") is False
-        assert await host_is_public("10.10.10.10") is False
-
-    @pytest.mark.asyncio
-    async def test_named_host_public_when_stubbed_public(self, stub_dns):
-        """A name resolving only to public addresses is public."""
-        stub_dns.dns["example.org"] = ["93.184.216.34"]
-        assert await host_is_public("example.org") is True
-
-    @pytest.mark.asyncio
-    async def test_named_host_refused_when_stubbed_loopback(self, stub_dns):
-        """A name resolving to loopback is refused."""
-        stub_dns.dns["internal.test"] = ["127.0.0.1"]
-        assert await host_is_public("internal.test") is False
-
-    @pytest.mark.asyncio
-    async def test_unknown_host_fails_closed(self, stub_dns):
-        """A name with no resolution fails closed (not public)."""
-        assert await host_is_public("nope.test") is False
+    """Unit tests for the hop without a host (the address policy decides it)."""
 
     @pytest.mark.asyncio
     async def test_hop_without_host_refused_without_dns(self, monkeypatch):

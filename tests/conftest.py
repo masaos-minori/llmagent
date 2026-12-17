@@ -747,8 +747,8 @@ def stub_dns(monkeypatch: pytest.MonkeyPatch) -> StubDns:
     """Resolve hosts through a controllable map; literal IPs pass through.
 
     Records every host the stub was asked about, per test. The patch lands on
-    BaseEventLoop.getaddrinfo, the method host_is_public and resolve_and_classify
-    actually resolve through; unknown non-literal hosts resolve to nothing (fail
+    BaseEventLoop.getaddrinfo, the method resolve_and_classify actually resolves
+    through; unknown non-literal hosts resolve to nothing (fail
     closed). Opt in by naming the fixture; it is not autouse.
     """
 

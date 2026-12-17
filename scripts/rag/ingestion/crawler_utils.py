@@ -274,38 +274,6 @@ def pinned_url(parsed: ParseResult, address: str) -> str:
     return str(parsed._replace(netloc=netloc).geturl())
 
 
-async def host_is_public(host: str) -> bool:
-    """Return True when every address ``host`` resolves to is public.
-
-    Resolves once with the running event loop's asynchronous resolver (so it
-    never blocks the loop on a synchronous getaddrinfo) and applies
-    :func:`_ip_is_public` to each result. A resolution failure or an empty
-    result fails closed and returns False. Name resolution here is before the
-    request and is not pinned to the connection, so a DNS-rebinding attacker is
-    not fully excluded.
-
-    This is a pre-request classification helper: the crawl fetch path judges hosts
-    with :func:`resolve_and_classify` and connects to :func:`pinned_url`, so it
-    does not call this function.
-    """
-    try:
-        addr_infos = await asyncio.get_event_loop().getaddrinfo(host, None)
-    except (socket.gaierror, OSError, RuntimeError) as e:
-        logger.debug("resolve %s failed: %s", host, e)
-        return False
-    # No addresses returned: the host could not be established as public, so
-    # fail closed rather than treating an empty result as vacuously public.
-    if not addr_infos:
-        return False
-    for info in addr_infos:
-        ip = info[4][0]
-        if "%" in ip:
-            ip = ip.split("%", 1)[0]
-        if not _ip_is_public(ip):
-            return False
-    return True
-
-
 def extract_text(soup: BeautifulSoup) -> str:
     """Remove noise tags and extract body text via Trafilatura; fall back to BS4."""
     noise_tags = ["nav", "footer", "aside", "script", "style", "noscript"]
