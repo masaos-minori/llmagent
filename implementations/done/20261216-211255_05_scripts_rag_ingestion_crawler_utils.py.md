@@ -62,8 +62,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Derive `_VALID_HINT_LANGS` and write the role comment | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Derive `_VALID_HINT_LANGS` and write the role comment | Completed | 20261217-110432 | 20261217-111100 | Files: scripts/rag/ingestion/crawler_utils.py; Step 2 checks clean (freshness unchanged, anchors :28-31 re-verified, validators :81/:319 read _VALID_HINT_LANGS with sorted() in their messages, so deriving the set keeps both messages byte-identical) derived `_VALID_HINT_LANGS` as `_SUPPORTED_LANGS` union `{auto}` at :34 and added the one backstop comment above the definitions at :28-30 (enforcement point named: parse_targets_file :83, parse_target_urls :321). Mutation check AC-8: adding "fr" made tests/rag/ingestion/test_crawl_persister_lang.py::TestSaveAutoResolution::test_unsupported_lang_returns_zero_and_writes_nothing fail (1 failed 16 passed), then reverted; file back to 17 passed. Finding: AC-8 names adding "de", but "de" is asserted unsupported by the parametrized case test_skip_branches_return_none_and_write_nothing[unsupported-lang] and by row 1's guard case, so "de" fails those instead; the named test needs "fr". Either mutation proves the guards read the definition. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-111500 | 20261217-111500 | validation sequence green: ruff format/check pass, mypy clean, lint-imports 10 kept, radon unchanged (crawler main C(11), crawler_utils resolve_and_classify C(11)), module size OK, vulture and bandit no finding in file, check_docstrings no new violation; coverage gate N/A for these files (coverage omit list pyproject.toml:175-176 excludes them); targeted runs 36 passed and tests/rag/ingestion 518 passed, tests/rag 1100 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

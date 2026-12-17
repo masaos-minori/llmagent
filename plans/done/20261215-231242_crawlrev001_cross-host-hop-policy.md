@@ -183,9 +183,9 @@ Blast radius basis: `HttpFetcher` has 3 importing consumers (`scripts/rag/ingest
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the failing cross-origin hop and hop-host load tests; re-pin the cross-host assertion | In Progress | — | — |  |
-| 2 | Implement the single hop decision point and the flag input in `scripts/rag/ingestion/http_fetcher.py` | In Progress | — | — |  |
-| 3 | Align `config/crawler.toml` and the two documentation statements with the implemented rule | In Progress | — | — |  |
+| 1 | Add the failing cross-origin hop and hop-host load tests; re-pin the cross-host assertion | Completed | — | 20261217-105729 |  |
+| 2 | Implement the single hop decision point and the flag input in `scripts/rag/ingestion/http_fetcher.py` | Completed | — | 20261217-105729 |  |
+| 3 | Align `config/crawler.toml` and the two documentation statements with the implemented rule | Completed | — | 20261217-105729 |  |
 | 4 | Run the validation sequence, targeted and full pytest, diff-cover, and hand off deploy | Pending | — | — | |
 
 ### Blocker Log
@@ -196,12 +196,12 @@ Blast radius basis: `HttpFetcher` has 3 importing consumers (`scripts/rag/ingest
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261216-210053_01_tests_rag_ingestion_test_crawler_redirects.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261216-210053_02_tests_rag_ingestion_test_crawler_network_policy.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261216-210053_03_scripts_rag_ingestion_http_fetcher.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261216-210053_04_config_crawler.toml.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261216-210053_05_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-210053_06_docs_21_rag_rag_05_01-configuration-reference.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261216-210053_01_tests_rag_ingestion_test_crawler_redirects.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261216-210053_02_tests_rag_ingestion_test_crawler_network_policy.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261216-210053_03_scripts_rag_ingestion_http_fetcher.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261216-210053_04_config_crawler.toml.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261216-210053_05_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-210053_06_docs_21_rag_rag_05_01-configuration-reference.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

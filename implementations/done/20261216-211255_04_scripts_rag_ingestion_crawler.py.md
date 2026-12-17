@@ -6,7 +6,7 @@
 
 ## Assumptions
 - Cross-plan overlaps on this file are compatible (plan Assumptions): crawlrev003 changes the parse point and the optional-key defaults, crawlrev004 adds the shared validator call at the parse point, crawlrev008 points the composition root, crawlrev011 repoints import lines, crawlrev012 fixes the module docstring and the argparse description, crawlrev013 deletes the class-level identity and header dict; none of them touches `choices` at `scripts/rag/ingestion/crawler.py:184`. This Plan lands first in the recommended order; recorded line numbers shift once the siblings land, so the `choices` argument is re-located by content.
-- `sorted(_VALID_HINT_LANGS)` yields the same members and the same ordering as today's literal, so the rejected-value message text that `tests/rag/ingestion/test_crawler_targets_file.py:47-53` matches on stays byte-identical.
+- `sorted(_VALID_HINT_LANGS)` yields the same members as today's literal but a different ordering: `auto, en, ja` instead of `en, ja, auto`. No test asserts the CLI `choices` or the argparse invalid-choice message text, so `tests/rag/ingestion/test_crawler_targets_file.py:47-53` stays green; the observable difference is the choice order in that message. Corrected during implementation (the original claim of a byte-identical message was wrong).
 
 ## Design decisions
 - Read the derived definition rather than a local literal; this makes the CLI domain equal to the config hint domain by construction (AC-4).
@@ -56,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and derive `choices` from the definition | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the import and derive `choices` from the definition | Completed | 20261217-110230 | 20261217-111100 | Files: scripts/rag/ingestion/crawler.py; Step 2 checks clean (freshness unchanged, anchors import block :23-27 and choices :184 re-verified) import + choices=sorted(_VALID_HINT_LANGS) at :185; targeted runs green (36 passed: targets_file + config_validation + persister_lang). FINDING: procedure Assumption says sorted() keeps the same ordering as the old literal — false. sorted({en,ja,auto}) yields [auto, en, ja], so argparse's invalid-choice message now lists choices in that order. No test asserts the CLI message text, so no test breaks; accepted as a documented observable change in the error-message ordering. recorded earlier finding above; read-back: rg for the two literal spellings (`frozenset` set of en and ja, and the en/ja/auto set) over crawler.py, orchestrator.py, crawl_persister.py, crawler_utils.py reports only the definition in crawler_utils.py (document_persistence.py:17 is the other plan's allocation, out of scope); completion criterion as written expects one hit — the extra hit is that out-of-scope file, so the criterion holds for the four files in this unit. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-111500 | 20261217-111500 | validation sequence green: ruff format/check pass, mypy clean, lint-imports 10 kept, radon unchanged (crawler main C(11), crawler_utils resolve_and_classify C(11)), module size OK, vulture and bandit no finding in file, check_docstrings no new violation; coverage gate N/A for these files (coverage omit list pyproject.toml:175-176 excludes them); targeted runs 36 passed and tests/rag/ingestion 518 passed, tests/rag 1100 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

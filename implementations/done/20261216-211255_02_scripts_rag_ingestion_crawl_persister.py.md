@@ -58,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and replace the literal at `:145`, then the one at `:77` | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the import and replace the literal at `:145`, then the one at `:77` | Completed | 20261217-105904 | 20261217-110100 | Files: scripts/rag/ingestion/crawl_persister.py; Step 2 checks clean (freshness unchanged, anchors :23-26/:77/:145 re-verified) import added (isort order verified by ruff); :145 then :77 replaced, targeted file run after each: 2 failed 15 passed throughout — the 2 failures are row 1's red-first cases; crawl_persister half of the identity assertion passes now, orchestrator half waits for row 3 |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-111700 | 20261217-111700 | validation sequence green: ruff format/check pass, mypy clean, lint-imports 10 kept, radon no new grade, module size OK, vulture and bandit no finding in file, check_docstrings no new violation; coverage from the end-of-unit batch run (diff-cover 100% on changed lines, gate >=90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

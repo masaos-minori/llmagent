@@ -56,9 +56,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the cross-host param case and the hop-host load test | Pending | — | — | |
-| 2 | Confirm red-before-Phase-2, then green after row 3 lands | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the cross-host param case and the hop-host load test | Completed | 20261217-102100 | 20261217-102500 | Files: tests/rag/ingestion/test_crawler_redirects.py; Step 2 stale check clean; freshness re-verify signal: no cited file changed; baseline 23 passed |
+| 2 | Confirm red-before-Phase-2, then green after row 3 lands | Completed | 20261217-102500 | 20261217-110900 | testmon selection run executing (red-first expected for new cases) red confirmed 20261217: cross-host param and hop-host load order both fail pre-Phase-2 (allowed red state, attributable to row 3); green pending end-of-unit run green after row 3 landed: targeted rerun 49 passed both flipped; end-of-unit full suite 19842 passed 1 skipped |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-110300 | 20261217-110900 | fast gates pass; targeted run: 2 failed 19840 passed — both failures are the recorded red-first cases (Failure Log below), awaiting end-of-unit run fast gates pass; end-of-unit batch run per release-unit rule: full suite green, diff-cover 100% (>=90) on http_fetcher.py changed lines |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

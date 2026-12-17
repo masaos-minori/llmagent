@@ -50,8 +50,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend the `skip_external` clause to state the flag's real scope | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Extend the `skip_external` clause to state the flag's real scope | Completed | 20261217-105200 | 20261217-105200 | Files: ; Step 2 checks clean (stale/freshness); edit applied, matches implemented rule (row 3 landed before docs edit) Files: docs/21_rag/rag_05_01-configuration-reference.md |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261217-110900 | 20261217-110900 | checkers pass; read-back rg matches implemented rule (cross-origin gate in comment/clause, refusal reasons named, hop-host parser load sentence added) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

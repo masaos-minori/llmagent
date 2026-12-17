@@ -56,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and replace the literal at `:309` | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the import and replace the literal at `:309` | Completed | 20261217-110100 | 20261217-110300 | Files: scripts/rag/ingestion/orchestrator.py; Step 2 checks clean (freshness unchanged, anchors :30-32/:309 re-verified, guard reads frozenset literal, message DEBUG at :310) import added at :30-33 (isort order by ruff), guard operand replaced at :310 in place; DEBUG message and return unchanged (AC-3); row 1 guard case passes (17 passed) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-111700 | 20261217-111700 | validation sequence green: ruff format/check pass, mypy clean, lint-imports 10 kept, radon no new grade, module size OK, vulture and bandit no finding in file, check_docstrings no new violation; coverage from the end-of-unit batch run (diff-cover 100% on changed lines, gate >=90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

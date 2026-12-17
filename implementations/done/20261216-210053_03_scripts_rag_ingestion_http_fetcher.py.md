@@ -67,10 +67,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read `scripts/rag/ingestion/http_fetcher.py:229-268` and `scripts/rag/ingestion/crawler_utils.py:121-138` again, then implement the chosen rule (flag input, origin rule, named reason, hop-host load via private helpers) | Pending | — | — | |
-| 2 | Tests from rows 1-2 must pass against this change (no new tests in this document) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: docs are separate plan rows |
+| 1 | Read `scripts/rag/ingestion/http_fetcher.py:229-268` and `scripts/rag/ingestion/crawler_utils.py:121-138` again, then implement the chosen rule (flag input, origin rule, named reason, hop-host load via private helpers) | Completed | 20261217-104600 | 20261217-104900 | Files: scripts/rag/ingestion/http_fetcher.py; Step 2 checks clean (baseline row :212 re-verified current); anchors re-read: _hop_policy :229-268, crawler_utils.redirect_allowed :121-138, radon baseline C(16) x2 Implemented: _skip_external read in __init__ (default True, optional), origin rule gated by flag on every hop with named reason 'cross-origin hop refused', helpers _judge_hop_address + _load_hop_parser (load before is_allowed), client param optional |
+| 2 | Tests from rows 1-2 must pass against this change (no new tests in this document) | Completed | 20261217-104900 | 20261217-104900 | rows 1-2 tests green after this change: 49 passed (the 4 red-first failures flipped); this row turned the recorded red states green |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-110900 | 20261217-110900 | full toolchain: ruff format/check pass, mypy clean, lint-imports 10 kept, radon _hop_policy C(16)->C(13) helpers A/B no new grade above baseline, module size OK, vulture no finding in file, bandit no finding in file, check_docstrings no new violations; coverage via end-of-unit batch run: diff-cover 100% on changed lines |
+| 4 | Documentation, if in scope per Compatibility/Out of scope | Completed | 20261217-105729 | 20261217-105729 | release unit cross-origin hop policy pin closed; chosen rule Option A; red-first cases green after row 3 landed; end-of-unit run: full suite 19842 passed 1 skipped, diff-cover 100% on changed lines |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

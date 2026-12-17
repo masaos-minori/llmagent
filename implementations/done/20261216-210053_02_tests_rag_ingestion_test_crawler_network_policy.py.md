@@ -30,7 +30,7 @@
 - Do not change the rebinding-guard behavior asserted at `tests/rag/ingestion/test_crawler_network_policy.py:417-422`.
 
 ## Compatibility considerations
-- The five direct call sites in this file are all affected by the `_hop_policy` signature change; no production caller passes through `fetch_html`, which already holds the client.
+- The four direct call sites in this file (`:176`, `:182`, `:411`, `:418`) are all affected by the `_hop_policy` signature change; the Plan's fifth call site (`tests/rag/ingestion/test_crawler_redirects.py:163`) stays valid because the new `client` parameter is optional. No production caller passes through `fetch_html`, which already holds the client.
 
 ## Security considerations
 - N/A: test file only.
@@ -52,9 +52,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-pin the cross-host assertion and update the direct call sites | Pending | — | — | |
-| 2 | Run the targeted test file after row 3 lands | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Re-pin the cross-host assertion and update the direct call sites | Completed | 20261217-103150 | 20261217-104500 | Files: tests/rag/ingestion/test_crawler_network_policy.py; Step 2 checks clean, freshness unchanged; 3b correction: four call sites in this file, fifth at test_crawler_redirects.py:163 stays valid (optional param) |
+| 2 | Run the targeted test file after row 3 lands | Completed | 20261217-104500 | 20261217-111000 | red confirmed 20261217: both re-pinned tests fail with TypeError client kwarg — attributable to row 3 signature change (allowed red state); green pending row 3 then end-of-unit run green after row 3 landed: targeted rerun 49 passed, red case flipped |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-104500 | 20261217-104500 | ruff format/check pass; fast gates pass; filtered full suite 4 failed 19838 passed — all failures are recorded red-first cases of this release unit |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

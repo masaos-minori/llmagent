@@ -181,12 +181,12 @@ Blast radius basis: no signature, return type, or public API changes, so the cod
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the failing single-source and orchestrator-guard tests | In Progress | — | — |  |
-| 2 | Read the constant in `scripts/rag/ingestion/crawl_persister.py`, one literal at a time | In Progress | — | — |  |
-| 3 | Read the constant in `scripts/rag/ingestion/orchestrator.py` | In Progress | — | — |  |
-| 4 | Derive the CLI hint domain in `scripts/rag/ingestion/crawler.py` | In Progress | — | — |  |
-| 5 | Make the definition the authority in `scripts/rag/ingestion/crawler_utils.py` and write the role comment | In Progress | — | — |  |
-| 6 | Mutation check, static-analysis gates, targeted and full pytest, coverage, documentation read-back | Pending | — | — | |
+| 1 | Add the failing single-source and orchestrator-guard tests | Completed | — | 20261217-111516 |  |
+| 2 | Read the constant in `scripts/rag/ingestion/crawl_persister.py`, one literal at a time | Completed | — | 20261217-111516 |  |
+| 3 | Read the constant in `scripts/rag/ingestion/orchestrator.py` | Completed | — | 20261217-111516 |  |
+| 4 | Derive the CLI hint domain in `scripts/rag/ingestion/crawler.py` | Completed | — | 20261217-111516 |  |
+| 5 | Make the definition the authority in `scripts/rag/ingestion/crawler_utils.py` and write the role comment | Completed | — | 20261217-111516 |  |
+| 6 | Mutation check, static-analysis gates, targeted and full pytest, coverage, documentation read-back | Completed | 20261217-111600 | 20261217-111600 | mutation check: adding fr to _SUPPORTED_LANGS made test_unsupported_lang_returns_zero_and_writes_nothing fail, reverted. Static gates green (ruff format/check, mypy 729 files, lint-imports 10 kept, check_docstrings no new violation, module size OK, vulture and bandit no finding in the four targets). tests/rag/ingestion 518 passed (baseline 514), tests/rag 1100 passed (baseline 1050), full suite 19844 passed 1 skipped, diff-cover 100 percent on measured changed lines. Docs read-back: rag_02_02:82 and rag_05_01:38 match the single owner, no docs edit. Taken recommendations UNK-01, UNK-02, UNK-03. Deploy handoff N/A. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -196,11 +196,11 @@ Blast radius basis: no signature, return type, or public API changes, so the cod
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261216-211255_01_tests_rag_ingestion_test_crawl_persister_lang.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261216-211255_02_scripts_rag_ingestion_crawl_persister.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-211255_03_scripts_rag_ingestion_orchestrator.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-211255_04_scripts_rag_ingestion_crawler.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261216-211255_05_scripts_rag_ingestion_crawler_utils.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261216-211255_01_tests_rag_ingestion_test_crawl_persister_lang.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261216-211255_02_scripts_rag_ingestion_crawl_persister.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-211255_03_scripts_rag_ingestion_orchestrator.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-211255_04_scripts_rag_ingestion_crawler.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261216-211255_05_scripts_rag_ingestion_crawler_utils.py.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -58,9 +58,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the identity assertion and the orchestrator-guard case | Pending | — | — | |
-| 2 | Confirm the two tests fail before row 2 lands, then pass after rows 2-3 | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the identity assertion and the orchestrator-guard case | Completed | 20261217-105525 | 20261217-110300 | Files: tests/rag/ingestion/test_crawl_persister_lang.py; Step 2 checks clean (structure/stale/freshness unchanged); baseline 15 passed at HEAD, expect 17 after refactor Files: tests/rag/ingestion/test_crawl_persister_lang.py; identity test added in TestCrawlEnvelope (style of :107), guard case added in TestCrawlFilePlusAutoDispatch; finding: DEBUG records must be scoped to the orchestrator logger because trafilatura emits DEBUG during extraction correction: Started was recorded as a future timestamp 20261217-110400; actual marking time is 20261217-105525 |
+| 2 | Confirm the two tests fail before row 2 lands, then pass after rows 2-3 | Completed | 20261217-110300 | 20261217-110300 | red confirmed before row 2 (2 failed 15 passed, both AttributeError on the module bindings); 17 passed after rows 2 and 3 landed; existing functions unmodified |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-110300 | 20261217-111500 | ruff format/check pass; mutation check AC-8 runs on row 5; full-suite baselines via end-of-batch run ruff format/check pass on the test file; radon new case B(7); end-of-batch run: tests/rag/ingestion 518 passed (baseline 514), tests/rag 1100 passed (baseline 1050), full suite 19844 passed 1 skipped, diff-cover 100 percent on changed measured lines |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
