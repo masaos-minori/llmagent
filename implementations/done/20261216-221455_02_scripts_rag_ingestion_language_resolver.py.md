@@ -53,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move both first-party blocks to the top block, delete 2 pragmas and the rationale comment | Pending | — | — | Document generated this cycle (row 2) |
-| 2 | Run the per-module gate before starting the next module | Pending | — | — | |
+| 1 | Move both first-party blocks to the top block, delete 2 pragmas and the rationale comment | Completed | — | — | Document generated this cycle (row 2) Verification findings: cites match HEAD, comment :13, first block :14, second block :17, logger :11, file 32 lines. The pragmas sit on the symbol lines :15 and :18, so ruff reports the two E402 findings at the statement lines the procedure names. No third-party import, so the shape is stdlib, first-party, logger as the procedure states. Applied: both blocks moved into the top block above the logger assignment, 2 pragmas and the comment deleted |
+| 2 | Run the per-module gate before starting the next module | Completed | — | — | Gate green for this file: --select I re-checked after the move and reports nothing here, --select E402,I,RUF100,F401 clean, tests/rag/ingestion 530 passed. Coverage read-back 69 percent, matching the recorded number, with the uncovered statements in resolve_lang at :24-27 after the move, and diff-cover measures the moved lines at 100 percent. Import graph unchanged after the move, cycles touching the named modules none |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

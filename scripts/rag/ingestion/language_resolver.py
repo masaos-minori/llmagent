@@ -8,15 +8,10 @@ from __future__ import annotations
 
 import logging
 
-logger = logging.getLogger(__name__)
+from rag.ingestion.crawler_utils import detect_lang
+from rag.utils import MIN_TEXT_LENGTH_FOR_DETECTION
 
-# Import here to avoid circular imports
-from rag.ingestion.crawler_utils import (
-    detect_lang,  # noqa: E402 — local import for circular dependency avoidance
-)
-from rag.utils import (
-    MIN_TEXT_LENGTH_FOR_DETECTION,  # noqa: E402 — local import for circular dependency avoidance
-)
+logger = logging.getLogger(__name__)
 
 
 class LanguageResolver:

@@ -7,19 +7,12 @@ ContentExtractor: owns HTML content extraction concern.
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
 
 from bs4 import BeautifulSoup
 
-if TYPE_CHECKING:
-    pass
+from rag.ingestion.crawler_utils import extract_text
 
 logger = logging.getLogger(__name__)
-
-# Import here to avoid circular imports
-from rag.ingestion.crawler_utils import (
-    extract_text,  # noqa: E402 — local import for circular dependency avoidance
-)
 
 
 class ContentExtractor:

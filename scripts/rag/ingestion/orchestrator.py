@@ -15,37 +15,18 @@ from urllib.parse import urlparse
 
 import httpx
 
+from rag.ingestion.content_extractor import ContentExtractor
+from rag.ingestion.crawl_persister import CrawlPersister
+from rag.ingestion.crawler_utils import _SUPPORTED_LANGS, normalize_url
+from rag.ingestion.http_fetcher import Fetched, FetchFailed, HttpFetcher, NotModified
+from rag.ingestion.language_resolver import LanguageResolver
+from rag.ingestion.link_discovery import LinkDiscovery
+from rag.ingestion.robots import RobotsCache
+
 if TYPE_CHECKING:
     from db.helper import SQLiteHelper
 
 logger = logging.getLogger(__name__)
-
-# Import here to avoid circular imports
-from rag.ingestion.content_extractor import (
-    ContentExtractor,  # noqa: E402 — local import for circular dependency avoidance
-)
-from rag.ingestion.crawl_persister import (
-    CrawlPersister,  # noqa: E402 — local import for circular dependency avoidance
-)
-from rag.ingestion.crawler_utils import (
-    _SUPPORTED_LANGS,  # noqa: E402 — local import for circular dependency avoidance
-    normalize_url,  # noqa: E402 — local import for circular dependency avoidance
-)
-from rag.ingestion.http_fetcher import (
-    Fetched,  # noqa: E402 — local import for circular dependency avoidance
-    FetchFailed,  # noqa: E402 — local import for circular dependency avoidance
-    HttpFetcher,  # noqa: E402 — local import for circular dependency avoidance
-    NotModified,  # noqa: E402 — local import for circular dependency avoidance
-)
-from rag.ingestion.language_resolver import (
-    LanguageResolver,  # noqa: E402 — local import for circular dependency avoidance
-)
-from rag.ingestion.link_discovery import (
-    LinkDiscovery,  # noqa: E402 — local import for circular dependency avoidance
-)
-from rag.ingestion.robots import (  # noqa: E402 — local import for circular dependency avoidance
-    RobotsCache,
-)
 
 # Scheduling bound as a multiple of the persisted-page budget (raging009): non-persisted
 # fetches (304, empty content, rejected language, failures) consume scheduling only.

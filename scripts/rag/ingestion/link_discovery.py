@@ -12,18 +12,14 @@ from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup, Tag
 
+from rag.ingestion.crawler_utils import normalize_url, same_origin
+
 if TYPE_CHECKING:
     from asyncio import Queue
 
     from rag.ingestion.robots import RobotsCache
 
 logger = logging.getLogger(__name__)
-
-# Import here to avoid circular imports
-from rag.ingestion.crawler_utils import (  # noqa: E402 — local import for circular dependency avoidance
-    normalize_url,
-    same_origin,
-)
 
 
 class LinkDiscovery:

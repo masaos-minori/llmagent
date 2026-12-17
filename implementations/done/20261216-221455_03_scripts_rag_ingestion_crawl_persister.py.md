@@ -58,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the import block, delete 2 pragmas and the two rationale comment lines | Pending | — | — | Document generated this cycle (row 3) |
-| 2 | Run the per-module gate, including the `rg -n "avoid circular"` read-back for this file | Pending | — | — | |
+| 1 | Move the import block, delete 2 pragmas and the two rationale comment lines | Completed | — | — | Document generated this cycle (row 3) Verification findings: comment :22, statement :23, TYPE_CHECKING block :17 and the function-level import all match HEAD, but the pragma count is 3, not 2, because url_to_slug gained one at :26 after the procedure was written, so this file contributes 3 of the 18 package findings against the recorded 16. The function-level comment line is :53 at HEAD, not :52, and the file is 178 lines, not 177. Applied: the block moved after the orjson third-party block, the three pragmas, the module-level comment and the function-level comment line deleted, the real type-checking block and the function-level import kept, the import own note at :32 kept |
+| 2 | Run the per-module gate, including the `rg -n "avoid circular"` read-back for this file | Completed | — | — | Gate green for this file, rg for the phrase is empty, ruff clean, tests/rag/ingestion 530 passed, check_suppression_justification green. Coverage read-back 92 percent, matching the recorded number, with the uncovered statements in save at :60-61 and :64-66, and diff-cover measures the moved lines at 100 percent. No test assertion changed, check_mock_patch_targets and check_test_taxonomy report no findings |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

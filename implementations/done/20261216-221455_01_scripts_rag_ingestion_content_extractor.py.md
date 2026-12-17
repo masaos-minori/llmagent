@@ -58,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the import block, delete the pragma and the rationale comment, delete the empty type-checking block and its unused import | Pending | — | — | Document generated this cycle (row 1) |
-| 2 | Run the per-module gate before starting the next module | Pending | — | — | |
+| 1 | Move the import block, delete the pragma and the rationale comment, delete the empty type-checking block and its unused import | Completed | — | — | Document generated this cycle (row 1) Verification findings: all cites match HEAD, unused import :10, empty block :14 with pass at :15, comment :19, statement :20, the pragma is on the symbol line :21 while the procedure names :20 as the finding line, which is ruff statement line. File is 48 lines as recorded. Applied: first-party import placed after the bs4 third-party block in the top block, pragma and comment deleted, empty block and its unused import deleted, so no pragma remains and the file left the suppression population. Shape written as a single-line import, which is the house shape in crawler.py and passes ruff format and the I rules as the arbiter |
+| 2 | Run the per-module gate before starting the next module | Completed | — | — | Gate green for this file: --select E402,I,RUF100,F401 reports nothing here, tests/rag/ingestion 530 passed, check_suppression_justification green with fewer items to check. Coverage read-back at HEAD is 78 percent against the recorded 79, the uncovered statements are extract_code_blocks at :36-40, and diff-cover measures the moved lines at 100 percent. No docs edit: docs/00_index.md has no task-scope row for this file and the plan records Documentation Impact N/A, with no docs page claiming E402 for these modules |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

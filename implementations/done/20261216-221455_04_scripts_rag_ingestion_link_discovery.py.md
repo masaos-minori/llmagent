@@ -56,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the import block, delete its pragma and the rationale comment, keep the real type-checking block | Pending | — | — | Document generated this cycle (row 4) |
-| 2 | Run the per-module gate before starting the next module | Pending | — | — | |
+| 1 | Move the import block, delete its pragma and the rationale comment, keep the real type-checking block | Completed | — | — | Document generated this cycle (row 4) Verification findings: comment :22, statement :23 with its pragma, the type-checking block at :15 and the logger at :20 all match HEAD, and the procedure is right that --select E402 reports no finding for this file because the pragma is on the statement line. The file is 91 lines, not the recorded 82, and the cited should_enqueue_link region is :68 at HEAD, moved by crawlrev004, which landed in the previous batch and is out of this row scope. Applied: the block moved after the bs4 third-party block, pragma and comment deleted, the real type-checking block kept unchanged |
+| 2 | Run the per-module gate before starting the next module | Completed | — | — | Gate green for this file: ruff clean, tests/rag/ingestion 530 passed, check_suppression_justification green. Coverage read-back 95 percent, matching the recorded number, with the uncovered statements at :72 and :77, and diff-cover measures the moved lines at 100 percent. The three test files named here need no change and pass unmodified, so the crawlrev004 row and this row do not overlap in behavior |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

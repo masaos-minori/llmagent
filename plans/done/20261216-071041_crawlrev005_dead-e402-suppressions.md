@@ -179,13 +179,13 @@ N/A: no release unit — each module edit is independently revertable and passes
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | `scripts/rag/ingestion/content_extractor.py`: move import block, delete comment, delete empty `TYPE_CHECKING` block and unused import; gate with ruff and the ingestion suite | In Progress | — | — |  |
-| 2 | `scripts/rag/ingestion/language_resolver.py`: move both first-party blocks, delete 2 comments; gate with ruff and the ingestion suite | In Progress | — | — |  |
-| 3 | `scripts/rag/ingestion/crawl_persister.py`: move import block, delete 2 comments and 2 rationale comment lines; gate with ruff and the ingestion suite | In Progress | — | — |  |
-| 4 | `scripts/rag/ingestion/link_discovery.py`: move import block, delete its comment; keep the real `TYPE_CHECKING` block; gate | In Progress | — | — |  |
-| 5 | `scripts/rag/ingestion/orchestrator.py`: move seven first-party blocks, delete 10 comments; keep the real `TYPE_CHECKING` block; gate | In Progress | — | — | Corrected in this cycle: the file has seven first-party blocks (`:24`, `:27`, `:30`, `:33`, `:39`, `:42`, `:45`), which row 5 records; this row previously read "six blocks" |
-| 6 | `pyproject.toml`: reword the `E402` justification comment only | In Progress | — | — |  |
-| 7 | Full validation sequence, import-graph re-run for the commit message, deployment hand-off | Pending | — | — | Not mapped to a generated procedure document: this is the plan-level validation and deployment hand-off, so no document row covers it |
+| 1 | `scripts/rag/ingestion/content_extractor.py`: move import block, delete comment, delete empty `TYPE_CHECKING` block and unused import; gate with ruff and the ingestion suite | Completed | — | 20261217-154715 |  |
+| 2 | `scripts/rag/ingestion/language_resolver.py`: move both first-party blocks, delete 2 comments; gate with ruff and the ingestion suite | Completed | — | 20261217-154715 |  |
+| 3 | `scripts/rag/ingestion/crawl_persister.py`: move import block, delete 2 comments and 2 rationale comment lines; gate with ruff and the ingestion suite | Completed | — | 20261217-154715 |  |
+| 4 | `scripts/rag/ingestion/link_discovery.py`: move import block, delete its comment; keep the real `TYPE_CHECKING` block; gate | Completed | — | 20261217-154715 |  |
+| 5 | `scripts/rag/ingestion/orchestrator.py`: move seven first-party blocks, delete 10 comments; keep the real `TYPE_CHECKING` block; gate | Completed | — | 20261217-154715 | Corrected in this cycle: the file has seven first-party blocks (`:24`, `:27`, `:30`, `:33`, `:39`, `:42`, `:45`), which row 5 records; this row previously read "six blocks" |
+| 6 | `pyproject.toml`: reword the `E402` justification comment only | Completed | — | 20261217-154715 |  |
+| 7 | Full validation sequence, import-graph re-run for the commit message, deployment hand-off | Completed | — | — | Not mapped to a generated procedure document: this is the plan-level validation and deployment hand-off, so no document row covers it Completed in this cycle. Gates pass on the 6 changed files: contract drift, module size, mock patch targets, docstrings, ADR invariant matrix, ADR reference, ADR structure, test taxonomy, ruff format and check. Suppression justification gate green, check_config_comment_length green, lint-imports 10 contracts kept. Full filtered suite 19900 passed 1 skipped, diff-cover 100 percent on the five modules. Import graph re-run for the commit message: fan-in and fan-out lines unchanged, cycles touching the named modules none. Stale-reference check clean on all six procedures. Deploy hand-off not run because it modifies shared infrastructure and needs user confirmation |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -195,12 +195,12 @@ N/A: no release unit — each module edit is independently revertable and passes
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261216-221455_01_scripts_rag_ingestion_content_extractor.py.md | 1,7 | Procedure | Pending | — | — |
-| implementations/20261216-221455_02_scripts_rag_ingestion_language_resolver.py.md | 2,7 | Procedure | Pending | — | — |
-| implementations/20261216-221455_03_scripts_rag_ingestion_crawl_persister.py.md | 3,7 | Procedure | Pending | — | — |
-| implementations/20261216-221455_04_scripts_rag_ingestion_link_discovery.py.md | 4,7 | Procedure | Pending | — | — |
-| implementations/20261216-221455_05_scripts_rag_ingestion_orchestrator.py.md | 5,7 | Procedure | Pending | — | — |
-| implementations/20261216-221455_06_pyproject.toml.md | 6,7 | Procedure | Pending | — | — |
+| implementations/20261216-221455_01_scripts_rag_ingestion_content_extractor.py.md | 1,7 | Procedure | Completed | — | — |
+| implementations/20261216-221455_02_scripts_rag_ingestion_language_resolver.py.md | 2,7 | Procedure | Completed | — | — |
+| implementations/20261216-221455_03_scripts_rag_ingestion_crawl_persister.py.md | 3,7 | Procedure | Completed | — | — |
+| implementations/20261216-221455_04_scripts_rag_ingestion_link_discovery.py.md | 4,7 | Procedure | Completed | — | — |
+| implementations/20261216-221455_05_scripts_rag_ingestion_orchestrator.py.md | 5,7 | Procedure | Completed | — | — |
+| implementations/20261216-221455_06_pyproject.toml.md | 6,7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

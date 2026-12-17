@@ -14,17 +14,12 @@ from typing import TYPE_CHECKING
 
 import orjson
 
+from rag.ingestion.crawler_utils import _SUPPORTED_LANGS, detect_lang, url_to_slug
+
 if TYPE_CHECKING:
     from rag.ingestion.pipeline_utils import CrawlJsonPayload
 
 logger = logging.getLogger(__name__)
-
-# Import here to avoid circular imports
-from rag.ingestion.crawler_utils import (
-    _SUPPORTED_LANGS,  # noqa: E402 — local import for circular dependency avoidance
-    detect_lang,  # noqa: E402 — local import for circular dependency avoidance
-    url_to_slug,  # noqa: E402 — local import for circular dependency avoidance
-)
 
 
 def _crawl_envelope(url: str, content: str, code_blocks: list[str]) -> dict[str, str]:
@@ -50,7 +45,6 @@ class CrawlPersister:
 
     def __init__(self, *, rag_src_dir: str) -> None:
         self._rag_src_dir: Path = Path(rag_src_dir)
-        # Re-import here to avoid circular imports
         from rag.ingestion.pipeline_utils import CrawlJsonPayload
 
         self.CrawlJsonPayload = CrawlJsonPayload

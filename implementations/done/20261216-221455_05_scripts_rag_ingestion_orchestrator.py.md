@@ -58,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the seven first-party blocks to the top block, delete 10 pragmas and the rationale comment, keep the real type-checking block | Pending | — | — | Document generated this cycle (row 5) |
-| 2 | Run the per-module gate before the plan's validation phase | Pending | — | — | |
+| 1 | Move the seven first-party blocks to the top block, delete 10 pragmas and the rationale comment, keep the real type-checking block | Completed | — | — | Document generated this cycle (row 5) Verification findings: seven blocks re-counted at HEAD as :24 :27 :30 :34 :40 :43 :46, the four later cites drifted by one from the recorded :33 :39 :42 :45, the comment :23 and the type-checking block :18 match. RUF100 for this file is 11, not the recorded 10, and the package count is 18, not 16, so AC-3 read-back is 204 against 222 at HEAD, not 205 against 221. The file is 357 lines, not 352, moved by crawlrev004. Applied: the seven blocks collapse into one first-party block after httpx and before the kept type-checking block, 11 pragmas and the comment deleted, the function-level deferred import untouched |
+| 2 | Run the per-module gate before the plan's validation phase | Completed | — | — | Gate green for the whole package after all five rows: ruff clean, tests/rag/ingestion 530 passed, tests/rag 1112 against the recorded 1050 baseline, mypy 509 source files against the recorded 512, lint-imports 10 contracts kept, scan_import_graph prints the same fan-in and fan-out lines and cycles touching the named modules none. Coverage read-back 99 percent, the uncovered statement is the crawl_site one at :162, diff-cover 100 percent. Patch targets unchanged |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
