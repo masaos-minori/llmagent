@@ -29,12 +29,6 @@ related:
 
 ---
 
-## 7. `ActionResult` (`shared/action_result.py`)
-
-A generic machine-decidable schema (an `ActionType` enum plus a frozen dataclass) for agent action routing.
-
----
-
 ## 7a. `ToolSpec` (`shared/tool_spec.py`)
 
 A frozen dataclass of DAG scheduling metadata; `scripts/shared/tool_spec.py` owns the field list and each field's meaning. `agent/tool_preparation.py` builds one per approved tool call through `RuntimeToolRegistry.tool_spec_for_call()`, so `ToolSpec` is the per-call scheduler projection of a `RuntimeTool` entry; scheduling logic resides in `agent/tool_scheduler.py`. `RuntimeTool` is the metadata authority for retry policy, reconciliation policy, safety tier, and the full tool definition; `ToolSpec` carries none of those. The four concepts stay separate with one owner each: static ownership (`ToolRegistry`), runtime routing (`RuntimeToolRegistry`, resolved by `ToolRouteResolver`), the LLM-visible schema (each server's own `tools.py` `TOOL_LIST`), and the per-call scheduling view (`ToolSpec`).

@@ -181,7 +181,6 @@ tests/agent/workflow/test_workflow_models.py	issues/done/20261119-145310_cliplc0
 tests/agent/workflow/test_workflow_stage_persistence.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/workflow/test_workflow_status_vocabulary.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/protocols/test_shell_policy.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/shared/test_action_result.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_component_mandatoriness.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_config_field_types.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_config_hot_reload.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
