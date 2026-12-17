@@ -333,6 +333,15 @@ def detect_lang(text: str) -> str | None:
     return "ja" if cjk_count / len(text) >= _CJK_RATIO_THRESHOLD else "en"
 
 
+def resolve_auto_lang(text: str) -> str:
+    """Single owner of the 'auto' hint rule: detect by CJK ratio, fall back to 'en'.
+
+    Short text yields 'en' because detect_lang guards on MIN_TEXT_LENGTH_FOR_DETECTION
+    and returns None, so this answer moves if that guard moves.
+    """
+    return detect_lang(text) or "en"
+
+
 def _is_cjk_char(c: str) -> bool:
     """Check if a character is CJK (Hiragana, Katakana, or CJK Unified Ideograph)."""
     return (

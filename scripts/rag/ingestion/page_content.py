@@ -8,8 +8,7 @@ from __future__ import annotations
 
 from bs4 import BeautifulSoup
 
-from rag.ingestion.crawler_utils import detect_lang, extract_text
-from rag.utils import MIN_TEXT_LENGTH_FOR_DETECTION
+from rag.ingestion.crawler_utils import detect_lang, extract_text, resolve_auto_lang
 
 
 class ContentExtractor:
@@ -43,9 +42,7 @@ class LanguageResolver:
 
     def resolve_lang(self, text: str, hint_lang: str) -> str:
         """Determine page language; 'auto' uses CJK-ratio detection with 'en' fallback for short/inconclusive texts; returns a _SUPPORTED_LANGS value."""
-        if len(text) < MIN_TEXT_LENGTH_FOR_DETECTION:
-            return "en" if hint_lang == "auto" else hint_lang
-        detected = detect_lang(text)
         if hint_lang == "auto":
-            return detected or "en"
+            return resolve_auto_lang(text)
+        detected = detect_lang(text)
         return detected if detected is not None else hint_lang

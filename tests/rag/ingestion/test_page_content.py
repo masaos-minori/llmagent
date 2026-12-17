@@ -10,6 +10,7 @@ network and no production paths. The single-owner test is added after document 0
 from __future__ import annotations
 
 import pytest
+from rag.ingestion.crawler_utils import resolve_auto_lang
 from rag.ingestion.page_content import ContentExtractor, LanguageResolver
 
 pytestmark = pytest.mark.characterization
@@ -73,3 +74,20 @@ class TestLanguageResolver:
     def test_non_auto_hint_is_returned_unchanged_for_short_text(self) -> None:
         """A given hint is kept when the text is too short to detect."""
         assert LanguageResolver().resolve_lang(_SHORT_TEXT, "ja") == "ja"
+
+    def test_single_owner_reproduces_the_auto_answers(self) -> None:
+        """resolve_auto_lang is the single owner both call sites read.
+
+        The resolver's auto branch and the persister's auto branch both call it, so
+        the short-text answer here is the value the persister path yields. The answer
+        depends on detect_lang's length guard: removing the guard makes the short text
+        resolve to 'ja' and this test fails.
+        """
+        resolver = LanguageResolver()
+        assert resolve_auto_lang(_SHORT_TEXT) == resolver.resolve_lang(
+            _SHORT_TEXT, "auto"
+        )
+        assert resolve_auto_lang(_JAPANESE_FIXTURE) == resolver.resolve_lang(
+            _JAPANESE_FIXTURE, "auto"
+        )
+        assert resolve_auto_lang(_SHORT_TEXT) == "en"

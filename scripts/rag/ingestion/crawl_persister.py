@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 import orjson
 
-from rag.ingestion.crawler_utils import _SUPPORTED_LANGS, detect_lang, url_to_slug
+from rag.ingestion.crawler_utils import _SUPPORTED_LANGS, resolve_auto_lang, url_to_slug
 from rag.ingestion.pipeline_utils import (
     ARTIFACT_TYPE_CRAWL,
     CREATED_BY_BY_TYPE,
@@ -92,7 +92,7 @@ class CrawlPersister:
             return 0
         # Resolve "auto" hint by CJK-ratio detection on the file content
         if lang == "auto":
-            resolved_lang = detect_lang(content) or "en"
+            resolved_lang = resolve_auto_lang(content)
         else:
             resolved_lang = lang
         if resolved_lang not in _SUPPORTED_LANGS:
