@@ -143,7 +143,6 @@ mcp_servers/git/git_tools.py	missing separator
 mcp_servers/git/repository_state.py	missing separator
 mcp_servers/github/__init__.py	empty description
 mcp_servers/github/exception_handlers.py	missing separator
-mcp_servers/github/formatter.py	missing separator
 mcp_servers/github/github_models.py	empty description
 mcp_servers/github/github_models_base.py	missing separator
 mcp_servers/github/github_models_config.py	missing separator

@@ -5,9 +5,9 @@
 Medium
 
 ## Scope
-- **In-Scope**: delete `scripts/mcp_servers/github/formatter.py` (335 B, 11 lines, one function `dry_run_preview`); delete `tests/mcp_servers/github/test_formatter.py` (4 tests); delete the single baseline row `mcp_servers/github/formatter.py` at `tools/check_docstrings_baseline.txt:147`.
+- **In-Scope**: delete `scripts/mcp_servers/github/formatter.py` (335 B, 11 lines, one function `dry_run_preview`); delete `tests/mcp_servers/github/test_formatter.py` (4 tests); delete the single baseline row `mcp_servers/github/formatter.py` at `tools/check_docstrings_baseline.txt:146` (revalidation HEAD `6d83ce535`; `:147` at the original HEAD `377f13fd7` — see Assumptions).
 - **Out-of-Scope**: `github_service_dispatch_writes.py` `:99-102` (`_dry_run_preview`, the JSON static method) and `:122` (its call site) — shipped contract; `tests/mcp_servers/test_dry_run_contract.py` — the wording-independent three-style authority; `scripts/mcp_servers/git/format_output.py` bracket wording (live, tested); the file servers' `Dry-run:` prefix wording; the `preview_capability` field set and `ExecutionMode.preview` semantics (`shared/tool_metadata.py`, `shared/execution_mode.py`); cicd dry-run wording (`tests/mcp_servers/cicd/test_cicd_mcp_service.py`).
-- **Dependencies**: independent of other `mcpsrvrev` items functionally. It shares `tools/check_docstrings_baseline.txt` with Frozen Plans `mcpsrvrev005` (row `:156`), `crawlrev011` (two `rag/ingestion/` rows), and `flowrev020` (two `agent/` rows), and with the future `mcpsrvrev007` (rows `:157-160`): this Plan removes row `:147`, all edits are token-located and mutually distinct. Landing 006 after 005 (memo1 order) means the row's live position at execution time is `:147` still (005 removes a later row); each implementer locates the row by its module-path token, never a hard-coded number.
+- **Dependencies**: independent of other `mcpsrvrev` items functionally. It shares `tools/check_docstrings_baseline.txt` with `mcpsrvrev005` (already landed: it removed the `github_server_common.py` row at `:155` of HEAD `f6b52ff6c`), Frozen Plans `crawlrev011` (two `rag/ingestion/` rows) and `flowrev020` (two `agent/` rows), and the future `mcpsrvrev007` (four stub rows `:155-158` at the revalidation HEAD): this Plan removes row `:146`, all edits are token-located and mutually distinct. Landing 006 after 005 (memo1 order) means the row's live position is `:146` (the 017 commit moved it from `:147`; 005 removed a later row); each implementer locates the row by its module-path token, never a hard-coded number.
 
 ## Background
 - All Issue claims verified at HEAD `377f13fd7` with two anchor corrections. `scripts/mcp_servers/github/formatter.py` is 335 B / 11 lines: a five-line docstring ("Presentation helpers extracted from service.py. / dry_run_preview: formats a dry-run operation preview string.") plus `dry_run_preview(preview: str) -> str` returning `f"[DRY RUN] The following would be executed:\n{preview}"` — matching the Issue snippet.
@@ -30,9 +30,9 @@ Medium
 
 ## Requirements
 - `REQ-001`: `scripts/mcp_servers/github/formatter.py` and `tests/mcp_servers/github/test_formatter.py` are deleted; `dry_run_preview` is not re-homed into `github/`, `file/`, or any service module (Issue Implementation Intent bullets 1-2, Constraints bullet 3).
-- `REQ-002`: the baseline row `mcp_servers/github/formatter.py` (`tools/check_docstrings_baseline.txt:147` at HEAD) is removed in the same commit as the module deletion (Issue Required Changes bullet 3, Constraints bullet 1).
+- `REQ-002`: the baseline row `mcp_servers/github/formatter.py` (`tools/check_docstrings_baseline.txt:146` at the revalidation HEAD; `:147` at the original HEAD) is removed in the same commit as the module deletion (Issue Required Changes bullet 3, Constraints bullet 1).
 - `REQ-003`: untouched-file proof: `github_service_dispatch_writes.py` (`:99-102`, `:122`), `tests/mcp_servers/test_dry_run_contract.py`, `git/format_output.py`, the file-server prefix wording, and the cicd dry-run tests stay byte-identical; `git diff --stat` lists exactly the three Scope paths (Issue Constraints bullets 2/4/5, Out-of-Scope).
-- `REQ-004`: acceptance statics: `rg -n "\[DRY RUN\] The following would be executed" scripts tests docs` returns no match; `rg -n "github.formatter|github/formatter" scripts tests tools docs` returns no match; `rg -n "formatter" tools/check_docstrings_baseline.txt` no longer lists `mcp_servers/github/formatter.py` (other `formatter.py` rows — `mcp_servers/file/write_formatter.py` `:132`, `mcp_servers/file/delete_formatter.py` `:123`, `mcp_servers/github/github_server.py`-adjacent rows — must remain); `uv run python tools/check_docstrings.py` reports no new failure; `uv run python tools/check_module_size.py` ALL OK (Issue Required Changes bullets 1-2, Acceptance bullets 2-3, Dependencies bullet — delete only the intended row).
+- `REQ-004`: acceptance statics: `rg -n "\[DRY RUN\] The following would be executed" scripts tests docs` returns no match; `rg -n "github.formatter|github/formatter" scripts tests tools docs` returns no match; `rg -n "formatter" tools/check_docstrings_baseline.txt` no longer lists `mcp_servers/github/formatter.py` (other `formatter.py` rows — `mcp_servers/file/write_formatter.py` `:131`, `mcp_servers/file/delete_formatter.py` `:122` at the revalidation HEAD — must remain); `uv run python tools/check_docstrings.py` reports no new failure; `uv run python tools/check_module_size.py` ALL OK (Issue Required Changes bullets 1-2, Acceptance bullets 2-3, Dependencies bullet — delete only the intended row).
 - `REQ-005`: regression proof: `uv run pytest tests/mcp_servers/test_dry_run_contract.py` passes unchanged (12 collected) — run first; `uv run pytest tests/mcp_servers/github -q` collects 4 fewer than its execution-time pre-commit count (HEAD baseline 656; 651 if `mcpsrvrev005` has already landed, so 647 in memo1 order — assert the delta, not the absolute); then `uv run pytest tests/mcp_servers`, then the full marker-filtered suite; static gates `uv run ruff check scripts tests`, `uv run mypy scripts` clean (Issue Testing Expectations).
 
 ## Implementation Target Files
@@ -42,7 +42,7 @@ Medium
 |---|---|---|---|---|---|---|
 | `scripts/mcp_servers/github/formatter.py` | Delete | Dead module whose wording contradicts the pinned github `json` style | REQ-001, REQ-004 | `rg "github.formatter"` = self + test + baseline row only | post-deletion suite runs | Verified |
 | `tests/mcp_servers/github/test_formatter.py` | Delete | 4 tests characterizing a function nobody calls; wording claim contradicts the contract test | REQ-001, REQ-005 | `test_formatter.py:5-6` self-admits zero callers; 4 collected | n/a (file itself is the test) | Verified |
-| `tools/check_docstrings_baseline.txt` | Modify: remove the one row at `:147` | Checker fails on baseline entries naming missing modules | REQ-002, REQ-004 | `tools/check_docstrings_baseline.txt:147` row `missing separator` | `tools/check_docstrings.py`, `tests/tools` docstrings-checker tests | Verified |
+| `tools/check_docstrings_baseline.txt` | Modify: remove the one row at `:146` (revalidation HEAD; `:147` at the original HEAD) | Checker fails on baseline entries naming missing modules | REQ-002, REQ-004 | `tools/check_docstrings_baseline.txt:146` row `missing separator` | `tools/check_docstrings.py`, `tests/tools` docstrings-checker tests | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -71,6 +71,7 @@ None: no `docs/` file references the module or the `[DRY RUN]` wording (`rg -l .
 - Owner-confirmation items proceeded with the recommended option, recorded for override: (1) Issue Question 1 — the bracket wording was not a reserved github wording: the shipped path (`github_service_dispatch_writes.py:100-102`), the pinned contract test (`FAMILIES:29` pairs github with `json`), and `test_service_dispatch.py:575` all say JSON; the "extracted from service.py" docstring is a fossil of the pre-split service layout (the service was later split into `github_service_*` modules and the extracted helper lost its caller). Delete; if the owner ever intends bracket wording for github, that is a behavior change with its own contract-test update, not a restoration. (2) Issue Question 2 — do not add a docs list of the three dry-run wordings in this Plan: the family is already encoded authoritatively in `test_dry_run_contract.py` (docstring + tables), the Issue's Implementation Intent names no docs edit, and AGENTS.md forbids speculative documentation; UNK-02 tracks the separate owner decision.
 - Verification corrections recorded against the Issue: baseline row is at `:147` (not `:150`); the `@staticmethod` line is `:99` and the def is `:100`; the contract-test tables are `FAMILIES:26-30` / `WORDINGS:32-36` (Issue's `:26-36`/`:29` region confirmed with corrected table spans). All substantive claims (zero production importers, two incompatible wordings for github, pinned JSON form, no docs/manifest references, baseline coupling) re-verified and hold.
 - Step 8b overlap judgment at freeze: `tools/check_docstrings_baseline.txt` is shared with Frozen Plans `mcpsrvrev005` (row `:156`), `crawlrev011` (two `rag/ingestion/` rows), and `flowrev020` (two `agent/` rows). Judgment: compatible — mutually distinct rows in one file, each located by module-path token, each paired with its own module deletion in its own commit; no ordering added. Forward exclusion: the future `mcpsrvrev007` removes rows `:157-160` (four router stubs) — adjacent to 005's `:156` and below this Plan's `:147`; same rule. The Issue's own Dependencies note (`:150`, `:159`, `:160-163`) reflects stale anchors; the live HEAD rows are `:147`, `:156`, `:157-160` and the "delete only the intended rows" requirement survives as AC-2. Also (2026-12-17, `mcpsrvrev008`): `plans/20261217-080758_mcpsrvrev008_delete-unwired-action-result.md` removes the `shared/action_result.py` row (HEAD `:232`) of the same file — distant, distinct rows, compatible.
+- Revalidation at HEAD `6d83ce535` (2026-12-17, Step 3a of this conversion): all substantive claims re-verified and hold (formatter 335 B / 11 lines / one function; test file 45 lines / 4 tests with the self-admitting docstring at `:5-6`; sweeps name only self/test/baseline matches; `github_service_dispatch_writes.py` `:100` def / `:122` guarded call unchanged; `test_service_dispatch.py:559`/`:575` unchanged; `test_dry_run_contract.py` `FAMILIES:26`/`WORDINGS:32` with the github-json pair at `:29`, 12 collected; `format_output.py:217,226,260,441` unchanged). Two anchor shifts: (1) the 017 commit `6d8aa4f64` removed a row above this Plan's, moving it from `:147` to `:146` (file total 250 rows after 005's removal); (2) 005 landed first as planned, so its `:155` row is gone and 007's four stub rows now sit at `:155-158`; `shared/action_result.py` (mcpsrvrev008's target) is at `:230`. Measured baselines at this HEAD: `tests/mcp_servers/github` collects 651 (647 expected after this deletion, delta -4 as planned), `tests/mcp_servers/test_dry_run_contract.py` collects 12.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (False) |
@@ -92,7 +93,7 @@ This task is classified as **Path A** (small task): three files, deletion-only p
 Key design decisions:
 1. **Delete, do not consolidate**: consolidating `dry_run_preview` anywhere would add a fourth style or duplicate the pinned `json` style, both contradicting the three-style contract (`test_dry_run_contract.py:5-7`); the shipped static method sits behind the dispatch guards and already is github's formatter (Issue Reason for Change).
 2. **Atomicity rule**: module + test + baseline row land in one commit because `tools/check_docstrings.py` fails on a baseline entry naming a missing module (same coupling as `mcpsrvrev005`/`mcprev010`).
-3. **Row-precise baseline edit**: remove only the `mcp_servers/github/formatter.py` row (`:147` at HEAD), verified against neighbor rows `mcp_servers/file/write_formatter.py` and `mcp_servers/file/delete_formatter.py` that must survive — the same-file batch traffic (005/007/crawlrev011/flowrev020) makes token-located edits the rule.
+3. **Row-precise baseline edit**: remove only the `mcp_servers/github/formatter.py` row (`:146` at the revalidation HEAD), verified against neighbor rows `mcp_servers/file/write_formatter.py` and `mcp_servers/file/delete_formatter.py` that must survive — the same-file batch traffic (005/007/crawlrev011/flowrev020) makes token-located edits the rule.
 4. **Contract test runs first**: `test_dry_run_contract.py` is the artifact that makes this deletion safe rather than risky — it pins github to `json` independent of the deleted module, and its unchanged pass is the behavior-preservation proof.
 
 Historical analysis: the module is a fossil of an earlier `github/service.py` extraction sweep (its docstring and the test docstring both reference the `04_refactor.md` sweep era); the service was later split into `github_service_business/dispatch` modules whose `WriteDispatchOps._dry_run_preview` became the shipped JSON path, orphaning the extracted helper. Churn/bus-factor values are tool-computed in the Affected areas table.
@@ -105,7 +106,7 @@ Persisted schema check: N/A. No table, index, or stored-format change.
 
 ## Implementation steps
 1. **Phase 1: Delete module, test, and baseline row in one commit**
-   - [ ] Delete `scripts/mcp_servers/github/formatter.py` and `tests/mcp_servers/github/test_formatter.py`; remove the single row `mcp_servers/github/formatter.py` from `tools/check_docstrings_baseline.txt` (row `:147` at HEAD; locate by module-path token, not number). Run `rg -n "\[DRY RUN\] The following would be executed" scripts tests docs` (empty), `rg -n "github.formatter|github/formatter" scripts tests tools docs` (empty), `uv run python tools/check_docstrings.py`, `uv run python tools/check_module_size.py`, `uv run ruff check scripts tests`, `uv run mypy scripts`, `uv run pytest tests/mcp_servers/test_dry_run_contract.py -q` (12), and `uv run pytest tests/mcp_servers/github -q` (execution-time baseline minus 4). Stage the three paths and commit as one change (baseline coupling forbids splitting). (REQ-001 to REQ-004)
+   - [ ] Delete `scripts/mcp_servers/github/formatter.py` and `tests/mcp_servers/github/test_formatter.py`; remove the single row `mcp_servers/github/formatter.py` from `tools/check_docstrings_baseline.txt` (row `:146` at the revalidation HEAD `6d83ce535`; locate by module-path token, not number). Run `rg -n "\[DRY RUN\] The following would be executed" scripts tests docs` (empty), `rg -n "github.formatter|github/formatter" scripts tests tools docs` (empty), `uv run python tools/check_docstrings.py`, `uv run python tools/check_module_size.py`, `uv run ruff check scripts tests`, `uv run mypy scripts`, `uv run pytest tests/mcp_servers/test_dry_run_contract.py -q` (12), and `uv run pytest tests/mcp_servers/github -q` (execution-time baseline minus 4). Stage the three paths and commit as one change (baseline coupling forbids splitting). (REQ-001 to REQ-004)
 2. **Phase 2: Full validation and report**
    - [ ] Run `uv run pytest tests/mcp_servers -q`, the full marker-filtered suite, AC-3 diff-scope checks, baseline `wc -l` delta = -1 with neighbor formatter rows intact, then `uv run python tools/run_validation_gates.py --full`; report counts and the UNK-01/UNK-02 dispositions. (AC-1 to AC-4)
 
@@ -136,8 +137,8 @@ Persisted schema check: N/A. No table, index, or stored-format change.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete module + test + baseline row (one commit) | Pending | — | — | REQ-001 to REQ-004 |
-| 2 | Full validation and report | Pending | — | — | AC-1 to AC-4 |
+| 1 | Delete module + test + baseline row (one commit) | Completed | — | 20261217-162322 | REQ-001 to REQ-004 |
+| 2 | Full validation and report | Completed | — | — | AC-1 to AC-4 Full validation 2026-12-17: tests/mcp_servers 4787 passed + 4 skipped; full suite 19994 passed + 10 skipped; run_validation_gates.py --full all Pass; AC-1 sweeps empty, AC-2 baseline 249 rows with neighbor formatter rows intact + checker clean, AC-3 diff scope 3 paths, AC-4 contract 12 then github 647 delta -4; UNK-01/UNK-02 proceed on recommended deletion / no speculative docs |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -147,7 +148,9 @@ Persisted schema check: N/A. No table, index, or stored-format change.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261217-154018_01_scripts_mcp_servers_github_formatter.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-154018_02_tests_mcp_servers_github_test_formatter.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-154018_03_tools_check_docstrings_baseline.txt.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -156,7 +159,7 @@ Persisted schema check: N/A. No table, index, or stored-format change.
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261217-075234
-- **Evidence revision**: 377f13fd739dfc2f0e57f2fb5a521d7c2c6914d7 — the 40-hex HEAD at which the evidence was verified
+- **Evidence revision**: 6d83ce535ae43230ed2409f68da9a6f349d827e1
 - **Related target files**: `scripts/mcp_servers/github/formatter.py`, `tests/mcp_servers/github/test_formatter.py`, `tools/check_docstrings_baseline.txt`
 
 ### Requirement Traceability
@@ -167,3 +170,5 @@ Persisted schema check: N/A. No table, index, or stored-format change.
 | REQ-003 | Issue Constraints bullets 2/4/5, Out-of-Scope | N/A: no edit — preservation rows in Reference Files | 1, 2 | AC-3 | Diff scope row | Explicit in issue |
 | REQ-004 | Issue Required Changes, Acceptance bullets 2-3, Dependencies | all three targets | 1, 2 | AC-1, AC-2 | Absence / baseline integrity rows | Explicit in issue |
 | REQ-005 | Issue Testing Expectations | N/A: existing tests | 1, 2 | AC-4 | Contract / github delta rows | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261217-154018 -->
