@@ -219,9 +219,9 @@ def make_health_response(
 def dedup_health_details() -> dict[str, object]:
     """Build the `details.dedup` block for a server's health response (REQ-004).
 
-    The store and config are read through the imported dispatcher module, because a module-level
-    name import would capture `None` at import time. The dispatcher import is function-local so
-    module import order stays as it is.
+    The store and config come from the dispatcher module's `dedup_store_and_config()` accessor,
+    read at call time so no module-level name can capture `None` at import time. The dispatcher
+    import is function-local so module import order stays as it is.
 
     Returns:
         `{"dedup": <metrics payload>}`, or `{}` when there is no store, no config, or the read
@@ -232,8 +232,7 @@ def dedup_health_details() -> dict[str, object]:
     """
     from mcp_servers import dispatch
 
-    store = getattr(dispatch, "_dedup_store", None)
-    config = getattr(dispatch, "_dedup_config", None)
+    store, config = dispatch.dedup_store_and_config()
     if store is None or config is None:
         return {}
     try:

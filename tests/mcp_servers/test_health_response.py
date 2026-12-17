@@ -8,6 +8,7 @@ metrics block is published only when a store and its config are wired (mcpdl005 
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections.abc import Iterator
 from dataclasses import replace
@@ -539,3 +540,25 @@ class TestDedupHealthDetails:
         text = json.dumps(body)
         assert "/opt/llm" not in text
         assert "sk-" not in text
+
+
+class TestDedupReadIsPure:
+    """A /health dedup read on an unconfigured dispatcher changes nothing (D-6 purity)."""
+
+    def test_unconfigured_read_keeps_state_and_logs_nothing(
+        self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        monkeypatch.setattr(dispatch, "_dedup_store", None)
+        monkeypatch.setattr(dispatch, "_dedup_config", None)
+        before_disabled = dispatch._dedup_disabled
+        before_state = dispatch._dedup_start_state
+
+        with caplog.at_level(logging.WARNING):
+            block = dedup_health_details()
+
+        assert block == {}
+        assert dispatch._dedup_disabled == before_disabled
+        assert dispatch._dedup_start_state == before_state
+        # Contrast: calling dispatch._dedup_context() here would flip the start state and emit
+        # the "not configured" warning — the accessor must never do either.
+        assert "not configured" not in caplog.text

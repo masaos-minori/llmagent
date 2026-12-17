@@ -233,7 +233,10 @@ def _retryable(name: str) -> bool:
 
 
 def _dedup_context() -> tuple[DedupStore | None, DedupStoreConfig | None]:
-    """Return the (store, config) pair, or (None, None) when durable dedup is disabled."""
+    """Return the (store, config) pair, or (None, None) when durable dedup is disabled.
+
+    Consumers: the dispatch path and the purge cycle, which need the audit start-state recording.
+    """
     global _dedup_disabled, _dedup_start_state
     if _dedup_store is not None and _dedup_config is not None:
         return _dedup_store, _dedup_config
@@ -246,6 +249,17 @@ def _dedup_context() -> tuple[DedupStore | None, DedupStoreConfig | None]:
         "overlay-only fallback"
     )
     return None, None
+
+
+def dedup_store_and_config() -> tuple[DedupStore | None, DedupStoreConfig | None]:
+    """Return the (store, config) pair for read-only consumers, touching no dispatcher state.
+
+    Used by `health_response.dedup_health_details` to publish the `/health` dedup block under
+    D-6. Unlike `_dedup_context()` — the dispatch path's read seam, which records the
+    "not_configured" audit start state and warns when nothing is configured — this accessor never
+    initializes, mutates, or logs.
+    """
+    return _dedup_store, _dedup_config
 
 
 def _purge_once(store: DedupStore, config: DedupStoreConfig) -> None:
