@@ -107,7 +107,7 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 |---|---|---|
 | plan | Idempotency/bookkeeping only before execution; no LLM calls | Yes |
 | execute | LLM invocation, tool execution loop (per-attempt; retried per the retry policy) | Yes |
-| verify | LLM verifies execution results | Yes |
+| verify | Required hook: the adapter supplies an empty callback (`verify_fn` returns `None`); no verification work runs there today | Yes |
 
 > Turn-entry preparation — clearing the previous turn's ephemeral messages, injecting memory,
 > classifying the turn mode, appending the user message, and compressing history — runs once per
@@ -118,7 +118,7 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 
 ### Turn-End and Teardown Ownership
 
-The engine's `verify` stage runs because the engine signature requires it. Turn-end work and workflow teardown belong to the Orchestrator's `_execute_turn` bracket, not to the adapter:
+The engine's `verify` stage runs because the definition validator requires all three stage ids (`_REQUIRED_STAGES` in `workflow_loader.py`), and today it performs no verification work of its own. Turn-end work and workflow teardown belong to the Orchestrator's `_execute_turn` bracket, not to the adapter:
 
 - `turn_end` is emitted by the bracket on every exit path, not by the `verify` stage.
 - The bracket deactivates the workflow; the `finally` of `execute_turn` does not.

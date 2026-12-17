@@ -10,6 +10,10 @@
 - Execution order across this Plan's procedures: 01 (comment), 02, 03, 04 (documents), in any order; all four land in one commit so the docs and the comment agree. Overlap judgments (Step 2): the flowrev002 and flowrev010 Plans also edit `agent_03_03` (other sections: lease and recovery wording), and the flowrev009 and flowrev011 Plans also edit the adapter (other regions: dead fields, injection typing); compatible, locate by content, not line number. The Plan's Step 3a was re-run at HEAD: `verify_fn` still returns `None` with the stale `workflow_loader.py:49` comment; the `verify` row, the step 6 annotation and the `plan_fn`/`verify_fn` sentence are unchanged; `agent_03_03` changed since the evidence revision only outside these lines.
 - The edit is a comment only: no executable line changes, so no new test is written.
 
+- Memo3 adversarial revalidation at HEAD `2e05acd4e` (2026-12-17): the comment sits at `:170-171`
+  with `return None` at `:172` inside `async def verify_fn() -> str | None:`; `_REQUIRED_STAGES =
+  {"plan", "execute", "verify"}` is `workflow_loader.py:58` and its use is `:133`; the adapter's
+  `_execute_turn` bracket and the three docs targets all exist as described. No corrections needed.
 ## Design decisions
 - State the rule without a line number so it cannot go stale again.
 
@@ -52,8 +56,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the verify_fn comment | Pending | — | — | |
-| 2 | Run the workflow tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Edit the verify_fn comment | Completed | 20261217-220852 | 20261217-220852 | implemented 2026-12-17: revalidated at 2e05acd4e; adapter comment and three docs reworded; workflow tests 244 green; docs checkers green |
+| 2 | Run the workflow tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261217-220852 | 20261217-220852 | implemented 2026-12-17: revalidated at 2e05acd4e; adapter comment and three docs reworded; workflow tests 244 green; docs checkers green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

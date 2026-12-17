@@ -74,14 +74,14 @@ User input (line)
          │              → Re-send history to LLM
          │              → ToolLoopGuard: Guards against duplication/cycles/retries/consecutive errors
          │
-        ⑥ Turn End Processing                    [Within WorkflowEngine's verify stage]
+        ⑥ Turn End Processing                    [Within the Orchestrator's _execute_turn bracket]
              → Issue audit log: turn_end on every exit path  (same _execute_turn bracket)
              → Set current_turn_id = None
 ```
 
 ### Implementation note: Always goes through the workflow engine
 
-A workflow definition load failure makes `Orchestrator` construction fail, so `handle_turn()` always has a definition. Steps ②③④ are the once-per-turn entry step and run before the engine; step ⑤ is the `execute` stage callback (per-attempt, retried per the policy); `plan_fn` and `verify_fn` cover turn start and end. For stage composition, see [agent_03_03_turn-processing-flow-workflow-engine.md](agent_03_03_turn-processing-flow-workflow-engine.md).
+A workflow definition load failure makes `Orchestrator` construction fail, so `handle_turn()` always has a definition. Steps ②③④ are the once-per-turn entry step and run before the engine; step ⑤ is the `execute` stage callback (per-attempt, retried per the policy); `plan_fn` and `verify_fn` are placeholder callbacks that do no work; turn-end work belongs to the `_execute_turn` bracket. For stage composition, see [agent_03_03_turn-processing-flow-workflow-engine.md](agent_03_03_turn-processing-flow-workflow-engine.md).
 
 ### Background Task Failure Threshold Notification and Pausing
 

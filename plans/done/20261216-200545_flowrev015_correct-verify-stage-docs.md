@@ -124,9 +124,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Fix the stale `workflow_loader.py:49` reference in the adapter comment (`scripts/agent/workflow_engine_adapter.py`) | In Progress | — | — |  |
-| 2 | Correct the verify-stage wording in the three documents (`docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md`, `docs/23_agent/agent_03_01_turn-processing-flow-overview.md`, `docs/23_agent/agent_02_runtime-architecture.md`) | In Progress | — | — |  |
-| 3 | Run validation gates and workflow tests, then hand off deployment (`scripts/agent/workflow_engine_adapter.py`) | Pending | — | — | |
+| 1 | Fix the stale `workflow_loader.py:49` reference in the adapter comment (`scripts/agent/workflow_engine_adapter.py`) | Completed | — | 20261217-220852 |  |
+| 2 | Correct the verify-stage wording in the three documents (`docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md`, `docs/23_agent/agent_03_01_turn-processing-flow-overview.md`, `docs/23_agent/agent_02_runtime-architecture.md`) | Completed | — | 20261217-220852 |  |
+| 3 | Run validation gates and workflow tests, then hand off deployment (`scripts/agent/workflow_engine_adapter.py`) | Completed | — | 20261217-220852 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -136,10 +136,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-191252_01_scripts_agent_workflow_engine_adapter.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261217-191252_02_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-191252_03_docs_23_agent_agent_03_01_turn-processing-flow-overview.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-191252_04_docs_23_agent_agent_02_runtime-architecture.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261217-191252_01_scripts_agent_workflow_engine_adapter.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261217-191252_02_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-191252_03_docs_23_agent_agent_03_01_turn-processing-flow-overview.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-191252_04_docs_23_agent_agent_02_runtime-architecture.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -43,7 +43,7 @@ Describes the primary runtime components, their dependencies, and responsibility
 ## Operational Notes
 
 - `AgentContext.diagnostics` is `None` until `Orchestrator.__init__()` assigns the `DiagnosticStore`.
-- `handle_turn()` executes the plan/execute/verify stages via the workflow engine. New turns are rejected while background tasks are paused. (See [agent_03_01_turn-processing-flow-overview.md](agent_03_01_turn-processing-flow-overview.md) for details.)
+- `handle_turn()` executes the plan/execute/verify stages via the workflow engine (`verify` is a required stage with no work of its own today). New turns are rejected while background tasks are paused. (See [agent_03_01_turn-processing-flow-overview.md](agent_03_01_turn-processing-flow-overview.md) for details.)
 
 ## Known Limitations
 

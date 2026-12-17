@@ -10,6 +10,11 @@
 - Execution order across this Plan's procedures: 01 (comment), 02, 03, 04 (documents), in any order; all four land in one commit so the docs and the comment agree. Overlap judgments (Step 2): the flowrev002 and flowrev010 Plans also edit `agent_03_03` (other sections: lease and recovery wording), and the flowrev009 and flowrev011 Plans also edit the adapter (other regions: dead fields, injection typing); compatible, locate by content, not line number. The Plan's Step 3a was re-run at HEAD: `verify_fn` still returns `None` with the stale `workflow_loader.py:49` comment; the `verify` row, the step 6 annotation and the `plan_fn`/`verify_fn` sentence are unchanged; `agent_03_03` changed since the evidence revision only outside these lines.
 - A-1 of the Plan: neutral wording, no promise of a future verification step.
 
+- Memo3 adversarial revalidation at HEAD `2e05acd4e` (2026-12-17): the `verify` row is `:110`
+  (`| verify | LLM verifies execution results | Yes |`); the ownership section opens at `:119` with
+  "The engine's `verify` stage runs because the engine signature requires it."; the retry sentence
+  at `:129` keeps `plan` and `verify` default-non-retryable; the turn-entry blockquote `:112-117`
+  stays out of scope. No corrections needed.
 ## Design decisions
 - Phrase as behavior: the adapter supplies an empty callback; the stage exists because the definition validator requires all three stage ids; no verification work runs there today.
 - Keep symbol names exact (`verify_fn`, `_execute_turn`) per the docs policy checkers.
@@ -54,8 +59,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the verify row and align the ownership section | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Reword the verify row and align the ownership section | Completed | 20261217-220852 | 20261217-220852 | implemented 2026-12-17: revalidated at 2e05acd4e; adapter comment and three docs reworded; workflow tests 244 green; docs checkers green |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261217-220852 | 20261217-220852 | implemented 2026-12-17: revalidated at 2e05acd4e; adapter comment and three docs reworded; workflow tests 244 green; docs checkers green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

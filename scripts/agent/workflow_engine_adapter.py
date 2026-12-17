@@ -167,8 +167,9 @@ class WorkflowEngineAdapter:
                 return None
 
             async def verify_fn() -> str | None:
-                # The verify stage is required by workflow_loader.py:49; turn-end work
-                # moved to the Orchestrator's _execute_turn bracket (see its plan). No-op.
+                # The verify stage is required by the definition loader (_REQUIRED_STAGES
+                # in workflow_loader.py); turn-end work lives in the Orchestrator's
+                # _execute_turn bracket. No-op.
                 return None
 
             await self._run_turn_entry(
