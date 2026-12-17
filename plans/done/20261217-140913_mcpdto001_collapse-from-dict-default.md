@@ -105,8 +105,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pin current behavior with per-key tests | Pending | — | — | |
-| 2 | Collapse the from_dict defaults | Pending | — | — | |
+| 1 | Pin current behavior with per-key tests | Completed | — | 20261217-142846 |  |
+| 2 | Collapse the from_dict defaults | Completed | — | 20261217-142846 |  |
 | 3 | Verification and hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -117,7 +117,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261217-141814_02_scripts_mcp_servers_rag_pipeline_rag_pipeline_models.py.md | 1, 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,3 +139,5 @@ N/A: no release unit
 | REQ-002 | Issue Required Changes 1; Acceptance Criteria 2 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py` | 2 | AC-1, AC-2, AC-3 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_models.py` | Explicit in issue |
 | REQ-003 | Issue Required Changes 3; None semantics of `get_typed` verified in `scripts/shared/config_utils.py` | `scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py` | 2 | AC-1, AC-2, AC-3 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_models.py` | Confirmed by repository evidence |
 | REQ-004 | Issue Required Changes 4; Constraints | `scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py` | 2 | AC-1, AC-2, AC-3 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_models.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261217-141814 -->

@@ -74,41 +74,71 @@ class RagPipelineConfig:
     def from_dict(cls, d: dict[str, Any]) -> RagPipelineConfig:
         """Construct from a raw config dict (e.g. loaded from TOML)."""
         return cls(
-            llm_url=str(d.get("llm_url", "")),
-            embed_url=str(d.get("embed_url", "")),
-            rag_db_path=str(d.get("rag_db_path", "")),
-            sqlite_vec_so=str(d.get("sqlite_vec_so", "")),
+            llm_url=str(d.get("llm_url", cls.llm_url)),
+            embed_url=str(d.get("embed_url", cls.embed_url)),
+            rag_db_path=str(d.get("rag_db_path", cls.rag_db_path)),
+            sqlite_vec_so=str(d.get("sqlite_vec_so", cls.sqlite_vec_so)),
             sqlite_timeout=get_typed(
-                d, "sqlite_timeout", int, "an integer", default=30
+                d, "sqlite_timeout", int, "an integer", default=cls.sqlite_timeout
             ),
             sqlite_busy_timeout_ms=get_typed(
-                d, "sqlite_busy_timeout_ms", int, "an integer", default=30000
+                d,
+                "sqlite_busy_timeout_ms",
+                int,
+                "an integer",
+                default=cls.sqlite_busy_timeout_ms,
             ),
-            mqe_n_queries=get_typed(d, "mqe_n_queries", int, "an integer", default=3),
-            mqe_prompt_template=str(d.get("mqe_prompt_template", "")),
-            rerank_prompt_template=str(d.get("rerank_prompt_template", "")),
-            use_mqe=get_strict_bool(d, "use_mqe", True),
-            use_rrf=get_strict_bool(d, "use_rrf", True),
-            rrf_k=get_typed(d, "rrf_k", int, "an integer", default=60),
-            use_rerank=get_strict_bool(d, "use_rerank", True),
-            use_refiner=get_strict_bool(d, "use_refiner", False),
-            top_k_search=get_typed(d, "top_k_search", int, "an integer", default=20),
-            top_k_rerank=get_typed(d, "top_k_rerank", int, "an integer", default=15),
-            rag_top_k=get_typed(d, "rag_top_k", int, "an integer", default=5),
-            rag_min_score=get_typed(d, "rag_min_score", float, "a float", default=2.0),
+            mqe_n_queries=get_typed(
+                d, "mqe_n_queries", int, "an integer", default=cls.mqe_n_queries
+            ),
+            mqe_prompt_template=str(
+                d.get("mqe_prompt_template", cls.mqe_prompt_template)
+            ),
+            rerank_prompt_template=str(
+                d.get("rerank_prompt_template", cls.rerank_prompt_template)
+            ),
+            use_mqe=get_strict_bool(d, "use_mqe", cls.use_mqe),
+            use_rrf=get_strict_bool(d, "use_rrf", cls.use_rrf),
+            rrf_k=get_typed(d, "rrf_k", int, "an integer", default=cls.rrf_k),
+            use_rerank=get_strict_bool(d, "use_rerank", cls.use_rerank),
+            use_refiner=get_strict_bool(d, "use_refiner", cls.use_refiner),
+            top_k_search=get_typed(
+                d, "top_k_search", int, "an integer", default=cls.top_k_search
+            ),
+            top_k_rerank=get_typed(
+                d, "top_k_rerank", int, "an integer", default=cls.top_k_rerank
+            ),
+            rag_top_k=get_typed(
+                d, "rag_top_k", int, "an integer", default=cls.rag_top_k
+            ),
+            rag_min_score=get_typed(
+                d, "rag_min_score", float, "a float", default=cls.rag_min_score
+            ),
             max_chunks_per_doc=get_typed(
-                d, "max_chunks_per_doc", int, "an integer", default=3
+                d,
+                "max_chunks_per_doc",
+                int,
+                "an integer",
+                default=cls.max_chunks_per_doc,
             ),
             refiner_max_tokens=get_typed(
-                d, "refiner_max_tokens", int, "an integer", default=512
+                d,
+                "refiner_max_tokens",
+                int,
+                "an integer",
+                default=cls.refiner_max_tokens,
             ),
             refiner_max_chars_per_chunk=get_typed(
-                d, "refiner_max_chars_per_chunk", int, "an integer", default=300
+                d,
+                "refiner_max_chars_per_chunk",
+                int,
+                "an integer",
+                default=cls.refiner_max_chars_per_chunk,
             ),
             refiner_timeout=get_typed(
-                d, "refiner_timeout", float, "a float", default=30.0
+                d, "refiner_timeout", float, "a float", default=cls.refiner_timeout
             ),
-            auth_token=get_str(d, "auth_token"),
+            auth_token=get_str(d, "auth_token", cls.auth_token),
         )
 
     @classmethod

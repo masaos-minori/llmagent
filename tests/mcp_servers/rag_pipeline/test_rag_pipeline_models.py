@@ -128,6 +128,53 @@ class TestRagPipelineConfigTypeValidation:
         assert cfg.rag_min_score == 2.0
         assert cfg.refiner_timeout == 30.0
 
+    @pytest.mark.parametrize(
+        ("key", "expected"),
+        [
+            ("llm_url", ""),
+            ("embed_url", ""),
+            ("rag_db_path", ""),
+            ("sqlite_vec_so", ""),
+            ("sqlite_timeout", 30),
+            ("sqlite_busy_timeout_ms", 30000),
+            ("mqe_n_queries", 3),
+            ("mqe_prompt_template", ""),
+            ("rerank_prompt_template", ""),
+            ("use_mqe", True),
+            ("use_rrf", True),
+            ("rrf_k", 60),
+            ("use_rerank", True),
+            ("use_refiner", False),
+            ("top_k_search", 20),
+            ("top_k_rerank", 15),
+            ("rag_top_k", 5),
+            ("rag_min_score", 2.0),
+            ("max_chunks_per_doc", 3),
+            ("refiner_max_tokens", 512),
+            ("refiner_max_chars_per_chunk", 300),
+            ("refiner_timeout", 30.0),
+            ("auth_token", ""),
+        ],
+    )
+    def test_an_absent_key_resolves_to_its_recorded_default(
+        self, key: str, expected: object
+    ) -> None:
+        """Literal values recorded before the defaults were single-sourced, so a
+        later edit of a field default fails here instead of drifting silently."""
+        value = getattr(RagPipelineConfig.from_dict({}), key)
+        assert value == expected
+        assert type(value) is type(expected)
+
+    @pytest.mark.parametrize(
+        ("key", "expected"),
+        [("sqlite_timeout", 30), ("llm_url", "None"), ("auth_token", "")],
+    )
+    def test_a_present_none_keeps_its_per_idiom_result(
+        self, key: str, expected: object
+    ) -> None:
+        """get_typed and get_str treat None as absent; the str() keys coerce it."""
+        assert getattr(RagPipelineConfig.from_dict({key: None}), key) == expected
+
     def test_wrong_type_int_field_raises(self) -> None:
         with pytest.raises(ValueError):
             RagPipelineConfig.from_dict({"sqlite_timeout": "not-an-int"})
