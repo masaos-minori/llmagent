@@ -46,8 +46,6 @@ def fetch_config():
         "fetch_retry": 1,
         "fetch_timeout": 5,
         "rag_db_path": "",
-        "sqlite_timeout": 30,
-        "sqlite_busy_timeout_ms": 30000,
         "allowed_private_hosts": (),
         "max_body_bytes": 2097152,
         "skip_external": True,

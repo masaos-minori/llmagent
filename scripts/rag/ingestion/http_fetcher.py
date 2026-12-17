@@ -77,8 +77,6 @@ class HttpFetcher:
         *,
         fetch_retry: int,
         fetch_timeout: float,
-        sqlite_timeout: int,
-        sqlite_busy_timeout_ms: int,
         rag_db_path: str,
         allowed_private_hosts: Iterable[str],
         max_body_bytes: int,
@@ -86,8 +84,6 @@ class HttpFetcher:
     ) -> None:
         self._fetch_retry: int = int(fetch_retry)
         self._fetch_timeout: float = float(fetch_timeout)
-        self._sqlite_timeout: int = int(sqlite_timeout)
-        self._sqlite_busy_timeout_ms: int = int(sqlite_busy_timeout_ms)
         self._rag_db_path: str = str(rag_db_path)
         # Network policy inputs (ragrem008): the explicit allowlist and the body
         # bound. Both are required keys per the config row; the documented default
@@ -100,9 +96,6 @@ class HttpFetcher:
         # an argument from the single parse point, the same source LinkDiscovery
         # uses; the documented default is applied at the parse point.
         self._skip_external: bool = bool(skip_external)
-        # Guards against logging the empty-path warning on every fetch when
-        # rag_db_path is misconfigured (see get_conditional_headers).
-        self._logged_empty_path: bool = False
 
     async def fetch_html(
         self,
@@ -366,36 +359,18 @@ class HttpFetcher:
     def get_conditional_headers(
         self,
         url: str,
-        db: SQLiteHelper | None = None,
+        db: SQLiteHelper,
     ) -> dict[str, str]:
         """Return If-None-Match/If-Modified-Since headers from the cached document.
 
-        db: optional session-scoped SQLiteHelper (already opened with
-        row_factory=True) to reuse instead of opening a per-call connection
-        (crawl004). When None, the per-call open path runs unchanged.
+        db: the caller's already-open SQLiteHelper connection (opened with
+        row_factory=True). This method owns only the lookup: it does not open,
+        close, or re-configure a connection, so the connection decision lives at
+        the call site.
         """
-        from db.helper import SQLiteHelper
-
-        if not self._rag_db_path:
-            if not self._logged_empty_path:
-                logger.warning(
-                    "rag_db_path is not configured; skipping conditional-header "
-                    "cache lookup for %s",
-                    url,
-                )
-                self._logged_empty_path = True
-            return {}
         query = "SELECT etag, last_modified FROM documents WHERE url = ?"
         try:
-            if db is not None:
-                rows = db.fetchall(query, (url,))
-            else:
-                with SQLiteHelper(
-                    db_path=self._rag_db_path,
-                    sqlite_timeout=self._sqlite_timeout,
-                    sqlite_busy_timeout_ms=self._sqlite_busy_timeout_ms,
-                ).open(row_factory=True) as local_db:
-                    rows = local_db.fetchall(query, (url,))
+            rows = db.fetchall(query, (url,))
         except (
             sqlite3.OperationalError,
             sqlite3.DatabaseError,

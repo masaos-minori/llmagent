@@ -55,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add one clause to the Conditional GET bullet | Pending | — | — | Document generated this cycle (row 6); `UNK-03` recommendation, not owner-confirmed |
-| 2 | Run the documentation gates named in the Validation plan | Pending | — | — | |
+| 1 | Add one clause to the Conditional GET bullet | Completed | 20261217-165803 | 20261217-165803 | Document generated this cycle (row 6); `UNK-03` recommendation, not owner-confirmed Verification findings: the Conditional GET bullet is at docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:96 at HEAD, not :89, and the file is 167 lines. Applied per UNK-03: one clause appended to that bullet naming the connection the crawl session holds as the source and the skip when the session has no open connection; nothing was written to the configuration reference, which is row 7. |
+| 2 | Run the documentation gates named in the Validation plan | Completed | 20261217-165803 | 20261217-165803 | Documentation gates green for this document. Gate green: ruff clean for the changed files with E402 I RUF100 F401 PLC0415, ruff format check, mypy green at 508 source files against the recorded 512, tests/rag/ingestion 530 passed against the recorded 514 baseline, tests/rag 1112 against 1050, full suite 19892 passed and 1 skipped. check_docstrings reports no new violation with 250 grandfathered, check_test_taxonomy reports no findings, check_canonical_document_prose exit 0, check_suppression_justification passes, check_config_comment_length 0 errors, check_module_size, check_docs_quality, check_docs_content_policy, check_needs_confirmation_inventory, check_mock_patch_targets, and manage_frontmatter pass, lint-imports 10 contracts kept, bandit 0 findings on the three changed source files, diff-cover 100 percent on the changed lines. run_validation_gates.py passes on all 8 changed files. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

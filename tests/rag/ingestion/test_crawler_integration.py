@@ -69,8 +69,6 @@ class TestHttpRetryOnTransientFailure:
         fetcher = HttpFetcher(
             fetch_retry=config["fetch_retry"],
             fetch_timeout=config["fetch_timeout"],
-            sqlite_timeout=config["sqlite_timeout"],
-            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
             rag_db_path=config["rag_db_path"],
             allowed_private_hosts=config["allowed_private_hosts"],
             max_body_bytes=config["max_body_bytes"],
@@ -117,8 +115,6 @@ class TestHttpRetryOnTransientFailure:
         fetcher = HttpFetcher(
             fetch_retry=config["fetch_retry"],
             fetch_timeout=config["fetch_timeout"],
-            sqlite_timeout=config["sqlite_timeout"],
-            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
             rag_db_path=config["rag_db_path"],
             allowed_private_hosts=config["allowed_private_hosts"],
             max_body_bytes=config["max_body_bytes"],
@@ -152,8 +148,6 @@ class TestResponseSkippingContentFetch:
         fetcher = HttpFetcher(
             fetch_retry=mock_config["fetch_retry"],
             fetch_timeout=mock_config["fetch_timeout"],
-            sqlite_timeout=mock_config["sqlite_timeout"],
-            sqlite_busy_timeout_ms=mock_config["sqlite_busy_timeout_ms"],
             rag_db_path=mock_config["rag_db_path"],
             allowed_private_hosts=mock_config["allowed_private_hosts"],
             max_body_bytes=mock_config["max_body_bytes"],
@@ -186,8 +180,6 @@ class TestResponseSkippingContentFetch:
         fetcher = HttpFetcher(
             fetch_retry=config["fetch_retry"],
             fetch_timeout=config["fetch_timeout"],
-            sqlite_timeout=config["sqlite_timeout"],
-            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
             rag_db_path=config["rag_db_path"],
             allowed_private_hosts=config["allowed_private_hosts"],
             max_body_bytes=config["max_body_bytes"],
@@ -615,26 +607,9 @@ class TestLinkFiltering:
 class TestConditionalHeadersMisconfiguration:
     """Verify empty rag_db_path handling (crawl003, REQ-001/002/003)."""
 
-    def test_get_conditional_headers_empty_path_returns_empty(self, mock_config):
-        """Empty rag_db_path returns {} without raising ValueError (REQ-002)."""
-        from rag.ingestion.http_fetcher import HttpFetcher
-
-        fetcher = HttpFetcher(
-            fetch_retry=mock_config["fetch_retry"],
-            fetch_timeout=mock_config["fetch_timeout"],
-            sqlite_timeout=mock_config["sqlite_timeout"],
-            sqlite_busy_timeout_ms=mock_config["sqlite_busy_timeout_ms"],
-            rag_db_path=mock_config["rag_db_path"],
-            allowed_private_hosts=mock_config["allowed_private_hosts"],
-            max_body_bytes=mock_config["max_body_bytes"],
-            skip_external=mock_config["skip_external"],
-        )
-        result = fetcher.get_conditional_headers("http://example.com/page")
-
-        assert result == {}
-
     def test_get_conditional_headers_valid_path_no_raise(self, mock_config):
         """A configured path does not raise; missing table yields {} (REQ-003)."""
+        from db.helper import SQLiteHelper
         from rag.ingestion.http_fetcher import HttpFetcher
 
         config = dict(mock_config)
@@ -642,47 +617,23 @@ class TestConditionalHeadersMisconfiguration:
         fetcher = HttpFetcher(
             fetch_retry=config["fetch_retry"],
             fetch_timeout=config["fetch_timeout"],
-            sqlite_timeout=config["sqlite_timeout"],
-            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
             rag_db_path=config["rag_db_path"],
             allowed_private_hosts=config["allowed_private_hosts"],
             max_body_bytes=config["max_body_bytes"],
             skip_external=config["skip_external"],
         )
+        helper = SQLiteHelper(
+            db_path=config["rag_db_path"],
+            sqlite_timeout=config["sqlite_timeout"],
+            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
+        )
+        helper.open(row_factory=True)
 
         # No documents table in a fresh :memory: DB -> caught OperationalError.
-        result = fetcher.get_conditional_headers("http://example.com/page")
+        result = fetcher.get_conditional_headers("http://example.com/page", db=helper)
 
         assert result == {}
-
-    def test_get_conditional_headers_empty_path_warning_deduped(
-        self, mock_config, caplog
-    ):
-        """The empty-path warning is logged once across repeated calls (REQ-002 dedupe)."""
-        import logging
-
-        from rag.ingestion.http_fetcher import HttpFetcher
-
-        fetcher = HttpFetcher(
-            fetch_retry=mock_config["fetch_retry"],
-            fetch_timeout=mock_config["fetch_timeout"],
-            sqlite_timeout=mock_config["sqlite_timeout"],
-            sqlite_busy_timeout_ms=mock_config["sqlite_busy_timeout_ms"],
-            rag_db_path=mock_config["rag_db_path"],
-            allowed_private_hosts=mock_config["allowed_private_hosts"],
-            max_body_bytes=mock_config["max_body_bytes"],
-            skip_external=mock_config["skip_external"],
-        )
-        with caplog.at_level(logging.WARNING, logger="rag.ingestion.http_fetcher"):
-            fetcher.get_conditional_headers("http://example.com/a")
-            fetcher.get_conditional_headers("http://example.com/b")
-
-        warnings = [
-            r
-            for r in caplog.records
-            if "rag_db_path is not configured" in r.getMessage()
-        ]
-        assert len(warnings) == 1
+        helper.close()
 
     @pytest.mark.asyncio
     async def test_crawl_raises_on_empty_rag_db_for_http(self, mock_config, stub_dns):
@@ -735,8 +686,8 @@ class TestSessionDbParameter:
         helper.commit()
         return helper
 
-    def test_db_parameter_returns_same_headers_as_per_call(self, mock_config, tmp_path):
-        """Session-helper headers are identical to the per-call lookup (REQ-003)."""
+    def test_db_parameter_returns_seeded_headers(self, mock_config, tmp_path):
+        """The injected connection returns the seeded headers (REQ-003)."""
         from rag.ingestion.http_fetcher import HttpFetcher
 
         config = dict(mock_config)
@@ -744,8 +695,6 @@ class TestSessionDbParameter:
         fetcher = HttpFetcher(
             fetch_retry=config["fetch_retry"],
             fetch_timeout=config["fetch_timeout"],
-            sqlite_timeout=config["sqlite_timeout"],
-            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
             rag_db_path=config["rag_db_path"],
             allowed_private_hosts=config["allowed_private_hosts"],
             max_body_bytes=config["max_body_bytes"],
@@ -753,15 +702,33 @@ class TestSessionDbParameter:
         )
         helper = self._seeded_helper(tmp_path)
 
-        with_db = fetcher.get_conditional_headers("http://example.com/page", db=helper)
-        without_db = fetcher.get_conditional_headers("http://example.com/page")
-
-        assert with_db == {
+        assert fetcher.get_conditional_headers(
+            "http://example.com/page", db=helper
+        ) == {
             "If-None-Match": "etag-1",
             "If-Modified-Since": "Mon, 01 Jan 2024 00:00:00 GMT",
         }
-        assert with_db == without_db
         helper.close()
+
+    def test_missing_db_argument_raises_type_error(self, mock_config, tmp_path):
+        """The connection is required, so omitting the argument fails at the call (REQ-007)."""
+        from rag.ingestion.http_fetcher import HttpFetcher
+
+        config = dict(mock_config)
+        config["rag_db_path"] = str(tmp_path / "rag.db")
+        fetcher = HttpFetcher(
+            fetch_retry=config["fetch_retry"],
+            fetch_timeout=config["fetch_timeout"],
+            rag_db_path=config["rag_db_path"],
+            allowed_private_hosts=config["allowed_private_hosts"],
+            max_body_bytes=config["max_body_bytes"],
+            skip_external=config["skip_external"],
+        )
+
+        with pytest.raises(
+            TypeError, match="missing 1 required positional argument: 'db'"
+        ):
+            fetcher.get_conditional_headers("http://example.com/page")
 
     def test_db_parameter_not_closed_by_lookup(self, mock_config, tmp_path):
         """Passing a session helper must leave the connection open for reuse (REQ-001)."""
@@ -772,8 +739,6 @@ class TestSessionDbParameter:
         fetcher = HttpFetcher(
             fetch_retry=config["fetch_retry"],
             fetch_timeout=config["fetch_timeout"],
-            sqlite_timeout=config["sqlite_timeout"],
-            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
             rag_db_path=config["rag_db_path"],
             allowed_private_hosts=config["allowed_private_hosts"],
             max_body_bytes=config["max_body_bytes"],
@@ -802,8 +767,6 @@ class TestSessionDbParameter:
         fetcher = HttpFetcher(
             fetch_retry=config["fetch_retry"],
             fetch_timeout=config["fetch_timeout"],
-            sqlite_timeout=config["sqlite_timeout"],
-            sqlite_busy_timeout_ms=config["sqlite_busy_timeout_ms"],
             rag_db_path=config["rag_db_path"],
             allowed_private_hosts=config["allowed_private_hosts"],
             max_body_bytes=config["max_body_bytes"],
@@ -932,6 +895,29 @@ class TestSessionConnectionLifecycle:
         }
         assert len(opens) == 1
         assert len(closes) == 1
+
+    @pytest.mark.asyncio
+    async def test_no_session_connection_skips_lookup(self, mock_config, stub_dns):
+        """With no session connection the lookup is skipped and no headers are sent (REQ-003)."""
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
+        from rag.ingestion.http_fetcher import FetchFailed
+
+        # crawl() refuses an HTTP target when rag_db_path is empty, so the no-connection
+        # case is reached by calling the crawl session directly.
+        crawler = WebCrawler(config=mock_config)
+        fetcher = crawler.orchestrator._http_fetcher
+        fetcher.get_conditional_headers = MagicMock(return_value={})
+        fetcher.fetch_html = AsyncMock(return_value=FetchFailed())
+
+        await crawler.crawl_site("http://example.com/page", "en")
+
+        fetcher.get_conditional_headers.assert_not_called()
+        fetcher.fetch_html.assert_awaited_once()
+        call = fetcher.fetch_html.await_args
+        extra_headers = (
+            call.args[2] if len(call.args) > 2 else call.kwargs.get("extra_headers")
+        )
+        assert extra_headers is None
 
 
 class TestNotModifiedLinkDiscovery:

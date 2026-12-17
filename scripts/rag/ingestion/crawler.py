@@ -121,8 +121,6 @@ class WebCrawler:
         self.http_fetcher = HttpFetcher(
             fetch_retry=fetch_retry,
             fetch_timeout=fetch_timeout,
-            sqlite_timeout=sqlite_timeout,
-            sqlite_busy_timeout_ms=sqlite_busy_timeout_ms,
             rag_db_path=rag_db_path,
             allowed_private_hosts=allowed_private_hosts,
             max_body_bytes=max_body_bytes,
@@ -185,8 +183,7 @@ class WebCrawler:
 
         HTTP crawls consult the conditional-header cache, which requires a
         configured rag_db_path. file:// targets never reach that cache, so they
-        are exempt. This converts a silent per-URL collapse into one loud startup
-        error (see).
+        are exempt. This converts a silent per-URL collapse into one loud startup error.
         """
         urls = [url for url, _ in (targets or self._target_urls)]
         if any(url.startswith(("http://", "https://")) for url in urls):

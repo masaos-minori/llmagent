@@ -163,8 +163,6 @@ class TestHostIsPublicPolicy:
         fetcher = HttpFetcher(
             fetch_retry=3,
             fetch_timeout=15,
-            sqlite_timeout=30,
-            sqlite_busy_timeout_ms=30000,
             rag_db_path="",
             allowed_private_hosts=(),
             max_body_bytes=2097152,

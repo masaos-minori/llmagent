@@ -212,11 +212,11 @@ Low
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Documentation read-back of the three mapped documentation files before writing | Pending | — | — | Not mapped to a generated procedure document: this step records a read-back and modifies no file, so `code-implementation` or a person carries it out |
-| 2 | Core logic: required `db` and the deleted branches in `scripts/rag/ingestion/http_fetcher.py`, the call-site skip and the import move in `scripts/rag/ingestion/orchestrator.py`, the docstring citation in `scripts/rag/ingestion/crawler.py` | In Progress | — | — | Rewritten in this cycle as one row per Implementation step entry; the table previously had eight rows, one per target file plus two plan-level steps, which did not match the five phase entries |
-| 3 | Tests in `tests/rag/ingestion/test_crawler_integration.py`; `tests/rag/ingestion/test_crawler_network_policy.py` is read only | In Progress | — | — |  |
-| 4 | One clause in the Conditional GET bullet of `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` | In Progress | — | — |  |
-| 5 | Full validation sequence and deployment hand-off | Pending | — | — | Not mapped to a generated procedure document: this step runs gates only. `docs/21_rag/rag_05_01-configuration-reference.md` is read-back only, so no Implementation step modifies it |
+| 1 | Documentation read-back of the three mapped documentation files before writing | Completed | 20261217-165747 | 20261217-165803 | Not mapped to a generated procedure document: this step records a read-back and modifies no file, so `code-implementation` or a person carries it out Closed in this cycle. Step 1: the read-back is recorded in the notes of rows 6 and 7, and rows 2 to 4 findings confirm the stale cites. Step 5: the validation sequence is green as recorded in the row notes, the coverage read-back is unchanged at 99 percent for http_fetcher.py and orchestrator.py, and diff-cover is 100 percent on the changed lines. The deployment hand-off was not run, because it modifies shared infrastructure and needs user confirmation. |
+| 2 | Core logic: required `db` and the deleted branches in `scripts/rag/ingestion/http_fetcher.py`, the call-site skip and the import move in `scripts/rag/ingestion/orchestrator.py`, the docstring citation in `scripts/rag/ingestion/crawler.py` | Completed | — | 20261217-165832 | Rewritten in this cycle as one row per Implementation step entry; the table previously had eight rows, one per target file plus two plan-level steps, which did not match the five phase entries |
+| 3 | Tests in `tests/rag/ingestion/test_crawler_integration.py`; `tests/rag/ingestion/test_crawler_network_policy.py` is read only | Completed | — | 20261217-165832 |  |
+| 4 | One clause in the Conditional GET bullet of `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` | Completed | — | 20261217-165832 |  |
+| 5 | Full validation sequence and deployment hand-off | Completed | 20261217-165747 | 20261217-165803 | Not mapped to a generated procedure document: this step runs gates only. `docs/21_rag/rag_05_01-configuration-reference.md` is read-back only, so no Implementation step modifies it Closed in this cycle. Step 1: the read-back is recorded in the notes of rows 6 and 7, and rows 2 to 4 findings confirm the stale cites. Step 5: the validation sequence is green as recorded in the row notes, the coverage read-back is unchanged at 99 percent for http_fetcher.py and orchestrator.py, and diff-cover is 100 percent on the changed lines. The deployment hand-off was not run, because it modifies shared infrastructure and needs user confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -226,13 +226,13 @@ Low
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261216-234635_01_scripts_rag_ingestion_http_fetcher.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-234635_02_scripts_rag_ingestion_orchestrator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-234635_03_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261216-234635_04_tests_rag_ingestion_test_crawler_integration.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-234635_05_tests_rag_ingestion_test_crawler_network_policy.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261216-234635_06_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261216-234635_07_docs_21_rag_rag_05_01-configuration-reference.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261216-234635_01_scripts_rag_ingestion_http_fetcher.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-234635_02_scripts_rag_ingestion_orchestrator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-234635_03_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261216-234635_04_tests_rag_ingestion_test_crawler_integration.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-234635_05_tests_rag_ingestion_test_crawler_network_policy.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261216-234635_06_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261216-234635_07_docs_21_rag_rag_05_01-configuration-reference.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

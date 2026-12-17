@@ -82,8 +82,6 @@ def test_fetcher_construction_without_allowlist_names_the_argument() -> None:
         HttpFetcher(  # type: ignore[call-arg]  # — omitting the required argument is the assertion's subject
             fetch_retry=1,
             fetch_timeout=15,
-            sqlite_timeout=30,
-            sqlite_busy_timeout_ms=30000,
             rag_db_path="",
             max_body_bytes=2097152,
             skip_external=True,

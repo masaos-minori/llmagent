@@ -10,10 +10,10 @@ import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 import httpx
+from db.helper import SQLiteHelper
 
 from rag.ingestion.content_extractor import ContentExtractor
 from rag.ingestion.crawl_persister import CrawlPersister
@@ -22,9 +22,6 @@ from rag.ingestion.http_fetcher import Fetched, FetchFailed, HttpFetcher, NotMod
 from rag.ingestion.language_resolver import LanguageResolver
 from rag.ingestion.link_discovery import LinkDiscovery
 from rag.ingestion.robots import RobotsCache
-
-if TYPE_CHECKING:
-    from db.helper import SQLiteHelper
 
 logger = logging.getLogger(__name__)
 
@@ -105,8 +102,6 @@ class CrawlOrchestrator:
             # reused by every conditional-header lookup, closed on any exit path.
             session_db: SQLiteHelper | None = None
             if self._rag_db_path:
-                from db.helper import SQLiteHelper
-
                 session_db = SQLiteHelper(
                     db_path=self._rag_db_path,
                     sqlite_timeout=self._sqlite_timeout,
@@ -262,9 +257,13 @@ class CrawlOrchestrator:
             logger.info("[depth=%s] %s", depth, url)
             await asyncio.sleep(self._crawl_delay)
 
-            extra_headers = self._http_fetcher.get_conditional_headers(
-                url, db=session_db
-            )
+            # No session connection means no cache lookup: the fetch proceeds
+            # without validators, which fetch_html() handles as extra_headers=None.
+            extra_headers: dict[str, str] | None = None
+            if session_db is not None:
+                extra_headers = self._http_fetcher.get_conditional_headers(
+                    url, db=session_db
+                )
             result = await self._http_fetcher.fetch_html(
                 url, client, extra_headers, origin, robots_cache
             )
