@@ -15,7 +15,7 @@ from rag.utils import MIN_TEXT_LENGTH_FOR_DETECTION
 class ContentExtractor:
     """Owns HTML content extraction: title, body text, code blocks."""
 
-    def __init__(self, min_chunk: int = 0) -> None:
+    def __init__(self, min_chunk: int) -> None:
         self._min_chunk = min_chunk
 
     def extract_content(self, html: str, url: str) -> tuple[str, str, list[str]]:
