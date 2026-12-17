@@ -7,10 +7,14 @@ dispatch through WebCrawler.crawl().
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import orjson
 import pytest
+import respx
+from httpx import Response
+from rag.ingestion import crawl_persister, crawler_utils, orchestrator
 from rag.ingestion.crawl_persister import CrawlPersister
 from rag.ingestion.crawler import WebCrawler
 from rag.ingestion.pipeline_utils import (
@@ -127,6 +131,16 @@ class TestCrawlEnvelope:
             assert payload["artifact_type"] == ARTIFACT_TYPE_CRAWL
             assert payload["created_by"] == CREATED_BY_BY_TYPE["crawl"]
 
+    def test_supported_lang_constants_are_the_single_source(self) -> None:
+        """REQ-005 / AC-2: the modules read the definition; none keeps its own copy.
+
+        Asserted with identity, not equality, so a module that copies the set
+        cannot pass. Red before rows 2 and 3 land: neither module has the import
+        yet, which is the red-first state the release unit records.
+        """
+        assert crawl_persister._SUPPORTED_LANGS is crawler_utils._SUPPORTED_LANGS
+        assert orchestrator._SUPPORTED_LANGS is crawler_utils._SUPPORTED_LANGS
+
     def test_generation_id_follows_the_content(self, tmp_path: Path) -> None:
         persister = CrawlPersister({"rag_src_dir": str(tmp_path / "rag-src")})
         ids = []
@@ -205,6 +219,47 @@ class TestCrawlFilePlusAutoDispatch:
         assert len(files) == 1
         payload = orjson.loads(files[0].read_bytes())
         assert payload["lang"] in {"en", "ja"}
+
+    @pytest.mark.asyncio
+    async def test_unsupported_hint_reaches_the_orchestrator_guard(
+        self, tmp_path: Path, stub_dns, caplog
+    ) -> None:
+        """REQ-005 / AC-2, AC-3: crawl_site reaches the guard and skips the page.
+
+        Content below MIN_TEXT_LENGTH_FOR_DETECTION makes the resolver return the
+        hint unchanged, so the guard decides through the imported constant. The
+        membership is read through the imported name, not a re-declared set, which
+        is red before row 3 lands: orchestrator has no binding for the name yet.
+        The skip shape stays: nothing persisted, one DEBUG record with the
+        existing message text.
+        """
+        stub_dns.dns["example.com"] = ["93.184.216.34"]
+        crawler = WebCrawler(_config(tmp_path))
+        url = "http://example.com/short"
+
+        caplog.set_level(logging.DEBUG)
+        with respx.mock:
+            respx.route(method="GET", path="/short").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text="<html><body><p>short body</p></body></html>",
+                )
+            )
+            await crawler.orchestrator.crawl_site(url, "de")
+
+        assert "de" not in orchestrator._SUPPORTED_LANGS
+        assert not list((tmp_path / "rag-src").glob("*.json"))
+        # The guard record on the orchestrator logger; extraction libraries also
+        # emit DEBUG, so the count is scoped to the guard's own logger.
+        guard_records = [
+            r
+            for r in caplog.records
+            if r.levelno == logging.DEBUG and r.name == "rag.ingestion.orchestrator"
+        ]
+        assert [r.getMessage() for r in guard_records] == [
+            "lang='de' not supported: http://example.com/short"
+        ]
 
 
 class TestMakeCrawlFilePathUniqueness:
