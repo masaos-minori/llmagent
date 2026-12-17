@@ -307,7 +307,6 @@ class WorkflowEngineAdapter:
         # tool_runner records tool_call_state through this facade while active.
         ctx.workflow.tool_call_recorder = self._state_store
         ctx.workflow.workflow_id = task.workflow_id
-        ctx.workflow.current_workflow_version = self._workflow_engine.version
         ctx.workflow.active = True
 
     def deactivate_workflow(self, ctx: AgentContext) -> None:

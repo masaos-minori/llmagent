@@ -12,6 +12,17 @@
 - Owner decision recorded as recommendation taken: delete rather than repair (no replacement feature).
 
 
+- Memo3 adversarial revalidation at HEAD `2e05acd4e` (2026-12-17): all eight sites match the Step 3a
+  re-run — adapter write `workflow_engine_adapter.py:309`, test assignments `:504`, `:597`, `:696`,
+  `:1076`, `:1166`, declarations `context.py:353-354`; `rg 'current_workflow_version|last_session_id'
+  docs registry` finds no match, so the post-delete grep AC has no docs or registry follow-up.
+- Correction from memo3 adversarial revalidation: the frozen Validation plan line
+  `uv run mypy scripts tests/agent` is not the repository's canonical type check —
+  `tests/agent` is not in the CI-checked set and carries a 1115-error baseline of its own.
+  Use the canonical invocation from `rules/toolchain.md`:
+  `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` (measured clean at
+  721 source files with this Plan's edits applied).
+
 ## Design decisions
 - Delete outright; `WorkflowEngine.version` stays as the way to read the version.
 
@@ -41,7 +52,7 @@ N/A: no trust boundary
 N/A: revert the commit
 
 ## Validation plan
-`uv run pytest tests/agent/test_orchestrator.py tests/agent/workflow/test_adapter_alias_surface.py -q`; `uv run ruff check`; `uv run mypy scripts tests/agent`; `uv run python tools/generate_reference_table.py --check`; `uv run python tools/run_validation_gates.py`.
+`uv run pytest tests/agent/test_orchestrator.py tests/agent/workflow/test_adapter_alias_surface.py -q`; `uv run ruff check`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`; `uv run python tools/generate_reference_table.py --check`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
 - The write is gone and the two methods are balanced (`REQ-001`).
@@ -54,8 +65,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the write | Pending | — | — | |
-| 2 | Run the alias-surface and orchestrator tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the write | Completed | 20261217-221117 | 20261217-221117 | implemented 2026-12-17: all 8 sites deleted (adapter write, 5 test assignments, 2 declarations); rg sweep clean; mutation check reproduced the type error; reference table no drift; 391 tests green; canonical mypy clean |
+| 2 | Run the alias-surface and orchestrator tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261217-221117 | 20261217-221117 | implemented 2026-12-17: all 8 sites deleted (adapter write, 5 test assignments, 2 declarations); rg sweep clean; mutation check reproduced the type error; reference table no drift; 391 tests green; canonical mypy clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

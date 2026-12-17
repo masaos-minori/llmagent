@@ -350,8 +350,6 @@ class WorkflowState:
     current_task_id: str | None = None
     tool_call_recorder: ToolCallRecorder | None = None
     workflow_id: str | None = None
-    current_workflow_version: str | None = None
-    last_session_id: str | None = None
 
 
 class AppServices:

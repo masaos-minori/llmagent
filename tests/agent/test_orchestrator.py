@@ -501,7 +501,6 @@ class TestHandleTurnInvokesWorkflowEngine:
         def _fake_activate(ctx_obj, task):
             ctx_obj.workflow.current_task_id = task.task_id
             ctx_obj.workflow.workflow_id = task.workflow_id
-            ctx_obj.workflow.current_workflow_version = orch._workflow_def.version
             ctx_obj.workflow.active = True
 
         def _fake_deactivate(ctx_obj):
@@ -594,7 +593,6 @@ class TestHandleTurnInvokesWorkflowEngine:
         def _fake_activate(ctx_obj, task):
             ctx_obj.workflow.current_task_id = task.task_id
             ctx_obj.workflow.workflow_id = task.workflow_id
-            ctx_obj.workflow.current_workflow_version = orch._workflow_def.version
             ctx_obj.workflow.active = True
 
         def _fake_deactivate(ctx_obj):
@@ -693,7 +691,6 @@ class TestExecuteStageRetryRunsTurnEntryOnce:
         def _fake_activate(ctx_obj, task):
             ctx_obj.workflow.current_task_id = task.task_id
             ctx_obj.workflow.workflow_id = task.workflow_id
-            ctx_obj.workflow.current_workflow_version = orch._workflow_def.version
             ctx_obj.workflow.active = True
 
         def _fake_deactivate(ctx_obj):
@@ -1073,7 +1070,6 @@ class TestEntryWorkOutsideStageTimeout:
         def _fake_activate(ctx_obj, task):
             ctx_obj.workflow.current_task_id = task.task_id
             ctx_obj.workflow.workflow_id = task.workflow_id
-            ctx_obj.workflow.current_workflow_version = orch._workflow_def.version
             ctx_obj.workflow.active = True
 
         def _fake_deactivate(ctx_obj):
@@ -1163,7 +1159,6 @@ class TestEntryWorkOutsideStageTimeout:
         def _fake_activate(ctx_obj, task):
             ctx_obj.workflow.current_task_id = task.task_id
             ctx_obj.workflow.workflow_id = task.workflow_id
-            ctx_obj.workflow.current_workflow_version = orch._workflow_def.version
             ctx_obj.workflow.active = True
 
         def _fake_deactivate(ctx_obj):

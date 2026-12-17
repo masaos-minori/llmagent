@@ -131,10 +131,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the version write from `_activate_workflow()` in `scripts/agent/workflow_engine_adapter.py` | In Progress | — | — |  |
-| 2 | Delete the five version assignments in `tests/agent/test_orchestrator.py` | In Progress | — | — |  |
-| 3 | Delete the two field declarations from `WorkflowState` in `scripts/agent/context.py` | In Progress | — | — |  |
-| 4 | Verify (rg, mutation check, reference-table check, pytest, mypy, ruff) and hand off deployment of `scripts/agent/context.py` and `scripts/agent/workflow_engine_adapter.py` | Pending | — | — | |
+| 1 | Delete the version write from `_activate_workflow()` in `scripts/agent/workflow_engine_adapter.py` | Completed | — | 20261217-221117 |  |
+| 2 | Delete the five version assignments in `tests/agent/test_orchestrator.py` | Completed | — | 20261217-221117 |  |
+| 3 | Delete the two field declarations from `WorkflowState` in `scripts/agent/context.py` | Completed | — | 20261217-221117 |  |
+| 4 | Verify (rg, mutation check, reference-table check, pytest, mypy, ruff) and hand off deployment of `scripts/agent/context.py` and `scripts/agent/workflow_engine_adapter.py` | Completed | — | 20261217-221117 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -144,9 +144,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-191416_01_scripts_agent_workflow_engine_adapter.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261217-191416_02_tests_agent_test_orchestrator.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261217-191416_03_scripts_agent_context.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261217-191416_01_scripts_agent_workflow_engine_adapter.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261217-191416_02_tests_agent_test_orchestrator.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261217-191416_03_scripts_agent_context.py.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
