@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 # Import here to avoid circular imports
 from rag.ingestion.crawler_utils import (
+    _SUPPORTED_LANGS,  # noqa: E402 — local import for circular dependency avoidance
     detect_lang,  # noqa: E402 — local import for circular dependency avoidance
     url_to_slug,  # noqa: E402 — local import for circular dependency avoidance
 )
@@ -74,7 +75,7 @@ class CrawlPersister:
             resolved_lang = detect_lang(content) or "en"
         else:
             resolved_lang = lang
-        if resolved_lang not in frozenset({"en", "ja"}):
+        if resolved_lang not in _SUPPORTED_LANGS:
             logger.warning(
                 "lang=%r not supported, skipping local file: %s", resolved_lang, path
             )
@@ -142,7 +143,7 @@ class CrawlPersister:
         Returns the written file's Path, or None when the save is skipped
         (unsupported lang, code_blocks not a list, or empty content without
         code blocks); the skip branches compute and return no file path."""
-        if lang not in frozenset({"en", "ja"}):
+        if lang not in _SUPPORTED_LANGS:
             logger.warning("lang=%r not supported, skipping save: %s", lang, url)
             return None
         if not isinstance(code_blocks, list):

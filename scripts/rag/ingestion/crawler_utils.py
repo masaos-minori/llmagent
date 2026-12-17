@@ -25,10 +25,13 @@ from rag.utils import MIN_TEXT_LENGTH_FOR_DETECTION, validate_url
 
 logger = logging.getLogger(__name__)
 
+# Lang constants: the hint validators (parse_targets_file, parse_target_urls) are the
+# enforcement point; the guards that read these constants are a backstop for callers
+# that bypass config validation.
 # Supported language codes for resolved (output) lang values
 _SUPPORTED_LANGS: frozenset[str] = frozenset({"en", "ja"})
 # Valid hint lang values including "auto" for per-page CJK-ratio detection
-_VALID_HINT_LANGS: frozenset[str] = frozenset({"en", "ja", "auto"})
+_VALID_HINT_LANGS: frozenset[str] = _SUPPORTED_LANGS | {"auto"}
 # CJK character ratio threshold above which text is classified as Japanese
 _CJK_RATIO_THRESHOLD: float = 0.1
 

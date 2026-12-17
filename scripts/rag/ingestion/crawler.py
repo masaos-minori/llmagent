@@ -21,6 +21,7 @@ from shared.logger import Logger
 from rag.ingestion.content_extractor import ContentExtractor
 from rag.ingestion.crawl_persister import CrawlPersister
 from rag.ingestion.crawler_utils import (
+    _VALID_HINT_LANGS,
     parse_target_urls,
     parse_targets_file,
     validate_url,
@@ -181,7 +182,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--lang",
-        choices=["en", "ja", "auto"],
+        choices=sorted(_VALID_HINT_LANGS),
         default="en",
         help=(
             "Hint language when --url is given (default: en). 'auto' detects per-page language by CJK character ratio."

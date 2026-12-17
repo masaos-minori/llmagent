@@ -28,6 +28,7 @@ from rag.ingestion.crawl_persister import (
     CrawlPersister,  # noqa: E402 — local import for circular dependency avoidance
 )
 from rag.ingestion.crawler_utils import (
+    _SUPPORTED_LANGS,  # noqa: E402 — local import for circular dependency avoidance
     normalize_url,  # noqa: E402 — local import for circular dependency avoidance
 )
 from rag.ingestion.http_fetcher import (
@@ -306,7 +307,7 @@ class CrawlOrchestrator:
                 return
 
             resolved_lang: str = self._language_resolver.resolve_lang(text, hint_lang)
-            if resolved_lang not in frozenset({"en", "ja"}):
+            if resolved_lang not in _SUPPORTED_LANGS:
                 logger.debug("lang=%r not supported: %s", resolved_lang, url)
                 return
 
