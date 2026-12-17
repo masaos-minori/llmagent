@@ -57,9 +57,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the two crawl pairs with one pair naming the builder | Pending | — | — | Document generated this cycle (row 3); must land in the same commit as row 2's extraction |
-| 2 | Add or update tests per Validation plan | Pending | — | — | No new test; the existing live-repository test is the enforcement |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Replace the two crawl pairs with one pair naming the builder | Completed | 20261217-182000 | 20261217-182500 | Executed, in the same commit as row 2's extraction. Finding at HEAD: the two crawl pairs are at `:148-160`, not `:145-157`; `writer_symbol` at `:61` matches. Before the change the checker reported 24 findings, the twelve keys once per row, which matches the recorded experiment; after the change it exits `0`. |
+| 2 | Add or update tests per Validation plan | Completed | 20261217-182500 | 20261217-182600 | No new test, as the document states. `uv run pytest tests/tools/test_check_contract_drift.py -q` reads 11 passed, matching the recorded baseline, including the live-repository exit-code test. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261217-182600 | 20261217-183000 | Gate green: ruff and ruff format check clean for this file, `check_contract_drift` exits 0, `check_tool_descriptions_sync` and `check_module_size_tools` pass, and `run_validation_gates.py` passes on this file. `tools/generate_reference_table.py` reads only the shared helpers, so no generated block changes, confirmed by the read-back. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

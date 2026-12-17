@@ -234,13 +234,13 @@ Blast radius basis (author judgment, supplied to `tools/fill_affected_areas.py -
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: characterization tests in `tests/rag/ingestion/test_crawl_persister_lang.py` | In Progress | — | — |  |
-| 2 | Phase 2: deletions in `scripts/rag/ingestion/crawl_persister.py` | In Progress | — | — |  |
-| 3 | Phase 3: single write path and the routing test (release unit member) | In Progress | — | — |  |
-| 4 | Phase 4: `tools/_contract_manifests.py` `writer_symbol` row (release unit member) | In Progress | — | — |  |
-| 5 | Phase 5: filename timestamp decision, its own commit | In Progress | — | — |  |
-| 6 | Phase 6: verification, mutation check, diff-cover | Pending | — | — | |
-| 7 | Phase 7: deployment hand-off | Pending | — | — | |
+| 1 | Phase 1: characterization tests in `tests/rag/ingestion/test_crawl_persister_lang.py` | Completed | — | — | Executed. Findings at HEAD, plan row 1 has no procedure document in this batch, so the test additions were executed from row 2's Companion test files section. Characterization tests ran against the unmodified file first and read 19 passed, recorded as the locked behavior. Baselines read back 530 for tests/rag/ingestion and 1112 for tests/rag against the recorded 514 and 1050. |
+| 2 | Phase 2: deletions in `scripts/rag/ingestion/crawl_persister.py` | Completed | — | — | Executed. Finding, only one import-placement comment remains at crawl_persister.py line 27, so REQ-004's three comments read as one at execution, the other two having been deleted by crawlrev005 at 20fadc05c, which also moved the first-party block to the top. PLC0415 read 2 findings before the deletion and 0 after. |
+| 3 | Phase 3: single write path and the routing test (release unit member) | Completed | — | — | Executed, save_http converted first. Finding, the three counted lines carry four ternary expressions, both on the envelope call line, so the single computation replaced four uses. The routing test is green and the builder is module-level, which is what lets the checker resolve the literal. |
+| 4 | Phase 4: `tools/_contract_manifests.py` `writer_symbol` row (release unit member) | Completed | — | — | Executed in the same commit as the extraction, as the release unit requires. The crawl pairs are at tools/_contract_manifests.py lines 148-160 at HEAD, not 145-157. Before the change the checker reported 24 findings matching the recorded experiment, after it exits 0, and tests/tools/test_check_contract_drift.py reads 11 passed, matching the recorded baseline. |
+| 5 | Phase 5: filename timestamp decision, its own commit | Completed | — | — | Executed as its own commit. Conflict recorded against AC-6, save_http's payload fallback stays by this plan's own decision, so the read-back shows 2 datetime.now calls, both tz-aware, not one. Taken reading is that no naive call remains. AC-10 read back 88.9 percent before the extra test recorded in row 2, then 100 percent, because the py split lines are inside the changed-line set and no test in the impact set writes a py file. |
+| 6 | Phase 6: verification, mutation check, diff-cover | Completed | — | — | Executed. Gate green for the three changed files, ruff and format check, mypy 507 source files against the recorded 512, tests/rag/ingestion 533, tests/rag 1116, full filtered suite 19893 passed and 1 skipped, diff-cover 100 percent on the changed lines, lint-imports 10 contracts kept, bandit 0, check_docstrings 249 grandfathered with the crawl_persister row at line 204 not 207, file 6530 B not 6778 B. Mutation check on hash8 failed the named test as stated, then restored. AC-1, AC-2, AC-4, AC-5 read back as the criteria state, AC-6 as recorded above, and rag_05_03-logging.md still documents source_type for the chunk stage only, so the http value stays undocumented. |
+| 7 | Phase 7: deployment hand-off | Pending | — | — | Not executed, deployment modifies shared infrastructure and needs user confirmation. Recorded for the hand-off, scripts is rsynced as a whole and tools is not deployed, so row 3 has no deploy action, and the change is committed and pushed before any deploy decision. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -250,8 +250,8 @@ Blast radius basis (author judgment, supplied to `tools/fill_affected_areas.py -
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-001605_02_scripts_rag_ingestion_crawl_persister.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261217-001605_03_tools__contract_manifests.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261217-001605_02_scripts_rag_ingestion_crawl_persister.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261217-001605_03_tools__contract_manifests.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
