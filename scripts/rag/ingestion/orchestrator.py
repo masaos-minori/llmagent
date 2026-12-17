@@ -80,24 +80,30 @@ class CrawlOrchestrator:
         link_discovery: LinkDiscovery,
         language_resolver: LanguageResolver,
         persister: CrawlPersister,
-        config: dict,
+        fetch_timeout: float,
+        crawl_delay: float,
+        max_depth: int,
+        crawl_concurrency: int,
+        max_pages: int,
+        rag_db_path: str,
+        sqlite_timeout: int,
+        sqlite_busy_timeout_ms: int,
     ) -> None:
         self._http_fetcher = http_fetcher
         self._content_extractor = content_extractor
         self._link_discovery = link_discovery
         self._language_resolver = language_resolver
         self._persister = persister
-        self._fetch_timeout: float = float(config.get("fetch_timeout", 15))
-        self._crawl_delay: float = float(config.get("crawl_delay", 0))
-        self._max_depth: int = int(config.get("max_depth", 0))
-        self._concurrency: int = int(config.get("crawl_concurrency", 3))
-        self._max_pages: int = int(config.get("max_pages", 200))
-        # Session-scoped SQLite connection settings (crawl004); parsed like HttpFetcher.
-        self._rag_db_path: str = str(config.get("rag_db_path", ""))
-        self._sqlite_timeout: int = int(config.get("sqlite_timeout", 30))
-        self._sqlite_busy_timeout_ms: int = int(
-            config.get("sqlite_busy_timeout_ms", 30000)
-        )
+        self._fetch_timeout: float = float(fetch_timeout)
+        self._crawl_delay: float = float(crawl_delay)
+        self._max_depth: int = int(max_depth)
+        self._concurrency: int = int(crawl_concurrency)
+        self._max_pages: int = int(max_pages)
+        # Session-scoped SQLite connection settings (crawl004); supplied by the
+        # single parse point in scripts/rag/ingestion/crawler.py.
+        self._rag_db_path: str = str(rag_db_path)
+        self._sqlite_timeout: int = int(sqlite_timeout)
+        self._sqlite_busy_timeout_ms: int = int(sqlite_busy_timeout_ms)
 
     async def crawl_site(self, start_url: str, hint_lang: str) -> None:
         """Async BFS crawl within the same origin up to max_depth levels via asyncio.Semaphore concurrency and FIRST_COMPLETED loop; max_pages bounds persisted pages and 2 * max_pages bounds scheduled URLs."""

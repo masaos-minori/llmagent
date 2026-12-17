@@ -71,36 +71,55 @@ class WebCrawler:
         Raises:
             ValueError: If any key in _REQUIRED_KEYS is missing from the config.
         """
-        self.config: dict = config or ConfigLoader().load("crawler.toml")
-        cfg: dict = self.config
+        # Local read of config/crawler.toml; the config attribute is gone (REQ-002).
+        cfg: dict = config or ConfigLoader().load("crawler.toml")
         missing = [key for key in _REQUIRED_KEYS if key not in cfg]
         if missing:
             raise ValueError(
                 f"crawler config is missing required keys: {', '.join(missing)}"
             )
-        self._rag_src_dir: Path = Path(cfg["rag_src_dir"])
-        self._crawl_delay: float = float(cfg["crawl_delay"])
-        self._max_depth: int = int(cfg["max_depth"])
-        self._min_chunk: int = int(cfg["min_chunk"])
-        self._fetch_retry: int = int(cfg["fetch_retry"])
-        self._fetch_timeout: float = float(cfg.get("fetch_timeout", 15))
-        self._concurrency: int = int(cfg.get("crawl_concurrency", 3))
-        self._max_pages: int = int(cfg.get("max_pages", 200))
+        # Required keys, read once here: this is the single parse point (REQ-001).
+        rag_src_dir: str = str(cfg["rag_src_dir"])
+        crawl_delay: float = float(cfg["crawl_delay"])
+        max_depth: int = int(cfg["max_depth"])
+        min_chunk: int = int(cfg["min_chunk"])
+        fetch_retry: int = int(cfg["fetch_retry"])
+        allowed_private_hosts: tuple[str, ...] = tuple(cfg["allowed_private_hosts"])
+        max_body_bytes: int = int(cfg["max_body_bytes"])
+        # Optional keys; each documented default is written once, here (REQ-005).
+        fetch_timeout: float = float(cfg.get("fetch_timeout", 15))
+        concurrency: int = int(cfg.get("crawl_concurrency", 3))
+        max_pages: int = int(cfg.get("max_pages", 200))
+        rag_db_path: str = str(cfg.get("rag_db_path", ""))
+        sqlite_timeout: int = int(cfg.get("sqlite_timeout", 30))
+        sqlite_busy_timeout_ms: int = int(cfg.get("sqlite_busy_timeout_ms", 30000))
+        skip_nofollow: bool = bool(cfg.get("skip_nofollow", False))
+        # Skip cross-origin links and hops when True (default: True = same-origin only)
+        skip_external: bool = bool(cfg.get("skip_external", True))
+        respect_robots: bool = bool(cfg.get("respect_robots", False))
         self._target_urls: list[tuple[str, str]] = parse_target_urls(cfg["target_urls"])
-        # Skip links with rel="nofollow" when True
-        self._skip_nofollow: bool = bool(cfg.get("skip_nofollow", False))
-        # Skip cross-origin links when True (default: True = same-origin only)
-        self._skip_external: bool = bool(cfg.get("skip_external", True))
-        self._respect_robots: bool = bool(cfg.get("respect_robots", False))
-        # DB settings loaded from crawler.toml for conditional-header cache lookups
-        self._rag_db_path: str = str(cfg.get("rag_db_path", ""))
-        self._sqlite_timeout: int = int(cfg.get("sqlite_timeout", 30))
-        self._sqlite_busy_timeout_ms: int = int(
-            cfg.get("sqlite_busy_timeout_ms", 30000)
-        )
 
-        # Wire components via constructor injection
-        self.http_fetcher = HttpFetcher(self.config)
+        # Only the values this file itself reads stay as attributes (REQ-002).
+        self._min_chunk: int = min_chunk
+        self._max_depth: int = max_depth
+        # Skip links with rel="nofollow" when True
+        self._skip_nofollow: bool = skip_nofollow
+        self._skip_external: bool = skip_external
+        self._respect_robots: bool = respect_robots
+        # Read by _ensure_rag_db_for_http for the conditional-header cache lookup
+        self._rag_db_path: str = rag_db_path
+
+        # Wire components via constructor injection, from the parsed values
+        self.http_fetcher = HttpFetcher(
+            fetch_retry=fetch_retry,
+            fetch_timeout=fetch_timeout,
+            sqlite_timeout=sqlite_timeout,
+            sqlite_busy_timeout_ms=sqlite_busy_timeout_ms,
+            rag_db_path=rag_db_path,
+            allowed_private_hosts=allowed_private_hosts,
+            max_body_bytes=max_body_bytes,
+            skip_external=skip_external,
+        )
         self.content_extractor = ContentExtractor(self._min_chunk)
         robots_cache = RobotsCache(self._USER_AGENT) if self._respect_robots else None
         self.link_discovery = LinkDiscovery(
@@ -110,14 +129,21 @@ class WebCrawler:
             robots_cache=robots_cache,
         )
         self.language_resolver = LanguageResolver()
-        self.crawl_persister = CrawlPersister(self.config)
+        self.crawl_persister = CrawlPersister(rag_src_dir=rag_src_dir)
         self.orchestrator = CrawlOrchestrator(
             http_fetcher=self.http_fetcher,
             content_extractor=self.content_extractor,
             link_discovery=self.link_discovery,
             language_resolver=self.language_resolver,
             persister=self.crawl_persister,
-            config=self.config,
+            fetch_timeout=fetch_timeout,
+            crawl_delay=crawl_delay,
+            max_depth=max_depth,
+            crawl_concurrency=concurrency,
+            max_pages=max_pages,
+            rag_db_path=rag_db_path,
+            sqlite_timeout=sqlite_timeout,
+            sqlite_busy_timeout_ms=sqlite_busy_timeout_ms,
         )
 
     # ── Public interface ──────────────────────────────────────────────────────

@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import sqlite3
+from collections.abc import Iterable
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import TYPE_CHECKING
@@ -71,27 +72,34 @@ class HttpFetcher:
 
     _USER_AGENT = "Mozilla/5.0 (compatible; RAG-bot/1.0; +local)"
 
-    def __init__(self, config: dict) -> None:
-        self._fetch_retry: int = int(config.get("fetch_retry", 3))
-        self._fetch_timeout: float = float(config.get("fetch_timeout", 15))
-        self._sqlite_timeout: int = int(config.get("sqlite_timeout", 30))
-        self._sqlite_busy_timeout_ms: int = int(
-            config.get("sqlite_busy_timeout_ms", 30000)
-        )
-        self._rag_db_path: str = str(config.get("rag_db_path", ""))
+    def __init__(
+        self,
+        *,
+        fetch_retry: int,
+        fetch_timeout: float,
+        sqlite_timeout: int,
+        sqlite_busy_timeout_ms: int,
+        rag_db_path: str,
+        allowed_private_hosts: Iterable[str],
+        max_body_bytes: int,
+        skip_external: bool,
+    ) -> None:
+        self._fetch_retry: int = int(fetch_retry)
+        self._fetch_timeout: float = float(fetch_timeout)
+        self._sqlite_timeout: int = int(sqlite_timeout)
+        self._sqlite_busy_timeout_ms: int = int(sqlite_busy_timeout_ms)
+        self._rag_db_path: str = str(rag_db_path)
         # Network policy inputs (ragrem008): the explicit allowlist and the body
-        # bound. Both are required keys per the config row; the defaults here
-        # keep an old config file running (documented defaults, fail-closed).
-        self._allowlist: tuple[str, ...] = tuple(
-            config.get("allowed_private_hosts", ())
-        )
-        self._max_body_bytes: int = int(
-            config.get("max_body_bytes", _DEFAULT_MAX_BODY_BYTES)
-        )
-        # crawlrev001: the flag gates redirect hops as well as links; the fetch
-        # path reads the same config dict as LinkDiscovery (single source, default
-        # stays True so optional-key tests are unaffected).
-        self._skip_external: bool = bool(config.get("skip_external", True))
+        # bound. Both are required keys per the config row; the documented default
+        # for the bound is applied at the parse point in
+        # scripts/rag/ingestion/crawler.py, so a caller that omits either value
+        # fails here at construction (fail-closed).
+        self._allowlist: tuple[str, ...] = tuple(allowed_private_hosts)
+        self._max_body_bytes: int = int(max_body_bytes)
+        # crawlrev001: the flag gates redirect hops as well as links. It arrives as
+        # an argument from the single parse point, the same source LinkDiscovery
+        # uses; the documented default is applied at the parse point.
+        self._skip_external: bool = bool(skip_external)
         # Guards against logging the empty-path warning on every fetch when
         # rag_db_path is misconfigured (see get_conditional_headers).
         self._logged_empty_path: bool = False

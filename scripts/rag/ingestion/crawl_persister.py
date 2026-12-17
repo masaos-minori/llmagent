@@ -48,8 +48,8 @@ def _crawl_envelope(url: str, content: str, code_blocks: list[str]) -> dict[str,
 class CrawlPersister:
     """Owns JSON payload construction and write to rag-src/."""
 
-    def __init__(self, config: dict) -> None:
-        self._rag_src_dir: Path = Path(config.get("rag_src_dir", "rag-src"))
+    def __init__(self, *, rag_src_dir: str) -> None:
+        self._rag_src_dir: Path = Path(rag_src_dir)
         # Re-import here to avoid circular imports
         from rag.ingestion.pipeline_utils import CrawlJsonPayload
 
