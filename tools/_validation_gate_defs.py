@@ -311,6 +311,24 @@ ROUTING_GATES: tuple[Gate, ...] = (
         mode=MODE_FAST,
         patterns=(),
     ),
+    # Procedure-pass coverage check and Work Items writer: manual, `<prefix>` and `<plan>`
+    # are runtime placeholders.
+    Gate(
+        name="append_plan_work_items",
+        command=(
+            (
+                "uv",
+                "run",
+                "python",
+                "tools/append_plan_work_items.py",
+                "<prefix>",
+                "<plan>",
+            ),
+        ),
+        source=SOURCE_ROUTING,
+        mode=MODE_FAST,
+        patterns=(),
+    ),
     # Run-after-failure report: manual, `<junit-xml>` is a runtime placeholder.
     Gate(
         name="compare_test_baseline",

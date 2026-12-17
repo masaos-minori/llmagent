@@ -4,7 +4,8 @@
 For a pass prefix and a Plan:
 
   1. Parse the Plan's `Implementation Target Files` rows and its `Implementation steps`
-     phase citations.
+     phase citations, where a citation is a backticked path or a backticked repository-root
+     file such as `pyproject.toml`.
   2. Map each generated document under `implementations/` to exactly one target row by its
      `Implementation > Target file`; check the coverage rules the workflow requires: one
      document per code or standalone row, companion rows covered by their owner's document,
@@ -52,7 +53,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 IMPL_DIR = REPO_ROOT / "implementations"
 
 DOC_TARGET_RE = re.compile(r"^### Target file\n`(?P<path>[^`]+)`", re.MULTILINE)
-PATH_RE = r"`([^`\s]+/[^`\s]*)`"
+
+# A citation is a backticked file path: either a path with a directory separator, or a
+# repository-root file such as `pyproject.toml`, which has no separator but is a target row.
+PATH_RE = r"`([^`\s]+(?:/[^\`\s]*|\.[A-Za-z0-9]+))`"
 
 
 class DocInfo(TypedDict):

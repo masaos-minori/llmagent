@@ -8,6 +8,12 @@
 # below 20480 B (prompts/05_skills.md, prompts/08_document-sync.md, rules/ai-execution.md, rules/tool-gates.md,
 # skills/python-code-review/workflow.md, skills/python-lint-typecheck/workflow.md) were removed with their notes: they
 # would be stale (check_skill_size.py reports an entry at or under the limit). The other ceilings are unchanged.
+# Re-recorded at 20914 (2026-12-16, crawlrev005 cycle): rules/tool-gates.md gains the append_plan_work_items row,
+# the checker that verifies a procedure pass against its Plan and writes the Work Items rows. The file was at
+# 20465 B against a 15 B headroom, so any added row exceeds it, and the row cannot move to an edge-case file: the
+# drift check compares the checker rows of this file with the gate mapping, so a row in an edge file would leave its
+# mapping entry unmatched and its runtime placeholders unreported. The ceiling equals the accepted size.
+rules/tool-gates.md	20914
 # testsel001 row 9 (2026-12-15): both rows move with the text, so both were re-recorded after the moves landed --
 # code-implementation workflow.md 41471 -> 41462 B, python-test-and-fix workflow.md 27812 -> 27804 B. The Step 4 and
 # Step 10 sentences gained the tool reference and the decision detail moved to the edge files, each named Cycle scope.
