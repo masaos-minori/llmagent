@@ -2,10 +2,11 @@
 """scripts/rag/ingestion/crawler.py
 
 BFS web crawler that saves extracted text and code blocks to rag-src/.
-Entry point: uv run python scripts/rag/ingestion/crawler.py [--url URL ...] [--lang {en,ja}]
+Entry point: uv run python scripts/rag/ingestion/crawler.py [--url URL ...] [--lang {en,ja,auto}]
 
-Output: rag-src/{timestamp}-{slug}.json — JSON payload (not plain text).
-Fields: url, title, lang, fetched_at, content, code_blocks, etag, last_modified.
+Output: rag-src/yyyymmddhhmmss-{slug}-{hash8}.json — JSON payload (not plain text),
+where hash8 is the first eight hex characters of the SHA-256 of the canonical URL.
+Payload shape: pipeline_utils.CrawlJsonPayload (the authority).
 
 Pipeline position: crawler → chunk_splitter → ingester
 """
@@ -200,7 +201,7 @@ class WebCrawler:
 def main() -> None:
     """CLI entry point for BFS web crawling with language detection."""
     parser = argparse.ArgumentParser(
-        description="BFS crawler: saves documents to rag-src/yyyymmddhhmmss-{slug}.json",
+        description="BFS crawler: saves documents to rag-src/yyyymmddhhmmss-{slug}-{hash8}.json",
     )
     parser.add_argument(
         "--url",
