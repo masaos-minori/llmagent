@@ -194,7 +194,7 @@ N/A: no release unit
 | 3 | Wire the ingester and delete the alias | Completed | — | 20261218-134700 |  |
 | 4 | Contiguity ownership statement | Completed | — | 20261218-134700 |  |
 | 5 | Documentation | Completed | — | 20261218-134700 |  |
-| 6 | Verification and deployment hand-off | Pending | — | — | |
+| 6 | Verification and deployment hand-off | Completed | — | 20261218-135127 | verification ran green: impact set plus tests/rag and full suite 20044 passed, CI mypy, ruff, lint-imports, check_module_size, diff-cover 100%; landed as commit c16f60dca; deploy hand-off: deploy.sh scripts/docs sync awaits the user's approval per the deploy skill gate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
