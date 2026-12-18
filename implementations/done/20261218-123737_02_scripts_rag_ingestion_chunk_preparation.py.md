@@ -61,7 +61,7 @@ N/A: file deletion of an unimported module.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details (candidate A) | Completed | — | — |  |
+| Implement the change described in Implementation > Procedure/Method/Details (candidate A) | Completed | 20261218-233704 | 20261218-233704 | reconciliation finding: the Assumptions claim "not in tools/check_docstrings_baseline.txt" is stale - the file IS in the baseline (line 196, missing separator); no effect on the deletion, the entry disappears with the file and check_docstrings.py stayed clean |
 | 2 | N/A: pure deletion, no tests added | N/A | — | — | |
 | 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by seq 10, 11 |

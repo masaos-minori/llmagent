@@ -61,7 +61,7 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
+| Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-233704 | 20261218-233704 | reconciliation findings: the sweep measurements at origin/master (5282/6251 B before, 8712/9373 B after) are the correct pre-merge values; the rejected-candidate bullet naming content_extractor.py + language_resolver.py is stale - no such files exist under scripts/ now (judged in the crawler batch before their deletion); two docs citations outside this row were fixed for the AC-1 grep: rag_02_06 line 82 and rag_02_05 line 32, both citing document_persistence.py |
 | 2 | N/A: doc-only row, no tests added | N/A | — | — | |
 | 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This row is the documentation update |

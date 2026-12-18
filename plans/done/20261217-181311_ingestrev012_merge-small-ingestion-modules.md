@@ -179,7 +179,7 @@ N/A: no release unit
 | 1 | Candidate A, move and wrapper removal | Completed | — | 20261218-222848 |  |
 | 2 | Candidate B, move | Completed | — | 20261218-222848 |  |
 | 3 | Documentation | Completed | — | 20261218-222848 |  |
-| 4 | Verification, mutation checks and deployment hand-off | Pending | — | — | |
+| 4 | Verification, mutation checks and deployment hand-off | Completed | — | 20261218-233704 | Verification and both mutation checks complete at the 2026-12-18 full run: gates pass, diff-cover >=90%; the single full-suite failure was a flake (passed on direct re-run). Deployment hand-off remains gated on owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

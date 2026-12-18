@@ -69,7 +69,7 @@ N/A: pure relocation of existing code.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details (candidate A) | Completed | — | — | mutation check (REQ-007): embed_failed counting removed in moved prepare -> test_prepare_records_failure_reason_strings failed (1 failed); restored identical, 1 passed |
+| Implement the change described in Implementation > Procedure/Method/Details (candidate A) | Completed | 20261218-233704 | 20261218-233704 | mutation check (REQ-007): embed_failed counting removed in moved prepare -> test_prepare_records_failure_reason_strings failed (1 failed); restored identical, 1 passed | mutation check (REQ-007): embed_failed counting removed in moved prepare -> test_prepare_records_failure_reason_strings failed (1 failed); restored identical, 1 passed | reconciliation finding: the ingestrev011 prerequisite was already satisfied at execution time (09c92f60d landed the post-merge wording); em dash kept, duplicate logger line not carried over |
 | 2 | N/A: pure move, no new tests; retargeted tests belong to seq 07 | N/A | — | — | |
 | 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by seq 10, 11 |

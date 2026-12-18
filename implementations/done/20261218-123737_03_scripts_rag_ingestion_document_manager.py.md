@@ -66,7 +66,7 @@ N/A: pure relocation of existing code.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details (candidate B) | Completed | — | — | mutation check (REQ-007): decide_existing_document forced to always-skip -> 3 freshness tests failed; restored, 42 passed |
+| Implement the change described in Implementation > Procedure/Method/Details (candidate B) | Completed | 20261218-233704 | 20261218-233704 | mutation check (REQ-007): decide_existing_document forced to always-skip -> 3 freshness tests failed; restored, 42 passed | mutation check (REQ-007): decide_existing_document forced to always-skip -> 3 freshness tests failed; restored, 42 passed | reconciliation finding: get_or_create is a stale anchor name (symbol_missing); the actual symbol is decide_existing_document at document_persistence.py:36 (renamed by the landed ingestrev007 batch); executed with the real name |
 | 2 | N/A: pure move, no new tests; retargeted tests belong to seq 09 | N/A | — | — | |
 | 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by seq 10, 11 |

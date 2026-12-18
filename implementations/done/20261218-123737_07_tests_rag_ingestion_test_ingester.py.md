@@ -64,7 +64,7 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details (both phases) | Completed | — | — |  |
+| Implement the change described in Implementation > Procedure/Method/Details (both phases) | Completed | 20261218-233704 | 20261218-233704 | reconciliation finding: 12 call sites retargeted, one more than the 11 listed (test_prepare_records_failure_reason_strings), removed with its factory construction; rag.ingestion.embedding.time.sleep patch targets kept resolving |
 | 2 | Retarget the 11 wrapper tests (no new tests added) | Completed | — | — |  |
 | 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by seq 10, 11 |

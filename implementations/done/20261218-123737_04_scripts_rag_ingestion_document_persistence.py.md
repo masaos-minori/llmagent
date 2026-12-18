@@ -61,7 +61,7 @@ N/A: file deletion of an unimported module.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details (candidate B) | Completed | — | — |  |
+| Implement the change described in Implementation > Procedure/Method/Details (candidate B) | Completed | 20261218-233704 | 20261218-233704 | reconciliation findings: same get_or_create stale-anchor rename as seq 03; the sweep missed one importer, tests/rag/ingestion/test_ingester_entry_capacity.py:24, its import was retargeted to document_manager (present at origin/master); import consolidation applied per ruff I001 |
 | 2 | N/A: pure deletion, no tests added | N/A | — | — | |
 | 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by seq 10, 11 |
