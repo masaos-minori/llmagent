@@ -6,8 +6,8 @@ Widen the guard fixture to three-column rows and add direct `read_stored_freshne
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; the fixture `_make_etag_mgr` (`:18-26`) seeds `db.fetchall.return_value = [(stored_fetched_at,)]` — a one-column row the shared three-column read cannot index, exactly why the plan widens it here.
-- Landing order: first row of this batch (plan Phase 1: "widen the fixture and add the reader tests ... first; run the ETag guard tests green"), and after the ingestrev002 batch `20261218-103626` has retargeted the file's tests to the live API (`is_stale_incoming`, `resolve_incoming`) — the widening applies to the retargeted fixture.
+- Re-verified 20261218 after the ingestrev002 batch `20261218-103626` landed: the file is the rewritten guard-matrix file (`TestFreshnessGuardMatrix`, 21 tests), not the evidence-revision file. The fixture `_make_etag_mgr` (`:18-40`, signature `_make_etag_mgr(stored_fetched_at, doc_id=42, stored_etag="stored-etag", stored_last_modified="stored-lm")`) already dispatches on the SQL text: a one-column `[(stored_fetched_at,)]` for the `SELECT fetched_at FROM documents` read, a three-column `[(stored_etag, stored_last_modified, stored_fetched_at)]` otherwise, and `[]` when `stored_fetched_at` is `None` (missing row). The plan's fixture widening is therefore already half satisfied.
+- Landing order (corrected at adversarial verification): the widening landed with the 002 batch; this row's remaining work — collapsing the fixture to the single three-column shape (the one-column `_is_stale_update` branch is dead once seq 01 lands) and adding the three direct reader tests — lands in the same Phase 1 boundary as seq 01, with the fixture simplification after seq 01's rewrite.
 - The widened fixture returns `[(etag, last_modified, fetched_at)]` when a stored row exists and `[]` when it does not; the stored-timestamp tests keep their meaning (the reader exposes the stored value the decision parses).
 
 ## Design decisions
@@ -21,12 +21,12 @@ Widen the guard fixture to three-column rows and add direct `read_stored_freshne
 `tests/rag/ingestion/test_ingester_etag_guard.py`
 
 ### Procedure
-- Widen `_make_etag_mgr` to seed three-column rows (new signature carrying the stored `etag`, `last_modified` and `fetched_at` values, e.g. `_make_etag_mgr(stored_fetched_at, stored_etag=None, stored_last_modified=None, doc_id=42)`), returning `[]` when no stored row is requested.
-- Add direct reader tests (`test_read_stored_freshness_returns_row` (new), `test_read_stored_freshness_missing_row_returns_none` (new), `test_read_stored_freshness_null_fetched_at_normalizes_to_empty` (new)) calling `read_stored_freshness` (new) against the MagicMock db (`AC-1`: existing row, missing row `None`, `NULL` `fetched_at` becomes `""`).
+- After seq 01, simplify `_make_etag_mgr` to seed three-column rows only: `[(stored_etag, stored_last_modified, stored_fetched_at)]` for the reader's `SELECT etag, last_modified, fetched_at FROM documents WHERE doc_id = ?` and `[]` when no stored row is requested; the one-column `_is_stale_update` dispatch branch is deleted with the method's own read. Keep the existing signature.
+- Add direct reader tests (`test_read_stored_freshness_returns_row` (new), `test_read_stored_freshness_missing_row_returns_none` (new), `test_read_stored_freshness_null_fetched_at_normalizes_to_empty` (new)) calling `read_stored_freshness` (new) against a MagicMock db (`AC-1`: existing row, missing row `None`, `NULL` `fetched_at` becomes `""`). Note (adversarial verification): the fixture's `stored_fetched_at=None` models a missing row, not a stored row with a `NULL` `fetched_at`; the `NULL` test seeds its own `db.fetchall` return `[(etag, last_modified, None)]` (or an equivalent fixture override) rather than reusing that sentinel.
 - Keep the retargeted guard tests (002 batch) green with the widened fixture; their timestamp fixtures stay unchanged.
 
 ### Method
-- Land before seq 01 within this batch (plan Phase 1 ordering): the widened fixture is green against the current one-column code path only for the guard tests that do not read stored values; the reader tests land with seq 01 in the same phase boundary.
+- Same Phase 1 boundary as seq 01 (plan Phase 1 ordering): the widened fixture already exists from the 002 batch, so seq 01's rewrite runs against it first; this row's edits — deleting the now-dead one-column fixture branch and adding the reader tests — follow seq 01 within the boundary, keeping the guard matrix green throughout.
 
 ### Details
 - The MagicMock `fetchall` receives the reader's SQL text; assertions may pin the three-column `SELECT` by parameter, not by full SQL string (docs-free test style per `rules/coding.md`).
@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add/update tests per Validation plan (this file is a test owner) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-145814 | 20261218-145814 | 20261218: fixture collapsed to three-column single read; 3 direct reader tests added; file 24 tests green |
+| 2 | Add/update tests per Validation plan (this file is a test owner) | Completed | 20261218-151525 | 20261218-151525 | 20261218: 3 direct read_stored_freshness tests added (row, missing row, NULL fetched_at); file 24 tests green |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-152215 | 20261218-152215 | 20261218 batch-end validation: directory 580 green; full suite 20057 passed 1 skipped; diff-cover 100% (40 lines); mypy 719 files; lint-imports 10 kept; validation gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -12,6 +12,7 @@ from rag.ingestion.etag_manager import (
     ETagManager,
     InvalidIncomingTimestampError,
     InvalidStoredTimestampError,
+    read_stored_freshness,
 )
 
 
@@ -21,19 +22,16 @@ def _make_etag_mgr(
     stored_etag: str | None = "stored-etag",
     stored_last_modified: str | None = "stored-lm",
 ) -> tuple[ETagManager, MagicMock]:
-    """Build an ETagManager over a db mock that answers both freshness reads.
+    """Build an ETagManager over a db mock that answers the single freshness read.
 
-    _is_stale_update selects fetched_at only; _stored_freshness selects the
-    three-column row, so the mock dispatches on the SQL text. A None
-    stored_fetched_at models a missing documents row for both reads.
+    read_stored_freshness selects the three-column row, so the mock returns it;
+    a None stored_fetched_at models a missing documents row.
     """
     db = MagicMock()
 
     def fetchall(sql: str, params: object = ()) -> list[tuple[object, ...]]:
         if stored_fetched_at is None:
             return []
-        if "SELECT fetched_at FROM documents" in sql:
-            return [(stored_fetched_at,)]
         return [(stored_etag, stored_last_modified, stored_fetched_at)]
 
     db.fetchall.side_effect = fetchall
@@ -44,7 +42,8 @@ class TestFreshnessGuardMatrix:
     """The single owner of the guard matrix: is_stale_incoming and resolve_incoming.
 
     Retargeted from the retired update() cases and absorbing the mirrored
-    resolve_incoming cases that used to sit in test_ingestion_freshness.py.
+    resolve_incoming cases that used to sit in test_ingestion_freshness.py;
+    also owns the direct tests of read_stored_freshness, the single reader.
     """
 
     # ── is_stale_incoming: the bool collapse of the tri-state ────────────────
@@ -244,3 +243,39 @@ class TestFreshnessGuardMatrix:
                 etag_mgr.resolve_incoming(*args)
             db.execute.assert_not_called()
             db.commit.assert_not_called()
+
+
+class TestReadStoredFreshness:
+    """Direct tests of read_stored_freshness, the module's single freshness SELECT."""
+
+    def test_read_stored_freshness_returns_row(self) -> None:
+        db = MagicMock()
+        db.fetchall.return_value = [("stored-etag", "stored-lm", "2026-06-10T10:00:00")]
+
+        stored = read_stored_freshness(db, 42)
+
+        assert stored is not None
+        assert (stored.etag, stored.last_modified, stored.fetched_at) == (
+            "stored-etag",
+            "stored-lm",
+            "2026-06-10T10:00:00",
+        )
+        db.fetchall.assert_called_once_with(
+            "SELECT etag, last_modified, fetched_at FROM documents WHERE doc_id = ?",
+            (42,),
+        )
+
+    def test_read_stored_freshness_missing_row_returns_none(self) -> None:
+        db = MagicMock()
+        db.fetchall.return_value = []
+
+        assert read_stored_freshness(db, 42) is None
+
+    def test_read_stored_freshness_null_fetched_at_normalizes_to_empty(self) -> None:
+        db = MagicMock()
+        db.fetchall.return_value = [("stored-etag", "stored-lm", None)]
+
+        stored = read_stored_freshness(db, 42)
+
+        assert stored is not None
+        assert stored.fetched_at == ""

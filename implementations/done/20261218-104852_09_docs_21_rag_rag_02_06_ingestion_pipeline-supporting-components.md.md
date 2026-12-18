@@ -6,7 +6,7 @@ State in `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` sec
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the page is unchanged since the evidence revision `632771286`; section `4.9` (`:29-34`) describes the guard modes, `4.9.1` the edge cases and `4.9.2` ("Stale Payload Skips the Replace", `:62-81`) the commit-level skip — no sentence yet names a read count or a shared reader, as the plan's row claims.
+- Re-verified 20261218 after the ingestrev002 and ingestrev001 batches landed: section `4.9` (`:29-31`, intro rewritten by the 103626 batch's seq 04 to the live guard API), `4.9.1` (`:34-63`, retirement sentence at `:56-57`) and `4.9.2` ("Stale Payload Skips the Replace", `:65-89`, ChunkReadCache sentence from the 101924 batch's seq 09 at `:85-89`); no sentence yet names a read count or a shared reader, as the plan's row claims.
 - Landing order and cross-plan anchoring: the ingestrev002 batch's seq 04 rewrites the `4.9` intro and the `4.9.1` end (retirement sentence), and the ingestrev001 batch's seq 09 adds its sentence at the end of `4.9.2`; this row adds the shared-read sentence in the `4.9` intro area — three different paragraphs of the same section, compatible in any order (recorded in both plans' re-verification notes; re-anchor by heading, not line number, if another batch landed first).
 
 ## Design decisions
@@ -55,9 +55,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-151212 | 20261218-151212 | 20261218: shared single-read sentence added to 4.9 intro |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-152215 | 20261218-152215 | 20261218 batch-end validation: directory 580 green; full suite 20057 passed 1 skipped; diff-cover 100% (40 lines); mypy 719 files; lint-imports 10 kept; validation gates pass |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log

@@ -405,7 +405,6 @@ class RagIngester:
         chunking_strategy = first_data.chunking_strategy
 
         doc_id, skip, replace = doc_store.get_or_create(
-            db,
             url,
             title,
             lang,
@@ -413,7 +412,6 @@ class RagIngester:
             etag=etag,
             last_modified=last_modified,
             chunking_strategy=chunking_strategy,
-            fetched_at=first_data.fetched_at,
         )
         if skip:
             logger.info("already registered, skipping", extra={"url": url})

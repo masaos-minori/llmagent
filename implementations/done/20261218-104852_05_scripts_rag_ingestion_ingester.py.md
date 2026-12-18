@@ -6,7 +6,7 @@ Update the `get_or_create` call in `scripts/rag/ingestion/ingester.py` to the na
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; the call at `:386-395` passes `db` as the first positional argument and `fetched_at=first_data.fetched_at` as the last keyword; `DocumentStore(db, doc_manager)` at `:265` stays as is; file is 26691 B (gate 32768 B).
+- Re-verified 20261218 after the ingestrev001 batch `20261218-101924` landed: the file is no longer unchanged from the evidence revision (the ChunkReadCache wiring shifted lines); file is 27493 B (gate 32768 B). Live anchors: the call `doc_store.get_or_create(...)` at `:407-417` passes `db` as the first positional argument (`:408`) and `fetched_at=first_data.fetched_at` as the last keyword (`:416`); `DocumentStore(db, doc_manager)` at `:279` stays as is.
 - Landing order: same commit group as seq 03 (`get_or_create` loses `db` and `fetched_at`) — plan Phase 3.
 - Cross-batch overlap: the ingestrev001 procedures (batch `20261218-101924`) edit `__init__` (cache creation), `ingest_all` and the `_read_chunk_json` alias; this row edits only the `:386-395` argument list inside `ingest_url_group` — different statements, any order (recorded in both plans).
 
@@ -21,7 +21,7 @@ Update the `get_or_create` call in `scripts/rag/ingestion/ingester.py` to the na
 `scripts/rag/ingestion/ingester.py`
 
 ### Procedure
-- In the `doc_store.get_or_create(...)` call (`:386`): remove the `db,` positional argument (`:387`) and the `fetched_at=first_data.fetched_at,` keyword (`:395`); the remaining arguments (`url`, `title`, `lang`, `force`, `etag=`, `last_modified=`, `chunking_strategy=`) keep their order.
+- In the `doc_store.get_or_create(...)` call (`:407`): remove the `db,` positional argument (`:408`) and the `fetched_at=first_data.fetched_at,` keyword (`:416`); the remaining arguments (`url`, `title`, `lang`, `force`, `etag=`, `last_modified=`, `chunking_strategy=`) keep their order.
 
 ### Method
 - Plan Phase 3; covered by `tests/rag/ingestion/test_rag_ingester.py` and `tests/rag/ingestion/test_ingester.py` (mocks accept the narrower signature; re-verified: neither file contains a real `get_or_create` call site).
@@ -55,9 +55,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-151212 | 20261218-151212 | 20261218: landed in Phase 2/3 boundary; freshness + directory suites green |
 | 2 | N/A: covered by existing pipeline tests | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-152215 | 20261218-152215 | 20261218 batch-end validation: directory 580 green; full suite 20057 passed 1 skipped; diff-cover 100% (40 lines); mypy 719 files; lint-imports 10 kept; validation gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

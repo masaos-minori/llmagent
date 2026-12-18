@@ -185,12 +185,12 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Shared reader and single-read decision | In Progress | — | — |  |
-| 2 | Collapse the document-manager reads | In Progress | — | — |  |
-| 3 | Delete the dead plumbing | In Progress | — | — |  |
-| 4 | Statement-count and shape tests, mutation checks | In Progress | — | — |  |
-| 5 | Documentation | In Progress | — | — |  |
-| 6 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Shared reader and single-read decision | Completed | — | 20261218-152223 |  |
+| 2 | Collapse the document-manager reads | Completed | — | 20261218-152223 |  |
+| 3 | Delete the dead plumbing | Completed | — | 20261218-152223 |  |
+| 4 | Statement-count and shape tests, mutation checks | Completed | — | 20261218-152223 |  |
+| 5 | Documentation | Completed | — | 20261218-152223 |  |
+| 6 | Verification and deployment hand-off | Pending | — | — | 20261218: verification complete (full suite 20057 passed / 1 skipped; diff-cover 100%; mypy 719 files; validation gates pass; mutation witnesses recorded). Deployment hand-off (deploy.sh sync to /opt/llm/) awaits owner approval: step stays Pending. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -200,15 +200,15 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-104852_01_scripts_rag_ingestion_etag_manager.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-104852_02_scripts_rag_ingestion_document_manager.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261218-104852_03_scripts_rag_ingestion_document_persistence.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-104852_04_scripts_rag_ingestion_transaction_commit.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-104852_05_scripts_rag_ingestion_ingester.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-104852_06_tests_rag_ingestion_test_ingester_etag_guard.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-104852_07_tests_rag_ingestion_test_ingestion_freshness.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261218-104852_08_docs_21_rag_rag_02_05_ingestion_pipeline-document-manager.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261218-104852_09_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261218-104852_01_scripts_rag_ingestion_etag_manager.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-104852_02_scripts_rag_ingestion_document_manager.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261218-104852_03_scripts_rag_ingestion_document_persistence.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-104852_04_scripts_rag_ingestion_transaction_commit.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-104852_05_scripts_rag_ingestion_ingester.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-104852_06_tests_rag_ingestion_test_ingester_etag_guard.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-104852_07_tests_rag_ingestion_test_ingestion_freshness.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261218-104852_08_docs_21_rag_rag_02_05_ingestion_pipeline-document-manager.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261218-104852_09_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

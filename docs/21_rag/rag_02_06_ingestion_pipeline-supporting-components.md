@@ -28,7 +28,7 @@ related:
 
 ## 4.9 ETagManager (`scripts/rag/ingestion/etag_manager.py`)
 
-`ETagManager` decides document freshness for existing documents; it never writes. It provides freshness guards: if `new_fetched_at` is older than the stored `fetched_at`, the input data is considered stale and the existing DB values are preserved. `TransactionManager.commit` calls the guard through `is_stale_incoming()` (skip a stale non-forced HTTP replace) and `resolve_incoming()` (return the winning `etag`/`last_modified`/`fetched_at` values without writing); the chosen freshness persists through the document re-insert inside the commit transaction.
+`ETagManager` decides document freshness for existing documents; it never writes. It provides freshness guards: if `new_fetched_at` is older than the stored `fetched_at`, the input data is considered stale and the existing DB values are preserved. `TransactionManager.commit` calls the guard through `is_stale_incoming()` (skip a stale non-forced HTTP replace) and `resolve_incoming()` (return the winning `etag`/`last_modified`/`fetched_at` values without writing); the chosen freshness persists through the document re-insert inside the commit transaction. The skip/replace decision in `DocumentManager` and the resolution in `ETagManager` share one stored-freshness read: `read_stored_freshness()` owns the module's single freshness `SELECT`, and every decision call reads the row at most once.
 
 
 ### 4.9.1 Freshness Comparison: Edge Cases and Error Handling

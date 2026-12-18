@@ -35,7 +35,6 @@ class DocumentStore:
 
     def get_or_create(
         self,
-        db: SQLiteHelper,
         url: str,
         title: str,
         lang: str,
@@ -44,7 +43,6 @@ class DocumentStore:
         etag: str | None = None,
         last_modified: str | None = None,
         chunking_strategy: str = "text",
-        fetched_at: str,
     ) -> tuple[int | None, bool, bool]:
         """Register a URL in documents and return its doc_id and whether replacement is needed.
 
@@ -58,7 +56,7 @@ class DocumentStore:
             raise ValueError(
                 f"unsupported lang value: {lang!r} (must be one of {sorted(_VALID_LANGS)})",
             )
-        existing_row = db.execute(
+        existing_row = self._db.execute(
             "SELECT doc_id FROM documents WHERE url = ?",
             (url,),
         ).fetchone()
@@ -70,8 +68,6 @@ class DocumentStore:
                 force,
                 etag,
                 last_modified,
-                fetched_at,
-                lambda u: u.startswith("file://"),
             )
             if skip:
                 return None, True, False
@@ -82,7 +78,6 @@ class DocumentStore:
 
     def insert(
         self,
-        db: SQLiteHelper,
         url: str,
         title: str,
         lang: str,
@@ -92,7 +87,7 @@ class DocumentStore:
         fetched_at: str,
     ) -> sqlite3.Cursor:
         """Insert a document row and return the cursor."""
-        cursor: sqlite3.Cursor = db.execute(
+        cursor: sqlite3.Cursor = self._db.execute(
             "INSERT INTO documents"
             " (url, title, lang, etag, last_modified, chunking_strategy, fetched_at)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",

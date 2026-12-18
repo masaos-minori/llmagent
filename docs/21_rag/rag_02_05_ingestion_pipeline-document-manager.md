@@ -29,7 +29,7 @@ related:
 
 `DocumentManager` manages the lifecycle of documents for `RagIngester`: detection of existing documents, document deletion, and post-ingestion consistency reporting.
 
-**Existing-document handling (`handle_existing_document()`):** returns the document id together with a skip flag and a replace-chunks flag.
+**Existing-document handling (`handle_existing_document()`):** returns the document id together with a skip flag and a replace-chunks flag. The decision reads the stored freshness row once through the shared reader `read_stored_freshness()` (`etag_manager.py`); the class itself performs no freshness write.
 
 - With `--force`, the document is never skipped and its chunks are replaced.
 - For `file://` sources, the stored and new content hashes (kept in the `etag` column) are compared: a match skips the document, a mismatch triggers automatic re-ingestion, and a missing hash on either side counts as changed.

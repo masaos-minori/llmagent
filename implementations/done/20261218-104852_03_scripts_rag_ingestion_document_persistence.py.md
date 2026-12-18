@@ -6,7 +6,8 @@ Give `scripts/rag/ingestion/document_persistence.py` one database handle and dro
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: `self._db` stored at `:29` and read by neither method, `get_or_create(self, db: SQLiteHelper, ...)` at `:36-47` (`fetched_at: str` a required keyword-only parameter at `:46`), the forwarding call to `handle_existing_document` with the `fetched_at` value and `lambda u: u.startswith("file://")` at `:70-76` (the module's only production `is_file_url` argument), `insert(self, db: SQLiteHelper, ...)` at `:83-90`; `self.validate_lang` and the `SELECT doc_id` lookup use the per-call `db`; file is 3347 B.
+- Re-verified 20261218 after the ingestrev002 batch landed: the file is unchanged since the evidence revision `632771286`; anchors hold with two corrections: `self._db` stored at `:29` and read by neither method, `get_or_create(self, db: SQLiteHelper, ...)` at `:36-48` (`db` at `:38`; `fetched_at: str` is the required keyword-only parameter at `:47`, not `:46`), the forwarding call to `handle_existing_document` at `:67-75` (not `:70-76`) with the `fetched_at` value and `lambda u: u.startswith("file://")` at `:74` (the module's only production is_file_url argument), `insert(self, db: SQLiteHelper, ...)` at `:83-93` (`db` at `:85`); `self.validate_lang` and the `SELECT doc_id` lookup use the per-call `db`; file is 3347 B.
+- Construction counts re-measured after the 002 batch: `rg -c "DocumentStore\(" tests/rag/ingestion` = 26 (`test_ingester.py`) + 11 (`test_rag_ingester.py`) + 12 (`test_ingestion_freshness.py`, up from 11 — the 002 batch's two commit-level tests added one); the store and the transaction manager share one handle everywhere (checked at `test_ingester.py:1530`/`:1646` and the seven `TransactionManager(db, doc_mgr, store)` sites in `test_ingestion_freshness.py`) — UNK-02's implementation check already satisfied.
 - Landing order: same commit group as seq 02's parameter deletion, seq 04 (`transaction_commit.py`) and seq 05 (`ingester.py`) — plan Phase 3 changes the producer and all callers in one boundary.
 
 ## Design decisions
@@ -22,7 +23,7 @@ Give `scripts/rag/ingestion/document_persistence.py` one database handle and dro
 
 ### Procedure
 - Remove the `db: SQLiteHelper` parameter from `get_or_create` (`:38`) and `insert` (`:85`); use `self._db` for the `SELECT doc_id` lookup and for `insert`'s statements.
-- Remove `fetched_at` from `get_or_create`'s keyword-only parameters (`:46`) and from the forwarded `handle_existing_document` call; replace `lambda u: u.startswith("file://")` (`:74`) with nothing — the rule now lives in `handle_existing_document` (seq 02).
+- Remove `fetched_at` from `get_or_create`'s keyword-only parameters (`:47`) and from the forwarded `handle_existing_document` call; replace `lambda u: u.startswith("file://")` (`:74`) with nothing — the rule now lives in `handle_existing_document` (seq 02).
 - Keep the `(doc_id, skip, replace)` docstring block and `validate_lang` unchanged (its four return shapes are pinned by seq 07's shape tests).
 
 ### Method
@@ -45,11 +46,11 @@ N/A: revert the commit.
 | Target File/Module | Testing Strategy | Tool / Command | Expected Outcome |
 |---|---|---|---|
 | `scripts/rag/ingestion/document_persistence.py` | integration over in-memory SQLite | `uv run pytest tests/rag/ingestion/test_ingestion_freshness.py tests/rag/ingestion/test_ingester.py -q` | Green; shapes unchanged |
-| Readback | rg | `rg -n "self._db" scripts/rag/ingestion/document_persistence.py`; `rg "fetched_at" scripts/rag/ingestion/document_persistence.py` | Handle used; no `fetched_at` (AC-4, AC-5) |
-| Types | Static | `uv run mypy scripts`; `uv run ruff check` | Green (500 files today) |
+| Readback | rg | `rg -n "self._db" scripts/rag/ingestion/document_persistence.py`; `rg "fetched_at" scripts/rag/ingestion/document_persistence.py` | Handle used; no `fetched_at` in `get_or_create` (`insert` keeps it legitimately) (AC-4, AC-5) |
+| Types | Static | `uv run mypy scripts`; `uv run ruff check` | Green (498 files today) |
 
 ## Completion criteria
-- `get_or_create` and `insert` take no `db` and no `fetched_at`; `self._db` is read by both; the lambda is gone from `scripts` (AC-4, AC-5).
+- `get_or_create` takes no `db` and no `fetched_at`; `insert` takes no `db` (it keeps `fetched_at` — it writes the row; corrected at adversarial verification against plan AC-4, which only demands `get_or_create` lose `fetched_at`); `self._db` is read by both; the lambda is gone from `scripts` (AC-4, AC-5).
 
 ## Out of Scope
 - The unused `title` and `chunking_strategy` parameters of `get_or_create` (ingestrev007); the commit contract (ingestrev007).
@@ -59,9 +60,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-151212 | 20261218-151212 | 20261218: landed in Phase 2/3 boundary; freshness + directory suites green |
 | 2 | N/A: tests owned by seq 07 | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-152215 | 20261218-152215 | 20261218 batch-end validation: directory 580 green; full suite 20057 passed 1 skipped; diff-cover 100% (40 lines); mypy 719 files; lint-imports 10 kept; validation gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -83,7 +83,6 @@ class TransactionManager:
                             self._db, doc_id
                         ).resolve_incoming(etag, last_modified, fetched_at)
                 cursor = self._doc_store.insert(
-                    self._db,
                     url,
                     title,
                     lang,

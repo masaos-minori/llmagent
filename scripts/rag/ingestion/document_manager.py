@@ -12,6 +12,8 @@ from db.models import RagConsistencyReport
 from db.rag_consistency import check_rag_consistency, is_consistent
 from shared.logger import Logger
 
+from rag.ingestion.etag_manager import StoredFreshness, read_stored_freshness
+
 logger = Logger(__name__, "/opt/llm/logs/ingest.log")
 
 
@@ -35,9 +37,11 @@ def delete_document_chain(db: SQLiteHelper, doc_id: int) -> None:
 
 
 class DocumentManager:
-    """Manages document lifecycle for RagIngester.
+    """Manage document lifecycle for RagIngester: existing-document skip/replace
+    decisions, document deletion, and post-ingestion consistency reports.
 
-    Handles existing document detection, ETag updates, and consistency reports.
+    Never writes freshness values: freshness lands in the document re-insert
+    inside TransactionManager.commit's transaction.
     """
 
     def __init__(self, db: SQLiteHelper) -> None:
@@ -51,8 +55,6 @@ class DocumentManager:
         force: bool,
         etag: str | None,
         last_modified: str | None,
-        fetched_at: str,
-        is_file_url: Callable[[str], bool],
     ) -> tuple[int, bool, bool]:
         """Handle an existing document case.
 
@@ -64,15 +66,14 @@ class DocumentManager:
         """
         if force:
             return existing_doc_id, False, True
-        if is_file_url(url):
-            stored = self._db.execute(
-                "SELECT etag, last_modified FROM documents WHERE doc_id = ?",
-                (existing_doc_id,),
-            ).fetchone()
-            if stored is None:
-                return existing_doc_id, False, False
+        stored: StoredFreshness | None = read_stored_freshness(
+            self._db, existing_doc_id
+        )
+        if stored is None:
+            return existing_doc_id, False, False
+        if url.startswith("file://"):
             if self._is_file_unchanged(
-                stored["etag"], stored["last_modified"], etag, last_modified
+                stored.etag, stored.last_modified, etag, last_modified
             ):
                 logger.info(
                     "file:// unchanged (sha256 match): %s",
@@ -87,18 +88,11 @@ class DocumentManager:
             )
             return existing_doc_id, False, True
 
-        stored = self._db.execute(
-            "SELECT etag, last_modified FROM documents WHERE doc_id = ?",
-            (existing_doc_id,),
-        ).fetchone()
-        if stored is None:
-            return existing_doc_id, False, False
-
         if (
-            self._has_validator(stored["etag"], stored["last_modified"])
+            self._has_validator(stored.etag, stored.last_modified)
             and self._has_validator(etag, last_modified)
-            and stored["etag"] == etag
-            and stored["last_modified"] == last_modified
+            and stored.etag == etag
+            and stored.last_modified == last_modified
         ):
             return existing_doc_id, True, False
 

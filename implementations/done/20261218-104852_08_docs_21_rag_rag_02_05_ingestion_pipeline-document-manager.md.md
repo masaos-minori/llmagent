@@ -6,8 +6,8 @@ State in `docs/21_rag/rag_02_05_ingestion_pipeline-document-manager.md` where st
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the page is unchanged since the evidence revision `632771286`; the existing-document handling paragraph (`:32`) names `handle_existing_document()` and the skip/replace rules, and the following bullet (`:36`) already states the freshness fields are "written by the document re-insert inside the same transaction, under the `ETagManager` guard" — no sentence names the reads or the dead parameters, exactly as the plan's row claims.
-- The page never names `fetched_at` as a parameter or `is_file_url` (re-checked), so the parameter deletions need no wording removal; only the read-consolidation sentence is added.
+- Re-verified 20261218 after both earlier batches landed: the page is unchanged since the evidence revision `632771286` (the 103626 and 101924 batches did not edit it); the existing-document handling paragraph (`:32`) names `handle_existing_document()` and the skip/replace rules, and the following bullets (`:34-37`) already state the freshness fields are "written by the document re-insert inside the same transaction, under the `ETagManager` guard" — no sentence names the reads or the dead parameters, exactly as the plan's row claims.
+- The page never names `fetched_at` as a parameter or is_file_url (re-checked), so the parameter deletions need no wording removal; only the read-consolidation sentence is added.
 
 ## Design decisions
 - One added sentence in the existing-document handling paragraph: both the skip/replace decision branches read the stored row through the single shared freshness reader (`read_stored_freshness` (new), owned by the `ETagManager` module), at most once per decision — and the class itself performs no freshness write (the re-insert wording already says so; the new sentence makes it explicit).
@@ -55,9 +55,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-151212 | 20261218-151212 | 20261218: single-shared-read + no-write sentence added |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-152215 | 20261218-152215 | 20261218 batch-end validation: directory 580 green; full suite 20057 passed 1 skipped; diff-cover 100% (40 lines); mypy 719 files; lint-imports 10 kept; validation gates pass |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log

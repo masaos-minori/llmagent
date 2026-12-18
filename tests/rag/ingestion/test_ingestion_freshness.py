@@ -16,7 +16,7 @@ from unittest.mock import patch
 import pytest
 from rag.ingestion.document_manager import DocumentManager
 from rag.ingestion.document_persistence import DocumentStore
-from rag.ingestion.etag_manager import ETagManager
+from rag.ingestion.etag_manager import ETagManager, InvalidIncomingTimestampError
 from rag.ingestion.transaction_commit import TransactionManager
 from rag.models_data import PreparedChunk
 
@@ -136,7 +136,7 @@ def _make_fake_db(
     conn.execute(
         "CREATE TABLE documents"
         " (doc_id INTEGER PRIMARY KEY, url TEXT, title TEXT, lang TEXT,"
-        "  etag TEXT, last_modified TEXT, chunking_strategy TEXT)"
+        "  etag TEXT, last_modified TEXT, chunking_strategy TEXT, fetched_at TEXT)"
     )
     conn.execute(
         "CREATE TABLE chunks (chunk_id INTEGER PRIMARY KEY, doc_id INTEGER,"
@@ -155,6 +155,9 @@ def _make_fake_db(
         def execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
             return conn.execute(sql, params)
 
+        def fetchall(self, sql: str, params: tuple = ()) -> list:
+            return conn.execute(sql, params).fetchall()
+
     return _Helper(), doc_id
 
 
@@ -167,14 +170,12 @@ class TestGetOrCreateDocumentFreshness:
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
         result = store.get_or_create(
-            db,
             url,
             "test.txt",
             "en",
             force=False,
             etag=sha,
             last_modified="2024-01-02",
-            fetched_at="2024-01-01T00:00:00Z",
         )
         assert result == (None, True, False)
 
@@ -189,14 +190,12 @@ class TestGetOrCreateDocumentFreshness:
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
         result = store.get_or_create(
-            db,
             url,
             "test.txt",
             "en",
             force=False,
             etag=new_sha,
             last_modified="2024-01-02",
-            fetched_at="2024-01-01T00:00:00Z",
         )
         _, skip, replace = result
         assert skip is False
@@ -212,14 +211,12 @@ class TestGetOrCreateDocumentFreshness:
         mock_doc_mgr.handle_existing_document.return_value = (42, False, True)
         store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
         store.get_or_create(
-            db,
             url,
             "test.txt",
             "en",
             force=False,
             etag="new_sha",
             last_modified="2024-01-02",
-            fetched_at="2024-01-01T00:00:00Z",
         )
 
     def test_force_true_skips_freshness_check(self, tmp_path: Path) -> None:
@@ -233,14 +230,12 @@ class TestGetOrCreateDocumentFreshness:
         mock_doc_mgr.handle_existing_document.return_value = (42, False, True)
         store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
         store.get_or_create(
-            db,
             url,
             "test.txt",
             "en",
             force=True,
             etag=sha,
             last_modified="2024-01-01",
-            fetched_at="2024-01-01T00:00:00Z",
         )
 
     def test_non_file_url_uses_etag_update_path(self, tmp_path: Path) -> None:
@@ -253,17 +248,58 @@ class TestGetOrCreateDocumentFreshness:
         mock_doc_mgr.handle_existing_document.return_value = (doc_id, True, False)
         store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
         result = store.get_or_create(
-            db,
             url,
             "doc",
             "en",
             force=False,
             etag="new_etag",
             last_modified="2024-01-02",
-            fetched_at="2024-01-01T00:00:00Z",
         )
         assert result == (None, True, False)
         mock_doc_mgr.handle_existing_document.assert_called_once()
+
+    def test_get_or_create_not_registered_shape(self, tmp_path: Path) -> None:
+        """AC-6: an unregistered URL returns (None, False, False) with no decision call."""
+        from unittest.mock import MagicMock
+
+        db, _doc_id = _make_fake_db("https://example.com/other", None, None)
+
+        mock_doc_mgr = MagicMock()
+        store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
+        result = store.get_or_create(
+            "https://example.com/missing",
+            "missing",
+            "en",
+            force=False,
+            etag="etag-new",
+            last_modified="lm-new",
+        )
+        assert result == (None, False, False)
+        mock_doc_mgr.handle_existing_document.assert_not_called()
+
+    def test_get_or_create_reused_as_is_shape(self, tmp_path: Path) -> None:
+        """AC-6: a registered document reused as-is returns (doc_id, False, False).
+
+        The stub manager stands for the stored-row-missing-between-lookup-and-
+        decision outcome of handle_existing_document (the reused-as-is route).
+        """
+        from unittest.mock import MagicMock
+
+        url = "https://example.com/doc"
+        db, doc_id = _make_fake_db(url, None, None)
+
+        mock_doc_mgr = MagicMock()
+        mock_doc_mgr.handle_existing_document.return_value = (doc_id, False, False)
+        store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
+        result = store.get_or_create(
+            url,
+            "doc",
+            "en",
+            force=False,
+            etag=None,
+            last_modified=None,
+        )
+        assert result == (doc_id, False, False)
 
 
 # ── Freshness atomicity (raging002 REQ-004) ───────────────────────────────────
@@ -326,6 +362,19 @@ class _FreshnessSQLiteHelper:
 
     def commit(self) -> None:
         self._conn.commit()
+
+
+class _CountingFreshnessHelper(_FreshnessSQLiteHelper):
+    """Wrapper that counts fetchall reads against the documents table."""
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        super().__init__(conn)
+        self.freshness_reads = 0
+
+    def fetchall(self, sql: str, params: tuple | dict = ()) -> list:
+        if "FROM documents" in sql:
+            self.freshness_reads += 1
+        return super().fetchall(sql, params)
 
 
 def _make_freshness_db() -> tuple[sqlite3.Connection, _FreshnessSQLiteHelper]:
@@ -401,8 +450,6 @@ class TestFreshnessAtomicity:
             False,
             "new_etag",
             "lm-new",
-            "2024-06-20T00:00:00Z",
-            lambda u: False,
         )
         assert (skip, replace) == (False, True)
         # No freshness write may happen before the commit transaction.
@@ -419,8 +466,6 @@ class TestFreshnessAtomicity:
             False,
             "new_etag",
             "lm-new",
-            "2024-06-20T00:00:00Z",
-            lambda u: False,
         )
         # Second run with the same payload must reach the replace path again.
         _id, skip, replace = doc_mgr.handle_existing_document(
@@ -429,8 +474,6 @@ class TestFreshnessAtomicity:
             False,
             "new_etag",
             "lm-new",
-            "2024-06-20T00:00:00Z",
-            lambda u: False,
         )
         assert (skip, replace) == (False, True)
 
@@ -447,8 +490,6 @@ class TestFreshnessAtomicity:
             False,
             "new_etag",
             "lm-new",
-            "2024-06-20T00:00:00Z",
-            lambda u: False,
         )
         before = _freshness_row(conn)
         chunks_before = conn.execute(
@@ -717,8 +758,6 @@ class TestFreshnessAtomicity:
             False,
             "new_hash",
             "lm-new",
-            "2024-01-01T00:00:00Z",
-            lambda u: u.startswith("file://"),
         )
         assert skip_next is True
 
@@ -806,8 +845,6 @@ class TestHandleExistingDocumentHttpValidators:
             False,
             incoming_etag,
             incoming_lm,
-            "2024-06-20T00:00:00Z",
-            lambda u: False,
         )
         assert (skip, replace) == expected
         # No freshness write happens on the handle_existing_document path.
@@ -826,8 +863,6 @@ class TestHandleExistingDocumentHttpValidators:
             True,
             None,
             None,
-            "2024-06-20T00:00:00Z",
-            lambda u: False,
         )
         assert (skip, replace) == (False, True)
 
@@ -841,8 +876,6 @@ class TestHandleExistingDocumentHttpValidators:
             False,
             None,
             None,
-            "2024-06-20T00:00:00Z",
-            lambda u: False,
         )
         assert result == (999, False, False)
 
@@ -855,3 +888,74 @@ class TestHandleExistingDocumentHttpValidators:
         assert not DocumentManager._is_file_unchanged(None, "lm", "e", "lm")
         assert not DocumentManager._is_file_unchanged("e", "lm", None, "lm")
         assert DocumentManager._is_file_unchanged("e", "lm", "e", "lm")
+
+
+# ── AC-2 statement counts over the single shared reader ────────────────────────
+
+
+def _counting_etag_mgr(
+    stored_fetched_at: str | None,
+) -> tuple[ETagManager, _CountingFreshnessHelper]:
+    """ETagManager over a counting helper on a documents row seeded with stored_fetched_at.
+
+    A None stored_fetched_at models a missing documents row.
+    """
+    conn = sqlite3.connect(":memory:")
+    conn.execute(
+        "CREATE TABLE documents (doc_id INTEGER PRIMARY KEY, etag TEXT,"
+        " last_modified TEXT, fetched_at TEXT)"
+    )
+    if stored_fetched_at is not None:
+        conn.execute(
+            "INSERT INTO documents (doc_id, etag, last_modified, fetched_at)"
+            " VALUES (42, 'stored-etag', 'stored-lm', ?)",
+            (stored_fetched_at,),
+        )
+    conn.commit()
+    db = _CountingFreshnessHelper(conn)
+    return ETagManager(db, 42), db
+
+
+class TestFreshnessReadCounts:
+    """AC-2: each resolve_incoming decision issues at most one freshness read."""
+
+    def test_resolve_incoming_stale_issues_single_read(self) -> None:
+        """Stale reads exactly once (two before the consolidation); fresh,
+        both-None and missing-row routes read at most once."""
+        stored = "2024-06-10T00:00:00Z"
+
+        stale_mgr, stale_db = _counting_etag_mgr(stored)
+        assert stale_mgr.resolve_incoming(
+            "etag-old", "lm-old", "2024-06-01T00:00:00Z"
+        ) == ("stored-etag", "stored-lm", stored)
+        assert stale_db.freshness_reads == 1
+
+        fresh_mgr, fresh_db = _counting_etag_mgr(stored)
+        assert fresh_mgr.resolve_incoming(
+            "etag-new", "lm-new", "2024-06-20T00:00:00Z"
+        ) == ("etag-new", "lm-new", "2024-06-20T00:00:00Z")
+        assert fresh_db.freshness_reads <= 1
+
+        both_none_mgr, both_none_db = _counting_etag_mgr(stored)
+        assert both_none_mgr.resolve_incoming(None, None, "2024-06-20T00:00:00Z") == (
+            "stored-etag",
+            "stored-lm",
+            stored,
+        )
+        assert both_none_db.freshness_reads <= 1
+
+        missing_mgr, missing_db = _counting_etag_mgr(None)
+        assert missing_mgr.resolve_incoming(
+            "etag-new", "lm-new", "2024-06-20T00:00:00Z"
+        ) == ("etag-new", "lm-new", "2024-06-20T00:00:00Z")
+        assert missing_db.freshness_reads <= 1
+
+    def test_malformed_incoming_performs_zero_reads(self) -> None:
+        """Empty and malformed incoming values raise before any freshness read."""
+        mgr, db = _counting_etag_mgr("2024-06-10T00:00:00Z")
+
+        with pytest.raises(ValueError):
+            mgr.resolve_incoming("etag", "lm", "")
+        with pytest.raises(InvalidIncomingTimestampError):
+            mgr.resolve_incoming("etag", "lm", "not-a-date")
+        assert db.freshness_reads == 0
