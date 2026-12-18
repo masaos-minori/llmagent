@@ -82,3 +82,11 @@ Applies whenever a phase calls for an optional/advanced tool (e.g. `ast-grep`, `
 `__pycache__/`, `.venv/`, vendored/generated code, and build outputs are always out of scope for
 reading, editing, or analysis — MUST NOT touch or count them toward any task unless the task
 explicitly targets them.
+
+### Pipeline skill loading order
+
+Applies to `issue-to-plan`, `plan-to-implementation-procedure`, and `code-implementation`, the skills that have a `quickref.md`.
+
+- Load the skill's `SKILL.md` and `quickref.md` first. The card is a navigation aid, not a rule source: `workflow.md` wins on any difference.
+- Load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/{skill}/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). Load a `workflow-edge.md` or `workflow-path-b.md` section only when a Step names it.
+- `tools/check_skills_references.py` holds each card to tools that exist and that the skill's workflow files name, and to 4608 B.

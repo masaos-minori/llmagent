@@ -4,11 +4,11 @@
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the one pointer paragraph at line 39 of `skills/plan-to-implementation-procedure/SKILL.md`.
+- In scope: the one pointer paragraph at line 36 of `skills/code-implementation/SKILL.md`.
 - Not in scope: the phase table, `workflow.md`, the card.
 
 ## Assumptions
-- Finding: Step 0 of `skills/plan-to-implementation-procedure/workflow.md` lists "this file" among the files to read. The new paragraph says that loading the card and each Step as reached meets that line, so the two do not contradict; changing the Step 0 wording is a separate Issue (the workflow files are not targets of this Plan).
+- Finding: Step 0 of `skills/code-implementation/workflow.md` lists "this file" among the files to read. The new paragraph says that loading the card and each Step as reached meets that line, so the two do not contradict; changing the Step 0 wording is a separate Issue (the workflow files are not targets of this Plan).
 - The command names `tools/view_md_sections.py`, which exists and is described in `tools/TOOL_DESCRIPTIONS.md`.
 
 - Step 3a (2026-12-18, plan-to-implementation-procedure): `check_evidence_freshness.py check` reports nothing cited changed after the Plan was re-recorded at revision 91aa94037; the Plan's line citations were corrected (the three `SKILL.md` pointer lines, the gate definition) and `tools/TOOL_DESCRIPTIONS.md` has no detail row for the checker, so only the index row (line 225) changes.
@@ -24,7 +24,7 @@ N/A: the Plan's Design records the alternatives (a card generated from the workf
 
 ## Implementation
 ### Target file
-`skills/plan-to-implementation-procedure/SKILL.md`
+`skills/code-implementation/SKILL.md`
 
 ### Procedure
 1. Replace the old paragraph with the new one (Method).
@@ -33,11 +33,14 @@ N/A: the Plan's Design records the alternatives (a card generated from the workf
 ### Method
 Old text (exact):
 ```
-See `workflow.md` for the detailed per-step procedure and multi-file processing rules.
+See `workflow.md` for the detailed per-step procedure and multi-file processing
+rules, and `templates/implementation-procedure.md` for the input document's
+structure.
 ```
 New text (exact):
 ```
-Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 4 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/plan-to-implementation-procedure/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). Loading the card and each Step as it is reached meets Step 0's instruction to read `workflow.md`. `workflow.md` holds the full per-step procedure and multi-file processing rules and wins over the card on any difference.
+Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 7 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/code-implementation/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). Loading the card and each Step as it is reached meets Step 0's instruction to read `workflow.md`. `workflow.md` holds the full per-step procedure and multi-file processing rules and wins over the card on any difference.
+See `templates/implementation-procedure.md` for the input document's structure.
 ```
 
 ### Details
@@ -68,8 +71,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the pointer paragraph | Pending | — | — | |
-| 2 | Run the reference, heading-cycle, and size checks | Pending | — | — | |
+| 1 | Replace the pointer paragraph | Completed | 20261218-145545 | 20261218-145545 | Files: skills_code-implementation_SKILL.md.md; stale check clean, evidence freshness unchanged (2026-12-18) |
+| 2 | Run the reference, heading-cycle, and size checks | Completed | 20261218-145545 | 20261218-145545 | Validation: run_validation_gates.py no failing gate; check_skills_references, check_skills_heading_cycles, check_skill_size, check_tool_descriptions_sync ok; Step 4: full suite 20069 passed 1 skipped 2 failed (tests/eventbus test_health_ok and test_health_reports_slow_consumer_count, 503 under parallel load, pass alone, unrelated); Step 5: N/A no docs/00_index.md mapping other than the changed file itself |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -89,4 +92,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261218-131115_wfimp011_skill-quickref-cards.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261218-143428
-- **Related target files**: `skills/plan-to-implementation-procedure/SKILL.md`
+- **Related target files**: `skills/code-implementation/SKILL.md`

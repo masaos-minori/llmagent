@@ -157,11 +157,11 @@ Medium
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Card rules in `tools/check_skills_references.py` | In Progress | — | — |  |
-| 2 | Tests in `tests/tools/test_check_skills_references.py` | In Progress | — | — |  |
-| 3 | Three `quickref.md` cards | In Progress | — | — |  |
-| 4 | Loading instructions in `SKILL.md`, `rules/skill-runtime.md`, `routing.md` | In Progress | — | — |  |
-| 5 | Tool rows, verification, and dry run | In Progress | — | — |  |
+| 1 | Card rules in `tools/check_skills_references.py` | Completed | — | 20261218-145546 |  |
+| 2 | Tests in `tests/tools/test_check_skills_references.py` | Completed | — | 20261218-145546 |  |
+| 3 | Three `quickref.md` cards | Completed | — | 20261218-145546 |  |
+| 4 | Loading instructions in `SKILL.md`, `rules/skill-runtime.md`, `routing.md` | Completed | — | 20261218-145546 |  |
+| 5 | Tool rows, verification, and dry run | Completed | — | 20261218-145546 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -171,16 +171,16 @@ Medium
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-143428_01_tools_check_skills_references.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-143428_03_skills_plan-to-implementation-procedure_quickref.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-143428_04_skills_issue-to-plan_quickref.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-143428_05_skills_code-implementation_quickref.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-143428_06_skills_plan-to-implementation-procedure_SKILL.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261218-143428_07_skills_issue-to-plan_SKILL.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261218-143428_08_skills_code-implementation_SKILL.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261218-143428_09_rules_skill-runtime.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261218-143428_10_routing.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261218-143428_11_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261218-143428_01_tools_check_skills_references.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-143428_03_skills_plan-to-implementation-procedure_quickref.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-143428_04_skills_issue-to-plan_quickref.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-143428_05_skills_code-implementation_quickref.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-143428_06_skills_plan-to-implementation-procedure_SKILL.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261218-143428_07_skills_issue-to-plan_SKILL.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261218-143428_08_skills_code-implementation_SKILL.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261218-143428_09_rules_skill-runtime.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261218-143428_10_routing.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261218-143428_11_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

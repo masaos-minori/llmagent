@@ -10,6 +10,7 @@ from __future__ import annotations
 from tools.check_skills_references import (
     check_references,
     collect_issues,
+    find_card_issues,
     find_wrong_file_citations,
 )
 
@@ -164,3 +165,85 @@ def test_dangling_target_is_reported_by_the_existing_rule_only() -> None:
 
 def test_repository_tree_has_no_reference_issue() -> None:
     assert collect_issues() == []
+
+
+# --- quick-reference card rules (card-unknown-tool, card-tool-not-in-workflow, card-too-large) ---
+
+_CARD = "skills/a/quickref.md"
+_WORKFLOWS = {"skills/a": "Step 1 runs `tools/known_tool.py` first.\n"}
+_KNOWN = {"known_tool.py", "other_tool.py"}
+
+
+def _card_findings(
+    text: str,
+    workflows: dict[str, str] | None = None,
+    known: set[str] | None = None,
+) -> list[str]:
+    issues = find_card_issues(
+        {_CARD: text},
+        _WORKFLOWS if workflows is None else workflows,
+        _KNOWN if known is None else known,
+    )
+    return [issue.message for issue in issues]
+
+
+def test_clean_card_yields_no_finding() -> None:
+    assert _card_findings("1. `uv run python tools/known_tool.py`\n") == []
+
+
+def test_unknown_tool_is_reported_with_its_line() -> None:
+    issues = find_card_issues(
+        {_CARD: "ok\n2. `tools/no_such_tool.py`\n"}, _WORKFLOWS, _KNOWN
+    )
+    assert len(issues) == 1
+    assert issues[0].line_no == 2
+    assert issues[0].severity == "ERROR"
+    assert "card-unknown-tool" in issues[0].message
+    assert "tools/no_such_tool.py" in issues[0].message
+
+
+def test_tool_missing_from_the_workflow_is_reported() -> None:
+    messages = _card_findings("run `tools/other_tool.py`\n")
+    assert len(messages) == 1
+    assert "card-tool-not-in-workflow" in messages[0]
+    assert "skills/a" in messages[0]
+
+
+def test_tool_named_by_the_workflow_is_clean() -> None:
+    assert _card_findings("run `tools/known_tool.py`\n") == []
+
+
+def test_skill_without_a_workflow_entry_reports_every_tool() -> None:
+    messages = _card_findings(
+        "`tools/known_tool.py` and `tools/other_tool.py`\n", workflows={}
+    )
+    assert len(messages) == 2
+    assert all("card-tool-not-in-workflow" in m for m in messages)
+
+
+def test_card_of_exactly_the_limit_is_clean() -> None:
+    assert _card_findings("a" * 4608) == []
+
+
+def test_card_over_the_limit_is_reported_once() -> None:
+    messages = _card_findings("a" * 4609)
+    assert len(messages) == 1
+    assert "card-too-large" in messages[0]
+    assert "4609 B" in messages[0]
+
+
+def test_size_is_counted_in_bytes_not_characters() -> None:
+    text = "\u3042" * 1600  # 1600 characters, 4800 bytes
+    assert len(text) < 4608 < len(text.encode("utf-8"))
+    assert len(_card_findings(text)) == 1
+
+
+def test_two_findings_on_separate_lines_are_both_reported() -> None:
+    issues = find_card_issues(
+        {_CARD: "`tools/nope_a.py`\n`tools/nope_b.py`\n"}, _WORKFLOWS, _KNOWN
+    )
+    assert [issue.line_no for issue in issues] == [1, 2]
+
+
+def test_repository_cards_have_no_card_finding() -> None:
+    assert [i for i in collect_issues() if i.message.startswith("card-")] == []

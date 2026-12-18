@@ -1,16 +1,15 @@
 ## Goal
-- `REQ-004`: state the on-demand loading rule once in `rules/skill-runtime.md`.
+- `REQ-004`: `SKILL.md` tells the reader to load `quickref.md` first and a `workflow.md` Step only when it is reached, naming the section-read command.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: one new `###` section appended after `### Out-of-scope paths` (end of file).
-- Not in scope: existing sections, which three of the skills' Step 0 already load (Output language, Change-impact table, Out-of-scope paths, Tool availability guard).
+- In scope: the one pointer paragraph at line 39 of `skills/plan-to-implementation-procedure/SKILL.md`.
+- Not in scope: the phase table, `workflow.md`, the card.
 
 ## Assumptions
-- The file is 4709 B and not size-baselined; the section adds about 0.8 KB.
-- Heading `Pipeline skill loading order` is 28 characters, so `wrong-file-citation` treats it as an owned heading: `routing.md` (document 10) cites it after `rules/skill-runtime.md`.
-- The `{skill}` and `{title}` placeholders sit inside a longer backtick span, so `_REF_PATH_RE` does not read them as paths.
+- Finding: Step 0 of `skills/plan-to-implementation-procedure/workflow.md` lists "this file" among the files to read. The new paragraph says that loading the card and each Step as reached meets that line, so the two do not contradict; changing the Step 0 wording is a separate Issue (the workflow files are not targets of this Plan).
+- The command names `tools/view_md_sections.py`, which exists and is described in `tools/TOOL_DESCRIPTIONS.md`.
 
 - Step 3a (2026-12-18, plan-to-implementation-procedure): `check_evidence_freshness.py check` reports nothing cited changed after the Plan was re-recorded at revision 91aa94037; the Plan's line citations were corrected (the three `SKILL.md` pointer lines, the gate definition) and `tools/TOOL_DESCRIPTIONS.md` has no detail row for the checker, so only the index row (line 225) changes.
 - Overlap judgment (`check_plan_target_overlaps.py`): the Plans for wfimp012 and wfimp014 also target `tools/TOOL_DESCRIPTIONS.md` and edit other rows; the Plans for wfimp009 (landed) and wfimp013 edit the three `workflow.md` files and `tools/check_skill_size_baseline.txt`, not the files of this Plan. Compatible; a later cycle re-reads the row before editing it.
@@ -18,33 +17,32 @@
 - Card sizes were measured while drafting: plan-to-implementation-procedure card 3488 B, issue-to-plan card 3193 B, code-implementation card 3019 B, against the 4608 B limit (UNK-02 resolved: commands and stop conditions fit; prose was cut, not commands).
 
 ## Design decisions
-- Append at the end so no existing heading, line citation, or anchor moves.
+- The paragraph states the order (card, then Step on demand), the command with the exact-heading rule, who wins on a difference, and the Step 0 equivalence.
 
 ## Alternatives considered
 N/A: the Plan's Design records the alternatives (a card generated from the workflow, a single shared card, a larger size limit) and why they were not chosen.
 
 ## Implementation
 ### Target file
-`rules/skill-runtime.md`
+`skills/plan-to-implementation-procedure/SKILL.md`
 
 ### Procedure
-1. Append the section of Method after the last paragraph of `### Out-of-scope paths`, separated by a blank line.
-2. Run `uv run python tools/check_skills_references.py`, `check_skills_heading_cycles.py`, `check_skill_size.py`.
+1. Replace the old paragraph with the new one (Method).
+2. Run `uv run python tools/check_skills_references.py`, `uv run python tools/check_skills_heading_cycles.py`, and `uv run python tools/check_skill_size.py`.
 
 ### Method
-Text to append (exact):
-```markdown
-### Pipeline skill loading order
-
-Applies to `issue-to-plan`, `plan-to-implementation-procedure`, and `code-implementation`, the skills that have a `quickref.md`.
-
-- Load the skill's `SKILL.md` and `quickref.md` first. The card is a navigation aid, not a rule source: `workflow.md` wins on any difference.
-- Load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/{skill}/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). Load a `workflow-edge.md` or `workflow-path-b.md` section only when a Step names it.
-- `tools/check_skills_references.py` holds each card to tools that exist and that the skill's workflow files name, and to 4608 B.
+Old text (exact):
+```
+See `workflow.md` for the detailed per-step procedure and multi-file processing rules.
+```
+New text (exact):
+```
+Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 4 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/plan-to-implementation-procedure/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). Loading the card and each Step as it is reached meets Step 0's instruction to read `workflow.md`. `workflow.md` holds the full per-step procedure and multi-file processing rules and wins over the card on any difference.
 ```
 
 ### Details
-- `rg -n "skill-runtime.md" --glob '*.md' .` and `rg -n "Out-of-scope paths" rules skills routing.md` first: nothing cites a line number of the file's end.
+- `{title}` in the command is a placeholder in backticks, not a file reference; `_REF_PATH_RE` does not match it.
+- Keep the paragraph on its own lines; the phase table above it does not change.
 
 ## Compatibility considerations
 N/A: the change adds files and instruction text; no existing command, option, or file format changes.
@@ -56,10 +54,11 @@ N/A: the checker reads repository text only and executes nothing.
 N/A: revert the commit.
 
 ## Validation plan
-- The three checks exit 0; `git diff` shows only the appended section.
+- `uv run python tools/check_skills_references.py`, `check_skills_heading_cycles.py`, `check_skill_size.py` exit 0.
+- `git diff` shows only the paragraph.
 
 ## Completion criteria
-- The section exists once, with the three bullets of Method.
+- The paragraph names `quickref.md` before `workflow.md`, the exact command, and the Step 0 equivalence.
 
 ## Out of Scope
 - Every file other than the target; the other Plans that edit the same files (see Assumptions).
@@ -69,8 +68,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Append the section | Pending | — | — | |
-| 2 | Run the reference, heading-cycle, and size checks | Pending | — | — | |
+| 1 | Replace the pointer paragraph | Completed | 20261218-145545 | 20261218-145545 | Files: skills_plan-to-implementation-procedure_SKILL.md.md; stale check clean, evidence freshness unchanged (2026-12-18) |
+| 2 | Run the reference, heading-cycle, and size checks | Completed | 20261218-145545 | 20261218-145545 | Validation: run_validation_gates.py no failing gate; check_skills_references, check_skills_heading_cycles, check_skill_size, check_tool_descriptions_sync ok; Step 4: full suite 20069 passed 1 skipped 2 failed (tests/eventbus test_health_ok and test_health_reports_slow_consumer_count, 503 under parallel load, pass alone, unrelated); Step 5: N/A no docs/00_index.md mapping other than the changed file itself |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -90,4 +89,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261218-131115_wfimp011_skill-quickref-cards.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261218-143428
-- **Related target files**: `rules/skill-runtime.md`
+- **Related target files**: `skills/plan-to-implementation-procedure/SKILL.md`

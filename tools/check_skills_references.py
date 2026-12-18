@@ -33,6 +33,13 @@ Check:
   `Phase N` forms, same-file references, and dangling targets are not checked
   by this rule.
 
+- `card-unknown-tool` (ERROR): a `tools/*.py` path in a `skills/*/quickref.md` card
+  that does not exist.
+- `card-tool-not-in-workflow` (ERROR): a tool path in a card that no `workflow*.md`
+  of the same skill names. A card is a navigation aid, so it may only point to tools its
+  workflow files already name.
+- `card-too-large` (ERROR): a card larger than 4608 bytes.
+
 Scope mirrors `prompts/05_skills.md`'s "Scope" section: `AGENTS.md`,
 `routing.md`, `skills/DESIGN.md`, `rules/*.md`, `skills/**/*.md`,
 `prompts/*.md`. `templates/*.md` files are valid reference *targets* (per that
@@ -50,7 +57,7 @@ import argparse
 import re
 import sys
 from collections.abc import Collection, Mapping
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import orjson
 
@@ -91,6 +98,13 @@ _STEP_PREFIX_RE = re.compile(r"^(?:Step|Phase)\s+\d+[a-z]?[:.]?\s*", re.IGNORECA
 # The text naming a section ends at a table cell, a blank line, or a new list item.
 _TAIL_END_RE = re.compile(r"\||\n\s*\n|\n\s*(?:[-*]|\d+\.)\s")
 _TEMPLATE_GLOB = "templates/*.md"
+
+# Quick-reference cards (`skills/*/quickref.md`): a navigation aid that must not name a
+# tool that does not exist or that the skill's workflow files never name, nor grow past
+# the size at which it stops saving tokens.
+_CARD_GLOB = "skills/*/quickref.md"
+_CARD_TOOL_RE = re.compile(r"\btools/([A-Za-z0-9_]+\.py)\b")
+_CARD_MAX_BYTES = 4608
 
 
 def _repo_glob(patterns: list[str]) -> list[Path]:
@@ -217,6 +231,56 @@ def find_wrong_file_citations(
     return issues
 
 
+def _card_tool_issues(
+    card: str, text: str, workflow_text: str, known_tools: Collection[str]
+) -> list[Issue]:
+    issues: list[Issue] = []
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        for match in _CARD_TOOL_RE.finditer(line):
+            name = match.group(1)
+            if name not in known_tools:
+                message = f"card-unknown-tool: 'tools/{name}' does not exist"
+            elif f"tools/{name}" not in workflow_text:
+                message = (
+                    f"card-tool-not-in-workflow: 'tools/{name}' is named by no "
+                    f"workflow*.md of {PurePosixPath(card).parent}"
+                )
+            else:
+                continue
+            issues.append(
+                Issue(file=card, line_no=line_no, severity="ERROR", message=message)
+            )
+    return issues
+
+
+def find_card_issues(
+    cards: Mapping[str, str],
+    workflows: Mapping[str, str],
+    known_tools: Collection[str],
+) -> list[Issue]:
+    """Return the quick-reference card findings.
+
+    *cards* maps a card path to its text; *workflows* maps a skill directory to the
+    joined text of its ``workflow*.md`` files; *known_tools* holds the file names
+    under ``tools/``.
+    """
+    issues: list[Issue] = []
+    for card, text in sorted(cards.items()):
+        size = len(text.encode("utf-8"))
+        if size > _CARD_MAX_BYTES:
+            issues.append(
+                Issue(
+                    file=card,
+                    line_no=1,
+                    severity="ERROR",
+                    message=f"card-too-large: {size} B exceeds {_CARD_MAX_BYTES} B",
+                )
+            )
+        workflow_text = workflows.get(str(PurePosixPath(card).parent), "")
+        issues.extend(_card_tool_issues(card, text, workflow_text, known_tools))
+    return issues
+
+
 def collect_issues() -> list[Issue]:
     source_files: list[tuple[str, list[str]]] = []
     texts: dict[str, str] = {}
@@ -228,7 +292,22 @@ def collect_issues() -> list[Issue]:
     scan = set(texts)
     for path in _repo_glob([_TEMPLATE_GLOB]):
         texts.setdefault(_rel(path), path.read_text(encoding="utf-8"))
-    return check_references(source_files) + find_wrong_file_citations(texts, scan)
+    cards = {_rel(p): p.read_text(encoding="utf-8") for p in _repo_glob([_CARD_GLOB])}
+    workflows = {
+        str(PurePosixPath(card).parent): "".join(
+            p.read_text(encoding="utf-8")
+            for p in sorted(
+                (REPO_ROOT / PurePosixPath(card).parent).glob("workflow*.md")
+            )
+        )
+        for card in cards
+    }
+    known_tools = {p.name for p in (REPO_ROOT / "tools").glob("*.py")}
+    return (
+        check_references(source_files)
+        + find_wrong_file_citations(texts, scan)
+        + find_card_issues(cards, workflows, known_tools)
+    )
 
 
 def render_json(issues: list[Issue]) -> str:

@@ -138,9 +138,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the companion tests and confirm they fail on the unchanged module | Pending | — | — | |
-| 2 | Add the constants, `_card_tool_issues` (new), `find_card_issues` (new), and the `collect_issues` wiring; update the docstring | Pending | — | — | |
-| 3 | Run the static checks and the mutation check (after documents 03-05 for the real-tree run) | Pending | — | — | |
+| 1 | Write the companion tests and confirm they fail on the unchanged module | Completed | 20261218-145545 | 20261218-145545 | Files: tools_check_skills_references.py.md; stale check clean, evidence freshness unchanged (2026-12-18) |
+| 2 | Add the constants, `_card_tool_issues` (new), `find_card_issues` (new), and the `collect_issues` wiring; update the docstring | Completed | 20261218-145545 | 20261218-145545 | Done with the change; checks recorded in the last row |
+| 3 | Run the static checks and the mutation check (after documents 03-05 for the real-tree run) | Completed | 20261218-145545 | 20261218-145545 | Validation: run_validation_gates.py no failing gate; check_skills_references, check_skills_heading_cycles, check_skill_size, check_tool_descriptions_sync ok; Step 4: full suite 20069 passed 1 skipped 2 failed (tests/eventbus test_health_ok and test_health_reports_slow_consumer_count, 503 under parallel load, pass alone, unrelated); Step 5: N/A no docs/00_index.md mapping other than the changed file itself; mutation check: each of the three rules removed makes a test fail; radon: collect_issues B, new functions A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
