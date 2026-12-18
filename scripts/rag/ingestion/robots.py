@@ -146,12 +146,16 @@ class RobotsCache:
 
         The original host is kept as the ``Host`` header and as the TLS server
         name, so the pinned connection still presents the name it was judged for.
-        Redirects are not followed here: the caller re-checks each hop.
+        The request states the agent the cache answers for, so the decision and the
+        request cannot disagree: this call controls ``Host`` and ``User-Agent``,
+        while the remaining headers come from the caller's client through httpx's
+        merge of per-request headers over the client's. Redirects are not followed
+        here: the caller re-checks each hop.
         """
         try:
             return await client.get(
                 url,
-                headers={"Host": host_header},
+                headers={"Host": host_header, "User-Agent": self._user_agent},
                 extensions={"sni_hostname": host_header},
             )
         except httpx.RequestError as exc:

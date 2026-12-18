@@ -5,9 +5,9 @@ request types send, the header set the page client carries, the identity as the 
 it, and the object the composition root holds. They were written and run green against the
 code before the single definition existed, so deleting the copies cannot move the wire.
 
-The robots pin is a characterization pin documenting the gap: before the wire change the
-robots request sends the client default rather than the agent the cache answers for, so its
-assertion records the gap and is flipped by the commit that adds the header.
+The robots pin is the gap pin: before the wire change the robots request sent the client
+default rather than the agent the cache answers for, so its assertion recorded the gap and
+is now the equality assertion that the commit adding the header flipped it to.
 """
 
 import ipaddress
