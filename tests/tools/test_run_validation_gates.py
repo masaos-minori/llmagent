@@ -129,6 +129,16 @@ def test_adr_edit_does_not_auto_select_preservation_check():
     assert gate.patterns == ()
 
 
+def test_docs_content_policy_gate_runs_strict_like_ci() -> None:
+    """CI runs this checker with --strict; a lenient local gate lets a warning reach master."""
+    gate = next(g for g in ROUTING_GATES if g.name == "check_docs_content_policy")
+    assert gate.command == (
+        ("uv", "run", "python", "tools/check_docs_content_policy.py", "--strict"),
+    )
+    rules = (REPO_ROOT / "rules" / "tool-gates.md").read_text(encoding="utf-8")
+    assert f"`{gate.display_command}`" in rules
+
+
 def test_manage_frontmatter_gate_command_is_valid_subcommand():
     """The manage_frontmatter gate must invoke a valid report-only CLI subcommand.
 

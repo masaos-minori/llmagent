@@ -113,9 +113,9 @@ Medium
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `--strict` to the gate and change the rules row | In Progress | — | — |  |
-| 2 | Add the test and confirm it fails on the old gate | In Progress | — | — |  |
-| 3 | Run the validation plan commands | In Progress | — | — |  |
+| 1 | Add `--strict` to the gate and change the rules row | Completed | — | 20261218-160106 |  |
+| 2 | Add the test and confirm it fails on the old gate | Completed | — | 20261218-160106 |  |
+| 3 | Run the validation plan commands | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -125,9 +125,9 @@ Medium
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-153031_1_tools__validation_gate_defs.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-153031_2_tests_tools_test_run_validation_gates.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-153031_3_rules_tool-gates.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-153031_1_tools__validation_gate_defs.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-153031_2_tests_tools_test_run_validation_gates.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-153031_3_rules_tool-gates.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

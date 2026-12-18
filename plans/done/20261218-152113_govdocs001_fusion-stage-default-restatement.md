@@ -103,8 +103,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the `rrf_k` bullet in section 5.3 | In Progress | — | — |  |
-| 2 | Run the validation plan commands | In Progress | — | — |  |
+| 1 | Reword the `rrf_k` bullet in section 5.3 | Completed | — | 20261218-160055 |  |
+| 2 | Run the validation plan commands | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -114,7 +114,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-152851_1_docs_21_rag_rag_03_04_query_pipeline-search-stages.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-152851_1_docs_21_rag_rag_03_04_query_pipeline-search-stages.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

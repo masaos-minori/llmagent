@@ -155,7 +155,9 @@ ROUTING_GATES: tuple[Gate, ...] = (
     ),
     Gate(
         name="check_docs_content_policy",
-        command=(("uv", "run", "python", "tools/check_docs_content_policy.py"),),
+        command=(
+            ("uv", "run", "python", "tools/check_docs_content_policy.py", "--strict"),
+        ),
         source=SOURCE_ROUTING,
         mode=MODE_FAST,
         patterns=("docs/**",),
