@@ -120,9 +120,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retype `_row_to_state`, delete the ignore, run tests and type checks | In Progress | — | — |  |
-| 2 | Add the boundary sentence to the `fetchall()` docstring and verify | In Progress | — | — |  |
-| 3 | Final verification, diff-cover and deploy hand-off | Pending | — | — | |
+| 1 | Retype `_row_to_state`, delete the ignore, run tests and type checks | Completed | — | 20261218-170351 |  |
+| 2 | Add the boundary sentence to the `fetchall()` docstring and verify | Completed | — | 20261218-170351 |  |
+| 3 | Final verification, diff-cover and deploy hand-off | In Progress | 20261218-170350 | — | Implementation and verification complete; deploy hand-off awaits owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -132,8 +132,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192508_01_scripts_agent_workflow_tool_call_state_ops.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261217-192508_02_scripts_db_helper.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261217-192508_01_scripts_agent_workflow_tool_call_state_ops.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261217-192508_02_scripts_db_helper.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

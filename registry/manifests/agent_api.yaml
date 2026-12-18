@@ -2494,11 +2494,6 @@ entries:
   summary: Move a tool-call row to another state in the intent vocabulary, bumping
 - file: scripts/agent/workflow/tool_call_state_ops.py
   kind: function
-  name: pending_tool_calls
-  signature: def pending_tool_calls(db, task_id) -> list[ToolCallState]
-  summary: Return the task's pending tool-call rows, oldest first.
-- file: scripts/agent/workflow/tool_call_state_ops.py
-  kind: function
   name: classify_stale_pending
   signature: def classify_stale_pending(db, task_id, timeout_seconds, resolver) ->
     list[ToolCallState]

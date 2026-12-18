@@ -190,10 +190,12 @@ class WorkflowEngine:
     def _build_replay_directives(self, task_id: str) -> list[ReplayDirective]:
         """One directive per persisted `interrupted` replayable row, oldest first.
 
-        The outcome rule is read from the shared vocabulary (REQ-003), so `retry_class` alone
-        cannot authorize a replay here. Only `outcome_unknown` is representable as a state;
-        `applied_audit_failed` has no state member and its enforcement waits for the audit read
-        interface, `NC-004` (open, owned by Plan `auditsql005`). No read path is added.
+        The store owns the no-auto-replay rule (REQ-004): its filter reads the rule from the
+        shared vocabulary, so this method builds one directive per row the store lists and
+        does not apply the rule again. `retry_class` alone cannot authorize a replay here
+        (REQ-003). Only `outcome_unknown` is representable as a state; `applied_audit_failed`
+        has no state member and its enforcement waits for the audit read interface, `NC-004`
+        (open, owned by Plan `auditsql005`). No read path is added.
         """
         return [
             ReplayDirective(
@@ -203,7 +205,6 @@ class WorkflowEngine:
                 args_hash=row.args_hash,
             )
             for row in self._store.reconstruct_replay_directives(task_id)
-            if row.state not in NO_AUTO_RETRY_OUTCOMES
         ]
 
     def _control_text(

@@ -32,6 +32,26 @@ N/A: the Plan records the alternatives.
 ### Details
 - `rg -n "NO_AUTO_RETRY_OUTCOMES|workflow_engine\." tests/agent/workflow/test_workflow_engine.py` shows no remaining use of the removed names.
 
+#### Findings
+
+- `test_gate_skips_a_row_in_the_shared_no_auto_retry_set` deleted with the engine filter still in place, as the
+  procedure prescribes; `monkeypatch` was a fixture argument, so no import was needed for it.
+- Confirmed before removal: the imported `workflow_engine` name was used only by that test's `monkeypatch.setattr`. The
+  two remaining occurrences in the file are string patch targets
+  (`patch("agent.workflow.workflow_engine.asyncio.sleep")`, now lines 317 and 500) and do not use the imported name, so
+  the import became `from agent.workflow import tool_call_state_ops` only.
+- `tool_call_state_ops` was kept because the file is still using it: the flowrev008 file-local helper maps each pending
+  key through `tool_call_state_ops.get_tool_call_state`, and other tests call the module directly.
+- `from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES` removed; no remaining use of the name in the file.
+- Validation: `uv run pytest tests/agent/workflow tests/agent/test_tool_loop_guard.py -q` green (339 passed,
+  1 deselected — the same as the pre-change baseline: +1 new store test, -1 retired engine test); `uv run ruff check`
+  clean with F401 active; `mypy scripts/agent/workflow` clean; `tools/check_docstrings.py` OK;
+  `tools/check_mock_patch_targets.py` no findings.
+- Batch F full validation sequence (`uv run python tools/run_validation_gates.py --full --base origin/master`): every
+  gate passes, including the filtered full pytest run, `diff-cover` at 100% on the 10 changed `scripts/` lines,
+  `pre-commit`, `check_workitem_structure.py --archived-status`, `check_docs_structure.py` link reachability, and
+  `generate_reference_table.py --check` with no drift.
+
 ## Compatibility considerations
 N/A: no contract change
 
@@ -55,8 +75,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the test and the two imports | Pending | — | — | |
-| 2 | Run the file, ruff and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the test and the two imports | Completed | 20261218-170136 | 20261218-170136 | Test retired while the engine filter still existed; the workflow_engine and NO_AUTO_RETRY_OUTCOMES imports removed, tool_call_state_ops import kept. |
+| 2 | Run the file, ruff and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-170136 | 20261218-170136 | File green and ruff F401 clean; no remaining use of the removed names. Targeted validation green as in procedure 01. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

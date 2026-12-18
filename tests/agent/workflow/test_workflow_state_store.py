@@ -885,6 +885,27 @@ class TestStaleRecoveryConcurrency:
         conn.close()
 
 
+def _pending_rows(store, task_id):
+    """Return the task's pending tool-call rows, oldest first.
+
+    Test-local helper for the pending-listing assertions: the pending keys are read
+    through the store's public connection and each key is mapped with the production
+    reader, so no test passes the private store connection. The oldest-first order comes
+    from `ORDER BY created_at ASC`; the `idx_tool_call_state_task_state` index serves the
+    production stale scan, not this path.
+    """
+    conn = store.get_connection()
+    keys = [
+        row["idempotency_key"]
+        for row in conn.execute(
+            "SELECT idempotency_key FROM tool_call_state"
+            " WHERE task_id=? AND state='pending' ORDER BY created_at ASC",
+            (task_id,),
+        ).fetchall()
+    ]
+    return [tool_call_state_ops.get_tool_call_state(conn, key) for key in keys]
+
+
 class TestToolCallStateOps:
     """tool_call_state helpers (toolexec001 row 07): record, pending, finalize, stale."""
 
@@ -898,13 +919,13 @@ class TestToolCallStateOps:
             "retryable",
             _canonical_args_hash({"expression": "1+1"}),
         )
-        pending1 = tool_call_state_ops.pending_tool_calls(store._db, t1.task_id)
+        pending1 = _pending_rows(store, t1.task_id)
         assert [c.idempotency_key for c in pending1] == ["key-1"]
         assert pending1[0].state == "pending"
         assert pending1[0].tool == "calculator__calculate"
         assert pending1[0].retry_class == "retryable"
         # Task isolation: the other task sees nothing (completion criterion).
-        assert tool_call_state_ops.pending_tool_calls(store._db, t2.task_id) == []
+        assert _pending_rows(store, t2.task_id) == []
 
     def test_record_duplicate_key_is_ignored(self, store) -> None:
         task = create_task(store._db, "sess1", 1, "1.0.0", "wf-test")
@@ -922,7 +943,7 @@ class TestToolCallStateOps:
             "retryable",
             _canonical_args_hash({"query": "x"}),
         )
-        assert len(tool_call_state_ops.pending_tool_calls(store._db, task.task_id)) == 1
+        assert len(_pending_rows(store, task.task_id)) == 1
 
     def test_finalize_moves_state_and_bumps_updated_at(self, store) -> None:
         task = create_task(store._db, "sess1", 1, "1.0.0", "wf-test")
@@ -933,12 +954,12 @@ class TestToolCallStateOps:
             "non_retryable",
             _canonical_args_hash({"expression": "1+1"}),
         )
-        before = tool_call_state_ops.pending_tool_calls(store._db, task.task_id)[0]
+        before = _pending_rows(store, task.task_id)[0]
         store.finalize_tool_call("key-f", "failed")
         row = tool_call_state_ops.get_tool_call_state(store._db, "key-f")
         assert row is not None and row.state == "failed"
         assert row.updated_at >= before.updated_at
-        assert tool_call_state_ops.pending_tool_calls(store._db, task.task_id) == []
+        assert _pending_rows(store, task.task_id) == []
         # wfaudit005 REQ-002: out-of-vocabulary state raises and writes nothing.
         with pytest.raises(ValueError, match="invalid tool_call_state.state 'done'"):
             store.finalize_tool_call("key-f", "done")
@@ -971,11 +992,8 @@ class TestToolCallStateOps:
             _canonical_args_hash({"expression": "1+1"}),
         )
         store.finalize_tool_call(key_a, "completed")
-        assert tool_call_state_ops.pending_tool_calls(store._db, ta.task_id) == []
-        assert [
-            c.idempotency_key
-            for c in tool_call_state_ops.pending_tool_calls(store._db, tb.task_id)
-        ] == [key_b]
+        assert _pending_rows(store, ta.task_id) == []
+        assert [c.idempotency_key for c in _pending_rows(store, tb.task_id)] == [key_b]
         # Backdate both rows; classifying A must not touch B's pending row.
         store._db.execute(
             "UPDATE tool_call_state SET created_at=?", (time.time() - 120,)
@@ -983,10 +1001,7 @@ class TestToolCallStateOps:
         store._db.commit()
         stale = store.classify_stale_pending(ta.task_id, 60.0)
         assert [c.idempotency_key for c in stale] == []
-        assert [
-            c.idempotency_key
-            for c in tool_call_state_ops.pending_tool_calls(store._db, tb.task_id)
-        ] == [key_b]
+        assert [c.idempotency_key for c in _pending_rows(store, tb.task_id)] == [key_b]
 
     def test_pending_ordered_by_created_at(self, store) -> None:
         task = create_task(store._db, "sess1", 1, "1.0.0", "wf-test")
@@ -999,10 +1014,7 @@ class TestToolCallStateOps:
                 _canonical_args_hash({"expression": "1+1"}),
             )
             time.sleep(0.01)
-        keys = [
-            c.idempotency_key
-            for c in tool_call_state_ops.pending_tool_calls(store._db, task.task_id)
-        ]
+        keys = [c.idempotency_key for c in _pending_rows(store, task.task_id)]
         assert keys == ["key-0", "key-1", "key-2"]
 
     def test_classify_stale_pending_only_expired_rows_and_idempotent(
@@ -1033,10 +1045,9 @@ class TestToolCallStateOps:
         assert [c.idempotency_key for c in stale] == ["old"]
         assert stale[0].state == "interrupted"
         # Fresh row still pending; expired row interrupted.
-        assert [
-            c.idempotency_key
-            for c in tool_call_state_ops.pending_tool_calls(store._db, task.task_id)
-        ] == ["fresh"]
+        assert [c.idempotency_key for c in _pending_rows(store, task.task_id)] == [
+            "fresh"
+        ]
         # Idempotent on re-run: nothing transitions twice.
         assert store.classify_stale_pending(task.task_id, 60.0) == []
 
@@ -1059,16 +1070,15 @@ class TestToolCallStateOps:
             "retryable",
             _canonical_args_hash({"expression": "1+1"}),
         )
-        pending = tool_call_state_ops.pending_tool_calls(store._db, task.task_id)
+        pending = _pending_rows(store, task.task_id)
         assert [c.idempotency_key for c in pending] == [
             "018f0000-0000-7000-8000-0000000000a1",
             "018f0000-0000-7000-8000-0000000000a2",
         ]
         store.finalize_tool_call("018f0000-0000-7000-8000-0000000000a1", "completed")
-        assert [
-            c.idempotency_key
-            for c in tool_call_state_ops.pending_tool_calls(store._db, task.task_id)
-        ] == ["018f0000-0000-7000-8000-0000000000a2"]
+        assert [c.idempotency_key for c in _pending_rows(store, task.task_id)] == [
+            "018f0000-0000-7000-8000-0000000000a2"
+        ]
 
     def test_dispatch_stage_rows_stay_out_of_pending(self, store) -> None:
         """mcpdl001 REQ-005 / row 24: a row walked through the intermediate
@@ -1083,11 +1093,11 @@ class TestToolCallStateOps:
             _canonical_args_hash({"expression": "1+1"}),
         )
         store.finalize_tool_call("walk-1", "dispatch_starting")
-        assert tool_call_state_ops.pending_tool_calls(store._db, task.task_id) == []
+        assert _pending_rows(store, task.task_id) == []
         store.finalize_tool_call("walk-1", "dispatched")
-        assert tool_call_state_ops.pending_tool_calls(store._db, task.task_id) == []
+        assert _pending_rows(store, task.task_id) == []
         store.finalize_tool_call("walk-1", "response_received")
-        assert tool_call_state_ops.pending_tool_calls(store._db, task.task_id) == []
+        assert _pending_rows(store, task.task_id) == []
         row = tool_call_state_ops.get_tool_call_state(store._db, "walk-1")
         assert row is not None and row.state == "response_received"
 
@@ -1174,6 +1184,96 @@ class TestToolCallStateOps:
         # Without the resolver the same row keeps the outcome it would have had.
         assert store.classify_stale_pending(task.task_id, 60.0) == []
 
+    def test_stale_scan_reads_each_row_once_without_requerying(self, store) -> None:
+        """flowrev019 REQ-001/REQ-004: the scan selects the whole row and the loop maps it
+        once, so the resolver receives the scanned record and no lookup runs before the
+        guarded UPDATE. For three transitioned rows the statement count is one scan SELECT
+        plus one re-read SELECT per row, and three UPDATEs."""
+        task = create_task(store._db, "sess1", 1, "1.0.0", "wf-test")
+        for key, state in (
+            ("never-dispatched", "pending"),
+            ("dispatched-1", "dispatched"),
+            ("dispatched-2", "response_received"),
+        ):
+            store.record_tool_call(
+                task.task_id, key, "git__remote_update", "retryable", "hash-once"
+            )
+            if state != "pending":
+                store.finalize_tool_call(key, state)
+        store._db.execute(
+            "UPDATE tool_call_state SET created_at=?", (time.time() - 120,)
+        )
+        store._db.commit()
+
+        statements: list[str] = []
+        seen: list[tool_call_state_ops.ToolCallState] = []
+
+        class _Recorder:
+            def resolve_state(self, row) -> str | None:
+                seen.append(row)
+                return "completed"
+
+        conn = store._db.conn
+        conn.set_trace_callback(statements.append)
+        try:
+            stale = store.classify_stale_pending(
+                task.task_id, 60.0, resolver=_Recorder()
+            )
+        finally:
+            conn.set_trace_callback(None)
+
+        selects = [s for s in statements if s.upper().startswith("SELECT")]
+        updates = [s for s in statements if s.upper().startswith("UPDATE")]
+        assert len(stale) == 3
+        assert len(selects) == 4
+        assert len(updates) == 3
+        assert sorted(r.idempotency_key for r in seen) == [
+            "dispatched-1",
+            "dispatched-2",
+        ]
+        # The resolver gets the full record, not a key-and-state projection.
+        assert all(
+            r.tool == "git__remote_update" and r.args_hash == "hash-once" for r in seen
+        )
+
+    def test_re_read_reflects_a_concurrent_change_after_the_guarded_update(
+        self, store
+    ) -> None:
+        """flowrev019 REQ-005: the post-UPDATE re-read returns the persisted row, so a
+        concurrent re-transition in the window between the guarded UPDATE and the re-read is
+        reflected rather than masked by the intended state."""
+        task = create_task(store._db, "sess1", 1, "1.0.0", "wf-test")
+        store.record_tool_call(
+            task.task_id, "raced", "git__remote_update", "retryable", "hash-hedge"
+        )
+        store._db.execute(
+            "UPDATE tool_call_state SET created_at=?", (time.time() - 120,)
+        )
+        store._db.commit()
+
+        original_execute = store._db.execute
+        guarded = False
+
+        def execute(sql: str, params: tuple = ()) -> sqlite3.Cursor:
+            nonlocal guarded
+            cursor = original_execute(sql, params)
+            if sql.startswith("UPDATE tool_call_state SET state=?, updated_at=?"):
+                guarded = True
+                # A second writer re-transitions the same row before the re-read.
+                original_execute(
+                    "UPDATE tool_call_state SET state='failed' WHERE idempotency_key=?",
+                    ("raced",),
+                )
+            return cursor
+
+        store._db.execute = execute
+        try:
+            stale = store.classify_stale_pending(task.task_id, 60.0)
+        finally:
+            store._db.execute = original_execute
+        assert guarded
+        assert [(c.idempotency_key, c.state) for c in stale] == [("raced", "failed")]
+
     def test_resolver_answers_that_cannot_be_stored(self, store) -> None:
         """Closed-vocabulary guard: an answer that is nothing, outside the vocabulary, or
         an error leaves the row at 'outcome_unknown', the outcome it would have had
@@ -1226,7 +1326,7 @@ class TestToolCallStateOps:
             "retryable",
             _canonical_args_hash(args),
         )
-        row = tool_call_state_ops.pending_tool_calls(store._db, task.task_id)[0]
+        row = _pending_rows(store, task.task_id)[0]
         assert row.args_hash == _canonical_args_hash(args)
 
     def test_reconstruct_returns_only_interrupted_replayable_rows(self, store) -> None:
@@ -1339,7 +1439,9 @@ class TestToolCallStateOps:
         """Plan `auditsql004` REQ-004: the no-auto-retry skip is enforced through the
         shared constant, not a restated literal. Only the member this vocabulary can
         store is enforceable here; `applied_audit_failed` has no state representation
-        and stays gated on `NC-004` (open, owned by Plan `auditsql005`)."""
+        and stays gated on `NC-004` (open, owned by Plan `auditsql005`). The SQL clause alone
+        already excludes an `outcome_unknown` row from the listing, so the constructed-row
+        test below is the one that exercises the filter itself."""
         representable = NO_AUTO_RETRY_OUTCOMES & TOOL_CALL_STATES
         assert tool_call_state_ops._NO_AUTO_RETRY_STATES == representable
         task = create_task(store._db, "sess1", 1, "1.0.0", "wf-test")
@@ -1357,3 +1459,31 @@ class TestToolCallStateOps:
             tool_call_state_ops.reconstruct_replay_directives(store._db, task.task_id)
             == []
         )
+
+    def test_filter_drops_a_constructed_no_auto_retry_row(self) -> None:
+        """REQ-003: the surviving filter is pinned by a reachable input the SQL cannot
+        produce. An `outcome_unknown` row never satisfies the `interrupted` clause, so the
+        only way to hand the filter such a row is to construct it and call the pure seam."""
+        unknown = tool_call_state_ops.ToolCallState(
+            idempotency_key="u1",
+            task_id="t1",
+            tool="filesystem__write_file",
+            state="outcome_unknown",
+            retry_class="retryable",
+            args_hash="hash-1",
+            created_at=1.0,
+            updated_at=1.0,
+        )
+        interrupted = tool_call_state_ops.ToolCallState(
+            idempotency_key="i1",
+            task_id="t1",
+            tool="filesystem__write_file",
+            state="interrupted",
+            retry_class="retryable",
+            args_hash="hash-2",
+            created_at=2.0,
+            updated_at=2.0,
+        )
+        assert tool_call_state_ops._without_no_auto_retry([unknown, interrupted]) == [
+            interrupted
+        ]

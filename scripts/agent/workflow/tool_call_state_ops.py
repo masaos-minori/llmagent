@@ -13,6 +13,7 @@ table (unlike the ISO-8601 TEXT columns of the older workflow tables).
 from __future__ import annotations
 
 import logging
+import sqlite3
 import time
 from dataclasses import dataclass
 from typing import Protocol
@@ -52,8 +53,8 @@ class CallStateResolver(Protocol):
     def resolve_state(self, row: ToolCallState) -> str | None: ...
 
 
-def _row_to_state(r: object) -> ToolCallState:
-    row = dict(r)  # type: ignore[call-overload]  # — r is a sqlite3.Row at runtime; the parameter is typed object
+def _row_to_state(r: sqlite3.Row) -> ToolCallState:
+    row = dict(r)
     return ToolCallState(
         idempotency_key=row["idempotency_key"],
         task_id=row["task_id"],
@@ -118,21 +119,6 @@ def finalize_tool_call(db: SQLiteHelper, idempotency_key: str, state: str) -> No
     db.commit()
 
 
-def pending_tool_calls(db: SQLiteHelper, task_id: str) -> list[ToolCallState]:
-    """Return the task's pending tool-call rows, oldest first.
-
-    Test-only helper: exercised by the workflow state-store tests. Kept cheap via
-    the ``idx_tool_call_state_task_state`` index. The turn-entry stale-detection
-    entry point is ``classify_stale_pending`` (``workflow_engine.py:180``).
-    """
-    rows = db.fetchall(
-        "SELECT * FROM tool_call_state WHERE task_id=? AND state='pending'"
-        " ORDER BY created_at ASC",
-        (task_id,),
-    )
-    return [_row_to_state(r) for r in rows]
-
-
 # Stale-scan source-state groups (REQ-009, AC-6): rows that never reached the
 # wire replay safely as 'interrupted'; rows already dispatched get
 # 'outcome_unknown' because their server-side outcome is unknowable.
@@ -149,7 +135,7 @@ _STALE_OUTCOME_UNKNOWN_STATES = ("dispatched", "response_received")
 _NO_AUTO_RETRY_STATES = NO_AUTO_RETRY_OUTCOMES & TOOL_CALL_STATES
 _STALE_SCAN_STATES = _STALE_REPLAYABLE_STATES + _STALE_OUTCOME_UNKNOWN_STATES
 _STALE_SCAN_SQL = (
-    "SELECT idempotency_key, state FROM tool_call_state"  # nosec B608 — the concatenation only emits literal ? placeholders from a module-constant tuple; all values bind through the placeholders
+    "SELECT * FROM tool_call_state"  # nosec B608 — the concatenation only emits literal ? placeholders from a module-constant tuple; all values bind through the placeholders
     " WHERE task_id=? AND state IN ("
     + ", ".join("?" for _ in _STALE_SCAN_STATES)
     + ") AND created_at < ?"
@@ -159,10 +145,20 @@ _STALE_SCAN_SQL = (
 def _is_no_auto_retry(state: str) -> bool:
     """True when a row in this state must never be replayed (REQ-004, AC-6).
 
-    The rule is the shared outcome vocabulary read through its intersection with this
-    state vocabulary, so the membership is not restated here.
+    This module owns the rule: membership is read from the shared vocabulary through the
+    intersection with this state vocabulary and is not restated here, and
+    `_without_no_auto_retry` is the only place it is applied to rows.
     """
     return state in _NO_AUTO_RETRY_STATES
+
+
+def _without_no_auto_retry(states: list[ToolCallState]) -> list[ToolCallState]:
+    """Return the rows whose state is not a no-auto-retry outcome (REQ-004).
+
+    Pure seam for the rule this module owns, so a row the SQL cannot produce — a state the
+    `interrupted` clause never matches — can still be handed to it.
+    """
+    return [s for s in states if not _is_no_auto_retry(s.state)]
 
 
 def _resolved_target(
@@ -219,8 +215,10 @@ def classify_stale_pending(
     Idempotent on re-run: only rows still in the source state listed beside
     them are transitioned, and the transition happens inside the WHERE-guarded
     UPDATE (optimistic-lock style, same discipline as ``recover_stale_attempts``).
-    Returns the rows this call transitioned. The timeout value comes from the
-    caller (the Agent-side ``AgentConfig.pending_timeout_minutes``), not read
+    Returns the rows this call transitioned. The re-read after the guarded UPDATE
+    returns the persisted row, so a concurrent re-transition or deletion in that
+    window is reflected or skipped rather than masked by the intended state. The
+    timeout value comes from the caller (the Agent-side ``AgentConfig.pending_timeout_minutes``), not read
     here — this module stays config-free.
     """
     cutoff = time.time() - timeout_seconds
@@ -230,27 +228,24 @@ def classify_stale_pending(
     stale: list[ToolCallState] = []
     now = time.time()
     for row in rows:
-        source_state = str(row["state"])
+        scanned = _row_to_state(row)
+        source_state = scanned.state
         target_state: str | None = (
             "interrupted"
             if source_state in _STALE_REPLAYABLE_STATES
             else "outcome_unknown"
         )
         if resolver is not None and source_state in _STALE_OUTCOME_UNKNOWN_STATES:
-            # The scan selects key and state only, so the resolver is given the full
-            # tool-call record through the existing helper.
-            target_state = _resolved_target(
-                resolver, get_tool_call_state(db, str(row["idempotency_key"]))
-            )
+            target_state = _resolved_target(resolver, scanned)
         if target_state is None:
             continue
         cursor = db.execute(
             "UPDATE tool_call_state SET state=?, updated_at=?"
             " WHERE idempotency_key=? AND state=?",
-            (target_state, now, str(row["idempotency_key"]), source_state),
+            (target_state, now, scanned.idempotency_key, source_state),
         )
         if cursor.rowcount == 1:
-            state_row = get_tool_call_state(db, str(row["idempotency_key"]))
+            state_row = get_tool_call_state(db, scanned.idempotency_key)
             if state_row is not None:
                 stale.append(state_row)
     db.commit()
@@ -271,16 +266,20 @@ def reconstruct_replay_directives(
 
     Reads only: `classify_stale_pending` is the only writer of `interrupted`, so this
     query cannot race its guarded UPDATE. It runs at turn entry after that call, so the
-    rows it lists are the rows classification just transitioned. A row whose state is a
-    no-auto-retry outcome is never listed, even if a future member makes it reachable
-    here; the rule is read from the shared vocabulary through `_is_no_auto_retry`.
+    rows it lists are the rows classification just transitioned.
+
+    This module owns the no-auto-replay rule (REQ-004): `_without_no_auto_retry` is the
+    only filter, and it reads the rule from the shared vocabulary through
+    `_is_no_auto_retry`, so a row whose state is a no-auto-retry outcome is never listed,
+    even if a future member makes it reachable here. The engine relies on this filter and
+    does not apply the rule again.
     """
     rows = db.fetchall(
         "SELECT * FROM tool_call_state WHERE task_id=? AND state='interrupted'"
         " AND retry_class='retryable' ORDER BY created_at ASC",
         (task_id,),
     )
-    return [s for s in map(_row_to_state, rows) if not _is_no_auto_retry(s.state)]
+    return _without_no_auto_retry(list(map(_row_to_state, rows)))
 
 
 def get_tool_call_state(db: SQLiteHelper, idempotency_key: str) -> ToolCallState | None:

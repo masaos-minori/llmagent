@@ -28,7 +28,25 @@ N/A: the Plan records the alternatives.
 - `import sqlite3` between `import logging` and `import time`; `def _row_to_state(r: sqlite3.Row) -> ToolCallState:`; `row = dict(r)` with no comment.
 
 ### Details
-- A dict passed to the mapper is now rejected by mypy `[arg-type]`; the three (two after flowrev008) call sites pass `Any` rows and type-check without a cast.
+- A dict passed to the mapper is now rejected by mypy `[arg-type]`; the three (two after flowrev008) call sites pass
+  `Any` rows and type-check without a cast.
+
+#### Findings
+
+- Executed: `import sqlite3` added between `import logging` and `import time`; `def _row_to_state(r: sqlite3.Row)`; the
+  `# type: ignore[call-overload]` comment deleted. `rg "type: ignore" scripts/agent/workflow` returns nothing.
+- The unverified assumption in this procedure was proven empirically before the change was accepted: with the annotation
+  changed, `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools/` reports no issues in 719 source files,
+  so `dict(r)` is accepted for `r: sqlite3.Row` in the installed typeshed. The concern that typeshed's `Row` iterates
+  keys rather than pairs did not materialize, and the sibling `task_ops.py:127` uses the same shape with no suppression.
+- Call sites after flowrev008: line 283 (`map(_row_to_state, rows)` in `reconstruct_replay_directives()`) and line 293
+  (`_row_to_state(row[0])` in `get_tool_call_state()`), both fed by `fetchall()`'s `list[Any]`, so no cast is needed.
+- Validation: `uv run pytest tests/agent/workflow tests/db/test_sqlite_helper.py -q` 309 passed; ruff clean on
+  `scripts/agent/workflow scripts/db`; `tools/check_docstrings.py` OK.
+- Batch F full validation sequence (`uv run python tools/run_validation_gates.py --full --base origin/master`): every
+  gate passes, including the filtered full pytest run, `diff-cover` at 100% on the 10 changed `scripts/` lines,
+  `pre-commit`, `check_workitem_structure.py --archived-status`, `check_docs_structure.py` link reachability, and
+  `generate_reference_table.py --check` with no drift.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -53,8 +71,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and retype the mapper, delete the ignore | Pending | — | — | |
-| 2 | Run mypy, the workflow tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the import and retype the mapper, delete the ignore | Completed | 20261218-170350 | 20261218-170350 | Import added between logging and time; annotation changed to sqlite3.Row; the package's only type: ignore deleted. |
+| 2 | Run mypy, the workflow tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-170350 | 20261218-170350 | mypy clean in 719 files, so dict(r) is accepted for sqlite3.Row (assumption proven); rg type: ignore empty; tests/agent/workflow + tests/db/test_sqlite_helper.py 309 passed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

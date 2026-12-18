@@ -29,7 +29,23 @@ N/A: the Plan records the alternatives.
 - Drop the trailing `if` of the list comprehension in `_build_replay_directives()`.
 
 ### Details
-- `rg -n "NO_AUTO_RETRY_OUTCOMES" scripts/agent/workflow/workflow_engine.py` shows the import and the `build_turn_control_message()` use only.
+- `rg -n "NO_AUTO_RETRY_OUTCOMES" scripts/agent/workflow/workflow_engine.py` shows the import and the
+  `build_turn_control_message()` use only.
+
+#### Findings
+
+- Confirmed after the clause was dropped: the file reports the import at line 20 and the `build_turn_control_message()`
+  `unreplayable` selection at line 181 only, so the import stays as the procedure states.
+- The docstring now states that the store owns the no-auto-replay rule and that this method builds one directive per row
+  the store lists; the `NC-004` note about the open audit read interface (Plan `auditsql005`) is kept.
+- Engine, store and guard tests green: `tests/agent/workflow tests/agent/test_tool_loop_guard.py -q` 339 passed
+  (1 deselected), the same as the pre-change baseline, so turn-control output is unchanged; ruff clean,
+  `mypy scripts/agent/workflow` clean, `tools/check_docstrings.py` OK, `tools/check_mock_patch_targets.py` no findings,
+  reference check no drift.
+- Batch F full validation sequence (`uv run python tools/run_validation_gates.py --full --base origin/master`): every
+  gate passes, including the filtered full pytest run, `diff-cover` at 100% on the 10 changed `scripts/` lines,
+  `pre-commit`, `check_workitem_structure.py --archived-status`, `check_docs_structure.py` link reachability, and
+  `generate_reference_table.py --check` with no drift.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -54,8 +70,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the clause and rewrite the docstring | Pending | — | — | |
-| 2 | Run the engine, store and guard tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Remove the clause and rewrite the docstring | Completed | 20261218-170136 | 20261218-170136 | Trailing if deleted, docstring rewritten keeping the NC-004 note; import still used by build_turn_control_message(). |
+| 2 | Run the engine, store and guard tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-170136 | 20261218-170136 | Engine, store and guard tests green at the baseline count; turn-control output unchanged. Targeted validation green as in procedure 01. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

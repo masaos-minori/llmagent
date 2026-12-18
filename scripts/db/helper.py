@@ -595,7 +595,12 @@ class SQLiteHelper:
         sql: str,
         params: dict[str, Any] | tuple[Any, ...] = (),
     ) -> list[Any]:
-        """Execute a SQL statement and return all result rows as a list."""
+        """Execute a SQL statement and return all result rows as a list.
+
+        The `list[Any]` result is a documented boundary: this helper does not know the
+        table's row shape, so a consumer that needs typed rows narrows each element
+        itself, as the agent workflow mappers do with `dict(r)`.
+        """
         conn = self._require_conn()
         return conn.execute(sql, params).fetchall()
 

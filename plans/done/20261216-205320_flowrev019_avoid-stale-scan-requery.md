@@ -146,9 +146,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Widen the scan, map once, remove the resolver requery, document the hedge, run tests and static checks | In Progress | — | — |  |
-| 2 | Add the statement-count test and the hedge test and run the workflow and agent suites | In Progress | — | — |  |
-| 3 | Diff-cover, validation gates and deploy hand-off | Pending | — | — | |
+| 1 | Widen the scan, map once, remove the resolver requery, document the hedge, run tests and static checks | Completed | — | 20261218-170941 |  |
+| 2 | Add the statement-count test and the hedge test and run the workflow and agent suites | Completed | — | 20261218-170941 |  |
+| 3 | Diff-cover, validation gates and deploy hand-off | In Progress | 20261218-170941 | — | Implementation and verification complete; deploy hand-off awaits owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -158,7 +158,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192532_01_scripts_agent_workflow_tool_call_state_ops.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261217-192532_01_scripts_agent_workflow_tool_call_state_ops.py.md | 1,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

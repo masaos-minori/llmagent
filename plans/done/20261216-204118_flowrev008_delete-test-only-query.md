@@ -146,11 +146,11 @@ Medium
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retarget the 16 state-store test sites to the test-local `_pending_rows` helper in `tests/agent/workflow/test_workflow_state_store.py` | In Progress | — | — |  |
-| 2 | Retarget the engine test site in `tests/agent/workflow/test_workflow_engine.py` | In Progress | — | — |  |
-| 3 | Delete `pending_tool_calls()` from `scripts/agent/workflow/tool_call_state_ops.py` | In Progress | — | — | Release unit with step 4 |
-| 4 | Regenerate `registry/manifests/agent_api.yaml` and `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | In Progress | — | — | Release unit with step 3 |
-| 5 | Final verification and deploy hand-off to `skills/deploy/SKILL.md` | Pending | — | — | Deploy only after commit and push, by the user's decision |
+| 1 | Retarget the 16 state-store test sites to the test-local `_pending_rows` helper in `tests/agent/workflow/test_workflow_state_store.py` | Completed | — | 20261218-165510 |  |
+| 2 | Retarget the engine test site in `tests/agent/workflow/test_workflow_engine.py` | Completed | — | 20261218-165510 |  |
+| 3 | Delete `pending_tool_calls()` from `scripts/agent/workflow/tool_call_state_ops.py` | Completed | — | 20261218-165510 | Release unit with step 4 |
+| 4 | Regenerate `registry/manifests/agent_api.yaml` and `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | Completed | — | 20261218-165510 | Release unit with step 3 |
+| 5 | Final verification and deploy hand-off to `skills/deploy/SKILL.md` | In Progress | 20261218-170941 | — | Implementation and verification complete; deploy hand-off awaits owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -160,9 +160,9 @@ Medium
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192406_03_scripts_agent_workflow_tool_call_state_ops.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261217-192406_04_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-192406_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261217-192406_03_scripts_agent_workflow_tool_call_state_ops.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261217-192406_04_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-192406_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

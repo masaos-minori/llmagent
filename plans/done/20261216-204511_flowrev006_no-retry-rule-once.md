@@ -146,11 +146,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `_without_no_auto_retry` and rewrite the store docstrings in `scripts/agent/workflow/tool_call_state_ops.py` | In Progress | — | — |  |
-| 2 | Add the constructed-row test and run the mutation check in `tests/agent/workflow/test_workflow_state_store.py` | In Progress | — | — |  |
-| 3 | Retire the patched engine test and its two imports in `tests/agent/workflow/test_workflow_engine.py` | In Progress | — | — |  |
-| 4 | Delete the engine-side filter and rewrite its docstring in `scripts/agent/workflow/workflow_engine.py` | In Progress | — | — |  |
-| 5 | Final verification across `scripts/agent/workflow/tool_call_state_ops.py` and `scripts/agent/workflow/workflow_engine.py` plus the deploy hand-off | Pending | — | — | |
+| 1 | Add `_without_no_auto_retry` and rewrite the store docstrings in `scripts/agent/workflow/tool_call_state_ops.py` | Completed | — | 20261218-170136 |  |
+| 2 | Add the constructed-row test and run the mutation check in `tests/agent/workflow/test_workflow_state_store.py` | Completed | — | 20261218-170136 |  |
+| 3 | Retire the patched engine test and its two imports in `tests/agent/workflow/test_workflow_engine.py` | Completed | — | 20261218-170136 |  |
+| 4 | Delete the engine-side filter and rewrite its docstring in `scripts/agent/workflow/workflow_engine.py` | Completed | — | 20261218-170136 |  |
+| 5 | Final verification across `scripts/agent/workflow/tool_call_state_ops.py` and `scripts/agent/workflow/workflow_engine.py` plus the deploy hand-off | In Progress | 20261218-170136 | — | Implementation and verification complete; deploy hand-off awaits owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -160,10 +160,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192447_01_scripts_agent_workflow_tool_call_state_ops.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261217-192447_02_tests_agent_workflow_test_workflow_state_store.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192447_03_tests_agent_workflow_test_workflow_engine.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-192447_04_scripts_agent_workflow_workflow_engine.py.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261217-192447_01_scripts_agent_workflow_tool_call_state_ops.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261217-192447_02_tests_agent_workflow_test_workflow_state_store.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192447_03_tests_agent_workflow_test_workflow_engine.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-192447_04_scripts_agent_workflow_workflow_engine.py.md | 4,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

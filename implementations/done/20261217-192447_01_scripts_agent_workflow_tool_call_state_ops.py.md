@@ -33,6 +33,28 @@ N/A: the Plan records the alternatives.
 ### Details
 - Behavior is unchanged for every reachable input.
 
+#### Findings
+
+- Executed in the red-first order the companion procedure prescribes: the constructed-row test was written first and
+  failed with `AttributeError: module 'agent.workflow.tool_call_state_ops' has no attribute '_without_no_auto_retry'`,
+  then the seam was added and the test turned green. The stated execution order (01 before 02) is the same work, only
+  observed from the test side.
+- The seam is placed directly after `_is_no_auto_retry`; `reconstruct_replay_directives()` returns
+  `_without_no_auto_retry(list(map(_row_to_state, rows)))` and the existing pins in
+  `tests/agent/workflow/test_workflow_state_store.py` pass unmodified.
+- Docstrings: `reconstruct_replay_directives()` keeps its first line and claims ownership once, naming
+  `_without_no_auto_retry` as the only filter and stating that the engine relies on it; `_is_no_auto_retry()` states
+  that membership is read from the shared vocabulary and that `_without_no_auto_retry` is the only place the rule is
+  applied to rows.
+- Validation: `tests/agent/workflow tests/agent/test_tool_loop_guard.py -q` green (339 passed, 1 deselected, the same
+  count as the pre-change baseline); `uv run ruff check` clean; `uv run mypy scripts/agent/workflow` clean;
+  `tools/check_docstrings.py` OK; `tools/check_mock_patch_targets.py` no findings;
+  `uv run python tools/generate_reference_table.py --check` no drift.
+- Batch F full validation sequence (`uv run python tools/run_validation_gates.py --full --base origin/master`): every
+  gate passes, including the filtered full pytest run, `diff-cover` at 100% on the 10 changed `scripts/` lines,
+  `pre-commit`, `check_workitem_structure.py --archived-status`, `check_docs_structure.py` link reachability, and
+  `generate_reference_table.py --check` with no drift.
+
 ## Compatibility considerations
 N/A: no contract change
 
@@ -56,9 +78,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the pure filter and use it | Pending | — | — | |
-| 2 | Rewrite the two docstrings | Pending | — | — | |
-| 3 | Run the store tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the pure filter and use it | Completed | 20261218-170136 | 20261218-170136 | Seam added after _is_no_auto_retry and used by reconstruct_replay_directives(); existing pins pass unmodified. |
+| 2 | Rewrite the two docstrings | Completed | 20261218-170136 | 20261218-170136 | Both docstrings rewritten: ownership claimed once at the store site, engine relies on it. |
+| 3 | Run the store tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-170136 | 20261218-170136 | Targeted validation green: 339 passed (1 deselected, same as baseline), ruff, mypy, check_docstrings, check_mock_patch_targets, reference check. Full sequence run once for Batch F before commit. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

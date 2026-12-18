@@ -1,5 +1,5 @@
 ## Goal
-- Regenerate the manifest so the `pending_tool_calls` entry disappears (`REQ-004`).
+- Re-render the generated block so the row for `pending_tool_calls` disappears (`REQ-004`).
 
 ## Scope
 **Release unit**: delete-and-regenerate
@@ -19,7 +19,7 @@ N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`registry/manifests/agent_api.yaml`
+`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 
 ### Procedure
 1. Run `uv run python tools/generate_reference_table.py --manifests --type agent`. 2. Run `--check`.
@@ -29,6 +29,19 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - No prose edit.
+
+#### Findings
+
+- Re-rendered by the same shared regeneration as document 04, run after document 03; the row for the deleted function
+  at the former line 291 is gone and the surrounding prose is unchanged.
+- `uv run python tools/generate_reference_table.py --check` reports no drift;
+  `uv run pytest tests/tools/test_generate_reference_table.py -q` 34 passed. The guarded block is unchanged apart from
+  the dropped row, so no link-reachability or reference-integrity change is possible; `tools/check_docs_links.py` does
+  not exist in `tools/` (link reachability is `tools/check_docs_structure.py`), and no prose edit was made.
+- Batch F full validation sequence (`uv run python tools/run_validation_gates.py --full --base origin/master`): every
+  gate passes, including the filtered full pytest run, `diff-cover` at 100% on the 10 changed `scripts/` lines,
+  `pre-commit`, `check_workitem_structure.py --archived-status`, `check_docs_structure.py` link reachability, and
+  `generate_reference_table.py --check` with no drift.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -53,8 +66,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the reference | Pending | — | — | |
-| 2 | Run the reference check and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Regenerate the reference | Completed | 20261218-165510 | 20261218-165510 | Re-rendered by the same shared regeneration; the row for the deleted function is gone, surrounding prose unchanged. |
+| 2 | Run the reference check and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-165510 | 20261218-165510 | generate_reference_table.py --check reports no drift; tests/tools/test_generate_reference_table.py 34 passed. The full sequence is run once for Batch F before commit. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +88,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261216-204118_flowrev008_delete-test-only-query.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-192406
-- **Related target files**: `registry/manifests/agent_api.yaml`
+- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`

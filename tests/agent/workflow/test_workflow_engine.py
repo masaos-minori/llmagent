@@ -13,7 +13,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from agent.workflow import tool_call_state_ops, workflow_engine
+from agent.workflow import tool_call_state_ops
 from agent.workflow.attempt_ops import is_event_processed
 from agent.workflow.models import RetryPolicy, StageDefinition, WorkflowDef
 from agent.workflow.task_ops import (
@@ -34,7 +34,6 @@ from db.create_schema import create_workflow_schema
 from db.helper import SQLiteHelper
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.json_utils import parse_iso_utc
-from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 
 
 def _make_cfg(db_path: str) -> DbConfig:
@@ -178,6 +177,27 @@ def _lease_delta_sec(row: sqlite3.Row) -> float:
     return (
         parse_iso_utc(row["lease_expires_at"]) - parse_iso_utc(row["started_at"])
     ).total_seconds()
+
+
+def _pending_rows(store, task_id):
+    """Return the task's pending tool-call rows, oldest first.
+
+    Test-local helper for the pending-listing assertions, equivalent to the one in
+    `test_workflow_state_store.py` and not imported from it: the pending keys are read
+    through the store's public connection and each key is mapped with the production reader.
+    The oldest-first order comes from `ORDER BY created_at ASC`; the
+    `idx_tool_call_state_task_state` index serves the production stale scan, not this path.
+    """
+    conn = store.get_connection()
+    keys = [
+        row["idempotency_key"]
+        for row in conn.execute(
+            "SELECT idempotency_key FROM tool_call_state"
+            " WHERE task_id=? AND state='pending' ORDER BY created_at ASC",
+            (task_id,),
+        ).fetchall()
+    ]
+    return [tool_call_state_ops.get_tool_call_state(conn, key) for key in keys]
 
 
 class TestWorkflowEngineHappyPath:
@@ -861,37 +881,6 @@ class TestBuildTurnControlMessage:
         ).fetchone()
         assert row["state"] == "outcome_unknown"
 
-    def test_gate_skips_a_row_in_the_shared_no_auto_retry_set(
-        self, store, monkeypatch
-    ) -> None:
-        """REQ-003, AC-4, AC-6: `retry_class` alone cannot authorize a replay.
-
-        The gate filters through `NO_AUTO_RETRY_OUTCOMES` rather than a state name, so a
-        future member is refused without changing this module. The set is patched on the
-        engine module only, which keeps the store gate at its closed membership and observes
-        the engine side. Adding a member is not a vocabulary change: the decision of 2026-12-04
-        (UNK-02, closed) keeps the set at two members.
-        """
-        task = create_task(store._db, "s1", 1, "1.0.0", "wf")
-        self._stale_row(
-            store, task.task_id, "kg", "filesystem__write_file", "retryable"
-        )
-        monkeypatch.setattr(
-            workflow_engine,
-            "NO_AUTO_RETRY_OUTCOMES",
-            set(NO_AUTO_RETRY_OUTCOMES) | {"interrupted"},
-        )
-        engine = WorkflowEngine(_make_wdef(), store)
-        control = engine.build_turn_control_message(task.task_id)
-        assert control is not None
-        # The gate skipped the row: membership, not retry_class, decided it.
-        assert control.directives == []
-        assert (
-            "unreplayable: tool=filesystem__write_file args_hash=hash-1"
-            " state=interrupted" in control.text
-        )
-        assert "replay:" not in control.text
-
     def test_dispatch_starting_stale_row_stays_interrupted_replayable(
         self, store
     ) -> None:
@@ -927,7 +916,7 @@ class TestBuildTurnControlMessage:
         )
         engine = WorkflowEngine(_make_wdef(), store)
         assert engine.build_turn_control_message(task.task_id) is None
-        assert len(tool_call_state_ops.pending_tool_calls(store._db, task.task_id)) == 1
+        assert len(_pending_rows(store, task.task_id)) == 1
 
     def test_interrupted_rows_are_consumed_once(self, store) -> None:
         """Plan Design D1: consumption is the row's state transition, not a flag.

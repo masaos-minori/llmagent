@@ -288,7 +288,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `CallStateResolver` | `class CallStateResolver` | The seam stale classification consults for an already-dispatched row. |
 |  | `record_tool_call` | `def record_tool_call(db, task_id, idempotency_key, tool, retry_class, args_hash) -> None` | Insert a tool-call row in state 'pending'. |
 |  | `finalize_tool_call` | `def finalize_tool_call(db, idempotency_key, state) -> None` | Move a tool-call row to another state in the intent vocabulary, bumping |
-|  | `pending_tool_calls` | `def pending_tool_calls(db, task_id) -> list[ToolCallState]` | Return the task's pending tool-call rows, oldest first. |
 |  | `classify_stale_pending` | `def classify_stale_pending(db, task_id, timeout_seconds, resolver) -> list[ToolCallState]` | Transition this task's timed-out tool-call rows by dispatch stage. |
 |  | `reconstruct_replay_directives` | `def reconstruct_replay_directives(db, task_id) -> list[ToolCallState]` | Return this task's `interrupted` replayable rows, oldest first. |
 |  | `get_tool_call_state` | `def get_tool_call_state(db, idempotency_key) -> ToolCallState \| None` | Return one tool-call row by key, or None if absent. |
