@@ -1,13 +1,13 @@
 """tests/test_ingester_etag_guard.py
-Unit tests for ETagManager.update() stale-guard logic.
+Unit tests for the ETagManager freshness-guard matrix over the live API:
+is_stale_incoming() and resolve_incoming().
 """
 
 from __future__ import annotations
 
-import logging
-import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
+import pytest
 from rag.ingestion.etag_manager import (
     ETagManager,
     InvalidIncomingTimestampError,
@@ -16,133 +16,231 @@ from rag.ingestion.etag_manager import (
 
 
 def _make_etag_mgr(
-    stored_fetched_at: str | None, doc_id: int = 42
+    stored_fetched_at: str | None,
+    doc_id: int = 42,
+    stored_etag: str | None = "stored-etag",
+    stored_last_modified: str | None = "stored-lm",
 ) -> tuple[ETagManager, MagicMock]:
+    """Build an ETagManager over a db mock that answers both freshness reads.
+
+    _is_stale_update selects fetched_at only; _stored_freshness selects the
+    three-column row, so the mock dispatches on the SQL text. A None
+    stored_fetched_at models a missing documents row for both reads.
+    """
     db = MagicMock()
-    db.fetchall.return_value = (
-        [(stored_fetched_at,)] if stored_fetched_at is not None else []
-    )
+
+    def fetchall(sql: str, params: object = ()) -> list[tuple[object, ...]]:
+        if stored_fetched_at is None:
+            return []
+        if "SELECT fetched_at FROM documents" in sql:
+            return [(stored_fetched_at,)]
+        return [(stored_etag, stored_last_modified, stored_fetched_at)]
+
+    db.fetchall.side_effect = fetchall
     return ETagManager(db, doc_id), db
 
 
-class TestUpdateEtagGuard(unittest.TestCase):
-    def test_newer_incoming_updates_etag(self) -> None:
-        etag_mgr, db = _make_etag_mgr("2026-06-01T10:00:00")
+class TestFreshnessGuardMatrix:
+    """The single owner of the guard matrix: is_stale_incoming and resolve_incoming.
 
-        etag_mgr.update("etag-new", "Mon, 02 Jun 2026", "2026-06-02T10:00:00")
+    Retargeted from the retired update() cases and absorbing the mirrored
+    resolve_incoming cases that used to sit in test_ingestion_freshness.py.
+    """
 
-        db.execute.assert_called_once()
-        call_args = db.execute.call_args[0]
-        assert "UPDATE documents" in call_args[0]
-        assert call_args[1] == (
-            "etag-new",
-            "Mon, 02 Jun 2026",
-            "2026-06-02T10:00:00",
-            42,
-        )
-        # Transaction ownership moved to caller; no internal commit
-        db.commit.assert_not_called()
+    # ── is_stale_incoming: the bool collapse of the tri-state ────────────────
 
-    def test_stale_incoming_skips_update(self) -> None:
+    def test_stale_incoming_is_stale(self) -> None:
         etag_mgr, db = _make_etag_mgr("2026-06-10T10:00:00")
 
-        with patch("rag.ingestion.etag_manager.logger") as mock_logger:
-            etag_mgr.update("etag-old", "Mon, 01 Jun 2026", "2026-06-01T10:00:00")
-
-        db.execute.assert_not_called()
+        assert (
+            etag_mgr.is_stale_incoming(
+                "etag-old", "Mon, 01 Jun 2026", "2026-06-01T10:00:00"
+            )
+            is True
+        )
         db.commit.assert_not_called()
-        mock_logger.info.assert_called_once()
-        logged_msg = mock_logger.info.call_args[0][0]
-        assert "stale" in logged_msg
+
+    def test_newer_incoming_is_not_stale(self) -> None:
+        etag_mgr, db = _make_etag_mgr("2026-06-01T10:00:00")
+
+        assert (
+            etag_mgr.is_stale_incoming(
+                "etag-new", "Mon, 02 Jun 2026", "2026-06-02T10:00:00"
+            )
+            is False
+        )
+        db.commit.assert_not_called()
+
+    def test_equal_timestamps_are_not_stale(self) -> None:
+        """The strict new_dt < stored_dt comparison treats equal as incoming-wins."""
+        etag_mgr, _db = _make_etag_mgr("2026-06-10T10:00:00")
+
+        assert (
+            etag_mgr.is_stale_incoming(
+                "etag-equal", "Mon, 10 Jun 2026", "2026-06-10T10:00:00"
+            )
+            is False
+        )
+
+    def test_both_none_is_not_stale_without_a_db_read(self) -> None:
+        etag_mgr, db = _make_etag_mgr("2026-06-10T10:00:00")
+
+        assert etag_mgr.is_stale_incoming(None, None, "2026-06-01T10:00:00") is False
+        db.fetchall.assert_not_called()
+
+    def test_z_suffix_incoming_is_comparable_and_stale(self) -> None:
+        """Timezone-aware comparison handles a 'Z'-suffixed incoming value."""
+        etag_mgr, _db = _make_etag_mgr("2026-06-10T10:00:00+00:00")
+
+        assert (
+            etag_mgr.is_stale_incoming(
+                "etag-z", "Mon, 01 Jun 2026", "2026-06-01T10:00:00Z"
+            )
+            is True
+        )
+
+    def test_naive_timestamps_are_comparable_in_both_directions(self) -> None:
+        """Naive values are normalized to UTC before the comparison."""
+        naive_stored, _db1 = _make_etag_mgr("2026-06-10T10:00:00")
+        assert (
+            naive_stored.is_stale_incoming(
+                "etag-x", "Mon, 01 Jun 2026", "2026-06-01T10:00:00Z"
+            )
+            is True
+        )
+
+        naive_stored2, _db2 = _make_etag_mgr("2026-06-10T10:00:00")
+        assert (
+            naive_stored2.is_stale_incoming(
+                "etag-x", "Mon, 20 Jun 2026", "2026-06-20T10:00:00+00:00"
+            )
+            is False
+        )
+
+    def test_missing_stored_row_is_not_stale(self) -> None:
+        etag_mgr, _db = _make_etag_mgr(None)
+
+        assert (
+            etag_mgr.is_stale_incoming("etag-new", "Mon, 02 Jun 2026", "2026-06-02")
+            is False
+        )
 
     def test_empty_fetched_at_raises_value_error(self) -> None:
         etag_mgr, db = _make_etag_mgr("2026-06-10T10:00:00")
 
-        with self.assertRaises(ValueError):
-            etag_mgr.update("etag-x", "Mon, 01 Jun 2026", "")
+        with pytest.raises(ValueError):
+            etag_mgr.is_stale_incoming("etag-x", "Mon, 01 Jun 2026", "")
+        db.commit.assert_not_called()
 
-    def test_newer_fetched_at_allows_direct_assignment(self) -> None:
+    def test_malformed_incoming_raises_incoming_subclass(self) -> None:
+        etag_mgr, _db = _make_etag_mgr("2026-06-10T10:00:00")
+
+        with pytest.raises(InvalidIncomingTimestampError):
+            etag_mgr.is_stale_incoming("etag-x", "Mon, 01 Jun 2026", "not-a-date")
+
+    def test_malformed_stored_raises_stored_subclass(self) -> None:
+        etag_mgr, _db = _make_etag_mgr("not-a-date")
+
+        with pytest.raises(InvalidStoredTimestampError):
+            etag_mgr.is_stale_incoming("etag-x", "Mon, 01 Jun 2026", "2026-06-01")
+
+    def test_error_classes_subclass_value_error(self) -> None:
+        """Callers may catch ValueError; the two subclasses distinguish the side."""
+        assert issubclass(InvalidIncomingTimestampError, ValueError)
+        assert issubclass(InvalidStoredTimestampError, ValueError)
+
+    # ── resolve_incoming: the values the caller persists ─────────────────────
+
+    def test_stale_incoming_keeps_stored_values(self) -> None:
         etag_mgr, db = _make_etag_mgr("2026-06-10T10:00:00")
 
-        etag_mgr.update("etag-new", "Mon, 02 Jun 2026", "2026-06-11T10:00:00")
-
-        db.execute.assert_called_once()
-        db.commit.assert_not_called()
-        sql = db.execute.call_args[0][0]
-        assert "COALESCE" not in sql
-        assert "fetched_at = ?" in sql
-
-    def test_both_none_returns_early_no_db_query(self) -> None:
-        from rag.ingestion.etag_manager import ETagManager
-
-        db = MagicMock()
-        etag_mgr = ETagManager(db, 42)
-
-        etag_mgr.update(None, None, "2026-06-01T10:00:00")
-
-        db.execute.assert_not_called()
-        db.fetchall.assert_not_called()
+        assert etag_mgr.resolve_incoming(
+            "etag-stale", "lm-stale", "2026-06-01T10:00:00"
+        ) == ("stored-etag", "stored-lm", "2026-06-10T10:00:00")
         db.commit.assert_not_called()
 
-    def test_datetime_comparison_with_z_suffix(self) -> None:
-        """Verify timezone-aware datetime comparison handles 'Z' suffix."""
-        etag_mgr, db = _make_etag_mgr("2026-06-10T10:00:00+00:00")
+    def test_newer_incoming_returns_incoming_values(self) -> None:
+        etag_mgr, _db = _make_etag_mgr("2026-06-10T10:00:00")
 
-        with patch("rag.ingestion.etag_manager.logger") as mock_logger:
-            etag_mgr.update("etag-z", "Mon, 01 Jun 2026", "2026-06-01T10:00:00Z")
-
-        db.execute.assert_not_called()
-        db.commit.assert_not_called()
-        mock_logger.info.assert_called_once()
-        logged_msg = mock_logger.info.call_args[0][0]
-        assert "stale" in logged_msg
-
-    def test_invalid_timestamp_raises_value_error(self) -> None:
-        """Invalid timestamps should raise ValueError (fail-closed)."""
-        etag_mgr, db = _make_etag_mgr("not-a-date")
-
-        with self.assertRaises(ValueError):
-            etag_mgr.update("etag-invalid", "Mon, 01 Jun 2026", "2026-06-01T10:00:00")
-
-    def test_invalid_incoming_raises_incoming_subclass(self) -> None:
-        """Invalid incoming fetched_at raises InvalidIncomingTimestampError."""
-        etag_mgr, db = _make_etag_mgr("2026-06-10T10:00:00")
-
-        with self.assertRaises(InvalidIncomingTimestampError):
-            etag_mgr.update("etag-x", "Mon, 01 Jun 2026", "not-a-date")
-        assert isinstance(
-            InvalidIncomingTimestampError("x"), InvalidIncomingTimestampError
+        assert etag_mgr.resolve_incoming(
+            "etag-new", "lm-new", "2026-06-20T10:00:00"
+        ) == (
+            "etag-new",
+            "lm-new",
+            "2026-06-20T10:00:00",
         )
 
-    def test_invalid_stored_raises_stored_subclass(self) -> None:
-        """Invalid stored fetched_at raises InvalidStoredTimestampError."""
-        etag_mgr, db = _make_etag_mgr("not-a-date")
+    def test_fresh_incoming_values_are_returned_verbatim(self) -> None:
+        """A fresher payload wins whole: no merge with the stored values."""
+        etag_mgr, _db = _make_etag_mgr("2026-06-10T10:00:00")
 
-        with self.assertRaises(InvalidStoredTimestampError):
-            etag_mgr.update("etag-x", "Mon, 01 Jun 2026", "2026-06-01T10:00:00")
+        etag, last_modified, fetched_at = etag_mgr.resolve_incoming(
+            "etag-new", "Mon, 11 Jun 2026", "2026-06-11T10:00:00"
+        )
+        assert etag == "etag-new"
+        assert last_modified == "Mon, 11 Jun 2026"
+        assert fetched_at == "2026-06-11T10:00:00"
 
-
-class TestStaleSkipLogLine:
-    """REQ-003: the stale-skip branch must emit exactly one clean INFO line
-    naming both timestamps and the doc_id (caplog, no mock)."""
-
-    def test_stale_skip_emits_clean_log_line(self, caplog) -> None:
+    def test_both_none_with_stored_row_keeps_stored(self) -> None:
         etag_mgr, db = _make_etag_mgr("2026-06-10T10:00:00")
-        stdlib_logger = logging.getLogger("rag.ingestion.etag_manager")
-        old_propagate = stdlib_logger.propagate
-        stdlib_logger.propagate = True
-        try:
-            with caplog.at_level(logging.INFO, logger="rag.ingestion.etag_manager"):
-                etag_mgr.update("etag-old", "Mon, 01 Jun 2026", "2026-06-01T10:00:00")
-        finally:
-            stdlib_logger.propagate = old_propagate
 
-        assert len(caplog.records) == 1
-        record = caplog.records[0]
-        assert record.levelno == logging.INFO
-        text = record.getMessage()  # must render without raising TypeError
-        assert "2026-06-01T10:00:00" in text  # incoming timestamp
-        assert "2026-06-10T10:00:00" in text  # stored timestamp
-        assert "doc_id=42" in text
-        db.execute.assert_not_called()
+        assert etag_mgr.resolve_incoming(None, None, "2026-06-20T10:00:00") == (
+            "stored-etag",
+            "stored-lm",
+            "2026-06-10T10:00:00",
+        )
         db.commit.assert_not_called()
+
+    def test_both_none_without_stored_row_keeps_incoming(self) -> None:
+        etag_mgr, _db = _make_etag_mgr(None)
+
+        assert etag_mgr.resolve_incoming(None, None, "2026-06-20T10:00:00") == (
+            None,
+            None,
+            "2026-06-20T10:00:00",
+        )
+
+    def test_no_stored_row_keeps_incoming(self) -> None:
+        etag_mgr, _db = _make_etag_mgr(None)
+
+        assert etag_mgr.resolve_incoming(
+            "etag-new", "lm-new", "2026-06-20T10:00:00"
+        ) == (
+            "etag-new",
+            "lm-new",
+            "2026-06-20T10:00:00",
+        )
+
+    def test_resolve_empty_fetched_at_raises_value_error(self) -> None:
+        etag_mgr, _db = _make_etag_mgr("2026-06-10T10:00:00")
+
+        with pytest.raises(ValueError):
+            etag_mgr.resolve_incoming("etag", "lm", "")
+
+    def test_resolve_malformed_incoming_raises_incoming_subclass(self) -> None:
+        etag_mgr, _db = _make_etag_mgr("2026-06-10T10:00:00")
+
+        with pytest.raises(InvalidIncomingTimestampError):
+            etag_mgr.resolve_incoming("etag", "lm", "not-a-date")
+
+    def test_resolve_malformed_stored_raises_stored_subclass(self) -> None:
+        etag_mgr, _db = _make_etag_mgr("not-a-date")
+
+        with pytest.raises(InvalidStoredTimestampError):
+            etag_mgr.resolve_incoming("etag", "lm", "2026-06-20T10:00:00")
+
+    # ── the read-only contract ───────────────────────────────────────────────
+
+    def test_the_guard_never_writes(self) -> None:
+        """Deciding freshness never issues a write on any outcome."""
+        for stored in ("2026-06-10T10:00:00", None):
+            etag_mgr, db = _make_etag_mgr(stored)
+            for args in (
+                ("etag-old", "lm-old", "2026-06-01T10:00:00"),
+                ("etag-new", "lm-new", "2026-06-20T10:00:00"),
+                (None, None, "2026-06-20T10:00:00"),
+            ):
+                etag_mgr.is_stale_incoming(*args)
+                etag_mgr.resolve_incoming(*args)
+            db.execute.assert_not_called()
+            db.commit.assert_not_called()

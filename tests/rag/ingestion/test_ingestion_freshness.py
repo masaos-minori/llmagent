@@ -16,11 +16,7 @@ from unittest.mock import patch
 import pytest
 from rag.ingestion.document_manager import DocumentManager
 from rag.ingestion.document_persistence import DocumentStore
-from rag.ingestion.etag_manager import (
-    ETagManager,
-    InvalidIncomingTimestampError,
-    InvalidStoredTimestampError,
-)
+from rag.ingestion.etag_manager import ETagManager
 from rag.ingestion.transaction_commit import TransactionManager
 from rag.models_data import PreparedChunk
 
@@ -601,6 +597,67 @@ class TestFreshnessAtomicity:
             == vec_before
         )
 
+    def test_both_none_http_payload_writes_incoming_validators(self) -> None:
+        """AC-3: a non-forced HTTP payload with both validators absent is not
+        stale, so the replace runs. resolve_incoming cannot keep the stored
+        values here: TransactionManager.commit deletes the stored row before it
+        calls the guard, so the stored read finds nothing and the incoming
+        values are what persists (measured, not assumed).
+        """
+        conn, db = _make_freshness_db()
+        doc_id = _seed_document(
+            conn,
+            etag="old_etag",
+            last_modified="lm-old",
+            fetched_at="2024-06-10T00:00:00Z",
+        )
+        doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
+        store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
+        tx_mgr = TransactionManager(db, doc_mgr, store)
+
+        returned, skipped, replaced = tx_mgr.commit(
+            "https://example.com/doc",
+            doc_id,
+            _prepared(),
+            [],
+            force=False,
+            replace=True,
+            title="Doc",
+            lang="en",
+            etag=None,
+            last_modified=None,
+            chunking_strategy="text",
+            fetched_at="2024-06-20T00:00:00Z",
+        )
+        assert (skipped, replaced) == (False, False)
+        assert returned is not None and returned != doc_id
+        assert _freshness_row(conn) == ((None, None, "2024-06-20T00:00:00Z"),)
+        assert conn.execute("SELECT content FROM chunks").fetchone()[0] == "new chunk"
+
+    def test_resolve_incoming_cannot_see_a_deleted_stored_row(self) -> None:
+        """The commit order is observable through the guard itself.
+
+        Called after delete_existing_document, resolve_incoming returns the
+        incoming values even for a payload that would keep stored freshness
+        against a live row (both-None with a stored row) — the branch that
+        test_ingester_etag_guard.py pins at unit level is unreachable at the
+        commit call site.
+        """
+        conn, db = _make_freshness_db()
+        doc_id = _seed_document(conn)
+        mgr = ETagManager(db, doc_id)  # type: ignore[arg-type]
+        assert mgr.resolve_incoming(None, None, "2024-06-20T00:00:00Z") == (
+            "old_etag",
+            "lm-old",
+            "2024-06-10T00:00:00Z",
+        )
+        DocumentManager(db).delete_existing_document(doc_id)  # type: ignore[arg-type]
+        assert mgr.resolve_incoming(None, None, "2024-06-20T00:00:00Z") == (
+            None,
+            None,
+            "2024-06-20T00:00:00Z",
+        )
+
     def test_file_payload_older_mtime_replaces_with_incoming_metadata(self) -> None:
         # AC-2: a stale `file://` payload still replaces content and writes the
         # incoming metadata; the next run recognizes it as unchanged (no loop).
@@ -704,87 +761,6 @@ class TestFreshnessAtomicity:
             ).fetchone()[0]
             == "forced chunk"
         )
-
-
-class TestResolveIncomingGuard:
-    """resolve_incoming unit tests mirroring test_ingester_etag_guard.py guard cases."""
-
-    def _mgr(
-        self, conn: sqlite3.Connection, db: _FreshnessSQLiteHelper, doc_id: int
-    ) -> ETagManager:
-        return ETagManager(db, doc_id)  # type: ignore[arg-type]
-
-    def test_stale_incoming_keeps_stored_values(self) -> None:
-        conn, db = _make_freshness_db()
-        doc_id = _seed_document(conn)
-        mgr = self._mgr(conn, db, doc_id)
-        assert mgr.resolve_incoming(
-            "stale_etag", "lm-stale", "2024-01-01T00:00:00Z"
-        ) == (
-            "old_etag",
-            "lm-old",
-            "2024-06-10T00:00:00Z",
-        )
-        assert conn.execute("SELECT COUNT(*) FROM chunks_vec").fetchone()[0] == 1
-
-    def test_fresh_incoming_wins(self) -> None:
-        conn, db = _make_freshness_db()
-        doc_id = _seed_document(conn)
-        mgr = self._mgr(conn, db, doc_id)
-        assert mgr.resolve_incoming("new_etag", "lm-new", "2024-06-20T00:00:00Z") == (
-            "new_etag",
-            "lm-new",
-            "2024-06-20T00:00:00Z",
-        )
-
-    def test_both_none_keeps_stored_row(self) -> None:
-        conn, db = _make_freshness_db()
-        doc_id = _seed_document(conn)
-        mgr = self._mgr(conn, db, doc_id)
-        assert mgr.resolve_incoming(None, None, "2024-06-20T00:00:00Z") == (
-            "old_etag",
-            "lm-old",
-            "2024-06-10T00:00:00Z",
-        )
-
-    def test_both_none_without_stored_row_keeps_incoming(self) -> None:
-        conn, db = _make_freshness_db()
-        mgr = ETagManager(db, 999)  # type: ignore[arg-type]
-        assert mgr.resolve_incoming(None, None, "2024-06-20T00:00:00Z") == (
-            None,
-            None,
-            "2024-06-20T00:00:00Z",
-        )
-
-    def test_no_stored_row_keeps_incoming(self) -> None:
-        conn, db = _make_freshness_db()
-        mgr = ETagManager(db, 999)  # type: ignore[arg-type]
-        assert mgr.resolve_incoming("new_etag", "lm-new", "2024-06-20T00:00:00Z") == (
-            "new_etag",
-            "lm-new",
-            "2024-06-20T00:00:00Z",
-        )
-
-    def test_empty_new_fetched_at_raises_value_error(self) -> None:
-        conn, db = _make_freshness_db()
-        doc_id = _seed_document(conn)
-        mgr = self._mgr(conn, db, doc_id)
-        with pytest.raises(ValueError):
-            mgr.resolve_incoming("etag", "lm", "")
-
-    def test_invalid_incoming_raises_incoming_error(self) -> None:
-        conn, db = _make_freshness_db()
-        doc_id = _seed_document(conn)
-        mgr = self._mgr(conn, db, doc_id)
-        with pytest.raises(InvalidIncomingTimestampError):
-            mgr.resolve_incoming("etag", "lm", "not-a-date")
-
-    def test_invalid_stored_raises_stored_error(self) -> None:
-        conn, db = _make_freshness_db()
-        doc_id = _seed_document(conn, fetched_at="not-a-date")
-        mgr = self._mgr(conn, db, doc_id)
-        with pytest.raises(InvalidStoredTimestampError):
-            mgr.resolve_incoming("etag", "lm", "2024-06-20T00:00:00Z")
 
 
 # ── handle_existing_document() HTTP branch validator-absence rule ────────────

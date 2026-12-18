@@ -28,9 +28,7 @@ related:
 
 ## 4.9 ETagManager (`scripts/rag/ingestion/etag_manager.py`)
 
-`ETagManager` manages updates for existing document ETags and Last-Modified timestamps. It provides freshness guards: if `new_fetched_at` is older than the stored `fetched_at`, the input data is considered stale and the existing DB values are preserved. There are two modes:
-- **Freshness Mode:** Overwrites ETag/Last-Modified when freshness is confirmed.
-- **Resolution Mode:** `resolve_incoming()` applies the same guard and returns the winning `etag`/`last_modified`/`fetched_at` values without writing; the caller persists them inside its own transaction.
+`ETagManager` decides document freshness for existing documents; it never writes. It provides freshness guards: if `new_fetched_at` is older than the stored `fetched_at`, the input data is considered stale and the existing DB values are preserved. `TransactionManager.commit` calls the guard through `is_stale_incoming()` (skip a stale non-forced HTTP replace) and `resolve_incoming()` (return the winning `etag`/`last_modified`/`fetched_at` values without writing); the chosen freshness persists through the document re-insert inside the commit transaction.
 
 
 ### 4.9.1 Freshness Comparison: Edge Cases and Error Handling
@@ -45,13 +43,18 @@ related:
   Both error classes subclass `ValueError`; the message text (`Invalid incoming timestamp: …` vs `Invalid stored timestamp: …`) distinguishes the two at the call site.
 - **Equal timestamps:** the staleness check is a strict `new_dt < stored_dt` — an
   incoming `fetched_at` equal to the stored value is **not** treated as stale, so the
-  update proceeds.
+  incoming values win in the commit path.
 - **Missing/empty stored `fetched_at`:** if no `documents` row exists for the
   `doc_id`, or its stored `fetched_at` is empty or absent,
-  `_is_stale_update()` returns `False` (not stale) without attempting to parse it —
-  the incoming value always wins in this case.
-- **Both `etag` and `last_modified` absent:** `update()`
-  returns early without any database write in this case — no staleness check occurs.
+  `_is_stale_update()` finds no stored value (returns `None`) without attempting to
+  parse it, which the guards read as "not stale" — the incoming value always wins in
+  this case.
+- **Both `etag` and `last_modified` absent:** no staleness check occurs —
+  `is_stale_incoming()` returns `False`, and `resolve_incoming()` keeps the stored
+  `etag`/`last_modified` when a stored row exists, or the incoming values otherwise.
+
+The write entry point `update()` has been retired: freshness now persists only
+through `TransactionManager.commit` (`scripts/rag/ingestion/transaction_commit.py`).
 
 See [rag_02_04_ingestion_pipeline-ingester.md](rag_02_04_ingestion_pipeline-ingester.md)
 and [rag_02_05_ingestion_pipeline-document-manager.md](rag_02_05_ingestion_pipeline-document-manager.md)

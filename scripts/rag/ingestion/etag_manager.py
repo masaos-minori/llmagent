@@ -7,9 +7,6 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from db.helper import SQLiteHelper
-from shared.logger import Logger
-
-logger = Logger(__name__, "/opt/llm/logs/ingest.log")
 
 
 class InvalidIncomingTimestampError(ValueError):
@@ -21,40 +18,18 @@ class InvalidStoredTimestampError(ValueError):
 
 
 class ETagManager:
-    """Manages ETag/Last-Modified updates for existing documents."""
+    """Decides document freshness for existing documents; never writes.
+
+    Production callers are is_stale_incoming and resolve_incoming, both from
+    TransactionManager.commit (scripts/rag/ingestion/transaction_commit.py);
+    the returned freshness values persist through DocumentStore.insert inside
+    that transaction.
+    """
 
     def __init__(self, db: SQLiteHelper, doc_id: int) -> None:
         """Initialize with database helper and document ID."""
         self._db = db
         self._doc_id = doc_id
-
-    def update(
-        self,
-        etag: str | None,
-        last_modified: str | None,
-        new_fetched_at: str,
-    ) -> None:
-        """Refresh ETag/Last-Modified for an existing document.
-
-        Guards against stale overwrites: if new_fetched_at < stored fetched_at,
-        the incoming data is older and the existing DB values are kept.
-        """
-        if not new_fetched_at:
-            raise ValueError("new_fetched_at must be a non-empty string")
-        if etag is None and last_modified is None:
-            return
-        stored = self._is_stale_update(new_fetched_at)
-        if stored is not None:
-            logger.info(
-                "skip-path etag update skipped: incoming stale (%s < %s) for doc_id=%d",
-                new_fetched_at,
-                stored,
-                self._doc_id,
-                extra={"stage_name": "ingester"},
-            )
-            return
-        self._update_with_freshness(etag, last_modified, new_fetched_at)
-        self._log_updated()
 
     def resolve_incoming(
         self,
@@ -64,9 +39,10 @@ class ETagManager:
     ) -> tuple[str | None, str | None, str]:
         """Decide incoming-vs-stored freshness values without writing.
 
-        Same guard contract as update(): raises ValueError on empty
-        new_fetched_at and InvalidIncomingTimestampError /
-        InvalidStoredTimestampError on unparseable timestamps, before any write.
+        Validation contract: empty new_fetched_at raises ValueError;
+        unparseable timestamps raise InvalidIncomingTimestampError /
+        InvalidStoredTimestampError. No write occurs: the caller persists the
+        returned values.
         Returns the (etag, last_modified, fetched_at) the caller should persist:
         incoming values when they win, stored row values when incoming is stale
         or both-None with a stored row; both-None without a stored row keeps the
@@ -161,23 +137,3 @@ class ETagManager:
             return None
         etag, last_modified, fetched_at = rows[0]
         return (etag, last_modified, str(fetched_at or ""))
-
-    def _update_with_freshness(
-        self,
-        etag: str | None,
-        last_modified: str | None,
-        fetched_at: str,
-    ) -> None:
-        """Overwrite ETag/Last-Modified when freshness is proven."""
-        self._db.execute(
-            "UPDATE documents SET etag = ?, last_modified = ?, fetched_at = ? WHERE doc_id = ?",
-            (etag, last_modified, fetched_at, self._doc_id),
-        )
-
-    def _log_updated(self) -> None:
-        """Log the etag update."""
-        logger.info(
-            "skip-path etag updated for doc_id=%d",
-            self._doc_id,
-            extra={"stage_name": "ingester"},
-        )

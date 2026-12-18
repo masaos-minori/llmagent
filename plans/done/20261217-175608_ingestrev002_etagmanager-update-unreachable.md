@@ -158,11 +158,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the guard matrix onto the live API | In Progress | — | — |  |
-| 2 | Delete the mirrored class and the write path | In Progress | — | — |  |
-| 3 | Mutation check | Pending | — | — | |
-| 4 | Documentation | In Progress | — | — |  |
-| 5 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Move the guard matrix onto the live API | Completed | — | 20261218-143615 |  |
+| 2 | Delete the mirrored class and the write path | Completed | — | 20261218-143615 |  |
+| 3 | Mutation check | Completed | — | 20261218-143615 |  |
+| 4 | Documentation | Completed | — | 20261218-143615 |  |
+| 5 | Verification and deployment hand-off | Completed | 20261218-143645 | 20261218-143645 | Validation green: full suite 20050 passed / 1 skipped (ingestion directory 573: -8 mirrored +2 new +11 guard-matrix net), junit known failures 0, CI mypy 719 files, lint-imports 10 kept, check_module_size ALL OK, run_validation_gates all Pass. Mutation witnesses: strict-comparison flip -> 13 failed; keep-stored branch removal -> 3 failed; both restored byte-identically. Deploy hand-off: deploy.sh scripts/docs sync is an owner approval decision, not executed (same handling as ingestrev001) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -172,10 +172,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-103626_01_tests_rag_ingestion_test_ingester_etag_guard.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261218-103626_02_tests_rag_ingestion_test_ingestion_freshness.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261218-103626_03_scripts_rag_ingestion_etag_manager.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261218-103626_04_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261218-103626_01_tests_rag_ingestion_test_ingester_etag_guard.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261218-103626_02_tests_rag_ingestion_test_ingestion_freshness.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261218-103626_03_scripts_rag_ingestion_etag_manager.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261218-103626_04_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

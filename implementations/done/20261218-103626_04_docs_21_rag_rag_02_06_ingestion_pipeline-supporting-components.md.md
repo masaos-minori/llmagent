@@ -6,8 +6,10 @@ Rewrite `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` sect
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the page is unchanged since the evidence revision `632771286`; section `4.9` (`:29-34`) names `update()` in the intro sentence and carries the two-mode bullet list (**Freshness Mode**, **Resolution Mode**), and `4.9.1` (`:36-60`) carries the **Both `etag` and `last_modified` absent:** bullet naming `update()` — exactly what the plan's row cites.
-- Cross-plan check: the ingestrev001 Plan's seq 09 document adds one sentence at the end of `4.9.2`; this row edits `4.9` intro and `4.9.1` bullets — different subsections, compatible in any order (recorded in both plans' re-verification notes; if this row lands first, seq 09 re-anchors by heading).
+- Corrected 20261218 (adversarial verification): the page is **not** unchanged since the evidence revision `632771286` — the ingestrev001 Plan's seq 09 landed first (`c16f60dca`) and added the `ChunkReadCache` paragraph at the end of `4.9.2` (now `:81-86`, heading `4.9.2` at `:62`, `## 4.10` at `:88`). The rows this document edits sit above that addition, so the cited anchors are unaffected, and the plan's contingency "if this Plan lands first, seq 09 re-anchors by heading" is moot: seq 09 already landed.
+- Live anchors re-verified 20261218: section `4.9` (`:29-34`) names `update()` in the intro sentence and carries the two-mode bullet list (**Freshness Mode** `:32`, **Resolution Mode** `:33`); `4.9.1` (`:36-59`) carries the **Both `etag` and `last_modified` absent:** bullet naming `update()` at `:53-54` (the plan cited `:55-56`; corrected), and the **Missing/empty stored `fetched_at`:** bullet at `:49-52`.
+- Defect found in the kept bullet: `:50-52` says `_is_stale_update()` "returns `False`" for a missing stored row, but the helper returns `None` and the callers read "no stored value" as not stale. REQ-006 keeps the edge-case list "true to the live API", so the wording is corrected in place rather than left wrong.
+- Cross-plan check: this row edits `4.9` intro and `4.9.1` bullets; the landed ingestrev001 sentence sits at the end of `4.9.2` — different subsections, no conflict.
 
 ## Design decisions
 - The page describes the API the ingestion path calls: `is_stale_incoming` (bool staleness) and `resolve_incoming` (winning values returned, persisted by the caller's transaction) (REQ-006).
@@ -23,9 +25,9 @@ Rewrite `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` sect
 
 ### Procedure
 - Intro paragraph (`:31`): describe `ETagManager` as the freshness decision the ingestion path calls through `is_stale_incoming` and `resolve_incoming`; remove the "two modes" framing and the **Freshness Mode** bullet (`:32`); keep a **Resolution Mode**-equivalent sentence naming `resolve_incoming` and the caller-owned persistence.
-- `4.9.1` both-absent bullet (`:55-56`): restate without naming `update()`: no staleness check occurs; `is_stale_incoming` returns `False` and `resolve_incoming` keeps the stored `etag`/`last_modified`.
+- `4.9.1` both-absent bullet (`:53-54`): restate without naming `update()`: no staleness check occurs; `is_stale_incoming` returns `False` and `resolve_incoming` keeps the stored `etag`/`last_modified`.
 - Add the retirement sentence at the end of `4.9.1` (write entry point retired; freshness persists through `TransactionManager.commit`).
-- Keep the timestamp-format, invalid-timestamp (both exception classes), equal-timestamp, and missing/empty-stored bullets; do not edit `4.9.2`, `4.10`, or `docs/21_rag/rag_05_04-error-handling-reference.md` (its `_is_stale_update()` rows stay true — the helper survives).
+- Keep the timestamp-format, invalid-timestamp (both exception classes), equal-timestamp, and missing/empty-stored bullets; correct the missing/empty-stored bullet's "returns `False`" wording to the live contract (`_is_stale_update()` finds no stored value, so the incoming value wins) per Assumptions; restate the equal-timestamp bullet's "so the update proceeds" as the incoming values winning in the commit path; do not edit `4.9.2`, `4.10`, or `docs/21_rag/rag_05_04-error-handling-reference.md` (its `_is_stale_update()` rows stay true — the helper survives).
 
 ### Method
 - Intent-level wording, no line numbers or counts added (docs content policy).
@@ -58,9 +60,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-142845 | 20261218-142845 | Files: docs/21_rag/rag_02_06 (4.9 intro rewritten, two-mode bullets removed, both-absent + equal-timestamp + missing-stored bullets restated to the live API, retirement sentence added at end of 4.9.1); repo-wide rg finds no ETagManager.update / Freshness Mode mentions; rag_05_04 untouched |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-142845 | 20261218-143538 | detect_stale_references Pass; closes with the end-of-batch run_validation_gates End-of-batch validation green: full suite 20050 passed / 1 skipped; junit known failures 0; diff-cover: no measurable added production lines (deletions + docstrings only); CI mypy 719 files; lint-imports 10 kept; check_module_size ALL OK; run_validation_gates all Pass |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log
