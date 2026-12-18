@@ -6,7 +6,10 @@ rag_src_dir = "/opt/llm/rag-src"
 rag_db_path = "/opt/llm/db/rag.sqlite"
 
 # Capacity policy for rag.sqlite. This is the RAG capacity owner file: the ingester is the
-# RAG write path that can refuse a write at critical.
+# RAG write path that can refuse a write at critical. The refusal described here is
+# conditional: it needs a revalidation tracker, which the deployed ingester does not
+# construct, and configured thresholds, none of which are set in this file. Until both are
+# decided, uncommenting a key changes nothing for this process.
 
 # config/crawler.toml and config/rag_pipeline_mcp_server.toml hold copies for their own
 # readiness reporting, because a process cannot read another process's configuration file.

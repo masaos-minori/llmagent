@@ -212,7 +212,10 @@ class RagIngester:
         """Return True (and report) when the RAG store reports `critical` capacity (REQ-005).
 
         The level is read from the tracker, so a store that has not revalidated stays critical
-        here. A tracker that is not supplied, or a store with no recorded level, refuses nothing.
+        here. A tracker that is not supplied, or a store with no recorded level, refuses nothing:
+        the deployed entry point `main()` supplies no tracker, and no process records a level for
+        the RAG store today, so the refusal is dormant in a deployed run. A supplied tracker is
+        honored unchanged.
         The refusal is reported through the shape this path already reports, so a caller cannot
         count a refused URL as ingested, and no new exception type or failure reason is introduced.
         """
@@ -248,7 +251,9 @@ class RagIngester:
         RAG store reports `critical` (REQ-005): no group is processed and no connection is opened,
         so the summary reports zero counters and an unavailable verification state, and no URL can
         be counted as ingested. `force=True` re-ingestion, the re-insert path this entry point
-        provides, is refused by the same guard before any delete runs.
+        provides, is refused by the same guard before any delete runs. A deployed run reaches this
+        method only from `main()`, which passes no `capacity`, so the batch gate never refuses
+        there; the refusal fires only for a caller that hands a tracker.
 
         A run that processes nothing (empty `chunk/`) is the same no-op path: no verification runs,
         so its verification state is unavailable and `main()` exits 1 for it.
@@ -331,6 +336,8 @@ class RagIngester:
         `scripts/rag/exceptions.py` is not this row's target, so no member is added; the capacity
         refusal itself is named in the warning log. The artifacts are not routed, so the group can
         be ingested after revalidation. An empty group is still a skip, because nothing was written.
+        `_process_url_groups` forwards no tracker, because the batch entry in `ingest_all` is the
+        gate; the parameter stays for the documented entry contract and for tests.
 
         Chunk-index contiguity is enforced here on the ingestion side:
         `validate_generation` checks it writer-side, and grouping alone is not

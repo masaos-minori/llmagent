@@ -164,9 +164,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pin the entry-point state | In Progress | — | — |  |
-| 2 | State the dormant contract in code and configuration | In Progress | — | — |  |
-| 3 | Documentation | In Progress | — | — |  |
+| 1 | Pin the entry-point state | Completed | — | 20261218-182923 |  |
+| 2 | State the dormant contract in code and configuration | Completed | — | 20261218-182923 |  |
+| 3 | Documentation | Completed | — | 20261218-182923 |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -177,11 +177,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-113112_01_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-113112_02_config_ingester.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-113112_03_docs_41_db_db_08_active_databases.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-113112_04_docs_21_rag_rag_05_01-configuration-reference.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-113112_05_tests_rag_ingestion_test_ingester_entry_capacity.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-113112_01_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-113112_02_config_ingester.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-113112_03_docs_41_db_db_08_active_databases.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-113112_04_docs_21_rag_rag_05_01-configuration-reference.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-113112_05_tests_rag_ingestion_test_ingester_entry_capacity.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

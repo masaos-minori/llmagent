@@ -6,7 +6,7 @@ Pin the dormant entry-point state with a new unit-test module `tests/rag/ingesti
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: `main()` at `scripts/rag/ingestion/ingester.py:615-640` calls `ingester.ingest_all(args.force)` at `:635` (one positional argument, no `capacity` keyword), closes the ingester in a `finally` at `:637`, and returns `summary.exit_code()`; `_process_url_groups` (`:588`) calls `self.ingest_url_group(doc_mgr, db, doc_store, url, paths, force)` at `:604` with no `capacity` argument; no test asserts these call arguments today — `tests/rag/ingestion/test_ingestion_summary.py` exercises `main()` only for its exit code through `_main_exit_code` (`:67-75`) (plan row corrected during 20261218 re-verification).
+- Re-verified 20261218 (implementation pass; `scripts/rag/ingestion/ingester.py` changed since the evidence revision `632771286` — re-anchored live): `main()` at `scripts/rag/ingestion/ingester.py:631-656` calls `ingester.ingest_all(args.force)` at `:651` (one positional argument, no `capacity` keyword), closes the ingester in a `finally` at `:652-653`, and returns `summary.exit_code()`; `_process_url_groups` (`:604`) calls `self.ingest_url_group(doc_mgr, db, doc_store, url, paths, force)` at `:620` with no `capacity` argument; no test asserts these call arguments today — `tests/rag/ingestion/test_ingestion_summary.py` exercises `main()` only for its exit code through `_main_exit_code` (`:69-77`) (plan row corrected during the 20261218 planning re-verification).
 - Fixture convention: neighboring modules import shared helpers from `tests.rag.ingestion.test_ingester` (the pattern stated in `tests/rag/ingestion/test_ingestion_summary.py:9-10,22-26`); this module follows it for the ingester fixture and imports `ChunkGeneration` from `scripts/rag/ingestion/chunk_grouping.py` (`:29`) for the grouping key.
 - Landing order: this row lands first (plan Phase 1), green against the current code (the tests pin the existing state; they are the tripwire, not a red-first test).
 
@@ -20,7 +20,7 @@ Pin the dormant entry-point state with a new unit-test module `tests/rag/ingesti
 
 ## Implementation
 ### Target file
-`tests/rag/ingestion/test_ingester_entry_capacity.py` (new)
+`tests/rag/ingestion/test_ingester_entry_capacity.py`
 
 ### Procedure
 - Create the module with the two tests per Design decisions; module docstring names the plan REQ-004 purpose (entry-point dormancy tripwire) and cross-links `tests/rag/ingestion/test_ingestion_summary.py` as the exit-code precedent.
@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add/update tests per Validation plan (this file is a test owner) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | implemented and validated 20261218 (mutation 1 recorded) |
+| 2 | Add/update tests per Validation plan (this file is a test owner) | Completed | — | — | implemented and validated 20261218 (mutation 1 recorded) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | implemented and validated 20261218 (mutation 1 recorded) |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation owned by seq 03/04 |
 
 ### Blocker Log

@@ -6,7 +6,8 @@ State the dormant capacity contract in three docstrings of `scripts/rag/ingestio
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: `_capacity_refuses_write` at `:199-217` (docstring already says "A tracker that is not supplied, or a store with no recorded level, refuses nothing"), its call inside `ingest_all` at `:248` and inside `ingest_url_group` at `:320`; `ingest_all` at `:224` (signature `(force, on_ingest_complete=None, *, capacity=None)`); `_process_url_groups` at `:588` calling `self.ingest_url_group(doc_mgr, db, doc_store, url, paths, force)` at `:604` with no `capacity`; `main()` at `:615-640` calling `ingester.ingest_all(args.force)` at `:635`; file 26691 B (headroom 6077 B under the 32768 B gate).
+- Re-verified 20261218 (implementation pass): the file changed since the evidence revision `632771286` (batches `20261218-103626`, `20261218-104852`, `20261218-110544` and remote `c16f60dca` edited other statements). Re-anchored live: `_capacity_refuses_write` at `:210-224` (docstring `:213-219` already says "A tracker that is not supplied, or a store with no recorded level, refuses nothing"), its call inside `ingest_all` at `:261` and inside `ingest_url_group` at `:342`; `ingest_all` at `:235` (signature `(force, on_ingest_complete=None, *, capacity=None)`); `_process_url_groups` at `:604` calling `self.ingest_url_group(doc_mgr, db, doc_store, url, paths, force)` at `:620` with no `capacity`; `main()` at `:631-656` calling `ingester.ingest_all(args.force)` at `:651`, `close()` in the `finally` at `:652-653`; file 27468 B (headroom 5300 B under the 32768 B gate).
+- Superseded record — Re-verified 20261218 at the planning pass: the file was unchanged since the evidence revision `632771286`; anchors held: `_capacity_refuses_write` at `:199-217` (docstring already says "A tracker that is not supplied, or a store with no recorded level, refuses nothing"), its call inside `ingest_all` at `:248` and inside `ingest_url_group` at `:320`; `ingest_all` at `:224` (signature `(force, on_ingest_complete=None, *, capacity=None)`); `_process_url_groups` at `:588` calling `self.ingest_url_group(doc_mgr, db, doc_store, url, paths, force)` at `:604` with no `capacity`; `main()` at `:615-640` calling `ingester.ingest_all(args.force)` at `:635`; file 26691 B (headroom 6077 B under the 32768 B gate).
 - The dormancy has two independent conditions (the plan's main finding): the deployed entry point builds no tracker, and no threshold is configured (`config/ingester.toml` keys are commented out; `scripts/rag/config_resolution.py` resolves an unsupplied key to `None`). Both are stated; approving thresholds alone would not activate the refusal.
 - Landing order: after the entry-point test (seq 05, plan Phase 1) pins the current call shape green (plan Phase 2). Cross-batch: the ingestrev001 batch `20261218-101924` edits `ingest_all` for the cache lifetime, the ingestrev003 batch `20261218-104852` the `get_or_create` call, the ingestrev004 batch `20261218-110544` the `:100` expression, and the ingestrev005 batch `20261218-111732` the `:181-183` construction; this row touches only the three docstrings — different statements, any landing order (plan Assumptions: the second implementer merges docstring text).
 
@@ -63,9 +64,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | implemented and validated 20261218 |
 | 2 | N/A: tests owned by seq 05; refusal suites are unchanged tests | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | implemented and validated 20261218 |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation owned by seq 03/04 |
 
 ### Blocker Log
