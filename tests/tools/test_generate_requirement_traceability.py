@@ -420,3 +420,16 @@ def test_an_inserted_table_fills_the_derived_cells(
         "| REQ-004 |  | N/A: verification only, no file row | 2 | AC-4 |  |  |" in text
     )
     assert wcc.find_plain_citations(text) == []
+
+
+def test_a_root_level_file_cited_in_a_phase_is_mapped(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`routing.md` has no directory; a backticked root file still counts as cited."""
+    text = PLAN.replace("`skills/b.md`", "`routing.md`")
+
+    assert tool.main([str(_plan(tmp_path, text))]) == 0
+
+    captured = capsys.readouterr()
+    assert "unmapped" not in captured.err
+    assert "`routing.md` | 2 |" in captured.out

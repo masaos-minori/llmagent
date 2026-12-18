@@ -66,7 +66,8 @@ _COLUMN_KEYS = frozenset({"source", "status", "test"})
 _RANGE_RE = re.compile(
     r"(?P<p>REQ|AC)-(?P<a>\d+)\s*(?:\.\.|–|—|\s+to\s+)\s*(?:(?P=p)-)?(?P<b>\d+)"
 )
-_PATH_RE = re.compile(r"`([^`\s]+/[^`\s]*)`")
+# A path with a directory, or a root-level file with an extension (`routing.md`, `AGENTS.md`).
+_PATH_RE = re.compile(r"`([^`\s]+/[^`\s]*|[^`\s/]+\.[A-Za-z0-9]+)`")
 _TEST_RE = re.compile(r"(tests/[^\s`;,|]+)")
 _BACKTICKED_REQ_RE = re.compile(r"`(REQ-\d+)`")
 _SELF_RE = re.compile(r"\bitself\b")
