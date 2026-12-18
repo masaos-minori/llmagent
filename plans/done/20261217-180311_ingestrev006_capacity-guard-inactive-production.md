@@ -25,7 +25,7 @@ Re-verified at the evidence revision (the three conditions of the Issue):
 Step 2 corrections and additions to the Issue's wording:
 - Line numbers in `ingester.py` drifted (the guard at `:198-217`, `ingest_all` at `:224-247`, `main()` at `:614-638` in the Issue; `main()` now ends near `:640`).
 - The register entry SHARED-006 in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` already records "With no configured pair a store reports no level, so the invariant cannot fire in production". It names one dormancy condition (no thresholds). The Issue's evidence shows a second, independent one: even with approved thresholds, the ingester builds no tracker and no process records a level for `rag`, so approving the thresholds alone would not activate the refusal. The documentation written by this Plan states both conditions; this is the main finding of the verification.
-- No test calls the ingester's `main()`; the Issue's "an assertion that does not exist in any form" is confirmed (the `main` tests under `tests/rag/ingestion` belong to the crawler and the splitter).
+- The ingester's `main()` is exercised only for its exit code: `tests/rag/ingestion/test_ingestion_summary.py` runs it through the `_main_exit_code` helper (`:67-75`, `RagIngester` replaced by a `MagicMock`, `sys.argv` patched) at `:320`, `:335`, `:353`, `:377`; no test asserts the arguments `main()` passes to `ingest_all`, so the Issue's "an assertion that does not exist in any form" (the tracker absence) is confirmed (corrected 20261218: the earlier "no test calls `main()`" claim was inaccurate).
 - `tests/rag/test_config_resolution.py` parses the capacity key names from the comment block of each TOML (`_capacity_keys_of`, one comma-separated token per key); the comment rewording must not add or remove a key-name token, and must keep the `#   key, key` lines.
 - `config/crawler.toml` carries a comment that its values must equal the owner file and that write admission is decided by the owner; it needs no edit.
 - `docs/41_db/db_08_active_databases.md` states "critical refuses the ingestion write at the batch entry" followed by "This store has no capacity reporting path in the code today"; the first sentence reads as unconditional behavior.
@@ -60,7 +60,7 @@ Choose Option B and make it explicit, because Option A is outside what can be im
 | `config/ingester.toml` | Modify | Owner comment wording only | REQ-002; AC-2 | Verified: lines 8-9 carry the owner sentence; every key is commented out; `tests/rag/test_config_resolution.py` `_capacity_keys_of` reads comma-separated key tokens from comment lines (checked in Step 3) | `tests/rag/test_config_resolution.py` | Verified |
 | `docs/41_db/db_08_active_databases.md` | Modify | `rag` capacity behavior stated as conditional; two dormancy conditions | REQ-003; AC-3 | Verified: the capacity behavior bullet states the refusal and, in a following sentence, that no reporting path exists (checked in Step 3) | N/A (doc confirmation) | Verified |
 | `docs/21_rag/rag_05_01-configuration-reference.md` | Modify | State that the ingester capacity keys have no reader in the ingester process | REQ-003; AC-3 | Verified: the configuration reference lists the ingester keys and the copies and does not state who reads the capacity keys (checked in Step 3) | N/A (doc confirmation) | Verified |
-| `tests/rag/ingestion/test_ingester_entry_capacity.py` | New | Entry-point tests: `main()` passes no tracker; `_process_url_groups` forwards none | REQ-004; AC-5 | No test calls the ingester's `main()` (the `main` tests under `tests/rag/ingestion` belong to the crawler and the splitter); the directory is a unit-test area (checked in Step 3) | itself | Verified |
+| `tests/rag/ingestion/test_ingester_entry_capacity.py` | New | Entry-point tests: `main()` passes no tracker; `_process_url_groups` forwards none | REQ-004; AC-5 | Verified 20261218: `test_ingestion_summary.py` exercises `main()` for exit codes only via `_main_exit_code` (`:67-75`); no test asserts the `capacity` argument of the `ingest_all` call; the directory is a unit-test area | itself | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -103,6 +103,7 @@ Choose Option B and make it explicit, because Option A is outside what can be im
 - A `config/` file changes, so the deployment hand-off applies; the comment-only change has no runtime effect and the hand-off is recorded in the steps.
 - Step 8b overlap judgments: ingestrev001, 003, 004 and 005 Plans also edit `scripts/rag/ingestion/ingester.py`; this Plan changes only docstrings of three methods those Plans do not touch (`ingest_all` is touched by ingestrev001 for the cache lifetime: compatible, the docstring sentences are independent of the cache statements and the second implementer merges the docstring text); `docs/21_rag/rag_05_01-configuration-reference.md` is also a target of ingestrev005 (a different sentence): compatible.
 - `scripts/`, `tests/`, `docs/` and `config/` are rsynced by `deploy/deploy.sh`; the deployed ingester reads `config/ingester.toml` at start, comments change nothing.
+- Re-verification 20261218: `check_evidence_freshness.py` reports 17 unchanged / 8 changed; the 8 changed files are crawler test modules (`test_crawl_persister_lang.py` through `test_robots.py`, drift from the crawler review batch) and are reference-only — every target file is unchanged. Anchors re-checked live: `_capacity_refuses_write` `:199-217` (guard call in `ingest_all` at `:248`), `ingest_all` `:224`, `ingest_url_group` `:297` (guard `:320`), `_process_url_groups` `:588` (the capacity-free `ingest_url_group` call at `:604`), `main()` `:615-640` (the `ingest_all(args.force)` call at `:635`, `close()` in `finally`); the TOML owner sentence sits at `config/ingester.toml:9-10` (recorded as `:8-9` at the evidence revision); `tests/rag/test_config_resolution.py` `_capacity_keys_of` at `:523` scans every comment line, so a reworded comment may name capacity keys freely but must keep the `#   key, key` declaration lines (the declared set must stay equal to `CAPACITY_FIELDS`); `docs/21_rag/rag_05_01-configuration-reference.md` states no capacity-key fact at all in the `config/ingester.toml` section (the row's "lists the ingester keys and the copies" is corrected: it lists the operational keys at `:55` and names no copies — the new sentence adds the capacity-key fact, it does not amend an existing one); `docs/41_db/db_08_active_databases.md:47` carries the refusal bullet verified in the Issue.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -163,9 +164,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pin the entry-point state | Pending | — | — | |
-| 2 | State the dormant contract in code and configuration | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Pin the entry-point state | In Progress | — | — |  |
+| 2 | State the dormant contract in code and configuration | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -176,7 +177,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-113112_01_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-113112_02_config_ingester.toml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-113112_03_docs_41_db_db_08_active_databases.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-113112_04_docs_21_rag_rag_05_01-configuration-reference.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-113112_05_tests_rag_ingestion_test_ingester_entry_capacity.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -199,3 +204,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Documentation Impact; second dormancy condition (no tracker) is a verification finding | `docs/41_db/db_08_active_databases.md` | 3 | AC-3 | N/A | Derived from confirmed evidence |
 | REQ-003 | Documentation Impact; second dormancy condition (no tracker) is a verification finding | `docs/21_rag/rag_05_01-configuration-reference.md` | 3 | AC-3 | N/A | Derived from confirmed evidence |
 | REQ-004 | Required Changes (one test that pins the chosen state); confirmed: no main() test exists | `tests/rag/ingestion/test_ingester_entry_capacity.py` | 1 | AC-5 | `tests/rag/ingestion/test_ingester_entry_capacity.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-113112 -->
