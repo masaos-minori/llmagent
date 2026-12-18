@@ -114,9 +114,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Generator change in `tools/generate_procedures_from_spec.py` | Pending | — | — | |
-| 2 | Tests in `tests/tools/test_generate_procedures_from_spec.py` | Pending | — | — | |
-| 3 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | Pending | — | — | |
+| 1 | Generator change in `tools/generate_procedures_from_spec.py` | In Progress | — | — |  |
+| 2 | Tests in `tests/tools/test_generate_procedures_from_spec.py` | In Progress | — | — |  |
+| 3 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
 | 4 | Verification of all three files | Pending | — | — | |
 
 ### Blocker Log
@@ -127,7 +127,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-093718_01_tools_generate_procedures_from_spec.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261218-093718_03_tools_TOOL_DESCRIPTIONS.md.md | 3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -149,3 +150,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue: Documentation Impact; `tools/TOOL_DESCRIPTIONS.md` lines 205 and 404 | `tools/generate_procedures_from_spec.py` | 1, 4 | AC-1, AC-2, AC-5 | `tests/tools/test_generate_procedures_from_spec.py` | Confirmed by repository evidence |
 | REQ-003 | Issue: Required Changes, Acceptance Criteria, Testing Expectations | `tests/tools/test_generate_procedures_from_spec.py` | 2, 4 | AC-3, AC-4 | `tests/tools/test_generate_procedures_from_spec.py` | Explicit in issue |
 | REQ-004 | Issue: Documentation Impact; `tools/TOOL_DESCRIPTIONS.md` lines 205 and 404 | `tools/TOOL_DESCRIPTIONS.md` | 3, 4 | AC-5 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-093718 -->
