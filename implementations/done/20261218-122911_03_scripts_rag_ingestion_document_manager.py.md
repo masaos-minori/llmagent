@@ -6,7 +6,7 @@ Bring `scripts/rag/ingestion/document_manager.py` into the package's conventions
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: line 1 is the docstring opener `"""scripts/rag/ingestion/document_manager.py` with no shebang, and the body is the single generic line "Document management for RagIngester." The methods the concern sentence must match: `handle_existing_document` at `:47` (the existing-document skip/replace decision), `delete_existing_document` at `:126` (document deletion) with the module-level `delete_document_chain` at `:18`, and `check_consistency` at `:130` (the post-ingestion consistency report). Freshness internals (`_is_file_unchanged` at `:115`) are not restated here (owned by the ingestrev003 batch `20261218-104852` via the class docstring).
+- Verification 20261218 at HEAD `9eb36c169`: superseded — the ingestrev003 batch `6bf1c3e2d` edited this file's body after the evidence revision `632771286`; the line-1 anchor still holds, re-measured live: line 1 is the docstring opener `"""scripts/rag/ingestion/document_manager.py` with no shebang, and the body is the single generic line "Document management for RagIngester." Methods the concern sentence must match, re-measured: `handle_existing_document` at `:52` (the existing-document skip/replace decision), `delete_existing_document` at `:121` (document deletion) with the module-level `delete_document_chain` at `:21`, and `check_consistency` at `:125` (the post-ingestion consistency report). Freshness internals (`_is_file_unchanged` at `:110`) are not restated here (owned by the ingestrev003 batch `20261218-104852` via the class docstring). File is 6129 B.
 - Sibling pattern anchor: `scripts/rag/ingestion/document_persistence.py` opens `#!/usr/bin/env python3`, then the path line, then "Isolate document CRUD operations from ingester.py into DocumentStore class." (plan Reference Files row, re-confirmed).
 - Em dash rule (plan Background, re-confirmed): this file is baselined `missing separator`; the new docstring must contain no em dash so the baseline entry stays valid and `tools/check_docstrings_baseline.txt` is unchanged. `rag/ingestion/etag_manager.py` gets its shebang in seq 04; both are the package's only shebang-less modules (re-confirmed with a `head -1` sweep).
 
@@ -60,9 +60,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
 | 2 | N/A: docstring-only row, no tests added by this Plan | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs read back only; no doc row |
 
 ### Blocker Log

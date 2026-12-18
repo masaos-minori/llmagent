@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """scripts/rag/ingestion/etag_manager.py
 
 ETag manager for document freshness tracking."""

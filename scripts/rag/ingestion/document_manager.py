@@ -1,6 +1,11 @@
+#!/usr/bin/env python3
 """scripts/rag/ingestion/document_manager.py
 
-Document management for RagIngester."""
+Isolate existing-document handling from ingester.py into DocumentManager class.
+
+DocumentManager owns the skip/replace decision for an already-ingested
+document, document deletion and the post-ingestion consistency report.
+"""
 
 from __future__ import annotations
 

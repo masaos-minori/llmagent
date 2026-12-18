@@ -2,8 +2,13 @@
 """scripts/rag/ingestion/ingester.py
 
 Thin orchestrator delegating to 7 concern-specific classes:
-   FileRouter, EmbeddingService, ChunkFactory, DocumentStore,
-   TransactionManager, ChunkGroupingStrategy
+   EmbeddingService, ChunkGroupingStrategy and FileRouter are built for the
+   whole RagIngester lifetime; DocumentManager and DocumentStore are built
+   per run in ingest_all; ChunkFactory is built per URL group in
+   ingest_url_group; TransactionManager is built per commit in
+   commit_url_group.
+   A per-run chunk read cache is built with the RagIngester as a helper;
+   it is not one of the seven concern classes.
 
 Pipeline position: crawler -> chunk_splitter -> ingester
 """

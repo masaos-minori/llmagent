@@ -6,7 +6,7 @@ Add the package shebang to `scripts/rag/ingestion/etag_manager.py` without touch
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: line 1 is the docstring opener `"""scripts/rag/ingestion/etag_manager.py` with no shebang, and the body line "ETag manager for document freshness tracking." follows. A `head -1` sweep over `scripts/rag/ingestion/*.py` finds exactly two modules without a shebang: this file and `document_manager.py` (plan Step 2 correction, re-confirmed — the Issue named only one).
+- Verification 20261218 at HEAD `9eb36c169`: superseded on history only — the ingestrev002 batch `710cc9f1b` edited this file's body after the evidence revision `632771286`; the anchors still hold, re-measured live: line 1 is the docstring opener `"""scripts/rag/ingestion/etag_manager.py` with no shebang, and the body line "ETag manager for document freshness tracking." follows. A `head -1` sweep over `scripts/rag/ingestion/*.py` still finds exactly two modules without a shebang: this file and `document_manager.py` (plan Step 2 correction, re-confirmed — the Issue named only one). File is 6596 B.
 - The file is baselined `missing separator` in `tools/check_docstrings_baseline.txt`; because the docstring text is not changed here, the baseline entry stays valid and the baseline file must remain unchanged (REQ-005).
 - Cross-batch: the ingestrev002 batch `20261218-103626` and the ingestrev003 batch `20261218-104852` edit this file's class docstrings and body in earlier statements (plan Target Files row): this row adds one line at the top; compatible in any landing order.
 
@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
 | 2 | N/A: one-line convention row, no tests added by this Plan | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs read back only; no doc row |
 
 ### Blocker Log

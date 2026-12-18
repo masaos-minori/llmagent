@@ -6,8 +6,8 @@ Make the `scripts/rag/ingestion/ingester.py` module docstring list exactly the s
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: the module docstring at `:2-9` says "Thin orchestrator delegating to 7 concern-specific classes" at `:4` while listing six names at `:5-6` (FileRouter, EmbeddingService, ChunkFactory, DocumentStore, TransactionManager, ChunkGroupingStrategy), and the line `Pipeline position: crawler -> chunk_splitter -> ingester` is at `:8`. The seven construction sites: `EmbeddingService(` at `:181`, `ChunkGroupingStrategy()` at `:184`, `FileRouter(` at `:185` (all in `RagIngester.__init__`); `DocumentManager(db)` at `:264` and `DocumentStore(db, doc_manager)` at `:265` (in `ingest_all`); `ChunkFactory(` at `:404` (in `ingest_url_group`); `TransactionManager(` at `:499` (in `commit_url_group`). File is 26691 B with 6077 B of module-size headroom (plan Target Files row).
-- Landing order (plan Dependencies): after the ingestrev001 batch `20261218-101924` (its phase 3 adds the per-run read cache built in `RagIngester.__init__` — the docstring names it in prose without re-declaring its class name) and after the ingestrev005 batch `20261218-111732` (the `embedding.py` ownership sentence the neighboring wording must agree with). Re-anchor by docstring text.
+- Verification 20261218 at HEAD `9eb36c169` plus the landed 121230/122025 batches: superseded — the file is no longer unchanged since the evidence revision `632771286` (the ingestrev001/003/004/005/006/007 batches and the ingestrev009 `20261218-121230` and ingestrev010 `20261218-122025` batches already landed); the docstring text anchors still hold, re-measured live: the module docstring at `:2-9` says "Thin orchestrator delegating to 7 concern-specific classes" at `:4` listing six names at `:5-6` (FileRouter, EmbeddingService, ChunkFactory, DocumentStore, TransactionManager, ChunkGroupingStrategy), and the line `Pipeline position: crawler -> chunk_splitter -> ingester` is at `:8`. Construction sites re-measured: `EmbeddingService(` at `:184`, `ChunkGroupingStrategy(` at `:190`, `FileRouter(` at `:193` (all in `RagIngester.__init__`, alongside the per-run read cache `ChunkReadCache()` at `:182`); `DocumentManager(db)` at `:284` and `DocumentStore(db, doc_manager)` at `:285` (in `ingest_all`); `ChunkFactory(` at `:431` (in `ingest_url_group`); `TransactionManager(` at `:522` (in `commit_url_group`). File is 28119 B; the 32768 B module-size limit leaves 4649 B of headroom, ample for the short docstring growth.
+- Landing order (plan Dependencies): satisfied — the ingestrev001 batch `20261218-101924` (its phase 3 added the per-run read cache built in `RagIngester.__init__` — the docstring names it in prose without re-declaring its class name) and the ingestrev005 batch `20261218-111732` (the `embedding.py` ownership sentence the neighboring wording must agree with) both landed before this verification. Re-anchored by docstring text.
 - Em dash rule (plan Background, re-confirmed): `ingester.py` is baselined `missing separator` in `tools/check_docstrings_baseline.txt`; writing an em dash into the new docstring would fix the baselined violation and make the gate report a stale entry. The rewritten docstring must contain no em dash and the baseline file must stay unchanged.
 - Cross-batch on this file: the ingestrev003/005/006/007/009/010 batches edit `ingester.py` bodies and other docstrings; this row touches the module docstring only (plan Assumptions): compatible.
 
@@ -63,9 +63,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
 | 2 | N/A: docstring-only row, no tests added by this Plan | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs read back only; no doc row |
 
 ### Blocker Log

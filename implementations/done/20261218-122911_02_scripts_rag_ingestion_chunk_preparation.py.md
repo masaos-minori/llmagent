@@ -6,9 +6,9 @@ Rewrite the `scripts/rag/ingestion/chunk_preparation.py` module docstring so it 
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: the module docstring at `:2-7` opens with "Isolate chunk creation logic from ingester.py into ChunkFactory class." at `:4` and carries the em-dash ownership sentence "ChunkFactory owns the parallel embedding orchestration — it creates the executor, dispatches work, and collects results." at `:6-7`. `ChunkFactory.prepare` only dispatches `EmbeddingService.embed_and_store` per chunk file to a `ThreadPoolExecutor` and collects results (`scripts/rag/ingestion/embedding.py` produces; `scripts/rag/ingestion/chunk_splitter.py` writes the chunk files). The class and its class docstring are accurate and stay unchanged (plan Target Files row).
+- Verification 20261218 at HEAD `9eb36c169`: superseded on history only — the ingestrev008 batch `2d6b55bc6` edited this file's `prepare` failure branch after the evidence revision `632771286`; the anchors still hold, re-measured live: the module docstring at `:2-7` opens with "Isolate chunk creation logic from ingester.py into ChunkFactory class." at `:4` and carries the em-dash ownership sentence "ChunkFactory owns the parallel embedding orchestration — it creates the executor, dispatches work, and collects results." at `:6-7`. File is 3239 B. `ChunkFactory.prepare` only dispatches `EmbeddingService.embed_and_store` per chunk file to a `ThreadPoolExecutor` and collects results (`scripts/rag/ingestion/embedding.py` produces; `scripts/rag/ingestion/chunk_splitter.py` writes the chunk files). The class and its class docstring are accurate and stay unchanged (plan Target Files row).
 - Em dash rule (plan Background, re-confirmed): this file is not in `tools/check_docstrings_baseline.txt` only because its docstring contains an em dash; the rewritten docstring must keep exactly that property (at least one em dash in the text, path-line opening), or it becomes a new violation the gate reports.
-- Landing order: after the ingestrev005 batch `20261218-111732` (its ownership sentence in `embedding.py` states which component owns the worker count — this docstring must not restate or contradict it; it names only what `ChunkFactory` owns inside this file); after the ingestrev008 batch `20261218-120233` (seq 04 of that batch edits this file's `prepare` failure branch; this row edits the docstring only). If the ingestrev012 Plan merges this file before implementation, this row is absorbed into that merge and the wording moves into the merged module's docstring (plan Scope).
+- Landing order: satisfied — the ingestrev005 batch `20261218-111732` (its ownership sentence in `embedding.py` states which component owns the worker count — this docstring must not restate or contradict it; it names only what `ChunkFactory` owns inside this file) and the ingestrev008 batch `20261218-120233` (`2d6b55bc6`: seq 04 of that batch edited this file's `prepare` failure branch; this row edits the docstring only) both landed before this verification. The ingestrev012 Plan does not merge this file before implementation (memo3 order runs 122911 before 123737), so this row is not absorbed into that merge (plan Scope).
 
 ## Design decisions
 - First line follows the sibling pattern with the truth of the concern: `ChunkFactory` prepares already-written chunk files for insertion by embedding them in parallel (REQ-002); no sentence attributes chunk creation to it — AC-2 read-back is `rg -n "chunk creation" scripts/rag/ingestion/chunk_preparation.py` with no hits.
@@ -61,9 +61,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
 | 2 | N/A: docstring-only row, no tests added by this Plan | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs read back only; no doc row |
 
 ### Blocker Log

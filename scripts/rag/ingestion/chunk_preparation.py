@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """scripts/rag/ingestion/chunk_preparation.py
 
-Isolate chunk creation logic from ingester.py into ChunkFactory class.
+Isolate parallel embedding preparation from ingester.py into ChunkFactory class.
 
-ChunkFactory owns the parallel embedding orchestration — it creates the executor,
-dispatches work, and collects results.
+ChunkFactory prepares already-written chunk files for insertion by embedding
+them in parallel — it owns the executor, the dispatch and the result
+collection; the files it consumes are written by chunk_splitter.py.
 """
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
