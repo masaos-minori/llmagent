@@ -113,9 +113,9 @@ Medium
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `--strict` to the gate and change the rules row | Pending | — | — | |
-| 2 | Add the test and confirm it fails on the old gate | Pending | — | — | |
-| 3 | Run the validation plan commands | Pending | — | — | |
+| 1 | Add `--strict` to the gate and change the rules row | In Progress | — | — |  |
+| 2 | Add the test and confirm it fails on the old gate | In Progress | — | — |  |
+| 3 | Run the validation plan commands | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -125,7 +125,9 @@ Medium
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-153031_1_tools__validation_gate_defs.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-153031_2_tests_tools_test_run_validation_gates.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-153031_3_rules_tool-gates.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,3 +148,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue: Required Changes (pin the command), Acceptance Criteria | `tests/tools/test_run_validation_gates.py` | 2 | AC-3 | `tests/tools/test_run_validation_gates.py` | Explicit in issue |
 | REQ-002 | Issue: Required Changes, Documentation Impact; found in Step 3: `drift_report` compares checker ids (`tools/_validation_gate_drift.py`) | `rules/tool-gates.md` | 1 | AC-2, AC-4 | `tests/tools/test_run_validation_gates.py` | Derived from confirmed evidence |
 | REQ-004 | Issue: Acceptance Criteria (tool description sync passes) | N/A: verification only, no file row | 3 | AC-4 |  | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-153031 -->

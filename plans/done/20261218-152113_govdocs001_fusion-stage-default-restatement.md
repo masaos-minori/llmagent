@@ -103,8 +103,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the `rrf_k` bullet in section 5.3 | Pending | — | — | |
-| 2 | Run the validation plan commands | Pending | — | — | |
+| 1 | Reword the `rrf_k` bullet in section 5.3 | In Progress | — | — |  |
+| 2 | Run the validation plan commands | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -114,7 +114,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-152851_1_docs_21_rag_rag_03_04_query_pipeline-search-stages.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -134,3 +134,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue: Summary, Acceptance Criteria; warning reproduced at line 53; `tools/check_docs_content_policy.py:282` | `docs/21_rag/rag_03_04_query_pipeline-search-stages.md` | 1 | AC-1, AC-2, AC-3 | N/A | Confirmed by repository evidence |
 | REQ-002 | Issue: Required Changes, Constraints; piprev007 commit `32f0ecd6e` | `docs/21_rag/rag_03_04_query_pipeline-search-stages.md` | 1 | AC-1, AC-2, AC-3 | N/A | Explicit in issue |
 | REQ-003 | Issue: Acceptance Criteria (no other line changes), Constraints (English, policy) | `docs/21_rag/rag_03_04_query_pipeline-search-stages.md` | 1 | AC-1, AC-2, AC-3 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-152851 -->
