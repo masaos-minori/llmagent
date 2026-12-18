@@ -18,6 +18,7 @@ from rag.ingestion.document_manager import DocumentManager
 from rag.ingestion.document_persistence import DocumentStore
 from rag.ingestion.etag_manager import ETagManager
 from rag.models_data import PreparedChunk
+from rag.utils import is_local_file_url
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log")
 
@@ -65,7 +66,7 @@ class TransactionManager:
                     # this transaction.
                     if (
                         not force
-                        and not url.startswith("file://")
+                        and not is_local_file_url(url)
                         and ETagManager(self._db, doc_id).is_stale_incoming(
                             etag, last_modified, fetched_at
                         )
@@ -78,7 +79,7 @@ class TransactionManager:
                     # fresh or both-None HTTP payloads keep the resolve_incoming
                     # guard before writing, so a stale payload can never regress
                     # stored freshness.
-                    if not (url.startswith("file://") or force):
+                    if not (is_local_file_url(url) or force):
                         etag, last_modified, fetched_at = ETagManager(
                             self._db, doc_id
                         ).resolve_incoming(etag, last_modified, fetched_at)

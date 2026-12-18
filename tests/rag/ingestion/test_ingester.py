@@ -13,6 +13,7 @@ Uses:
 from __future__ import annotations
 
 import dataclasses
+import logging
 import sqlite3
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
@@ -23,11 +24,12 @@ import orjson
 import pytest
 from db.store_protocols import get_embedding_dims
 from rag.enums import IngestionFailureReason
+from rag.ingestion import ingester as ingester_module
 from rag.ingestion.chunk_preparation import ChunkFactory
 from rag.ingestion.document_manager import DocumentManager
 from rag.ingestion.document_persistence import DocumentStore
 from rag.ingestion.file_routing import FileRouter, RoutingResult, RoutingStatus
-from rag.ingestion.ingester import RagIngester, VerificationState
+from rag.ingestion.ingester import IngestUrlResult, RagIngester, VerificationState
 from rag.ingestion.transaction_commit import TransactionManager
 from rag.models_data import PreparedChunk
 
@@ -1750,3 +1752,39 @@ class TestActiveGenerationResolution:
         assert (failed_dir / new.name).exists()
         sidecar = orjson.loads((failed_dir / f"{new.stem}.error.json").read_bytes())
         assert sidecar["chunk_index"] == 0
+
+
+class TestLogIngestionResultSourceType:
+    """REQ-004: the source_type field is derived from the shared local-file rule."""
+
+    def _log_and_capture(self, url: str) -> logging.LogRecord:
+        records: list[logging.LogRecord] = []
+
+        class _Handler(logging.Handler):
+            def emit(self, record: logging.LogRecord) -> None:
+                records.append(record)
+
+        # The module logger sets propagate=False, so capture via a direct handler.
+        handler = _Handler()
+        ingester_module.logger.addHandler(handler)
+        try:
+            IngestUrlResult.log_ingestion_result(
+                doc_id=1,
+                url=url,
+                inserted=2,
+                total=2,
+                failed=0,
+                embed_failed=0,
+            )
+        finally:
+            ingester_module.logger.removeHandler(handler)
+        assert len(records) == 1
+        return records[0]
+
+    def test_log_ingestion_result_source_type_file(self) -> None:
+        record = self._log_and_capture("file:///data/doc.md")
+        assert record.source_type == "file"
+
+    def test_log_ingestion_result_source_type_http(self) -> None:
+        record = self._log_and_capture("https://example.com/doc")
+        assert record.source_type == "http"

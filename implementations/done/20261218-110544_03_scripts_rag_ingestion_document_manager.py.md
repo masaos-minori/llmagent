@@ -6,9 +6,9 @@ Make the local-file branch of `handle_existing_document` in `scripts/rag/ingesti
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; at current HEAD the branch is gated by the injected `is_file_url: Callable[[str], bool]` parameter (`:55`) called as `is_file_url(url)` at `:67`; the `Callable` import stays for `check_consistency` (`:131`) and `_invoke_callback` (`:154`); the file imports nothing from `rag.utils` today.
-- Landing order (plan structured Dependency): after the ingestrev003 batch `20261218-104852` — its seq 02 (Phase 3) deletes the `is_file_url` parameter and leaves one inline `url.startswith("file://")` literal at the `:67` position; this row replaces that literal. Re-anchor by method name `handle_existing_document` if the 003 batch shifts lines.
-- After this row `rg -n "Callable\[\[str\], bool\]" scripts/rag/ingestion` reports nothing (AC-4): the only current match, `document_manager.py:55`, is gone by the 003 batch, and this row never reintroduces a URL-predicate parameter (`UNK-03`).
+- Re-verified 20261218 at HEAD `6bf1c3e2d`: the ingestrev003 dependency landed first (commit `6bf1c3e2d`) — the injected is_file_url predicate parameter is already deleted and the branch is now gated by the inline literal `if url.startswith("file://"):` at `:74` of `handle_existing_document`; the `Callable` import (`:8`) is still used by `check_consistency` (`:125`) and `_invoke_callback` (`:148`); the file imports nothing from `rag.utils` today.
+- Landing order (plan structured Dependency): satisfied — the ingestrev003 batch `20261218-104852` has landed; this row replaces its inline literal at `:74`.
+- After this row `rg -n "Callable\[\[str\], bool\]" scripts/rag/ingestion` reports nothing (AC-4): already true at HEAD after the 003 batch, and this row never reintroduces a URL-predicate parameter (`UNK-03`).
 
 ## Design decisions
 - Replace the single branch-gate expression with `is_local_file_url(url)` (new) imported from `rag.utils`: the new import edge `rag.ingestion` -> `rag.utils` already exists for four sibling modules, so no layer boundary or cycle is crossed (plan Design, import-graph analysis).
@@ -23,8 +23,8 @@ Make the local-file branch of `handle_existing_document` in `scripts/rag/ingesti
 
 ### Procedure
 - Add `from rag.utils import is_local_file_url` to the `rag` import block (ruff isort order).
-- Replace the branch-gate expression (today's `is_file_url(url)` at `:67`, the inline literal after the 003 batch lands) with `is_local_file_url(url)` (new).
-- No other statement changes; if the 003 batch has not landed at implementation time, stop and re-check the dependency rather than removing the parameter here (it belongs to the 003 batch).
+- Replace the branch-gate expression, the inline literal `url.startswith("file://")` at `:74` left by the landed 003 batch, with `is_local_file_url(url)` (new).
+- No other statement changes (the 003-batch guard in the plan Dependency is already satisfied at HEAD `6bf1c3e2d`).
 
 ### Method
 - Plan Phase 2; the local-file freshness cases in `tests/rag/ingestion/test_ingestion_freshness.py` (unchanged skip, changed replace) run unmodified as the regression net.
@@ -60,9 +60,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | implemented and validated 20261218 |
 | 2 | N/A: covered by existing freshness tests | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | implemented and validated 20261218 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

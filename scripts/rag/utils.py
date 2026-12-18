@@ -188,6 +188,19 @@ def validate_url(url: str) -> bool:
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
 
+_LOCAL_FILE_URL_PREFIX = "file://"
+
+
+def is_local_file_url(url: str) -> bool:
+    """Return True if url is a file:// URL that names a non-empty path.
+
+    A file:// URL with nothing after the prefix names no file, so it is not a
+    local-file URL; http/https URLs, relative paths and the empty string are
+    also False.
+    """
+    return url.startswith(_LOCAL_FILE_URL_PREFIX) and url != _LOCAL_FILE_URL_PREFIX
+
+
 # ------------------------------------------------------------------
 # Private helpers
 # ------------------------------------------------------------------

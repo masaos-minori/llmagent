@@ -13,6 +13,7 @@ from db.rag_consistency import check_rag_consistency, is_consistent
 from shared.logger import Logger
 
 from rag.ingestion.etag_manager import StoredFreshness, read_stored_freshness
+from rag.utils import is_local_file_url
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log")
 
@@ -71,7 +72,7 @@ class DocumentManager:
         )
         if stored is None:
             return existing_doc_id, False, False
-        if url.startswith("file://"):
+        if is_local_file_url(url):
             if self._is_file_unchanged(
                 stored.etag, stored.last_modified, etag, last_modified
             ):

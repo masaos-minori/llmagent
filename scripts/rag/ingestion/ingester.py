@@ -36,6 +36,7 @@ from rag.ingestion.file_routing import FileRouter, RoutingResult, RoutingStatus
 from rag.ingestion.pipeline_utils import ChunkReadCache, select_active_chunk_files
 from rag.ingestion.transaction_commit import TransactionManager
 from rag.models_data import PreparedChunk
+from rag.utils import is_local_file_url
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log", structured_log=True)
 
@@ -97,7 +98,7 @@ class IngestUrlResult:
         embed_failed: int,
     ) -> None:
         """Log the chunk ingestion result."""
-        src_type = "file" if url.startswith("file://") else "http"
+        src_type = "file" if is_local_file_url(url) else "http"
         logger.info(
             "inserted %s/%s chunks (%s failed, %s embed-failed): %s",
             inserted,

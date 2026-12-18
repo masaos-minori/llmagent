@@ -6,8 +6,8 @@ State in `docs/21_rag/rag_02_05_ingestion_pipeline-document-manager.md` that the
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the page is unchanged since the evidence revision `632771286`; the existing-document handling paragraph (`:32`) names `handle_existing_document()` and the skip/replace rules, and the bullets at `:36` carry the validator-equality and file hash rules without naming how a local file is recognized — exactly as the plan's row claims.
-- Cross-plan anchoring (recorded in the plan's re-verification note): the ingestrev003 batch `20261218-104852` seq 08 adds its shared-read sentence to the same paragraph; the two sentences sit at different points of the same paragraph and are compatible in any landing order — re-anchor by heading, not line number.
+- Re-verified 20261218 at HEAD `6bf1c3e2d`: the existing-document handling paragraph (`:32`) names `handle_existing_document()` and the skip/replace rules, and the bullets at `:34`-`:37` carry the validator-equality and file hash rules without naming how a local file is recognized — exactly as the plan's row claims.
+- Cross-plan anchoring (recorded in the plan's re-verification note): the ingestrev003 batch `20261218-104852` seq 08 has landed (commit `6bf1c3e2d`) — its shared-read sentence is now in the same paragraph after the skip/replace-flags sentence; this row's recognition sentence lands beside it (no duplication, no contradiction).
 
 ## Design decisions
 - One added sentence in the existing-document handling paragraph: the file branch first asks the shared local-file rule in the RAG utilities (`is_local_file_url` (new)) to decide that a url names a local file, then applies the existing hash-comparison rule; the HTTP branch is unchanged.
@@ -54,9 +54,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | implemented and validated 20261218 |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | implemented and validated 20261218 |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log

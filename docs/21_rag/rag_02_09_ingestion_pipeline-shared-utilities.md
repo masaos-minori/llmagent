@@ -48,6 +48,7 @@ This module provides stateless helpers shared by ingestion and query code.
 **URL validation**
 
 - `validate_url()` returns true only for an http or https URL with a non-empty host.
+- `is_local_file_url()` is the shared local-file URL rule: a `file://` URL with a non-empty remainder is a local-file URL, and a `file://` URL with nothing after the scheme names no file, so an artifact carrying it is rejected with the validation-failure reason.
 
 The module is a library module: it attaches no log handler, and the caller controls log routing.
 

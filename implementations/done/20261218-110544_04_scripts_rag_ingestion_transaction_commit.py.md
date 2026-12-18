@@ -7,7 +7,7 @@ Make the two local-file decisions in `scripts/rag/ingestion/transaction_commit.p
 
 ## Assumptions
 - Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; both literals hold: the stale-guard skip `and not url.startswith("file://")` at `:68` (inside `not force and ... and ETagManager(self._db, doc_id).is_stale_incoming(...)`) and the incoming-metadata write gate `if not (url.startswith("file://") or force):` at `:81` (the comment at `:77-80` explains file:// and force replaces always write incoming metadata).
-- Landing order: after seq 01 of this batch (the rule exists). The ingestrev003 batch `20261218-104852` seq 04 edits the `insert` call below `:81`; if that batch lands first, line anchors shift — re-anchor by the condition text.
+- Landing order: after seq 01 of this batch (the rule exists). The ingestrev003 batch `20261218-104852` seq 04 has landed (commit `6bf1c3e2d`); its `insert` call-site edit sits below `:81` and the re-verification at HEAD confirms both anchors (`:68`, `:81`) are unchanged by it.
 - The file imports nothing from `rag.utils` today; the new edge `rag.ingestion` -> `rag.utils` matches the existing pattern.
 
 ## Design decisions
@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | implemented and validated 20261218 |
 | 2 | N/A: covered by existing freshness tests | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | implemented and validated 20261218 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

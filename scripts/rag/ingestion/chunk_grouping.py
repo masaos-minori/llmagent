@@ -21,7 +21,7 @@ from rag.enums import IngestionFailureReason
 from rag.exceptions import ChunkFormatError
 from rag.ingestion.pipeline_utils import read_chunk_json
 from rag.models_data import ChunkDocument
-from rag.utils import validate_url
+from rag.utils import is_local_file_url, validate_url
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log")
 
@@ -101,7 +101,7 @@ class ChunkGroupingStrategy:
                 continue
             url = data.url
             # Accept file:// URLs from local file ingestion in addition to http/https
-            if not validate_url(url) and not url.startswith("file://"):
+            if not validate_url(url) and not is_local_file_url(url):
                 logger.warning(
                     "invalid url %r in %s, skipping",
                     url,

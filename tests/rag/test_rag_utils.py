@@ -12,6 +12,7 @@ from rag.utils import (
     chunk_label,
     floats_to_blob,
     format_chunk_content,
+    is_local_file_url,
     normalize_unicode,
     sanitize_document_full,
     validate_url,
@@ -151,6 +152,28 @@ class TestValidateUrl:
     )
     def test_invalid_urls(self, url: str):
         assert validate_url(url) is False
+
+
+# ── is_local_file_url ────────────────────────────────────────────────────────
+
+
+class TestIsLocalFileUrl:
+    """REQ-001/REQ-005: decision table for the shared local-file URL rule."""
+
+    @pytest.mark.parametrize(
+        ("url", "expected"),
+        [
+            ("file:///abs/path", True),
+            ("file://host/path", True),
+            ("file://", False),
+            ("http://host/path", False),
+            ("https://host/path", False),
+            ("relative/doc.md", False),
+            ("", False),
+        ],
+    )
+    def test_is_local_file_url_decision_table(self, url: str, expected: bool) -> None:
+        assert is_local_file_url(url) is expected
 
 
 # ── sanitize_document_full audit trail (REQ-004, AC-3, AC-4) ─────────────────

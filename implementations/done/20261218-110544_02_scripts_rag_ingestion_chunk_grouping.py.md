@@ -6,7 +6,7 @@ Make the url validity check in `scripts/rag/ingestion/chunk_grouping.py` ask the
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: `from rag.utils import validate_url` at `:23`, the comment `# Accept file:// URLs from local file ingestion in addition to http/https` at `:102`, the condition `if not validate_url(url) and not url.startswith("file://"):` at `:103`, the rejection path (append `(path, IngestionFailureReason.VALIDATION_FAILED)` to `rejected`, then `continue`) and the warning text `invalid url %r in %s, skipping` at `:104-107`.
+- Re-verified 20261218 at HEAD `6bf1c3e2d`: the file changed since the evidence revision `632771286` (batch `20261218-101924` commits `2d6b55bc6` and `c16f60dca`), shifting the anchors by `+1`; re-verified live: `from rag.utils import validate_url` at `:24`, the comment `# Accept file:// URLs from local file ingestion in addition to http/https` at `:103`, the condition `if not validate_url(url) and not url.startswith("file://"):` at `:104`, the rejection path (append `(path, IngestionFailureReason.VALIDATION_FAILED)` to `rejected`, then `continue`) and the warning text `invalid url %r in %s, skipping` at `:105-108`.
 - Landing order: after seq 01 of this batch adds `is_local_file_url` (new) to `scripts/rag/utils.py` (plan Phases 1 then 2).
 - The only behavior change anywhere in this plan happens on this line: an artifact whose url is exactly `file://` (empty path) now falls into the existing rejection path instead of being accepted. The producer never writes such a url (`crawl_persister.py:103` writes `f"file://{path.resolve()}"`), so it can only come from a hand-edited or foreign artifact (`UNK-02`, rejection taken).
 
@@ -22,8 +22,8 @@ Make the url validity check in `scripts/rag/ingestion/chunk_grouping.py` ask the
 `scripts/rag/ingestion/chunk_grouping.py`
 
 ### Procedure
-- Extend the import at `:23` to `from rag.utils import is_local_file_url, validate_url` (alphabetical, ruff isort).
-- Replace `url.startswith("file://")` at `:103` with `is_local_file_url(url)` (new); keep the `:102` comment.
+- Extend the import at `:24` to `from rag.utils import is_local_file_url, validate_url` (alphabetical, ruff isort).
+- Replace `url.startswith("file://")` at `:104` with `is_local_file_url(url)` (new); keep the `:103` comment.
 
 ### Method
 - Plan Phase 2; the existing tests `test_invalid_url_reports_validation_failed` (`tests/rag/ingestion/test_chunk_grouping.py:216`) and `test_file_url_is_accepted` (`:224`, `file:///data/doc.md`) run unmodified; the new empty-path test is seq 07.
@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | implemented and validated 20261218 |
 | 2 | N/A: tests owned by seq 07 | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | implemented and validated 20261218 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

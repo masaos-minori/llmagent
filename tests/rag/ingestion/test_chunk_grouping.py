@@ -221,6 +221,22 @@ class TestRejectedReporting:
         assert rejected == [("bad.json", IngestionFailureReason.VALIDATION_FAILED)]
         assert groups == {}
 
+    def test_empty_path_file_url_reports_validation_failed(self, tmp_path: Path) -> None:
+        # is_local_file_url requires a non-empty remainder, so an artifact whose
+        # url is exactly "file://" is rejected like any other invalid url.
+        path = _write_chunk(tmp_path, "empty-path.json", _payload(url="file://"))
+
+        handler = _capture_warnings()
+        chunk_grouping_module.logger.addHandler(handler)
+        try:
+            groups, rejected = _group(ChunkGroupingStrategy(), [path])
+        finally:
+            chunk_grouping_module.logger.removeHandler(handler)
+
+        assert rejected == [("empty-path.json", IngestionFailureReason.VALIDATION_FAILED)]
+        assert groups == {}
+        assert any("invalid url" in r.getMessage() for r in handler.records)
+
     def test_file_url_is_accepted(self, tmp_path: Path) -> None:
         path = _write_chunk(tmp_path, "local.json", _payload(url="file:///data/doc.md"))
 

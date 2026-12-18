@@ -6,7 +6,7 @@ State in `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` that the ingesti
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the page is unchanged since the evidence revision `632771286`; it describes artifact-envelope validation (`:41`) and the grouping/validation quarantine rules (`:134`-`:138`, reason `validation_failed`), and carries no statement of the scheme rule (no `file://` mention anywhere on the page — re-verified), exactly as the plan's row claims.
+- Re-verified 20261218 at HEAD `6bf1c3e2d`: the page was edited once since the evidence revision `632771286` (the ingestrev001 batch `20261218-101924`), and the re-verified anchors hold: it describes artifact-envelope validation (`:41`) and the grouping/validation quarantine rules (`:134`-`:138`, reason `validation_failed`, cross-linking `scripts/rag/ingestion/embedding.py`), and carries no statement of the scheme rule (no `file://` mention anywhere on the page — re-verified), exactly as the plan's row claims.
 - The sentence lands after seq 02 makes the grouping site ask the shared rule (plan Phase 3 follows Phase 2).
 
 ## Design decisions
@@ -54,9 +54,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | implemented and validated 20261218 |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | implemented and validated 20261218 |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log

@@ -144,6 +144,8 @@ a lock `OperationalError`) is treated as possibly transient: the files stay in `
 for the next run. Reason values are the `scripts/rag/enums.py`
 `IngestionFailureReason` values (`parse_failed`, `validation_failed`,
 `group_validation_failed`, `storage_failed`).
+URL acceptance is one shared decision: a url passes when it satisfies the shared http/https rule or the
+shared local-file rule in the RAG utilities, rather than each stage restating the scheme test.
 
 ### 4.7 Logging
 
