@@ -67,6 +67,7 @@ Low
 - Owner decision (recorded as a default, not a consultation): the Issue asks the owner to decide shorter evidence cells. The measured saving of a full cell cut is about 3% of a Plan, so the recommended option applied here is the guideline only; no column is merged or removed. A later removal is a separate Issue that starts from the inventory in Design (UNK-01).
 - "No tool reads this cell" for `Repository Evidence` and `Validation Status` means no tool parses the cell through the table reader; the Freeze criteria and Step 3a of `plan-to-implementation-procedure` read them as text, and `tools/check_evidence_freshness.py` reads the backticked paths of the whole Plan, so the evidence cell must keep its backticked paths.
 - The Issue's named reader `tools/fill_plan_traceability_columns.py` does not read this table (see Background); the guidance therefore does not name it.
+- Step 3a finding (plan-to-implementation-procedure, 2026-12-18): `skills/issue-to-plan/workflow.md` (Step 5, line 374) requires every `Repository Evidence` entry to cite what the inspection found and to end with the step tag `(checked in Step N)`; the evidence guideline therefore keeps that tag and the backticked paths and shortens only narrative. `rules/workflow-lifecycle.md` lines 81-84 (Freeze criteria) and `rules/tool-gates.md` line 65 also name the columns and are named in the reader list as non-tool readers. `tools/generate_requirement_traceability.py` changed after planning (a root-file regex fix); the claim that it reads the requirement and tests cells still holds, and the evidence revision was re-recorded.
 - Overlap judgment (Step 8b): no other open Plan targets `templates/plan.md` (checked by `check_plan_target_overlaps.py` at Freeze).
 
 ## Unknowns
@@ -119,7 +120,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reader list and size guideline in `templates/plan.md` | Pending | — | — | |
+| 1 | Reader list and size guideline in `templates/plan.md` | In Progress | — | — |  |
 | 2 | Structure, size, and gate verification | Pending | — | — | |
 
 ### Blocker Log
@@ -130,7 +131,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-133059_01_templates_plan.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,7 +140,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261218-130923
-- **Evidence revision**: 5363e7fda7dcbdabdbf3743b70284d43c0e66c6f
+- **Evidence revision**: 15181bf0244a1f66d3f4e804f4fc1fbc9008f1dc
 - **Related target files**: `templates/plan.md`
 
 ### Requirement Traceability
@@ -151,3 +152,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue: Implementation Intent (propose a size guideline); measured cell lengths over 446 rows | `templates/plan.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | N/A | Derived from confirmed evidence |
 | REQ-003 | Issue: Constraints, Acceptance Criteria (existing plans pass the structure checks); `tools/generate_workitem.py:136` | `templates/plan.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue: Background (template 14.6 KB); `templates/plan.md` size 14883 B vs the 20480 B limit | `templates/plan.md` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-133059 -->

@@ -27,17 +27,19 @@ Medium
 - `REQ-001`: Step 2 of `skills/plan-to-implementation-procedure/workflow.md` names the exact `uv run python tools/view_md_sections.py {plan_path} --section ...` command that prints the orientation sections (the five sections of the Design) and no longer says to read the Plan in full.
 - `REQ-002`: The sections are chosen so the printed output is at most 35% of the Plan's size on three archived Plans (measured with the five sections: 33.6%, 26.3%, 28.4%), and the workflow states that any other section is read on demand by the same tool.
 - `REQ-003`: Every Step 2 check keeps its text and meaning (structure check first, `Frozen` confirmation, start conditions, short-circuit, Revalidation, Source issue extraction), and Step 3a still states that it verifies each claim against the repository.
-- `REQ-004`: The `view_md_sections.py` rows of `tools/TOOL_DESCRIPTIONS.md` name the pipeline use and the command; `uv run python tools/check_tool_descriptions_sync.py` passes.
+- `REQ-004`: The `view_md_sections.py` index row of `tools/TOOL_DESCRIPTIONS.md` (line 160; the tool has no detail row) names the pipeline use and the command; `uv run python tools/check_tool_descriptions_sync.py` passes.
 - `REQ-005`: The size of the workflow file does not exceed its recorded ceiling; when the file shrinks, the `tools/check_skill_size_baseline.txt` row is tightened in the same change; when it grows, the ceiling is raised with a note in the same change.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
+Amended 2026-12-18 (fallout): added skills/plan-to-implementation-procedure/SKILL.md — The Step 2 row at line 38 says 'then read the Plan in full', which contradicts the new Step 2 text
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `skills/plan-to-implementation-procedure/workflow.md` | Modify: replace the read-in-full bullet of Step 2 with the orientation command and the on-demand rule | Step 2 line 115 says "Read the target plan file in full" | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-005`; AC-1, AC-2, AC-3, AC-5 | `## Step 2: Read the Target Plan File` at line 106 and the bullet at line 115; the output sizes measured in Background with `tools/view_md_sections.py` on four archived Plans (checked in Step 3) | `tools/check_skill_size.py` | Verified |
-| `tools/TOOL_DESCRIPTIONS.md` | Modify: add the orientation-read use and command to the index row and detail row of `view_md_sections.py` | The index row (line 160) describes the generic tool only | `REQ-004`; AC-4 | Index row at line 160 (`view_md_sections.py`, Tool index); `tools/check_tool_descriptions_sync.py` guards the file (checked in Step 3) | `tools/check_tool_descriptions_sync.py` | Verified |
+| `tools/TOOL_DESCRIPTIONS.md` | Modify: add the orientation-read use and command to the index row of `view_md_sections.py` (the tool has no detail row) | The index row (line 160) describes the generic tool only | `REQ-004`; AC-4 | Index row at line 160 (`view_md_sections.py`, Tool index); `tools/check_tool_descriptions_sync.py` guards the file (checked in Step 3) | `tools/check_tool_descriptions_sync.py` | Verified |
 | `tools/check_skill_size_baseline.txt` | Modify: re-record the ceiling row of the workflow file in the direction the file moved | The row `skills/plan-to-implementation-procedure/workflow.md	30824` (line 37) is the current size, so any byte added or removed moves it | `REQ-005`; AC-5 | Row at line 37 equals the measured 30824 B of the file (checked in Step 3); the Plan template requires a baseline row when a change moves a baselined size | `tools/check_skill_size.py` | Verified |
+| `skills/plan-to-implementation-procedure/SKILL.md` | Modify: change the Step 2 row of the Phase overview from reading the Plan in full to the orientation read | The Step 2 row at line 38 says 'then read the Plan in full', which contradicts the new Step 2 text | REQ-001 / AC-1 | `skills/plan-to-implementation-procedure/SKILL.md` line 38 (Phase overview row 2) and line 42; no test pins the text (checked in Step 3a of plan-to-implementation-procedure) | `tools/check_skills_references.py` | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -51,7 +53,7 @@ Medium
 - AC-1 (`REQ-001`): Step 2 contains the command `uv run python tools/view_md_sections.py {plan_path} --section "## Goal" --section "## Scope" --section "## Unknowns" --section "## Implementation Target Files" --section "## Implementation steps"` and the phrase "in full" no longer applies to the Plan.
 - AC-2 (`REQ-002`): Running that command on the flowrev018, flowrev020, and flowrev002 Plans prints at most 35% of each Plan's bytes (33.6%, 26.3%, 28.4% measured) and exits 0; the text states that other sections are read on demand.
 - AC-3 (`REQ-003`): A diff of Step 2 shows only the replaced bullet and its on-demand rule; the structure check, Freeze, start conditions, short-circuit, Revalidation, and Source issue bullets are byte-identical.
-- AC-4 (`REQ-004`): Both `view_md_sections.py` rows name the command and `uv run python tools/check_tool_descriptions_sync.py` exits 0.
+- AC-4 (`REQ-004`): The `view_md_sections.py` index row names the command and `uv run python tools/check_tool_descriptions_sync.py` exits 0.
 - AC-5 (`REQ-005`): `uv run python tools/check_skill_size.py` exits 0 and reports no stale ceiling for the workflow file.
 
 ## Tests
@@ -67,6 +69,7 @@ Medium
 - The Issue's "about a quarter of the plan size" is read as "at most 35%": the five chosen sections measure 33.6% (flowrev018), 26.3%, 28.4%, and 25.1% (wfimp005), so a quarter is reached on one of four Plans and the largest Plan is a third. A strict quarter would require dropping part of the target table, which is the canonical scope, or splitting a section, which changes the template (out of scope). The owner may tighten the criterion later (UNK-01).
 - The orientation set includes `## Unknowns` because Step 2's start conditions need the `Blocking?` column, so the Unknowns check is made in the same read.
 - Later steps that need another section (Step 3a: Background, Acceptance Criteria, Risks, Design for a claim; Step 3: Requirement Traceability) read it with the same tool; Step 3a text is not changed.
+- Step 3a finding (plan-to-implementation-procedure, 2026-12-18): `skills/plan-to-implementation-procedure/SKILL.md` line 38 (Phase overview, Step 2 row) also says "then read the Plan in full"; it was added as target row 4 by a fallout amendment. The Plan for wfimp011 edits the same file at the pointer line 42 ("See `workflow.md`"); different lines, compatible.
 - Overlap judgment (Step 8b): the Plans for wfimp011 and wfimp013 also edit `skills/plan-to-implementation-procedure/workflow.md` and `tools/check_skill_size_baseline.txt`; they edit other steps, so they are compatible, and a later Plan re-reads the baseline row it records. The Plans for wfimp011 and wfimp012 also edit `tools/TOOL_DESCRIPTIONS.md`, in the rows of other tools (`check_skills_references.py`, `run_validation_gates.py`, `check_plan_target_rows.py`, `_validation_gate_report.py`), while this Plan edits the `view_md_sections.py` rows: compatible, no ordering needed.
 
 ## Unknowns
@@ -81,6 +84,7 @@ Medium
 | `skills/plan-to-implementation-procedure/workflow.md` | Modify | Medium: every `plan-to-implementation-procedure` cycle reads it | 30 | High (100% single author) | not applicable (not rsynced) |
 | `tools/TOOL_DESCRIPTIONS.md` | Modify | Low: two table rows | 140 | High (100% single author) | not applicable (not rsynced) |
 | `tools/check_skill_size_baseline.txt` | Modify | Low: one ceiling row | 20 | High (100% single author) | not applicable (not rsynced) |
+| `skills/plan-to-implementation-procedure/SKILL.md` | Modify | Medium: entry point of every cycle of the skill | N/A | N/A | not applicable (not rsynced) |
 
 ## Design
 - Path A: 3 target rows, no public interface change, no schema change; documentation-only edits.
@@ -92,8 +96,9 @@ Medium
 ## Implementation steps
 1. **Phase 1: Workflow text**
    - [ ] In `skills/plan-to-implementation-procedure/workflow.md` Step 2, replace the read-in-full bullet with the orientation command and the on-demand rule, and measure the output on three archived Plans (`REQ-001`, `REQ-002`, `REQ-003`; `skills/plan-to-implementation-procedure/workflow.md`)
+   - [ ] Modify: change the Step 2 row of the Phase overview from reading the Plan in full to the orientation read (REQ-001; `skills/plan-to-implementation-procedure/SKILL.md`) — amendment 2026-12-18
 2. **Phase 2: Tool documentation**
-   - [ ] Add the pipeline use and the command to the index row and detail row of `view_md_sections.py` (`REQ-004`; `tools/TOOL_DESCRIPTIONS.md`)
+   - [ ] Add the pipeline use and the command to the index row of `view_md_sections.py` (the tool has no detail row) (`REQ-004`; `tools/TOOL_DESCRIPTIONS.md`)
 3. **Phase 3: Size baseline and verification**
    - [ ] Re-record the workflow file's ceiling row, then run `uv run python tools/check_skill_size.py`, `uv run python tools/check_tool_descriptions_sync.py`, and `uv run python tools/run_validation_gates.py`; no deploy step: no `scripts/` or `config/` file changes (`REQ-005`; `tools/check_skill_size_baseline.txt`)
 
@@ -117,9 +122,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Orientation read in Step 2 of `skills/plan-to-implementation-procedure/workflow.md` | Pending | — | — | |
-| 2 | `view_md_sections.py` rows in `tools/TOOL_DESCRIPTIONS.md` | Pending | — | — | |
-| 3 | Baseline row and verification | Pending | — | — | |
+| 1 | Orientation read in Step 2 of `skills/plan-to-implementation-procedure/workflow.md` | In Progress | — | — |  |
+| 2 | `view_md_sections.py` rows in `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
+| 3 | Baseline row and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -129,7 +134,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-132927_01_skills_plan-to-implementation-procedure_workflow.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-132927_02_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-132927_03_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-132927_04_skills_plan-to-implementation-procedure_SKILL.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,7 +147,7 @@ N/A: no release unit
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261218-130644
 - **Evidence revision**: 5363e7fda7dcbdabdbf3743b70284d43c0e66c6f
-- **Related target files**: `skills/plan-to-implementation-procedure/workflow.md`, `tools/TOOL_DESCRIPTIONS.md`, `tools/check_skill_size_baseline.txt`
+- **Related target files**: `skills/plan-to-implementation-procedure/workflow.md`, `tools/TOOL_DESCRIPTIONS.md`, `tools/check_skill_size_baseline.txt`, `skills/plan-to-implementation-procedure/SKILL.md`
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
@@ -152,3 +160,6 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue: Constraints; `tools/check_skill_size_baseline.txt:37` | `skills/plan-to-implementation-procedure/workflow.md` | 1 | AC-1, AC-2, AC-3, AC-5 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue: Documentation Impact; `tools/TOOL_DESCRIPTIONS.md:160` | `tools/TOOL_DESCRIPTIONS.md` | 2 | AC-4 | N/A | Confirmed by repository evidence |
 | REQ-005 | Issue: Constraints; `tools/check_skill_size_baseline.txt:37` | `tools/check_skill_size_baseline.txt` | 3 | AC-5 | N/A | Confirmed by repository evidence |
+| REQ-001 | Amendment 2026-12-18: The Step 2 row at line 38 says 'then read the Plan in full', which contradicts the new Step 2 text | skills/plan-to-implementation-procedure/SKILL.md | Phase 1 | AC-1 | `tools/check_skills_references.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-132927 -->
