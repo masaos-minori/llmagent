@@ -159,3 +159,152 @@ def test_host_and_port_text_is_not_a_citation_ac2(
     out = capsys.readouterr().out
     assert out.count("--- ") == 1
     assert "192.168" not in out
+
+
+# ── --drift ───────────────────────────────────────────────────────────────────
+
+_SOURCE = "\n".join(
+    ["# header", ""]
+    + [f"filler {n}" for n in range(3, 30)]
+    + ["def target_fn():", "    return 1", ""]
+    + [f"more {n}" for n in range(33, 60)]
+)  # `target_fn` is at line 30
+
+
+@pytest.fixture()
+def drift_root(tmp_path: Path) -> Path:
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "m.py").write_text(_SOURCE, encoding="utf-8")
+    return tmp_path
+
+
+def _drift(root: Path, text: str, *extra: str) -> tuple[int, list[str]]:
+    plan = _plan(root, text)
+    import contextlib
+    import io
+
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        code = cpc.main([str(plan), "--root", str(root), "--drift", *extra])
+    return code, buffer.getvalue().splitlines()
+
+
+def test_symbol_inside_range_is_at(drift_root: Path) -> None:
+    code, out = _drift(drift_root, "`scripts/m.py:29-31` holds `target_fn`")
+    assert out[0] == "at scripts/m.py:29-31 symbol=target_fn"
+    assert out[-1] == "summary: 1 citations, at 1, near 0, far 0, absent 0, unchecked 0"
+    assert code == 0
+
+
+@pytest.mark.parametrize(
+    ("cite", "expected"),
+    [
+        ("`scripts/m.py:32-33`", "near scripts/m.py:32-33 symbol=target_fn offset=-2"),
+        ("`scripts/m.py:27-28`", "near scripts/m.py:27-28 symbol=target_fn offset=+2"),
+    ],
+)
+def test_symbol_close_to_range_is_near_with_signed_offset(
+    drift_root: Path, cite: str, expected: str
+) -> None:
+    code, out = _drift(drift_root, f"{cite} calls `target_fn`")
+    assert out[0] == expected
+    assert code == 1
+
+
+def test_far_and_the_near_option(drift_root: Path) -> None:
+    text = "`scripts/m.py:40-41` is `target_fn`"
+    code, out = _drift(drift_root, text)
+    assert out[0].startswith("near ") and "offset=-10" in out[0]
+    code, out = _drift(drift_root, text, "--near", "5")
+    assert out[0].startswith("far ") and code == 1
+    assert out[-1].startswith("summary: 1 citations, at 0, near 0, far 1")
+
+
+def test_absent_symbol(drift_root: Path) -> None:
+    code, out = _drift(drift_root, "`scripts/m.py:3-4` names `gone_fn`")
+    assert out[0] == "absent scripts/m.py:3-4 symbol=gone_fn"
+    assert code == 1
+
+
+@pytest.mark.parametrize("token", ["None", "True", "False", "self", "N/A"])
+def test_ignored_tokens_leave_the_citation_unchecked(
+    drift_root: Path, token: str
+) -> None:
+    code, out = _drift(drift_root, f"`scripts/m.py:3-4` with `{token}`")
+    assert out[0] == "unchecked scripts/m.py:3-4"
+    assert code == 0
+
+
+def test_table_cells_do_not_borrow_each_others_symbols(drift_root: Path) -> None:
+    (drift_root / "scripts" / "n.py").write_text("x = 1\n" * 10, encoding="utf-8")
+    text = (
+        "| a | b |\n|---|---|\n"
+        "| `scripts/m.py:29-31` `target_fn` | `scripts/n.py:1-2` plain |\n"
+    )
+    code, out = _drift(drift_root, text)
+    assert out[0] == "at scripts/m.py:29-31 symbol=target_fn"
+    assert out[1] == "unchecked scripts/n.py:1-2"
+    assert code == 0
+
+
+def test_line_context_outside_a_table(drift_root: Path) -> None:
+    text = "Intro `other_fn`.\n`scripts/m.py:29-31` holds `target_fn`\n"
+    _, out = _drift(drift_root, text)
+    assert out[0] == "at scripts/m.py:29-31 symbol=target_fn"
+
+
+def test_best_symbol_of_the_cell_decides(drift_root: Path) -> None:
+    _, out = _drift(drift_root, "`scripts/m.py:29-31` `gone_fn` `target_fn`")
+    assert out[0] == "at scripts/m.py:29-31 symbol=target_fn"
+
+
+def test_repeated_citation_prints_once_in_drift_mode(drift_root: Path) -> None:
+    text = "`scripts/m.py:29-31` `target_fn` and again `scripts/m.py:29-31` `target_fn`"
+    _, out = _drift(drift_root, text)
+    assert len([line for line in out if line.startswith("at ")]) == 1
+
+
+def test_missing_file_is_a_finding_in_drift_mode(drift_root: Path) -> None:
+    code, out = _drift(drift_root, "`scripts/none.py:1` `target_fn`")
+    assert out[0] == "MISSING FILE: scripts/none.py"
+    assert code == 1
+
+
+def test_out_of_range_is_a_finding_in_drift_mode(drift_root: Path) -> None:
+    code, out = _drift(drift_root, "`scripts/m.py:900` `target_fn`")
+    assert out[0].startswith("OUT OF RANGE: scripts/m.py:900")
+    assert code == 1
+
+
+def test_near_without_drift_is_a_usage_error(drift_root: Path) -> None:
+    plan = _plan(drift_root, "`scripts/m.py:1`")
+    with pytest.raises(SystemExit) as raised:
+        cpc.main([str(plan), "--root", str(drift_root), "--near", "5"])
+    assert raised.value.code == 2
+
+
+def test_unreadable_plan_exits_2_in_drift_mode(drift_root: Path) -> None:
+    assert cpc.main([str(drift_root / "none.md"), "--drift"]) == 2
+
+
+def test_default_mode_output_is_unchanged(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan(root, "Claim: `scripts/a.py:2-3` and `scripts/zz.py:1`")
+    code = cpc.main([str(plan), "--root", str(root)])
+    assert capsys.readouterr().out == (
+        "--- scripts/a.py:2-3 (3 lines total)\n"
+        "  2: line2\n"
+        "  3: line3\n"
+        "MISSING FILE: scripts/zz.py\n"
+    )
+    assert code == 1
+
+
+def test_neither_mode_writes_a_file(drift_root: Path) -> None:
+    plan = _plan(drift_root, "`scripts/m.py:29-31` `target_fn`")
+    before = sorted(p.name for p in drift_root.rglob("*"))
+    cpc.main([str(plan), "--root", str(drift_root)])
+    cpc.main([str(plan), "--root", str(drift_root), "--drift"])
+    assert sorted(p.name for p in drift_root.rglob("*")) == before
+    assert plan.read_text(encoding="utf-8") == "`scripts/m.py:29-31` `target_fn`"

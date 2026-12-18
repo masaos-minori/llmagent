@@ -58,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite Step 4 and measure the size | Pending | — | — | Gated: plans/done/20261218-114701_wfimp005_step-mapping-proposal.md phase all - the --proposal option imports propose from tools/propose_step_mapping.py, which that Plan creates |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/done/20261218-114701_wfimp005_step-mapping-proposal.md phase all - the --proposal option imports propose from tools/propose_step_mapping.py, which that Plan creates |
+| 1 | Rewrite Step 4 and measure the size | Completed | 20261218-124426 | 20261218-124426 | Cleared 20261218: owner ordered wfimp005 before wfimp006 in memo3; tools/propose_step_mapping.py now exists Files: skills/plan-to-implementation-procedure/workflow.md; 33890 -> 30721 B |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-124426 | 20261218-124426 | Cleared 20261218: owner ordered wfimp005 before wfimp006 in memo3; tools/propose_step_mapping.py now exists |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

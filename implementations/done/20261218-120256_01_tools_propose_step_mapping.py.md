@@ -84,9 +84,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the tests and confirm the classification tests fail first | Pending | — | — | |
-| 2 | Implement the module | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the smoke comparison | Pending | — | — | |
+| 1 | Write the tests and confirm the classification tests fail first | Completed | 20261218-124426 | 20261218-124426 |  |
+| 2 | Implement the module | Completed | 20261218-124426 | 20261218-124426 | Files: tools/propose_step_mapping.py, tests/tools/test_propose_step_mapping.py; mutation check (classifier always mapped) fails 7 tests; smoke on flowrev001/002/003/005/018: no confident contradiction (uncertain 2/4/1/2/6) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the smoke comparison | Completed | 20261218-124426 | 20261218-124426 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -1,17 +1,16 @@
 ## Goal
-- `REQ-007` (size baseline): set the `skills/plan-to-implementation-procedure/workflow.md` row to the size the Step 4 edit produced.
+- `REQ-006` (size baseline): set the `skills/plan-to-implementation-procedure/workflow.md` row to the size after the Step 3a edit.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the one row at about line 31. Not in scope: any other row or comment.
+- In scope: the one row (about line 31). Not in scope: other rows.
 
 ## Assumptions
-- Run after document 03. The row equals the live size: a shrink tightens it (`templates/plan.md` target-file rules), an unchanged size leaves the value as it is.
-- Compatible with the wfimp006 and wfimp007 Plans, which set the same row from the live size when they land.
+- Run after document 04, and after any of the wfimp005 and wfimp006 procedures that landed: the value is the live `wc -c`, so the order of landing does not matter. A shrink tightens the row; an unchanged size needs no edit.
 
 ## Design decisions
-- Follow the comment convention of the file: a changed value is accompanied by a short `# Re-recorded at {N} (2026-12-18, wfimp005)` note only when the size changed.
+- Add a short `# Re-recorded at {N} (2026-12-18, wfimp007)` note only when the value changes.
 
 ## Alternatives considered
 - N/A: one value.
@@ -22,14 +21,14 @@
 
 ### Procedure
 1. Read `wc -c skills/plan-to-implementation-procedure/workflow.md`.
-2. If it is below 33891, set the row `skills/plan-to-implementation-procedure/workflow.md<TAB>33891` to the new value and add the note line above the row; if it is 33891, change nothing and report that no edit was needed.
+2. If the row differs, set it (tab-separated) and add the note; otherwise report that no edit was needed.
 3. Run `uv run python tools/check_skill_size.py`.
 
 ### Method
-- Rows are tab-separated; keep the tab. Use `uv run python tools/check_skill_size.py --update-baseline` only if it rewrites nothing but this row; otherwise edit by hand.
+- Keep the tab; edit by hand unless `--update-baseline` changes only this row.
 
 ### Details
-- If document 03 reported `Blocked`, this document is not carried out.
+- If document 04 reported `Blocked`, this document is not carried out.
 
 ## Compatibility considerations
 - N/A: checker data only.
@@ -47,15 +46,15 @@
 - `AC-7` of the Plan: the row equals the file size.
 
 ## Out of Scope
-- The other baseline rows; the workflow text.
+- Other rows; the workflow text.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Set the row to the measured size | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Set the row to the measured size | Completed | 20261218-124426 | 20261218-124426 | Files: tools/check_skill_size_baseline.txt; row 30824 |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-124426 | 20261218-124426 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +68,10 @@
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-007`
-- **Source issue**: issues/20261217-195116_wfimp005_step-mapping-proposal.md
+- **Requirement ID**: `REQ-006`
+- **Source issue**: issues/20261217-195118_wfimp007_plan-evidence-drift.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: plans/20261218-114701_wfimp005_step-mapping-proposal.md
+- **Source plan**: plans/20261218-115044_wfimp007_plan-evidence-drift.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
-- **Generated at**: 20261218-120256
+- **Generated at**: 20261218-120858
 - **Related target files**: `tools/check_skill_size_baseline.txt`

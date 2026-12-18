@@ -143,10 +143,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the drift mode to `tools/check_plan_citations.py` | In Progress | — | — |  |
-| 2 | Add the tests to `tests/tools/test_check_plan_citations.py` | In Progress | — | — |  |
-| 3 | Update `templates/plan.md`, Step 3a of `skills/plan-to-implementation-procedure/workflow.md`, `tools/check_skill_size_baseline.txt`, and `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
-| 4 | Verify all six files | Pending | — | — | |
+| 1 | Add the drift mode to `tools/check_plan_citations.py` | Completed | — | 20261218-124513 |  |
+| 2 | Add the tests to `tests/tools/test_check_plan_citations.py` | Completed | — | 20261218-124513 |  |
+| 3 | Update `templates/plan.md`, Step 3a of `skills/plan-to-implementation-procedure/workflow.md`, `tools/check_skill_size_baseline.txt`, and `tools/TOOL_DESCRIPTIONS.md` | Completed | — | 20261218-124513 |  |
+| 4 | Verify all six files | Completed | — | 20261218-124513 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -156,11 +156,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-120858_01_tools_check_plan_citations.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261218-120858_03_templates_plan.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-120858_04_skills_plan-to-implementation-procedure_workflow.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-120858_05_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-120858_06_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-120858_01_tools_check_plan_citations.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261218-120858_03_templates_plan.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-120858_04_skills_plan-to-implementation-procedure_workflow.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-120858_05_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-120858_06_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

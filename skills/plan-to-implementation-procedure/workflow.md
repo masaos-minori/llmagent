@@ -187,7 +187,7 @@ writing Procedure/Method/Details for a row: look for reasons the Plan's claims a
 target file, symbol, call path, or test might be wrong — shifted line numbers, an
 already renamed/removed symbol, a dependency the Plan did not account for, a
 Requirement duplicating/contradicting another Plan, or a code path the Plan's
-Background never checked — verifying each via `rg`/Read. Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}`. Exit 0: nothing cited changed since the recorded `Evidence revision`; MUST NOT re-verify. Exit 1 (a re-verify signal, not a defect): re-verify only the files on its `changed:`, `uncommitted:`, `unrecorded:` lines. Exit 2 or a tool failure: verify all claims. For claims cited as `path:LINE`, run `uv run python tools/check_plan_citations.py {plan_path}` first; it prints each cited line (without it, read the lines).
+Background never checked — verifying each via `rg`/Read. Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}`. Exit 0: nothing cited changed since the recorded `Evidence revision`; MUST NOT re-verify. Exit 1 (a re-verify signal, not a defect): re-verify only the files on its `changed:`, `uncommitted:`, `unrecorded:` lines. Exit 2 or a tool failure: verify all claims. For claims cited as `path:LINE`, run `uv run python tools/check_plan_citations.py {plan_path} --drift` first: it reports each citation as `at`, `near`, `far`, `absent`, or `unchecked` by the symbol in its cell and exits 1 on drift (without it, read the lines).
 
 If adversarial verification finds an unconfirmed item or an inconsistency (a stale
 claim, a missing Requirement, a newly discovered dead-code reference, a duplicate or
@@ -383,22 +383,29 @@ completes and the checks below pass, without asking.
 Read these values back from each row's Step 3c/3d outcome as already recorded — MUST NOT
 recount by rescanning `implementations/`; the in-memory listing `Procedure-Specific
 Guidance` describes maintaining through Step 3 already reflects every document this
-cycle created. Verify with `uv run python tools/append_plan_work_items.py {prefix} {plan_path}
---dry-run` and `uv run python tools/check_workitem_traceability.py --plan-coverage {plan_path}`
-(exit 0 required; `finalize_procedures.py` runs the second with the per-document checks).
-Between them they cover: every row covered by a document (`Already implemented`, a
+cycle created.
+
+Finish with `uv run python tools/finish_plan_procedures.py {plan_path} --prefix {prefix}
+[--proposal | --in-progress N,M --completed N,M] [--dry-run]`. It runs, in order, the
+acceptance check (`finalize_procedures.py`), the `Work Items Created` rows
+(`append_plan_work_items.py`), the step statuses (`set-step-status`), and the archive
+(`close-plan`), and stops at the first failing stage. `--proposal` takes the statuses from
+`tools/propose_step_mapping.py` and refuses on an `uncertain` step or a Plan Gap candidate.
+The acceptance check covers: every row covered by a document (`Already implemented`, a
 `Partially implemented` remainder, newly created, or a companion of a code row's document),
 at most one document per code or standalone row, one target file per document, no companion
 also a target or companion elsewhere, the release unit, and every Execution Status step
 `Pending`. A row that ended `Blocked`, `Plan Gap`, or the terminal `Needs confirmation` has no
-document and fails. Check by hand only what neither tool reads:
+document and fails. Check by hand only what no tool reads:
 - no file outside `Implementation Target Files` was added as a modification target during this
   cycle (an additional target file discovery MUST already have been reported `Blocked` and
   resolved per Step 3);
 - each caveat from a non-blocking `Needs confirmation` is recorded in its document's
   `Assumptions`.
-The checklist for a run without these tools is in `workflow-edge.md` "Step 4: manual
-verification".
+Without the tools, follow `workflow-edge.md` "Step 4: append_plan_work_items.py" and "Step 4:
+manual verification"; a manual `Work Items Created` row has Item ID = the document's path,
+Related Step = the mapped step number(s), Type `Procedure`, Status `Pending`, Owner and Due
+Date `—`.
 
 If any of the above does not hold, MUST NOT proceed to the move — report `Blocked`, list
 every uncovered row with its outcome (`Blocked` / `Plan Gap` / `Needs confirmation`),
@@ -408,37 +415,29 @@ implemented` classification once the cause is resolved.
 This workflow MUST update the Plan's own `### Execution Status` table (in
 `plans/{filename}.md`) before the move — MUST NOT leave any row `Pending` once
 its outcome is known. That table has one row per Plan `Implementation steps` entry
-(same numbering — see `issue-to-plan` Step 5), not one row per `Implementation Target
-Files` row. A procedure document carries out the modification of one file plus its companions (a
+(same numbering as `issue-to-plan` Step 5), not one row per `Implementation Target
+Files` row. A procedure document modifies one file plus its companions (a
 step citing a companion's `File Path` maps to the same document), so only a
-step that modifies a cited `File Path` is mapped to procedures. A step that only runs
+step that modifies a cited `File Path` is mapped. A step that only runs
 checks or gates, records a baseline, deploys, or waits for a user decision modifies no
-file: leave its row as it is — `code-implementation` or a person carries it out — and it
+file: leave its row as it is (`code-implementation` or a person carries it out); it
 does not count against the `Pending` rule below. If you cannot tell whether a step
-modifies a file, treat it as unmapped and say so in the final report. For each mapped
+modifies a file, treat it as unmapped and report it.
+`tools/propose_step_mapping.py {plan_path}` proposes verdicts (`mapped`, `unmapped`,
+`uncertain`) and commands without writing; decide each `uncertain` step. For each mapped
 step N, once every `Implementation Target Files` row it cites has an outcome, mark row N
 `In Progress` if any of those rows' procedure document was newly generated this cycle,
 or `Completed` if every one was matched as `Already implemented`. If a `File Path` is
 modified by no step, report `Plan Gap: no Implementation step modifies {path}`. Use `uv run python tools/manage_workitem_stage.py set-step-status
-plan {plan_path} --step {N} {status}` — not `--description`, which updates only the
-first row whose Description merely contains the given text — rather than editing the
-table directly. This is
-separate from each generated document's own Execution Status table and from `code-implementation`'s later
-marking of the same row `Completed`; this Step's update reflects only what this cycle
-observed (procedure generated vs. already implemented).
+plan {plan_path} --step {N} {status}` (not `--description`, which updates only the
+first row whose Description contains the text), not the table directly. This is
+separate from each document's own Execution Status table and `code-implementation`'s later
+`Completed` marking; it reflects only this cycle's observation (generated vs. already implemented).
 MUST NOT proceed to the move below while any mapped row remains `Pending` — if a row's
 outcome genuinely cannot be determined this cycle, report `Blocked` instead of
 leaving it `Pending` silently.
 
-### Record the generated documents in the Plan
-
-Add one row to the Plan's `### Work Items Created` table for each procedure document
-generated this cycle (replacing the placeholder row on the first one): Item ID = the
-document's repository-relative path, Related Step = the mapped step number(s), Type =
-`Procedure`, Status = `Pending`, Owner and Due Date = `—`. Prefer `uv run python tools/append_plan_work_items.py {prefix} {plan_path}`, which checks
-the pass and writes the rows; on a refusal or absence, edit directly (`workflow-edge.md`
-"Step 4: append_plan_work_items.py"). Updating their Status after execution is done by `uv run python
-tools/close_procedures_batch.py` (see `skills/code-implementation/workflow.md` Step 7).
+Updating the Work Items Status after execution is done by `tools/close_procedures_batch.py` (`skills/code-implementation/workflow.md` Step 7).
 
 Apply `rules/workflow-lifecycle.md` Archival Move and Completion Criteria in full. This workflow's move: `plans/{filename}.md` to
 `plans/done/{filename}.md`, using `git mv` only.
@@ -449,55 +448,7 @@ verified (both locations checked, per Archival Move), or this Plan's cycle ended
 progress report once, then (per Multi-file processing) begin Step 1 for the next
 target Plan, or end the batch if none remain.
 
-Prefer `uv run python tools/manage_workitem_stage.py close-plan
-{plan_path}` over a direct `git mv` — it stages the Plan file first
-if it has uncommitted changes (commonly this Step's own Execution Status
-update above, or an earlier Step 3a correction), then performs the move; it refuses
-(non-zero exit, no move) only if the source is missing or the destination already
-exists. Only the Plan file is staged; unrelated uncommitted
-changes are left untouched and do not block the move. The rename lands in
-the next real commit with the work it belongs to and no `chore: auto-commit ...` commit is
-created (`skills/git-commit-and-sync/workflow.md` Phase 2 includes such staged renames in
-the cycle's commit). Pass `--commit` only to commit the dirty Plan first. Fall back to the direct `git mv` command only if the tool is
+`close-plan` stages the Plan before the move, so the rename lands in the next real commit and no
+`chore: auto-commit ...` commit is created (`skills/git-commit-and-sync/workflow.md` Phase 2); pass
+`--commit` only to commit the dirty Plan first. Fall back to the direct `git mv` only if the tool is
 unavailable.
-
-After a `0` exit, independently verify the same checklist `rules/workflow-lifecycle.md`
-Archival Move requires for the manual `git mv` fallback: destination file exists,
-source file no longer exists, and the move is recorded as a Git rename — a `0` exit
-alone is not sufficient evidence per `rules/ai-execution.md` Repository Tool Usage #8,
-regardless of which path (tool call or manual fallback) performed the move.
-
-### Final report
-
-Emit once per Plan, whether the cycle ended moved or `Blocked`.
-
-Use the compact form when the cycle had none of these deviations: a row `Already
-implemented` or `Partially implemented`, a non-blocking `Needs confirmation` caveat, a
-`Plan Gap`, an uncovered row, a Step 3a edit to the Plan, an unmapped Plan step, a
-Plan-level overlap, a gated procedure, or `Blocked`. Report three lines: the Plan path and
-outcome (`moved to plans/done/`); the generated documents in `seq` order as paths; and
-`Validation:` the coverage, structure, and stale results, with the next step (run
-`code-implementation` over the documents in `seq` order). Any deviation requires the full
-form: load `skills/plan-to-implementation-procedure/workflow-edge.md` and follow its
-"Final report: full form" section.
-
----
-
-## Procedure-Specific Guidance
-
-- In Step 3, check "already implemented" status by first matching `target_file_slug`
-  against file names under `implementations/` and `implementations/done/` as a cheap
-  filter; only when a name matches, read that matched file's content (not the full
-  target source file) to confirm its stated scope actually covers the current row
-  before deciding to skip.
-  Capture the `implementations/` and `implementations/done/` directory listing once at
-  the start of Step 3's row-processing loop, and reuse it for every row's filter check
-  rather than re-scanning the filesystem per row. If this same pass writes a new file for
-  an earlier row, update the in-memory listing to include it (MUST NOT re-scan the
-  filesystem) before checking any later row against it. After a context compaction or a
-  resumed session the in-memory listing is gone: capture it again once, then continue.
-- In Step 3, perform the per-row investigation (reading the related source file to
-  write Method/Details) sequentially; read only the relevant sections of the target
-  source file (locate them with grep first, then read a limited range) rather than the
-  full file. Retain only what is needed for the procedure document, not full file
-  contents.

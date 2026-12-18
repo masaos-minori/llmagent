@@ -279,4 +279,7 @@ Audit basis (2026-10-24): for each section name, `rg -F` over
 Name every file a claim relies on in its `Repository Evidence` cell, in backticks:
 `tools/check_evidence_freshness.py` derives the files the `Evidence revision` covers from the
 backticked paths of the Plan, and a claim that relies on an unnamed file is verified in full by a
-later phase.
+later phase. A line number in a citation is a hint: put the symbol or quoted content next to it
+in the same cell, because that identifies the location after the file shifts;
+`uv run python tools/check_plan_citations.py {plan} --drift` reports a citation whose symbol is no
+longer at the cited line.

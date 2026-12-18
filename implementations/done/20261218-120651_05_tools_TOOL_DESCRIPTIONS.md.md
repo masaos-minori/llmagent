@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the index row and the detail row | Pending | — | — | Gated: plans/done/20261218-114701_wfimp005_step-mapping-proposal.md phase all - the --proposal option imports propose from tools/propose_step_mapping.py, which that Plan creates |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/done/20261218-114701_wfimp005_step-mapping-proposal.md phase all - the --proposal option imports propose from tools/propose_step_mapping.py, which that Plan creates |
+| 1 | Add the index row and the detail row | Completed | 20261218-124426 | 20261218-124426 | Cleared 20261218: owner ordered wfimp005 before wfimp006 in memo3; tools/propose_step_mapping.py now exists Files: tools/TOOL_DESCRIPTIONS.md, tools/check_tool_descriptions_sync.py (verb finish added: out-of-plan fallout, owner approved) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-124426 | 20261218-124426 | Cleared 20261218: owner ordered wfimp005 before wfimp006 in memo3; tools/propose_step_mapping.py now exists |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

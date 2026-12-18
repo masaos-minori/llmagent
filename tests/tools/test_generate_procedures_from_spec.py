@@ -381,3 +381,209 @@ def test_generated_documents_pass_the_release_unit_rule_of_the_appender(
             "unit": release_unit(_document(root, name)),
         }
         assert _phase_findings(doc, phases[path], units) == []
+
+
+# ── shared and default blocks ─────────────────────────────────────────────────
+
+
+def _sections(**present: str) -> str:
+    """A block body holding the named sections (keyword `_` for a space), in template order."""
+    parts = []
+    for name in gps.SECTION_ORDER:
+        key = name.replace(" ", "_")
+        if key in present:
+            parts.append(f"## {name}\n{present[key]}\n")
+    return "\n".join(parts)
+
+
+def _full_body(path: str, **overrides: str) -> str:
+    base = {
+        "Goal": f"Do the thing for {path}.",
+        "Scope": "scope",
+        "Assumptions": "- own assumption",
+        "Design_decisions": "- own decision",
+        "Implementation": "### Target file\n`x`",
+        "Validation_plan": "- plan",
+        "Completion_criteria": "- done",
+        "Out_of_Scope": "- nothing",
+        "Execution_Status": "### Execution Status\n| a |\n|---|\n| b |",
+        "Traceability": _BODY.format(path=path).split("## Traceability\n")[1],
+    }
+    base.update({k.replace(" ", "_"): v for k, v in overrides.items()})
+    return _sections(**base)
+
+
+def _spec_with(leading: str, *blocks: tuple[str, str, str]) -> str:
+    out = leading
+    for seq, path, body in blocks:
+        out += f"<!-- procedure: {seq} {path} -->\n{body}\n"
+    return out
+
+
+def _heading_names(body: str) -> list[str]:
+    return [line[3:] for line in body.splitlines() if line.startswith("## ")]
+
+
+def test_shared_text_lands_once_at_the_end_of_each_blocks_section() -> None:
+    spec = _spec_with(
+        "<!-- shared: Assumptions -->\n- shared assumption\n",
+        ("01", PATHS[0], _full_body(PATHS[0])),
+        ("02", PATHS[1], _full_body(PATHS[1])),
+    )
+    blocks = gps.load_blocks(spec)
+    for block in blocks:
+        section = block.body.split("## Assumptions\n")[1].split("\n## ")[0]
+        assert section.strip().splitlines() == [
+            "- own assumption",
+            "",
+            "- shared assumption",
+        ]
+        assert block.body.count("- shared assumption") == 1
+        assert "\n\n## Design decisions" in block.body
+
+
+def test_block_already_holding_the_shared_text_keeps_one_copy() -> None:
+    body = _full_body(PATHS[0], Assumptions="- own\n- shared assumption")
+    spec = _spec_with(
+        "<!-- shared: Assumptions -->\n- shared assumption\n", ("01", PATHS[0], body)
+    )
+    assert gps.load_blocks(spec)[0].body.count("- shared assumption") == 1
+
+
+def test_two_shared_sections_both_land() -> None:
+    spec = _spec_with(
+        "<!-- shared: Assumptions -->\nA-text\n<!-- shared: Out of Scope -->\nO-text\n",
+        ("01", PATHS[0], _full_body(PATHS[0])),
+    )
+    body = gps.load_blocks(spec)[0].body
+    assert "A-text" in body.split("## Design decisions")[0]
+    assert (
+        body.split("## Out of Scope")[1].split("## Execution Status")[0].count("O-text")
+        == 1
+    )
+
+
+def test_default_is_inserted_at_the_template_position() -> None:
+    spec = _spec_with(
+        "<!-- default: Rollback considerations -->\nN/A: revert.\n"
+        "<!-- default: Security considerations -->\nN/A: none.\n",
+        ("01", PATHS[0], _full_body(PATHS[0])),
+    )
+    names = _heading_names(gps.load_blocks(spec)[0].body)
+    assert names.index("Implementation") < names.index("Security considerations")
+    assert names.index("Security considerations") < names.index(
+        "Rollback considerations"
+    )
+    assert names.index("Rollback considerations") < names.index("Validation plan")
+
+
+def test_default_goes_after_a_present_neighbour() -> None:
+    body = _full_body(PATHS[0], Compatibility_considerations="- own compat")
+    spec = _spec_with(
+        "<!-- default: Rollback considerations -->\nN/A: revert.\n",
+        ("01", PATHS[0], body),
+    )
+    names = _heading_names(gps.load_blocks(spec)[0].body)
+    assert names.index("Compatibility considerations") < names.index(
+        "Rollback considerations"
+    )
+    assert names.index("Rollback considerations") < names.index("Validation plan")
+
+
+def test_block_with_its_own_heading_keeps_its_text_over_the_default() -> None:
+    body = _full_body(PATHS[0], Rollback_considerations="own rollback")
+    spec = _spec_with(
+        "<!-- default: Rollback considerations -->\nN/A: revert.\n",
+        ("01", PATHS[0], body),
+    )
+    out = gps.load_blocks(spec)[0].body
+    assert "own rollback" in out and "N/A: revert." not in out
+
+
+def test_spec_without_leading_blocks_expands_to_the_same_bodies() -> None:
+    spec = _spec_with("", ("01", PATHS[0], _full_body(PATHS[0])))
+    assert gps.load_blocks(spec) == gps.parse_spec(spec)
+
+
+def test_text_before_the_first_delimiter_still_fails_with_the_old_message() -> None:
+    for text in (
+        "stray text\n<!-- procedure: 01 a -->\nbody\n",
+        "stray\n<!-- shared: Assumptions -->\nx\n<!-- procedure: 01 a -->\nb\n",
+    ):
+        with pytest.raises(gps.gw.GenerationError, match="text before the first"):
+            gps.load_blocks(text)
+
+
+def test_other_comment_inside_a_block_stays_body_text() -> None:
+    body = _full_body(PATHS[0]) + "\n<!-- other -->\n"
+    spec = _spec_with("", ("01", PATHS[0], body))
+    assert "<!-- other -->" in gps.load_blocks(spec)[0].body
+
+
+@pytest.mark.parametrize(
+    ("leading", "message"),
+    [
+        ("<!-- shared: Goal -->\nx\n", "not allowed"),
+        ("<!-- default: Assumptions -->\nx\n", "not allowed"),
+        ("<!-- shared: Assumptions -->\na\n<!-- shared: Assumptions -->\nb\n", "twice"),
+        ("<!-- default: Rollback considerations -->\n\n", "no text"),
+        ("<!-- shared: Design decisions -->\nx\n", "no '## Design decisions'"),
+    ],
+)
+def test_invalid_leading_blocks_are_refused_before_any_write(
+    root: Path, capsys: pytest.CaptureFixture[str], leading: str, message: str
+) -> None:
+    body = _full_body(PATHS[0])
+    if "Design decisions" in leading:
+        body = body.replace("## Design decisions\n- own decision\n", "")
+    plan_before = (root / "plans" / PLAN_NAME).read_text(encoding="utf-8")
+    assert _run(root, _spec_with(leading, ("01", PATHS[0], body))) == 2
+    assert message in capsys.readouterr().err
+    assert _written(root) == []
+    assert (root / "plans" / PLAN_NAME).read_text(encoding="utf-8") == plan_before
+
+
+def test_leading_block_after_the_first_procedure_is_refused(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    spec = (
+        _spec_with(
+            "",
+            ("01", PATHS[0], _full_body(PATHS[0])),
+        )
+        + "<!-- shared: Assumptions -->\nx\n"
+    )
+    assert _run(root, spec) == 2
+    assert "before the first procedure block" in capsys.readouterr().err
+    assert _written(root) == []
+
+
+def test_missing_required_section_without_default_is_rejected_by_the_real_checker(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import tools.check_workitem_structure as cws
+    from tools.check_workitem_structure import (
+        find_missing_sections,
+        load_template_specs,
+    )
+
+    spec = load_template_specs()["implementation"]
+    monkeypatch.setattr(cws, "ROOT_DIR", root)
+    body = _full_body(PATHS[0])
+    assert _run(root, _spec_with("", ("01", PATHS[0], body))) == 0
+    path = root / "implementations" / f"{STAMP}_01_tests_tools_test_demo.py.md"
+    details = [finding["detail"] for finding in find_missing_sections(path, spec)]
+    assert "missing required section: ## Rollback considerations" in details
+    path.unlink()
+    leading = "".join(
+        f"<!-- default: {name} -->\nN/A: none.\n" for name in gps.DEFAULT_SECTIONS
+    )
+    assert _run(root, _spec_with(leading, ("01", PATHS[0], body))) == 0
+    assert find_missing_sections(path, spec) == []
+
+
+def test_section_order_equals_the_template_headings() -> None:
+    from tools.check_workitem_structure import load_template_specs
+
+    template = load_template_specs()["implementation"].required_headings
+    assert tuple(h.removeprefix("## ").strip() for h in template) == gps.SECTION_ORDER

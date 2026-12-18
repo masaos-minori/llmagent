@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the index row and the detail row | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the index row and the detail row | Completed | 20261218-124426 | 20261218-124426 | Files: tools/TOOL_DESCRIPTIONS.md, tools/check_tool_descriptions_sync.py (verb propose added: out-of-plan fallout, owner approved) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-124426 | 20261218-124426 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

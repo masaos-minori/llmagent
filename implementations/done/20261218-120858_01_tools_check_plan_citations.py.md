@@ -73,9 +73,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the tests and confirm the classification tests fail first | Pending | — | — | |
-| 2 | Implement the drift mode | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the smoke runs | Pending | — | — | |
+| 1 | Write the tests and confirm the classification tests fail first | Completed | 20261218-124426 | 20261218-124426 |  |
+| 2 | Implement the drift mode | Completed | 20261218-124426 | 20261218-124426 | Files: tools/check_plan_citations.py, tests/tools/test_check_plan_citations.py; classify mutation fails 5 tests; smoke on flowrev009/005/002/018/020 current and at evidence revision (009, 005, 020) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the smoke runs | Completed | 20261218-124426 | 20261218-124426 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

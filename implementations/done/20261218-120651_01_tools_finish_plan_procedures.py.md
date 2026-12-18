@@ -73,9 +73,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the tests and confirm the stop-rule tests fail first | Pending | — | — | Gated: plans/done/20261218-114701_wfimp005_step-mapping-proposal.md phase all - the --proposal option imports propose from tools/propose_step_mapping.py, which that Plan creates |
-| 2 | Implement the module | Pending | — | — | Gated: plans/done/20261218-114701_wfimp005_step-mapping-proposal.md phase all - the --proposal option imports propose from tools/propose_step_mapping.py, which that Plan creates |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the dry run | Pending | — | — | Gated: plans/done/20261218-114701_wfimp005_step-mapping-proposal.md phase all - the --proposal option imports propose from tools/propose_step_mapping.py, which that Plan creates |
+| 1 | Write the tests and confirm the stop-rule tests fail first | Completed | 20261218-124426 | 20261218-124426 | Cleared 20261218: owner ordered wfimp005 before wfimp006 in memo3; tools/propose_step_mapping.py now exists |
+| 2 | Implement the module | Completed | 20261218-124426 | 20261218-124426 | Cleared 20261218: owner ordered wfimp005 before wfimp006 in memo3; tools/propose_step_mapping.py now exists Files: tools/finish_plan_procedures.py, tests/tools/test_finish_plan_procedures.py; stop-rule mutation fails 5 tests; dry run over wfimp007 left the tree unchanged; Gated markers cleared by owner order in memo3 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the dry run | Completed | 20261218-124426 | 20261218-124426 | Cleared 20261218: owner ordered wfimp005 before wfimp006 in memo3; tools/propose_step_mapping.py now exists |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

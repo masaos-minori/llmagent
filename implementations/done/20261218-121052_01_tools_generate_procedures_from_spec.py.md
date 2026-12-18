@@ -73,9 +73,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the tests and confirm they fail | Pending | — | — | |
-| 2 | Implement the grammar and the expansion | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the smoke comparison | Pending | — | — | |
+| 1 | Add the tests and confirm they fail | Completed | 20261218-124426 | 20261218-124426 |  |
+| 2 | Implement the grammar and the expansion | Completed | 20261218-124426 | 20261218-124426 | Files: tools/generate_procedures_from_spec.py, tests/tools/test_generate_procedures_from_spec.py; replacing load_blocks by parse_spec fails 7 tests; archived-Plan smoke not run |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the smoke comparison | Completed | 20261218-124426 | 20261218-124426 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

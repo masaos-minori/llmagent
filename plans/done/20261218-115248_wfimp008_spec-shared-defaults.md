@@ -131,9 +131,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Grammar and expansion in `tools/generate_procedures_from_spec.py` | In Progress | — | — |  |
-| 2 | Tests in `tests/tools/test_generate_procedures_from_spec.py` | In Progress | — | — |  |
-| 3 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
+| 1 | Grammar and expansion in `tools/generate_procedures_from_spec.py` | Completed | — | 20261218-124518 |  |
+| 2 | Tests in `tests/tools/test_generate_procedures_from_spec.py` | Completed | — | 20261218-124518 |  |
+| 3 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | Completed | — | 20261218-124518 |  |
 | 4 | Verification of all three files | Pending | — | — | |
 
 ### Blocker Log
@@ -144,8 +144,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-121052_01_tools_generate_procedures_from_spec.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261218-121052_03_tools_TOOL_DESCRIPTIONS.md.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261218-121052_01_tools_generate_procedures_from_spec.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261218-121052_03_tools_TOOL_DESCRIPTIONS.md.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
