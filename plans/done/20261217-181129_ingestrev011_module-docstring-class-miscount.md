@@ -30,6 +30,7 @@ Step 2 corrections to the Issue's wording:
 - `ChunkFactory(` is constructed 11 times in `tests/rag/ingestion/test_ingester.py`, which is why the class keeps its name.
 - Two sibling Plans change the neighbours of these docstrings: the ingestrev001 Plan adds a per-run read cache constructed in `RagIngester.__init__` (a memo helper, not a concern class), and the ingestrev005 Plan rewrites the worker-count ownership sentence in `embedding.py`.
 - `uv run mypy scripts` reports 503 source files; the ingestion tests collect 530 tests at HEAD `632771286`.
+- Re-verification 20261218 (all eighteen recorded files unchanged since the evidence revision except `tools/check_docstrings_baseline.txt`): recorded baselines corrected — `uv run mypy scripts` reports 500 source files, `tests/rag/ingestion` collects 563 tests, and the docstring baseline now carries 240 grandfathered entries (`uv run python tools/check_docstrings.py` prints "OK - no new violations (240 grandfathered in the baseline)"); the five removed baseline lines are unrelated `mcp_servers/` fixes, not ingestion entries. The claims this Plan depends on hold unchanged: `rag/ingestion/document_manager.py`, `rag/ingestion/etag_manager.py` and `rag/ingestion/ingester.py` are still baselined `missing separator`, `chunk_preparation.py` is still absent from the baseline, and `check_docstrings_baseline.txt` must stay unchanged by this Plan. Anchors re-confirmed: `ingester.py` docstring "Thin orchestrator delegating to 7 concern-specific classes" at `:4` listing six names at `:5-6` and the `Pipeline position` line at `:8`; `chunk_preparation.py` docstring "Isolate chunk creation logic from ingester.py into ChunkFactory class." at `:4` with the em-dash ownership sentence at `:6-7`; `document_manager.py` and `etag_manager.py` both open with the docstring opener and no shebang, and a `head -1` sweep over `scripts/rag/ingestion/*.py` finds no third module without a shebang. `ChunkFactory(` is constructed 11 times in `tests/rag/ingestion/test_ingester.py` (re-counted). The dependent plans are archived with their procedure batches: ingestrev005 `20261218-111732` (the ownership sentence) and ingestrev001 `20261218-101924` (the per-run read cache the docstring names); ingestrev008 batch `20261218-120233` edits `chunk_preparation.py` code, this Plan its docstring.
 
 ## Problem
 - The count and the list disagree in the sentence meant to tell a newcomer how the orchestrator is decomposed; the omitted class is the one whose responsibilities are contested elsewhere in this batch.
@@ -82,7 +83,7 @@ Docstring-only and shebang-only edits, written after the Plans that settle the n
 
 ## Tests
 - No new test (docstring wording is not behavior). `uv run pytest tests/rag/ingestion -q` confirms nothing changed; the collected count stays at its value before this Plan.
-- Gate check: `uv run python tools/check_docstrings.py` must print the same grandfathered count (245) with no new or stale entry; a mutation check is a single deliberate probe: add an em dash to the new `document_manager.py` docstring and confirm the gate reports a stale entry, then remove it.
+- Gate check: `uv run python tools/check_docstrings.py` must print the same grandfathered count (240 at the 20261218 re-verification; 245 at the evidence revision) with no new or stale entry; a mutation check is a single deliberate probe: add an em dash to the new `document_manager.py` docstring and confirm the gate reports a stale entry, then remove it.
 - Coverage: no executable change; `diff-cover` has nothing to measure for docstring lines.
 
 ## Documentation Impact
@@ -128,7 +129,7 @@ N/A: no release unit
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
 |---|---|---|---|
-| Four ingestion modules | Docstring gate | `uv run python tools/check_docstrings.py` | No new violation, no stale entry, 245 grandfathered |
+| Four ingestion modules | Docstring gate | `uv run python tools/check_docstrings.py` | No new violation, no stale entry, 240 grandfathered (20261218 re-verification) |
 | Shebang convention | Readback | `head -1 scripts/rag/ingestion/*.py | sort | uniq -c` | One shebang line for every module |
 | Docstring claims | Readback | `rg -n "concern-specific classes" -A 6 scripts/rag/ingestion/ingester.py`; `rg -n "chunk creation" scripts/rag/ingestion/chunk_preparation.py` | Seven names; no "chunk creation" hit |
 | Behavior | Regression | `uv run pytest tests/rag/ingestion -q` | Green, count unchanged |
@@ -143,7 +144,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Docstrings and shebangs | Pending | — | — | |
+| 1 | Docstrings and shebangs | In Progress | — | — |  |
 | 2 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -154,7 +155,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-122911_01_scripts_rag_ingestion_ingester.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-122911_02_scripts_rag_ingestion_chunk_preparation.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-122911_03_scripts_rag_ingestion_document_manager.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-122911_04_scripts_rag_ingestion_etag_manager.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -180,3 +184,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Constraints (docstring-only; baseline does not grow); confirmed by running check_docstrings | `scripts/rag/ingestion/document_manager.py` | 1 | AC-3, AC-4 | `tests/rag/ingestion/test_ingestion_freshness.py` | Confirmed by repository evidence |
 | REQ-004 | Required Changes (same shebang for every module); etag_manager.py is a second module without one, a verification finding | `scripts/rag/ingestion/etag_manager.py` | 1 | AC-3, AC-4 | `tests/rag/ingestion/test_ingester_etag_guard.py` | Derived from confirmed evidence |
 | REQ-005 | Constraints (docstring-only; baseline does not grow); confirmed by running check_docstrings | `scripts/rag/ingestion/etag_manager.py` | 1 | AC-3, AC-4 | `tests/rag/ingestion/test_ingester_etag_guard.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-122911 -->
