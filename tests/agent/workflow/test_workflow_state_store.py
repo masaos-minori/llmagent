@@ -392,13 +392,43 @@ class TestDiagnosticQueries:
         assert store.get_artifact_uris("sess-none") == []
 
 
-class TestStateStoreGetConnection:
-    def test_get_connection_returns_same_instance_as_private_attribute(
+class TestStateStoreOwnsItsConnection:
+    """The store keeps its one connection private and owns its lifecycle."""
+
+    def test_private_helper_is_open_after_construction_and_closed_by_close(
         self, store
     ) -> None:
-        """get_connection() returns the same SQLiteHelper instance as _db."""
-        conn = store.get_connection()
-        assert conn is store._db
+        assert store._db.conn is not None
+        store.close()
+        assert store._db.conn is None
+
+
+class TestStateStoreInterruptWhen:
+    """The store-level capability arms and clears the handler on its own connection."""
+
+    def test_pre_set_event_aborts_a_statement_run_through_the_store(
+        self, store
+    ) -> None:
+        """check_every is forwarded: 1 fires the handler on a short statement."""
+        stop = threading.Event()
+        stop.set()
+        store.interrupt_when(stop, check_every=1)
+        with pytest.raises(sqlite3.OperationalError, match="interrupted"):
+            store._db.execute("SELECT 1").fetchone()
+
+    def test_clearing_the_hook_lets_the_statement_complete(self, store) -> None:
+        """interrupt_when(None) removes the handler, so the same statement completes."""
+        stop = threading.Event()
+        stop.set()
+        store.interrupt_when(stop, check_every=1)
+        with pytest.raises(sqlite3.OperationalError, match="interrupted"):
+            store._db.execute("SELECT 1").fetchone()
+        store.interrupt_when(None)
+        assert store._db.execute("SELECT 1").fetchone()[0] == 1
+
+    def test_check_every_below_one_raises_value_error(self, store) -> None:
+        with pytest.raises(ValueError, match="check_every must be >= 1"):
+            store.interrupt_when(threading.Event(), check_every=0)
 
 
 class TestRecoverStaleAttempts:
@@ -889,12 +919,12 @@ def _pending_rows(store, task_id):
     """Return the task's pending tool-call rows, oldest first.
 
     Test-local helper for the pending-listing assertions: the pending keys are read
-    through the store's public connection and each key is mapped with the production
-    reader, so no test passes the private store connection. The oldest-first order comes
+    through the store's private helper attribute and each key is mapped with the
+    production reader. The oldest-first order comes
     from `ORDER BY created_at ASC`; the `idx_tool_call_state_task_state` index serves the
     production stale scan, not this path.
     """
-    conn = store.get_connection()
+    conn = store._db
     keys = [
         row["idempotency_key"]
         for row in conn.execute(

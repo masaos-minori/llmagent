@@ -98,7 +98,7 @@ def wired(
 
 
 def _task_session_ids(orch: Orchestrator) -> list[str]:
-    rows = orch._state_store.get_connection().fetchall("SELECT session_id FROM tasks")
+    rows = orch._state_store._db.fetchall("SELECT session_id FROM tasks")
     return [row["session_id"] for row in rows]
 
 

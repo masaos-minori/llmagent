@@ -723,9 +723,7 @@ class TestExecuteStageRetryRunsTurnEntryOnce:
         # A stage halt surfaces via on_error as a WorkflowHaltError (REQ-003).
         assert on_error.call_count == 1
         assert isinstance(on_error.call_args[0][0], WorkflowHaltError)
-        statuses = orch._state_store.get_connection().fetchall(
-            "SELECT status FROM tasks"
-        )
+        statuses = orch._state_store._db.fetchall("SELECT status FROM tasks")
         assert statuses[0]["status"] == "halted"
         # AC-4 (wfretry001): the boundary tuple carries the typed halt kind, not
         # the old silent ("", None, False).
@@ -978,9 +976,7 @@ class TestEntryWorkFailureIsNotRetried:
             await orch._workflow_adapter.execute_turn("boom entry", 0.0, "")
 
         # No retry loop touched the entry step: zero attempts rows were written.
-        attempts = orch._state_store.get_connection().fetchall(
-            "SELECT COUNT(*) AS n FROM attempts"
-        )
+        attempts = orch._state_store._db.fetchall("SELECT COUNT(*) AS n FROM attempts")
         assert int(attempts[0]["n"]) == 0
 
         # At most one user row exists and the halt surfaced via on_error.
@@ -988,9 +984,7 @@ class TestEntryWorkFailureIsNotRetried:
         assert len(user_msgs) <= 1
         assert on_error.call_count == 1
         assert isinstance(on_error.call_args[0][0], WorkflowHaltError)
-        statuses = orch._state_store.get_connection().fetchall(
-            "SELECT status FROM tasks"
-        )
+        statuses = orch._state_store._db.fetchall("SELECT status FROM tasks")
         assert statuses[0]["status"] == "halted"
 
 
@@ -1091,9 +1085,7 @@ class TestEntryWorkOutsideStageTimeout:
             # execute-stage timeout (0.1s): entry work is outside the stage timeout.
             await orch._workflow_adapter.execute_turn("slow entry", 0.0, "")
 
-        statuses = orch._state_store.get_connection().fetchall(
-            "SELECT status FROM tasks"
-        )
+        statuses = orch._state_store._db.fetchall("SELECT status FROM tasks")
         assert statuses[0]["status"] == "completed"
 
     @pytest.mark.asyncio
@@ -4273,7 +4265,11 @@ class TestOrchestratorStartupRecoveryRouting:
             _make_orchestrator(ctx)
         store_instance = state_store_cls.return_value
         store_instance.recover_stale_attempts.assert_called_once_with()
-        store_instance.get_connection.assert_not_called()
+        assert not [
+            call
+            for call in store_instance.mock_calls
+            if str(call).startswith("call._db")
+        ], "construction must not reach the raw database"
 
 
 class TestStartupRetentionPurge:
@@ -4291,9 +4287,6 @@ class TestStartupRetentionPurge:
 
             def __init__(self, *, db_config: DbConfig) -> None:  # noqa: ARG002 — the config is accepted so the real constructor contract holds; this store has no DB
                 self.last_recovery_report = RecoveryReport()
-
-            def get_connection(self) -> None:  # type: ignore[override]
-                return None
 
             def recover_stale_attempts(self) -> int:
                 calls.append("recover")

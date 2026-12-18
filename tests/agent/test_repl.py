@@ -1149,6 +1149,9 @@ class TestShutdownHookRegistration:
         names = [name for name, _hook in repl._shutdown._close_hooks]
         assert names == ["audit_client", "workflow_store"]
         assert repl._shutdown._close_hooks[1][1] is orchestrator.close
+        # The store itself is the tracked writer, not a derived handle.
+        writers = repl._shutdown._tracked_writers
+        assert writers == [("workflow_store", orchestrator.state_store)]
         # The finally's close_resources executed it exactly once.
         orchestrator.close.assert_called_once()
 

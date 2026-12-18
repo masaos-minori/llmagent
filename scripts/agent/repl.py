@@ -169,11 +169,11 @@ class AgentREPL:
             self._shutdown.register_close_hook(
                 "workflow_store", self._orchestrator.close
             )
-            # The same store is the long-lived write connection the settle step
-            # interrupts (REQ-005): cancelling the task is not enough when the task
-            # is blocked inside a SQLite statement.
+            # The store itself is the interruptible writer the settle step arms
+            # (REQ-005): cancelling the task is not enough when the task is blocked
+            # inside a SQLite statement.
             self._shutdown.register_tracked_writer(
-                "workflow_store", self._orchestrator.state_store.get_connection()
+                "workflow_store", self._orchestrator.state_store
             )
 
             self._input_loop.bind(self._cmds, self._orchestrator)

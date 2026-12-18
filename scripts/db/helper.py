@@ -17,7 +17,7 @@ import threading
 from collections.abc import Generator
 from contextlib import contextmanager
 from enum import StrEnum
-from typing import Any
+from typing import Any, Protocol
 from urllib.request import pathname2url
 
 from db.config import DEFAULT_SQLITE_BUSY_TIMEOUT_MS, DEFAULT_SQLITE_TIMEOUT, DbConfig
@@ -62,6 +62,22 @@ class DbTarget(StrEnum):
     RAG = "rag"
     SESSION = "session"
     WORKFLOW = "workflow"
+
+
+class InterruptibleWriter(Protocol):
+    """A writer connection that can be armed and disarmed for shutdown.
+
+    Settling arms a progress-handler interrupt on each tracked writer and
+    releases it afterwards, so this is the only capability a registered writer
+    has to provide. `SQLiteHelper` satisfies it structurally.
+    """
+
+    def interrupt_when(
+        self,
+        stop: threading.Event | None,
+        *,
+        check_every: int = 1000,
+    ) -> None: ...
 
 
 class SQLiteHelper:

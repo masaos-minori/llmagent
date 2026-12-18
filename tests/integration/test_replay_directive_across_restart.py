@@ -73,11 +73,11 @@ try:
         store.record_tool_call(
             payload["task_id"], call_id, payload["tool"], "retryable", payload["args_hash"]
         )
-        store.get_connection().execute(
+        store._db.execute(
             "UPDATE tool_call_state SET created_at=? WHERE idempotency_key=?",
             (payload["base_epoch"] - payload["backdate_sec"] + index, call_id),
         )
-    store.get_connection().commit()
+    store._db.commit()
     store.classify_stale_pending(payload["task_id"], payload["timeout_sec"])
     print("planted", flush=True)
 finally:

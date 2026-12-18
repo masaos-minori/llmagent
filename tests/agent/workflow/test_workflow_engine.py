@@ -187,11 +187,11 @@ def _pending_rows(store, task_id):
 
     Test-local helper for the pending-listing assertions, equivalent to the one in
     `test_workflow_state_store.py` and not imported from it: the pending keys are read
-    through the store's public connection and each key is mapped with the production reader.
-    The oldest-first order comes from `ORDER BY created_at ASC`; the
+    through the store's private helper attribute and each key is mapped with the
+    production reader. The oldest-first order comes from `ORDER BY created_at ASC`; the
     `idx_tool_call_state_task_state` index serves the production stale scan, not this path.
     """
-    conn = store.get_connection()
+    conn = store._db
     keys = [
         row["idempotency_key"]
         for row in conn.execute(
@@ -1139,17 +1139,17 @@ class TestEngineFacadeRouting:
         assert f"{task.task_id}:plan:1" in plan_event_ids
 
     @pytest.mark.asyncio
-    async def test_engine_never_fetches_raw_connection(self, store) -> None:
-        """A full engine run completes while StateStore.get_connection raises;
-        the attempt row still exists, proving the facade path is used (REQ-003)."""
+    async def test_engine_never_arms_writer_interrupt(self, store) -> None:
+        """A full engine run completes while StateStore.interrupt_when raises;
+        the attempt row still exists, proving the engine stays on facade calls."""
         wdef = self._routing_wdef()
         task = create_task(store._db, "s-routing2", 1, wdef.version, "wf-test")
         engine = WorkflowEngine(
             wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
         )
         with patch(
-            "agent.workflow.state_store.StateStore.get_connection",
-            side_effect=AssertionError("engine must not fetch raw connections"),
+            "agent.workflow.state_store.StateStore.interrupt_when",
+            side_effect=AssertionError("engine must not arm a writer interrupt"),
         ):
             await engine.run(task, _noop, _noop, _noop)
         assert _attempt_count(store._db, task.task_id, "plan") == 1

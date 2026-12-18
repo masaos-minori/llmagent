@@ -195,11 +195,11 @@ Low
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `InterruptibleWriter` Protocol, retype the coordinator and narrow its test fakes (`scripts/db/helper.py`, `scripts/agent/resource_shutdown_coordinator.py`, `tests/agent/test_resource_shutdown_coordinator.py`) | In Progress | — | — |  |
-| 2 | Retarget the orchestrator, adapter-ownership and session-diagnostics tests onto `store._db` (`tests/agent/test_orchestrator.py`, `tests/agent/workflow/test_adapter_store_ownership.py`, `tests/agent/workflow/test_session_diagnostics_wiring.py`) | In Progress | — | — |  |
-| 3 | Retarget the store test and the two integration child scripts onto `store._db` (`tests/agent/workflow/test_state_store.py`, `tests/integration/test_replay_directive_across_restart.py`, `tests/integration/test_call_state_crash_injection_across_processes.py`) | In Progress | — | — |  |
-| 4 | Add `StateStore.interrupt_when()`, delete `get_connection()` and register the store in `repl.py` (`scripts/agent/workflow/state_store.py`, `scripts/agent/repl.py`) | In Progress | — | — |  |
-| 5 | Retarget the flowrev008 helpers, add the capability tests and the registration pin (`tests/agent/workflow/test_workflow_state_store.py`, `tests/agent/workflow/test_workflow_engine.py`, `tests/agent/test_repl.py`) | In Progress | — | — |  |
+| 1 | Add the `InterruptibleWriter` Protocol, retype the coordinator and narrow its test fakes (`scripts/db/helper.py`, `scripts/agent/resource_shutdown_coordinator.py`, `tests/agent/test_resource_shutdown_coordinator.py`) | Completed | — | 20261218-201628 |  |
+| 2 | Retarget the orchestrator, adapter-ownership and session-diagnostics tests onto `store._db` (`tests/agent/test_orchestrator.py`, `tests/agent/workflow/test_adapter_store_ownership.py`, `tests/agent/workflow/test_session_diagnostics_wiring.py`) | Completed | — | 20261218-201628 |  |
+| 3 | Retarget the store test and the two integration child scripts onto `store._db` (`tests/agent/workflow/test_state_store.py`, `tests/integration/test_replay_directive_across_restart.py`, `tests/integration/test_call_state_crash_injection_across_processes.py`) | Completed | — | 20261218-201628 |  |
+| 4 | Add `StateStore.interrupt_when()`, delete `get_connection()` and register the store in `repl.py` (`scripts/agent/workflow/state_store.py`, `scripts/agent/repl.py`) | Completed | — | 20261218-201628 |  |
+| 5 | Retarget the flowrev008 helpers, add the capability tests and the registration pin (`tests/agent/workflow/test_workflow_state_store.py`, `tests/agent/workflow/test_workflow_engine.py`, `tests/agent/test_repl.py`) | Completed | — | 20261218-201628 |  |
 | 6 | Deployment and verification (all target files; hand-off to `skills/deploy/SKILL.md`) | Pending | — | — | |
 
 ### Blocker Log
@@ -210,18 +210,18 @@ Low
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192801_01_scripts_db_helper.py.md | 1,6 | Procedure | Pending | — | — |
-| implementations/20261217-192801_02_scripts_agent_resource_shutdown_coordinator.py.md | 1,6 | Procedure | Pending | — | — |
-| implementations/20261217-192801_04_tests_agent_test_orchestrator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192801_05_tests_agent_workflow_test_adapter_store_ownership.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192801_06_tests_agent_workflow_test_session_diagnostics_wiring.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192801_08_tests_integration_test_replay_directive_across_restart.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-192801_09_tests_integration_test_call_state_crash_injection_across_processes.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-192801_10_scripts_agent_workflow_state_store.py.md | 4,6 | Procedure | Pending | — | — |
-| implementations/20261217-192801_11_scripts_agent_repl.py.md | 4,6 | Procedure | Pending | — | — |
-| implementations/20261217-192801_12_tests_agent_workflow_test_workflow_state_store.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261217-192801_13_tests_agent_workflow_test_workflow_engine.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261217-192801_14_tests_agent_test_repl.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261217-192801_01_scripts_db_helper.py.md | 1,6 | Procedure | Completed | — | — |
+| implementations/20261217-192801_02_scripts_agent_resource_shutdown_coordinator.py.md | 1,6 | Procedure | Completed | — | — |
+| implementations/20261217-192801_04_tests_agent_test_orchestrator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192801_05_tests_agent_workflow_test_adapter_store_ownership.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192801_06_tests_agent_workflow_test_session_diagnostics_wiring.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192801_08_tests_integration_test_replay_directive_across_restart.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-192801_09_tests_integration_test_call_state_crash_injection_across_processes.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-192801_10_scripts_agent_workflow_state_store.py.md | 4,6 | Procedure | Completed | — | — |
+| implementations/20261217-192801_11_scripts_agent_repl.py.md | 4,6 | Procedure | Completed | — | — |
+| implementations/20261217-192801_12_tests_agent_workflow_test_workflow_state_store.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261217-192801_13_tests_agent_workflow_test_workflow_engine.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261217-192801_14_tests_agent_test_repl.py.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -168,7 +168,7 @@ try:
     store.record_tool_call(
         payload["task_id"], key, payload["tool"], "retryable", payload["args_hash"]
     )
-    conn = store.get_connection()
+    conn = store._db
     conn.execute(
         "UPDATE tool_call_state SET created_at=? WHERE idempotency_key=?",
         (payload["base_epoch"] - payload["backdate_sec"], key),

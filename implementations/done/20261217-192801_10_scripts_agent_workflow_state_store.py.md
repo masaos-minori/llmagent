@@ -61,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and the delegating method | Pending | — | — | |
-| 2 | Delete the accessor | Pending | — | — | |
-| 3 | Run the store tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the import and the delegating method | Completed | 20261218-201610 | 20261218-201610 | Confirmed, the file had no threading import, so threading was added to the stdlib group in sorted position after logging. The method delegates to self._db with check_every forwarded and the docstring names it the store-level shutdown capability; the helper import stays for the constructor and the file is under the size gate. |
+| 2 | Delete the accessor | Completed | 20261218-201610 | 20261218-201610 | Accessor and its docstring deleted; no execute, commit or fetch passthrough added. rg get_connection over scripts and tests returns nothing after the whole unit. |
+| 3 | Run the store tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | 26 tests green in the companion file. Companion work recorded here: the double-close test and the resumed-stage test use store._db, assertions unchanged. Plan target row 7 has no standalone procedure document; this companion is its procedure. Mutation evidence is in procedure 12. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

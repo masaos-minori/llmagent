@@ -43,7 +43,7 @@ from agent.shutdown_budget import (
 from agent.wal_checkpoint_manager import WalCheckpointManager, wal_step_outcome
 
 if TYPE_CHECKING:
-    from db.helper import SQLiteHelper
+    from db.helper import InterruptibleWriter
 
     from agent.context import AgentContext
 
@@ -153,7 +153,7 @@ class ResourceShutdownCoordinator:
         # step records as a failed step instead of logging and continuing.
         self.register_close_hook("audit_client", self._flush_audit_client)
         self._snapshot_step: Callable[[float], Awaitable[None]] | None = None
-        self._tracked_writers: list[tuple[str, SQLiteHelper]] = []
+        self._tracked_writers: list[tuple[str, InterruptibleWriter]] = []
         self._report = ShutdownReport()
 
     @property
@@ -192,16 +192,16 @@ class ResourceShutdownCoordinator:
         """
         self._snapshot_step = step
 
-    def register_tracked_writer(self, name: str, db: SQLiteHelper) -> None:
+    def register_tracked_writer(self, name: str, writer: InterruptibleWriter) -> None:
         """Register a long-lived write connection the settle step interrupts (REQ-005).
 
         The settle step can only interrupt a connection it can reach: background
         tasks are cancelled through the turn registry, a store's open connection is
-        interrupted through SQLiteHelper.interrupt_when. A store that is not
+        interrupted through the writer's interrupt_when. A store that is not
         registered here is invisible to settling, which is why registration is the
         consumer's responsibility.
         """
-        self._tracked_writers.append((name, db))
+        self._tracked_writers.append((name, writer))
 
     async def close_resources(self) -> ShutdownReport:
         """Run the shutdown sequence once and return its report.
@@ -381,9 +381,9 @@ class ResourceShutdownCoordinator:
     def _install_writer_interrupts(self, stop: threading.Event) -> list[str]:
         """Arm interrupt_when on every registered writer; return the armed names."""
         armed: list[str] = []
-        for name, db in self._tracked_writers:
+        for name, writer in self._tracked_writers:
             try:
-                db.interrupt_when(stop)
+                writer.interrupt_when(stop)
             except Exception as e:  # noqa: BLE001 — an uninterruptible writer is reported, not fatal to settling
                 logger.error("could not interrupt writer %s: %s", name, e)
             else:
@@ -394,11 +394,11 @@ class ResourceShutdownCoordinator:
         """Remove the progress handlers armed by settling so a later open is unaffected."""
         by_name = dict(self._tracked_writers)
         for name in armed:
-            db = by_name.get(name)
-            if db is None:
+            writer = by_name.get(name)
+            if writer is None:
                 continue
             try:
-                db.interrupt_when(None)
+                writer.interrupt_when(None)
             except Exception as e:  # noqa: BLE001 — the handler is cleanup; a closed store is not a shutdown failure
                 logger.debug("could not clear the writer interrupt on %s: %s", name, e)
 

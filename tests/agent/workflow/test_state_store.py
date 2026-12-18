@@ -368,7 +368,7 @@ class TestDoubleClose:
     """
 
     def test_double_close_is_noop(self, store) -> None:
-        conn = store.get_connection()
+        conn = store._db
         assert conn.conn is not None
         store.close()
         assert conn.conn is None
@@ -466,7 +466,7 @@ class TestRecoveryPrunesProcessedEvents:
         _seed_event(workflow_db, "task-att-1:s1:1", "task-att-1", "s1")
         assert store.recover_stale_attempts() == 1
         rec = begin_stage_if_new(
-            store.get_connection(),
+            store._db,
             "task-att-1:s1:1",
             "task-att-1",
             "s1",

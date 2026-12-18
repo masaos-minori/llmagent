@@ -7,6 +7,7 @@ CRUD operations and idempotency enforcement for workflow.sqlite.
 from __future__ import annotations
 
 import logging
+import threading
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -68,14 +69,21 @@ class StateStore:
         """Close the underlying database connection."""
         self._db.close()
 
-    def get_connection(self) -> SQLiteHelper:
-        """Return the underlying SQLiteHelper connection.
+    def interrupt_when(
+        self,
+        stop: threading.Event | None,
+        *,
+        check_every: int = 1000,
+    ) -> None:
+        """Arm or disarm the shutdown interrupt on this store's own connection.
 
-        Used by external callers that need direct DB access for queries
-        not covered by the StateStore CRUD API. Prefer using StateStore
-        methods when possible; use this only when necessary.
+        Settling arms a progress-handler interrupt on each tracked writer before it
+        settles and releases it afterwards. This is the store-level capability the
+        shutdown coordinator needs: the interrupt is armed on the store's own
+        connection, and no caller reaches the connection itself. Pass None to
+        remove the handler.
         """
-        return self._db
+        self._db.interrupt_when(stop, check_every=check_every)
 
     # ── Task ─────────────────────────────────────────────────────────────────
 

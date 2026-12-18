@@ -1,10 +1,10 @@
 ## Goal
-- Retarget the ownership tests to the private attribute (`REQ-005`).
+- Pin that the production registration passes the store itself (`REQ-004`, `REQ-006`).
 
 ## Scope
-**Release unit**: N/A: not part of a release unit
+**Release unit**: accessor-removal
 
-- In scope: three sites. The open-connection assertions and the task read stay.
+- In scope: one assertion in the existing workflow-store hook test.
 
 ## Assumptions
 - Owner decision recorded on 2026-12-16 in the Plan and taken here: white-box tests reach the database through the private `store._db` attribute, applied consistently; no read or write passthrough is added to the store. Execution preconditions: the flowrev008 procedures (which add the pending-rows helpers to two test files) and the flowrev012 procedure (typing declarations in the store module header) are executed first.
@@ -13,23 +13,23 @@
 
 
 ## Design decisions
-- Behavior-preserving retarget: every test keeps proving what it proves today; the retarget uses the private attribute consistently.
+- The test already builds the orchestrator as a mock and reads the shutdown coordinator privately.
 
 ## Alternatives considered
 N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`tests/agent/workflow/test_adapter_store_ownership.py`
+`tests/agent/test_repl.py`
 
 ### Procedure
-1. Replace `injected.get_connection()` by `injected._db` at the three sites. 2. Run the file.
+1. Add the assertion. 2. Run the file.
 
 ### Method
-- Locate every site with `rg "get_connection" <file>`; edit in place.
+- Assert that the coordinator's tracked-writer list holds exactly one entry whose name is `workflow_store` and whose writer is the orchestrator's store object.
 
 ### Details
-- Keep the open-connection assertions and the task-id read unchanged in meaning.
+- Mutation check recorded as evidence: registering a derived handle makes the assertion fail.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -41,21 +41,21 @@ N/A: no trust boundary
 N/A: revert the commit
 
 ## Validation plan
-`uv run pytest tests/agent -q`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools/`; `uv run ruff check scripts tests`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/run_validation_gates.py`.
+`uv run pytest tests/agent -q`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools/`; `uv run ruff check scripts tests`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/run_validation_gates.py`. `uv run pytest tests/agent/test_repl.py -q`.
 
 ## Completion criteria
-- No `get_connection` reference remains in the file and the file's tests pass (`REQ-005`).
+- The registration is pinned (`REQ-004`, `REQ-006`).
 
 ## Out of Scope
-- Any new store read method; other files.
+- Other repl tests.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retarget the three sites | Pending | — | — | |
-| 2 | Run the file and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the registration assertion | Completed | 20261218-201610 | 20261218-201610 | Confirmed. The assertion pins the tracked-writer list to exactly one entry, workflow_store, whose writer is the orchestrator's store object. The file had no existing tracked-writer pin, as the plan said. |
+| 2 | Run the file and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | 103 tests green in the file. Mutation check as evidence: registering the derived handle state_store._db instead of the store made this test fail; reverted. Full sequence run once for the run unit at batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -70,10 +70,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-005`
+- **Requirement ID**: `REQ-004`, `REQ-006`
 - **Source issue**: issues/20261214-135118_flowrev018_replace-connection-escape-hatch.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261216-211257_flowrev018_replace-connection-escape-hatch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-192801
-- **Related target files**: `tests/agent/workflow/test_adapter_store_ownership.py`
+- **Related target files**: `tests/agent/test_repl.py`

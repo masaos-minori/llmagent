@@ -1,10 +1,10 @@
 ## Goal
-- Type the tracked writers by the capability instead of the concrete helper (`REQ-002`).
+- Retarget the crash-injection child script to the private attribute (`REQ-005`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the type-checking import, the tracked-writer field annotation, the registration method parameter (renamed from `db` to `writer`), the two interrupt helper methods' loop variables and the docstring wording. Both `try/except Exception  # noqa: BLE001` guards, their justifications and the label stay.
+- In scope: the one connection fetch in the child script string.
 
 ## Assumptions
 - Owner decision recorded on 2026-12-16 in the Plan and taken here: white-box tests reach the database through the private `store._db` attribute, applied consistently; no read or write passthrough is added to the store. Execution preconditions: the flowrev008 procedures (which add the pending-rows helpers to two test files) and the flowrev012 procedure (typing declarations in the store module header) are executed first.
@@ -13,29 +13,23 @@
 
 
 ## Design decisions
-- Only `interrupt_when` is called on a registered writer, so the narrow type states the real contract.
+- Behavior-preserving retarget: every test keeps proving what it proves today; the retarget uses the private attribute consistently.
 
 ## Alternatives considered
 N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`scripts/agent/resource_shutdown_coordinator.py`
+`tests/integration/test_call_state_crash_injection_across_processes.py`
 
 ### Procedure
-1. Write the companion test change first. 2. Replace the import. 3. Retype the field, parameter and loops. 4. Reword the docstring. 5. Run the coordinator tests and mypy.
+1. Replace the fetch inside the string literal. 2. Run the integration test.
 
 ### Method
-- `from db.helper import InterruptibleWriter` under the type-checking block instead of the helper import; `_tracked_writers: list[tuple[str, InterruptibleWriter]]`; `register_tracked_writer(self, name: str, writer: InterruptibleWriter)`.
-- Afterwards `rg "SQLiteHelper" scripts/agent/resource_shutdown_coordinator.py` returns nothing.
+- Locate every site with `rg "get_connection" <file>`; edit in place.
 
 ### Details
-- Callers pass the registration positionally, so the rename of the parameter is safe.
-
-### Companion test files
-- `tests/agent/test_resource_shutdown_coordinator.py`
-  - Procedure: change the three `MagicMock(spec=RealHelper)` writers (the registered-writer arming test, the uninterruptible-writer test and the settle-window test) to `MagicMock(spec=InterruptibleWriter)` imported from `db.helper`; keep the `RealHelper` import for the subclass used elsewhere; keep every assertion.
-  - Validation: `uv run pytest tests/agent/test_resource_shutdown_coordinator.py -q`; the fakes fail if the coordinator calls anything but `interrupt_when`.
+- The statements that follow it stay.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -47,22 +41,21 @@ N/A: no trust boundary
 N/A: revert the commit
 
 ## Validation plan
-`uv run pytest tests/agent -q`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools/`; `uv run ruff check scripts tests`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/run_validation_gates.py`. `uv run pytest tests/agent/test_resource_shutdown_coordinator.py tests/agent/test_repl.py -q`.
+`uv run pytest tests/agent -q`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools/`; `uv run ruff check scripts tests`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
-- The coordinator names no concrete helper and the uninterruptible-writer behavior is unchanged (`REQ-002`).
+- No `get_connection` reference remains in the file and the file's tests pass (`REQ-005`).
 
 ## Out of Scope
-- The close-hook ordering; the write gate.
+- Any new store read method; other files.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Narrow the three test fakes first | Pending | — | — | |
-| 2 | Retype the import, field, parameter and loops and reword the docstring | Pending | — | — | |
-| 3 | Run the coordinator tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Retarget the child script | Completed | 20261218-201610 | 20261218-201610 | Confirmed, conn = store._db at line 171 inside the child script; the following execute and commit at lines 172 to 177 are unchanged. |
+| 2 | Run the integration test and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | 10 integration tests green with -m integration. Full sequence run once for the run unit at batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,10 +70,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`, `REQ-006`
+- **Requirement ID**: `REQ-005`
 - **Source issue**: issues/20261214-135118_flowrev018_replace-connection-escape-hatch.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261216-211257_flowrev018_replace-connection-escape-hatch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-192801
-- **Related target files**: `scripts/agent/resource_shutdown_coordinator.py`, `tests/agent/test_resource_shutdown_coordinator.py`
+- **Related target files**: `tests/integration/test_call_state_crash_injection_across_processes.py`

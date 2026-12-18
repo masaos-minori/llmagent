@@ -38,6 +38,7 @@ from agent.shutdown_budget import (
     ShutdownReport,
 )
 from agent.wal_checkpoint_manager import WalCheckpointManager
+from db.helper import InterruptibleWriter
 from db.helper import SQLiteHelper as RealHelper
 from db.models import WalCheckpointCounts
 from db.write_gate import WriteGateState, get_write_gate
@@ -313,7 +314,7 @@ class TestSettleBeforeCheckpoint:
     ) -> None:
         """REQ-005: settling arms interrupt_when on a registered writer and clears it."""
         coordinator = _make_coordinator()
-        writer = MagicMock(spec=RealHelper)
+        writer = MagicMock(spec=InterruptibleWriter)
         coordinator.register_tracked_writer("workflow_store", writer)
 
         await coordinator.close_resources()
@@ -333,7 +334,7 @@ class TestSettleBeforeCheckpoint:
     ) -> None:
         """A writer whose interrupt cannot be installed is reported; the sequence continues."""
         coordinator = _make_coordinator()
-        writer = MagicMock(spec=RealHelper)
+        writer = MagicMock(spec=InterruptibleWriter)
         writer.interrupt_when.side_effect = sqlite3.ProgrammingError("cross-thread")
         coordinator.register_tracked_writer("workflow_store", writer)
 
@@ -354,7 +355,7 @@ class TestSettleBeforeCheckpoint:
         coordinator = ResourceShutdownCoordinator(
             ctx, view, wal, budget=ShutdownBudget(30.0)
         )
-        writer = MagicMock(spec=RealHelper)
+        writer = MagicMock(spec=InterruptibleWriter)
         coordinator.register_tracked_writer("history_store", writer)
 
         async def _unkillable_writer() -> None:

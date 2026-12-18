@@ -1,10 +1,10 @@
 ## Goal
-- Retarget the orchestrator tests from the accessor to the private attribute (`REQ-005`).
+- Retarget the session-id helper to the private attribute (`REQ-005`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the four row-read sites, the startup-recovery assertion and the spy store override. Everything else stays.
+- In scope: the one row read in the helper.
 
 ## Assumptions
 - Owner decision recorded on 2026-12-16 in the Plan and taken here: white-box tests reach the database through the private `store._db` attribute, applied consistently; no read or write passthrough is added to the store. Execution preconditions: the flowrev008 procedures (which add the pending-rows helpers to two test files) and the flowrev012 procedure (typing declarations in the store module header) are executed first.
@@ -20,18 +20,16 @@ N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`tests/agent/test_orchestrator.py`
+`tests/agent/workflow/test_session_diagnostics_wiring.py`
 
 ### Procedure
-1. Replace the four row-read sites. 2. Rewrite the startup assertion. 3. Drop the spy override. 4. Run the file.
+1. Replace the accessor call by the private attribute. 2. Run the file.
 
 ### Method
 - Locate every site with `rg "get_connection" <file>`; edit in place.
 
 ### Details
-- Four sites become `orch._state_store._db.fetchall(...)`.
-- In the startup-recovery routing test replace the `get_connection` not-called assertion with an assertion that no recorded call on the mocked store starts with `_db`, so construction stays on facade calls.
-- Delete the `get_connection` override and its `# type: ignore[override]` from the spy store class.
+- The helper keeps its row read.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -56,9 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the four row-read sites | Pending | — | — | |
-| 2 | Rewrite the startup assertion and drop the spy override | Pending | — | — | |
-| 3 | Run the file and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Retarget the helper | Completed | 20261218-201610 | 20261218-201610 | Confirmed, the single site in _task_session_ids at line 101 retargeted to orch._state_store._db; the mapping assertion unchanged. |
+| 2 | Run the file and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | 3 tests green in the file. Full sequence run once for the run unit at batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -79,4 +76,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261216-211257_flowrev018_replace-connection-escape-hatch.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-192801
-- **Related target files**: `tests/agent/test_orchestrator.py`
+- **Related target files**: `tests/agent/workflow/test_session_diagnostics_wiring.py`

@@ -56,9 +56,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retarget the helper and replace the accessor test | Pending | — | — | |
-| 2 | Add the three capability tests | Pending | — | — | |
-| 3 | Run the file, the mutation checks and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Retarget the helper and replace the accessor test | Completed | 20261218-201610 | 20261218-201610 | Confirmed. The flowrev008 helper reads through store._db and passes it to get_tool_call_state; TestStateStoreGetConnection replaced by an ownership class asserting the private helper is open after construction and None after close. The helper docstring wording was corrected from public connection to private helper attribute because the helper now uses the private attribute, and the sentence claiming no test passes the private connection was removed as no longer true. |
+| 2 | Add the three capability tests | Completed | 20261218-201610 | 20261218-201610 | Three capability tests added in TestStateStoreInterruptWhen; threading and sqlite3 were already imported by the file. A short statement aborts with check_every=1 on this runtime, checked directly against sqlite3, so the abort test is behavior-based rather than introspection-based. |
+| 3 | Run the file, the mutation checks and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | 65 tests green in the file. Mutation checks as evidence: dropping the check_every forward failed all three tests; delegating to a separate SQLiteHelper instance failed the two behavioural tests. Both reverted; no residue. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -111,8 +111,8 @@ class TestAdapterStoreOwnership:
         await orch._execute_turn("hello")
 
         # The injected store survived the turn and still serves queries.
-        assert injected.get_connection().conn is not None
-        rows = injected.get_connection().fetchall("SELECT task_id FROM tasks")
+        assert injected._db.conn is not None
+        rows = injected._db.fetchall("SELECT task_id FROM tasks")
         assert len(rows) >= 1
 
     def test_storeless_init_still_closes_its_own_store(
@@ -137,4 +137,4 @@ class TestAdapterStoreOwnership:
             fresh.close()
 
         # The store-less init did not touch the injected store.
-        assert injected.get_connection().conn is not None
+        assert injected._db.conn is not None

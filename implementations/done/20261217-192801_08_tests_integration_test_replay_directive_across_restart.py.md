@@ -54,8 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retarget both uses in the child script | Pending | — | — | |
-| 2 | Run the integration test and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Retarget both uses in the child script | Completed | 20261218-201610 | 20261218-201610 | Confirmed, both uses inside the child-script string literal (lines 76 and 80) became store._db; the backdating query, the commit and the assertions are unchanged. The string is edited as text, so the child process runs the same code path. |
+| 2 | Run the integration test and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | 2 integration tests green with -m integration. Full sequence run once for the run unit at batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

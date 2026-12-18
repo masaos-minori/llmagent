@@ -55,9 +55,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retarget the helper | Pending | — | — | |
-| 2 | Rewrite the raw-connection test as the interrupt test | Pending | — | — | |
-| 3 | Run the file and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Retarget the helper | Completed | 20261218-201610 | 20261218-201610 | Confirmed, the file-local helper reads through store._db; the oldest-first order and the mapping through the production reader are unchanged. Its docstring wording was corrected in the same way as procedure 12. |
+| 2 | Rewrite the raw-connection test as the interrupt test | Completed | 20261218-201610 | 20261218-201610 | Confirmed. test_engine_never_fetches_raw_connection became test_engine_never_arms_writer_interrupt patching StateStore.interrupt_when with side_effect AssertionError; the full engine run and the attempt-count assertion stay. The patch target resolves once the method exists in the same unit, and the engine does not call it, so the test passes. |
+| 3 | Run the file and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | 45 tests green in the file. Full sequence run once for the run unit at batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
