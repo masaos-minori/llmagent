@@ -30,6 +30,7 @@ Step 2 corrections and additions to the Issue's wording:
 - A new fact for the retention decision: a journal entry matters only while the recorded source path exists in `chunk/` (the skip test runs on paths being routed); an entry for a path that is gone cannot change a decision unless the same path reappears. This makes a documented operator truncation after a run that left `chunk/` empty safe, which Option B states.
 - A cached set updated on every `moved` entry would change a decision when the journal append fails (today the next `route()` re-reads the file and does not see the entry); the cache is therefore extended only after a successful append.
 - `uv run radon cc` reports `FileRouter.route` at C (14); `uv run mypy scripts` reports 503 source files; the ingestion tests collect 530 tests at HEAD `632771286`.
+- Re-verification 20261218 (all fifteen recorded files unchanged since the evidence revision except `docs/21_rag/rag_01_system_overview.md`, whose only change is an unrelated crawl-artifact-name wording fix; this Plan reads that page and does not edit it, and its "Retention of `registered/`" section is unchanged): recorded baselines corrected — `uv run mypy scripts` reports 500 source files and `tests/rag/ingestion` collects 563 tests. Anchors re-confirmed: `append_journal_entry` at `file_routing.py:86` (the `journal_path.open("ab")` write at `:93-94`, the `except OSError` WARNING at `:95-100`); `route()` at `:112` with `journal_path = self._journal_path()` at `:125` and `already_moved = self._journal_moved_sources(journal_path)` at `:126`; `_journal_moved_sources` at `:245-259` (whole-file `read_bytes` at `:248`, silent `continue` on `orjson.JSONDecodeError` at `:255-257`); `_record_attempt` at `:261` with its `append_journal_entry` call at `:265`. `ingester.py`: `FileRouter` built in `RagIngester.__init__` at `:185`; `ingest_all` at `:224` resets `self._routing_results = []` at `:246` and `self._rolled_back_chunks = 0` at `:247`; the four `self._file_router.route(...)` call sites at `:399`, `:447`, `:523`, `:531`. File sizes match (11584 B, 26691 B). The three kept tests exist at `test_ingestion_summary.py:122`, `:151`, `:172`; `rag_02_01` lists three File Lifecycle paths and no journal row (`:30-37`) with the Retention note naming `registered/` only (`:40`); the `rag_02_04` journal paragraph (`:123-127`) states append-only, non-fatal write failure and no re-attempt of a `moved` entry. The dependent ingestrev009 plan is archived with its procedure batch `20261218-121230` (its seq 01 rewrites this Plan's touched statements in `route()` and `_record_attempt`; this Plan starts from that shape).
 
 ## Problem
 - Read cost is proportional to the installation's lifetime history, repeated up to `2G + 1` times per run.
@@ -164,9 +165,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Tests first | Pending | — | — | |
-| 2 | Cache, reset and damage warning | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Tests first | In Progress | — | — |  |
+| 2 | Cache, reset and damage warning | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -177,7 +178,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-122025_01_scripts_rag_ingestion_file_routing.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-122025_02_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-122025_03_tests_rag_ingestion_test_file_routing.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-122025_04_docs_21_rag_rag_02_01_ingestion_pipeline-overview.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-122025_05_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -203,3 +208,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Testing Expectations (mutation check) | `tests/rag/ingestion/test_file_routing.py` | 1 | AC-1, AC-2, AC-3, AC-4 | `tests/rag/ingestion/test_file_routing.py` | Explicit in issue |
 | REQ-007 | Documentation Impact (File Lifecycle row, retention, read and damage statements) | `docs/21_rag/rag_02_01_ingestion_pipeline-overview.md` | 3 | AC-5 | N/A | Explicit in issue |
 | REQ-007 | Documentation Impact (File Lifecycle row, retention, read and damage statements) | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | 3 | AC-5 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-122025 -->
