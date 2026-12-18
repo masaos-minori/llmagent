@@ -14,6 +14,11 @@ from pathlib import Path
 import pytest
 
 import tools.generate_procedures_from_spec as gps
+from tools.check_workitem_traceability import (
+    WorkItemDocument,
+    extract_related_target_files_list,
+    find_target_file_mismatches,
+)
 
 PLAN_NAME = "20261211-000000_demo_plan.md"
 ISSUE = "issues/20261211-000000_demo_issue.md"
@@ -143,3 +148,70 @@ def test_checker_findings_give_exit_1(
     assert _run(root, _spec(("01", PATHS[0]))) == 1
     assert _written(root) == [f"{STAMP}_01_tests_tools_test_demo.py.md"]
     assert "a finding" in capsys.readouterr().out
+
+
+COMPANIONS = ("tests/tools/test_demo.py", "tests/tools/test_demo_extra.py")
+
+
+def _with_companions(path: str, companions: tuple[str, ...]) -> str:
+    """`_BODY` plus a `### Target file` heading and a `### Companion test files` section."""
+    section = "".join(
+        f"- `{c}`\n  - Procedure: p\n  - Validation: v\n" for c in companions
+    )
+    inserted = (
+        f"## Implementation\n### Target file\n`{path}`\n\n"
+        f"### Companion test files\n{section}\n## Traceability"
+    )
+    return _BODY.format(path=path).replace("## Traceability", inserted, 1)
+
+
+def _render(body: str, path: str) -> str:
+    block = gps.Block("02", path, body)
+    return gps.render_document(block, f"plans/{PLAN_NAME}", ISSUE, STAMP)
+
+
+@pytest.mark.parametrize(
+    "companions", [COMPANIONS, COMPANIONS[:1]], ids=["two-companions", "one-companion"]
+)
+def test_related_target_files_lists_the_target_then_each_companion(
+    companions: tuple[str, ...],
+) -> None:
+    text = _render(_with_companions(PATHS[1], companions), PATHS[1])
+    listed = ", ".join(f"`{p}`" for p in (PATHS[1], *companions))
+    assert f"- **Related target files**: {listed}\n" in text
+    assert extract_related_target_files_list(text) == [PATHS[1], *companions]
+
+
+def test_block_without_companions_keeps_the_single_path_value() -> None:
+    body = _BODY.format(path=PATHS[1])
+    expected = (
+        body.replace("{issue}", ISSUE)
+        .replace("{plan}", f"plans/{PLAN_NAME}")
+        .replace("{stamp}", STAMP)
+        .replace("`{path}`", f"`{PATHS[1]}`")
+    )
+    assert _render(body, PATHS[1]) == expected
+
+
+def test_generated_companion_document_passes_the_traceability_check() -> None:
+    text = _render(_with_companions(PATHS[1], COMPANIONS), PATHS[1])
+    doc = WorkItemDocument(
+        path=Path("x.md"),
+        rel_path="implementations/x.md",
+        kind="implementation",
+        is_done=False,
+        text=text,
+        traceability_found=True,
+    )
+    assert find_target_file_mismatches([doc]) == []
+
+
+def test_written_document_lists_the_companions(root: Path) -> None:
+    spec = f"<!-- procedure: 02 {PATHS[1]} -->\n" + _with_companions(
+        PATHS[1], COMPANIONS
+    )
+    assert _run(root, spec) == 0
+    text = (root / "implementations" / f"{STAMP}_02_tools_demo.py.md").read_text(
+        encoding="utf-8"
+    )
+    assert extract_related_target_files_list(text) == [PATHS[1], *COMPANIONS]

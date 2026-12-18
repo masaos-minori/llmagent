@@ -15,7 +15,10 @@ up to the next delimiter. The tool validates the whole spec against the Plan's
 Then it writes `<root>/implementations/{timestamp}_{seq}_{slug}.md` with the Plan's pass
 timestamp (`tools/generate_workitem.py find_or_record_pass_timestamp`), rewriting only
 the `Source plan`, `Source issue`, `Generated at`, and `Related target files` bullets;
-the body stays verbatim. Plan rows without a block (companion test rows have no
+the body stays verbatim. `Related target files` is the block's target followed by each
+path of its `### Companion test files` section, in section order, so a document with
+companions passes `tools/check_workitem_traceability.py`; a block without that section
+keeps the single target path. Plan rows without a block (companion test rows have no
 document) are listed as a note; completeness is left to `tools/finalize_procedures.py`.
 After the writes `check_workitem_structure.py` and `detect_stale_references.py` run over
 the created files and their output is printed. `--dry-run` prints the paths and writes
@@ -45,6 +48,7 @@ import tools.generate_workitem as gw
 from tools._atomic_write import add_dry_run_argument, atomic_write_text
 from tools._inprocess_checks import run_checker
 from tools._workitem_fields import source_issue
+from tools.check_workitem_traceability import extract_companion_files
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -101,12 +105,18 @@ def validate_blocks(blocks: list[Block], rows: list[str]) -> list[str]:
 
 
 def render_document(block: Block, plan_path: str, issue: str, timestamp: str) -> str:
-    """Rewrite the four Traceability bullets; the rest of the body is unchanged."""
+    """Rewrite the four Traceability bullets; the rest of the body is unchanged.
+
+    `Related target files` lists the block's target and then each path of its
+    `### Companion test files` section, in section order.
+    """
+    companions = extract_companion_files(block.body)
+    related = ", ".join(f"`{path}`" for path in [block.path, *companions])
     values = {
         "Source plan": plan_path,
         "Source issue": issue,
         "Generated at": timestamp,
-        "Related target files": f"`{block.path}`",
+        "Related target files": related,
     }
     text = block.body
     for label, value in values.items():
