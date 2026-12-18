@@ -20,21 +20,8 @@ import pytest
 import respx
 from httpx import Response
 from rag.ingestion.crawler import WebCrawler
-from rag.ingestion.http_fetcher import HttpFetcher
-from rag.ingestion.orchestrator import CrawlOrchestrator
+from rag.ingestion.crawler_utils import CRAWLER_REQUEST_HEADERS, CRAWLER_USER_AGENT
 from rag.ingestion.robots import RobotsCache
-
-# The recorded identity and header set, written as literals while the three copies still
-# exist. The pins compare the wire against these literals; after the single definition
-# lands in crawler_utils they read that definition instead, which is what makes the
-# deletion of the copies observable.
-RECORDED_USER_AGENT = "Mozilla/5.0 (compatible; RAG-bot/1.0; +local)"
-RECORDED_HEADERS = {
-    "User-Agent": RECORDED_USER_AGENT,
-    "Accept-Language": "ja,en;q=0.9",
-    "Accept-Encoding": "gzip, deflate",
-    "Connection": "keep-alive",
-}
 
 START = "http://example.com/start"
 
@@ -45,6 +32,16 @@ PUBLIC_IP = str(ipaddress.ip_address("93.184.216.34"))
 DOCS_FILE = Path(__file__).resolve().parents[3] / (
     "docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md"
 )
+
+# The four entries the shared mapping must carry, recorded independently of the mapping.
+# Comparing against the mapping itself could not fail when an entry is removed from it, so
+# the set assertion compares these values instead.
+RECORDED_SET = {
+    "User-Agent": "Mozilla/5.0 (compatible; RAG-bot/1.0; +local)",
+    "Accept-Language": "ja,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate",
+    "Connection": "keep-alive",
+}
 
 
 def _page() -> str:
@@ -91,20 +88,25 @@ def crawl_config():
 class TestPageRequestIdentity:
     """The identity and header set the page request sends (REQ-006)."""
 
-    async def test_page_request_sends_the_recorded_identity(
+    async def test_page_request_sends_the_shared_identity(
         self, crawl_config, tmp_path, stub_dns
     ):
-        """The sent user-agent is the recorded identity, observed on the wire."""
+        """The sent user-agent is the shared definition, observed on the wire."""
         sent = await self._sent_headers(crawl_config, tmp_path, stub_dns)
-        assert sent["user-agent"] == RECORDED_USER_AGENT
-        assert sent["accept-language"] == RECORDED_HEADERS["Accept-Language"]
+        assert sent["user-agent"] == CRAWLER_USER_AGENT
+        assert sent["accept-language"] == CRAWLER_REQUEST_HEADERS["Accept-Language"]
 
-    async def test_page_request_carries_every_entry_of_the_recorded_set(
+    async def test_page_request_carries_every_entry_of_the_shared_set(
         self, crawl_config, tmp_path, stub_dns
     ):
-        """Every entry of the recorded header set is present in the sent headers."""
+        """Every recorded entry is in the shared mapping and in the sent headers.
+
+        The mapping is compared with the recorded values rather than with itself, so
+        removing an entry from the mapping fails this pin.
+        """
         sent = await self._sent_headers(crawl_config, tmp_path, stub_dns)
-        for name, value in RECORDED_HEADERS.items():
+        assert dict(CRAWLER_REQUEST_HEADERS) == RECORDED_SET
+        for name, value in RECORDED_SET.items():
             assert sent[name] == value
 
     @staticmethod
@@ -128,15 +130,12 @@ class TestPageRequestIdentity:
 class TestRobotsRequestIdentity:
     """The identity the robots request sends (REQ-003, REQ-006)."""
 
-    async def test_robots_request_does_not_send_the_agent_the_cache_answers_for(
-        self, stub_dns
-    ):
-        """The gap this plan closes: the robots request sends the client default.
+    async def test_robots_request_sends_the_agent_the_cache_answers_for(self, stub_dns):
+        """The robots request states the agent the cache answers for.
 
-        A header-less client sends its own default identity, recorded as
-        python-httpx/0.28.1, so the request does not carry the agent the cache answers
-        for. This pin documents the gap and is flipped to equality in the commit that
-        adds the header to the robots request.
+        Before the wire change a header-less client sent its own default identity,
+        recorded as python-httpx/0.28.1, so this pin documented the gap as inequality;
+        it is flipped to equality in the commit that adds the header to the request.
         """
         stub_dns.dns["example.com"] = [PUBLIC_IP]
         cache = RobotsCache("test-agent")
@@ -149,21 +148,31 @@ class TestRobotsRequestIdentity:
                 await cache.ensure_host("http://example.com", client)
 
         sent = route.calls[0].request.headers
-        assert sent["user-agent"] != cache._user_agent
+        assert sent["user-agent"] == cache._user_agent
 
 
 class TestIdentityOwnership:
     """The documented identity and the object the composition root holds (REQ-006)."""
 
     def test_documented_identity_matches_the_definition(self):
-        """The value the crawler documentation quotes is the recorded identity."""
-        assert _documented_identity() == RECORDED_USER_AGENT
+        """The value the crawler documentation quotes is the shared definition."""
+        assert _documented_identity() == CRAWLER_USER_AGENT
 
-    def test_the_three_copies_are_three_distinct_objects(self):
-        """The duplication this plan removes: no module reads the identity from another.
+    def test_composition_root_passes_the_definition_object(
+        self, crawl_config, tmp_path
+    ):
+        """The robots cache the composition root builds holds the definition itself.
 
-        This pin records the state before the single definition exists and is replaced by
-        the same-object assertion once the copies are deleted.
+        Before the single definition existed this pin recorded that the three class-level
+        copies were three distinct objects, which is the duplication the plan removes; it
+        now asserts that the value reaching the cache is the definition object, not a copy
+        of it.
         """
-        assert WebCrawler._USER_AGENT is not CrawlOrchestrator._USER_AGENT
-        assert WebCrawler._USER_AGENT is not HttpFetcher._USER_AGENT
+        config = dict(crawl_config)
+        config["rag_src_dir"] = str(tmp_path)
+        config["respect_robots"] = True
+
+        cache = WebCrawler(config=config).link_discovery._robots_cache
+
+        assert cache is not None
+        assert cache._user_agent is CRAWLER_USER_AGENT

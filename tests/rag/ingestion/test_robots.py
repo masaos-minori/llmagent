@@ -21,7 +21,7 @@ import respx
 from bs4 import BeautifulSoup
 from httpx import Response
 from rag.ingestion.crawler import WebCrawler
-from rag.ingestion.crawler_utils import MAX_REDIRECT_HOPS
+from rag.ingestion.crawler_utils import CRAWLER_USER_AGENT, MAX_REDIRECT_HOPS
 from rag.ingestion.http_fetcher import Fetched
 from rag.ingestion.link_discovery import LinkDiscovery
 from rag.ingestion.orchestrator import CrawlOrchestrator
@@ -631,7 +631,7 @@ class TestCrawlerWiring:
         link_cache, orchestrator_cache = self._supplied_caches(True)
         assert isinstance(link_cache, RobotsCache)
         assert link_cache is orchestrator_cache
-        assert link_cache._user_agent == WebCrawler._USER_AGENT
+        assert link_cache._user_agent == CRAWLER_USER_AGENT
 
     def test_respect_robots_unset_defaults_none(self):
         """Absent flag defaults to off (the cache is None at both collaborators)."""

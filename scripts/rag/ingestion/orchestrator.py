@@ -15,7 +15,12 @@ import httpx
 from db.helper import SQLiteHelper
 
 from rag.ingestion.crawl_persister import CrawlPersister
-from rag.ingestion.crawler_utils import _SUPPORTED_LANGS, normalize_url, origin_of
+from rag.ingestion.crawler_utils import (
+    _SUPPORTED_LANGS,
+    CRAWLER_REQUEST_HEADERS,
+    normalize_url,
+    origin_of,
+)
 from rag.ingestion.http_fetcher import Fetched, FetchFailed, HttpFetcher, NotModified
 from rag.ingestion.link_discovery import LinkDiscovery
 from rag.ingestion.page_content import ContentExtractor, LanguageResolver
@@ -64,15 +69,6 @@ class _CrawlSession:
 class CrawlOrchestrator:
     """Owns BFS queue/semaphore loop coordination."""
 
-    _USER_AGENT = "Mozilla/5.0 (compatible; RAG-bot/1.0; +local)"
-    # Class-level headers shared across all AsyncClient instances
-    _HEADERS: dict[str, str] = {
-        "User-Agent": _USER_AGENT,
-        "Accept-Language": "ja,en;q=0.9",
-        "Accept-Encoding": "gzip, deflate",
-        "Connection": "keep-alive",
-    }
-
     def __init__(
         self,
         http_fetcher: HttpFetcher,
@@ -110,7 +106,11 @@ class CrawlOrchestrator:
         pending: set[asyncio.Task] = set()
 
         async with httpx.AsyncClient(
-            headers=self._HEADERS,
+            # The page request's base headers (identity, language preference, encoding,
+            # connection) come from this client. HttpFetcher adds only the conditional
+            # headers and the per-hop Host, and httpx merges the per-request headers over
+            # the client's, so a header change is made in the shared definition only.
+            headers=CRAWLER_REQUEST_HEADERS,
             timeout=self._fetch_timeout,
             follow_redirects=False,
         ) as client:

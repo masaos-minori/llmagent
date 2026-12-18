@@ -23,6 +23,7 @@ from shared.logger import Logger
 from rag.ingestion.crawl_persister import CrawlPersister
 from rag.ingestion.crawler_utils import (
     _VALID_HINT_LANGS,
+    CRAWLER_USER_AGENT,
     parse_target_urls,
     parse_targets_file,
     validate_url,
@@ -56,15 +57,6 @@ _REQUIRED_KEYS: tuple[str, ...] = (
 class WebCrawler:
     """Thin composition facade: delegates to HttpFetcher, ContentExtractor,
     LinkDiscovery, LanguageResolver, and CrawlPersister components."""
-
-    _USER_AGENT = "Mozilla/5.0 (compatible; RAG-bot/1.0; +local)"
-    # Class-level headers shared across all AsyncClient instances
-    _HEADERS: dict[str, str] = {
-        "User-Agent": _USER_AGENT,
-        "Accept-Language": "ja,en;q=0.9",
-        "Accept-Encoding": "gzip, deflate",
-        "Connection": "keep-alive",
-    }
 
     def __init__(self, config: dict | None = None) -> None:
         """Initialize with optional config override and load crawler settings.
@@ -127,7 +119,7 @@ class WebCrawler:
             skip_external=skip_external,
         )
         self.content_extractor = ContentExtractor(self._min_chunk)
-        robots_cache = RobotsCache(self._USER_AGENT) if self._respect_robots else None
+        robots_cache = RobotsCache(CRAWLER_USER_AGENT) if self._respect_robots else None
         self.link_discovery = LinkDiscovery(
             skip_nofollow=self._skip_nofollow,
             skip_external=self._skip_external,

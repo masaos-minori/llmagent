@@ -68,8 +68,6 @@ FetchResult = Fetched | NotModified | FetchFailed
 class HttpFetcher:
     """Owns HTTP fetching: retrying fetch, conditional-header lookup, and redirect hops."""
 
-    _USER_AGENT = "Mozilla/5.0 (compatible; RAG-bot/1.0; +local)"
-
     def __init__(
         self,
         *,
@@ -310,7 +308,12 @@ class HttpFetcher:
 
     @staticmethod
     def _request_headers(req_headers: dict[str, str], netloc: str) -> dict[str, str]:
-        """Return the request headers with the original host preserved as ``Host``."""
+        """Return the request headers with the original host preserved as ``Host``.
+
+        The request sends the conditional headers it was given plus this ``Host``; the base
+        identity headers come from the client the orchestrator builds and are merged by
+        httpx, so no identity value is written here.
+        """
         return {**req_headers, "Host": netloc}
 
     @staticmethod
