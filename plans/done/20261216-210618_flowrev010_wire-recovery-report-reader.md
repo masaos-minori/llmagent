@@ -155,10 +155,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the summary log out of `if stale:` and document the test seam in `scripts/agent/workflow/state_store.py` | In Progress | — | — |  |
-| 2 | Add the no-stale summary tests and run the mutation check in `tests/agent/workflow/test_state_store.py` | In Progress | — | — |  |
-| 3 | Narrow the ADR, `agent_03_03` and `db_07` wording and run the doc and ADR gates | In Progress | — | — |  |
-| 4 | Run the full validation gates and diff-cover; hand off to `skills/deploy/SKILL.md` | Pending | — | — | |
+| 1 | Move the summary log out of `if stale:` and document the test seam in `scripts/agent/workflow/state_store.py` | Completed | — | 20261218-154815 |  |
+| 2 | Add the no-stale summary tests and run the mutation check in `tests/agent/workflow/test_state_store.py` | Completed | — | 20261218-154815 |  |
+| 3 | Narrow the ADR, `agent_03_03` and `db_07` wording and run the doc and ADR gates | Completed | — | 20261218-154815 |  |
+| 4 | Run the full validation gates and diff-cover; hand off to `skills/deploy/SKILL.md` | In Progress | 20261218-154838 | — | Full validation gates and diff-cover pass (100% on the changed line); deploy hand-off awaits owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -168,10 +168,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192700_01_scripts_agent_workflow_state_store.py.md | 1,2,4 | Procedure | Pending | — | — |
-| implementations/20261217-192700_03_docs_10_adr_adr_02_02_001_agent-workflow-engine-mandatory.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-192700_04_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-192700_05_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261217-192700_01_scripts_agent_workflow_state_store.py.md | 1,2,4 | Procedure | Completed | — | — |
+| implementations/20261217-192700_03_docs_10_adr_adr_02_02_001_agent-workflow-engine-mandatory.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-192700_04_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-192700_05_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

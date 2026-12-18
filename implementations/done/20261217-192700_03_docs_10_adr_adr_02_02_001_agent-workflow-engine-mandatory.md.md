@@ -29,6 +29,10 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - The normative behavior in the item is unchanged.
+- Executed at HEAD: the clause is the last sentence of Decision Details item 11 (line 71 at execution, the Plan cites it as item 11 without a line number). The replacement is "and reported as `tasks_reconciled` in the startup recovery summary log line", which is the sentence-level mapping the Plan prescribes for the Decision-section WARNING: removed clause "counted in `StateStore.last_recovery_report.tasks_reconciled`" -> "reported as `tasks_reconciled` in the startup recovery summary log line". No decision changed, so no revision entry was added and no Amendment section exists.
+- `check_adr_preservation.py` reports the expected single WARNING for the Decision section with the mapping above (size delta +10 B, -0.0%); `check_adr_invariant_matrix.py` and `check_adr_reference.py` report no issues. `check_adr_structure.py` reports two warnings in `adr_02_01_002_platform-config-isolation.md`, which this document did not edit.
+- `INV-07` in `## Invariants` (line 172) and the test matrix row (line 188, which names `tasks_reconciled` without the attribute) are byte-identical; `docs/10_adr/adr_01_index.md` still resolves.
+- AC-4 holds: no `last_recovery_report` text remains in the ADR (`rg "last_recovery_report" docs` returns nothing across the three documents after procedures 04 and 05).
 
 ## Compatibility considerations
 N/A: no contract change
@@ -53,8 +57,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the clause | Pending | — | — | |
-| 2 | Run the ADR and documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Reword the clause | Completed | 20261218-154815 | 20261218-154815 | Clause reworded in Decision Details item 11; INV-07 line and the test matrix row byte-identical. |
+| 2 | Run the ADR and documentation checkers (`rules/tool-gates.md`) | Completed | 20261218-154815 | 20261218-154815 | check_adr_preservation reports only the mapped Decision-section WARNING; invariant matrix, reference, structure and docs gates pass; rg finds no docs match. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -31,6 +31,15 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - A pass with no running rows now also logs the summary line (all counts zero).
+- Executed at HEAD in the prescribed order (tests first, then the move, then the wording). Verified against the source: the call was inside `if stale:` immediately before `db.commit()`; `tasks_reconciled` is initialised to `0` before the block, so a pass with no stale rows logs zeros with no new variable. The call is now after the block and before the `RecoveryReport(...)` assignment; `db.commit()` and the guarded reconciliation loop stayed inside the block, and the four values and the message text are unchanged.
+- Companion tests were written first in `TestRecoverStaleAttemptsOptimisticLocking` next to `test_recover_unparseable_lease_is_reported_not_skipped`: `test_live_only_pass_logs_the_summary_line` (one live-leased row, `recovered=0 still_live=1`) and `test_unparseable_only_pass_logs_the_summary_line` (one unparseable row, `recovered=0 unparseable=1`), both reading INFO records of `agent.workflow.state_store` with `caplog`. They failed (2 failed) against the unmodified code and pass after the move.
+- Test detail found during the red run: the unparseable assertion must test `recovered=0` and `unparseable=1` as separate substrings, because the message puts `still_live=0` between them; a single contiguous string does not match.
+- Mutation check: moving the call back inside `if stale:` makes both new tests fail; reverted. Four-file run (this file, `test_workflow_state_store.py`, `test_stale_recovery_lease.py`, `tests/agent/test_orchestrator.py`) is 239 passed, with no existing assertion changed or retargeted.
+- Seam wording: the `recover_stale_attempts()` docstring now names the `startup recovery:` line as the operator-visible record emitted once per completed pass and `last_recovery_report` as a startup-scoped test seam; the comment at the `__init__` assignment says the same. `RecoveryReport`'s first docstring line is byte-identical and `generate_reference_table.py --check` reports no drift.
+- Finding on the Plan's `Depends on` bullet: the flowrev012 plan has no executed procedure (its procedure `20261217-192629_01` is still Pending) and `_classify_running_attempts()` still returns `list[dict]`, so the stated precondition was unmet. The two edits touch different statements of the same function body, so the move was executed against the untyped state; pending procedures `20261217-192629_01` and `20261217-192801_10` target other regions of this module.
+- Findings on the Validation plan: `uv run python tools/check_docs_links.py` does not exist in `tools/`; internal link reachability is the `check_docs_structure.py` row of `rules/tool-gates.md`, which passes, and the `db_02` link to `db_07` section 9.7 still resolves because the heading was not changed. `check_docs_japanese.py` reports "No Japanese files found", so its row is a no-op for these English documents.
+- Baseline re-measured at execution: module size 19707 B (the Plan recorded 19095 B at the evidence revision), still below the 32768 B gate; `radon cc` shows `recover_stale_attempts` C (14) unchanged; `vulture` at 80 percent and `bandit` on the file report nothing. `rg "last_recovery_report" scripts` shows the two writes plus the docstring mention; the `RecoveryReport` class definition itself does not name the attribute.
+- Full validation sequence and `diff-cover --fail-under=90` pass (changed executable line covered at 100 percent). One full-suite pytest run failed on tests unrelated to this change (`tests/eventbus` isolation cases); three subsequent runs of the same command passed, so it is a parallel-execution flake.
 
 ### Companion test files
 - `tests/agent/workflow/test_state_store.py`
@@ -60,9 +69,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the companion tests first and record the failing mutation | Pending | — | — | |
-| 2 | Move the summary log call and add the seam wording | Pending | — | — | |
-| 3 | Run the suites and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the companion tests first and record the failing mutation | Completed | 20261218-154815 | 20261218-154815 | Two caplog INFO tests added next to test_recover_unparseable_lease_is_reported_not_skipped; both red against the unmodified code, green after the move. |
+| 2 | Move the summary log call and add the seam wording | Completed | 20261218-154815 | 20261218-154815 | Call moved after the if stale: block and before the RecoveryReport assignment; db.commit() stays inside the block. Seam wording in the docstring plus the comment at the __init__ assignment. |
+| 3 | Run the suites and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-154815 | 20261218-154815 | 239 passed for the four reader files, 20063 passed full suite; mutation check fails the two new tests; radon C(14), vulture, bandit, module size, reference-drift and mock-patch gates clean. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

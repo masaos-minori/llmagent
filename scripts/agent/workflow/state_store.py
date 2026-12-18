@@ -59,6 +59,8 @@ class StateStore:
         self._db_config = db_config
         self._db = SQLiteHelper(target="workflow", db_config=self._db_config)
         self._db.open(write_mode=True, row_factory=True)
+        # Test observation seam, not an operator surface: nothing in scripts/ reads
+        # it and the summary log line is the operator record.
         self.last_recovery_report = RecoveryReport()
 
     def close(self) -> None:
@@ -282,8 +284,12 @@ class StateStore:
         permanently skipped. After the loop, every claimed task with
         no remaining live attempt is reconciled from ``running`` to ``failed``
         through the validated ops helper (still one transaction); tasks that
-        keep a live-leased or terminal-status attempt are never touched. The classification and reconciliation counts land in
-        ``last_recovery_report``; the return value stays the recovered count.
+        keep a live-leased or terminal-status attempt are never touched. The
+        classification and reconciliation counts are logged in the
+        ``startup recovery:`` summary line, which is the operator-visible record
+        and is emitted once for every completed pass; ``last_recovery_report`` is
+        only a startup-scoped test observation seam, read by tests. The return
+        value stays the recovered count.
         """
         db = self._db
         classified = _classify_running_attempts(db)
@@ -350,15 +356,15 @@ class StateStore:
                     continue
                 update_task_status(db, task_id, "failed", commit=False)
                 tasks_reconciled += 1
-            logger.info(
-                "startup recovery: recovered=%s still_live=%s "
-                "unparseable=%s tasks_reconciled=%s",
-                recovered,
-                still_live,
-                unparseable,
-                tasks_reconciled,
-            )
             db.commit()
+        logger.info(
+            "startup recovery: recovered=%s still_live=%s "
+            "unparseable=%s tasks_reconciled=%s",
+            recovered,
+            still_live,
+            unparseable,
+            tasks_reconciled,
+        )
         self.last_recovery_report = RecoveryReport(
             recovered=recovered,
             still_live=still_live,

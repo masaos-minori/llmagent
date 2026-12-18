@@ -304,6 +304,47 @@ class TestRecoverStaleAttemptsOptimisticLocking:
         assert store.last_recovery_report.unparseable == 1
         assert any("garbage" in rec.getMessage() for rec in caplog.records)
 
+    def test_live_only_pass_logs_the_summary_line(
+        self, store, workflow_db: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        # REQ-001: the summary line is the operator record for a completed pass,
+        # so it is emitted even when nothing was recovered.
+        _seed_attempt(
+            workflow_db,
+            "att-live",
+            started_at=_iso(7200),
+            owner_id="host-a",
+            lease_expires_at=_iso_ahead(300),
+        )
+        with caplog.at_level(logging.INFO, logger="agent.workflow.state_store"):
+            result = store.recover_stale_attempts()
+        assert result == 0
+        assert any(
+            "startup recovery:" in rec.getMessage()
+            and "recovered=0 still_live=1" in rec.getMessage()
+            for rec in caplog.records
+        )
+
+    def test_unparseable_only_pass_logs_the_summary_line(
+        self, store, workflow_db: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        _seed_attempt(
+            workflow_db,
+            "att-bad",
+            started_at="not-a-date",
+            owner_id="host-a",
+            lease_expires_at="garbage",
+        )
+        with caplog.at_level(logging.INFO, logger="agent.workflow.state_store"):
+            result = store.recover_stale_attempts()
+        assert result == 0
+        assert any(
+            "startup recovery:" in rec.getMessage()
+            and "recovered=0" in rec.getMessage()
+            and "unparseable=1" in rec.getMessage()
+            for rec in caplog.records
+        )
+
     def test_recover_stale_lease_expired_row(self, store, workflow_db: Path) -> None:
         lease = _iso(10)
         _seed_attempt(
