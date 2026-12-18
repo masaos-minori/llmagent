@@ -1,10 +1,10 @@
 ## Goal
-- Rewrite the output-port import to the new agent-root module (`REQ-002`).
+- Repoint the import to the new module (`REQ-002`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the one import statement (the mixin base default). Nothing else changes.
+- In scope: the import. Assertions stay.
 
 ## Assumptions
 - Owner decisions recorded on 2026-12-16 in the Plan and taken here: the port lives at the agent root next to the tag vocabulary; the single wide protocol is kept; no import-linter contract is added; no compatibility re-export. No other Plan must land first. Execution order across this Plan's procedures (document numbers follow the Plan's target-row order): 01 (create the new module), 02 to 11 (script importers), 12 to 16 (tests), 17 and 18 (delete the old modules, only after every importer is rewritten), 19 (docstring baseline), then 20, 21 and 22 last (regenerated files, shared with other Plans: regenerate after every other Plan has landed or re-run the generator at that point); one commit.
@@ -12,23 +12,23 @@
 
 
 ## Design decisions
-- Pure import rewrite; no re-export is kept.
+- Behavior-preserving; the tests keep proving the same output.
 
 ## Alternatives considered
 N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/mixin_base.py`
+`tests/agent/commands/test_agent_cmd_context.py`
 
 ### Procedure
-1. Change the import module path to `agent.output_port`. 2. Keep the import block sorted. 3. Run the module's tests.
+1. Edit the import. 2. Run the file.
 
 ### Method
-- the import statement uses module path `agent.output_port` with the same imported names, in place of the old module path.
+- Import path `agent.output_port`; docstrings reworded without the deleted protocol name where listed.
 
 ### Details
-- No behavior change; the old module is deleted later in this Plan, so this must land before document 17.
+- No assertion changes.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -43,18 +43,18 @@ N/A: revert the commit
 `uv run pytest tests/test_output_port.py tests/test_cli_view.py tests/agent -q`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools/`; `uv run ruff check scripts tests`; `PYTHONPATH=scripts uv run lint-imports` (10 contracts kept, 0 broken); `rg "agent\.commands\.output_port" scripts tests`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
-- The file no longer imports from the command layer for output (`REQ-002`).
+- The file no longer references the old module path or the deleted protocol name (`REQ-002`).
 
 ## Out of Scope
-- Any other change in the file.
+- New tests.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the import | Pending | — | — | |
-| 2 | Run the module's tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Edit the import or docstring | Completed | 20261218-201610 | 20261218-201610 | Confirmed. The import moved position (agent.output_port sorts after agent.context), fixed by ruff check --select I --fix. No docstring mention existed. |
+| 2 | Run the file and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | 67 tests green. Full sequence run once for the run unit at batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +75,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261216-211934_flowrev020_move-port-below-commands.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-192842
-- **Related target files**: `scripts/agent/commands/mixin_base.py`
+- **Related target files**: `tests/agent/commands/test_agent_cmd_context.py`

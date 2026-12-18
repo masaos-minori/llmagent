@@ -4,7 +4,7 @@
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the one import statement (the formatter's default output parameter (a services-layer module importing upward into the command layer)). Nothing else changes.
+- In scope: the one import statement (an annotation inside the type-checking block). Nothing else changes.
 
 ## Assumptions
 - Owner decisions recorded on 2026-12-16 in the Plan and taken here: the port lives at the agent root next to the tag vocabulary; the single wide protocol is kept; no import-linter contract is added; no compatibility re-export. No other Plan must land first. Execution order across this Plan's procedures (document numbers follow the Plan's target-row order): 01 (create the new module), 02 to 11 (script importers), 12 to 16 (tests), 17 and 18 (delete the old modules, only after every importer is rewritten), 19 (docstring baseline), then 20, 21 and 22 last (regenerated files, shared with other Plans: regenerate after every other Plan has landed or re-run the generator at that point); one commit.
@@ -19,7 +19,7 @@ N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`scripts/agent/services/export_formatter.py`
+`scripts/agent/commands/token_display.py`
 
 ### Procedure
 1. Change the import module path to `agent.output_port`. 2. Keep the import block sorted. 3. Run the module's tests.
@@ -53,8 +53,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the import | Pending | — | — | |
-| 2 | Run the module's tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Rewrite the import | Completed | 20261218-201610 | 20261218-201610 | Confirmed, a TYPE_CHECKING-only single import. No re-sort was needed because it is the only agent import in that block, so the block order is unchanged. |
+| 2 | Run the module's tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | 67 tests green. Full sequence run once for the run unit at batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +75,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261216-211934_flowrev020_move-port-below-commands.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-192842
-- **Related target files**: `scripts/agent/services/export_formatter.py`
+- **Related target files**: `scripts/agent/commands/token_display.py`

@@ -11,9 +11,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from agent.commands.cmd_context import _ContextMixin
 from agent.commands.command_defs_list import _COMMANDS
-from agent.commands.output_port import CliOutputPort
 from agent.commands.registry import CommandRegistry
 from agent.context import RuntimeStats
+from agent.output_port import CliOutputPort
 from agent.repl import completion_command_names
 from agent.services.context_view import _build_budget
 from agent.services.context_view import budget_breakdown as _budget_breakdown

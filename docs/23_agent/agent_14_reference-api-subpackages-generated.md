@@ -51,8 +51,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/commands/mixin_base.py` | `MixinBase` | `class MixinBase` | Shared annotation base for CommandRegistry mixins. |
 | `scripts/agent/commands/models.py` | `LatencySnapshot` | `class LatencySnapshot` | Per-tool latency stats mapping tool_name to a list of elapsed-second samples. |
 |  | `StatsViewModel` | `class StatsViewModel` | Aggregated statistics from an active agent session. |
-| `scripts/agent/commands/output_port.py` | `OutputPort` | `class OutputPort` | Interface for writing structured output from slash commands. |
-|  | `CliOutputPort` | `class CliOutputPort` | Concrete OutputPort that writes to stdout via print(). |
 | `scripts/agent/commands/registry.py` | `CommandRegistry` | `class CommandRegistry` | Slash-command dispatcher for AgentREPL. |
 | `scripts/agent/commands/session_title.py` | `SessionTitleGen` | `class SessionTitleGen` | Handles session title generation (LLM-based with fallback). |
 | `scripts/agent/commands/token_display.py` | `TokenDisplay` | `class TokenDisplay` | Provides token count display methods. |
@@ -181,7 +179,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `render_history_md` | `def render_history_md(history) -> str` | Render conversation history as a Markdown export string with a closable fence. |
 |  | `render_export` | `def render_export(history, fmt) -> str` | Render conversation history to a string in the requested format. |
 |  | `write_export` | `def write_export(content, outfile, n_messages, out) -> None` | Write export content to stdout or a file. |
-| `scripts/agent/services/io_ports.py` | `ExportOutputPort` | `class ExportOutputPort` | Output abstraction for conversation export operations. |
 | `scripts/agent/services/maintenance_jobs.py` | `JobState` | `class JobState` | Lifecycle states of a maintenance run. |
 |  | `ApprovalLevel` | `class ApprovalLevel` | Approval a run needs, declared with the operation rather than the command line. |
 |  | `Cancelability` | `class Cancelability` | Whether SQLite can still interrupt the operation at its next progress callback. |

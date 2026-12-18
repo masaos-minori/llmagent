@@ -24,9 +24,9 @@ from pathlib import Path
 from agent.commands.db_session_ops import DbSessionOps
 from agent.commands.exceptions import CommandValidationError, UnknownSubcommandError
 from agent.commands.mixin_base import MixinBase
-from agent.commands.output_port import OutputPort
 from agent.commands.session_title import SessionTitleGen
 from agent.commands.utils import parse_command_args, parse_int_arg
+from agent.output_port import OutputPort
 from agent.repl_input_controller import (
     InputBusyError,
     InputOutcome,

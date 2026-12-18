@@ -13,7 +13,7 @@ import logging
 import readline
 from pathlib import Path
 
-from agent.commands.output_port import CliOutputPort, OutputPort
+from agent.output_port import CliOutputPort, OutputPort
 
 logger = logging.getLogger(__name__)
 

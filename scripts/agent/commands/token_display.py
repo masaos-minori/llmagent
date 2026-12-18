@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from agent.commands.output_port import OutputPort
+    from agent.output_port import OutputPort
     from agent.services.models import ContextStateView
 
 # TokenDisplay is a mixin that provides token count display methods.

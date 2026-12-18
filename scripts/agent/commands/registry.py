@@ -42,8 +42,8 @@ from agent.commands.exceptions import (
     CommandParseError,
     CommandValidationError,
 )
-from agent.commands.output_port import CliOutputPort, OutputPort
 from agent.context import AgentContext
+from agent.output_port import CliOutputPort, OutputPort
 
 __all__ = ["CommandRegistry"]
 

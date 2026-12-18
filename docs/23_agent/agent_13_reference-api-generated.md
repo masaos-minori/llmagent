@@ -123,6 +123,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `unexpected_message_keys` | `def unexpected_message_keys(msg) -> set[str]` | Return the keys of *msg* outside the role's allowed keys and the authorized ephemeral keys. |
 | `scripts/agent/mode_classification.py` | `classify_and_inject_mode` | `async def classify_and_inject_mode(query, ctx) -> None` | Inject MDQ/RAG routing hint into system prompt based on query classification. |
 | `scripts/agent/orchestrator.py` | `Orchestrator` | `class Orchestrator` | Turn-level coordinator: compression -> LLM loop -> tool dispatch. |
+| `scripts/agent/output_port.py` | `OutputPort` | `class OutputPort` | Interface for writing structured output from slash commands. |
+|  | `CliOutputPort` | `class CliOutputPort` | Concrete OutputPort that writes to stdout via print(). |
 | `scripts/agent/output_tags.py` | `OutputTag` | `class OutputTag` | Bracketed prefix tags for REPL/CLI status messages. |
 | `scripts/agent/production_config_validator.py` | `ProductionConfigValidator` | `class ProductionConfigValidator` | Validate configuration against production security requirements. |
 | `scripts/agent/prompt_source.py` | `PromptSourceError` | `class PromptSourceError` | Base error for any missing, unparseable, or malformed prompt source. |

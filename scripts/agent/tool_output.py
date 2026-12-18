@@ -8,7 +8,7 @@ tests can capture output without patching print().
 
 from __future__ import annotations
 
-from agent.commands.output_port import CliOutputPort, OutputPort
+from agent.output_port import CliOutputPort, OutputPort
 from agent.output_tags import OutputTag
 from agent.secrets_masker import _mask_secrets
 

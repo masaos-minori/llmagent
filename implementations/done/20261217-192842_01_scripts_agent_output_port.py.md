@@ -55,8 +55,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Copy the module and change the header and the three mentions | Pending | — | — | |
-| 2 | Run the port and view tests against the new path and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Copy the module and change the header and the three mentions | Completed | 20261218-201610 | 20261218-201610 | Confirmed. Four lines differ from the old module: the header path line, the two section comments and the class-docstring mention. Output is byte-identical, verified by diffing the new file against git HEAD of the old path. The generator reads the first docstring line of each class, which is unchanged, so no summary drift. |
+| 2 | Run the port and view tests against the new path and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | 61 tests green in tests/test_output_port.py and 42 in tests/test_cli_view.py against the new path while the old module still existed; isinstance(CliOutputPort(), OutputPort) still holds through the unchanged protocol. Full sequence run once for the run unit at batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

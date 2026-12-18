@@ -111,16 +111,6 @@ entries:
   name: StatsViewModel
   signature: class StatsViewModel
   summary: Aggregated statistics from an active agent session.
-- file: scripts/agent/commands/output_port.py
-  kind: class
-  name: OutputPort
-  signature: class OutputPort
-  summary: Interface for writing structured output from slash commands.
-- file: scripts/agent/commands/output_port.py
-  kind: class
-  name: CliOutputPort
-  signature: class CliOutputPort
-  summary: Concrete OutputPort that writes to stdout via print().
 - file: scripts/agent/commands/registry.py
   kind: class
   name: CommandRegistry
@@ -568,6 +558,16 @@ entries:
   name: Orchestrator
   signature: class Orchestrator
   summary: 'Turn-level coordinator: compression -> LLM loop -> tool dispatch.'
+- file: scripts/agent/output_port.py
+  kind: class
+  name: OutputPort
+  signature: class OutputPort
+  summary: Interface for writing structured output from slash commands.
+- file: scripts/agent/output_port.py
+  kind: class
+  name: CliOutputPort
+  signature: class CliOutputPort
+  summary: Concrete OutputPort that writes to stdout via print().
 - file: scripts/agent/output_tags.py
   kind: class
   name: OutputTag
@@ -1339,11 +1339,6 @@ entries:
   name: write_export
   signature: def write_export(content, outfile, n_messages, out) -> None
   summary: Write export content to stdout or a file.
-- file: scripts/agent/services/io_ports.py
-  kind: class
-  name: ExportOutputPort
-  signature: class ExportOutputPort
-  summary: Output abstraction for conversation export operations.
 - file: scripts/agent/services/maintenance_jobs.py
   kind: class
   name: JobState

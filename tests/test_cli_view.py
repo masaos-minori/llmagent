@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from agent.cli_view import CLIView
-from agent.commands.output_port import CliOutputPort, OutputPort
+from agent.output_port import CliOutputPort, OutputPort
 
 if TYPE_CHECKING:
     from pytest import CaptureFixture

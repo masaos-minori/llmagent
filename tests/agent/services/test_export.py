@@ -10,7 +10,7 @@ import pytest
 
 
 class FakeOut:
-    """Test double implementing ExportOutputPort."""
+    """Test double implementing the export-side output protocol."""
 
     def __init__(self) -> None:
         self.written: list[str] = []

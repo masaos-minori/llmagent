@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent.commands.output_port import CliOutputPort, OutputPort
+from agent.output_port import CliOutputPort, OutputPort
 
 if TYPE_CHECKING:
     from agent.context import AgentContext

@@ -2,8 +2,8 @@
 """tests/test_output_port.py
 
 Tests for the merged OutputPort Protocol — verifies that the unified
-Protocol covers all methods previously split between Writer and
-ExportOutputPort Protocols.
+Protocol covers all methods previously split between the writer and
+the export-side protocols.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-from agent.commands.output_port import CliOutputPort, OutputPort
+from agent.output_port import CliOutputPort, OutputPort
 from agent.output_tags import OutputTag
 
 

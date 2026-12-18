@@ -14,8 +14,8 @@ import logging
 from audit_store.client import AuditUnavailableError
 
 from agent.bg_task_monitor import current_task_target
-from agent.commands.output_port import OutputPort
 from agent.context import AgentContext
+from agent.output_port import OutputPort
 from agent.services.exceptions import SessionTitleGenerationError
 from agent.services.models import SessionTarget
 from agent.services.session_title import SessionTitleService

@@ -162,8 +162,8 @@ def test_removed_names_absent_from_completion(removed_name: str) -> None:
 
 @pytest.mark.parametrize("removed_name", _REMOVED_REJECTION_NAMES)
 def test_removed_names_absent_from_help(capsys, removed_name: str) -> None:
-    from agent.commands.output_port import CliOutputPort
     from agent.commands.registry import CommandRegistry
+    from agent.output_port import CliOutputPort
 
     registry = CommandRegistry(_registry_ctx(), CliOutputPort())
     registry._cmd_help()

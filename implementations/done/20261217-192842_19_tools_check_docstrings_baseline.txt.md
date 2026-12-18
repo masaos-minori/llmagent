@@ -1,10 +1,10 @@
 ## Goal
-- Regenerate the manifest through the generator; never hand-edit (`REQ-005`).
+- Update the docstring baseline for the moved and the deleted modules (`REQ-006`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the generated content only.
+- In scope: two rows. The old output-port row becomes the new path in sorted position (before the tag-vocabulary row), and the deleted protocol module's row is removed.
 
 ## Assumptions
 - Owner decisions recorded on 2026-12-16 in the Plan and taken here: the port lives at the agent root next to the tag vocabulary; the single wide protocol is kept; no import-linter contract is added; no compatibility re-export. No other Plan must land first. Execution order across this Plan's procedures (document numbers follow the Plan's target-row order): 01 (create the new module), 02 to 11 (script importers), 12 to 16 (tests), 17 and 18 (delete the old modules, only after every importer is rewritten), 19 (docstring baseline), then 20, 21 and 22 last (regenerated files, shared with other Plans: regenerate after every other Plan has landed or re-run the generator at that point); one commit.
@@ -12,23 +12,23 @@
 
 
 ## Design decisions
-- Generated files are shared with other Plans; regenerate last so one run covers every change.
+- A stale baseline row fails the docstring checker; the violation (`missing separator`) is unchanged for the moved file.
 
 ## Alternatives considered
 N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`registry/manifests/agent_api.yaml`
+`tools/check_docstrings_baseline.txt`
 
 ### Procedure
-1. Run the generator for the agent manifests. 2. Add the subpackage type if the table still shows stale rows. 3. Run the check.
+1. Rename the first row. 2. Remove the second row. 3. Run the docstring checker.
 
 ### Method
-- `uv run python tools/generate_reference_table.py --manifests --type agent`, then `uv run python tools/generate_reference_table.py --check`; confirm the diff of this file shows only the moved and removed rows.
+- Tab-separated rows; keep the file sorted.
 
 ### Details
-- The moved classes name the new module path and the deleted protocol row is gone.
+- If the new file's header satisfies the checker the row is removed instead; follow the checker output.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -40,21 +40,21 @@ N/A: no trust boundary
 N/A: revert the commit
 
 ## Validation plan
-`uv run python tools/generate_reference_table.py --check`; `uv run python tools/check_docs_consistency.py --domain agent`; `uv run python tools/run_validation_gates.py`.
+`uv run python tools/check_docstrings.py`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
-- The check reports no drift (`REQ-005`).
+- The checker passes with no stale row (`REQ-006`).
 
 ## Out of Scope
-- Hand edits.
+- Other rows.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the generator and the check | Pending | — | — | |
-| 2 | Confirm the diff and run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Rename and remove the two rows | Completed | 20261218-201610 | 20261218-201610 | Confirmed. Row 18 was renamed to agent/output_port.py rather than removed, because the checker follows the header path and the new header still lacks the em-dash separator, so the violation is still present; row 59 was removed with the deleted file. The replacement row sorts before agent/services, so the file order changed, as the procedure requires the file to stay sorted. Rows 18 and 59 in the plan are lines 18 and 59 of the file, matching. |
+| 2 | Run the docstring checker and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | check_docstrings.py reports no new violations, 239 grandfathered, down from 240. Full sequence run once for the run unit at batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +69,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-005`
+- **Requirement ID**: `REQ-006`
 - **Source issue**: issues/20261214-135120_flowrev020_move-port-below-commands.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261216-211934_flowrev020_move-port-below-commands.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-192842
-- **Related target files**: `registry/manifests/agent_api.yaml`
+- **Related target files**: `tools/check_docstrings_baseline.txt`

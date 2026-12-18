@@ -1,10 +1,10 @@
 ## Goal
-- Repoint the test-double docstring, which no longer names the deleted export protocol to the new module (`REQ-004`).
+- Rewrite the output-port import to the new agent-root module (`REQ-002`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the test-double docstring, which no longer names the deleted export protocol. Assertions stay.
+- In scope: the one import statement (the module default output object). Nothing else changes.
 
 ## Assumptions
 - Owner decisions recorded on 2026-12-16 in the Plan and taken here: the port lives at the agent root next to the tag vocabulary; the single wide protocol is kept; no import-linter contract is added; no compatibility re-export. No other Plan must land first. Execution order across this Plan's procedures (document numbers follow the Plan's target-row order): 01 (create the new module), 02 to 11 (script importers), 12 to 16 (tests), 17 and 18 (delete the old modules, only after every importer is rewritten), 19 (docstring baseline), then 20, 21 and 22 last (regenerated files, shared with other Plans: regenerate after every other Plan has landed or re-run the generator at that point); one commit.
@@ -12,23 +12,23 @@
 
 
 ## Design decisions
-- Behavior-preserving; the tests keep proving the same output.
+- Pure import rewrite; no re-export is kept.
 
 ## Alternatives considered
 N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`tests/agent/services/test_export.py`
+`scripts/agent/tool_output.py`
 
 ### Procedure
-1. Edit the test-double docstring, which no longer names the deleted export protocol. 2. Run the file.
+1. Change the import module path to `agent.output_port`. 2. Keep the import block sorted. 3. Run the module's tests.
 
 ### Method
-- Import path `agent.output_port`; docstrings reworded without the deleted protocol name where listed.
+- the import statement uses module path `agent.output_port` with the same imported names, in place of the old module path.
 
 ### Details
-- No assertion changes.
+- No behavior change; the old module is deleted later in this Plan, so this must land before document 17.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -43,18 +43,18 @@ N/A: revert the commit
 `uv run pytest tests/test_output_port.py tests/test_cli_view.py tests/agent -q`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools/`; `uv run ruff check scripts tests`; `PYTHONPATH=scripts uv run lint-imports` (10 contracts kept, 0 broken); `rg "agent\.commands\.output_port" scripts tests`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
-- The file no longer references the old module path or the deleted protocol name (`REQ-004`).
+- The file no longer imports from the command layer for output (`REQ-002`).
 
 ## Out of Scope
-- New tests.
+- Any other change in the file.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the import or docstring | Pending | — | — | |
-| 2 | Run the file and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Rewrite the import | Completed | 20261218-201610 | 20261218-201610 | Confirmed, the import block stayed sorted, no re-sort needed. |
+| 2 | Run the module's tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-201610 | 20261218-201610 | 7 tests green. Full sequence run once for the run unit at batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +69,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261214-135120_flowrev020_move-port-below-commands.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261216-211934_flowrev020_move-port-below-commands.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-192842
-- **Related target files**: `tests/agent/services/test_export.py`
+- **Related target files**: `scripts/agent/tool_output.py`

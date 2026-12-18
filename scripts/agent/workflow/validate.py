@@ -13,7 +13,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from agent.commands.output_port import CliOutputPort
+from agent.output_port import CliOutputPort
 from agent.output_tags import OutputTag
 from agent.workflow.models import WorkflowDef
 from agent.workflow.workflow_loader import WorkflowLoader, WorkflowLoadError

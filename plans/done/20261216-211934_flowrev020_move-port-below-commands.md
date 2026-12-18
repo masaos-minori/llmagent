@@ -220,11 +220,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: create `scripts/agent/output_port.py` from the old module (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: rewrite the 10 script importers (rows 2-11) | In Progress | — | — |  |
-| 3 | Phase 3: repoint the tests and reword the two docstrings (rows 12-16) | In Progress | — | — |  |
-| 4 | Phase 4: delete the old modules and update the docstring baseline (rows 17-19) | In Progress | — | — |  |
-| 5 | Phase 5: regenerate the manifest and the two reference docs (rows 20-22) | In Progress | — | — |  |
+| 1 | Phase 1: create `scripts/agent/output_port.py` from the old module (row 1) | Completed | — | 20261218-201653 |  |
+| 2 | Phase 2: rewrite the 10 script importers (rows 2-11) | Completed | — | 20261218-201653 |  |
+| 3 | Phase 3: repoint the tests and reword the two docstrings (rows 12-16) | Completed | — | 20261218-201653 |  |
+| 4 | Phase 4: delete the old modules and update the docstring baseline (rows 17-19) | Completed | — | 20261218-201653 |  |
+| 5 | Phase 5: regenerate the manifest and the two reference docs (rows 20-22) | Completed | — | 20261218-201653 |  |
 | 6 | Phase 6: verification and deployment hand-off (no target row) | Pending | — | — | Deploy is the user's decision |
 
 ### Blocker Log
@@ -235,28 +235,28 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192842_01_scripts_agent_output_port.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261217-192842_02_scripts_agent_tool_output.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192842_03_scripts_agent_cli_view.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192842_04_scripts_agent_services_export_formatter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192842_05_scripts_agent_workflow_validate.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192842_06_scripts_agent_commands_registry.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192842_07_scripts_agent_commands_mixin_base.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192842_08_scripts_agent_commands_cmd_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192842_09_scripts_agent_commands_db_session_ops.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192842_10_scripts_agent_commands_session_title.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192842_11_scripts_agent_commands_token_display.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192842_12_tests_test_cli_view.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-192842_13_tests_test_output_port.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-192842_14_tests_agent_commands_test_agent_cmd_context.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-192842_15_tests_agent_commands_test_removed_commands.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-192842_16_tests_agent_services_test_export.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-192842_17_scripts_agent_commands_output_port.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-192842_18_scripts_agent_services_io_ports.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-192842_19_tools_check_docstrings_baseline.txt.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-192842_20_registry_manifests_agent_api.yaml.md | 5 | Procedure | Pending | — | — |
-| implementations/20261217-192842_21_docs_23_agent_agent_13_reference-api-generated.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261217-192842_22_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261217-192842_01_scripts_agent_output_port.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-192842_02_scripts_agent_tool_output.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192842_03_scripts_agent_cli_view.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192842_04_scripts_agent_services_export_formatter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192842_05_scripts_agent_workflow_validate.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192842_06_scripts_agent_commands_registry.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192842_07_scripts_agent_commands_mixin_base.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192842_08_scripts_agent_commands_cmd_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192842_09_scripts_agent_commands_db_session_ops.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192842_10_scripts_agent_commands_session_title.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192842_11_scripts_agent_commands_token_display.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192842_12_tests_test_cli_view.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-192842_13_tests_test_output_port.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-192842_14_tests_agent_commands_test_agent_cmd_context.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-192842_15_tests_agent_commands_test_removed_commands.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-192842_16_tests_agent_services_test_export.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-192842_17_scripts_agent_commands_output_port.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-192842_18_scripts_agent_services_io_ports.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-192842_19_tools_check_docstrings_baseline.txt.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-192842_20_registry_manifests_agent_api.yaml.md | 5 | Procedure | Completed | — | — |
+| implementations/20261217-192842_21_docs_23_agent_agent_13_reference-api-generated.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261217-192842_22_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

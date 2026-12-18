@@ -1,4 +1,4 @@
-"""scripts/agent/commands/output_port.py
+"""scripts/agent/output_port.py
 
 OutputPort Protocol and CliOutputPort implementation for command handlers.
 """
@@ -94,7 +94,7 @@ class OutputPort(Protocol):
         """Print the agent startup line for display purposes."""
         ...
 
-    # --- ExportOutputPort Protocol methods (merged) ---
+    # --- Export-side Protocol methods (merged) ---
 
     def write_file(self, content: str, path: str, n_messages: int) -> None:
         """Write exported content to a file."""
@@ -111,7 +111,7 @@ class CliOutputPort:
     """Concrete OutputPort that writes to stdout via print().
 
     Implements the unified OutputPort Protocol including merged Writer and
-    ExportOutputPort Protocol methods. Success and no-data lines intentionally carry no
+    export-side Protocol methods. Success and no-data lines intentionally carry no
     `OutputTag`; tags are reserved for the error, usage, warn, fatal, and context classes.
     """
 
@@ -224,7 +224,7 @@ class CliOutputPort:
             print(f"Workflow: {workflow_status}")
         print("Type /help for commands, /exit to quit.")
 
-    # --- ExportOutputPort Protocol methods (merged) ---
+    # --- Export-side Protocol methods (merged) ---
 
     def write_file(self, content: str, path: str, n_messages: int) -> None:
         """Write exported content to a file."""

@@ -13,7 +13,7 @@ import orjson
 from shared.json_utils import dumps as _json_dumps
 from shared.types import LLMMessage
 
-from agent.commands.output_port import CliOutputPort, OutputPort
+from agent.output_port import CliOutputPort, OutputPort
 from agent.services.enums import ExportFormat
 from agent.services.exceptions import ExportWriteError
 
