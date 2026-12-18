@@ -143,9 +143,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the drift mode to `tools/check_plan_citations.py` | Pending | — | — | |
-| 2 | Add the tests to `tests/tools/test_check_plan_citations.py` | Pending | — | — | |
-| 3 | Update `templates/plan.md`, Step 3a of `skills/plan-to-implementation-procedure/workflow.md`, `tools/check_skill_size_baseline.txt`, and `tools/TOOL_DESCRIPTIONS.md` | Pending | — | — | |
+| 1 | Add the drift mode to `tools/check_plan_citations.py` | In Progress | — | — |  |
+| 2 | Add the tests to `tests/tools/test_check_plan_citations.py` | In Progress | — | — |  |
+| 3 | Update `templates/plan.md`, Step 3a of `skills/plan-to-implementation-procedure/workflow.md`, `tools/check_skill_size_baseline.txt`, and `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
 | 4 | Verify all six files | Pending | — | — | |
 
 ### Blocker Log
@@ -156,7 +156,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-120858_01_tools_check_plan_citations.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261218-120858_03_templates_plan.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-120858_04_skills_plan-to-implementation-procedure_workflow.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-120858_05_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-120858_06_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -182,3 +186,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Issue: Required Changes (mention in Step 3a); `skills/plan-to-implementation-procedure/workflow.md:190` | `skills/plan-to-implementation-procedure/workflow.md` | 3 | AC-7 | N/A | Confirmed by repository evidence |
 | REQ-006 | Issue: Required Changes (mention in Step 3a); `skills/plan-to-implementation-procedure/workflow.md:190` | `tools/check_skill_size_baseline.txt` | 3 | AC-7 | N/A | Confirmed by repository evidence |
 | REQ-007 | Issue: Testing Expectations, Documentation Impact; `tools/TOOL_DESCRIPTIONS.md:177,406` | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-8 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-120858 -->

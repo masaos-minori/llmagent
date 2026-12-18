@@ -139,9 +139,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tools/propose_step_mapping.py` | Pending | — | — | |
-| 2 | Create `tests/tools/test_propose_step_mapping.py` | Pending | — | — | |
-| 3 | Update Step 4 of `skills/plan-to-implementation-procedure/workflow.md`, `tools/check_skill_size_baseline.txt`, and `tools/TOOL_DESCRIPTIONS.md` | Pending | — | — | |
+| 1 | Create `tools/propose_step_mapping.py` | In Progress | — | — |  |
+| 2 | Create `tests/tools/test_propose_step_mapping.py` | In Progress | — | — |  |
+| 3 | Update Step 4 of `skills/plan-to-implementation-procedure/workflow.md`, `tools/check_skill_size_baseline.txt`, and `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
 | 4 | Verify all five files | Pending | — | — | |
 
 ### Blocker Log
@@ -152,7 +152,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-120256_01_tools_propose_step_mapping.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261218-120256_03_skills_plan-to-implementation-procedure_workflow.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-120256_04_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-120256_05_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -178,3 +181,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Issue: Required Changes, Documentation Impact; `tools/check_skill_size_baseline.txt:31` | `skills/plan-to-implementation-procedure/workflow.md` | 3 | AC-7 | N/A | Confirmed by repository evidence |
 | REQ-007 | Issue: Required Changes, Documentation Impact; `tools/check_skill_size_baseline.txt:31` | `tools/check_skill_size_baseline.txt` | 3 | AC-7 | N/A | Confirmed by repository evidence |
 | REQ-007 | Issue: Required Changes, Documentation Impact; `tools/check_skill_size_baseline.txt:31` | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-8 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-120256 -->

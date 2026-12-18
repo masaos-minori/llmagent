@@ -8,7 +8,7 @@ Medium
 - **In-Scope**: the new tool (a sequential runner over the four existing tools); its arguments (Plan, one or more generation prefixes, the steps to set with their status, or the proposal of the step-mapping tool); validation of its arguments before any write; the dry run; unit tests with a recording runner (a failure at each stage, nothing after it runs); Step 4 of `skills/plan-to-implementation-procedure/workflow.md` rewritten to name the command and keep the rules it enforces, shorter than before; the size baseline row for that file; the tool's rows in `tools/TOOL_DESCRIPTIONS.md`.
 - **Out-of-Scope**: changing the behavior of `tools/finalize_procedures.py`, `tools/append_plan_work_items.py`, `tools/manage_workitem_stage.py`, or any other tool; the close tools of `code-implementation`; committing; adding a subcommand to `tools/manage_workitem_stage.py`.
 - **Dependencies**: The acceptance step the Issue wanted complete first (the finalize hook parity work) is implemented and archived, so nothing is open for it. This Plan waits for the step-mapping proposal Plan (wfimp005) because its `--proposal` option imports that tool and both Plans rewrite Step 4 of the same workflow file; the ordering is the `Depends on` bullet below.
-  - **Depends on**: plans/20261218-114701_wfimp005_step-mapping-proposal.md | phase all | the proposal function is imported by the `--proposal` option, and the Step 4 paragraph and the `workflow.md` size baseline row are edited by both Plans
+  - **Depends on**: plans/done/20261218-114701_wfimp005_step-mapping-proposal.md | phase all | the proposal function is imported by the `--proposal` option, and the Step 4 paragraph and the `workflow.md` size baseline row are edited by both Plans
 
 ## Background
 - Step 4 of `skills/plan-to-implementation-procedure/workflow.md` (lines 373-466) describes four commands in a fixed order over about 90 lines: the verification (`tools/finalize_procedures.py`, which also runs `append_plan_work_items.py --dry-run` per prefix and the plan-coverage check), the Work Items Created rows (`tools/append_plan_work_items.py`), the Execution Status rows (`tools/manage_workitem_stage.py set-step-status`), and the archive (`close-plan`). The text says to verify before the move but does not say that a later command must not run after a failure. In the flowrev batch (2026-12-17, 20 Plans) the author's own wrapper archived a Plan after its acceptance check had failed and the step status had to be repaired afterward.
@@ -142,9 +142,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tools/finish_plan_procedures.py` | Pending | — | — | |
-| 2 | Create `tests/tools/test_finish_plan_procedures.py` | Pending | — | — | |
-| 3 | Rewrite Step 4 of `skills/plan-to-implementation-procedure/workflow.md`, update `tools/check_skill_size_baseline.txt`, and add the rows to `tools/TOOL_DESCRIPTIONS.md` | Pending | — | — | |
+| 1 | Create `tools/finish_plan_procedures.py` | In Progress | — | — |  |
+| 2 | Create `tests/tools/test_finish_plan_procedures.py` | In Progress | — | — |  |
+| 3 | Rewrite Step 4 of `skills/plan-to-implementation-procedure/workflow.md`, update `tools/check_skill_size_baseline.txt`, and add the rows to `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
 | 4 | Verify all five files | Pending | — | — | |
 
 ### Blocker Log
@@ -155,7 +155,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-120651_01_tools_finish_plan_procedures.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261218-120651_03_skills_plan-to-implementation-procedure_workflow.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-120651_04_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-120651_05_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -181,3 +184,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Issue: Required Changes (replace the prose sequence), Acceptance Criteria; `skills/plan-to-implementation-procedure/workflow.md:373-466` | `skills/plan-to-implementation-procedure/workflow.md` | 3 | AC-7 | N/A | Confirmed by repository evidence |
 | REQ-006 | Issue: Required Changes (replace the prose sequence), Acceptance Criteria; `skills/plan-to-implementation-procedure/workflow.md:373-466` | `tools/check_skill_size_baseline.txt` | 3 | AC-7 | N/A | Confirmed by repository evidence |
 | REQ-007 | Issue: Required Changes (tests), Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-8 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-120651 -->

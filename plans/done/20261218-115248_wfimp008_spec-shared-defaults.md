@@ -73,6 +73,7 @@ Medium
 ## Assumptions
 - The Issue's open question (which sections may default) is answered from the batch measurement in Background: the four optional sections the Issue names are the defaultable ones (`Alternatives considered`, `Compatibility considerations`, `Security considerations`, `Rollback considerations`: 48 to 77 percent verbatim repeats); the three sections that carry shared but not identical text in the batch (`Assumptions`, `Design decisions`, `Out of Scope`) are the ones that accept a shared block. `Validation plan`, `Completion criteria`, `Scope`, and `Goal` repeat in under 33 percent of documents and stay hand-written.
 - "A block lacking a required section is still rejected" is kept as today's behavior: the generator validates the block structure only through `check_workitem_structure.py` after the write (the tool prints the findings and exits 1); this Plan adds no new early rejection, because the Issue's constraint is that existing specs keep working unchanged and an earlier rejection could change the order of effects for them.
+- Step 3a finding at procedure generation: `tools/check_workitem_structure.py` checks that each required heading is present (a case-insensitive set test over the headings of the template's fenced block) and does not check their order, so the template-order insertion of a default is a convention that keeps documents readable, not a gate; the test that pins the order tuple compares it with the headings the checker reads from the same template, so the two cannot drift.
 - A shared text is appended at the end of the section body, after the block's own text, so the block's own statements come first; a block that already contains the identical text (after trimming) is left with one copy, which makes a spec that already repeats the text by hand valid during migration.
 - A default is applied only when the heading is absent; a block that writes the heading with an empty body is not touched, because the structure checker is the one that rules on an empty section.
 - Overlap judgment (Step 8b): the Plans for wfimp005, wfimp006, and wfimp007 also target `tools/TOOL_DESCRIPTIONS.md`; they edit the rows of other tools, and this Plan edits only the generator's two rows, so the designs are compatible and no ordering is needed.
@@ -130,9 +131,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Grammar and expansion in `tools/generate_procedures_from_spec.py` | Pending | — | — | |
-| 2 | Tests in `tests/tools/test_generate_procedures_from_spec.py` | Pending | — | — | |
-| 3 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | Pending | — | — | |
+| 1 | Grammar and expansion in `tools/generate_procedures_from_spec.py` | In Progress | — | — |  |
+| 2 | Tests in `tests/tools/test_generate_procedures_from_spec.py` | In Progress | — | — |  |
+| 3 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
 | 4 | Verification of all three files | Pending | — | — | |
 
 ### Blocker Log
@@ -143,7 +144,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-121052_01_tools_generate_procedures_from_spec.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261218-121052_03_tools_TOOL_DESCRIPTIONS.md.md | 3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -169,3 +171,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Issue: Documentation Impact, Testing Expectations; `tools/TOOL_DESCRIPTIONS.md:205,404`; batch measurement of 172 archived documents | `tools/generate_procedures_from_spec.py` | 1, 4 | AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8 | `tests/tools/test_generate_procedures_from_spec.py` | Confirmed by repository evidence |
 | REQ-007 | Issue: Documentation Impact, Testing Expectations; `tools/TOOL_DESCRIPTIONS.md:205,404`; batch measurement of 172 archived documents | `tests/tools/test_generate_procedures_from_spec.py` | 2, 4 | AC-4, AC-5, AC-8 | `tests/tools/test_generate_procedures_from_spec.py` | Confirmed by repository evidence |
 | REQ-007 | Issue: Documentation Impact, Testing Expectations; `tools/TOOL_DESCRIPTIONS.md:205,404`; batch measurement of 172 archived documents | `tools/TOOL_DESCRIPTIONS.md` | 3, 4 | AC-7 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-121052 -->
