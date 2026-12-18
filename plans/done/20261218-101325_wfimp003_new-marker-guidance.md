@@ -7,7 +7,7 @@ Medium
 ## Scope
 - **In-Scope**: one checklist subsection in the template (names created, names cited from other Plans, line citations, placeholders) that replaces the two scattered `(new)` restatements while keeping their normative sentences; one reference sentence in Step 3c (the checklist and `tools/mark_procedure_new_symbols.py`); a hint line per finding kind in the detector's summary of a stale result; tests for the hint text; the two size-ceiling rows that the added bytes require; the detector's rows and section in `tools/TOOL_DESCRIPTIONS.md`.
 - **Out-of-Scope**: any change to what the detector detects, to its exit codes, to `StaleResult.mismatches` and `to_dict`, or to the text of a mismatch detail; auto-marking names as new (the marker tool stays operator-driven); documents that were already generated; the restatement audit of the workflow files (a separate Issue).
-- **Dependencies**: The sibling Issue wfimp013 (workflow restatement audit, Low) also edits `skills/plan-to-implementation-procedure/workflow.md`, and the siblings wfimp002 and wfimp004 also edit `tools/TOOL_DESCRIPTIONS.md`. All are related, none is a prerequisite: wfimp013 needs an owner decision per item and removes text, the others touch different rows. No ordering bullet is recorded.
+- **Dependencies**: The related Issue `issues/20261218-102245_stale002_import-coverage-wording.md` (wording of the import rule in the docstring, the template, and the tool description) is independent: this Plan's checklist already states the real rule, and the Issue aligns the other three places. The sibling Issue wfimp013 (workflow restatement audit, Low) also edits `skills/plan-to-implementation-procedure/workflow.md`, and the siblings wfimp002 and wfimp004 also edit `tools/TOOL_DESCRIPTIONS.md`. All are related, none is a prerequisite: wfimp013 needs an owner decision per item and removes text, the others touch different rows. No ordering bullet is recorded.
 
 ## Background
 - During the flowrev batch (2026-12-17, 102 procedure documents for 20 plans) the same mistakes repeated: new symbols or a new target file not marked `(new)`, names that belong to another Plan's not yet executed procedures written in backticks, a line citation beyond the file's length read as an out-of-bounds finding, and a placeholder written like an import statement or like an identifier read as a missing import or symbol. The `(new)` rules appear in several places of `templates/implementation-procedure.md` (the Companion test files bullet, "Target file that this document creates", "Marking what the procedure creates"). `tools/mark_procedure_new_symbols.py` is named by `skills/plan-to-implementation-procedure/workflow-edge.md` and `skills/code-implementation/workflow.md`, not by the Step 3c text that generates documents. The detector's messages carry no fix hint for any of its eight kinds of finding.
@@ -80,7 +80,7 @@ Medium
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | `_IMPORT_RE` (line 78) has no `re.MULTILINE`, so its `$` matches only at the end of the text or before ` # comment`: an import-like line in the middle of a document is not checked, although the module docstring says a statement at the start of a line is. A probe with seven placements reported `import_missing` only for a statement at the end of the text or followed by a comment | Whether this is intended; it is a detection rule, which this Issue forbids changing | The checklist and the import hint state the documented contract (a line-start import statement is a citation); report the observation to the owner for a separate Issue, outside this Plan | False |
+| UNK-01 | `_IMPORT_RE` (line 78) has no `re.MULTILINE`, so its `$` matches only at the end of the text or before ` # comment`; a line-leading import statement followed by other text is not checked, while the module docstring and the template say only "at the start of a line" | Whether the narrow coverage is intended: it is (verified in Step 3a): `test_line_leading_import_followed_by_text_stays_unreported` pins it and says that widening would abort procedures that add imports; the wording is what disagrees | The checklist states the real rule (an import statement is checked when it ends the text, is followed by a `#` comment, or precedes a heading; one followed by other text is not checked), and the wording of the other three places is the separate Issue `issues/20261218-102245_stale002_import-coverage-wording.md`, outside this Plan | False |
 | UNK-02 | Whether the owner accepts re-recording the detector's module-size ceiling (already above the 32768 B limit) and the workflow's skill-size ceiling upward | Owner decision; the ceilings are described as "a ceiling, not a license" | The Plan carries the two rows so the decision is visible at Plan review; the sibling Issue `issues/20261217-195124_wfimp013_workflow-restatement-audit.md` can reclaim workflow bytes later | False |
 | UNK-03 | How the audit of the sibling Issue `issues/20261217-195124_wfimp013_workflow-restatement-audit.md` will change Step 3c, which this Plan also edits | That Issue has no Plan yet | Coordinate when either Plan is implemented; the later one rebases on the earlier | False |
 
@@ -140,10 +140,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Detector hints, tests, and the module-size row | Pending | — | — | |
-| 2 | Template checklist in `templates/implementation-procedure.md` | Pending | — | — | |
-| 3 | Step 3c reference and the skill-size row | Pending | — | — | |
-| 4 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | Pending | — | — | |
+| 1 | Detector hints, tests, and the module-size row | In Progress | — | — |  |
+| 2 | Template checklist in `templates/implementation-procedure.md` | In Progress | — | — |  |
+| 3 | Step 3c reference and the skill-size row | In Progress | — | — |  |
+| 4 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
 | 5 | Verification of all seven files | Pending | — | — | |
 
 ### Blocker Log
@@ -154,7 +154,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-102835_01_tools_detect_stale_references.py.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261218-102835_03_tools_check_module_size_tools_baseline.txt.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261218-102835_04_templates_implementation-procedure.md.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261218-102835_05_skills_plan-to-implementation-procedure_workflow.md.md | 3,5 | Procedure | Pending | — | — |
+| implementations/20261218-102835_06_tools_check_skill_size_baseline.txt.md | 3,5 | Procedure | Pending | — | — |
+| implementations/20261218-102835_07_tools_TOOL_DESCRIPTIONS.md.md | 4,5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -178,3 +183,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Derived: `tools/check_module_size_tools_baseline.txt` line 6 and `tools/check_skill_size_baseline.txt` line 28 record the current sizes | `tools/check_module_size_tools_baseline.txt` | 1, 5 | AC-6 | N/A | Derived from confirmed evidence |
 | REQ-005 | Derived: `tools/check_skill_size_baseline.txt` line 28 and a 17 B headroom of the workflow | `tools/check_skill_size_baseline.txt` | 3, 5 | AC-6 | N/A | Derived from confirmed evidence |
 | REQ-006 | Issue: Documentation Impact; `tools/TOOL_DESCRIPTIONS.md` line 225 and lines 436-452 | `tools/TOOL_DESCRIPTIONS.md` | 4, 5 | AC-7 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-102835 -->
