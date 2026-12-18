@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, cast
 from shared.json_utils import dumps, now_iso_raw
 from shared.llm_exceptions import LLMTransportError
 from shared.otel_noop import NoOpSpan
+from shared.otel_tracer import SpanProtocol, TracerProtocol
 from shared.token_counter import TokenizerUnavailableError, get_exact_token_count
 from shared.types import LLMMessage
 
@@ -53,7 +54,7 @@ class LLMTurnRunner:
         ctx: AgentContext,
         guard: ToolLoopGuard,
         *,
-        tracer: Any = None,
+        tracer: TracerProtocol | None = None,
     ) -> None:
         """Initialize the LLM turn runner with context and loop guard."""
         self._ctx = ctx
@@ -447,7 +448,7 @@ class LLMTurnRunner:
         workflow_id: str = "",
         stage_id: str = "",
         attempt_id: str = "",
-    ) -> Any:
+    ) -> SpanProtocol | nullcontext[NoOpSpan]:
         """Return a real OTel span or a no-op context manager when no tracer."""
         if self._tracer is not None:
             attrs: dict[str, object] = {}  # noqa: S603 — OTel span attribute keys vary by context

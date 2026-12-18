@@ -20,6 +20,7 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 import httpx
+from shared.otel_tracer import TracerProtocol
 from shared.runtime_paths import resolve_repo_root
 from shared.token_counter import TokenizerUnavailableError, get_exact_token_count
 from shared.types import LLMMessage
@@ -74,7 +75,7 @@ class ConversationStateManager:
         diagnostic_store: DiagnosticStore | None = None,
         tasks: set[asyncio.Task[Any]],
         on_discard: Callable[[asyncio.Task[Any]], None],
-        tracer: Any = None,
+        tracer: TracerProtocol | None = None,
         on_first_turn: Callable[[str], Any] | None = None,
         on_error: Callable[[Exception], None] | None = None,
     ) -> None:

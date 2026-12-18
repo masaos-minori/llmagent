@@ -16,6 +16,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from audit_store.events import AuditEvent
+from shared.otel_tracer import TracerProtocol
 
 from agent.tool_audit import append_event, build_event
 
@@ -51,7 +52,7 @@ class AuditEventEmitter:
         ctx: AgentContext,
         *,
         diagnostic_store: DiagnosticStore | None = None,
-        tracer: Any = None,
+        tracer: TracerProtocol | None = None,
         on_turn_start: Callable[[], None] | None = None,
         on_turn_end: Callable[[], None] | None = None,
         on_error: Callable[[Exception], None] | None = None,

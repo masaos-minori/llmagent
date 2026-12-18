@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 from audit_store.client import AuditUnavailableError
 from shared.logger import Logger
+from shared.otel_tracer import TracerProtocol
 
 from agent.audit_event_emitter import AuditEventEmitter, format_session_id
 from agent.bg_task_monitor import BG_FAILURE_THRESHOLD, BgTaskMonitor
@@ -78,9 +79,9 @@ class Orchestrator:
         on_first_turn: Callable[[str], Any] | None = None,
         on_llm_wait_start: Callable[[str], Any] | None = None,
         on_llm_wait_end: Callable[[], None] | None = None,
-        tracer: Any = None,
+        tracer: TracerProtocol | None = None,
         pause_on_critical_failure: bool = False,
-        workflow_engine: Any = None,
+        workflow_engine: WorkflowEngine | None = None,
     ):
         self._ctx = ctx
         self._allowed_tools = allowed_tools

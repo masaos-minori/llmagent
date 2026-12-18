@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from shared.llm_exceptions import LLMTransportError
+from shared.otel_tracer import TracerProtocol
 
 from agent.llm_turn_runner import LLMTurnRunner
 from agent.tool_loop_guard import ToolLoopGuard
@@ -40,7 +41,7 @@ class LlmTurnExecutor:
         ctx: AgentContext,
         *,
         diagnostic_store: DiagnosticStore | None = None,
-        tracer: Any = None,
+        tracer: TracerProtocol | None = None,
         on_error: Callable[[Exception], None] | None = None,
         on_llm_wait_start: Callable[[str], Awaitable[None] | None] | None = None,
         on_llm_wait_end: Callable[[], None] | None = None,

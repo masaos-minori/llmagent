@@ -14,9 +14,10 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from shared.llm_exceptions import LLMTransportError
+from shared.otel_tracer import TracerProtocol
 
 from agent.conversation_state_manager import ConversationStateManager
 from agent.llm_turn_executor import LlmTurnExecutor
@@ -94,7 +95,7 @@ class WorkflowEngineAdapter:
         conversation_manager: ConversationStateManager,
         llm_executor: LlmTurnExecutor,
         diagnostic_store: DiagnosticStore | None = None,
-        tracer: Any = None,
+        tracer: TracerProtocol | None = None,
         on_error: Callable[[Exception], None] | None = None,
         allowed_tools: list[str] | None = None,
     ) -> None:
