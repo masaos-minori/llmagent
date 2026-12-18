@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """scripts/rag/ingestion/embedding.py
 
-Isolate embedding logic from ingester.py into EmbeddingService class.
-
-EmbeddingService owns the embed URL, retry count, and HTTP client — these are
-configuration concerns, not orchestration concerns. The worker count belongs to
-ChunkFactory (scripts/rag/ingestion/chunk_preparation.py), the only collaborator
-that receives it. The embed request shape is documented in
-docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md section 4.4; the query-side
-counterpart is rag.llm_client.get_embedding.
+Isolate embedding concerns from ingester.py into EmbeddingService and
+ChunkFactory. EmbeddingService owns the embed URL, retry count, and HTTP
+client — these are configuration concerns, not orchestration concerns. The
+worker count belongs to ChunkFactory, the only collaborator that receives
+it. ChunkFactory prepares already-written chunk files for insertion by
+embedding them in parallel; the files it consumes are written by
+chunk_splitter.py. The embed request shape is documented in
+docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md section 4.4; the
+query-side counterpart is rag.llm_client.get_embedding.
 """
 
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import httpx
@@ -159,4 +161,65 @@ class EmbeddingService:
             embedding_blob=embedding_blob,
             chunk_type=chunk_type,
             source_file=source_file,
+        )
+
+
+class ChunkFactory:
+    """Prepare chunks for insertion by embedding them in parallel."""
+
+    def __init__(
+        self,
+        embed_service: EmbeddingService,
+        workers: int,
+    ) -> None:
+        """Initialize with EmbeddingService and worker count."""
+        self._embed_service = embed_service
+        self._workers = workers
+
+    def prepare(
+        self, doc_id: int, chunk_files: list[Path]
+    ) -> tuple[list[PreparedChunk], list[Path], list[tuple[Path, str]], int]:
+        """Embed chunk files in parallel; returns (prepared_chunks, prepared_paths, failed_paths_with_reasons, embed_failed_count)."""
+        prepared_chunks: list[PreparedChunk] = []
+        prepared_paths: list[Path] = []
+        failed_paths: list[tuple[Path, str]] = []
+        embed_failed = 0
+        with ThreadPoolExecutor(max_workers=self._workers) as executor:
+            futures = {
+                executor.submit(self._embed_service.embed_and_store, doc_id, path): path
+                for path in chunk_files
+            }
+            for future in as_completed(futures):
+                path = futures[future]
+                try:
+                    result = future.result()
+                    if isinstance(result, PreparedChunk):
+                        prepared_chunks.append(result)
+                        prepared_paths.append(path)
+                    else:
+                        if result is IngestionFailureReason.EMBEDDING_FAILED:
+                            embed_failed += 1
+                        failed_paths.append((path, result.value))
+                except (
+                    httpx.HTTPStatusError,
+                    httpx.RequestError,
+                    OSError,
+                    ValueError,
+                    TypeError,
+                ) as e:
+                    self._log_ingest_failure(doc_id, path, e)
+                    failed_paths.append((path, str(e)))
+        return prepared_chunks, prepared_paths, failed_paths, embed_failed
+
+    def _log_ingest_failure(self, doc_id: int, path: Path, error: Exception) -> None:
+        """Log an ingest failure with context."""
+        logger.warning(
+            "ingest failure %s: %s",
+            path.name,
+            error,
+            extra={
+                "doc_id": doc_id,
+                "source_type": "file",
+                "stage_name": "ingester",
+            },
         )

@@ -33,10 +33,8 @@ from shared.logger import Logger
 from rag.enums import IngestionFailureReason
 from rag.exceptions import ChunkFormatError
 from rag.ingestion.chunk_grouping import ChunkGeneration, ChunkGroupingStrategy
-from rag.ingestion.chunk_preparation import ChunkFactory
-from rag.ingestion.document_manager import DocumentManager
-from rag.ingestion.document_persistence import DocumentStore
-from rag.ingestion.embedding import EmbeddingService
+from rag.ingestion.document_manager import DocumentManager, DocumentStore
+from rag.ingestion.embedding import ChunkFactory, EmbeddingService
 from rag.ingestion.file_routing import FileRouter, RoutingResult, RoutingStatus
 from rag.ingestion.pipeline_utils import ChunkReadCache, select_active_chunk_files
 from rag.ingestion.transaction_commit import CommitResult, TransactionManager

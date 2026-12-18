@@ -8,9 +8,9 @@ Delete `scripts/rag/ingestion/document_persistence.py` once its `DocumentStore` 
 **Release unit**: N/A: not part of a release unit (candidate B of the merge Plan)
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: one class `DocumentStore` at `:20` (`validate_lang` at `:32`, `get_or_create` at `:36`, `insert` at `:83`) plus the module-level `_VALID_LANGS` frozenset at `:16-17`; its only first-party import is `DocumentManager` from `rag.ingestion.document_manager` at `:14`. File is 3347 B; it is not in `tools/check_docstrings_baseline.txt` (its docstring carries an em dash) nor in `tools/check_module_size_baseline.txt`, so deleting it changes no baseline.
-- Importers of `rag.ingestion.document_persistence` (repo-wide sweep, re-confirmed): `scripts/rag/ingestion/ingester.py:33`, `scripts/rag/ingestion/transaction_commit.py:18`, `tests/rag/ingestion/test_ingester.py:28`, `tests/rag/ingestion/test_rag_ingester.py:16`, `tests/rag/ingestion/test_ingestion_freshness.py:18` plus a comment at `test_ingestion_freshness.py:130` — all retargeted by seq 05, 06, 07, 08, 09 in the same phase; the docs citation is rewritten by seq 11.
-- Landing order: this row is the last act of candidate B, after seq 03 (class landed in `document_manager.py`) and the import retargets (seq 05, 06, 09) with `uv run pytest tests/rag/ingestion -q` green; the whole Plan lands after the ingestrev001/003/005/007/008/011 batches (`20261218-101924`, `-104852`, `-111732`, `-114349`, `-120233`, `-122911`).
+- Verification 20261218 at HEAD `09c92f60d`: superseded on size and anchors — the landed ingestrev007 batch `20261218-114349` (commit `f83f0cf86`) edited this file after the evidence measurement (3347 B then); live: one class `DocumentStore` at `:20` (`validate_lang` at `:32`, `decide_existing_document` at `:36` — the plan-era name `get_or_create` was renamed by that batch, `insert` at `:78`) plus the module-level `_VALID_LANGS` frozenset at `:16-17` (anchor re-confirmed); its only first-party import is `DocumentManager` from `rag.ingestion.document_manager` at `:12`. File is 3235 B; it is not in `tools/check_docstrings_baseline.txt` (its docstring carries an em dash) nor in `tools/check_module_size_baseline.txt`, so deleting it changes no baseline.
+- Importers of `rag.ingestion.document_persistence` (repo-wide sweep, re-measured live): `scripts/rag/ingestion/ingester.py:38`, `scripts/rag/ingestion/transaction_commit.py:18`, `tests/rag/ingestion/test_ingester.py:31`, `tests/rag/ingestion/test_rag_ingester.py:17`, `tests/rag/ingestion/test_ingestion_freshness.py:18` plus a comment at `test_ingestion_freshness.py:126` — retargeted by seq 05, 06, 07, 08, 09 in the same phase. Verification findings: two citing sites the plan-era inventory did not carry, both created by later-landed batches — `tests/rag/ingestion/test_ingester_entry_capacity.py:24` (DocumentStore import) and the docs citations `docs/21_rag/rag_02_05_ingestion_pipeline-document-manager.md:32` and `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md:82`; all three are retargeted in the candidate B phase and the docs rewrite is recorded in seq 11's Assumptions, because the plan's AC-3 read-back `rg -n "document_persistence" scripts tests docs` must be empty. The two plan-era docs citations are rewritten by seq 10/11.
+- Landing order: satisfied — this row is the last act of candidate B, after seq 03 (class landed in `document_manager.py`) and the import retargets (seq 05, 06, 09) with `uv run pytest tests/rag/ingestion -q` green; all dependency batches landed before this verification: ingestrev001 `20261218-101924`, ingestrev003 `20261218-104852`, ingestrev005 `20261218-111732`, ingestrev007 `20261218-114349`, ingestrev008 `20261218-120233`, ingestrev011 `20261218-122911`.
 - Deploy: `deploy/deploy.sh` rsyncs `scripts/` with `--delete` (verified at the 20261218 re-verification, UNK-04), so the file also disappears from the deployed tree on the next deploy.
 
 ## Design decisions
@@ -61,9 +61,9 @@ N/A: file deletion of an unimported module.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details (candidate B) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details (candidate B) | Completed | — | — |  |
 | 2 | N/A: pure deletion, no tests added | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by seq 10, 11 |
 
 ### Blocker Log

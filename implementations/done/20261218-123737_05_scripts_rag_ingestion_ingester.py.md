@@ -8,8 +8,8 @@ Point the `ChunkFactory` and `DocumentStore` imports in `scripts/rag/ingestion/i
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: `from rag.ingestion.chunk_preparation import ChunkFactory` at `:31` and `from rag.ingestion.document_persistence import DocumentStore` at `:33`, inside an isort-ordered block that already carries `from rag.ingestion.document_manager import DocumentManager` at `:32` and `from rag.ingestion.embedding import EmbeddingService` at `:34`. Construction sites (`DocumentManager(db)`, `DocumentStore(db, doc_manager)`, `ChunkFactory(...)`) stay exactly as they are. File is 26691 B (plan Target Files row; unchanged by this row beyond the import block).
-- Cross-batch: the ingestrev004/006/007/008/009/010 batches edit `ingester.py` bodies and its module docstring; the module docstring lands final via the ingestrev011 batch `20261218-122911` before this Plan (plan Dependencies). This row touches the import block only: compatible with all of them.
+- Verification 20261218 at HEAD `09c92f60d`: superseded on anchors and size — the landed ingestrev009/010/011 batches (commits `245cb75a4`, `9eb36c169`, `09c92f60d`) edited this file after the evidence revision `632771286`; anchors re-measured live: `from rag.ingestion.chunk_preparation import ChunkFactory` at `:36` and `from rag.ingestion.document_persistence import DocumentStore` at `:38`, inside an isort-ordered block that already carries `from rag.ingestion.document_manager import DocumentManager` at `:37` and `from rag.ingestion.embedding import EmbeddingService` at `:39`. Construction sites (`DocumentManager(db)`, `DocumentStore(db, doc_manager)`, `ChunkFactory(...)`) stay exactly as they are. File is 28432 B (unchanged by this row beyond the import block).
+- Cross-batch: satisfied — the ingestrev004/006/007/008/009/010 batches edited `ingester.py` bodies and its module docstring, and the module docstring landed final via the ingestrev011 batch `20261218-122911` before this verification (plan Dependencies). This row touches the import block only: compatible with all of them.
 - Landing order: candidate A part (the `ChunkFactory` line) lands with seq 01, 02, 07, 08 in Phase 1; candidate B part (the `DocumentStore` line) lands with seq 03, 04, 06, 09 in Phase 2; either one commit per phase, so this file appears in both phases.
 - `.importlinter` has no `rag.ingestion` module-level contract (re-confirmed), so the new import edges need no contract edit; lint-imports keeps package-level contracts green because the edges stay inside `rag.ingestion`.
 
@@ -63,9 +63,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details (both phases) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details (both phases) | Completed | — | — |  |
 | 2 | N/A: import-only row, no tests added | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by seq 10, 11 |
 
 ### Blocker Log

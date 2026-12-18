@@ -8,8 +8,8 @@ Point the two module imports in `tests/rag/ingestion/test_rag_ingester.py` at th
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: `from rag.ingestion.chunk_preparation import ChunkFactory` at `:14` and `from rag.ingestion.document_persistence import DocumentStore` at `:16`, inside an isort block that already carries `from rag.ingestion.document_manager import DocumentManager` at `:15` and has no `rag.ingestion.embedding` line yet (plan Target Files row: imports both modules). The six bare `ChunkFactory,` name references at `:180-525` (patch/isinstance positions) keep resolving unchanged through the retargeted import; `DocumentStore` constructions in this file are unchanged.
-- Cross-batch: the ingestrev004 batch `20261218-110544` and later batches touch other statements of this file; the whole Plan lands after the dependency batches (plan Dependencies); re-anchor by import-line text.
+- Verification 20261218 at HEAD `09c92f60d`: superseded on anchors only — the landed dependency batches edited other statements of this file; anchors re-measured live: `from rag.ingestion.chunk_preparation import ChunkFactory` at `:15` and `from rag.ingestion.document_persistence import DocumentStore` at `:17`, inside an isort block that already carries `from rag.ingestion.document_manager import DocumentManager` at `:16` and has no `rag.ingestion.embedding` line yet (plan Target Files row: imports both modules). The six bare `ChunkFactory,` name references at `:181-526` (patch/isinstance positions) keep resolving unchanged through the retargeted import; `DocumentStore` constructions in this file are unchanged.
+- Cross-batch: satisfied — the ingestrev004 batch `20261218-110544` and later batches have touched other statements of this file and all dependency batches landed before this verification (plan Dependencies); anchors re-measured by import-line text.
 - Landing order: the `ChunkFactory` line lands in the candidate A phase (seq 01, 02, 05, 07), the `DocumentStore` line in the candidate B phase (seq 03, 04, 06, 09).
 
 ## Design decisions
@@ -60,9 +60,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details (both phases) | Pending | — | — | |
-| 2 | N/A: import-only row, no tests added | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details (both phases) | Completed | — | — |  |
+| 2 | N/A: import-only row, no tests added | Completed | — | — |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by seq 10, 11 |
 
 ### Blocker Log

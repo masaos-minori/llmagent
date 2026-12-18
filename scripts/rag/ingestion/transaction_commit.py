@@ -14,8 +14,7 @@ from dataclasses import replace as dataclasses_replace
 from db.helper import SQLiteHelper
 from shared.logger import Logger
 
-from rag.ingestion.document_manager import DocumentManager
-from rag.ingestion.document_persistence import DocumentStore
+from rag.ingestion.document_manager import DocumentManager, DocumentStore
 from rag.ingestion.etag_manager import ETagManager
 from rag.models_data import PreparedChunk
 from rag.utils import is_local_file_url

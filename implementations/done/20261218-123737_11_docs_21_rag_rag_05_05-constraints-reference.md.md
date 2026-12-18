@@ -8,9 +8,9 @@ Point the `lang` allowed-set row's code citation in `docs/21_rag/rag_05_05-const
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; the anchor holds: the `lang` allowed-set row at `:38` reads "Explicit in code (`scripts/rag/ingestion/document_persistence.py` `DocumentStore.validate_lang()`, `scripts/db/schema_sql.py` `documents.lang` CHECK)." (plan Step 2 correction: the Issue omitted this second citing doc; re-confirmed).
-- Landing order: candidate B phase 3 (docs), after seq 03/04 make `DocumentStore` live in `document_manager.py`.
-- No batch other than this Plan cites the deleted modules in this doc (repo-wide sweep, re-confirmed).
+- Verification 20261218 at HEAD `09c92f60d`: superseded on the sweep claim only — the anchor holds, re-measured live: the `lang` allowed-set row at `:38` reads "Explicit in code (`scripts/rag/ingestion/document_persistence.py` `DocumentStore.validate_lang()`, `scripts/db/schema_sql.py` `documents.lang` CHECK)." (plan Step 2 correction: the Issue omitted this second citing doc; re-confirmed).
+- Verification finding 20261218 (repo-wide docs sweep at HEAD): two more docs cite the deleted document-persistence module — `docs/21_rag/rag_02_05_ingestion_pipeline-document-manager.md:32` (`DocumentStore.decide_existing_document()` (`document_persistence.py`) wording) and `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md:82` (path citation) — added by later-landed dependency batches after the plan's sweep. The plan's AC-3 read-back (`rg -n "document_persistence" scripts tests docs` empty) requires retargeting both to `document_manager.py`; they are fixed in the candidate B docs step together with this row and recorded here.
+- Landing order: candidate B phase 3 (docs), after seq 03/04 make `DocumentStore` live in `document_manager.py` — satisfied: seq 03/04 land in the same commit as this row.
 
 ## Design decisions
 - Replace only the module path in the citation with `scripts/rag/ingestion/document_manager.py`; the constraint wording (`ja`/`en` allowed set, `DocumentStore.validate_lang()`, the schema CHECK) is unchanged — `validate_lang` moves with the class and keeps its name (REQ-004).
@@ -58,10 +58,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
 | 2 | N/A: doc-only row, no tests added | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This row is the documentation update |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This row is the documentation update |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

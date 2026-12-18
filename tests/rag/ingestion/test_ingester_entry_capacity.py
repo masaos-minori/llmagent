@@ -20,8 +20,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from rag.ingestion.chunk_grouping import ChunkGeneration
-from rag.ingestion.document_manager import DocumentManager
-from rag.ingestion.document_persistence import DocumentStore
+from rag.ingestion.document_manager import DocumentManager, DocumentStore
 from rag.ingestion.ingester import RagIngester
 from rag.ingestion.ingester import main as ingester_main
 

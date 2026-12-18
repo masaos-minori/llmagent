@@ -1,7 +1,7 @@
 """tests/test_ingester.py
 Integration-level tests for rag/ingestion/ingester.py.
 
-Covers _embed_and_store(), ingest_url_group(), and --force reinsert behavior.
+Covers EmbeddingService.embed_and_store(), ingest_url_group(), and --force reinsert behavior.
 _read_chunk_json() field preservation is covered in tests/test_rag_ingester.py.
 
 Uses:
@@ -26,10 +26,8 @@ import pytest
 from db.store_protocols import get_embedding_dims
 from rag.enums import IngestionFailureReason
 from rag.ingestion import ingester as ingester_module
-from rag.ingestion.chunk_preparation import ChunkFactory
-from rag.ingestion.document_manager import DocumentManager
-from rag.ingestion.document_persistence import DocumentStore
-from rag.ingestion.embedding import EmbeddingService
+from rag.ingestion.document_manager import DocumentManager, DocumentStore
+from rag.ingestion.embedding import ChunkFactory, EmbeddingService
 from rag.ingestion.file_routing import FileRouter, RoutingResult, RoutingStatus
 from rag.ingestion.ingester import IngestUrlResult, RagIngester, VerificationState
 from rag.ingestion.transaction_commit import TransactionManager
@@ -273,11 +271,11 @@ def _make_ingester_with_retry(tmp_path: Path, embed_retry: int) -> RagIngester:
     return ingester
 
 
-# ── _embed_and_store() ────────────────────────────────────────────────────────
+# ── EmbeddingService.embed_and_store() ────────────────────────────────────────
 
 
 class TestEmbedAndStore:
-    """Tests for _embed_and_store(): verifies chunk_index and normalized_content passthrough."""
+    """Tests for EmbeddingService.embed_and_store(): verifies chunk_index and normalized_content passthrough."""
 
     def test_embedding_service_has_no_workers_parameter(self) -> None:
         """EmbeddingService owns no worker count: ChunkFactory is the single owner (REQ-005)."""
@@ -308,8 +306,7 @@ class TestEmbedAndStore:
             patch.object(ingester._client, "post", return_value=_fake_embed_resp()),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
         ):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         assert isinstance(result, PreparedChunk)
         assert result.chunk_index == 7
@@ -328,8 +325,7 @@ class TestEmbedAndStore:
             patch.object(ingester._client, "post", return_value=_fake_embed_resp()),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
         ):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         assert isinstance(result, PreparedChunk)
         assert result.normalized_content == "正規化"
@@ -354,8 +350,7 @@ class TestEmbedAndStore:
             patch.object(ingester._client, "post", return_value=_fake_embed_resp()),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
         ):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         assert isinstance(result, PreparedChunk)
         assert result.normalized_content is None
@@ -377,8 +372,7 @@ class TestEmbedAndStore:
             patch.object(ingester._client, "post", return_value=_fake_embed_resp()),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
         ):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         assert isinstance(result, PreparedChunk)
         assert result.normalized_content is None
@@ -439,8 +433,7 @@ class TestEmbedAndStore:
             patch.object(ingester._client, "post", return_value=bad_resp),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
         ):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         assert result == IngestionFailureReason.EMBEDDING_FAILED
         count = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
@@ -457,8 +450,7 @@ class TestEmbedAndStore:
         with (
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
         ):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         assert result == IngestionFailureReason.PARSE_FAILED
         count = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
@@ -478,8 +470,7 @@ class TestEmbedAndStore:
             patch.object(ingester._client, "post", return_value=_fake_embed_resp()),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
         ):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         assert result == IngestionFailureReason.PARSE_FAILED
 
@@ -500,8 +491,7 @@ class TestEmbedAndStore:
             patch.object(ingester._client, "post", return_value=_fake_embed_resp()),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
         ):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         assert result == IngestionFailureReason.PARSE_FAILED
         count = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
@@ -526,8 +516,7 @@ class TestEmbedAndStore:
             ),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
         ):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         assert isinstance(result, PreparedChunk)
         assert result.chunk_index == 0
@@ -547,8 +536,7 @@ class TestEmbedAndStore:
             patch.object(ingester._client, "post", return_value=bad_resp),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
         ):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         assert result == IngestionFailureReason.EMBEDDING_FAILED
         count = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
@@ -574,8 +562,7 @@ class TestEmbedAndStore:
             ),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
         ):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         assert isinstance(result, PreparedChunk)
         assert result.chunk_index == 0
@@ -591,8 +578,7 @@ class TestEmbedAndStore:
         )  # wrong dim (expect get_embedding_dims())
 
         with patch.object(ingester._client, "post", return_value=wrong_dim_resp):
-            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
-            result = factory._embed_and_store(doc_id, path)
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
 
         # seq-1: the size check runs after get_embedding returns, so no retry happens
         # and the failure is deterministic VALIDATION_FAILED, not a PreparedChunk.

@@ -8,9 +8,9 @@ Delete `scripts/rag/ingestion/chunk_preparation.py` once its `ChunkFactory` has 
 **Release unit**: N/A: not part of a release unit (candidate A of the merge Plan)
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: one class `ChunkFactory` at `:23` (constructor at `:26`, `prepare` at `:35`, pass-through `_embed_and_store` at `:70-75`, `_log_ingest_failure` at `:76`); the module imports `concurrent.futures`, `pathlib`, `httpx`, `Logger`, `IngestionFailureReason`, `PreparedChunk` and `EmbeddingService` from `rag.ingestion.embedding` only — no other module imports this file's contents from inside itself. File is 3239 B (3615 B at the evidence revision; the unreachable re-test branch was already removed by the landed ingestrev008 batch at commit `2d6b55bc6`); it is not in `tools/check_docstrings_baseline.txt` (its docstring carries an em dash) nor in `tools/check_module_size_baseline.txt`, so deleting it changes no baseline.
-- Importers of `rag.ingestion.chunk_preparation` (repo-wide sweep, re-confirmed): `scripts/rag/ingestion/ingester.py:31`, `tests/rag/ingestion/test_ingester.py:26`, `tests/rag/ingestion/test_rag_ingester.py:14` — all updated by seq 05, 07, 08 in the same phase; docs citations are rewritten by seq 10.
-- Landing order: this row is the last act of candidate A, after seq 01 (class landed in `embedding.py`) and the import retargets (seq 05, 07, 08) with `uv run pytest tests/rag/ingestion -q` green; the whole Plan lands after the ingestrev001/003/005/007/011 batches (`20261218-101924`, `-104852`, `-111732`, `-114349`, `-122911`); the ingestrev008 batch `20261218-120233` has already landed at HEAD (commit `2d6b55bc6`). The ingestrev011 batch `20261218-122911` seq 02 rewrites this module's docstring before the deletion; its preparation wording is carried into the merged module docstring (seq 01), which is why 011 lands first.
+- Verification 20261218 at HEAD `09c92f60d`: superseded on size and anchors — the landed ingestrev011 batch `20261218-122911` rewrote this module's docstring, so the file is 3342 B and every class anchor shifted +1; anchors re-measured live: one class `ChunkFactory` at `:24` (constructor at `:27`, `prepare` at `:36`, pass-through `_embed_and_store` at `:71-76`, `_log_ingest_failure` at `:77`); the module imports `concurrent.futures`, `pathlib`, `httpx`, `Logger`, `IngestionFailureReason`, `PreparedChunk` and `EmbeddingService` from `rag.ingestion.embedding` only — no other module imports this file's contents from inside itself. It is not in `tools/check_docstrings_baseline.txt` (its docstring still carries an em dash after the 122911 rewrite) nor in `tools/check_module_size_baseline.txt`, so deleting it changes no baseline.
+- Importers of `rag.ingestion.chunk_preparation` (repo-wide sweep, re-measured live): `scripts/rag/ingestion/ingester.py:36`, `tests/rag/ingestion/test_ingester.py:29`, `tests/rag/ingestion/test_rag_ingester.py:15` — all updated by seq 05, 07, 08 in the same phase; docs citations are rewritten by seq 10.
+- Landing order: satisfied — this row is the last act of candidate A, after seq 01 (class landed in `embedding.py`) and the import retargets (seq 05, 07, 08) with `uv run pytest tests/rag/ingestion -q` green; all dependency batches landed before this verification: ingestrev001 `20261218-101924`, ingestrev003 `20261218-104852`, ingestrev005 `20261218-111732`, ingestrev007 `20261218-114349`, ingestrev008 `20261218-120233` (commit `2d6b55bc6`), ingestrev011 `20261218-122911` (commit `09c92f60d`). The 122911 batch's seq 02 rewrote this module's docstring before the deletion; its preparation wording is carried into the merged module docstring (seq 01), which is why 011 landed first.
 - Deploy: `deploy/deploy.sh` rsyncs `scripts/` with `--delete` (verified at the 20261218 re-verification, UNK-04), so the file also disappears from the deployed tree on the next deploy.
 
 ## Design decisions
@@ -61,9 +61,9 @@ N/A: file deletion of an unimported module.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details (candidate A) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details (candidate A) | Completed | — | — |  |
 | 2 | N/A: pure deletion, no tests added | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by seq 10, 11 |
 
 ### Blocker Log

@@ -8,7 +8,7 @@ Point the `DocumentStore` import in `scripts/rag/ingestion/transaction_commit.py
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; the anchor holds: `from rag.ingestion.document_persistence import DocumentStore` at `:18`. File is 5342 B.
+- Verification 20261218 at HEAD `09c92f60d`: superseded on size — the landed ingestrev007 batch `20261218-114349` (commit `f83f0cf86`) edited this file after the evidence revision `632771286`; the anchor holds, re-measured live: `from rag.ingestion.document_persistence import DocumentStore` at `:18`. File is 6017 B. The candidate B merge retargets this line to `rag.ingestion.document_manager`.
 - Cross-batch: the ingestrev004 batch `20261218-110544` and the ingestrev007 batch `20261218-114349` edit this file's statements (commit result type, `DocumentStore` usage); this row changes one import line: compatible in any landing order, and the whole Plan lands after those batches (plan Dependencies).
 - Landing order: lands with the candidate B phase (seq 03, 04, 09), after candidate A.
 
@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
 | 2 | N/A: import-only row, no tests added | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by seq 10, 11 |
 
 ### Blocker Log

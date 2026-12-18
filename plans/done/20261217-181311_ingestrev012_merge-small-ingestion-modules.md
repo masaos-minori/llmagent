@@ -176,9 +176,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Candidate A, move and wrapper removal | In Progress | — | — |  |
-| 2 | Candidate B, move | In Progress | — | — |  |
-| 3 | Documentation | In Progress | — | — |  |
+| 1 | Candidate A, move and wrapper removal | Completed | — | 20261218-222848 |  |
+| 2 | Candidate B, move | Completed | — | 20261218-222848 |  |
+| 3 | Documentation | Completed | — | 20261218-222848 |  |
 | 4 | Verification, mutation checks and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -189,17 +189,17 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-123737_01_scripts_rag_ingestion_embedding.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-123737_02_scripts_rag_ingestion_chunk_preparation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-123737_03_scripts_rag_ingestion_document_manager.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-123737_04_scripts_rag_ingestion_document_persistence.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-123737_05_scripts_rag_ingestion_ingester.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261218-123737_06_scripts_rag_ingestion_transaction_commit.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-123737_07_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-123737_08_tests_rag_ingestion_test_rag_ingester.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-123737_09_tests_rag_ingestion_test_ingestion_freshness.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-123737_10_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-123737_11_docs_21_rag_rag_05_05-constraints-reference.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-123737_01_scripts_rag_ingestion_embedding.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-123737_02_scripts_rag_ingestion_chunk_preparation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-123737_03_scripts_rag_ingestion_document_manager.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-123737_04_scripts_rag_ingestion_document_persistence.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-123737_05_scripts_rag_ingestion_ingester.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261218-123737_06_scripts_rag_ingestion_transaction_commit.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-123737_07_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-123737_08_tests_rag_ingestion_test_rag_ingester.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-123737_09_tests_rag_ingestion_test_ingestion_freshness.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-123737_10_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-123737_11_docs_21_rag_rag_05_05-constraints-reference.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

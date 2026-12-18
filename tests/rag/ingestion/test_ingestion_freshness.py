@@ -14,8 +14,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from rag.ingestion.document_manager import DocumentManager
-from rag.ingestion.document_persistence import DocumentStore
+from rag.ingestion.document_manager import DocumentManager, DocumentStore
 from rag.ingestion.etag_manager import ETagManager, InvalidIncomingTimestampError
 from rag.ingestion.transaction_commit import TransactionManager
 from rag.models_data import PreparedChunk
@@ -123,7 +122,7 @@ class TestCrawlFilePayload:
 # The freshness/reingest decision this method delegates to
 # DocumentManager.handle_existing_document() used to live on RagIngester as a
 # private document-decision helper; it was extracted into DocumentStore
-# (document_persistence.py) as part of isolating document CRUD concerns out
+# (document_manager.py) as part of isolating document CRUD concerns out
 # of ingester.py.
 
 

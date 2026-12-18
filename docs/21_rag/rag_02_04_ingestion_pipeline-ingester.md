@@ -56,7 +56,7 @@ and the canonical field-contract table in
 
 - **Embedding Input:** The original chunk `content` is embedded as-is; no `passage:` / `query:` prefix is added (`scripts/rag/ingestion/embedding.py`).
 - **Vector Encoding:** Uses `struct.pack(f"<{N}f", *values)` → Little-endian float32 BLOB.
-- **Parallel Embedding:** Embedding runs in `embed_workers` threads per URL group (`scripts/rag/ingestion/chunk_preparation.py`). The thread count is owned by `ChunkFactory` in that module, the only collaborator that receives `embed_workers`; the embedding service does not hold it. Embedding threads perform no DB access; DB writes happen afterwards.
+- **Parallel Embedding:** Embedding runs in `embed_workers` threads per URL group (`scripts/rag/ingestion/embedding.py`). The thread count is owned by `ChunkFactory` in that module, the only collaborator that receives `embed_workers`; the embedding service does not hold it. Embedding threads perform no DB access; DB writes happen afterwards.
 - **WAL Mode:** Uses `PRAGMA journal_mode=WAL` for concurrent read/write safety.
 - **Upsert (`--force`):** Deletes `chunks_vec` rows explicitly, then `documents` (rows in `chunks` are removed by `ON DELETE CASCADE`), then re-inserts. The original `chunking_strategy` value from the source file is preserved.
 
@@ -165,6 +165,17 @@ shared local-file rule in the RAG utilities, rather than each stage restating th
 
 Detailed ETagManager info → [rag_02_06_ingestion_pipeline-supporting-components.md section 4.9](rag_02_06_ingestion_pipeline-supporting-components.md)
 Configuration details → [rag_02_06_ingestion_pipeline-supporting-components.md section 4.10](rag_02_06_ingestion_pipeline-supporting-components.md)
+
+### 4.8 Module-Size Sweep Record
+
+The ingestrev012 review swept `scripts/rag/ingestion` for small modules that split one concern across two files with a one-way import. Two merges landed:
+
+- `ChunkFactory` moved from the chunk-preparation module into `scripts/rag/ingestion/embedding.py` (6147 B + 3342 B before the merge; 8712 B after): the factory exists to dispatch `EmbeddingService` work in parallel, and the one-statement pass-through wrapper it held was deleted in the move.
+- `DocumentStore` moved from the document-persistence module into `scripts/rag/ingestion/document_manager.py` (6339 B + 3235 B before the merge; 9373 B after): the store's decision tuple delegates to `DocumentManager.handle_existing_document()` and neither class decides the registered/skip/replace outcome without the other.
+
+Both merged modules stay far under the existing 32768 B module-size limit (`tools/check_module_size.py`). The sweep recorded measurements only; it proposes no minimum-size threshold.
+
+Rejected merge candidates, each with its reason: the package `__init__.py` marker (90 B; package identity, the `-m rag.ingestion.ingester` entry point and patch targets depend on it); `etag_manager.py` into `document_manager.py` (ETag decision surface versus document lifecycle — the shared freshness read already has one owner, which is the fix); `chunk_grouping.py` into `transaction_commit.py` (pre-commit pure transformation versus the transaction boundary); `pipeline_utils.py` (chunk-generation vocabulary under separate review; a validation owner several freshness fixes depend on staying stable); and the crawler allocation's small pair `content_extractor.py` + `language_resolver.py` (measured and judged in the crawler batch, not here).
 
 ---
 

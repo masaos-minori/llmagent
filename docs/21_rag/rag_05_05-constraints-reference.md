@@ -35,7 +35,7 @@ The chunk-size, chunk-overlap, crawl-depth, and max-pages bounds are unvalidated
 - Artifact envelope: `schema_version` is `1`, `artifact_type` is `crawl` or `chunk` (the reader's own type), `created_by` is `crawler` or `chunk_splitter`, and `generation_id` matches 16 lowercase hex characters: Explicit in code (`scripts/rag/ingestion/pipeline_utils.py` `validate_envelope()`).
 - `chunk_index`/`url`/`content` validation, `lang`/`chunking_strategy` parse-time non-enforcement: Explicit in code
   (`scripts/rag/ingestion/pipeline_utils.py` validator definitions, `read_crawl_json()`/`read_chunk_json()` call sites).
-- `lang` allowed set (`ja`, `en`): Explicit in code (`scripts/rag/ingestion/document_persistence.py` `DocumentStore.validate_lang()`, `scripts/db/schema_sql.py` `documents.lang` CHECK).
+- `lang` allowed set (`ja`, `en`): Explicit in code (`scripts/rag/ingestion/document_manager.py` `DocumentStore.validate_lang()`, `scripts/db/schema_sql.py` `documents.lang` CHECK).
 
 ---
 

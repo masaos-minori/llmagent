@@ -8,9 +8,9 @@ Cite the surviving module in the parallel-embedding bullet and add the module-si
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; the anchor holds: the "Parallel Embedding" bullet at `:57` reads "Embedding runs in `embed_workers` threads per URL group (`scripts/rag/ingestion/chunk_preparation.py`)." The doc already cites `scripts/rag/ingestion/embedding.py` in the "Embedding Input" bullet (same subsection 4.2).
-- Cross-batch: the ingestrev001/004/005/009/010 batches (`20261218-101924`, `-110544`, `-111732`, `-121230`, `-122025`) each add rows to this doc at different anchors; the whole Plan lands after the dependency batches; re-anchor by bullet text.
-- Sweep numbers to record (measured at the 20261218 re-verification, `wc -c`): `embedding.py` 5282 B, `document_manager.py` 6251 B before the merges; both merged modules land about 8.9 KB and 9.6 KB against the existing 32768 B module-size gate; the pre-merge sweep table (with the small `__init__.py` marker at 90 B) is in the source issue.
+- Verification 20261218 at HEAD `09c92f60d`: superseded on the anchor position — the landed ingestrev009/010 batches added rows to this doc; the anchor holds by text, re-measured live at `:59`: the "Parallel Embedding" bullet reads "Embedding runs in `embed_workers` threads per URL group (`scripts/rag/ingestion/chunk_preparation.py`)." The doc already cites `scripts/rag/ingestion/embedding.py` in the "Embedding Input" bullet (same subsection 4.2).
+- Cross-batch: satisfied — the ingestrev001/004/005/009/010 batches (`20261218-101924`, `-110544`, `-111732`, `-121230`, `-122025`) each added rows to this doc at different anchors and all landed before this verification; anchors re-measured by bullet text.
+- Sweep numbers to record (re-measured live 20261218 at HEAD `09c92f60d`, `wc -c`): `embedding.py` 6147 B, `chunk_preparation.py` 3342 B, `document_manager.py` 6339 B, `document_persistence.py` 3235 B before the merges; both merged modules land about 9.2 KB and 9.5 KB against the existing 32768 B module-size gate (final measured values recorded in the section); the pre-merge sweep table (with the small `__init__.py` marker at 90 B, re-confirmed) is in the source issue.
 - Wording constraint (REQ-005 grep read-back): the sweep record must not print the deleted file names (`chunk_preparation`, `document_persistence`, `_embed_and_store`); name them as "the chunk-preparation module" and "the document-persistence module" so `rg -n "chunk_preparation|document_persistence|_embed_and_store" scripts tests docs` stays empty while the history is preserved (plan Assumptions and the Issue's "record the sweep so it is not repeated").
 
 ## Design decisions
@@ -61,10 +61,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
 | 2 | N/A: doc-only row, no tests added | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This row is the documentation update |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This row is the documentation update |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

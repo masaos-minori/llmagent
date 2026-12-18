@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """scripts/rag/ingestion/document_manager.py
 
-Isolate existing-document handling from ingester.py into DocumentManager class.
+Isolate document lifecycle handling from ingester.py into DocumentManager and
+DocumentStore.
 
 DocumentManager owns the skip/replace decision for an already-ingested
 document, document deletion and the post-ingestion consistency report.
+DocumentStore owns the documents rows those decisions write (create, lookup
+and replace) and the lang validation the documents.lang CHECK constraint
+enforces.
 """
 
 from __future__ import annotations
@@ -158,3 +162,85 @@ class DocumentManager:
                 callback()
             except Exception:
                 logger.exception("on_ingest_complete callback failed")
+
+
+# Accepted lang values enforced by the documents.lang CHECK constraint
+_VALID_LANGS: frozenset[str] = frozenset({"en", "ja"})
+
+
+class DocumentStore:
+    """Manage document rows in SQLite: create, lookup, and replace."""
+
+    def __init__(
+        self,
+        db: SQLiteHelper,
+        doc_mgr: DocumentManager,
+    ) -> None:
+        """Initialize with DocumentManager and DB settings."""
+        self._db = db
+        self._doc_mgr = doc_mgr
+
+    def validate_lang(self, lang: str) -> bool:
+        """Return True when lang is a valid value."""
+        return lang in _VALID_LANGS
+
+    def decide_existing_document(
+        self,
+        url: str,
+        lang: str,
+        force: bool,
+        *,
+        etag: str | None = None,
+        last_modified: str | None = None,
+    ) -> tuple[int | None, bool, bool]:
+        """Decide how the caller should handle the documents row for this URL.
+
+        Returns a ``(doc_id, skip, replace)`` tuple: ``(None, False, False)`` when the URL
+        is not registered yet (the caller inserts it), ``(None, True, False)`` when it is
+        registered and no re-ingestion is needed, ``(doc_id, False, True)`` when the
+        existing document must be replaced, and ``(doc_id, False, False)`` when the
+        existing document is reused as-is. The row itself is written by the caller
+        (insert or TransactionManager.commit), never here.
+        """
+        if not self.validate_lang(lang):
+            raise ValueError(
+                f"unsupported lang value: {lang!r} (must be one of {sorted(_VALID_LANGS)})",
+            )
+        existing_row = self._db.execute(
+            "SELECT doc_id FROM documents WHERE url = ?",
+            (url,),
+        ).fetchone()
+        if existing_row:
+            existing_doc_id: int = existing_row[0]
+            doc_id, skip, replace = self._doc_mgr.handle_existing_document(
+                url,
+                existing_doc_id,
+                force,
+                etag,
+                last_modified,
+            )
+            if skip:
+                return None, True, False
+            if replace:
+                return existing_doc_id, False, True
+            return existing_doc_id, False, False
+        return None, False, False
+
+    def insert(
+        self,
+        url: str,
+        title: str,
+        lang: str,
+        etag: str | None,
+        last_modified: str | None,
+        chunking_strategy: str,
+        fetched_at: str,
+    ) -> sqlite3.Cursor:
+        """Insert a document row and return the cursor."""
+        cursor: sqlite3.Cursor = self._db.execute(
+            "INSERT INTO documents"
+            " (url, title, lang, etag, last_modified, chunking_strategy, fetched_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (url, title, lang, etag, last_modified, chunking_strategy, fetched_at),
+        )
+        return cursor

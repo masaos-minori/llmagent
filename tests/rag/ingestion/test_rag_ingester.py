@@ -12,9 +12,8 @@ from rag.enums import IngestionFailureReason
 from rag.ingestion import ingester as ingester_module
 from rag.ingestion import pipeline_utils
 from rag.ingestion.chunk_grouping import ChunkGeneration
-from rag.ingestion.chunk_preparation import ChunkFactory
-from rag.ingestion.document_manager import DocumentManager
-from rag.ingestion.document_persistence import DocumentStore
+from rag.ingestion.document_manager import DocumentManager, DocumentStore
+from rag.ingestion.embedding import ChunkFactory
 from rag.ingestion.ingester import (
     IngestionRunSummary,
     IngestUrlResult,

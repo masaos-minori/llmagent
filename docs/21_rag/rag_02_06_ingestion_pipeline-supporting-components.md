@@ -79,7 +79,7 @@ is the `documents` row id the commit wrote, and `aborted_stale=True` marks
 exactly the skip above (`aborted_stale=False` means the group was committed).
 This is commit's own contract; the registered/skip/replace decision commit
 executes is owned by `DocumentStore.decide_existing_document()`
-(`scripts/rag/ingestion/document_persistence.py`), whose decision tuple
+(`scripts/rag/ingestion/document_manager.py`), whose decision tuple
 `TransactionManager.commit` does not mirror.
 
 Two classes of replacement bypass this skip and let the incoming generation
