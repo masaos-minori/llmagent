@@ -31,6 +31,8 @@
 ### Details
 - After the edit `rg -n "headers=self._HEADERS|headers=CRAWLER_REQUEST_HEADERS" scripts/rag/ingestion` reports one construction using the shared definition.
 - crawlrev010's and crawlrev011's edits to this file are in other regions.
+- Confirmed at execution time: the construction is the only client in the module, so the comment above it is the single statement of where the page request's base headers come from, and the import was added to the existing block that already reads from that module, in ruff sort order.
+- The comment names what the merge means for a reader: a header change is made in the shared definition only, because the fetcher writes only the conditional headers and the per-hop Host.
 
 ## Compatibility considerations
 - No behavior change; the same four header values are sent.
@@ -55,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the class-level copies and pass the shared mapping to the client | Pending | — | — | |
-| 2 | Add the header-origin comment and run the suite (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the class-level copies and pass the shared mapping to the client | Completed | 20261218-100027 | 20261218-100027 | The class-level copies are deleted and the single client construction takes the shared mapping; the import was added to the block that already reads from that module, in ruff sort order. crawlrev010 and crawlrev011 edits are in other regions of this file. |
+| 2 | Add the header-origin comment and run the suite (`rules/toolchain.md`) | Completed | 20261218-100027 | 20261218-100027 | The comment above the construction states that the page request's base headers come from this client and that the fetcher writes only the conditional headers plus Host, merged by httpx. Read-back: one construction using the shared definition and no class-level header dict left in the module. Suite unchanged; the changed line is the measurable line of the batch run at 100 percent. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

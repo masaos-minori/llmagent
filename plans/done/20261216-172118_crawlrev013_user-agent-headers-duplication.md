@@ -217,12 +217,12 @@ N/A: no release unit beyond Phase 3, which is its own commit because it changes 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pins | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
-| 2 | Single definition | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
-| 3 | Wire change | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
-| 4 | Header-origin statements | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
-| 5 | Documentation | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
-| 6 | Verification and deployment hand-off | In Progress | — | — | Procedures generated 20261217-155403_01..08; implementation pending; execute after crawlrev008 and crawlrev010 procedures |
+| 1 | Pins | Completed | 20261218-100149 | 20261218-100149 | Pins landed at commit e5fd1c1f6 and stayed green through the batch: five pins in `tests/rag/ingestion/test_crawler_request_identity.py`, the experiment output recorded as the gap evidence, and the four mutation checks recorded at the end state, each failing as recorded. Precondition checks for crawlrev008 and crawlrev010 both held, so no stop was needed. |
+| 2 | Single definition | Completed | 20261218-100149 | 20261218-100149 | The single definition landed at commit dfdabe087, immutable and typed, and the three copies were deleted in commit ccb24d438 with the test assertion repointed. Read-back: one quoted identity in scripts, in the definition module only, and no header dict or identity literal left in the three consumer modules. No value changed. |
+| 3 | Wire change | Completed | 20261218-100149 | 20261218-100149 | Wire change landed as its own commit, 35b459c15, because it is observable to third-party hosts: the robots request sends the agent the cache answers for. The gap pin was flipped to equality in that commit and the recorded mutation check fails it. test_robots 32 passed and the module coverage stayed 100 percent. |
+| 4 | Header-origin statements | Completed | 20261218-100149 | 20261218-100149 | Header-origin statements landed in commit ccb24d438: the comment above the single client construction says the page request's base headers come from that client and the fetcher docstring says it writes only the conditional headers plus Host, merged by httpx. Read-back confirms one construction from the shared definition and no identity value in the fetcher. Step left unmappable by close_procedures_batch because no Implementation Target Files row cites this step; the two procedures that own it are archived. |
+| 5 | Documentation | Completed | 20261218-100149 | 20261218-100149 | Documentation landed at commit 42a6f0c33: the request-boundary sentence covers both request types and names the definition by symbol, and one sentence separates the request-side language preference from language detection. Docs gates green and the docs pin green against the edited sentence. The three read-back docs confirmed, not edited. |
+| 6 | Verification and deployment hand-off | In Progress | 20261218-100149 | — | Procedures 20261217-155403_01..08 implemented and archived, five plan steps completed, the two stale claims of this plan corrected at execution time: the test module has 32 test methods rather than 30, and the plan's cited commit for a header read through client kwargs no longer exists in that module. Run unit results: full suite on the marker-filtered selection 19915 passed and 1 skipped in 305.59s, diff-cover --fail-under=90 exit 0 with one measurable changed line at 100 percent, the orchestrator construction, and no measurable line from the robots change because the added entry is an argument of a statement measured at its first line. Ruff, mypy, bandit, lint-imports 10 kept contracts, check_test_taxonomy, check_module_size, docs gates and the canonical checks green; the four recorded mutation checks fail as recorded. The deploy hand-off is not run: deploying is the owner's decision, so this row stays open pending confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -232,14 +232,14 @@ N/A: no release unit beyond Phase 3, which is its own commit because it changes 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-155403_01_scripts_rag_ingestion_crawler_utils.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-155403_02_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-155403_03_scripts_rag_ingestion_orchestrator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-155403_04_scripts_rag_ingestion_http_fetcher.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-155403_05_scripts_rag_ingestion_robots.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-155403_06_tests_rag_ingestion_test_crawler_request_identity.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261217-155403_07_tests_rag_ingestion_test_robots.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-155403_08_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261217-155403_01_scripts_rag_ingestion_crawler_utils.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-155403_02_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-155403_03_scripts_rag_ingestion_orchestrator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-155403_04_scripts_rag_ingestion_http_fetcher.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-155403_05_scripts_rag_ingestion_robots.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-155403_06_tests_rag_ingestion_test_crawler_request_identity.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-155403_07_tests_rag_ingestion_test_robots.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-155403_08_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

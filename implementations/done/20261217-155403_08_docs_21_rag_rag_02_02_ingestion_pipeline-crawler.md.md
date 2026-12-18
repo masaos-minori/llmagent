@@ -30,6 +30,9 @@
 
 ### Details
 - Run `uv run python tools/check_canonical_document_prose.py`; no new warning on the edited line.
+- The edit names the definition by symbol, which is the accepted style on this page because the same bullet already names the resolver function; the quoted value stays inside backticks so the docs pin keeps a copy to compare, and the pin is the only executable check for it.
+- Confirmed at execution time: the three read-back docs make no request-identity or request-header claim, so nothing outside this page needed the same wording. The config reference is touched only under the rejected config-key option.
+- Gate results at execution time: docs quality, structure, content policy, consistency for the rag domain and the canonical-prose scan are green, and the docs pin is green against the edited sentence.
 
 ## Compatibility considerations
 - N/A: documentation only.
@@ -54,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the request-boundary sentence and add the language-preference sentence | Pending | — | — | |
-| 2 | Run the docs gates and the docs pin (`tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Edit the request-boundary sentence and add the language-preference sentence | Completed | 20261218-100027 | 20261218-100027 | The request-boundary sentence now covers both request types and names the definition by symbol while keeping the crawl_delay clause, and one sentence separates the request-side language preference from language detection. The quoted identity stays inside backticks so the docs pin keeps a copy to compare. Commit 42a6f0c33. |
+| 2 | Run the docs gates and the docs pin (`tools/run_validation_gates.py`) | Completed | 20261218-100027 | 20261218-100027 | Docs gates green: quality, structure, content policy, consistency for the rag domain, and check_canonical_document_prose reports no warning. The docs pin is green against the edited sentence. The three read-back docs confirmed, not edited, and no canonical-status claim was added, so no registry entry is needed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

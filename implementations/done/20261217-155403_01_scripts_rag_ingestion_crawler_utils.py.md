@@ -31,6 +31,9 @@
 
 ### Details
 - After the change `rg -c "RAG-bot" scripts` reports 1 once documents 02, 03 and 04 are done.
+- Finding at execution time: the two names did not exist yet, so procedure 06's pins were written against recorded literals and were repointed to these names after this commit; the definition pin is what makes that repoint observable.
+- The hop vocabulary was in place, so the two names were added after it, with `MappingProxyType` imported from `types` in the existing block in ruff sort order.
+- The four values were read from the orchestrator's class-level dict and copied verbatim, so the sent header set is unchanged by this commit.
 
 ## Compatibility considerations
 - Additive until the copies are deleted; the values are unchanged.
@@ -55,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the MappingProxyType import and the two shared names after the hop vocabulary | Pending | — | — | |
-| 2 | Run the identity pins and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the MappingProxyType import and the two shared names after the hop vocabulary | Completed | 20261218-100027 | 20261218-100027 | MappingProxyType imported from types in the existing block and the two names added after the hop vocabulary, typed Mapping[str, str] over the four recorded entries, so the mapping is immutable. Values copied verbatim from the orchestrator's class-level dict, so the sent header set does not change at this commit. Commit dfdabe087. |
+| 2 | Run the identity pins and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-100027 | 20261218-100027 | Identity pins 5 passed against the definition, the pins repointed to the names this commit created. Ruff format and check, mypy, bandit green on the module. The module is on the coverage omit list, so diff-cover measures no line of it; the batch run at the close reported one measurable changed line, the orchestrator construction, at 100 percent. check_module_size green. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -30,7 +30,9 @@
 
 ### Details
 - `RobotsCache("agent")` one-argument call sites in `tests/rag/ingestion/test_robots.py` keep working.
-- The module is covered, so `diff-cover` measures the changed lines.
+- Finding at execution time: the module is covered, but the added header entry is an argument line of a statement that coverage measures at its first line, so `diff-cover` could not measure it separately; the batch run reported the one measurable changed line, the orchestrator client construction, at 100 percent, and the module's own coverage stayed 100 percent.
+- Mutation check recorded at the end state: removing the identity entry from the request headers fails the flipped robots pin. The header set of the sent request is unchanged apart from the identity entry, and the sent identity value is the cache's own agent.
+- Finding at execution time: the header-origin note is written as sentences of the request method's docstring rather than as a separate comment, because the docstring already states what this call controls and a second comment would restate it.
 
 ## Compatibility considerations
 - Third-party servers now see the crawler identity on `robots.txt` requests made through any client (previously only when the caller's client carried it); the deploy hand-off names this delta.
@@ -55,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `User-Agent` to the robots request headers and the header-origin comment | Pending | — | — | |
-| 2 | Flip the robots wire pin to assert equality with the cache's agent and run the robots tests (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `User-Agent` to the robots request headers and the header-origin comment | Completed | 20261218-100027 | 20261218-100027 | The request sends the identity alongside Host using the cache's own agent, so decision and request cannot disagree, and the docstring records which headers this call controls and which it inherits through httpx's merge. The Host plus sni_hostname pair is unchanged and the one-argument construction sites still work. |
+| 2 | Flip the robots wire pin to assert equality with the cache's agent and run the robots tests (`rules/toolchain.md`) | Completed | 20261218-100027 | 20261218-100027 | The gap pin is flipped to equality in this commit and is green. Mutation check at the end state: removing the identity entry from the request headers fails the flipped pin. test_robots 32 passed, network policy 24, identity pins 5, module coverage 100 percent; the added entry is an argument line of a statement measured at its first line, so diff-cover could not measure it separately. Commit 35b459c15, its own commit because it is the observable wire change. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

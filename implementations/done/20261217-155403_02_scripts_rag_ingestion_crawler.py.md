@@ -29,6 +29,8 @@
 
 ### Details
 - `rg -n "_HEADERS" scripts/rag/ingestion/crawler.py` returns nothing afterwards.
+- The consumer scan held at execution time: the header dict had no reader in this class and the identity had exactly two readers, the cache construction and the test assertion document 07 repoints. The comment above the block described only the deleted dict, so it was removed with it.
+- The construction kept crawlrev008's shape; only its argument changed. The value passed is the same string, read from the definition instead of a copy.
 
 ## Compatibility considerations
 - No behavior change; the value passed is identical.
@@ -53,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the class-level identity and header dict | Pending | — | — | |
-| 2 | Pass the shared constant to the robots cache and run the wiring tests (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the class-level identity and header dict | Completed | 20261218-100027 | 20261218-100027 | The class-level identity and header dict are gone; the comment above them described only the deleted dict so it went with it. The consumer scan held: the dict had no reader in this class and the identity had exactly two readers, this construction and the test assertion document 07 repoints. |
+| 2 | Pass the shared constant to the robots cache and run the wiring tests (`rules/toolchain.md`) | Completed | 20261218-100027 | 20261218-100027 | The construction kept crawlrev008's shape and only its argument changed, now reading the shared definition. test_robots 32 passed, test_crawler_redirects 18, test_crawler_integration 34, network policy 24, identity pins 5. Landed with documents 03, 04 and 07 as one commit, ccb24d438. Full suite and diff-cover deferred to the batch close. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

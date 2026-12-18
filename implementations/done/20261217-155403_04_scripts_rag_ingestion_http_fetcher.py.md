@@ -29,6 +29,8 @@
 
 ### Details
 - After the edit `rg -n "_USER_AGENT" scripts/rag/ingestion/http_fetcher.py` returns nothing.
+- Confirmed at execution time: the attribute had no reader in this class, so deleting it changes no request; the sentence was added to the docstring of the method that builds the request headers, which is the place a reader looks for the header origin.
+- The sentence states the inheritance direction so the asymmetry stays visible: this method writes the conditional headers plus Host, and the identity set arrives from the caller's client.
 
 ## Compatibility considerations
 - No behavior change.
@@ -53,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the unused class-level identity and add the header-origin sentence | Pending | — | — | |
-| 2 | Run the redirect and integration tests (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the unused class-level identity and add the header-origin sentence | Completed | 20261218-100027 | 20261218-100027 | The unused class-level identity is deleted, confirmed by the read-back grep returning nothing, and the docstring of the method that builds the request headers now records that the request sends the conditional headers it was given plus the per-hop Host and inherits the base set from the caller's client. The sni_hostname extension and its docstring are untouched. |
+| 2 | Run the redirect and integration tests (`rules/toolchain.md`) | Completed | 20261218-100027 | 20261218-100027 | test_crawler_redirects 18 passed and test_crawler_integration 34 passed, unchanged by the deletion. The module's coverage stayed 99 percent with the same two uncovered lines as before. Landed in commit ccb24d438. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
