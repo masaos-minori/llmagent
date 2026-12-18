@@ -1,13 +1,13 @@
 """tests/mcp_servers/file/test_write_formatter.py
 
-Characterization tests for mcp_servers.file.write_formatter — locks the exact
+Characterization tests for mcp_servers.file.formatters — locks the exact
 plain-text output strings returned to the LLM for file_write/edit_file/
 directory_create/file_move MCP tool results.
 """
 
 from __future__ import annotations
 
-from mcp_servers.file.write_formatter import WriteFileFormatter
+from mcp_servers.file.formatters import WriteFileFormatter
 from mcp_servers.file.write_models import (
     CreateDirectoryResponse,
     EditFileResponse,
@@ -131,8 +131,9 @@ class TestFormatMoveResult:
 
 
 class TestFormatAuditWarning:
-    """The structured `write_outcome` decides the warning branch, same rule as
-    `DeleteFileFormatter`: a classified failure must not read as a plain success.
+    """The structured `write_outcome` decides the warning branch, the shared rule
+    of both formatter families in `mcp_servers.file.formatters`: a classified
+    failure must not read as a plain success.
     """
 
     def test_applied_with_no_classified_outcome_returns_plain_message(self):

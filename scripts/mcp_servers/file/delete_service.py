@@ -48,7 +48,6 @@ from mcp_servers.file.common import (
     FileValidationError,
     validate_file_security_base,
 )
-from mcp_servers.file.delete_formatter import DeleteFileFormatter
 from mcp_servers.file.delete_models import (
     DeleteDirectoryRequest,
     DeleteDirectoryResponse,
@@ -56,6 +55,7 @@ from mcp_servers.file.delete_models import (
     DeleteFileResponse,
     FileDeleteConfig,
 )
+from mcp_servers.file.formatters import DeleteFileFormatter
 from mcp_servers.models import ToolArgs
 
 # Standard library logger; log path is owned by file_delete_mcp_server.py

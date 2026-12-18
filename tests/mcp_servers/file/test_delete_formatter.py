@@ -1,17 +1,17 @@
 """tests/mcp_servers/file/test_delete_formatter.py
 
-Characterization tests for mcp_servers.file.delete_formatter — locks the exact
+Characterization tests for mcp_servers.file.formatters — locks the exact
 plain-text output strings returned to the LLM for file_delete/directory_delete
 MCP tool results.
 """
 
 from __future__ import annotations
 
-from mcp_servers.file.delete_formatter import DeleteFileFormatter
 from mcp_servers.file.delete_models import (
     DeleteDirectoryResponse,
     DeleteFileResponse,
 )
+from mcp_servers.file.formatters import DeleteFileFormatter
 from shared.write_outcome import APPLIED_AUDIT_FAILED
 
 

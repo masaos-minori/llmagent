@@ -119,7 +119,6 @@ mcp_servers/cicd/cicd_service_init.py	missing separator
 mcp_servers/cicd/cicd_tools.py	missing separator
 mcp_servers/cicd/exception_handlers.py	missing separator
 mcp_servers/dispatch.py	missing separator
-mcp_servers/file/delete_formatter.py	missing separator
 mcp_servers/file/delete_models.py	missing separator
 mcp_servers/file/delete_server.py	missing separator
 mcp_servers/file/delete_tools.py	missing separator
@@ -128,7 +127,6 @@ mcp_servers/file/read_models.py	missing separator
 mcp_servers/file/read_server.py	missing separator
 mcp_servers/file/read_service.py	empty description
 mcp_servers/file/read_tools.py	missing separator
-mcp_servers/file/write_formatter.py	missing separator
 mcp_servers/file/write_models.py	missing separator
 mcp_servers/file/write_server.py	missing separator
 mcp_servers/file/write_service.py	missing separator

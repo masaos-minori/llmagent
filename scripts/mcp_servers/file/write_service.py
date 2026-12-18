@@ -31,7 +31,7 @@ from mcp_servers.file.common import (
     FileSecurityMixin,
     FileValidationError,
 )
-from mcp_servers.file.write_formatter import WriteFileFormatter
+from mcp_servers.file.formatters import WriteFileFormatter
 from mcp_servers.file.write_models import (
     CreateDirectoryRequest,
     CreateDirectoryResponse,
