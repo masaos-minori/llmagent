@@ -33,6 +33,7 @@ Step 2 corrections to the Issue's wording:
 - The Issue says deleting the dead branches removes the last reason for the private read alias `RagIngester._read_chunk_json`; the alias is read by `ingest_url_group` for the group check, not by these branches, and is handled by the ingestrev001 Plan.
 - No test reaches the `chunk_preparation.py` `else` branch: no test patches `_embed_and_store` to return a non-union value.
 - `uv run mypy scripts` reports 503 source files; ingestion tests collect 530 tests at HEAD `632771286`.
+- Re-verification 20261218 (all target files unchanged at HEAD except `rag_02_07`; recorded baseline corrected): `uv run mypy scripts` reports 500 source files and `tests/rag/ingestion` collects 563 tests. An empty-string case already exists as `TestEmptyNormalizedContent.test_empty_normalized_content_stored_as_null` (`test_ingester.py:1552-1562`): it pins the `chunks` insert path (COALESCE triggers in `scripts/db/schema_sql.py:60-72`) with a hand-built `PreparedChunk`, not the `embed_and_store` mapping, so the Plan's embed-level pin is still missing — but the Phase 1 test must use a different name (the recorded name collides). `rag_02_07` changed since the evidence revision only in an unrelated `ingester.toml`/`crawler.toml` wording fix; the row's claim (no trust rule on the page) holds. Anchors re-confirmed: empty-url branch at `chunk_grouping.py:93-101` with the invalid-url check at `:103-112`; `chunk_data.url or ""` at `file_routing.py:150`; `write_error_metadata` at `:268` (unreadable payload returns the envelope-only sidecar before the metadata dict, so the readable-path `url`/`chunk_index` guards at `:304-310` are always true); fallbacks at `embedding.py:94-100`; `hasattr`/unreachable `else` at `chunk_preparation.py:55-65`; `radon` confirms `FileRouter.route` C (14) and `write_error_metadata` B (7). No `prepare` reason-string test exists (the `test_rag_ingester.py:372-377` fixture mocks `prepare`'s return, it does not test it).
 
 ## Problem
 - Unreachable branches read as live requirements: "url field missing", "unexpected result type", a possibly-missing `chunk_index` in the sidecar; no run can produce them.
@@ -66,7 +67,7 @@ Pin first, delete second. Add the missing pinning tests (empty `normalized_conte
 | `scripts/rag/ingestion/file_routing.py` | Modify | Delete the `or ""` fallbacks and the always-true sidecar guards; keep the `source_file` conditional | REQ-002; AC-1, AC-3 | Verified: sites at `file_routing.py:150`, `:304-310`; `source_file` conditional at `:312-314` is live; sidecar key assertions exist in `test_file_routing.py` (checked in Step 3) | `tests/rag/ingestion/test_file_routing.py`, `tests/rag/ingestion/test_ingestion_summary.py` | Verified |
 | `scripts/rag/ingestion/embedding.py` | Modify | Drop the dead `isinstance`/`or ""` fallbacks; keep empty `normalized_content` to `None` | REQ-003; AC-1, AC-4 | Verified: `embedding.py:95-100`; `normalized_content` empty-to-`None` is live (the FTS triggers use `COALESCE(normalized_content, content)`); the ingestrev005 Plan edits the adjacent whitespace check (checked in Step 3) | `tests/rag/ingestion/test_ingester.py` | Verified |
 | `scripts/rag/ingestion/chunk_preparation.py` | Modify | Delete `hasattr` and the unreachable `else` | REQ-004; AC-1, AC-5 | Verified: `chunk_preparation.py:55-65`; `IngestionFailureReason` is a `StrEnum` (`scripts/rag/enums.py:40`); no test patches `_embed_and_store` to a non-union value (checked in Step 3) | `tests/rag/ingestion/test_ingester.py`, `tests/rag/ingestion/test_rag_ingester.py` | Verified |
-| `tests/rag/ingestion/test_ingester.py` | Modify | Add the empty-`normalized_content` test and the failure-reason-string test | REQ-005; AC-4, AC-5 | Verified: `test_writes_normalized_content` and `test_null_normalized_content_stored_as_null` exist near `test_ingester.py:309-330`; no empty-string case and no `prepare` reason-string test exist (checked in Step 3) | itself | Verified |
+| `tests/rag/ingestion/test_ingester.py` | Modify | Add the empty-`normalized_content` test and the failure-reason-string test | REQ-005; AC-4, AC-5 | Verified: `test_writes_normalized_content` and `test_null_normalized_content_stored_as_null` exist near `test_ingester.py:309-330`; no embed-level empty-string case and no `prepare` reason-string test exist (corrected 20261218: a DB-level `TestEmptyNormalizedContent` case exists at `:1552-1562`; see Re-verification) | itself | Verified |
 | `docs/21_rag/rag_02_07_ingestion_pipeline-utils.md` | Modify | One sentence: the strict reader is the only place the chunk-field rules are enforced | REQ-007; AC-6 | Verified: the page describes `read_chunk_json` and its envelope validation and states no trust rule for downstream stages (checked in Step 3) | N/A (doc confirmation) | Verified |
 
 ## Reference Files
@@ -92,7 +93,7 @@ Pin first, delete second. Add the missing pinning tests (empty `normalized_conte
 - `AC-8` (all): `uv run mypy scripts` clean with no new `isinstance` narrowing; `uv run pytest tests/rag/ingestion -q` green with the count delta recorded; `uv run ruff check`; `uv run python tools/check_module_size.py`; `uv run vulture --min-confidence 80 scripts/rag/ingestion` reports no new name; `diff-cover --fail-under=90`.
 
 ## Tests
-- Added before the deletions (Phase 1), in `tests/rag/ingestion/test_ingester.py` next to the `_embed_and_store` tests: `test_empty_normalized_content_stored_as_null` (a chunk with `normalized_content=""` yields `normalized_content is None`) and `test_prepare_records_failure_reason_strings` (a fake embed service returns `EMBEDDING_FAILED`, `PARSE_FAILED` and `VALIDATION_FAILED`; `failed_paths` holds `embedding_failed`, `parse_failed`, `validation_failed` and `embed_failed == 1`).
+- Added before the deletions (Phase 1), in `tests/rag/ingestion/test_ingester.py` next to the `_embed_and_store` tests: `test_empty_normalized_content_maps_to_none_in_prepare` (a chunk with `normalized_content=""` yields `PreparedChunk.normalized_content is None` through the real `ChunkFactory.prepare`/`embed_and_store` path; the name differs from the existing `TestEmptyNormalizedContent.test_empty_normalized_content_stored_as_null` at `:1562`, which tests the `chunks` insert with a hand-built `PreparedChunk` and not the `embed_and_store` mapping) and `test_prepare_records_failure_reason_strings` (a fake embed service returns `EMBEDDING_FAILED`, `PARSE_FAILED` and `VALIDATION_FAILED`; `failed_paths` holds `embedding_failed`, `parse_failed`, `validation_failed` and `embed_failed == 1`).
 - Kept unmodified: the grouping tests (`PARSE_FAILED` for an empty url, warnings), the sidecar tests (keys, `chunk_index` is an int, empty `source_file` omitted, unreadable-payload sidecar) and the ingestion summary tests.
 - Mutation checks recorded as evidence: (1) allow an empty `url` in `_validate_str` — `test_empty_url_reports_parse_failed` fails; (2) allow `None` for `chunk_index` in `_validate_int_non_negative` — the sidecar `chunk_index` assertions fail (a `KeyError` or a type failure) instead of silently dropping the key; if a mutation survives, add a test here.
 - Coverage: the four changed modules are measured by `diff-cover`; the deletions remove uncovered branches.
@@ -171,10 +172,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pinning tests on the current code | Pending | — | — | |
-| 2 | Delete the dead branches | Pending | — | — | |
+| 1 | Pinning tests on the current code | In Progress | — | — |  |
+| 2 | Delete the dead branches | In Progress | — | — |  |
 | 3 | Mutation checks | Pending | — | — | |
-| 4 | Documentation | Pending | — | — | |
+| 4 | Documentation | In Progress | — | — |  |
 | 5 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -185,7 +186,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-120233_01_scripts_rag_ingestion_chunk_grouping.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-120233_02_scripts_rag_ingestion_file_routing.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-120233_03_scripts_rag_ingestion_embedding.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-120233_04_scripts_rag_ingestion_chunk_preparation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-120233_05_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-120233_06_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -209,3 +215,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Testing Expectations; missing-url parse_failed test already exists, normalized_content and reason-string tests do not | `tests/rag/ingestion/test_ingester.py` | 1 | AC-4, AC-5 | `tests/rag/ingestion/test_ingester.py` | Derived from confirmed evidence |
 | REQ-007 | Documentation Impact; the other two named docs carry no missing-url claim | `docs/21_rag/rag_02_07_ingestion_pipeline-utils.md` | 4 | AC-6 | N/A | Confirmed by repository evidence |
 | REQ-006 | Testing Expectations (mutation checks) | N/A: verification only, no file row | 3 | AC-7 | `tests/rag/ingestion/test_chunk_grouping.py`, `tests/rag/ingestion/test_file_routing.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-120233 -->
