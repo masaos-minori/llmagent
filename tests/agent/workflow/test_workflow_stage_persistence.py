@@ -7,8 +7,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from agent.workflow.attempt_ops import finish_attempt
-from agent.workflow.idempotency_ops import begin_stage_if_new
+from agent.workflow.attempt_ops import begin_stage_if_new, finish_attempt
 from agent.workflow.state_store import StateStore
 from db.config import DbConfig
 from db.create_schema import create_workflow_schema

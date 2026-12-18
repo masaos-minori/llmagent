@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import pytest
 from agent.workflow import tool_call_state_ops, workflow_engine
-from agent.workflow.idempotency_ops import is_event_processed
+from agent.workflow.attempt_ops import is_event_processed
 from agent.workflow.models import RetryPolicy, StageDefinition, WorkflowDef
 from agent.workflow.task_ops import (
     create_task,

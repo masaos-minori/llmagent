@@ -1,10 +1,10 @@
 ## Goal
-- Delete the emptied module (`REQ-004`).
+- Update the Implementation References entry to `scripts/agent/workflow/attempt_ops.py` (`REQ-006`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the file only; run after documents 01, 02, 03 and 06 and the companion repointing so no importer remains.
+- In scope: one path mention in one sentence.
 
 ## Assumptions
 - Execution preconditions: the flowrev005 procedures are executed first (`lease_expires_from()` then uses the shared timestamp helper); locate by content and stop and report if `attempt_ops.py` still hand-writes the timestamp literal. Execution order across this Plan's procedures (document numbers follow the Plan's target-row order): 01 first (the moved functions exist in `attempt_ops.py` while `idempotency_ops.py` still exists), then 02 with its companion tests, 03, 06, then 08 with its companion test (repoint, then delete the module), then 09 and 10 (one regeneration), then 11, 12, 13 (docs); code and tests in one commit, docs and regeneration in the same commit.
@@ -12,28 +12,26 @@
 
 
 ## Design decisions
-- Delete outright; every function now lives in `attempt_ops.py`.
+- Wording unchanged except the module name.
 
 ## Alternatives considered
 N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`scripts/agent/workflow/idempotency_ops.py`
+`docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md`
 
 ### Procedure
-1. Repoint the companion test (below). 2. Confirm no importer remains. 3. `git rm` the file.
+1. Edit the mention. 2. Run the docs and ADR gates.
 
 ### Method
-- `rg -n "idempotency_ops" scripts tests` shows only this file before deleting and nothing afterwards.
+- Change the path of the entry for `begin_stage_if_new()` only; no invariant text, no test citation changes.
 
 ### Details
-- Generated rows and the three prose mentions are handled by documents 09 to 13.
-
-### Companion test files
-- `tests/agent/workflow/test_workflow_stage_persistence.py`
-  - Procedure: replace the `idempotency_ops` import with `begin_stage_if_new` from `agent.workflow.attempt_ops`, merged into the existing `attempt_ops` import line; keep every test including `test_begin_stage_if_new_idempotent`.
-  - Validation: `uv run pytest tests/agent/workflow/test_workflow_stage_persistence.py -q` passes.
+- `rg "idempotency_ops" docs` returns nothing afterwards.
+- Executed at HEAD: the entry is at line 281, matching the Plan citation, and only its path changed.
+- Recorded as a finding: `check_adr_reference.py` inspects only files cited by `docs/10_adr/adr_01_index.md`'s Invariant Matrix, so moving this Implementation References entry to `attempt_ops.py` does not require an ADR marker in that module, which carries none. The gate reports no issues.
+- `check_adr_structure.py` prints three pre-existing warnings for `adr_02_01_002_platform-config-isolation.md`, unrelated to this change; the other gates report no issues.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -42,24 +40,24 @@ N/A: no contract change
 N/A: no trust boundary
 
 ## Rollback considerations
-N/A: revert the commit (the module is restored by the revert).
+N/A: revert the commit
 
 ## Validation plan
-`uv run pytest tests/agent/workflow -q`; `uv run ruff check`; `uv run mypy scripts`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/check_module_size.py`; `uv run python tools/generate_reference_table.py --check`; `uv run python tools/run_validation_gates.py`.
+`uv run python tools/check_adr_invariant_matrix.py`; `uv run python tools/check_adr_reference.py`; `uv run python tools/check_adr_structure.py`; `uv run python tools/check_docs_quality.py`; `uv run python tools/check_docs_consistency.py --domain agent`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
-- The module is deleted and `rg "idempotency_ops" scripts tests` returns nothing (`REQ-004`).
+- The mention names `attempt_ops.py` (`REQ-006`).
 
 ## Out of Scope
-- The generated and prose mentions (other documents).
+- Invariant text.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the companion test, confirm no importer remains and delete the module | Pending | — | — | |
-| 2 | Run the suites and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Edit the mention | Completed | 20261218-131546 | 20261218-131546 | Line 281 matched the citation; only the path changed, no invariant text or test citation change. |
+| 2 | Run the documentation and ADR checkers (`rules/tool-gates.md`) | Completed | 20261218-131546 | 20261218-131546 | ADR matrix, reference, structure, docs quality and agent consistency checks pass; check_adr_reference inspects only Invariant Matrix citations, so no ADR marker is required in attempt_ops.py. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -74,10 +72,10 @@ N/A: revert the commit (the module is restored by the revert).
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`, `REQ-004`
+- **Requirement ID**: `REQ-006`
 - **Source issue**: issues/20261214-135102_flowrev002_merge-attempt-lease-ops.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261216-202745_flowrev002_merge-attempt-lease-ops.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-191856
-- **Related target files**: `scripts/agent/workflow/idempotency_ops.py`, `tests/agent/workflow/test_workflow_stage_persistence.py`
+- **Related target files**: `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md`

@@ -278,7 +278,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 - `scripts/agent/workflow/workflow_engine.py` — `WorkflowEngine.run()`
 - `scripts/agent/workflow/workflow_loader.py` — `WorkflowLoader.load()`
 - `scripts/agent/workflow/state_store.py` — `StateStore.recover_stale_attempts()`
-- `scripts/agent/workflow/idempotency_ops.py` — `begin_stage_if_new()`
+- `scripts/agent/workflow/attempt_ops.py` — `begin_stage_if_new()`
 - `scripts/agent/startup_component_init.py` — workflow definition and workflow DB schema preflight checks
 - `scripts/db/schema_sql.py` — workflow schema DDL
 - `scripts/agent/tool_audit.py` — `audit_approval()`

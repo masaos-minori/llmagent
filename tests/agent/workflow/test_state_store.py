@@ -413,7 +413,7 @@ class TestRecoveryPrunesProcessedEvents:
     ) -> None:
         # REQ-002: after the pair is pruned, begin_stage_if_new accepts the
         # same event ID again instead of skipping the stage forever.
-        from agent.workflow.idempotency_ops import begin_stage_if_new
+        from agent.workflow.attempt_ops import begin_stage_if_new
 
         _seed_attempt(
             workflow_db,

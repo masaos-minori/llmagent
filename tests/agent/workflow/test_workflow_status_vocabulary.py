@@ -18,8 +18,7 @@ from pathlib import Path
 import pytest
 from agent.tool_preparation import _canonical_args_hash
 from agent.workflow import tool_call_state_ops
-from agent.workflow.attempt_ops import finish_attempt
-from agent.workflow.idempotency_ops import begin_stage_if_new
+from agent.workflow.attempt_ops import begin_stage_if_new, finish_attempt
 from agent.workflow.models import ATTEMPT_STATUSES, TASK_STATUSES, TOOL_CALL_STATES
 from agent.workflow.task_ops import create_task, get_task_by_id, update_task_status
 from db.config import DbConfig
@@ -28,7 +27,7 @@ from db.create_schema import create_workflow_schema
 # Known writer literals per table (re-verified at HEAD 11c20696a):
 # tasks: workflow_engine writes running/halted/failed/completed; DDL default
 #   pending (create_task).
-# attempts: idempotency_ops INSERT running; recovery UPDATE failed
+# attempts: attempt_ops INSERT running; recovery UPDATE failed
 #   (state_store.py); finish_attempt completed/failed.
 # tool_call_state: record_tool_call INSERT pending; tool_runner passes
 #   failed/completed through the recorder facade; classify_stale_pending

@@ -30,6 +30,12 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - The module grows by about 4 KB and stays far under the 32768 B gate.
+- Executed at HEAD. Precondition confirmed before the move: `lease_expires_from()` already returns `format_iso_utc(expires)`, so no timestamp literal remained in the file.
+- The three functions were copied byte for byte after `finish_attempt()`; only the cross-module import line disappears, and the calls to `get_owner_id` and `lease_expires_from` become same-module names with the same names unchanged. `_now` was already imported under the same alias.
+- `import uuid` was placed after `import socket`, and `AttemptRecord` was added to `from agent.workflow.models import ATTEMPT_STATUSES` in ruff-isort order (`ATTEMPT_STATUSES, AttemptRecord`).
+- Size 2082 B before the move, 5728 B after; `check_module_size.py` is OK.
+- 245 tests in `tests/agent/workflow` pass with the old module still present, confirming the move is behavior-preserving.
+- `TEST-2` mutation check run as prescribed (legacy `datetime('now')` format from `lease_expires_from()`): `tests/agent/workflow/test_stale_recovery_lease.py` did not fail, because that file seeds `lease_expires_at` with its own `_iso()` helper instead of calling the function. The mutation is caught by `test_workflow_state_store.py::TestAttempts::test_begin_stage_if_new_valid_positive_lease_computes_expiry`, `test_begin_stage_if_new_stamps_lease_columns` and `test_workflow_engine.py::TestWorkflowEngineLeaseStamping::test_attempt_start_stamps_lease` (5 failed, 387 passed). Finding: the Plan names the wrong file for this mutation check; the coverage gap is that no test in `test_stale_recovery_lease.py` exercises `lease_expires_from()`. Mutation reverted.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -54,8 +60,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the imports and move the three functions verbatim | Pending | — | — | |
-| 2 | Run the lease and status tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the imports and move the three functions verbatim | Completed | 20261218-131546 | 20261218-131546 | Copied byte for byte after finish_attempt(); only the cross-module import line dropped. uuid after socket; AttemptRecord added. 2082 B to 5728 B. |
+| 2 | Run the lease and status tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-131546 | 20261218-131546 | 245 passed before deletion. TEST-2 mutation: test_stale_recovery_lease.py did not fail (it seeds its own timestamps); the mutation is caught by three tests in test_workflow_state_store.py and test_workflow_engine.py. Reverted. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

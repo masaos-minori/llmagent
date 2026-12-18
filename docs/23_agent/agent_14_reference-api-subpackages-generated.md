@@ -268,7 +268,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/workflow/attempt_ops.py` | `get_owner_id` | `def get_owner_id() -> str` | Return this process's owner identity: hostname-pid-random. |
 |  | `lease_expires_from` | `def lease_expires_from(started_at, lease_duration_sec) -> str` | Derive the lease deadline from a production timestamp plus a duration. |
 |  | `finish_attempt` | `def finish_attempt(db, attempt_id, status, error_msg, error_kind, error_detail) -> None` | Mark an attempt as completed with the given status and optional error details. |
-| `scripts/agent/workflow/idempotency_ops.py` | `is_event_processed` | `def is_event_processed(db, event_id) -> bool` | Check whether an event has already been processed by looking up its ID. |
+|  | `is_event_processed` | `def is_event_processed(db, event_id) -> bool` | Check whether an event has already been processed by looking up its ID. |
 |  | `begin_stage_if_new` | `def begin_stage_if_new(db, event_id, task_id, stage_id, lease_duration_sec, workflow_id) -> AttemptRecord \| None` | Atomically check event_id and start attempt if new. |
 | `scripts/agent/workflow/models.py` | `TaskRecord` | `class TaskRecord` | Database record for a workflow task execution. |
 |  | `AttemptRecord` | `class AttemptRecord` | Database record for a single stage attempt within a task. |

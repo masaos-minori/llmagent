@@ -18,7 +18,6 @@ from shared.json_utils import now_iso as _now
 
 from agent.workflow import (
     attempt_ops,
-    idempotency_ops,
     tool_call_state_ops,
 )
 from agent.workflow.models import ArtifactRef, AttemptRecord, TaskRecord
@@ -122,12 +121,12 @@ class StateStore:
     ) -> AttemptRecord | None:
         """Start an attempt for the event if it has not been processed yet.
 
-        Delegates to idempotency_ops.begin_stage_if_new with the store's own
+        Delegates to attempt_ops.begin_stage_if_new with the store's own
         connection. Returns AttemptRecord if the stage should run, None if the
         event was already processed. begin_immediate handles the transaction;
         no explicit commit here.
         """
-        return idempotency_ops.begin_stage_if_new(
+        return attempt_ops.begin_stage_if_new(
             self._db,
             event_id,
             task_id,

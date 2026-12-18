@@ -171,12 +171,12 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the three functions into `scripts/agent/workflow/attempt_ops.py` | In Progress | — | — |  |
-| 2 | Repoint `StateStore.begin_stage_if_new()` in `scripts/agent/workflow/state_store.py` | In Progress | — | — |  |
-| 3 | Repoint the five test files and the patch string | In Progress | — | — |  |
-| 4 | Delete `scripts/agent/workflow/idempotency_ops.py` | In Progress | — | — |  |
-| 5 | Regenerate the manifest and agent_14 block; update the ADR, db_02 and agent_03_03 path mentions | In Progress | — | — |  |
-| 6 | Verification, mutation check, gates, and deployment hand-off | Pending | — | — | |
+| 1 | Move the three functions into `scripts/agent/workflow/attempt_ops.py` | Completed | 20261218-131546 | 20261218-131546 | Three functions moved verbatim; flowrev005 precondition held before the move. |
+| 2 | Repoint `StateStore.begin_stage_if_new()` in `scripts/agent/workflow/state_store.py` | Completed | 20261218-131546 | 20261218-131546 | Facade delegation and docstring repointed to attempt_ops. |
+| 3 | Repoint the five test files and the patch string | Completed | 20261218-131546 | 20261218-131546 | Five test files and the patch string repointed; TEST-3 confirmed the repointed target is effective. |
+| 4 | Delete `scripts/agent/workflow/idempotency_ops.py` | Completed | 20261218-131546 | 20261218-131546 | Module deleted after no importer remained; no live reference left in scripts or tests. |
+| 5 | Regenerate the manifest and agent_14 block; update the ADR, db_02 and agent_03_03 path mentions | Completed | 20261218-131546 | 20261218-131546 | Manifest and agent_14 block regenerated (entries re-attributed); the three prose mentions now name attempt_ops.py. |
+| 6 | Verification, mutation check, gates, and deployment hand-off | In Progress | 20261218-131546 | — | Verification complete: full validation gates pass, diff-cover threshold met, module size and lint-imports green. TEST-2 named the wrong file: test_stale_recovery_lease.py does not exercise lease_expires_from(), the failing tests are in test_workflow_state_store.py and test_workflow_engine.py; consider adding coverage there. Deployment hand-off is an approval gate and is not executed; awaiting owner decision. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -186,16 +186,16 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-191856_01_scripts_agent_workflow_attempt_ops.py.md | 1,6 | Procedure | Pending | — | — |
-| implementations/20261217-191856_02_scripts_agent_workflow_state_store.py.md | 2,6 | Procedure | Pending | — | — |
-| implementations/20261217-191856_03_tests_agent_workflow_test_workflow_state_store.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-191856_06_tests_agent_workflow_test_workflow_status_vocabulary.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-191856_08_scripts_agent_workflow_idempotency_ops.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-191856_09_registry_manifests_agent_api.yaml.md | 5 | Procedure | Pending | — | — |
-| implementations/20261217-191856_10_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261217-191856_11_docs_10_adr_adr_02_02_001_agent-workflow-engine-mandatory.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261217-191856_12_docs_41_db_db_02_architecture_and_schema-schema-reference.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261217-191856_13_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261217-191856_01_scripts_agent_workflow_attempt_ops.py.md | 1,6 | Procedure | Completed | — | — |
+| implementations/20261217-191856_02_scripts_agent_workflow_state_store.py.md | 2,6 | Procedure | Completed | — | — |
+| implementations/20261217-191856_03_tests_agent_workflow_test_workflow_state_store.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-191856_06_tests_agent_workflow_test_workflow_status_vocabulary.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-191856_08_scripts_agent_workflow_idempotency_ops.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-191856_09_registry_manifests_agent_api.yaml.md | 5 | Procedure | Completed | — | — |
+| implementations/20261217-191856_10_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261217-191856_11_docs_10_adr_adr_02_02_001_agent-workflow-engine-mandatory.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261217-191856_12_docs_41_db_db_02_architecture_and_schema-schema-reference.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261217-191856_13_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -29,6 +29,10 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - `rg -n "idempotency_ops" scripts/agent/workflow/state_store.py` returns nothing.
+- Executed at HEAD. The import block now lists two names because flowrev001 document 01 removed `artifact_ops` from the same block first; the two plans converge as the Assumptions predict.
+- The docstring sentence now reads `Delegates to attempt_ops.begin_stage_if_new with the store's own connection`; the signature, arguments and the transaction note are unchanged.
+- Companion tests executed: `tests/agent/workflow/test_workflow_engine.py` (45 tests) and the function-local import inside `test_state_store.py::test_resumed_stage_reexecutes_after_recovery` (the file's 24 tests pass).
+- `check_mock_patch_targets.py` reports no findings after the repointing.
 
 ### Companion test files
 - `tests/agent/workflow/test_workflow_engine.py`
@@ -61,8 +65,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the delegation and the docstring | Pending | — | — | |
-| 2 | Run the workflow tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Repoint the delegation and the docstring | Completed | 20261218-131546 | 20261218-131546 | idempotency_ops dropped from the import block (two names remain after flowrev001 removed artifact_ops); call and docstring repointed to attempt_ops. |
+| 2 | Run the workflow tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-131546 | 20261218-131546 | Companions executed: test_workflow_engine.py (45) and the local import in test_state_store.py (24). check_mock_patch_targets no findings. Full sequence run once for the batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

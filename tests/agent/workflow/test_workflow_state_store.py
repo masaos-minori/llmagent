@@ -17,8 +17,11 @@ from unittest.mock import patch
 import pytest
 from agent.tool_preparation import _canonical_args_hash
 from agent.workflow import tool_call_state_ops
-from agent.workflow.attempt_ops import finish_attempt
-from agent.workflow.idempotency_ops import begin_stage_if_new, is_event_processed
+from agent.workflow.attempt_ops import (
+    begin_stage_if_new,
+    finish_attempt,
+    is_event_processed,
+)
 from agent.workflow.models import TOOL_CALL_STATES, ArtifactRef, AttemptRecord
 from agent.workflow.task_ops import (
     create_task,
@@ -241,7 +244,7 @@ class TestAttempts:
         def _raise(*_args: object, **_kwargs: object) -> None:
             raise RuntimeError("owner generation failed")
 
-        with patch("agent.workflow.idempotency_ops.get_owner_id", side_effect=_raise):
+        with patch("agent.workflow.attempt_ops.get_owner_id", side_effect=_raise):
             with pytest.raises(RuntimeError):
                 begin_stage_if_new(
                     store._db,

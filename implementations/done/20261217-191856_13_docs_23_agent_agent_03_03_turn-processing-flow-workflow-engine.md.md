@@ -1,10 +1,10 @@
 ## Goal
-- Repoint the import and the stale writer-location comment (`REQ-003`).
+- Update the path in the stamping sentence to `scripts/agent/workflow/attempt_ops.py` (`REQ-006`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the `idempotency_ops` import and the comment `attempts: idempotency_ops INSERT running`.
+- In scope: one path mention in one sentence.
 
 ## Assumptions
 - Execution preconditions: the flowrev005 procedures are executed first (`lease_expires_from()` then uses the shared timestamp helper); locate by content and stop and report if `attempt_ops.py` still hand-writes the timestamp literal. Execution order across this Plan's procedures (document numbers follow the Plan's target-row order): 01 first (the moved functions exist in `attempt_ops.py` while `idempotency_ops.py` still exists), then 02 with its companion tests, 03, 06, then 08 with its companion test (repoint, then delete the module), then 09 and 10 (one regeneration), then 11, 12, 13 (docs); code and tests in one commit, docs and regeneration in the same commit.
@@ -12,23 +12,24 @@
 
 
 ## Design decisions
-- Import repoint only; no assertion changes.
+- Wording unchanged except the module name.
 
 ## Alternatives considered
 N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`tests/agent/workflow/test_workflow_status_vocabulary.py`
+`docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md`
 
 ### Procedure
-1. Change the import. 2. Run the file.
+1. Edit the mention. 2. Run the docs and ADR gates.
 
 ### Method
-- Merge `begin_stage_if_new` into the existing `attempt_ops` import line; the comment names `attempt_ops`.
+- Change the parenthetical path only; other sentences are edited by other Plans.
 
 ### Details
-- Keep the vocabulary assertions untouched.
+- `rg "idempotency_ops" docs` returns nothing afterwards.
+- Executed at HEAD: the parenthetical is at line 170, matching the Plan citation; only the path inside the parenthetical changed. The sentence's claim is unchanged and still matches source after the move, and the other sentences of this file are edited by other Plans as the Assumptions state.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -40,21 +41,21 @@ N/A: no trust boundary
 N/A: revert the commit
 
 ## Validation plan
-`uv run pytest tests/agent/workflow -q`; `uv run ruff check tests/agent/workflow`; `uv run python tools/run_validation_gates.py`.
+`uv run python tools/check_adr_invariant_matrix.py`; `uv run python tools/check_adr_reference.py`; `uv run python tools/check_adr_structure.py`; `uv run python tools/check_docs_quality.py`; `uv run python tools/check_docs_consistency.py --domain agent`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
-- No import of `idempotency_ops` remains in the file and it passes (`REQ-003`).
+- The mention names `attempt_ops.py` (`REQ-006`).
 
 ## Out of Scope
-- Assertions.
+- Invariant text.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the import | Pending | — | — | |
-| 2 | Run the workflow tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Edit the mention | Completed | 20261218-131546 | 20261218-131546 | Line 170 matched the citation; only the parenthetical path changed. |
+| 2 | Run the documentation and ADR checkers (`rules/tool-gates.md`) | Completed | 20261218-131546 | 20261218-131546 | Documentation and ADR checkers pass; other sentences of the file belong to other Plans. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +70,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`
+- **Requirement ID**: `REQ-006`
 - **Source issue**: issues/20261214-135102_flowrev002_merge-attempt-lease-ops.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261216-202745_flowrev002_merge-attempt-lease-ops.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-191856
-- **Related target files**: `tests/agent/workflow/test_workflow_status_vocabulary.py`
+- **Related target files**: `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md`

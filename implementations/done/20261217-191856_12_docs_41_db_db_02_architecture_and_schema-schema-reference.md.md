@@ -1,5 +1,5 @@
 ## Goal
-- Update the Implementation References entry to `scripts/agent/workflow/attempt_ops.py` (`REQ-006`).
+- Update the sole-writer sentence to name `agent/workflow/attempt_ops.py::begin_stage_if_new()` (`REQ-006`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -19,16 +19,17 @@ N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md`
+`docs/41_db/db_02_architecture_and_schema-schema-reference.md`
 
 ### Procedure
 1. Edit the mention. 2. Run the docs and ADR gates.
 
 ### Method
-- Change the path of the entry for `begin_stage_if_new()` only; no invariant text, no test citation changes.
+- Change the module path in the sentence only.
 
 ### Details
 - `rg "idempotency_ops" docs` returns nothing afterwards.
+- Executed at HEAD: the sentence is at line 46, matching the Plan citation; only the module path inside it changed. The claim still holds against source, because `begin_stage_if_new()` is now defined in `attempt_ops.py` and is still the sole writer of `attempts` rows.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -53,8 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the mention | Pending | — | — | |
-| 2 | Run the documentation and ADR checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Edit the mention | Completed | 20261218-131546 | 20261218-131546 | Line 46 matched the citation; only the module path inside the sentence changed. |
+| 2 | Run the documentation and ADR checkers (`rules/tool-gates.md`) | Completed | 20261218-131546 | 20261218-131546 | Documentation and ADR checkers pass; the sole-writer claim still matches source after the move. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +76,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261216-202745_flowrev002_merge-attempt-lease-ops.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-191856
-- **Related target files**: `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md`
+- **Related target files**: `docs/41_db/db_02_architecture_and_schema-schema-reference.md`

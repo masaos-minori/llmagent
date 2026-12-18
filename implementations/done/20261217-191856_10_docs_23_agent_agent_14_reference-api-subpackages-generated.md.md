@@ -1,5 +1,5 @@
 ## Goal
-- Regenerate the manifest so the two `idempotency_ops.py` entries become `attempt_ops.py` entries (`REQ-005`).
+- Re-render the generated block so rows for `is_event_processed` and `begin_stage_if_new` sit under `attempt_ops.py` (`REQ-005`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -19,7 +19,7 @@ N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`registry/manifests/agent_api.yaml`
+`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 
 ### Procedure
 1. Run `uv run python tools/generate_reference_table.py --manifests --type agent`. 2. Run `--check`.
@@ -29,6 +29,7 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - No prose edit.
+- Executed at HEAD in the same regeneration as document 09: the `scripts/agent/workflow/idempotency_ops.py` row (line 271 at execution, the Plan said 272 and 273) is gone; the two functions now render as continuation rows under the `attempt_ops.py` row, which is how the generator lays out multi-function files. `rg "idempotency_ops" docs` returns nothing.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -53,8 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the reference | Pending | — | — | |
-| 2 | Run the reference check and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Regenerate the reference | Completed | 20261218-131546 | 20261218-131546 | Same regeneration; the file-level row at line 271 is gone and the two functions render as continuation rows under attempt_ops.py. |
+| 2 | Run the reference check and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-131546 | 20261218-131546 | rg finds no idempotency_ops in docs or registry; --check reports no drift; full sequence run once for the batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +76,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261216-202745_flowrev002_merge-attempt-lease-ops.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-191856
-- **Related target files**: `registry/manifests/agent_api.yaml`
+- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`
