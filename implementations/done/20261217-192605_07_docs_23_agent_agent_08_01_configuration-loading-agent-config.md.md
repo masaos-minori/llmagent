@@ -54,8 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the row and add the sentence | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Edit the row and add the sentence | Completed | 20261218-183348 | 20261218-183348 | Value type cell now integer (1..1440); row keeps [RESTART] and 10. One sentence added at the end of the Per-Key Reference Reading rules: range enforced at config load by the production config validator, reload does not change the running window. Finding: elsewhere in docs ranges appear in prose only, not in cells; followed the procedure. |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261218-183348 | 20261218-183348 | check_docs_quality, content policy, consistency --domain agent, japanese: all green. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -535,6 +535,25 @@ class TestBuildAgentConfig:
         cfg = build_agent_config({**_MIN_CFG, "approval_grant_ttl_seconds": 120})
         assert cfg.approval_grant_ttl_seconds == 120.0
 
+    def test_pending_timeout_minutes_default_when_absent(self) -> None:
+        # flowrev017 REQ-001: the dataclass default is the only declaration.
+        cfg = build_agent_config({**_MIN_CFG})
+        assert cfg.pending_timeout_minutes == AgentConfig.pending_timeout_minutes
+
+    def test_pending_timeout_minutes_read_from_mapping(self) -> None:
+        cfg = build_agent_config({**_MIN_CFG, "pending_timeout_minutes": 120})
+        assert cfg.pending_timeout_minutes == 120
+
+    @pytest.mark.parametrize("value", [0, -5])
+    def test_pending_timeout_minutes_rejected_by_build_agent_config(
+        self, value: int
+    ) -> None:
+        # flowrev017 REQ-003: out-of-range values are rejected at config load.
+        with pytest.raises(
+            ConfigReloadValidationError, match="pending_timeout_minutes"
+        ):
+            build_agent_config({**_MIN_CFG, "pending_timeout_minutes": value})
+
     @pytest.mark.parametrize(
         "key",
         ["tool_definitions_strict", "routing_drift_strict", "security_profile"],

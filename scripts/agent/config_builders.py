@@ -219,7 +219,10 @@ def _assemble_agent_config(cfg: dict[str, Any]) -> AgentConfig:
         maintenance=DbMaintenanceConfig.from_mapping(cfg),
         capacity=capacity,
         pending_timeout_minutes=_get_or_default(
-            cfg, "pending_timeout_minutes", _get_int, 10
+            cfg,
+            "pending_timeout_minutes",
+            _get_int,
+            AgentConfig.pending_timeout_minutes,
         ),
         approval_grant_ttl_seconds=_get_or_default(
             cfg, "approval_grant_ttl_seconds", _get_float, 300.0

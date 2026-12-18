@@ -36,12 +36,6 @@ _ERROR_KIND_LLM_FAILURE = "llm_failure"
 # stage by this margin; no heartbeat renewal exists (Plan UNK-02).
 _LEASE_MARGIN_SEC = 30
 
-# Default stale-pending timeout window (minutes) when no Agent-config value is
-# supplied. Kept local to this module; orchestrator.py supplies the real value
-# via AgentConfig.pending_timeout_minutes (whose own default is 10) in
-# production.
-_DEFAULT_PENDING_TIMEOUT_MINUTES = 10
-
 StageCallback = Callable[[], Awaitable[str | None]]  # returns artifact URI or None
 
 
@@ -108,15 +102,15 @@ class WorkflowEngine:
         self,
         workflow_def: WorkflowDef,
         store: StateStore,
-        pending_timeout_minutes: int = _DEFAULT_PENDING_TIMEOUT_MINUTES,
+        pending_timeout_minutes: int,
         tracer: TracerProtocol | None = None,
         call_state_resolver: CallStateResolver | None = None,
     ) -> None:
         """Initialize the workflow engine with its definition, state store, and optional tracer.
 
-        *pending_timeout_minutes* is the Agent-side stale-pending timeout window:
-        sourced from AgentConfig. Defaults to 10 so direct constructions in tests stay green;
-        orchestrator.py passes the real config value.
+        *pending_timeout_minutes* is the Agent-side stale-pending timeout window,
+        supplied by the caller: orchestrator.py passes the configured value from
+        AgentConfig.
 
         *call_state_resolver* is the optional read-only call-state reader consulted for a
         stale dispatched row (mcpdl004 REQ-005). It defaults to None, so every existing

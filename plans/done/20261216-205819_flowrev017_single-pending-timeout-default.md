@@ -169,11 +169,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Range rule in `scripts/agent/production_config_validator.py` with tests in `tests/agent/test_production_config_validator.py` | In Progress | — | — |  |
-| 2 | Single default in `scripts/agent/config_builders.py` with tests in `tests/agent/test_config_builders.py` | In Progress | — | — |  |
-| 3 | Required window in `scripts/agent/workflow/workflow_engine.py` and the test sweep in `tests/agent/workflow/test_workflow_engine.py` | In Progress | — | — |  |
-| 4 | Documentation in `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` and `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | In Progress | — | — |  |
-| 5 | Deployment hand-off and verification | Pending | — | — | |
+| 1 | Range rule in `scripts/agent/production_config_validator.py` with tests in `tests/agent/test_production_config_validator.py` | Completed | 20261218-183415 | 20261218-183415 | Executed by procedure 192605_01; red-first confirmed; gates green. |
+| 2 | Single default in `scripts/agent/config_builders.py` with tests in `tests/agent/test_config_builders.py` | Completed | 20261218-183415 | 20261218-183415 | Executed by procedure 192605_03; no literal remains. |
+| 3 | Required window in `scripts/agent/workflow/workflow_engine.py` and the test sweep in `tests/agent/workflow/test_workflow_engine.py` | Completed | 20261218-183415 | 20261218-183415 | Executed by procedure 192605_05; 39 constructions swept plus the TypeError test; green before and after. |
+| 4 | Documentation in `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` and `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | Completed | 20261218-183415 | 20261218-183415 | Executed by procedures 192605_07 and 192605_08; docs checkers green. |
+| 5 | Deployment hand-off and verification | In Progress | 20261218-183415 | — | Deploy hand-off awaits owner confirmation (recommended option A: whole-tree deploy.sh, no service restart). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -183,11 +183,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192605_01_scripts_agent_production_config_validator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261217-192605_03_scripts_agent_config_builders.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-192605_05_scripts_agent_workflow_workflow_engine.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-192605_07_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-192605_08_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261217-192605_01_scripts_agent_production_config_validator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261217-192605_03_scripts_agent_config_builders.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-192605_05_scripts_agent_workflow_workflow_engine.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-192605_07_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-192605_08_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

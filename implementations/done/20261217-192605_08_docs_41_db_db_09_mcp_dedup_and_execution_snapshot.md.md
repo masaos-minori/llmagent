@@ -54,8 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the sentence | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the sentence | Completed | 20261218-183348 | 20261218-183348 | One sentence added after the sentence naming the agent-side key: same range 1..1440, validated by the Agent's production config validator, separate knob from the dedup key. |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261218-183348 | 20261218-183348 | Checkers green. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

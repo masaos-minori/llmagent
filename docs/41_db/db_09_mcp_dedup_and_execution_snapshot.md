@@ -138,7 +138,8 @@ is validated and part of the config fingerprint, and no server-side code reads i
 read once per process at bootstrap and injected as an immutable `DedupStoreConfig`. The
 stale-pending timeout that drives workflow-side classification is Agent-side only:
 `pending_timeout_minutes` (10) in `config/agent.toml` via `AgentConfig.pending_timeout_minutes`
-(see the `tool_call_state` section).
+(see the `tool_call_state` section). The agent-side key accepts the same range, 1..1440, is validated
+by the Agent's production config validator, and is a separate knob from the dedup key above.
 
 ### Acquisition and owner lease
 

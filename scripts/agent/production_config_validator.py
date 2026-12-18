@@ -225,6 +225,20 @@ def _get_valid_production_keys() -> frozenset[str]:
     return _VALID_PRODUCTION_KEYS
 
 
+def _pending_timeout_error(value: object) -> str | None:
+    """Return the error for a `pending_timeout_minutes` value, or None when it is accepted.
+
+    `flowrev017` REQ-003: the accepted range is 1..1440 and only `int` counts, so a boolean
+    is rejected as a non-integer. Both messages start with the key name, the same shape as
+    the grant-TTL rule in `validate()`.
+    """
+    if type(value) is not int:
+        return "pending_timeout_minutes must be an integer"
+    if not 1 <= value <= 1440:
+        return f"pending_timeout_minutes out of range 1..1440: {value!r}"
+    return None
+
+
 class ProductionConfigValidator:
     """Validate configuration against production security requirements.
 
@@ -297,6 +311,14 @@ class ProductionConfigValidator:
             elif not 60.0 <= float(grant_ttl) <= 3600.0:
                 msg = f"approval_grant_ttl_seconds out of range 60..3600: {grant_ttl!r}"
                 self._record(errors, warnings, msg)
+
+        # Stale-pending window (flowrev017 REQ-003/REQ-006): the value is checked here at
+        # config load, so the engine and the builder never see an out-of-range window; an
+        # absent key reports nothing and the dataclass default applies.
+        if "pending_timeout_minutes" in config:
+            pending_err = _pending_timeout_error(config["pending_timeout_minutes"])
+            if pending_err is not None:
+                self._record(errors, warnings, pending_err)
 
         # Refiner keys: after _build_rag_config() was removed this is the only
         # path that can see the top-level refiner keys, and it is the path that

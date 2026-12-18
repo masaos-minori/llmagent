@@ -35,6 +35,9 @@ from db.helper import SQLiteHelper
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.json_utils import parse_iso_utc
 
+# flowrev017 REQ-002: the window the tests mean; the engine now requires it.
+_PENDING_TIMEOUT_MINUTES = 10
+
 
 def _make_cfg(db_path: str) -> DbConfig:
     return DbConfig(
@@ -205,7 +208,9 @@ class TestWorkflowEngineHappyPath:
     async def test_run_sets_task_status_completed(self, store) -> None:
         wdef = _make_wdef()
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         await engine.run(task, _noop, _noop, _noop)
         found = get_task_by_id(store._db, task.task_id)
         assert found is not None
@@ -215,7 +220,9 @@ class TestWorkflowEngineHappyPath:
     async def test_all_stages_recorded(self, store) -> None:
         wdef = _make_wdef()
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         await engine.run(task, _noop, _noop, _noop)
         for stage in ("plan", "execute", "verify"):
             event_id = f"{task.task_id}:{stage}:1"
@@ -223,7 +230,9 @@ class TestWorkflowEngineHappyPath:
 
     def test_engine_exposes_definition_version(self, store) -> None:
         wdef = _make_wdef()
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         assert engine.version == wdef.version
 
 
@@ -234,7 +243,9 @@ class TestWorkflowEngineRetry:
     ) -> None:
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=0)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         calls = {"n": 0}
 
@@ -262,7 +273,9 @@ class TestWorkflowEngineRetry:
     async def test_halt_after_max_attempts(self, store) -> None:
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=0)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         async def always_fail() -> str | None:
             raise RuntimeError("always fails")
@@ -278,7 +291,9 @@ class TestWorkflowEngineRetry:
     async def test_attempt_count_matches_max_attempts(self, store) -> None:
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=0)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         async def always_fail() -> str | None:
             raise RuntimeError("fail")
@@ -296,7 +311,9 @@ class TestWorkflowEngineRetry:
         creates no attempt row (no silent 60-second timeout fallback)."""
         wdef = _make_wdef()
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         with pytest.raises(WorkflowStageNotFoundError, match="nonexistent"):
             await engine._run_stage_with_retry(task, "nonexistent", _noop)
@@ -309,7 +326,9 @@ class TestWorkflowEngineRetry:
         (no growth): max_attempts=3 sleeps exactly twice, [2, 2] not [2, 4]."""
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=2)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         async def always_fail() -> str | None:
             raise RuntimeError("always fails")
@@ -336,7 +355,9 @@ class TestWorkflowEngineTimeout:
             name="default", version="1.0.0", stages=stages, retry_policy=policy
         )
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         async def slow_execute() -> str | None:
             await asyncio.sleep(10)
@@ -369,7 +390,9 @@ class TestWorkflowEngineRetryKinds:
         `exception` is in retry_on, instead of being relabeled WorkflowTimeoutError."""
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=0)  # shipped default retry_on
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         calls = {"n": 0}
 
@@ -410,7 +433,9 @@ class TestWorkflowEngineRetryKinds:
             ),
         )
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         calls = {"n": 0}
 
@@ -441,7 +466,9 @@ class TestWorkflowEngineRetryKinds:
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=0)
         wdef.stages[1] = StageDefinition(id="execute", timeout_sec=1, retryable=True)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         calls = {"n": 0}
 
@@ -467,7 +494,9 @@ class TestWorkflowEngineRetryKinds:
         budget — attempt-row count equals max_attempts, all kind exception."""
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=0)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         async def always_fail() -> str | None:
             raise RuntimeError("always fails")
@@ -492,7 +521,9 @@ class TestWorkflowEngineRetryKinds:
         sleep and exactly one attempt row despite max_attempts=3."""
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=1)  # retry_on ("exception",)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         async def failing_execute() -> str | None:
             raise WorkflowStageFailure("llm failed")
@@ -513,7 +544,9 @@ class TestWorkflowEngineRetryKinds:
         shipped retry_on, leaving the task failed and propagating unchanged."""
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=0)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         async def failing_execute() -> str | None:
             raise WorkflowStageFailure(
@@ -547,7 +580,9 @@ class TestWorkflowEngineRetryKinds:
             max_attempts=3, retry_wait_sec=0, retry_on=("exception", "timeout")
         )
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         calls = {"n": 0}
 
@@ -598,7 +633,9 @@ class TestShippedRetryPolicyPin:
         )
 
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         async def slow_execute() -> str | None:
             await asyncio.sleep(10)
@@ -609,7 +646,9 @@ class TestShippedRetryPolicyPin:
         assert _attempt_error_kinds(workflow_db, task.task_id, "execute") == ["timeout"]
 
         task2 = create_task(store._db, "s", 2, wdef.version, "wf-test")
-        engine2 = WorkflowEngine(wdef, store)
+        engine2 = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         calls = {"n": 0}
 
         async def flaky_execute() -> str | None:
@@ -633,7 +672,9 @@ class TestWorkflowEngineLeaseStamping:
     async def test_attempt_start_stamps_lease(self, store, workflow_db: Path) -> None:
         wdef = _make_wdef()
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         await engine.run(task, _noop, _noop, _noop)
 
         for stage in ("plan", "execute", "verify"):
@@ -650,7 +691,9 @@ class TestWorkflowEngineIdempotency:
     async def test_skip_already_processed_stage(self, store) -> None:
         wdef = _make_wdef()
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         call_count = {"n": 0}
 
@@ -675,7 +718,9 @@ class TestWorkflowEngineStages:
         """Regression guard: WorkflowEngine.run() must never invoke a retry-labeled stage."""
         wdef = _make_wdef()
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         with patch.object(
             engine, "_run_stage", wraps=engine._run_stage
@@ -707,7 +752,9 @@ class TestRunStageWithRetryGeneralization:
         """A retryable=false stage (plan) must fail on the first attempt, no retry loop."""
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=0)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         calls = {"n": 0}
 
@@ -728,7 +775,9 @@ class TestRunStageWithRetryGeneralization:
         """A retryable=false stage (verify) must fail on the first attempt, no retry loop."""
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=0)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         calls = {"n": 0}
 
@@ -749,7 +798,9 @@ class TestRunStageWithRetryGeneralization:
         """INV-03: execute success then verify failure must leave task status as 'failed', not 'completed'."""
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=0)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         async def failing_verify() -> str | None:
             raise RuntimeError("verify always fails")
@@ -768,7 +819,9 @@ class TestRunStageWithRetryGeneralization:
         """execute (retryable=true) still retries up to max_attempts via the shared wrapper."""
         wdef = _make_wdef(max_attempts=3, retry_wait_sec=0)
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
 
         calls = {"n": 0}
 
@@ -805,7 +858,9 @@ class TestBuildTurnControlMessage:
     def test_retryable_interrupted_yields_replay_section(self, store) -> None:
         task = create_task(store._db, "s1", 1, "1.0.0", "wf")
         self._stale_row(store, task.task_id, "k1", "calculator__calculate", "retryable")
-        engine = WorkflowEngine(_make_wdef(), store)
+        engine = WorkflowEngine(
+            _make_wdef(), store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         control = engine.build_turn_control_message(task.task_id)
         assert control is not None
         assert (
@@ -835,7 +890,9 @@ class TestBuildTurnControlMessage:
             "non_retryable",
             args_hash="hash-2",
         )
-        engine = WorkflowEngine(_make_wdef(), store)
+        engine = WorkflowEngine(
+            _make_wdef(), store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         control = engine.build_turn_control_message(task.task_id)
         assert control is not None
         assert (
@@ -865,7 +922,9 @@ class TestBuildTurnControlMessage:
             (time.time() - 3600,),
         )
         store._db.commit()
-        engine = WorkflowEngine(_make_wdef(), store)
+        engine = WorkflowEngine(
+            _make_wdef(), store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         control = engine.build_turn_control_message(task.task_id)
         assert control is not None
         assert "replay:" not in control.text
@@ -894,7 +953,9 @@ class TestBuildTurnControlMessage:
             (time.time() - 3600,),
         )
         store._db.commit()
-        engine = WorkflowEngine(_make_wdef(), store)
+        engine = WorkflowEngine(
+            _make_wdef(), store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         control = engine.build_turn_control_message(task.task_id)
         assert control is not None
         assert (
@@ -906,7 +967,9 @@ class TestBuildTurnControlMessage:
 
     def test_no_rows_yields_none(self, store) -> None:
         task = create_task(store._db, "s1", 1, "1.0.0", "wf")
-        engine = WorkflowEngine(_make_wdef(), store)
+        engine = WorkflowEngine(
+            _make_wdef(), store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         assert engine.build_turn_control_message(task.task_id) is None
 
     def test_fresh_pending_is_not_listed(self, store) -> None:
@@ -914,7 +977,9 @@ class TestBuildTurnControlMessage:
         store.record_tool_call(
             task.task_id, "k3", "calculator__calculate", "retryable", "hash-4"
         )
-        engine = WorkflowEngine(_make_wdef(), store)
+        engine = WorkflowEngine(
+            _make_wdef(), store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         assert engine.build_turn_control_message(task.task_id) is None
         assert len(_pending_rows(store, task.task_id)) == 1
 
@@ -926,7 +991,9 @@ class TestBuildTurnControlMessage:
         one-time consumption is recorded by the terminal state the replay reaches."""
         task = create_task(store._db, "s1", 1, "1.0.0", "wf")
         self._stale_row(store, task.task_id, "k4", "calculator__calculate", "retryable")
-        engine = WorkflowEngine(_make_wdef(), store)
+        engine = WorkflowEngine(
+            _make_wdef(), store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         first = engine.build_turn_control_message(task.task_id)
         assert first is not None
         # Second turn-entry: the row is still `interrupted`, so the same directive
@@ -941,7 +1008,9 @@ class TestBuildTurnControlMessage:
 
     def test_store_failure_returns_none_not_raise(self, store) -> None:
         task = create_task(store._db, "s1", 1, "1.0.0", "wf")
-        engine = WorkflowEngine(_make_wdef(), store)
+        engine = WorkflowEngine(
+            _make_wdef(), store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         with patch.object(
             type(store),
             "classify_stale_pending",
@@ -962,13 +1031,20 @@ class TestBuildTurnControlMessage:
             return []
 
         with patch.object(type(store), "classify_stale_pending", side_effect=fake):
-            engine = WorkflowEngine(_make_wdef(), store, call_state_resolver=resolver)
+            engine = WorkflowEngine(
+                _make_wdef(),
+                store,
+                call_state_resolver=resolver,
+                pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES,
+            )
             assert engine.build_turn_control_message(task.task_id) is None
         assert seen == [resolver]
 
         seen.clear()
         with patch.object(type(store), "classify_stale_pending", side_effect=fake):
-            plain = WorkflowEngine(_make_wdef(), store)
+            plain = WorkflowEngine(
+                _make_wdef(), store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+            )
             assert plain.build_turn_control_message(task.task_id) is None
         assert seen == [None]
 
@@ -1007,6 +1083,12 @@ class TestBuildTurnControlMessage:
         assert "replay: tool=calculator__calculate args_hash=hash-6" in control.text
         assert "kx" not in control.text
 
+    def test_pending_timeout_constructor_is_required(self, store) -> None:
+        """flowrev017 REQ-002: the engine carries no default, so omitting the window
+        raises TypeError naming pending_timeout_minutes."""
+        with pytest.raises(TypeError, match="pending_timeout_minutes"):
+            WorkflowEngine(_make_wdef(), store)
+
 
 class TestEngineFacadeRouting:
     """Engine must route stage-start and artifact writes through the store facade.
@@ -1037,7 +1119,9 @@ class TestEngineFacadeRouting:
         start; the engine composes the `{task_id}:plan:1` event id (REQ-005)."""
         wdef = self._routing_wdef()
         task = create_task(store._db, "s-routing", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         with patch(
             "agent.workflow.state_store.StateStore.begin_stage_if_new",
             return_value=None,
@@ -1060,7 +1144,9 @@ class TestEngineFacadeRouting:
         the attempt row still exists, proving the facade path is used (REQ-003)."""
         wdef = self._routing_wdef()
         task = create_task(store._db, "s-routing2", 1, wdef.version, "wf-test")
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         with patch(
             "agent.workflow.state_store.StateStore.get_connection",
             side_effect=AssertionError("engine must not fetch raw connections"),
@@ -1131,7 +1217,9 @@ class TestWorkflowEngineSpanOwnership:
         wdef = _make_wdef()
         task = create_task(store._db, "s", 1, wdef.version, "wf-test")
         tracer = _RecordingTracer()
-        engine = WorkflowEngine(wdef, store, tracer=tracer)
+        engine = WorkflowEngine(
+            wdef, store, tracer=tracer, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         await engine.run(task, _noop, _noop, _noop)
         assert [span.name for span in tracer.spans] == [
             "workflow.run",
@@ -1149,6 +1237,8 @@ class TestWorkflowEngineSpanOwnership:
         from shared.otel_noop import NoOpSpan
 
         wdef = _make_wdef()
-        engine = WorkflowEngine(wdef, store)
+        engine = WorkflowEngine(
+            wdef, store, pending_timeout_minutes=_PENDING_TIMEOUT_MINUTES
+        )
         with engine._span_ctx("workflow.stage") as span:
             assert isinstance(span, NoOpSpan)

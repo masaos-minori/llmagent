@@ -650,3 +650,40 @@ class TestProductionConfigValidatorGrantTtl:
             {"allowed_root": "/opt/llm", "sqlite_vec_so": "/nonexistent/vec0.so"}
         )
         assert not any("approval_grant_ttl_seconds" in err for err in result.errors)
+
+
+class TestProductionConfigValidatorPendingTimeout:
+    """flowrev017 REQ-003/REQ-006: the `pending_timeout_minutes` integer and its 1..1440
+    range, recorded through the validator's own error recorder and naming the key."""
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            (0, "pending_timeout_minutes out of range 1..1440"),
+            (-5, "pending_timeout_minutes out of range 1..1440"),
+            (1441, "pending_timeout_minutes out of range 1..1440"),
+            (True, "pending_timeout_minutes must be an integer"),
+            ("10", "pending_timeout_minutes must be an integer"),
+            (1.5, "pending_timeout_minutes must be an integer"),
+        ],
+    )
+    def test_rejected_value_names_the_key_and_the_reason(
+        self, value: object, expected: str
+    ) -> None:
+        result = ProductionConfigValidator().validate(
+            {"pending_timeout_minutes": value}
+        )
+        assert any(expected in err for err in result.errors)
+
+    @pytest.mark.parametrize("value", [1, 10, 1440])
+    def test_accepted_value_reports_nothing(self, value: object) -> None:
+        result = ProductionConfigValidator().validate(
+            {"pending_timeout_minutes": value}
+        )
+        assert not any("pending_timeout_minutes" in err for err in result.errors)
+
+    def test_absent_key_reports_nothing(self) -> None:
+        result = ProductionConfigValidator().validate(
+            {"allowed_root": "/opt/llm", "sqlite_vec_so": "/nonexistent/vec0.so"}
+        )
+        assert not any("pending_timeout_minutes" in err for err in result.errors)

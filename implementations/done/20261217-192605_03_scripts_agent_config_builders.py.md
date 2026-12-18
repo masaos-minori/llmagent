@@ -1,10 +1,10 @@
 ## Goal
-- Reject a `pending_timeout_minutes` that is not an integer or lies outside `1..1440` at config load, with a message that names the key (`REQ-003`, `REQ-006`).
+- Make the dataclass default the only declaration: the builder fallback references it instead of a literal (`REQ-001`, `REQ-006`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: one module-level helper and one call in `ProductionConfigValidator.validate()` beside the grant-TTL rule, recorded through the validator's own error recorder. No other rule changes.
+- In scope: the `pending_timeout_minutes` fallback argument in the assembly function. The other literal fallbacks (grant TTL, shutdown keys) stay.
 
 ## Assumptions
 - Owner decision recorded in the Issue (2026-12-16) and taken here: the agent configuration dataclass owns the default; the builder carries no second literal; the engine default is removed; the range `1..1440` is enforced at config load with a message naming `pending_timeout_minutes`. Execution preconditions: the flowrev007 procedures are executed first (they add engine constructions to the engine test that this sweep must see). Execution order across this Plan's procedures (document numbers follow the Plan's target-row order): 01 with its companion tests, then 03 with its companion tests, then 05 with its companion tests (sweep every construction present at that time with `rg "WorkflowEngine\("`), then 07 and 08 (docs); one commit.
@@ -13,29 +13,28 @@
 
 
 ## Design decisions
-- Same style as the grant-TTL rule: messages start with the key name and state the range; a boolean is rejected as a non-integer; an absent key reports nothing (the dataclass default applies).
+- The class attribute of a plain-default dataclass field is readable, so no new constant or key is introduced; nothing is imported from the dedup configuration module.
 
 ## Alternatives considered
 N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`scripts/agent/production_config_validator.py`
+`scripts/agent/config_builders.py`
 
 ### Procedure
-1. Write the companion tests first and run them red. 2. Add the helper. 3. Call it from `validate()`. 4. Run the validator and builder tests.
+1. Write the companion tests first. 2. Replace the literal. 3. Run the builder tests.
 
 ### Method
-- Helper (new) `_pending_timeout_error(value: object) -> str | None`: `None` when `type(value) is int and 1 <= value <= 1440`; otherwise `pending_timeout_minutes must be an integer` or `pending_timeout_minutes out of range 1..1440: {value!r}`.
-- In `validate()`: `if "pending_timeout_minutes" in config:` call the helper and record the message when it is not None, next to the grant-TTL block.
+- The fallback argument becomes `AgentConfig.pending_timeout_minutes` (`AgentConfig` is already imported).
 
 ### Details
-- The key is already a valid top-level key through the dataclass field introspection.
+- `rg -n "pending_timeout_minutes" scripts/agent/config_builders.py` shows no integer literal.
 
 ### Companion test files
-- `tests/agent/test_production_config_validator.py`
-  - Procedure: after `TestProductionConfigValidatorGrantTtl` add `TestProductionConfigValidatorPendingTimeout` (new): parametrized rejection of `0`, `-5`, `1441`, `True`, `"10"` and `1.5` (each error names `pending_timeout_minutes`; the range cases contain `1..1440`), acceptance of `1`, `10` and `1440`, and an absent-key case reporting nothing.
-  - Validation: `uv run pytest tests/agent/test_production_config_validator.py -q` red before the helper and green after.
+- `tests/agent/test_config_builders.py`
+  - Procedure: in `TestBuildAgentConfig` beside the grant-TTL tests add: an absent key gives `AgentConfig.pending_timeout_minutes`; an explicit value is read; `build_agent_config` with `pending_timeout_minutes` set to `0` and to `-5` raises `ConfigReloadValidationError` matching `pending_timeout_minutes`.
+  - Validation: `uv run pytest tests/agent/test_config_builders.py -q` green.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -50,19 +49,19 @@ N/A: revert the commit
 `uv run pytest tests/agent/test_production_config_validator.py tests/agent/test_config_builders.py tests/agent/workflow/test_workflow_engine.py -q`; `uv run pytest tests/agent -q`; `uv run mypy scripts/agent`; `uv run ruff check scripts/agent tests/agent`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
-- Zero, negative, above-range, boolean, string and float values are rejected with the key name and the shipped value `10` and the boundaries pass (`REQ-003`, `REQ-006`).
+- The builder carries no second literal and an absent key resolves to the dataclass default (`REQ-001`, `REQ-006`).
 
 ## Out of Scope
-- Other keys' rules; `config/agent.toml`.
+- Hot-reload support; other keys' fallbacks.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the companion tests first and run them red | Pending | — | — | |
-| 2 | Add the helper and its call in `validate()` | Pending | — | — | |
-| 3 | Run the validator tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the companion tests first | Completed | 20261218-183348 | 20261218-183348 | Three tests added in TestBuildAgentConfig beside the grant-TTL tests. Finding: red first is not observable here — with procedure 01's rule in place the tests pass before the literal swap; the absent-key test pins the equality. |
+| 2 | Replace the literal fallback | Completed | 20261218-183348 | 20261218-183348 | Fallback argument is AgentConfig.pending_timeout_minutes; rg shows no integer literal in the file. |
+| 3 | Run the builder tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-183348 | 20261218-183348 | 118 builder tests green; mypy and ruff green; gates green. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,10 +76,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003`, `REQ-006`
+- **Requirement ID**: `REQ-001`, `REQ-003`, `REQ-004`, `REQ-006`
 - **Source issue**: issues/20261214-135117_flowrev017_single-pending-timeout-default.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261216-205819_flowrev017_single-pending-timeout-default.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-192605
-- **Related target files**: `scripts/agent/production_config_validator.py`, `tests/agent/test_production_config_validator.py`
+- **Related target files**: `scripts/agent/config_builders.py`, `tests/agent/test_config_builders.py`
