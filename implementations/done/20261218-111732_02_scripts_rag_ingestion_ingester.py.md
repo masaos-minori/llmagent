@@ -6,7 +6,8 @@ Supply the worker count to exactly one collaborator: construct `EmbeddingService
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: the `EmbeddingService(self._embed_url, self._embed_retry, self._embed_workers, self._client)` construction at `:181-183`, the `ChunkFactory(self._embedding_service, self._embed_workers)` construction at `:404`, and the `embed_workers` code default `4` read at `:171` (not changed by this plan; file 26691 B).
+- Re-verified 20261218 (implementation pass): the file changed since the evidence revision `632771286` — remote commit `c16f60dca` added `read_chunk=self._chunk_read_cache` to the `EmbeddingService(...)` construction, which now spans `:184-189`; `ChunkFactory(self._embedding_service, self._embed_workers)` sits at `:424` and the `embed_workers` code default `4` is read at `:172` (file 27468 B). The deletion keeps the `read_chunk` keyword argument: the call becomes `EmbeddingService(self._embed_url, self._embed_retry, self._client, read_chunk=self._chunk_read_cache)` — the plan Assumptions record this adaptation ("the second implementer updates the call").
+- Superseded record — Re-verified 20261218 at the planning pass: the file was unchanged since the evidence revision `632771286`; anchors held: the `EmbeddingService(self._embed_url, self._embed_retry, self._embed_workers, self._client)` construction at `:181-183`, the `ChunkFactory(self._embedding_service, self._embed_workers)` construction at `:404`, and the `embed_workers` code default `4` read at `:171` (not changed by this plan; file 26691 B).
 - Landing order: same phase as seq 01 (plan Phase 2) — the constructor arity change and its only call-site update land together so every commit boundary builds.
 - Cross-batch: the ingestrev001 batch `20261218-101924` edits `__init__` (config reads) and the `ChunkFactory` construction (trailing reader argument of its chunk-read-cache change), and the ingestrev003 batch `20261218-104852` seq 05 edits the `get_or_create` call at `:386`-`:395`; this row edits only the `:181-183` argument list — different statements, any landing order (recorded in the plan's Assumptions; re-anchor by the constructor call text if lines shift).
 
@@ -22,7 +23,7 @@ Supply the worker count to exactly one collaborator: construct `EmbeddingService
 `scripts/rag/ingestion/ingester.py`
 
 ### Procedure
-- Change the construction at `:181-183` to `EmbeddingService(self._embed_url, self._embed_retry, self._client)`.
+- Delete the `self._embed_workers` argument from the construction at `:184-189`, keeping the remaining positional order and the `read_chunk=self._chunk_read_cache` keyword (per Assumptions, re-verified live).
 - No other statement changes: `:171`, `:404` and every other `__init__` line are untouched.
 
 ### Method
@@ -59,9 +60,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | implemented and validated 20261218 |
 | 2 | N/A: covered by existing pipeline suites | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | implemented and validated 20261218 |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation owned by seq 04-06 |
 
 ### Blocker Log

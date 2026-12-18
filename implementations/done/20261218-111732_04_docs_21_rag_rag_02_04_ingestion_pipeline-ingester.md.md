@@ -6,7 +6,8 @@ State the worker-count owner and the `embed_and_store` outcome vocabulary in `do
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the page is unchanged since the evidence revision `632771286`; the `Parallel Embedding` bullet at `:57` already names `scripts/rag/ingestion/chunk_preparation.py` as the parallel owner and section `4.4 Embedding API` (`:88-96`) documents the request shape (`{"content": "{text}"}`), the response rules and the sentence that a broken response "is retried and ends as `embedding_failed`" — neither states that the worker count reaches only `ChunkFactory` nor the whitespace-only outcome, exactly as the plan's row claims.
+- Re-verified 20261218 (implementation pass): the page changed since the evidence revision `632771286` (batches `20261218-101924` and `20261218-110544` edited other paragraphs). Re-anchored live: the `Parallel Embedding` bullet at `:59` and section `4.4 Embedding API` at `:89-98` (the exhausted-retry sentence ends the response paragraph at `:98`) — neither states the worker-count owner nor the whitespace-only outcome, exactly as the plan's row claims.
+- Superseded record — Re-verified 20261218 at the planning pass: the page was unchanged since the evidence revision `632771286`; the `Parallel Embedding` bullet at `:57` already names `scripts/rag/ingestion/chunk_preparation.py` as the parallel owner and section `4.4 Embedding API` (`:88-96`) documents the request shape (`{"content": "{text}"}`), the response rules and the sentence that a broken response "is retried and ends as `embedding_failed`" — neither states that the worker count reaches only `ChunkFactory` nor the whitespace-only outcome, exactly as the plan's row claims.
 - The sentences land after the production changes (plan Phase 3 follows Phase 2).
 - Cross-plan: the ingestrev001 batch `20261218-101924` seq 08 edits this page's stage-sequence wrapper sentence (`:46-48` area) and the ingestrev004 batch `20261218-110544` seq 09 appends one sentence to its validation/quarantine paragraph (`:134-` area); different sections, compatible in any landing order — re-anchor by heading, not line number.
 
@@ -58,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | implemented and validated 20261218 |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | implemented and validated 20261218 |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log

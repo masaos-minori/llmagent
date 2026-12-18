@@ -13,6 +13,7 @@ Uses:
 from __future__ import annotations
 
 import dataclasses
+import inspect
 import logging
 import sqlite3
 from collections.abc import Callable, Generator
@@ -28,6 +29,7 @@ from rag.ingestion import ingester as ingester_module
 from rag.ingestion.chunk_preparation import ChunkFactory
 from rag.ingestion.document_manager import DocumentManager
 from rag.ingestion.document_persistence import DocumentStore
+from rag.ingestion.embedding import EmbeddingService
 from rag.ingestion.file_routing import FileRouter, RoutingResult, RoutingStatus
 from rag.ingestion.ingester import IngestUrlResult, RagIngester, VerificationState
 from rag.ingestion.transaction_commit import TransactionManager
@@ -276,6 +278,10 @@ def _make_ingester_with_retry(tmp_path: Path, embed_retry: int) -> RagIngester:
 
 class TestEmbedAndStore:
     """Tests for _embed_and_store(): verifies chunk_index and normalized_content passthrough."""
+
+    def test_embedding_service_has_no_workers_parameter(self) -> None:
+        """EmbeddingService owns no worker count: ChunkFactory is the single owner (REQ-005)."""
+        assert "workers" not in inspect.signature(EmbeddingService.__init__).parameters
 
     def _insert_parent_doc(
         self, conn: sqlite3.Connection, url: str = "https://example.com/doc"
@@ -1167,6 +1173,59 @@ class TestPartialFailureHandling:
         assert (chunk_dir.parent / "failed" / "c.json").exists()
         assert (chunk_dir.parent / "failed" / "c.error.json").exists()
         assert not (chunk_dir.parent / "retry").exists()
+
+    def test_whitespace_only_chunk_is_validation_failed_without_request(
+        self, tmp_path: Path
+    ) -> None:
+        """A whitespace-only chunk is a validation failure with no embed request (REQ-005, AC-5)."""
+        conn, fake_db = _make_db()
+        chunk_dir = tmp_path / "chunk"
+        path_ws = _write_chunk(
+            chunk_dir,
+            "c_ws.json",
+            dataclasses.replace(_DEFAULT_CHUNK, content="   ", chunk_index=0),
+        )
+        path_ok = _write_chunk(
+            chunk_dir, "c_ok.json", dataclasses.replace(_DEFAULT_CHUNK, chunk_index=1)
+        )
+        ingester = _make_ingester(tmp_path)
+
+        post_calls = 0
+
+        def _counting_post(*args: object, **kwargs: object) -> MagicMock:
+            nonlocal post_calls
+            post_calls += 1
+            return _fake_embed_resp()
+
+        routed: list[RoutingResult] = []
+        with (
+            patch.object(ingester._client, "post", side_effect=_counting_post),
+            patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+            patch.object(
+                ingester._file_router,
+                "route",
+                _route_capture(ingester._file_router, routed),
+            ),
+        ):
+            result = ingester.ingest_url_group(
+                DocumentManager(fake_db),
+                fake_db,
+                DocumentStore(fake_db, DocumentManager(fake_db)),
+                "https://example.com/ws",
+                [path_ws, path_ok],
+                force=False,
+            )
+
+        # Exactly one request: the normal chunk. The whitespace-only chunk never
+        # reaches the endpoint and is not counted as an embedding failure.
+        assert post_calls == 1
+        assert result.n_embed_failed == 0
+        assert _error_reasons(chunk_dir.parent / "failed", ["c_ws"]) == [
+            "validation_failed"
+        ]
+        by_stem = {moved.destination.stem: moved for moved in routed}
+        assert by_stem["c_ws"].failure_reason == "validation_failed"
+        assert not (tmp_path / "registered" / "c_ws.json").exists()
 
 
 class TestGroupValidation:

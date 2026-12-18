@@ -3,8 +3,12 @@
 
 Isolate embedding logic from ingester.py into EmbeddingService class.
 
-EmbeddingService owns the embed URL, retry count, worker count, and HTTP client —
-these are configuration concerns, not orchestration concerns.
+EmbeddingService owns the embed URL, retry count, and HTTP client — these are
+configuration concerns, not orchestration concerns. The worker count belongs to
+ChunkFactory (scripts/rag/ingestion/chunk_preparation.py), the only collaborator
+that receives it. The embed request shape is documented in
+docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md section 4.4; the query-side
+counterpart is rag.llm_client.get_embedding.
 """
 
 import time
@@ -33,7 +37,6 @@ class EmbeddingService:
         self,
         embed_url: str,
         retry_count: int,
-        workers: int,
         http_client: httpx.Client,
         read_chunk: Callable[[Path], ChunkDocument] = read_chunk_json,
     ) -> None:
@@ -44,14 +47,14 @@ class EmbeddingService:
         """
         self._embed_url = embed_url
         self._retry_count = retry_count
-        self._workers = workers
         self._client = http_client
         self._read_chunk = read_chunk
 
     def get_embedding(self, text: str) -> list[float] | None:
-        """Return embedding vector for text. Returns None on empty input or network failure."""
-        if not text or not text.strip():
-            return None
+        """Return embedding vector for text; text must be non-empty.
+
+        Returns None only when all ``retry_count`` attempts failed.
+        """
         for attempt in range(self._retry_count):
             try:
                 resp = self._client.post(
@@ -102,6 +105,19 @@ class EmbeddingService:
         idx = data.chunk_index
         chunk_type: str = data.chunk_type
         source_file: str = data.source_file
+        if not content.strip():
+            logger.warning(
+                "chunk content empty for %s: %r",
+                path.name,
+                content[:60],
+                extra={
+                    "doc_id": doc_id,
+                    "url": data.url,
+                    "source_type": "file",
+                    "stage_name": "ingester",
+                },
+            )
+            return IngestionFailureReason.VALIDATION_FAILED
         # Embed original content; E5 understands raw Japanese.
         # normalized_content is for FTS only and not used for embedding.
         embedding = self.get_embedding(content)

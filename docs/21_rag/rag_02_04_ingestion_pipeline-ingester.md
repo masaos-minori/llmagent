@@ -56,7 +56,7 @@ and the canonical field-contract table in
 
 - **Embedding Input:** The original chunk `content` is embedded as-is; no `passage:` / `query:` prefix is added (`scripts/rag/ingestion/embedding.py`).
 - **Vector Encoding:** Uses `struct.pack(f"<{N}f", *values)` → Little-endian float32 BLOB.
-- **Parallel Embedding:** Embedding runs in `embed_workers` threads per URL group (`scripts/rag/ingestion/chunk_preparation.py`). Embedding threads perform no DB access; DB writes happen afterwards.
+- **Parallel Embedding:** Embedding runs in `embed_workers` threads per URL group (`scripts/rag/ingestion/chunk_preparation.py`). The thread count is owned by `ChunkFactory` in that module, the only collaborator that receives `embed_workers`; the embedding service does not hold it. Embedding threads perform no DB access; DB writes happen afterwards.
 - **WAL Mode:** Uses `PRAGMA journal_mode=WAL` for concurrent read/write safety.
 - **Upsert (`--force`):** Deletes `chunks_vec` rows explicitly, then `documents` (rows in `chunks` are removed by `ON DELETE CASCADE`), then re-inserts. The original `chunking_strategy` value from the source file is preserved.
 
@@ -95,7 +95,7 @@ Content-Type: application/json
 {"content": "{text}"}
 ```
 
-Response: `{"embedding": [float, ...]}` — the vector length must equal the fixed code-level dimension constant (see below), and every element must be a finite number (a boolean, string, or null is rejected) within the float32 range. The element rules are the shared contract in `scripts/shared/vector_validation.py`; a response that breaks them is retried and ends as `embedding_failed`
+Response: `{"embedding": [float, ...]}` — the vector length must equal the fixed code-level dimension constant (see below), and every element must be a finite number (a boolean, string, or null is rejected) within the float32 range. The element rules are the shared contract in `scripts/shared/vector_validation.py`; a response that breaks them is retried and ends as `embedding_failed`. A chunk whose content is whitespace-only never reaches the endpoint: it is reported as a validation failure with no request attempted, while an exhausted retry stays an embedding failure
 
 - Embedding dimension: fixed code-level constant returned by
   `scripts/db/store_protocols.py::get_embedding_dims()`, not a

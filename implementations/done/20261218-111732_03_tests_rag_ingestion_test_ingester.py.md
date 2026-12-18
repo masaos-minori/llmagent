@@ -6,7 +6,8 @@ Pin the no-request validation failure and the corrected constructor shape with t
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: the retry tests `test_retry_success` at `:436`, `test_network_error_during_retry` at `:483`, `test_dimension_mismatch_on_retry` at `:509` (recorded as `:440-513` at the evidence revision; 4-line drift since); the `n_embed_failed` assertions at `:785`, `:896`, `:963`, `:1021`, `:1046`; `TestEmbedAndStore` at `:275`, `TestPartialFailureHandling` at `:837`, `TestGroupValidation` at `:1104`; fixtures `_make_ingester` (`:237`), `_fake_embed_resp` (`:251`), `_make_ingester_with_retry` (`:258`), `_write_chunk` and `_DEFAULT_CHUNK`; no whitespace-only test exists (re-verified).
+- Re-verified 20261218 (implementation pass): the file changed since the evidence revision `632771286` (batches `20261218-103626` and `20261218-110544` added tests). Re-anchored live: `test_retry_success` at `:504`, `test_network_error_during_retry` at `:551`, `test_dimension_mismatch_on_retry` at `:577`; `n_embed_failed` assertions at `:853`, `:964`, `:1031`, `:1089`, `:1114`; `TestEmbedAndStore` at `:277`, `TestPartialFailureHandling` at `:905`, `TestGroupValidation` at `:1172`; fixtures `_make_ingester` (`:239`), `_fake_embed_resp` (`:253`), `_make_ingester_with_retry` (`:260`), `_write_chunk` (`:181`), `_DEFAULT_CHUNK` (`:178`), `_error_reasons` and `_route_capture` (rejection-routing helpers used by `TestPartialFailureHandling`); no whitespace-only test exists; `inspect` and `EmbeddingService` are not yet imported (file 71259 B).
+- Superseded record — Re-verified 20261218 at the planning pass: the file was unchanged since the evidence revision `632771286`; anchors held: the retry tests `test_retry_success` at `:436`, `test_network_error_during_retry` at `:483`, `test_dimension_mismatch_on_retry` at `:509` (recorded as `:440-513` at the evidence revision; 4-line drift since); the `n_embed_failed` assertions at `:785`, `:896`, `:963`, `:1021`, `:1046`; `TestEmbedAndStore` at `:275`, `TestPartialFailureHandling` at `:837`, `TestGroupValidation` at `:1104`; fixtures `_make_ingester` (`:237`), `_fake_embed_resp` (`:251`), `_make_ingester_with_retry` (`:258`), `_write_chunk` and `_DEFAULT_CHUNK`; no whitespace-only test exists (re-verified).
 - Landing order: this row lands first (plan Phase 1, failing-test-first): run the new test against the current code and record its failure (the whitespace-only chunk is today accepted by `get_embedding`'s guard and reaches the counting fake client) before seq 01/02 flip it green.
 - Cross-batch: the ingestrev004 batch `20261218-110544` seq 05 adds the `source_type` tests to this file; different test classes, compatible in any landing order.
 
@@ -61,9 +62,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add/update tests per Validation plan (this file is a test owner) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | implemented and validated 20261218 (red-first run recorded) |
+| 2 | Add/update tests per Validation plan (this file is a test owner) | Completed | — | — | implemented and validated 20261218 (red-first run recorded) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | implemented and validated 20261218 (red-first run recorded) |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation owned by seq 04-06 |
 
 ### Blocker Log

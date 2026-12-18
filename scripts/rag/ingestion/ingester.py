@@ -184,7 +184,6 @@ class RagIngester:
         self._embedding_service = EmbeddingService(
             self._embed_url,
             self._embed_retry,
-            self._embed_workers,
             self._client,
             read_chunk=self._chunk_read_cache,
         )
