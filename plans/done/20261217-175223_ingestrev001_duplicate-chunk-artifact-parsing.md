@@ -189,11 +189,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Cache and regression test | In Progress | — | — |  |
-| 2 | Wire the three collaborators | In Progress | — | — |  |
-| 3 | Wire the ingester and delete the alias | In Progress | — | — |  |
-| 4 | Contiguity ownership statement | In Progress | — | — |  |
-| 5 | Documentation | In Progress | — | — |  |
+| 1 | Cache and regression test | Completed | — | 20261218-134700 |  |
+| 2 | Wire the three collaborators | Completed | — | 20261218-134700 |  |
+| 3 | Wire the ingester and delete the alias | Completed | — | 20261218-134700 |  |
+| 4 | Contiguity ownership statement | Completed | — | 20261218-134700 |  |
+| 5 | Documentation | Completed | — | 20261218-134700 |  |
 | 6 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -204,16 +204,16 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-101924_01_scripts_rag_ingestion_pipeline_utils.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-101924_02_scripts_rag_ingestion_chunk_grouping.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261218-101924_03_scripts_rag_ingestion_file_routing.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-101924_04_scripts_rag_ingestion_embedding.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-101924_05_scripts_rag_ingestion_ingester.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261218-101924_06_tests_rag_ingestion_test_chunk_read_once.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-101924_07_tests_rag_ingestion_test_rag_ingester.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-101924_08_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261218-101924_09_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261218-101924_10_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261218-101924_01_scripts_rag_ingestion_pipeline_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-101924_02_scripts_rag_ingestion_chunk_grouping.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261218-101924_03_scripts_rag_ingestion_file_routing.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-101924_04_scripts_rag_ingestion_embedding.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-101924_05_scripts_rag_ingestion_ingester.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261218-101924_06_tests_rag_ingestion_test_chunk_read_once.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-101924_07_tests_rag_ingestion_test_rag_ingester.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-101924_08_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261218-101924_09_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261218-101924_10_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

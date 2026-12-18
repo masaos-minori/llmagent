@@ -13,6 +13,7 @@ Chunk files are routed based on success/failure:
 
 import datetime
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -27,6 +28,7 @@ from rag.ingestion.pipeline_utils import (
     ENVELOPE_SCHEMA_VERSION,
     read_chunk_json,
 )
+from rag.models_data import ChunkDocument
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log")
 
@@ -104,10 +106,20 @@ def append_journal_entry(journal_path: Path, entry: dict[str, object]) -> None:
 class FileRouter:
     """Routes chunk files based on ingestion success/failure and writes error metadata."""
 
-    def __init__(self, registered_dir: Path, chunk_dir: Path) -> None:
-        """Initialize with directory paths for routing destinations."""
+    def __init__(
+        self,
+        registered_dir: Path,
+        chunk_dir: Path,
+        read_chunk: Callable[[Path], ChunkDocument] = read_chunk_json,
+    ) -> None:
+        """Initialize with directory paths for routing destinations.
+
+        ``read_chunk`` defaults to the strict module reader; the ingestion run
+        injects the shared ChunkReadCache instead.
+        """
         self._registered_dir = registered_dir
         self._chunk_dir = chunk_dir
+        self._read_chunk = read_chunk
 
     def route(
         self, successful_paths: list[Path], failed_paths: list[tuple[Path, str]]
@@ -146,7 +158,7 @@ class FileRouter:
             except OSError as e:
                 chunk_url = ""
                 try:
-                    chunk_data = read_chunk_json(path)
+                    chunk_data = self._read_chunk(path)
                     chunk_url = chunk_data.url
                 except ChunkFormatError:
                     pass
@@ -276,7 +288,7 @@ class FileRouter:
         ``chunk_index`` is an integer when present.
         """
         try:
-            chunk_data = read_chunk_json(path)
+            chunk_data = self._read_chunk(path)
         except ChunkFormatError:
             logger.warning(
                 "chunk payload unreadable for %s: generic error sidecar (reason=%s)",

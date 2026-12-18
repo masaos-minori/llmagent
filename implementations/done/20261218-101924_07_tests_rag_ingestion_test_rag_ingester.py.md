@@ -27,7 +27,7 @@ Re-point the one test that calls the deleted `RagIngester._read_chunk_json` to t
 - Single-statement edit; no other test in the file references the alias.
 
 ### Details
-- The `ingester` local built by `_make_ingester(tmp_path)` stays used by the rest of the test body (capacity context is unchanged), so no unused-variable churn.
+- The `ingester` local built by `_make_ingester(tmp_path)` is now called without assignment: the re-point made it unused (F841 caught this), but the call is still needed because the fixture creates the `chunk/` directory the read path uses.
 
 ## Compatibility considerations
 - This is the companion edit to seq 05's alias deletion; the file must land in the same implementation unit as seq 05 so the suite never sits broken.
@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Confirm the re-pointed test is green (with seq 05) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-133233 | 20261218-134850 | Files: tests/rag/ingestion/test_rag_ingester.py post-archive correction: the re-point orphaned the ingester local (F841); fixture call kept unassigned to create chunk/ |
+| 2 | Confirm the re-pointed test is green (with seq 05) | Completed | — | 20261218-133233 | re-pointed test + whole file green (16 passed); rg shows only the test_ingester.py:5 docstring mention |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-133233 | 20261218-134631 | gates green; row 3 closes with the end-of-batch full run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

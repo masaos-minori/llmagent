@@ -33,9 +33,9 @@ from rag.ingestion.document_manager import DocumentManager
 from rag.ingestion.document_persistence import DocumentStore
 from rag.ingestion.embedding import EmbeddingService
 from rag.ingestion.file_routing import FileRouter, RoutingResult, RoutingStatus
-from rag.ingestion.pipeline_utils import read_chunk_json, select_active_chunk_files
+from rag.ingestion.pipeline_utils import ChunkReadCache, select_active_chunk_files
 from rag.ingestion.transaction_commit import TransactionManager
-from rag.models_data import ChunkDocument, PreparedChunk
+from rag.models_data import PreparedChunk
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log", structured_log=True)
 
@@ -177,12 +177,22 @@ class RagIngester:
             cfg.get("sqlite_busy_timeout_ms", 30000)
         )
         self._client = httpx.Client(timeout=60)
+        # One run-scoped chunk-read memo shared by every collaborator (REQ-003).
+        self._chunk_read_cache = ChunkReadCache()
         # Extracted classes
         self._embedding_service = EmbeddingService(
-            self._embed_url, self._embed_retry, self._embed_workers, self._client
+            self._embed_url,
+            self._embed_retry,
+            self._embed_workers,
+            self._client,
+            read_chunk=self._chunk_read_cache,
         )
-        self._chunk_grouping_strategy = ChunkGroupingStrategy()
-        self._file_router = FileRouter(self._registered_dir, self._chunk_dir)
+        self._chunk_grouping_strategy = ChunkGroupingStrategy(
+            read_chunk=self._chunk_read_cache
+        )
+        self._file_router = FileRouter(
+            self._registered_dir, self._chunk_dir, read_chunk=self._chunk_read_cache
+        )
         # Run-level counters read by the run summary: routing outcomes come from FileRouter.route(),
         # rolled-back chunks from the commit boundary's failure branch.
         self._routing_results: list[RoutingResult] = []
@@ -243,56 +253,63 @@ class RagIngester:
         A run that processes nothing (empty `chunk/`) is the same no-op path: no verification runs,
         so its verification state is unavailable and `main()` exits 1 for it.
         """
-        self._routing_results = []
-        self._rolled_back_chunks = 0
-        if self._capacity_refuses_write("ingest_all", capacity):
-            return self._build_summary([], (), None)
-        chunk_files = select_active_chunk_files(self._chunk_dir)
-        if not chunk_files:
-            logger.info("No chunk files to process")
-            return self._build_summary([], (), None)
-        url_groups, rejected_files = self._chunk_grouping_strategy.group(chunk_files)
-        self._route_group_failed(rejected_files)
+        self._chunk_read_cache.clear()
+        try:
+            self._routing_results = []
+            self._rolled_back_chunks = 0
+            if self._capacity_refuses_write("ingest_all", capacity):
+                return self._build_summary([], (), None)
+            chunk_files = select_active_chunk_files(self._chunk_dir)
+            if not chunk_files:
+                logger.info("No chunk files to process")
+                return self._build_summary([], (), None)
+            url_groups, rejected_files = self._chunk_grouping_strategy.group(
+                chunk_files
+            )
+            self._route_group_failed(rejected_files)
 
-        consistency_report: RagConsistencyReport | None = None
-        with SQLiteHelper(
-            db_path=self._rag_db_path,
-            sqlite_vec_so=self._sqlite_vec_so,
-            sqlite_timeout=self._sqlite_timeout,
-            sqlite_busy_timeout_ms=self._sqlite_busy_timeout_ms,
-        ).open(write_mode=True, row_factory=True) as db:
-            doc_manager = DocumentManager(db)
-            doc_store = DocumentStore(db, doc_manager)
-            results = self._process_url_groups(
-                doc_manager, db, doc_store, url_groups, force
+            consistency_report: RagConsistencyReport | None = None
+            with SQLiteHelper(
+                db_path=self._rag_db_path,
+                sqlite_vec_so=self._sqlite_vec_so,
+                sqlite_timeout=self._sqlite_timeout,
+                sqlite_busy_timeout_ms=self._sqlite_busy_timeout_ms,
+            ).open(write_mode=True, row_factory=True) as db:
+                doc_manager = DocumentManager(db)
+                doc_store = DocumentStore(db, doc_manager)
+                results = self._process_url_groups(
+                    doc_manager, db, doc_store, url_groups, force
+                )
+                consistency_report = doc_manager.check_consistency(
+                    embed_failed=sum(
+                        r.n_embed_failed for r in results if r.n_embed_failed > 0
+                    ),
+                    on_ingest_complete=on_ingest_complete,
+                )
+            summary = self._build_summary(results, rejected_files, consistency_report)
+            logger.info(
+                "=== done: %s URLs processed (%d success, %d failed, %d embed-failed, %d skipped, %d rejected, %d routing-failed) ===",
+                len(results),
+                summary.chunks_succeeded,
+                summary.chunks_failed,
+                summary.chunks_embed_failed,
+                summary.chunks_skipped,
+                len(summary.rejected_files),
+                summary.routing_failures,
+                extra={"stage_name": "ingester"},
             )
-            consistency_report = doc_manager.check_consistency(
-                embed_failed=sum(
-                    r.n_embed_failed for r in results if r.n_embed_failed > 0
-                ),
-                on_ingest_complete=on_ingest_complete,
-            )
-        summary = self._build_summary(results, rejected_files, consistency_report)
-        logger.info(
-            "=== done: %s URLs processed (%d success, %d failed, %d embed-failed, %d skipped, %d rejected, %d routing-failed) ===",
-            len(results),
-            summary.chunks_succeeded,
-            summary.chunks_failed,
-            summary.chunks_embed_failed,
-            summary.chunks_skipped,
-            len(summary.rejected_files),
-            summary.routing_failures,
-            extra={"stage_name": "ingester"},
-        )
-        if consistency_report is None:
-            logger.warning("Consistency check failed after ingestion")
-        elif consistency_report.issues:
-            logger.warning(
-                "Ingestion completed with %d inconsistency issue(s): %s",
-                len(consistency_report.issues),
-                "; ".join(consistency_report.issues),
-            )
-        return summary
+            if consistency_report is None:
+                logger.warning("Consistency check failed after ingestion")
+            elif consistency_report.issues:
+                logger.warning(
+                    "Ingestion completed with %d inconsistency issue(s): %s",
+                    len(consistency_report.issues),
+                    "; ".join(consistency_report.issues),
+                )
+            return summary
+        finally:
+            # A raised run clears the memo too (REQ-003: the cache never outlives a run).
+            self._chunk_read_cache.clear()
 
     def ingest_url_group(
         self,
@@ -314,6 +331,10 @@ class RagIngester:
         `scripts/rag/exceptions.py` is not this row's target, so no member is added; the capacity
         refusal itself is named in the warning log. The artifacts are not routed, so the group can
         be ingested after revalidation. An empty group is still a skip, because nothing was written.
+
+        Chunk-index contiguity is enforced here on the ingestion side:
+        `validate_generation` checks it writer-side, and grouping alone is not
+        enough because this method is callable with groups built by other callers.
         """
         if not chunk_files:
             return IngestUrlResult.skip(url)
@@ -328,7 +349,7 @@ class RagIngester:
 
         chunk_files = sorted(chunk_files, key=lambda p: p.stem)
         try:
-            first_data = self._read_chunk_json(chunk_files[0])
+            first_data = self._chunk_read_cache(chunk_files[0])
         except ChunkFormatError:
             self._route_group_failed(
                 [(p, IngestionFailureReason.PARSE_FAILED) for p in chunk_files]
@@ -339,7 +360,7 @@ class RagIngester:
         chunk_indices: set[int] = set()
         for cp in chunk_files:
             try:
-                cd = self._read_chunk_json(cp)
+                cd = self._chunk_read_cache(cp)
             except ChunkFormatError:
                 self._route_group_failed(
                     [(p, IngestionFailureReason.PARSE_FAILED) for p in chunk_files]
@@ -464,10 +485,6 @@ class RagIngester:
         )
 
     # ── Helpers ───────────────────────────────────────────────────────────────
-
-    def _read_chunk_json(self, path: Path) -> ChunkDocument:
-        """Read and validate a chunk JSON file; returns ChunkDocument."""
-        return read_chunk_json(path)
 
     def commit_url_group(
         self,

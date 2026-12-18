@@ -8,6 +8,7 @@ these are configuration concerns, not orchestration concerns.
 """
 
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
@@ -19,7 +20,7 @@ from shared.vector_validation import first_element_violation
 from rag.enums import IngestionFailureReason
 from rag.exceptions import ChunkFormatError
 from rag.ingestion.pipeline_utils import read_chunk_json
-from rag.models_data import PreparedChunk
+from rag.models_data import ChunkDocument, PreparedChunk
 from rag.utils import floats_to_blob
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log")
@@ -34,12 +35,18 @@ class EmbeddingService:
         retry_count: int,
         workers: int,
         http_client: httpx.Client,
+        read_chunk: Callable[[Path], ChunkDocument] = read_chunk_json,
     ) -> None:
-        """Initialize with embedding configuration and HTTP client."""
+        """Initialize with embedding configuration and HTTP client.
+
+        ``read_chunk`` defaults to the strict module reader; the ingestion run
+        injects the shared ChunkReadCache instead.
+        """
         self._embed_url = embed_url
         self._retry_count = retry_count
         self._workers = workers
         self._client = http_client
+        self._read_chunk = read_chunk
 
     def get_embedding(self, text: str) -> list[float] | None:
         """Return embedding vector for text. Returns None on empty input or network failure."""
@@ -87,7 +94,7 @@ class EmbeddingService:
     ) -> PreparedChunk | IngestionFailureReason:
         """Embed one chunk without DB access; returns PreparedChunk or failure reason."""
         try:
-            data = read_chunk_json(path)
+            data = self._read_chunk(path)
         except ChunkFormatError:
             return IngestionFailureReason.PARSE_FAILED
         content: str = data.content

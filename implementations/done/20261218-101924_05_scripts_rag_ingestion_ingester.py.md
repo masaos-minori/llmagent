@@ -62,9 +62,9 @@ N/A: revert the commit; with seq 01-04 defaults present, behavior without the ca
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify ingestion suite stays green (with seq 06/07 tests) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-132032 | 20261218-132318 | Files: scripts/rag/ingestion/ingester.py |
+| 2 | Verify ingestion suite stays green (with seq 06/07 tests) | Completed | 20261218-132318 | 20261218-134651 | 564 passed, 1 expected red: test_a_read_is_not_refused_at_critical (the alias caller re-pointed in seq 07); radon stays D (21), module 27493 B; baseline is 565 tests, not 563 (ingestrev012 added two) alias deletion landed; seq 07 re-point landed; full suite 20044 passed, known-failures baseline clean |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-132318 | 20261218-134631 | gates + mypy scripts green; row 3 closes with the end-of-batch full run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -6,11 +6,11 @@ Give `FileRouter` the optional injected chunk reader and route both of its read 
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: `file_routing.py` is byte-identical to the evidence revision `632771286` (`git diff 632771286..HEAD` empty); the two read sites are `:149` (move-failure url lookup in `route`) and `:279` (inside `write_error_metadata`, `:268`), exactly as the plan's target row states.
+- Corrected 20261218: `file_routing.py` is no longer byte-identical to the evidence revision `632771286` — the landed `ingestrev008` batch changed 13 lines (strict payload-field accesses); all cited anchors (`:107`, `:149`, `:151`, `:268`, `:279`) were re-verified against the current file and are unchanged.
 - Overlap judgment: `ingestrev009` pairs with this Plan on `FileRouter` (declared in the plan's Dependencies; build-versus-write is settled there) and `ingestrev010` targets the journal growth later (declared `after`); neither shares lines with these two read statements.
 
 ## Design decisions
-- The reader is injected as an optional trailing constructor parameter `read_chunk: Callable[[Path], ChunkDocument] = read_chunk_json` (plan Design contract), evaluated at call time so patched readers are observed.
+- The reader is injected as an optional trailing constructor parameter `read_chunk: Callable[[Path], ChunkDocument] = read_chunk_json` (plan Design contract); the default binds `read_chunk_json` at module import, and `RagIngester` injects the cache instead (seq 05). `Callable` comes from `collections.abc` (repo convention).
 - Both sites keep their existing `except ChunkFormatError` handling; a cache-memoized error re-raises the same exception object, so the `pass` fallback at `:151` and the sidecar fallback in `write_error_metadata` behave exactly as today (REQ-005: the unreadable-payload sidecar fallback survives).
 
 ## Alternatives considered
@@ -58,9 +58,9 @@ N/A: revert the commit; default-argument behavior is identical to today.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify routing/sidecar tests stay green (owned by seq 05-07) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-131707 | 20261218-131748 | Files: scripts/rag/ingestion/file_routing.py |
+| 2 | Verify routing/sidecar tests stay green (owned by seq 05-07) | Completed | — | 20261218-131748 | test_file_routing.py + test_ingestion_summary.py green (19 passed) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-131748 | 20261218-134631 | gates + mypy scripts green; row 3 closes with the end-of-batch full run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

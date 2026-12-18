@@ -6,22 +6,22 @@ Give `EmbeddingService` the optional injected chunk reader and route `embed_and_
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: `embedding.py` is unchanged since the evidence revision `632771286` (`check_evidence_freshness.py`); the single read is `read_chunk_json(path)` at `embedding.py:90` inside `embed_and_store` (`:85`), which the plan cites correctly.
+- Corrected 20261218: `embedding.py` is no longer unchanged since the evidence revision `632771286` — the landed `ingestrev008` batch changed 9 lines; the cited anchors (`__init__` `:31`, `embed_and_store` `:85`, the read `:90`, the except branch `:91-92`) were re-verified against the current file and are unchanged.
 - Overlap judgment: `ingestrev005` (dead workers) states either implementation order is safe on this constructor; `ingestrev008` deletes the `:91-92`-adjacent defensive branch only if unreachable after this Plan's cache (declared `after`); `ingestrev011`/`012` read the final file shape (sequencing only).
 
 ## Design decisions
-- Optional trailing constructor parameter `read_chunk: Callable[[Path], ChunkDocument] = read_chunk_json` (plan Design contract), evaluated at call time.
+- Optional trailing constructor parameter `read_chunk: Callable[[Path], ChunkDocument] = read_chunk_json` (plan Design contract); the default binds `read_chunk_json` at module import, and `RagIngester` injects the cache instead (seq 05). `Callable` comes from `collections.abc` (repo convention).
 - The `except ChunkFormatError: return IngestionFailureReason.PARSE_FAILED` branch (`:91-92`) is kept: a cache-memoized error re-raises the same exception object, so the failure reason is identical (REQ-005).
 
 ## Alternatives considered
-- Passing the parsed document into `embed_and_store` from the caller: rejected — `ChunkFactory`'s thread pool calls `embed_and_store(path)` (the `PreparedChunk` contract, `pipeline_utils.py:433`); changing it is the Option A shape the Plan rejected in UNK-01.
+- Corrected 20261218: `PreparedChunk` now lives in `scripts/rag/models_data.py:52` (moved by the landed chunkrev005 batch), not in `pipeline_utils.py`; `ChunkFactory`'s thread pool still calls `embed_and_store(path)` (the `PreparedChunk` contract), so changing it would be the Option A shape the Plan rejected in UNK-01.
 
 ## Implementation
 ### Target file
 `scripts/rag/ingestion/embedding.py`
 
 ### Procedure
-- Extend `__init__(self, embed_url: str, retry_count: int, workers: int, http_client: httpx.Client)` (`embedding.py:31`) with the trailing optional `read_chunk` (new) parameter; store `self._read_chunk`; import `Callable` from `typing`.
+- Extend `__init__(self, embed_url: str, retry_count: int, workers: int, http_client: httpx.Client)` (`embedding.py:31`) with the trailing optional `read_chunk` (new) parameter; store `self._read_chunk`; import `Callable` from `collections.abc` and `ChunkDocument` alongside the existing `PreparedChunk` import.
 - Replace `read_chunk_json(path)` at `:90` with `self._read_chunk(path)`; change nothing else.
 
 ### Method
@@ -57,9 +57,9 @@ N/A: revert the commit; default-argument behavior is identical.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Verify embedding tests stay green (owned by seq 05-07) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-131847 | 20261218-131924 | Files: scripts/rag/ingestion/embedding.py |
+| 2 | Verify embedding tests stay green (owned by seq 05-07) | Completed | — | 20261218-131924 | test_rag_ingester.py + test_ingester.py green (67 passed) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-131924 | 20261218-134631 | gates + mypy scripts green; row 3 closes with the end-of-batch full run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

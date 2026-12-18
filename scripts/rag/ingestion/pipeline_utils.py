@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import threading
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, NotRequired, TypedDict
@@ -311,6 +312,49 @@ def read_chunk_json(path: Path) -> ChunkDocument:
         fetched_at=fetched_at,
         generation_id=generation_id,
     )
+
+
+class ChunkReadCache:
+    """Run-scoped memo over read_chunk_json: one parse per file per run.
+
+    The memo key is ``(path, st_mtime_ns, st_size)``, so an edited file is
+    re-read. A stored ChunkFormatError is re-raised as the same exception
+    object so every ``except ChunkFormatError`` site behaves as before. An
+    OSError from ``stat`` propagates and is never cached. One lock guards the
+    memo dict; a racing miss may parse the same file twice but never corrupts
+    the memo.
+    """
+
+    def __init__(self) -> None:
+        self._memo: dict[tuple[Path, int, int], ChunkDocument | ChunkFormatError] = {}
+        self._lock = threading.Lock()
+
+    def __call__(self, path: Path) -> ChunkDocument:
+        """Return the validated document for *path*, parsing at most once."""
+        stat_result = path.stat()
+        key = (path, stat_result.st_mtime_ns, stat_result.st_size)
+        with self._lock:
+            entry = self._memo.get(key)
+        if isinstance(entry, ChunkFormatError):
+            raise entry
+        if entry is not None:
+            return entry
+        # Miss: parse outside the lock via the module-global name, so a patch
+        # of pipeline_utils.read_chunk_json observes every parse.
+        try:
+            doc = read_chunk_json(path)
+        except ChunkFormatError as e:
+            with self._lock:
+                self._memo.setdefault(key, e)
+            raise
+        with self._lock:
+            self._memo.setdefault(key, doc)
+        return doc
+
+    def clear(self) -> None:
+        """Empty the memo; called at the start and end of every ingestion run."""
+        with self._lock:
+            self._memo.clear()
 
 
 class ChunkJsonRaw(TypedDict):

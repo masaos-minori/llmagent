@@ -1,6 +1,6 @@
 ## Goal
 
-Add `tests/rag/ingestion/test_chunk_read_once.py` (new): the counting regression tests that lock the one-parse-per-file guarantee (REQ-006, AC-1, AC-2).
+Add `tests/rag/ingestion/test_chunk_read_once.py`: the counting regression tests that lock the one-parse-per-file guarantee (REQ-006, AC-1, AC-2).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -10,7 +10,7 @@ Add `tests/rag/ingestion/test_chunk_read_once.py` (new): the counting regression
 - The cache counts only when `ChunkReadCache` calls `read_chunk_json` by module-global name (seq 01 design), so patching `rag.ingestion.pipeline_utils.read_chunk_json` with a delegating wrapper observes every parse.
 
 ## Design decisions
-- Patch target is `rag.ingestion.pipeline_utils.read_chunk_json` (not per-module imports): every component resolves the reader through the module global (call-time default) or the injected cache, so one patch sees all parses (REQ-006).
+- Corrected 20261218 (adversarial verification): the constructor defaults bind `read_chunk_json` at module import, not at call time. The contract holds through the wiring: `RagIngester` injects the `ChunkReadCache` into every collaborator (seq 05) and the cache calls `read_chunk_json` by module-global name (seq 01), so one patch of `rag.ingestion.pipeline_utils.read_chunk_json` sees every parse in a run (REQ-006).
 - The tests build a two-file, one-URL group through `RagIngester.ingest_all` (the real run path), not by calling stages directly — the guarantee is about a run.
 
 ## Alternatives considered
@@ -18,7 +18,7 @@ Add `tests/rag/ingestion/test_chunk_read_once.py` (new): the counting regression
 
 ## Implementation
 ### Target file
-`tests/rag/ingestion/test_chunk_read_once.py` (new)
+`tests/rag/ingestion/test_chunk_read_once.py` (created 20261218 by this procedure)
 
 ### Procedure
 - Test 1 (`test_each_chunk_file_parsed_once_per_run` (new)): two valid chunk files, one URL group; patch the reader with a counting delegate; run `ingest_all`; assert count == 2 (one parse per file) with the group still ingested successfully.
@@ -45,7 +45,7 @@ N/A: delete the file (new, no dependents).
 | Target File/Module | Testing Strategy | Tool / Command | Expected Outcome |
 |---|---|---|---|
 | `tests/rag/ingestion/test_chunk_read_once.py` | the file itself | `uv run pytest tests/rag/ingestion/test_chunk_read_once.py -q` | 3 tests green |
-| Suite integration | full ingestion directory | `uv run pytest tests/rag/ingestion -q` | 566 collected, green |
+| Suite integration | full ingestion directory | `uv run pytest tests/rag/ingestion -q` | 568 collected (565 baseline + 3 new), green once seq 07 re-points the alias caller |
 
 ## Completion criteria
 - The three assertions hold against the wired implementation, and each fails when the cache is bypassed (mutation witness: temporarily bypassing the memo must flip Test 1/Test 2 counts).
@@ -58,9 +58,9 @@ N/A: delete the file (new, no dependents).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add the three counting tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-133133 | 20261218-133133 | Files: tests/rag/ingestion/test_chunk_read_once.py (new) |
+| 2 | Add the three counting tests per Validation plan | Completed | — | 20261218-133133 | 3 tests green; all three plan mutations witnessed: no-memoize flips Test 1, identity-key drop flips Test 3, error-memo removal flips Test 2 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-133133 | 20261218-134631 | gates green incl. (new)-marker removal; row 3 closes with the end-of-batch full run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

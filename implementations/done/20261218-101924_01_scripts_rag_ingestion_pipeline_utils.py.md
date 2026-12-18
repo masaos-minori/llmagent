@@ -63,9 +63,9 @@ N/A: revert the commit (the class has no dependents before seq 02-05 land).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add the cache unit tests per Validation plan (file owned by seq 06) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261218-130817 | 20261218-131053 | Files: scripts/rag/ingestion/pipeline_utils.py |
+| 2 | Add the cache unit tests per Validation plan (file owned by seq 06) | Completed | — | 20261218-131053 | N/A: cache unit tests are owned by the seq 06 test file |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-131053 | 20261218-134631 | 3e and targeted tests pass (tests/rag/ingestion 565 green); select_cycle_tests escalates to the full suite on changed .md paths, batch mode runs it once at batch end; row 3 closes with the end-of-batch run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

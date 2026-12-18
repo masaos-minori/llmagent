@@ -11,6 +11,7 @@ and every file the grouping skips is reported to the caller as a rejected
 """
 
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -64,6 +65,12 @@ class ChunkGeneration:
 class ChunkGroupingStrategy:
     """Group chunk files by (url, generation signature) and report rejected files."""
 
+    def __init__(
+        self, read_chunk: Callable[[Path], ChunkDocument] = read_chunk_json
+    ) -> None:
+        """Store the chunk reader; the default reproduces the module-level parse."""
+        self._read_chunk = read_chunk
+
     def group(
         self, chunk_files: list[Path]
     ) -> tuple[
@@ -74,13 +81,15 @@ class ChunkGroupingStrategy:
         Rejected entries are (path, reason): `parse_failed` for unreadable or
         malformed payloads, `validation_failed` for urls that fail validation.
         Every rejected file also produces a per-file WARNING. Routing is left
-        to the caller; this method moves nothing.
+        to the caller; this method moves nothing. Chunk-index contiguity is not
+        owned here: `validate_generation` checks it writer-side and
+        `RagIngester.ingest_url_group` enforces it ingestion-side.
         """
         groups: dict[ChunkGeneration, list[Path]] = defaultdict(list)
         rejected: list[tuple[Path, IngestionFailureReason]] = []
         for path in chunk_files:
             try:
-                data = read_chunk_json(path)
+                data = self._read_chunk(path)
             except ChunkFormatError as e:
                 logger.warning(
                     "chunk rejected (parse_failed): %s: %s",

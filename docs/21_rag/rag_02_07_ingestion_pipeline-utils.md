@@ -74,6 +74,14 @@ Both readers validate the artifact envelope first (`validate_envelope()`: `schem
 the splitter converts the `CrawlDocument` to a `ChunkDocument` at the single
 `process_file` seam (`_read_source_data`), so the rest of the splitter keeps
 operating on a `ChunkDocument`.
+In the same module, `ChunkReadCache` is the run-scoped memo over that reader: the
+ingestion stages — grouping (`ChunkGroupingStrategy.group`), the group check
+(`RagIngester.ingest_url_group`), the embedding step
+(`EmbeddingService.embed_and_store`), and `FileRouter`'s sidecar and move-failure
+lookups — read through it, so each chunk file is parsed at most once per
+`ingest_all` run. Its key is the path plus the file identity, and the memo is
+cleared at the start and the end of every run. The writer-side
+`validate_generation` keeps calling `read_chunk_json` directly.
 The strict reader is the only place the chunk-field rules are enforced: the ingestion stages (grouping, routing, embedding) trust the returned `ChunkDocument` and do not re-check its fields.
 
 ---

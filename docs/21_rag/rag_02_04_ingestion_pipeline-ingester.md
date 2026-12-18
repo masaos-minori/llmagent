@@ -43,9 +43,11 @@ an unsupported `schema_version`. `ingest_all` resolves the chunk files through
 `select_active_chunk_files()`: only the active generation of each source document (named by its
 `{stem}.active` pointer) is ingested, and a stale generation is left in place. The grouping key
 (`ChunkGeneration`) has no `chunk_type` and carries `generation_id`, so the text and code chunks
-of one generation form one group; `RagIngester._read_chunk_json()`
-(`scripts/rag/ingestion/ingester.py`, calling `read_chunk_json()`) is
-its wrapper, used within `ingester.py`. A missing required key or invalid field
+of one generation form one group. Within one `ingest_all` run the grouping
+stage, the group check, the embedding step, and the failure-sidecar writer read
+each chunk file through one run-scoped read memo (`ChunkReadCache`,
+`scripts/rag/ingestion/pipeline_utils.py`), so each file is validated once per
+run. A missing required key or invalid field
 type raises `ChunkFormatError` — see [rag_05_04-error-handling-reference.md](rag_05_04-error-handling-reference.md)
 and the canonical field-contract table in
 [rag_02_03_ingestion_pipeline-chunksplitter.md](rag_02_03_ingestion_pipeline-chunksplitter.md).

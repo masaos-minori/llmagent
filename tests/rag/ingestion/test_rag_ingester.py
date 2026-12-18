@@ -10,6 +10,7 @@ import pytest
 from db.helper import SQLiteHelper
 from rag.enums import IngestionFailureReason
 from rag.ingestion import ingester as ingester_module
+from rag.ingestion import pipeline_utils
 from rag.ingestion.chunk_grouping import ChunkGeneration
 from rag.ingestion.chunk_preparation import ChunkFactory
 from rag.ingestion.document_manager import DocumentManager
@@ -641,10 +642,10 @@ class TestCapacityAdmissionAtTheRagWritePath:
 
     def test_a_read_is_not_refused_at_critical(self, tmp_path) -> None:
         """AC-4: the guard is reached only from the two write entry points, so a read still runs."""
-        ingester = _make_ingester(tmp_path)
+        _make_ingester(tmp_path)  # builds the chunk/ directory the read path uses
         chunk_path = tmp_path / "chunk" / "test.json"
         chunk_path.write_bytes(orjson.dumps(_make_chunk_json()))
         # The tracker reports critical, but the read path takes no tracker at all, so a read
         # cannot be refused: the guard is reached only from the two write entry points.
-        document = ingester._read_chunk_json(chunk_path)
+        document = pipeline_utils.read_chunk_json(chunk_path)
         assert document.url == "http://example.com/page"
