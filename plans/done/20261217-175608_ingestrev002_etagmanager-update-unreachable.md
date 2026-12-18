@@ -77,7 +77,7 @@ Take Option A of the Issue (retire the write path), recorded and taken in UNK-01
 - `AC-4` (REQ-005): the commit-level both-`None` test passes and fails when `resolve_incoming` is bypassed.
 - `AC-5` (REQ-006): the doc section reads back with no `update()` and no Freshness Mode; `uv run python tools/run_validation_gates.py` passes for the changed doc.
 - `AC-6` (REQ-007): the mutation check (strict comparison flipped) fails at least one test; recorded.
-- `AC-7` (all): `uv run pytest tests/rag/ingestion -q` is green with the recorded count delta (530 minus the deleted `update()`-only tests plus the added tests); `uv run mypy scripts` green at 503 files; `uv run ruff check`; `uv run python tools/check_module_size.py`; `diff-cover --fail-under=90`.
+- `AC-7` (all): `uv run pytest tests/rag/ingestion -q` is green with the recorded count delta (530 at the evidence revision; 563 today, before the deleted `update()`-only tests and the added tests); `uv run mypy scripts` green at 500 files; `uv run ruff check`; `uv run python tools/check_module_size.py`; `diff-cover --fail-under=90`.
 
 ## Tests
 - `REQ-003`: in `tests/rag/ingestion/test_ingester_etag_guard.py` retarget the existing cases through `is_stale_incoming` and `resolve_incoming` (same fixtures, same timestamps): newer incoming, stale incoming, empty value, newer value direct, both-`None` (no DB query), `Z` suffix, malformed incoming and malformed stored subclass, plus the seven cases of the mirrored class (stale keeps stored, fresh wins, both-`None` keeps stored row, both-`None` without a stored row keeps incoming, no stored row keeps incoming, empty raises, malformed raises).
@@ -95,7 +95,9 @@ Take Option A of the Issue (retire the write path), recorded and taken in UNK-01
 - The write path was intentionally left behind by the raging002 move, not kept as a future repair or backfill API: no document, tool or config names a consumer (UNK-01, recommendation taken).
 - Removing the module's only `UPDATE documents` statement needs no `scripts/db/` owner approval: `scripts/db/` and `scripts/mcp_servers/` do not reference `ETagManager`, and freshness lands through the replace-and-insert path (UNK-02, recommendation taken; resolved by search).
 - The test file keeps its name: nothing outside issues references it, and the name already describes the guard.
-- Step 8b overlap judgment: compatible. The shared doc `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` is also a target of the ingestrev001 Plan, which edits the FileRouter sidecar paragraph; this Plan edits only section 4.9 (ETagManager). Different sections, any implementation order.
+- Step 8b overlap judgments are recorded after the freeze: compatible (Assumptions).
+- Step 2/3 re-verification (20261218, per `rules/ai-execution.md` Adversarial Verification): `etag_manager.py`, `transaction_commit.py`, both test targets and `rag_02_06` are unchanged since the evidence revision `632771286` (`check_evidence_freshness.py`); all cited anchors re-checked live (`update` `:31`, `_update_with_freshness` `:165`, `_log_updated` `:177`, `is_stale_incoming` `:83`, `resolve_incoming` `:59`, logger uses at `:48`/`:179`; `transaction_commit.py:69`/`:82`; `TestResolveIncomingGuard` `test_ingestion_freshness.py:709` ending before `:798`; commit-level cases `:493`, `:517`, `:553`; docs `4.9` two-mode intro and the `update()` both-absent bullet) and hold. Baseline drift: `tests/rag/ingestion` is 563 today and `uv run mypy scripts` reports 500 files; `AC-7` is corrected to those values.
+- Overlap judgments for this re-verification: `test_ingestion_freshness.py` is also targeted by ingestrev003 (DocumentManager query consolidation) and ingestrev007 (commit parameters); their edits sit in other classes (`TestHandleExistingDocumentHttpValidators` and below), compatible with deleting `TestResolveIncomingGuard` (`:709-797`) and appending one test. `rag_02_06` is also a target of the ingestrev001 Plan (seq 09 adds one sentence at the end of `4.9.2`, citing `:80`/`:82`); this Plan rewrites the `4.9` intro list, the Freshness Mode bullet and the `4.9.1` bullets — different subsections, compatible in any order; if this Plan lands first, ingestrev001 seq 09 re-anchors "end of 4.9.2" by heading rather than line number.
 - `scripts/`, `tests/` and `docs/` are rsynced whole by `deploy/deploy.sh`.
 
 ## Unknowns
@@ -156,10 +158,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the guard matrix onto the live API | Pending | — | — | |
-| 2 | Delete the mirrored class and the write path | Pending | — | — | |
+| 1 | Move the guard matrix onto the live API | In Progress | — | — |  |
+| 2 | Delete the mirrored class and the write path | In Progress | — | — |  |
 | 3 | Mutation check | Pending | — | — | |
-| 4 | Documentation | Pending | — | — | |
+| 4 | Documentation | In Progress | — | — |  |
 | 5 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -170,7 +172,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-103626_01_tests_rag_ingestion_test_ingester_etag_guard.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261218-103626_02_tests_rag_ingestion_test_ingestion_freshness.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261218-103626_03_scripts_rag_ingestion_etag_manager.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261218-103626_04_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -194,3 +199,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Required Changes (Option A); confirmed: no production caller of update() | `scripts/rag/ingestion/etag_manager.py` | 2, 3 | AC-1 | `tests/rag/ingestion/test_ingester_etag_guard.py`, `tests/rag/ingestion/test_ingestion_freshness.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes (record caller set); confirmed at transaction_commit.py | `scripts/rag/ingestion/etag_manager.py` | 2, 3 | AC-1 | `tests/rag/ingestion/test_ingester_etag_guard.py`, `tests/rag/ingestion/test_ingestion_freshness.py` | Confirmed by repository evidence |
 | REQ-006 | Documentation Impact; confirmed: section 4.9 names update() | `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` | 4 | AC-5 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-103626 -->
