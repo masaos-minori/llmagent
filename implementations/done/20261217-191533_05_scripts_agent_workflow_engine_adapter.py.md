@@ -1,10 +1,10 @@
 ## Goal
-- Type the manager's stored `tracer` parameter (`REQ-002`, `REQ-004`).
+- Type the adapter's stored `tracer` parameter and drop the now-unused `Any` import (`REQ-002`, `REQ-004`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the parameter annotation and the protocol import; the `Any` import stays (other uses exist).
+- In scope: the parameter annotation, the protocol import and the `typing` import. `workflow_engine: WorkflowEngine`, the `WorkflowEngineWiringError` guards and every other line stay.
 
 ## Assumptions
 - Execution preconditions: the flowrev007 procedures are executed first (the shared `SpanProtocol`, `TracerProtocol` and `NoOpSpan` are in place and the engine's private `_Span` is deleted); locate by content and stop and report if the engine still defines `_Span`. Execution order across this Plan's procedures: 01 (runner), 02 (executor), 03, 04, 05 (stored-tracer components), 06 (orchestrator boundary); one commit.
@@ -20,13 +20,13 @@ N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`scripts/agent/conversation_state_manager.py`
+`scripts/agent/workflow_engine_adapter.py`
 
 ### Procedure
 1. Add the import. 2. Change the annotation. 3. Run mypy and the tests.
 
 ### Method
-- Import `TracerProtocol` from `shared.otel_tracer`; `tracer: TracerProtocol | None = None`.
+- Import `TracerProtocol` from `shared.otel_tracer`; `tracer: TracerProtocol | None = None`; remove `Any` from the `typing` import if no other use remains (re-check with `rg` after the flowrev009 and flowrev015 procedures).
 
 ### Details
 - No new `type: ignore`; the stored tracer is never called here unless noted.
@@ -54,8 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and change the annotation | Pending | — | — | |
-| 2 | Run mypy, the agent tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the import and change the annotation | Completed | 20261218-110650 | 20261218-110650 | Commit c196851b2. Claim confirmed before the edit: the import and the parameter were the only two Any uses, so the typing import is now TYPE_CHECKING only. The re-check for the flowrev009 and flowrev015 regions is satisfied: neither region uses Any, so the removal is safe in any order. The WorkflowEngineWiringError guards and every other line are untouched, and the stored tracer is not called here. |
+| 2 | Run mypy, the agent tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-110650 | 20261218-110650 | Precondition verified before the edit, as recorded in document 01; the stale checker reports only the symbol named in this document's precondition sentence, which states a deletion. Gates green, mypy clean, and no new suppression in this module (AC-4). test_adapter_guards.py 7 passed, test_adapter_alias_surface.py 5 passed, parameter names unchanged. Run-unit sequence as recorded in document 01. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -76,4 +76,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261216-201743_flowrev011_type-workflow-engine-injection.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-191533
-- **Related target files**: `scripts/agent/conversation_state_manager.py`
+- **Related target files**: `scripts/agent/workflow_engine_adapter.py`

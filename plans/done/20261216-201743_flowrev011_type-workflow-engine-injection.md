@@ -150,10 +150,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Type the tracer and the `_span_ctx()` return in the runner, and the tracer in the executor | In Progress | — | — |  |
-| 2 | Type the tracer in the emitter, the state manager and the adapter | In Progress | — | — |  |
-| 3 | Type `workflow_engine` and `tracer` on `Orchestrator` | In Progress | — | — |  |
-| 4 | Run mypy, ruff, import lint, reference check and suites; hand off deployment | Pending | — | — | |
+| 1 | Type the tracer and the `_span_ctx()` return in the runner, and the tracer in the executor | Completed | 20261218-110650 | 20261218-110650 | Documents 01 and 02, commit c196851b2. The runner union is the recorded shape, accepted by mypy without the A-6 fallback. |
+| 2 | Type the tracer in the emitter, the state manager and the adapter | Completed | 20261218-110650 | 20261218-110650 | Documents 03, 04 and 05, commit c196851b2. The unused-import removals are limited to the two modules recorded in A-7. |
+| 3 | Type `workflow_engine` and `tracer` on `Orchestrator` | Completed | 20261218-110650 | 20261218-110650 | Document 06, commit c196851b2. AC-1, AC-2 and AC-3 green, and AC-4 reports no new suppression; lint-imports 10 kept, 0 broken. |
+| 4 | Run mypy, ruff, import lint, reference check and suites; hand off deployment | In Progress | 20261218-110650 | — | Validation half is complete at commit c196851b2: the Tests-section order, mypy, ruff, import lint, reference check, the rg acceptance checks and the scratch-file static proof all green; full suite 19929 passed and 1 skipped in 336.68s, diff-cover exit 0 with the 8 measurable changed lines at 100 percent. The deployment half is open pending owner confirmation: scripts/ is shared infrastructure, the deployed tree at /opt/llm is at commit 869382f0f from 2026-12-02, and the recommended option is the whole-tree deploy plus the rebuild of the 11 stale binaries. The change has no runtime effect, annotations only with future annotations keeping them unevaluated, so it reaches the agent binary as recorded source after a rebuild; the resident agent process is restarted by its owner, which is part of the same confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -163,12 +163,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-191533_01_scripts_agent_llm_turn_runner.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261217-191533_02_scripts_agent_llm_turn_executor.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261217-191533_03_scripts_agent_audit_event_emitter.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261217-191533_04_scripts_agent_conversation_state_manager.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261217-191533_05_scripts_agent_workflow_engine_adapter.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261217-191533_06_scripts_agent_orchestrator.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261217-191533_01_scripts_agent_llm_turn_runner.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261217-191533_02_scripts_agent_llm_turn_executor.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261217-191533_03_scripts_agent_audit_event_emitter.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261217-191533_04_scripts_agent_conversation_state_manager.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261217-191533_05_scripts_agent_workflow_engine_adapter.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261217-191533_06_scripts_agent_orchestrator.py.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
