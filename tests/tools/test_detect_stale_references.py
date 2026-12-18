@@ -1582,3 +1582,98 @@ class TestNoCompanionRegression:
                 "detail": "Symbol 'gone_function' not found in source",
             },
         ]
+
+
+# ── fix hints in the summary of a stale result ───────────────────────────────
+
+_ALL_KINDS = (
+    "file_not_found",
+    "source_missing",
+    "new_target_dir_missing",
+    "new_target_exists",
+    "line_out_of_bounds",
+    "symbol_missing",
+    "import_missing",
+    "before_block_missing",
+)
+
+_SOURCE_HINT = (
+    "  hint (source_missing): if this document creates the file, write (new) right "
+    "after its path in ### Target file (after a companion's path for a companion), "
+    "otherwise correct the path."
+)
+_SYMBOL_HINT = (
+    "  hint (symbol_missing): mark a name this document creates with "
+    "`uv run python tools/mark_procedure_new_symbols.py mark <document> "
+    "--symbols <names>`; write a name that only another Plan's procedure creates, "
+    "or a placeholder, in plain words without backticks."
+)
+_IMPORT_HINT = (
+    "  hint (import_missing): write (new) after an import statement this document "
+    "creates, and do not write a placeholder as a statement that starts a line "
+    "(the marker tool does not mark imports)."
+)
+
+
+class TestFixHints:
+    def test_every_kind_gets_one_hint_line_of_its_kind(self) -> None:
+        for kind in _ALL_KINDS:
+            summary = StaleResult.with_mismatches([(kind, "detail")]).summary
+            hints = [x for x in summary.splitlines() if x.startswith("  hint (")]
+            assert len(hints) == 1, kind
+            assert hints[0].startswith(f"  hint ({kind}): "), kind
+            assert not hints[0].startswith("  - ")
+            assert "not found in source" not in hints[0]
+
+    def test_hints_follow_the_mismatch_lines_in_first_seen_order(self) -> None:
+        result = StaleResult.with_mismatches(
+            [
+                ("symbol_missing", "Symbol 'a' not found in source"),
+                ("import_missing", "gone"),
+                ("symbol_missing", "Symbol 'b' not found in source"),
+            ]
+        )
+        lines = result.summary.splitlines()
+        assert [x for x in lines if x.startswith("  hint (")] == [
+            _SYMBOL_HINT,
+            _IMPORT_HINT,
+        ]
+        assert lines.index(_SYMBOL_HINT) > max(
+            i for i, x in enumerate(lines) if x.startswith("  - ")
+        )
+
+    def test_three_missing_symbols_print_one_symbol_hint(self, tmp_path: Path) -> None:
+        (tmp_path / "scripts").mkdir()
+        (tmp_path / "scripts" / "mod.py").write_text("x = 1\n", encoding="utf-8")
+        proc = tmp_path / "procedure.md"
+        proc.write_text(
+            "### Target file\n`scripts/mod.py`\n\n"
+            "Use `gone_one`, `gone_two`, and `gone_three`.\n",
+            encoding="utf-8",
+        )
+        summary = StaleResult.from_procedure(proc, source_dir=tmp_path).summary
+        assert summary.count("symbol_missing: Symbol") == 3
+        assert summary.splitlines().count(_SYMBOL_HINT) == 1
+
+    def test_missing_target_file_prints_the_source_hint(self, tmp_path: Path) -> None:
+        proc = tmp_path / "procedure.md"
+        proc.write_text("### Target file\n`scripts/absent.py`\n", encoding="utf-8")
+        summary = StaleResult.from_procedure(proc, source_dir=tmp_path).summary
+        assert summary.splitlines()[-1] == _SOURCE_HINT
+
+    def test_missing_import_prints_the_import_hint(self) -> None:
+        result = StaleResult.clean()
+        _check_import_refs(result, "from agent.gone import Missing", "# no import")
+        assert result.summary.splitlines()[-1] == _IMPORT_HINT
+
+    def test_clean_result_prints_no_hint(self) -> None:
+        assert "hint (" not in StaleResult.clean().summary
+
+    def test_a_kind_outside_the_table_prints_no_hint(self) -> None:
+        summary = StaleResult.with_mismatches([("future_kind", "detail")]).summary
+        assert "hint (" not in summary
+
+    def test_records_do_not_carry_the_hint(self) -> None:
+        result = StaleResult.with_mismatches([("symbol_missing", "detail")])
+        assert result.mismatches == [{"type": "symbol_missing", "detail": "detail"}]
+        assert "hint" not in str(result.to_dict())

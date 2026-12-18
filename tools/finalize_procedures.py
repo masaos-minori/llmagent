@@ -7,7 +7,19 @@ semantics:
 
 - `tools/check_workitem_structure.py --file <procedure>` per procedure;
 - `tools/detect_stale_references.py <procedure>` per procedure;
-- `tools/check_workitem_traceability.py --plan-coverage <plan>` once.
+- `tools/check_workitem_traceability.py --plan-coverage <plan>` once;
+- `tools/check_workitem_traceability.py --active-only --format json` once, the run of
+  the `workitem-traceability` pre-commit hook: only the findings of this Plan's active
+  procedures in the categories the hook gates on (`GATING_CATEGORIES`) count, one
+  failing row per document; output that cannot be read is one failing row, and it is
+  not run with `--include-done`.
+
+Hook audit (hooks that act on `issues/`, `plans/`, `implementations/`):
+`workitem-structure` is covered by the per-procedure structure check;
+`workitem-traceability` by the run above; `plan-target-overlaps` acts on Plans and is
+run by `finalize_plan.py --stage post-freeze`; `archived-procedure-status` acts on
+archived documents only; `metadata-field-policy` is warning-only; `docs-consistency`
+scans `docs/` only; `gates-hook-parity` excludes these directories.
 
 Every check runs even after a failure. Only failing rows are printed
 (`document | tool | exit N | first finding`), followed by the full output of each
@@ -38,6 +50,7 @@ Exit codes: 0 every check passes; 1 a check fails or the Plan has no procedures;
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -61,6 +74,10 @@ ACTIONS = {
     NOT_SYMBOL: "remove backticks",
     AMBIGUOUS: "report only",
 }
+
+# Mirrors the `gating_categories` literal in `main` of
+# tools/check_workitem_traceability.py; a test compares the two.
+GATING_CATEGORIES = ("missing-source-file", "target-file-mismatch")
 
 _MISSING_RE = re.compile(r"Symbol '([A-Za-z_][A-Za-z0-9_]*)' not found in source")
 _SPAN_RE = re.compile(r"`([^`\n]+)`")
@@ -266,6 +283,33 @@ def _release_unit_results(
     ]
 
 
+def _report_traceability(root: Path, procedures: list[Path]) -> int:
+    """Run the hook's traceability check; return the number of failing rows printed."""
+    tool = "check_workitem_traceability.py"
+    result = run_check(root, tool, "--active-only", "--format", "json")
+    try:
+        findings = json.loads(result.output)
+    except ValueError:
+        findings = None
+    if result.exit_code not in (0, 1) or not isinstance(findings, list):
+        unreadable = CheckResult(tool, result.target, 1, result.output)
+        return _print_failures(tool, [unreadable])
+    failed = 0
+    for doc in procedures:
+        rel = doc.relative_to(root).as_posix()
+        lines = [
+            f"{f.get('category')}: {f.get('detail')}"
+            for f in findings
+            if isinstance(f, dict)
+            and f.get("file") == rel
+            and f.get("category") in GATING_CATEGORIES
+        ]
+        if lines:
+            row = CheckResult(tool, rel, 1, "\n".join(lines))
+            failed += _print_failures(doc.name, [row])
+    return failed
+
+
 def run(plan: Path, root: Path, apply: bool, dry_run: bool, include_done: bool) -> int:
     procedures = find_procedures(plan, root, include_done)
     if not procedures:
@@ -283,6 +327,7 @@ def run(plan: Path, root: Path, apply: bool, dry_run: bool, include_done: bool) 
         failures += _print_failures(
             plan.name, _release_unit_results(plan, root, procedures)
         )
+        failures += _report_traceability(root, procedures)
     coverage = run_check(
         root, "check_workitem_traceability.py", "--plan-coverage", plan.as_posix()
     )

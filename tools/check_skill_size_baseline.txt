@@ -25,7 +25,10 @@ skills/git-commit-and-sync/workflow.md	22914
 # The ceiling equals the accepted size.
 skills/issue-creator/workflow.md	22831
 skills/issue-to-plan/workflow.md	40003
-skills/plan-to-implementation-procedure/workflow.md	33732
+# Re-recorded at 33891 (2026-12-18, wfimp003): Step 3c gains one bullet that names the names checklist of
+# templates/implementation-procedure.md and tools/mark_procedure_new_symbols.py (REQ-002). The file had 17 B of
+# headroom, so the sentence cannot fit. The ceiling equals the accepted size.
+skills/plan-to-implementation-procedure/workflow.md	33891
 skills/python-debug-root-cause/workflow.md	30767
 skills/python-design/workflow.md	22436
 skills/python-documentation/workflow.md	25145

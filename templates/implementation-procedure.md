@@ -129,11 +129,6 @@ to the item.
 
   A document without companions omits the heading. `tools/detect_stale_references.py` and
   `tools/check_workitem_traceability.py` read this section.
-- **Target file that this document creates** — write the word (new) in parentheses after
-  the backticked path in "Target file". `tools/detect_stale_references.py` then skips the
-  existence check for that file, requires its containing directory to exist, reports a
-  file that already exists, and skips line citations that resolve to it. A target that
-  does not exist and is not marked is reported as stale.
 - For "Design decisions" / "Alternatives considered" / "Compatibility considerations" /
   "Security considerations" / "Rollback considerations", apply
   `skills/python-design/SKILL.md` + `skills/python-design/workflow.md` for how to
@@ -157,13 +152,32 @@ to the item.
   `target_file_name` (its base name) — this is also what the "already implemented"
   check matches against. A document with companions lists the target first, then each
   companion, comma-separated and each backticked.
-- **Marking what the procedure creates** — when a procedure names a symbol or an import
-  statement that it will create (it does not exist yet), write the name in backticks and
-  follow it with the word (new) in parentheses. `tools/detect_stale_references.py` skips the
-  existence check for such a name, while a name that is absent and not marked is reported
-  as stale and aborts the cycle. Only an import statement at the start of a line is
-  checked as an import, so a sentence that merely mentions an import is not.
-  The marker is needed only for names this document itself creates: a name that an
-  earlier-`seq` procedure of the same Plan marks (new) is resolved by the detector, which
-  prints a `resolved from sibling` line, so no Assumptions note is needed (only an earlier
-  sibling counts by default; `--sibling-order any` and `--no-siblings` change this).
+
+### Names a procedure creates or cites
+
+Check each group before writing; `tools/detect_stale_references.py` reports a failure
+as stale and aborts the cycle, and prints a fix hint per kind of finding.
+
+- **Names this document creates**: write a symbol or an import statement in backticks
+  followed by the word (new) in parentheses; write (new) right after the backticked
+  path of a created file in "Target file" (and after a companion's path in its
+  `### Companion test files` entry). The detector then skips the existence check of
+  that name or file, requires the containing directory of a created file, reports a
+  created file that already exists, and skips line citations that resolve to it. A
+  name or target that is absent and not marked is reported as stale.
+  `tools/mark_procedure_new_symbols.py` marks backticked symbol names only; mark
+  imports and target paths by hand.
+- **Names that only another Plan's unexecuted procedures create**: write them in plain
+  words without backticks. A name that an earlier-`seq` procedure of the same Plan
+  marks (new) is resolved by the detector, which prints a `resolved from sibling`
+  line, so no Assumptions note is needed (`--sibling-order any` and `--no-siblings`
+  change this).
+- **Line citations**: cite a line that exists in the file now; a backticked path
+  earlier in the same paragraph or list item scopes a bare line citation; a file this
+  document creates has no lines.
+- **Placeholders**: a backticked identifier with an underscore is read as a symbol,
+  while `<name>` and `{seq}` are not; do not write a placeholder as an import
+  statement. A statement that starts a line (after an optional list marker and
+  backtick) is checked as an import when the text ends after it, a `#` comment
+  follows, or a heading follows; a sentence that merely mentions an import is not
+  checked.

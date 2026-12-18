@@ -4,11 +4,13 @@ Unit tests for tools/finalize_procedures.py with synthetic Plans and procedures.
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 import pytest
 
 import tools.finalize_procedures as fp
+from tools._report import PROFILE_WORKITEM, ReportFinding, render_json
 from tools.detect_stale_references import StaleResult
 
 PLAN_NAME = "20261127-000000_demo_plan.md"
@@ -161,6 +163,9 @@ def repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
+_TRACE_KEY = ("check_workitem_traceability.py", "json")
+
+
 class Recorder:
     """Stub for `run_check` returning scripted exit codes and recording calls.
 
@@ -180,7 +185,8 @@ class Recorder:
     def __call__(self, root: Path, tool: str, *args: str) -> fp.CheckResult:
         self.calls.append((tool, args))
         key = (tool, args[-1])
-        code, out = self.fail.get(key, (0, "No findings."))
+        default = (0, "[]") if key == _TRACE_KEY else (0, "No findings.")
+        code, out = self.fail.get(key, default)
         if self.once and self.calls.count((tool, args)) > 1:
             code, out = 0, "No findings."
         return fp.CheckResult(tool, args[-1], code, out)
@@ -195,7 +201,7 @@ def test_all_pass_prints_exactly_one_summary_line(
     assert fp.main([str(plan), "--root", str(repo)]) == 0
     out = capsys.readouterr().out.strip().splitlines()
     assert out == ["OK: 2 procedure(s) checked, 2 Plan row(s), coverage exit 0"]
-    assert len(rec.calls) == 5
+    assert len(rec.calls) == 6
 
 
 def test_a_failure_is_one_row_and_the_other_checks_still_run(
@@ -209,7 +215,7 @@ def test_a_failure_is_one_row_and_the_other_checks_still_run(
     out = capsys.readouterr().out
     assert "01_doc.md | check_workitem_structure.py | exit 1 | missing required" in out
     assert "OK:" not in out
-    assert len(rec.calls) == 5
+    assert len(rec.calls) == 6
 
 
 def test_no_procedures_exits_one(
@@ -362,3 +368,118 @@ def test_archived_procedures_skip_the_release_unit_check(
     plan = repo / "plans" / PLAN_NAME
     assert fp.main([str(plan), "--root", str(repo), "--include-done"]) == 0
     assert all(tool != _UNIT_KEY[0] for tool, _ in rec.calls)
+
+
+# ── hook-scoped traceability check (workitem-traceability hook parity) ──────
+
+
+def _trace_json(*findings: tuple[str, str]) -> str:
+    """Render findings `(category, file)` with the checker's own JSON renderer."""
+    return render_json(
+        [ReportFinding(message=f"{c} detail", file=f, code=c) for c, f in findings],
+        PROFILE_WORKITEM,
+    )
+
+
+def test_target_file_mismatch_names_the_document_and_fails(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    body = _trace_json(("target-file-mismatch", "implementations/01_doc.md"))
+    rec = Recorder({_TRACE_KEY: (1, body)})
+    monkeypatch.setattr(fp, "run_check", rec)
+    plan = repo / "plans" / PLAN_NAME
+    assert fp.main([str(plan), "--root", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert (
+        "01_doc.md | check_workitem_traceability.py | exit 1 | "
+        "target-file-mismatch: target-file-mismatch detail"
+    ) in out
+    assert "OK:" not in out
+    assert len(rec.calls) == 6
+
+
+def test_traceability_check_runs_once_and_a_passing_plan_prints_one_ok_line(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rec = Recorder()
+    monkeypatch.setattr(fp, "run_check", rec)
+    plan = repo / "plans" / PLAN_NAME
+    assert fp.main([str(plan), "--root", str(repo)]) == 0
+    trace = [
+        args for tool, args in rec.calls if tool == _TRACE_KEY[0] and "json" in args
+    ]
+    assert trace == [("--active-only", "--format", "json")]
+    assert capsys.readouterr().out.strip().splitlines() == [
+        "OK: 2 procedure(s) checked, 2 Plan row(s), coverage exit 0"
+    ]
+
+
+@pytest.mark.parametrize(
+    "findings",
+    [
+        (("target-file-mismatch", "implementations/99_other_plan.md"),),
+        (("stale-active-document", "implementations/01_doc.md"),),
+        (("missing-source-file", "implementations/done/01_doc.md"),),
+    ],
+    ids=["other-document", "non-gating-category", "archived-document"],
+)
+def test_findings_the_hook_would_not_attribute_are_ignored(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    findings: tuple[tuple[str, str], ...],
+) -> None:
+    rec = Recorder({_TRACE_KEY: (0, _trace_json(*findings))})
+    monkeypatch.setattr(fp, "run_check", rec)
+    plan = repo / "plans" / PLAN_NAME
+    assert fp.main([str(plan), "--root", str(repo)]) == 0
+
+
+def test_include_done_does_not_run_the_traceability_check(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rec = Recorder({_TRACE_KEY: (1, _trace_json(("target-file-mismatch", "x.md")))})
+    monkeypatch.setattr(fp, "run_check", rec)
+    plan = repo / "plans" / PLAN_NAME
+    assert fp.main([str(plan), "--root", str(repo), "--include-done"]) == 0
+    assert all(args[-1] != "json" for _, args in rec.calls)
+
+
+@pytest.mark.parametrize(
+    ("code", "out"),
+    [(0, "not json"), (1, "{}"), (2, "usage error")],
+    ids=["not-json", "not-a-list", "exit-2"],
+)
+def test_unreadable_checker_output_is_one_failing_row(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    code: int,
+    out: str,
+) -> None:
+    rec = Recorder({_TRACE_KEY: (code, out)})
+    monkeypatch.setattr(fp, "run_check", rec)
+    plan = repo / "plans" / PLAN_NAME
+    assert fp.main([str(plan), "--root", str(repo)]) == 1
+    rows = [
+        line
+        for line in capsys.readouterr().out.splitlines()
+        if "| check_workitem_traceability.py |" in line
+    ]
+    assert len(rows) == 1
+
+
+def test_gating_categories_match_the_checker_literal() -> None:
+    source = Path(fp.ROOT_DIR / "tools" / "check_workitem_traceability.py").read_text(
+        encoding="utf-8"
+    )
+    literals = [
+        {elt.value for elt in node.value.elts if isinstance(elt, ast.Constant)}
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Assign)
+        and any(
+            isinstance(t, ast.Name) and t.id == "gating_categories"
+            for t in node.targets
+        )
+        and isinstance(node.value, ast.Set)
+    ]
+    assert literals == [set(fp.GATING_CATEGORIES)]

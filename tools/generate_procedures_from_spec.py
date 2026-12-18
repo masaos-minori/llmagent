@@ -15,7 +15,11 @@ up to the next delimiter. The tool validates the whole spec against the Plan's
 Then it writes `<root>/implementations/{timestamp}_{seq}_{slug}.md` with the Plan's pass
 timestamp (`tools/generate_workitem.py find_or_record_pass_timestamp`), rewriting only
 the `Source plan`, `Source issue`, `Generated at`, and `Related target files` bullets;
-the body stays verbatim. `Related target files` is the block's target followed by each
+the body stays verbatim, except for the `**Release unit**` line: when the Plan declares
+release units, the units whose phases cite the block's target are the allowed ones. One
+allowed unit fills an `N/A` value, several require the block to name one, and a name
+outside the allowed set (or a name for a row outside every unit) is refused before any
+write; a Plan without units leaves the document unchanged. `Related target files` is the block's target followed by each
 path of its `### Companion test files` section, in section order, so a document with
 companions passes `tools/check_workitem_traceability.py`; a block without that section
 keeps the single target path. Plan rows without a block (companion test rows have no
@@ -47,7 +51,8 @@ if __package__ in (None, ""):
 import tools.generate_workitem as gw
 from tools._atomic_write import add_dry_run_argument, atomic_write_text
 from tools._inprocess_checks import run_checker
-from tools._workitem_fields import source_issue
+from tools._workitem_fields import release_unit, source_issue
+from tools.append_plan_work_items import parse_phase_citations, parse_release_units
 from tools.check_workitem_traceability import extract_companion_files
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -104,7 +109,13 @@ def validate_blocks(blocks: list[Block], rows: list[str]) -> list[str]:
     return [path for i, path in enumerate(rows, 1) if f"{i:02d}" not in seen]
 
 
-def render_document(block: Block, plan_path: str, issue: str, timestamp: str) -> str:
+def render_document(
+    block: Block,
+    plan_path: str,
+    issue: str,
+    timestamp: str,
+    release: str | None = None,
+) -> str:
     """Rewrite the four Traceability bullets; the rest of the body is unchanged.
 
     `Related target files` lists the block's target and then each path of its
@@ -118,7 +129,7 @@ def render_document(block: Block, plan_path: str, issue: str, timestamp: str) ->
         "Generated at": timestamp,
         "Related target files": related,
     }
-    text = block.body
+    text = _with_release_unit(block, release)
     for label, value in values.items():
         pattern = re.compile(rf"^- \*\*{re.escape(label)}\*\*:.*$", re.MULTILINE)
         if len(pattern.findall(text)) != 1:
@@ -128,6 +139,67 @@ def render_document(block: Block, plan_path: str, issue: str, timestamp: str) ->
         line = f"- **{label}**: {value}"
         text = pattern.sub(lambda _m: line, text)
     return text
+
+
+_RELEASE_LINE_RE = re.compile(r"^\*\*Release unit\*\*:.*$", re.MULTILINE)
+
+
+def _with_release_unit(block: Block, release: str | None) -> str:
+    """The block body with its `**Release unit**` line set to *release* (if any)."""
+    if release is None:
+        return block.body
+    if len(_RELEASE_LINE_RE.findall(block.body)) != 1:
+        raise gw.GenerationError(
+            f"block {block.seq} must hold exactly one '**Release unit**:' line "
+            f"to write unit {release}"
+        )
+    return _RELEASE_LINE_RE.sub(lambda _m: f"**Release unit**: {release}", block.body)
+
+
+def _release_context(
+    plan_text: str,
+) -> tuple[dict[str, list[int]], dict[str, list[int]]]:
+    """The Plan's units and phase citations; citations are read only with units."""
+    units = parse_release_units(plan_text)
+    if not units:
+        return {}, {}
+    try:
+        return units, parse_phase_citations(plan_text)
+    except SystemExit as exc:
+        raise gw.GenerationError(str(exc)) from exc
+
+
+def _block_release_unit(
+    block: Block, units: dict[str, list[int]], cited: dict[str, list[int]]
+) -> str | None:
+    """The unit name to write into the block, or `None` when the line stays."""
+    if not units:
+        return None
+    phases = cited.get(block.path, [])
+    allowed = [name for name, unit in units.items() if set(phases) & set(unit)]
+    named = release_unit(block.body)
+    where = f"block {block.seq} {block.path}"
+    if named is not None:
+        if named not in units:
+            raise gw.GenerationError(f"{where} names unit {named}, not declared")
+        if named not in allowed:
+            raise gw.GenerationError(
+                f"{where} names unit {named} (Phases {units[named]}), "
+                f"but the Plan cites the row in {phases}"
+            )
+        return None
+    if len(allowed) > 1:
+        raise gw.GenerationError(
+            f"{where} is cited in the phases of several units: name one of "
+            f"{', '.join(allowed)}"
+        )
+    return allowed[0] if allowed else None
+
+
+def _release_values(plan_text: str, blocks: list[Block]) -> list[str | None]:
+    """One unit name (or `None`) per block; a contradicting block is refused here."""
+    units, cited = _release_context(plan_text)
+    return [_block_release_unit(b, units, cited) for b in blocks]
 
 
 def _output_paths(blocks: list[Block], root: Path, timestamp: str) -> list[Path]:
@@ -155,6 +227,7 @@ def _generate(spec: Path, plan: Path, root: Path, dry_run: bool) -> int:
     plan_text = plan.read_text(encoding="utf-8")
     blocks = parse_spec(spec.read_text(encoding="utf-8"))
     missing = validate_blocks(blocks, gw.extract_target_file_rows(plan_text))
+    releases = _release_values(plan_text, blocks)
     issue = source_issue(plan_text)
     if issue is None:
         raise gw.GenerationError(f"{plan} has no usable Source issue")
@@ -166,7 +239,10 @@ def _generate(spec: Path, plan: Path, root: Path, dry_run: bool) -> int:
         if existing is not None:
             raise gw.GenerationError(f"output already exists: {existing}")
     plan_rel = plan.resolve().relative_to(root.resolve()).as_posix()
-    documents = [render_document(b, plan_rel, issue, timestamp) for b in blocks]
+    documents = [
+        render_document(b, plan_rel, issue, timestamp, release)
+        for b, release in zip(blocks, releases)
+    ]
     for row_path in missing:
         print(f"note: no block for {row_path} (a companion row has no document)")
     if dry_run:

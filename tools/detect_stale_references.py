@@ -36,6 +36,10 @@ imports and "Before:" blocks resolve against the companion. A mismatch found the
 its usual detail and ends with " (companion {path})". A document without the section is
 checked exactly as before.
 
+The summary of a stale result ends with one `hint (kind): text` line per distinct
+kind of mismatch, naming the fix. The hint lines change neither the exit code nor
+the mismatch records.
+
 Design decisions:
 - Report all failures in a single pass; this is simpler and provides more
   information to the operator.
@@ -90,6 +94,42 @@ _MISSING_NAME_RE = re.compile(r"^Symbol '(.+)' not found in source")
 _MISSING_IMPORT_RE = re.compile(r"^Import 'from (\S+) import (.+)' not found in source")
 
 _SIBLING_DIRS = ("implementations", "implementations/done")
+
+# One fix hint per kind of mismatch, printed once per distinct kind after the
+# mismatch lines of a stale summary. Rendering only: records and details stay as
+# recorded, and a kind that is absent here prints no hint.
+_FIX_HINTS = {
+    "file_not_found": "pass the path of an existing procedure document.",
+    "source_missing": (
+        "if this document creates the file, write (new) right after its path in "
+        "### Target file (after a companion's path for a companion), otherwise "
+        "correct the path."
+    ),
+    "new_target_dir_missing": (
+        "(new) needs an existing directory; create it first or correct the path."
+    ),
+    "new_target_exists": "the file already exists; remove (new) or correct the path.",
+    "line_out_of_bounds": (
+        "cite a line that exists in the file now (a backticked path earlier in the "
+        "same paragraph or list item scopes the citation), or drop the number; a "
+        "file this document creates has no lines."
+    ),
+    "symbol_missing": (
+        "mark a name this document creates with `uv run python "
+        "tools/mark_procedure_new_symbols.py mark <document> --symbols <names>`; "
+        "write a name that only another Plan's procedure creates, or a placeholder, "
+        "in plain words without backticks."
+    ),
+    "import_missing": (
+        "write (new) after an import statement this document creates, and do not "
+        "write a placeholder as a statement that starts a line (the marker tool "
+        "does not mark imports)."
+    ),
+    "before_block_missing": (
+        "copy the # Before: block from the current source exactly, or drop it when "
+        "the code does not exist yet."
+    ),
+}
 
 # Marker a procedure writes after a backticked name it will create: " (new)".
 _NEW_MARKER_RE = re.compile(r" ?\(new\)")
@@ -414,7 +454,17 @@ class StaleResult:
             lines.append(f"Stale: {len(self.mismatches)} mismatch(es) detected.")
             for m in self.mismatches:
                 lines.append(f"  - {m['type']}: {m['detail']}")
+            lines.extend(self._hint_lines())
         return "\n".join(lines)
+
+    def _hint_lines(self) -> list[str]:
+        """One hint line per distinct mismatch kind that has a hint, first seen first."""
+        kinds = dict.fromkeys(m["type"] for m in self.mismatches)
+        return [
+            f"  hint ({kind}): {_FIX_HINTS[kind]}"
+            for kind in kinds
+            if kind in _FIX_HINTS
+        ]
 
     @property
     def abort_execution(self) -> bool:

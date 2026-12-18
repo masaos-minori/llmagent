@@ -306,6 +306,7 @@ For each row in `Implementation Target Files`, in the order they appear in that 
   - Save the document as `implementations/{timestamp}_{seq}_{target_file_slug}.md`
     (naming per Workflow position above), using this pass's shared `timestamp` and
     this row's `seq`.
+  - Before writing, follow the "Names a procedure creates or cites" checklist of `templates/implementation-procedure.md` (`tools/mark_procedure_new_symbols.py` marks symbols).
   - After writing it, run `uv run python tools/detect_stale_references.py {document_path}` (the
     same check `code-implementation` runs before executing a procedure, so a stale
     reference surfaces here instead of aborting that later cycle). For each mismatch, or

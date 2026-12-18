@@ -14,6 +14,13 @@ from pathlib import Path
 import pytest
 
 import tools.generate_procedures_from_spec as gps
+from tools._workitem_fields import release_unit
+from tools.append_plan_work_items import (
+    DocInfo,
+    _phase_findings,
+    parse_phase_citations,
+    parse_release_units,
+)
 from tools.check_workitem_traceability import (
     WorkItemDocument,
     extract_related_target_files_list,
@@ -215,3 +222,162 @@ def test_written_document_lists_the_companions(root: Path) -> None:
         encoding="utf-8"
     )
     assert extract_related_target_files_list(text) == [PATHS[1], *COMPANIONS]
+
+
+# ── Release unit set from the Plan ───────────────────────────────────────────
+
+_NA_LINE = "**Release unit**: N/A: not part of a release unit"
+_STEPS = (
+    "## Implementation steps\n"
+    "1. **Phase 1: code**\n   - [ ] change `tools/demo.py`\n"
+    "2. **Phase 2: tests**\n   - [ ] change `tests/tools/test_demo.py`\n"
+    "3. **Phase 3: again**\n   - [ ] change `tools/demo.py`\n\n"
+)
+
+
+def _unit_plan(*units: tuple[str, str], steps: bool = True) -> str:
+    """A Plan with `### Release units` entries `(name, phases)`."""
+    block = "### Release units\n" + "".join(
+        f"**Unit**: {name} | **Phases**: {phases} | **Reason**: r\n"
+        for name, phases in units
+    )
+    text = _plan_text()
+    marker = "## Traceability\n"
+    middle = (_STEPS if steps else "") + (block + "\n" if units else "")
+    return text.replace(marker, middle + marker, 1)
+
+
+def _unit_spec(line: str, *paths: tuple[str, str]) -> str:
+    body = _BODY.replace("## Traceability", f"## Scope\n{line}\n\n## Traceability")
+    return "\n".join(
+        f"<!-- procedure: {seq} {path} -->\n" + body.format(path=path)
+        for seq, path in paths
+    )
+
+
+def _generate_with(
+    root: Path, plan: str, spec: str, capsys: pytest.CaptureFixture[str]
+) -> tuple[int, str]:
+    (root / "plans" / PLAN_NAME).write_text(plan, encoding="utf-8")
+    code = _run(root, spec)
+    return code, capsys.readouterr().err
+
+
+def _document(root: Path, name: str) -> str:
+    return (root / "implementations" / name).read_text(encoding="utf-8")
+
+
+def test_release_unit_is_filled_from_the_plan(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _unit_plan(("alpha", "1, 2"))
+    code, _ = _generate_with(root, plan, _unit_spec(_NA_LINE, ("02", PATHS[1])), capsys)
+    assert code == 0
+    text = _document(root, f"{STAMP}_02_tools_demo.py.md")
+    assert "**Release unit**: alpha\n" in text
+    assert _NA_LINE not in text
+
+
+def test_matching_unit_name_is_kept(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _unit_plan(("alpha", "1, 2"))
+    spec = _unit_spec("**Release unit**: alpha", ("02", PATHS[1]))
+    assert _generate_with(root, plan, spec, capsys)[0] == 0
+    assert "**Release unit**: alpha\n" in _document(
+        root, f"{STAMP}_02_tools_demo.py.md"
+    )
+
+
+@pytest.mark.parametrize(
+    ("plan_units", "line", "needle"),
+    [
+        ((("alpha", "1"),), "**Release unit**: ghost", "ghost"),
+        ((("alpha", "1"), ("beta", "2")), "**Release unit**: beta", "beta"),
+        ((("beta", "2"),), "**Release unit**: beta", "beta"),
+    ],
+    ids=["undeclared", "unit-does-not-cite-the-row", "row-outside-every-unit"],
+)
+def test_conflicting_unit_is_refused_before_any_write(
+    root: Path,
+    capsys: pytest.CaptureFixture[str],
+    plan_units: tuple[tuple[str, str], ...],
+    line: str,
+    needle: str,
+) -> None:
+    plan = _unit_plan(*plan_units)
+    code, err = _generate_with(root, plan, _unit_spec(line, ("02", PATHS[1])), capsys)
+    assert code == 2
+    assert needle in err
+    assert PATHS[1] in err
+    assert _written(root) == []
+
+
+def test_ambiguous_row_with_na_lists_the_candidates_and_a_name_resolves_it(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _unit_plan(("alpha", "1"), ("gamma", "3"))
+    code, err = _generate_with(
+        root, plan, _unit_spec(_NA_LINE, ("02", PATHS[1])), capsys
+    )
+    assert code == 2
+    assert "alpha" in err
+    assert "gamma" in err
+    assert _written(root) == []
+    named = _unit_spec("**Release unit**: gamma", ("02", PATHS[1]))
+    assert _run(root, named) == 0
+    assert "**Release unit**: gamma\n" in _document(
+        root, f"{STAMP}_02_tools_demo.py.md"
+    )
+
+
+def test_row_outside_every_unit_keeps_na(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _unit_plan(("beta", "2"))
+    code, _ = _generate_with(root, plan, _unit_spec(_NA_LINE, ("02", PATHS[1])), capsys)
+    assert code == 0
+    assert _NA_LINE in _document(root, f"{STAMP}_02_tools_demo.py.md")
+
+
+def test_plan_without_units_gives_the_unchanged_document(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for plan in (_plan_text(), _unit_plan(steps=False)):
+        (root / "plans" / PLAN_NAME).write_text(plan, encoding="utf-8")
+        assert _run(root, _unit_spec(_NA_LINE, ("02", PATHS[1]))) == 0
+        text = _document(root, f"{STAMP}_02_tools_demo.py.md")
+        assert _NA_LINE in text
+        (root / "implementations" / f"{STAMP}_02_tools_demo.py.md").unlink()
+
+
+def test_plan_with_units_but_no_steps_section_is_an_error_not_a_traceback(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _unit_plan(("alpha", "1"), steps=False)
+    code, err = _generate_with(
+        root, plan, _unit_spec(_NA_LINE, ("02", PATHS[1])), capsys
+    )
+    assert code == 2
+    assert "Implementation steps" in err
+    assert _written(root) == []
+
+
+def test_generated_documents_pass_the_release_unit_rule_of_the_appender(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _unit_plan(("alpha", "1, 2"))
+    spec = _unit_spec(_NA_LINE, ("01", PATHS[0]), ("02", PATHS[1]))
+    assert _generate_with(root, plan, spec, capsys)[0] == 0
+    units = parse_release_units(plan)
+    phases = parse_phase_citations(plan)
+    for seq, path in (("01", PATHS[0]), ("02", PATHS[1])):
+        name = f"{STAMP}_{seq}_{path.replace('/', '_')}.md"
+        doc: DocInfo = {
+            "name": name,
+            "target": path,
+            "companions": [],
+            "statuses": ["Pending"],
+            "unit": release_unit(_document(root, name)),
+        }
+        assert _phase_findings(doc, phases[path], units) == []
