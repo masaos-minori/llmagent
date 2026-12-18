@@ -89,9 +89,11 @@ Re-run the measurements and the gates, record their output in the Plan's Evidenc
 
 ## Implementation steps
 1. **Phase 1: Measure and record**
-   - [ ] Run `wc -c` on the chunk-side modules and `uv run python tools/check_module_size.py`; run `uv run pytest tests/rag/ingestion -q`; record the three outputs in this Plan's Evidence section (REQ-002, REQ-003, REQ-004).
+   - [ ] Run `wc -c` on the chunk-side modules, starting with `scripts/rag/ingestion/chunk_splitter.py`, and `uv run python tools/check_module_size.py`; run `uv run pytest tests/rag/ingestion -q`; record the three outputs in this Plan's Evidence section (REQ-002, REQ-003, REQ-004).
 2. **Phase 2: Confirm no repository change**
    - [ ] Run `git status --short scripts/rag/ingestion` and confirm this Plan changed nothing (REQ-001).
+
+Note (20261218, procedure-generation correction): Phase 1 now cites the two `Implementation Target Files` rows (`scripts/rag/ingestion/chunk_splitter.py` and `tools/check_module_size.py`) as backticked paths; before this correction the phase named only the gate command, so the target rows had no phase citation and `tools/append_plan_work_items.py` reported "no phase cites this row". No scope, requirement or measurement changed.
 
 ### Release units
 N/A: no release unit
@@ -109,8 +111,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure and record | Pending | — | — | |
-| 2 | Confirm no repository change | Pending | — | — | |
+| 1 | Measure and record | In Progress | — | — |  |
+| 2 | Confirm no repository change | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +122,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-232837_01_scripts_rag_ingestion_chunk_splitter.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261218-232837_02_tools_check_module_size.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -142,3 +145,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Acceptance Criteria (check_module_size reports no violation) | `tools/check_module_size.py` | — | AC-2 | N/A | Explicit in issue |
 | REQ-003 | Testing Expectations (pytest unchanged) | N/A: verification only, no file row | — | AC-3 |  | Explicit in issue |
 | REQ-004 | Implementation Intent (two non-actions and one conditional action) | N/A: verification only, no file row | 1 | AC-4 | recorded decision in Background and Unknowns | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-232837 -->

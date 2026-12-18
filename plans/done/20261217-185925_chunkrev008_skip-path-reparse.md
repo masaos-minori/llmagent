@@ -129,8 +129,8 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Baseline | Pending | — | — | |
-| 2 | Tests and skip branch | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 2 | Tests and skip branch | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -141,7 +141,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-230741_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-230741_03_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -164,3 +165,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Testing Expectations (captured-log test; unreadable-source test reinterpreted because the unreadable case is already logged by the reader) | `tests/rag/ingestion/test_chunk_splitter.py` | 2 | AC-3 | `tests/rag/ingestion/test_chunk_splitter.py` | Confirmed by repository evidence |
 | REQ-006 | Mutation evidence follows the batch convention | `tests/rag/ingestion/test_chunk_splitter.py` | 2 | AC-3 | `tests/rag/ingestion/test_chunk_splitter.py` | Derived from confirmed evidence |
 | REQ-005 | Documentation Impact | `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md` | 3 | AC-4 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-230741 -->

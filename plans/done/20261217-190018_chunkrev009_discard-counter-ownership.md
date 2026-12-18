@@ -128,9 +128,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pinning tests | Pending | — | — | |
-| 2 | Ownership move | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Pinning tests | In Progress | — | — |  |
+| 2 | Ownership move | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -141,7 +141,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-231027_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-231027_02_scripts_rag_ingestion_chunk_english.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-231027_03_tests_rag_ingestion_test_chunk_splitter.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-231027_04_docs_21_rag_rag_05_03-logging.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -165,3 +168,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Testing Expectations (independence test) | `tests/rag/ingestion/test_chunk_splitter.py` | 1 | AC-3 | `tests/rag/ingestion/test_chunk_splitter.py` | Explicit in issue |
 | REQ-006 | Mutation evidence follows the batch convention | `tests/rag/ingestion/test_chunk_splitter.py` | 1 | AC-3 | `tests/rag/ingestion/test_chunk_splitter.py` | Derived from confirmed evidence |
 | REQ-005 | Documentation Impact | `docs/21_rag/rag_05_03-logging.md` | 3 | AC-4 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-231027 -->

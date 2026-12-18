@@ -131,8 +131,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterization | Pending | — | — | |
-| 2 | Remove the unused parameters | Pending | — | — | |
+| 1 | Characterization | In Progress | — | — |  |
+| 2 | Remove the unused parameters | In Progress | — | — |  |
 | 3 | Separator length | Pending | — | — | |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
@@ -144,7 +144,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-225002_01_scripts_rag_ingestion_chunk_utils.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-225002_02_scripts_rag_ingestion_chunk_english.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-225002_03_scripts_rag_ingestion_chunk_japanese.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -171,3 +173,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Required Changes (update call sites); two extra _split_overlong call sites found in verification | `tests/rag/ingestion/test_chunk_utils.py` | 1, 2 | AC-2, AC-4 | `tests/rag/ingestion/test_chunk_utils.py` | Confirmed by repository evidence |
 | REQ-004 | Constraints (output byte-identical) | `tests/rag/ingestion/test_chunk_utils.py` | 1, 2 | AC-2, AC-4 | `tests/rag/ingestion/test_chunk_utils.py` | Explicit in issue |
 | REQ-006 | Mutation evidence follows the batch convention | `tests/rag/ingestion/test_chunk_utils.py` | 1, 2 | AC-2, AC-4 | `tests/rag/ingestion/test_chunk_utils.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-225002 -->

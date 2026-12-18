@@ -134,9 +134,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Direct tests | Pending | — | — | |
-| 2 | Helpers and call sites | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Direct tests | In Progress | — | — |  |
+| 2 | Helpers and call sites | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -147,7 +147,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-231510_01_scripts_rag_ingestion_pipeline_utils.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-231510_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-231510_03_tests_rag_ingestion_test_generation_lifecycle.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-231510_04_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -175,3 +178,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Testing Expectations (leftover and retire-all tests); existing partial coverage found in verification | `tests/rag/ingestion/test_generation_lifecycle.py` | 1 | AC-4 | `tests/rag/ingestion/test_generation_lifecycle.py` | Confirmed by repository evidence |
 | REQ-007 | Mutation evidence follows the batch convention | `tests/rag/ingestion/test_generation_lifecycle.py` | 1 | AC-4 | `tests/rag/ingestion/test_generation_lifecycle.py` | Derived from confirmed evidence |
 | REQ-006 | Documentation Impact | `docs/21_rag/rag_02_07_ingestion_pipeline-utils.md` | 3 | AC-5 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-231510 -->

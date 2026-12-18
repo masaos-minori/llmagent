@@ -134,8 +134,8 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Pin | Pending | — | — | |
-| 2 | Factory | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 2 | Factory | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -146,7 +146,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-231948_01_scripts_rag_ingestion_chunk_japanese.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-231948_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-231948_03_tests_rag_ingestion_test_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-231948_04_docs_21_rag_rag_02_08_ingestion_pipeline-shared.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -173,3 +176,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Testing Expectations (wiring through the factory; factory satisfies the Protocol) | `tests/rag/ingestion/test_chunk_splitter.py` | 2 | AC-4 | `tests/rag/ingestion/test_chunk_splitter.py` | Explicit in issue |
 | REQ-007 | Mutation evidence follows the batch convention | `tests/rag/ingestion/test_chunk_splitter.py` | 2 | AC-4 | `tests/rag/ingestion/test_chunk_splitter.py` | Derived from confirmed evidence |
 | REQ-006 | Documentation Impact | `docs/21_rag/rag_02_08_ingestion_pipeline-shared.md` | 3 | AC-5 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-231948 -->

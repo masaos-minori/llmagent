@@ -138,9 +138,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pin the digest | Pending | — | — | |
-| 2 | Single definition and strict lookup | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Pin the digest | In Progress | — | — |  |
+| 2 | Single definition and strict lookup | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -151,7 +151,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-230437_01_scripts_rag_ingestion_pipeline_utils.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-230437_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-230437_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -176,3 +178,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Required Changes (test that metadata and digest keys cover the same names) | `tests/rag/ingestion/test_generation_lifecycle.py` | 1 | AC-3, AC-4 | `tests/rag/ingestion/test_generation_lifecycle.py` | Explicit in issue |
 | REQ-007 | Mutation evidence follows the batch convention | `tests/rag/ingestion/test_generation_lifecycle.py` | 1 | AC-3, AC-4 | `tests/rag/ingestion/test_generation_lifecycle.py` | Derived from confirmed evidence |
 | REQ-006 | Documentation Impact (correct the module attribution) | `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md` | 3 | AC-5 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-230437 -->

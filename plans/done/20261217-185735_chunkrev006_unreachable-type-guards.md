@@ -116,8 +116,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Test and baseline | Pending | — | — | |
-| 2 | Remove the guards | Pending | — | — | |
+| 1 | Test and baseline | In Progress | — | — |  |
+| 2 | Remove the guards | In Progress | — | — |  |
 | 3 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -128,7 +128,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-230120_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -150,3 +150,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | AI Implementation Instruction (do not edit models_data, pipeline_utils, pyproject) | `scripts/rag/ingestion/chunk_splitter.py` | 2 | AC-1, AC-2 | `tests/rag/ingestion/test_chunk_splitter.py` | Explicit in issue |
 | REQ-003 | Testing Expectations (TestIsMarkdownSource unchanged); the empty-content test is derived | `tests/rag/ingestion/test_chunk_splitter.py` | 1 | AC-3 | `tests/rag/ingestion/test_chunk_splitter.py` | Derived from confirmed evidence |
 | REQ-005 | Mutation evidence follows the batch convention | `tests/rag/ingestion/test_chunk_splitter.py` | 1 | AC-3 | `tests/rag/ingestion/test_chunk_splitter.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-230120 -->

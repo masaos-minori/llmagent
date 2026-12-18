@@ -14,7 +14,7 @@ Medium
 
 Verified at the evidence revision (HEAD `eefad5978`):
 - `_build_chunk_payload` in `scripts/rag/ingestion/chunk_splitter.py` writes `"1"`, `"chunk"` and `"chunk_splitter"` as literals; the module imports eleven other `pipeline_utils` names and none of the envelope constants. The constants are `ENVELOPE_SCHEMA_VERSION = "1"`, `ARTIFACT_TYPE_CHUNK = "chunk"` and `CREATED_BY_BY_TYPE[ARTIFACT_TYPE_CHUNK] = "chunk_splitter"`; the values agree today.
-- `crawl_persister.py` builds its envelope from the constants (inside a function-local import); `pipeline_utils.py` builds the manifest with `ENVELOPE_SCHEMA_VERSION`.
+- `crawl_persister.py` builds its envelope from the constants (imported in its module-level `pipeline_utils` import block at lines 18-23; corrected 20261218 in Step 3a - the import is no longer function-local); `pipeline_utils.py` builds the manifest with `ENVELOPE_SCHEMA_VERSION`.
 - `uv run python tools/check_contract_drift.py` reports "No drift found" and compares key sets only, so a value drift is invisible to it.
 - The existing contract test `TestChunkPayloadKeyContract` asserts the key set and `read_chunk_json` acceptance, not the envelope values or order.
 
@@ -120,8 +120,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pin the envelope | Pending | — | — | |
-| 2 | Use the constants | Pending | — | — | |
+| 1 | Pin the envelope | In Progress | — | — |  |
+| 2 | Use the constants | In Progress | — | — |  |
 | 3 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -132,7 +132,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-224659_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -154,3 +154,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Constraints (reader unweakened; import direction valid) | `scripts/rag/ingestion/chunk_splitter.py` | 2 | AC-1, AC-2 | `tests/rag/ingestion/test_chunk_splitter.py`, `tests/rag/ingestion/test_generation_lifecycle.py` | Explicit in issue |
 | REQ-003 | Testing Expectations (assert the envelope values equal the constants) | `tests/rag/ingestion/test_chunk_splitter.py` | 1 | AC-3 | `tests/rag/ingestion/test_chunk_splitter.py` | Explicit in issue |
 | REQ-005 | Mutation evidence follows the batch convention | `tests/rag/ingestion/test_chunk_splitter.py` | 1 | AC-3 | `tests/rag/ingestion/test_chunk_splitter.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-224659 -->

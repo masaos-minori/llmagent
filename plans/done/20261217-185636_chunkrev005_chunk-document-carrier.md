@@ -129,9 +129,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Tests | Pending | — | — | |
-| 2 | Carrier function | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Tests | In Progress | — | — |  |
+| 2 | Carrier function | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -142,7 +142,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-225834_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-225834_03_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -165,3 +166,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Testing Expectations (assert source_file and chunking_strategy); placeholder-independence is derived | `tests/rag/ingestion/test_chunk_splitter.py` | 1 | AC-3 | `tests/rag/ingestion/test_chunk_splitter.py` | Derived from confirmed evidence |
 | REQ-006 | Mutation evidence follows the batch convention | `tests/rag/ingestion/test_chunk_splitter.py` | 1 | AC-3 | `tests/rag/ingestion/test_chunk_splitter.py` | Derived from confirmed evidence |
 | REQ-005 | Documentation Impact (Option 1: none required); one sentence added because the doc and code disagreed | `docs/21_rag/rag_02_07_ingestion_pipeline-utils.md` | 3 | AC-4 | N/A | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-225834 -->

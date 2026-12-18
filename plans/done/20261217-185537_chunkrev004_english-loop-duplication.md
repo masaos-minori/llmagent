@@ -132,9 +132,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pinning tests | Pending | — | — | |
-| 2 | Docstrings | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Pinning tests | In Progress | — | — |  |
+| 2 | Docstrings | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -145,7 +145,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-225520_02_scripts_rag_ingestion_chunk_utils.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-225520_03_scripts_rag_ingestion_chunk_english.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-225520_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -170,3 +172,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Implementation Intent Option 1 (name the sentence rule's deviations); the min_chunk deviation corrected by verification | `scripts/rag/ingestion/chunk_english.py` | 2 | AC-1 | `tests/rag/ingestion/test_chunk_splitter.py` | Confirmed by repository evidence |
 | REQ-005 | Constraints (chunk content hashed into the generation id) | `scripts/rag/ingestion/chunk_english.py` | 2 | AC-1 | `tests/rag/ingestion/test_chunk_splitter.py` | Explicit in issue |
 | REQ-003 | Required Changes (state the per-path scope of chunk_overlap) | `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md` | 3 | AC-2 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-225520 -->

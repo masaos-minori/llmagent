@@ -120,8 +120,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Docstring | Pending | — | — | |
-| 2 | Documentation | Pending | — | — | |
+| 1 | Docstring | In Progress | — | — |  |
+| 2 | Documentation | In Progress | — | — |  |
 | 3 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -132,7 +132,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-233136_01_scripts_rag_ingestion_chunk_splitter.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-233136_02_docs_21_rag_rag_01_system_overview.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-233136_03_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -155,3 +157,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Required Changes (both documentation lines use generation-scoped names) | `docs/21_rag/rag_01_system_overview.md` | 2 | AC-2 | N/A | Explicit in issue |
 | REQ-004 | Implementation Intent 3 (generation-scoped sentinel name) | `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md` | 2 | AC-2 | N/A | Explicit in issue |
 | REQ-006 | Acceptance Criteria (rg returns nothing) | N/A: verification only, no file row | 2 | AC-2 | `rg` readback of REQ-006 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-233136 -->

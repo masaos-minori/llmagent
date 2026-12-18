@@ -126,8 +126,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Deletion | Pending | — | — | |
-| 2 | Documentation | Pending | — | — | |
+| 1 | Deletion | In Progress | — | — |  |
+| 2 | Documentation | In Progress | — | — |  |
 | 3 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -138,7 +138,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-232339_01_scripts_rag_ingestion_pipeline_utils.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-232339_02_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-232339_03_docs_21_rag_rag_02_08_ingestion_pipeline-shared.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -161,3 +163,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Documentation Impact (remove the processed-sentinel responsibility) | `docs/21_rag/rag_02_08_ingestion_pipeline-shared.md` | 2 | AC-3 | N/A | Explicit in issue |
 | REQ-005 | Acceptance Criteria (rg returns nothing) | N/A: verification only, no file row | 1 | AC-1 | `rg` readback of AC-1 | Explicit in issue |
 | REQ-006 | Testing Expectations (contract tests pass unchanged) | N/A: verification only, no file row | 1 | AC-2 | `tests/rag/ingestion/test_pipeline_utils_strict.py`, `tests/rag/ingestion/test_chunk_splitter.py`, `tools/check_contract_drift.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-232339 -->
