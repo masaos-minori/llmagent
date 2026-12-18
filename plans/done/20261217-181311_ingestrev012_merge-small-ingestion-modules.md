@@ -32,6 +32,7 @@ Step 2 corrections to the Issue's wording:
 - `tools/check_docstrings.py` accepts a docstring with an em dash anywhere in its text; the neighbouring ingestrev011 Plan keeps the baselined violations as they are, and neither deleted module is in the baseline, so no baseline change is expected; `uv run python tools/check_docstrings.py` after the move confirms it.
 - The tests that patch `rag.ingestion.embedding.time.sleep` keep resolving because the merge goes into `embedding.py` (the reason the Issue gives for the direction).
 - `uv run mypy scripts` reports 503 source files and the ingestion tests collect 530 tests at HEAD `632771286`; the merge removes two modules, so the mypy count becomes 501.
+- Re-verification 20261218 (all twenty-one recorded files unchanged since the evidence revision): recorded baselines corrected against current HEAD — `uv run mypy scripts` reports 500 source files, so the merge takes it to 498; `tests/rag/ingestion` collects 563 tests (unchanged by this Plan). Anchors re-confirmed: `ChunkFactory(` still has 12 occurrences (11 in `tests/rag/ingestion/test_ingester.py`, 1 in `ingester.py`); `factory._embed_and_store(doc_id, path)` is called 11 times (`:304-521`); the wrapper def is at `chunk_preparation.py:77` and the single `executor.submit(self._embed_and_store, ...)` call at `:45`; the import-site inventory is exact (repo-wide name sweep: only the nine code/test files listed plus the two docs name `chunk_preparation` or `document_persistence`). The recorded `DocumentStore(` count of 64 holds but breaks down as 49 in the ingestion scope plus 14 in `tests/db/test_db_store_impl.py` and 1 in `scripts/db/store_protocols.py` — a distinct db-layer `DocumentStore` that never imports `document_persistence`, so those sites are not touched. Docstring baseline re-confirmed: of the four merged-pair modules only `rag/ingestion/document_manager.py` is baselined (`missing separator`); `embedding.py`, `chunk_preparation.py` and `document_persistence.py` are absent because their docstrings already carry an em dash — `embedding.py`'s merged docstring must keep an em dash and `document_manager.py`'s must not gain one. `.importlinter` has no `rag.ingestion` contract; no ingestion module is in `tools/check_module_size_baseline.txt`; `rag.ingestion.embedding.time.sleep` is patched 3 times in `test_ingester.py` and `import time` stays in `embedding.py`. Sizes re-measured unchanged (5282 / 3615 / 6251 / 3347 B). Import detail corrected: `document_manager.py` already imports `sqlite3` and `SQLiteHelper`, so candidate B adds only the `_VALID_LANGS` constant; `embedding.py` already imports `PreparedChunk`, `httpx` and `IngestionFailureReason`, so candidate A adds only the `concurrent.futures` import. UNK-04 resolved: `deploy/deploy.sh` uses `rsync -av --delete` for `scripts/` and `docs/`, so the deleted modules are removed from the deployed tree on the next deploy. Mutation evidence corrected at this re-verification: no test exercises the `DocumentStore.validate_lang` ValueError path (`rg validate_lang tests` finds nothing; the `lang` allowed set is enforced and tested at the crawler `parse_targets_file` boundary in `tests/rag/ingestion/test_crawler_targets_file.py:47-53`), so mutation #2 targets the `get_or_create` case discrimination, covered by the four-case freshness tests at `tests/rag/ingestion/test_ingestion_freshness.py:166-259`. The dependent Plans are archived with their procedure batches — ingestrev001 `20261218-101924`, ingestrev003 `20261218-104852`, ingestrev005 `20261218-111732`, ingestrev007 `20261218-114349`, ingestrev008 `20261218-120233`, ingestrev011 `20261218-122911` — this Plan lands after all six.
 
 ## Problem
 - Two module boundaries are not concern boundaries: a one-way import and a pass-through method carry what the type system already provides, and the indirection forced the unreachable re-tests that the ingestrev008 Plan removes.
@@ -52,7 +53,7 @@ Pure moves of final-shaped code, one candidate per phase, each with the suite gr
 - `REQ-004`: No class is renamed or merged into another; no public signature changes; `.importlinter` and the module-size baseline are unchanged; the failure-reason vocabulary and the executor semantics are unchanged.
 - `REQ-005`: `rg -n "chunk_preparation|document_persistence|_embed_and_store" scripts tests docs` returns nothing except historical statements the ingester doc makes about the merge itself; `uv run python tools/check_mock_patch_targets.py`, `PYTHONPATH=scripts uv run lint-imports`, `uv run python tools/check_docstrings.py` and `uv run python tools/check_module_size.py` are clean.
 - `REQ-006`: Docs: `rag_02_04` and `rag_05_05` cite the surviving modules; `rag_02_04` records the sweep (module sizes, the two merges, the rejected candidates with reasons) as a measurement without a threshold.
-- `REQ-007`: Mutation checks recorded as evidence: removing the `embed_failed` counting condition in `prepare` fails the failure-reason test added by the ingestrev008 Plan; breaking the moved `DocumentStore.validate_lang` fails an existing test.
+- `REQ-007`: Mutation checks recorded as evidence: removing the `embed_failed` counting condition in `prepare` fails the failure-reason test added by the ingestrev008 Plan; breaking the moved `DocumentStore.get_or_create` case discrimination (always returning the skip case) fails the four-case freshness tests (the original formulation, breaking `validate_lang`, was found at the 20261218 re-verification to have no covering test: the `validate_lang` ValueError raise is a second-layer guard tested nowhere directly, the `lang` allowed set being enforced at the crawler targets-parse boundary).
 
 ## Implementation Target Files
 **Freeze status**: Frozen
@@ -93,7 +94,7 @@ Pure moves of final-shaped code, one candidate per phase, each with the suite gr
 - No new test (pure move). The failure-reason test added by the ingestrev008 Plan covers the `(path, reason)` pair and the `embed_failed` count after the wrapper removal.
 - Retargeted: the 11 `_embed_and_store` tests in `tests/rag/ingestion/test_ingester.py` call `ingester._embedding_service.embed_and_store(doc_id, path)`; their patches (`ingester._client.post`, `rag.ingestion.ingester.SQLiteHelper`, `rag.ingestion.embedding.time.sleep`) are unchanged.
 - Counts: the collected test count of `uv run pytest tests/rag -q` before and after the merge is equal.
-- Mutation checks recorded as evidence: remove the `embed_failed` increment condition in `prepare`; break `DocumentStore.validate_lang` (accept any value).
+- Mutation checks recorded as evidence: remove the `embed_failed` increment condition in `prepare`; break the `get_or_create` case discrimination (always return `(None, True, False)`) — the 20261218 re-verification retargeted this mutation because no test exercises the `validate_lang` ValueError path.
 - Coverage: the moved code is measured by `diff-cover` as new lines in the target modules.
 
 ## Documentation Impact
@@ -115,7 +116,7 @@ Pure moves of final-shaped code, one candidate per phase, each with the suite gr
 | UNK-01 | Is one-class-per-file a standing rule, or is module-per-concern descriptive of a past refactor? | No document states a module-count rule; only a maximum-size gate exists | Recommendation recorded and taken: no such rule; merge candidates A and B (Options A and B) | False |
 | UNK-02 | Should the 2 KB sweep become a documented policy with a threshold? | A numeric threshold needs approval (SHARED-006) | Recommendation recorded and taken: record the measurement only, no threshold | False |
 | UNK-03 | Will `ChunkFactory` ever write chunk artifacts (making the merge wrong)? | The chunk batch's review of `chunk_splitter.py` answers it | Recommendation recorded and taken: chunk writing stays in `chunk_splitter.py`; the merge keeps the class separate so reversing it is a move | False |
-| UNK-04 | Does `deploy/deploy.sh` remove files deleted from `scripts/` on the target? | Not read for deletion behavior at this stage | Verified in the deploy hand-off step before deploying: if the rsync lacks deletion, stale `chunk_preparation.py` and `document_persistence.py` remain but are unimported (no runtime effect); the owner decides cleanup | False |
+| UNK-04 | Does `deploy/deploy.sh` remove files deleted from `scripts/` on the target? | None outstanding | Resolved at the 20261218 re-verification: `deploy/deploy.sh` uses `rsync -av --delete` for `scripts/` and `docs/`, so the deleted modules disappear from the deployed tree on the next deploy; the hand-off step still confirms the flags are unchanged at deploy time | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -134,7 +135,7 @@ Pure moves of final-shaped code, one candidate per phase, each with the suite gr
 
 ## Design
 - Path B: eleven target rows, two deleted modules and moved definitions; the four Path B analyses ran per `skills/issue-to-plan/workflow-path-b.md`.
-- Import graph: after the move `embedding.py` gains `concurrent.futures` and `httpx` use already present, plus `PreparedChunk` (already imported); `document_manager.py` gains `sqlite3`, `SQLiteHelper` and `_VALID_LANGS`; no new first-party edge; the former `document_persistence` to `document_manager` edge disappears; no cycle (nothing in `embedding.py` or `document_manager.py` imports the other moved class's old module).
+- Import graph: after the move `embedding.py` gains only the `concurrent.futures` import (`httpx`, `PreparedChunk` and `IngestionFailureReason` are already imported there); `document_manager.py` gains only the `_VALID_LANGS` constant (`sqlite3` and `SQLiteHelper` are already imported there); no new first-party edge; the former `document_persistence` to `document_manager` edge disappears; no cycle (nothing in `embedding.py` or `document_manager.py` imports the other moved class's old module).
 - Consumer scan: `ChunkFactory` is constructed in `ingester.py` and tests; `DocumentStore` in `ingester.py`, `transaction_commit.py` and tests; patch targets `rag.ingestion.ingester.SQLiteHelper` and `rag.ingestion.embedding.time.sleep` keep resolving; `check_mock_patch_targets.py` guards the rest.
 - Data ownership: unchanged; the moves relocate definitions.
 - Error handling: unchanged; the `prepare` exception set and failure strings are identical.
@@ -175,9 +176,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Candidate A, move and wrapper removal | Pending | — | — | |
-| 2 | Candidate B, move | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Candidate A, move and wrapper removal | In Progress | — | — |  |
+| 2 | Candidate B, move | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification, mutation checks and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -188,7 +189,17 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-123737_01_scripts_rag_ingestion_embedding.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-123737_02_scripts_rag_ingestion_chunk_preparation.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-123737_03_scripts_rag_ingestion_document_manager.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-123737_04_scripts_rag_ingestion_document_persistence.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-123737_05_scripts_rag_ingestion_ingester.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261218-123737_06_scripts_rag_ingestion_transaction_commit.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-123737_07_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-123737_08_tests_rag_ingestion_test_rag_ingester.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-123737_09_tests_rag_ingestion_test_ingestion_freshness.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-123737_10_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-123737_11_docs_21_rag_rag_05_05-constraints-reference.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -227,3 +238,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Documentation Impact; rag_05_05 is a second citing document found in verification | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | 3 | AC-5 | N/A | Confirmed by repository evidence |
 | REQ-006 | Documentation Impact; rag_05_05 is a second citing document found in verification | `docs/21_rag/rag_05_05-constraints-reference.md` | 3 | AC-5 | N/A | Confirmed by repository evidence |
 | REQ-007 | Testing Expectations (mutation check) | N/A: verification only, no file row | 4 | AC-4 | `tests/rag/ingestion/test_ingester.py`, `tests/rag/ingestion/test_ingestion_freshness.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-123737 -->

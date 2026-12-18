@@ -1,0 +1,90 @@
+# Implementation procedure: tests/rag/ingestion/test_ingester.py
+
+## Goal
+
+Retarget this test module after candidate A: import `ChunkFactory` from `rag.ingestion.embedding`, replace the 11 `factory._embed_and_store(doc_id, path)` calls with direct `EmbeddingService.embed_and_store` calls, and remove every surviving textual mention of the deleted wrapper (REQ-001, REQ-002, REQ-003).
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+
+## Assumptions
+- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: imports `from rag.ingestion.chunk_preparation import ChunkFactory` at `:26` and `from rag.ingestion.document_persistence import DocumentStore` at `:28`; the module docstring line "Covers _embed_and_store(), ingest_url_group(), and --force reinsert behavior." at `:4`; the section banner `# ── _embed_and_store() ──...` at `:272`; `TestEmbedAndStore` at `:275` with class docstring "Tests for _embed_and_store(): verifies chunk_index and normalized_content passthrough." at `:276`; inside its 11 tests, `factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)` at `:303-520` immediately followed by `result = factory._embed_and_store(doc_id, path)` at `:304-521`, and `factory` is used nowhere else in those tests (11 constructions, 11 wrapper calls, no other use — re-counted).
+- Patches in these tests: `patch.object(ingester._client, "post", ...)`, `patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db)` and 3 patches of `rag.ingestion.embedding.time.sleep` — all stay unchanged (plan Tests section).
+- Cross-batch: the ingestrev005 batch `20261218-111732`, ingestrev007 `20261218-114349`, ingestrev008 `20261218-120233` and ingestrev009 `20261218-121230` add or edit other tests in this file; the whole Plan lands after those batches (plan Dependencies), so the anchors here are re-located by text before editing.
+- Landing order: candidate A phase (with seq 01, 02, 05, 08) for the `ChunkFactory` import and wrapper retarget; candidate B phase (with seq 03, 04, 06, 09) for the `DocumentStore` import line.
+
+## Design decisions
+- Retarget each call to `result = ingester._embedding_service.embed_and_store(doc_id, path)` — the service the test already builds and hands to the factory (REQ-002, plan Tests section); delete the now-unused `factory = ChunkFactory(...)` construction lines and, once no use remains, the `ChunkFactory` import itself (ruff F401). The plan's test-side `ChunkFactory`-from-`rag.ingestion.embedding` import requirement is carried by `tests/rag/ingestion/test_rag_ingester.py` (seq 08).
+- Rewrite the three textual mentions of the deleted wrapper: the `:4` module-docstring coverage line, the `:272` section banner and the `:276` class docstring, naming `EmbeddingService.embed_and_store` instead (REQ-005 grep cleanliness). The class name `TestEmbedAndStore` stays — it names the service method, not the deleted private wrapper (no rename of production classes, REQ-004 of the plan).
+- Assertions, fixtures and patches are untouched: this is a call-path retarget, not a behavior change (REQ-002).
+- `DocumentStore` import line: point at `rag.ingestion.document_manager` in the candidate B phase.
+
+## Alternatives considered
+- Keeping the factory construction and calling `prepare` for a single file instead of the service method: rejected — the tests verify per-chunk passthrough of `chunk_index` and `normalized_content`; routing them through `prepare` would change what is exercised and weaken the assertions the plan forbids changing (REQ-002).
+
+## Implementation
+### Target file
+`tests/rag/ingestion/test_ingester.py`
+
+### Procedure
+- Candidate A phase: retarget the 11 calls per Design decisions, delete the unused factory constructions and the `ChunkFactory` import line, rewrite the three wrapper mentions; run `uv run pytest tests/rag/ingestion -q` and `uv run ruff check` before the seq 02 deletion. Candidate B phase: change the `DocumentStore` import to `rag.ingestion.document_manager`.
+
+### Method
+- Plan Phases 1 and 2 respectively; text-anchor the edits (the file shifts with the dependency batches' tests).
+
+### Details
+- After Phase 1: `rg -n "_embed_and_store" tests` reports nothing (AC-2); collected test count in this file is unchanged (no test added or removed).
+
+## Compatibility considerations
+- `rag.ingestion.embedding.time.sleep` patches keep resolving (merge direction chosen for this, plan Step 2 correction); `check_mock_patch_targets.py` stays clean.
+- The failure-reason test for `ChunkFactory.prepare` added by the ingestrev008 batch covers the moved `prepare` after the wrapper removal (plan Tests section: no new test here).
+
+## Security considerations
+N/A: test call-path retarget.
+
+## Rollback considerations
+N/A: revert the commit.
+
+## Validation plan
+| Target File/Module | Testing Strategy | Tool / Command | Expected Outcome |
+|---|---|---|---|
+| `tests/rag/ingestion/test_ingester.py` | read-back | `rg -n "_embed_and_store" scripts tests` | No hits after Phase 1 (AC-2) |
+| Retargeted tests | regression | `uv run pytest tests/rag/ingestion/test_ingester.py -q` | Green, same test count (AC-2) |
+| Whole suite | regression | `uv run pytest tests/rag -q` | Green, count unchanged (AC-6) |
+| Lint | static | `uv run ruff check` | No unused import (AC-6) |
+
+## Completion criteria
+- The 11 tests call the service method directly, no text or import in the file names the deleted wrapper or the old modules, and the suite and lint are green with the same collected count (REQ-001, REQ-002, REQ-003, AC-2).
+
+## Out of Scope
+- The class move (seq 01), the module deletions (seq 02, 04), the other import retargets (seq 05, 06, 08, 09), tests of other Plans' features in this file.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Implement the change described in Implementation > Procedure/Method/Details (both phases) | Pending | — | — | |
+| 2 | Retarget the 11 wrapper tests (no new tests added) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by seq 10, 11 |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-001` (import retargeted); `REQ-002` (11 wrapper calls retargeted, assertions unchanged); `REQ-003` (DocumentStore import retargeted)
+- **Source issue**: issues/20261214-215056_ingestrev012_merge-small-ingestion-modules.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261217-181311_ingestrev012_merge-small-ingestion-modules.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261218-123737
+- **Related target files**: `tests/rag/ingestion/test_ingester.py`
