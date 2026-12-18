@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Routing-result and journal paragraphs extended 20261218; docs gates and detect_stale_references green |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Routing-result and journal paragraphs extended 20261218; docs gates and detect_stale_references green |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log

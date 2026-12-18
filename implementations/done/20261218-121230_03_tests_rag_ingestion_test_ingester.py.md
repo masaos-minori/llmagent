@@ -56,9 +56,9 @@ N/A: revert the commit (revert together with seq 01 — the name must move atomi
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Call site renamed at test_ingester.py:1798; assertions unchanged; directory green |
 | 2 | N/A: test owner is seq 02 | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Call site renamed at test_ingester.py:1798; assertions unchanged; directory green |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation owned by seq 04/05 |
 
 ### Blocker Log

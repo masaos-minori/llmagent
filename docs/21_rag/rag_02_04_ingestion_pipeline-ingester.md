@@ -117,14 +117,18 @@ routes, with keys taken from the payload present only when the payload is readab
 is not counted toward `n_embed_failed`), chunk files rejected during grouping reach
 `failed/` the same way, and the per-file routing result for every move attempt.
 `FileRouter.route()` returns one result per attempted file with its source, destination,
-failure reason, and one of the statuses `moved`, `failed`, `skipped_conflict`, or
+failure reason, sidecar-write outcome, and one of the statuses `moved`, `failed`, `skipped_conflict`, or
 `db_committed_routing_pending`; `shutil.move` stays the mechanism, and
 `db_committed_routing_pending` marks a file whose transaction committed before its move
-failed, so the file is still pending routing while its rows are already in the DB.
+failed, so the file is still pending routing while its rows are already in the DB. When the
+`.error.json` write fails for a failed file, the failure text is on that file's result, the
+file still moves, routing continues, and the process exit status is unchanged.
 
 Each move attempt appends one line to the append-only `journal.jsonl` under `rag-src/`;
 the field names are the ones `scripts/rag/ingestion/file_routing.py` writes, and a journal
-write failure is logged without stopping routing. An attempt already recorded as `moved` is
+write failure is logged without stopping routing. When the sidecar write for a failed file
+failed, the line also carries the sidecar-write failure text; the field is absent when no
+write failed. An attempt already recorded as `moved` is
 not re-attempted, so a retried run reports the recorded status without appending a new line
 and finishes routing without duplicate DB rows.
 

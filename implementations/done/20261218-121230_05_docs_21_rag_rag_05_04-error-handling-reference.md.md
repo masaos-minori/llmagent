@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | RagIngester table gained the sidecar-write-failure row after the sqlite3.Error row 20261218; :90 key-set sentence untouched; docs gates green |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | RagIngester table gained the sidecar-write-failure row after the sqlite3.Error row 20261218; :90 key-set sentence untouched; docs gates green |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log

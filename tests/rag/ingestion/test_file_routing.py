@@ -3,6 +3,9 @@
 Pins for rag.ingestion.file_routing (Plan ragrem010, REQ-006): the .error.json
 sidecar carries the canonical envelope keys sourced from the pipeline_utils
 constants, and the payload-derived keys follow the documented presence rules.
+Plan ingestrev009 adds the route-level sidecar observability: a failed sidecar
+write is reported in the routing result and the journal without stopping the
+move, and a successful write leaves the field unset.
 """
 
 from __future__ import annotations
@@ -11,7 +14,8 @@ from pathlib import Path
 from typing import Any
 
 import orjson
-from rag.ingestion.file_routing import FileRouter
+import pytest
+from rag.ingestion.file_routing import FileRouter, RoutingStatus
 from rag.ingestion.pipeline_utils import (
     ARTIFACT_TYPE_CHUNK,
     ENVELOPE_SCHEMA_VERSION,
@@ -49,11 +53,11 @@ def _write_chunk_payload(tmp_path: Path, **overrides: Any) -> Path:
     return path
 
 
-class TestWriteErrorMetadata:
+class TestBuildErrorMetadata:
     def _metadata(self, tmp_path: Path, **overrides: Any) -> dict:
         router = FileRouter(tmp_path / "registered", tmp_path / "chunk")
         path = _write_chunk_payload(tmp_path, **overrides)
-        return router.write_error_metadata(path, "parse_failed")
+        return router.build_error_metadata(path, "parse_failed")
 
     def test_parsed_branch_carries_the_canonical_envelope(self, tmp_path: Path) -> None:
         metadata = self._metadata(tmp_path)
@@ -105,3 +109,44 @@ class TestRouteSidecar:
         payload = orjson.loads(sidecar.read_bytes())
         assert payload["artifact_type"] == ARTIFACT_TYPE_CHUNK
         assert payload["failure_reason"] == "validation_failed"
+
+    def test_sidecar_write_failure_is_reported_and_file_still_moves(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        router = FileRouter(tmp_path / "registered", tmp_path / "chunk")
+        path = _write_chunk_payload(tmp_path, chunk_type="bogus")
+
+        real_write_bytes = Path.write_bytes
+
+        def failing_sidecar_write(self: Path, data: bytes) -> int:
+            if self.name.endswith(".error.json"):
+                raise OSError("disk full")
+            return real_write_bytes(self, data)
+
+        monkeypatch.setattr(Path, "write_bytes", failing_sidecar_write)
+
+        results = router.route([], [(path, "validation_failed")])
+
+        assert results[0].status is RoutingStatus.MOVED
+        assert results[0].sidecar_error
+        assert (tmp_path / "failed" / path.name).exists()
+        assert not (tmp_path / "failed" / f"{path.stem}.error.json").exists()
+        journal = [
+            orjson.loads(line)
+            for line in (tmp_path / "journal.jsonl").read_bytes().splitlines()
+        ]
+        assert journal[-1]["sidecar_error"]
+
+    def test_sidecar_success_leaves_error_field_unset(self, tmp_path: Path) -> None:
+        router = FileRouter(tmp_path / "registered", tmp_path / "chunk")
+        path = _write_chunk_payload(tmp_path, chunk_type="bogus")
+
+        results = router.route([], [(path, "validation_failed")])
+
+        assert results[0].status is RoutingStatus.MOVED
+        assert results[0].sidecar_error is None
+        journal = [
+            orjson.loads(line)
+            for line in (tmp_path / "journal.jsonl").read_bytes().splitlines()
+        ]
+        assert "sidecar_error" not in journal[-1]

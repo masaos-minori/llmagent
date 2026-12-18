@@ -6,13 +6,15 @@ Isolate chunk destination routing from ingester.py into FileRouter class.
 Chunk files are routed based on success/failure:
 - Successful chunks → rag-src/registered/
 - Failed chunks → rag-src/failed/ next to their .error.json
-- Error metadata (.error.json) written for failed chunks
+- The .error.json sidecar is written for failed chunks when the destination is writable;
+  a write failure is reported through the RoutingResult and the journal
 - Every move attempt returns one RoutingResult and appends one line to the append-only
   rag-src/journal.jsonl, so a retried run never re-attempts a completed move
 """
 
 import datetime
 import os
+import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -57,12 +59,13 @@ class RoutingStatus(StrEnum):
 
 @dataclass(frozen=True)
 class RoutingResult:
-    """One per-file routing attempt: source, destination, status, and failure reason."""
+    """One per-file routing attempt: source, destination, status, failure reason, sidecar outcome."""
 
     source: Path
     destination: Path
     status: RoutingStatus
     failure_reason: str | None = None
+    sidecar_error: str | None = None
 
 
 _RUN_START = datetime.datetime.now(datetime.UTC)
@@ -75,7 +78,7 @@ def _run_id() -> str:
 
 def _journal_entry(result: RoutingResult) -> dict[str, object]:
     """Build one journal line from a routing result."""
-    return {
+    entry: dict[str, object] = {
         "run_id": _run_id(),
         "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
         "source": str(result.source),
@@ -83,6 +86,9 @@ def _journal_entry(result: RoutingResult) -> dict[str, object]:
         "status": str(result.status),
         "failure_reason": result.failure_reason,
     }
+    if result.sidecar_error is not None:
+        entry["sidecar_error"] = result.sidecar_error
+    return entry
 
 
 def append_journal_entry(journal_path: Path, entry: dict[str, object]) -> None:
@@ -104,7 +110,7 @@ def append_journal_entry(journal_path: Path, entry: dict[str, object]) -> None:
 
 
 class FileRouter:
-    """Routes chunk files based on ingestion success/failure and writes error metadata."""
+    """Routes chunk files based on ingestion success/failure."""
 
     def __init__(
         self,
@@ -124,7 +130,7 @@ class FileRouter:
     def route(
         self, successful_paths: list[Path], failed_paths: list[tuple[Path, str]]
     ) -> list[RoutingResult]:
-        """Route chunk files based on success/failure: successful→registered/, failed→failed/ with a .error.json sidecar always written for each failed file; one RoutingResult is returned per attempted file.
+        """Route chunk files based on success/failure: successful→registered/, failed→failed/ with a .error.json sidecar attempted for each failed file, its outcome reported in the result's sidecar_error field; one RoutingResult is returned per attempted file.
 
         A file whose journal entry is already recorded as moved is not re-attempted, so a
         retried run finishes routing without duplicate work. An existing destination name is
@@ -152,8 +158,6 @@ class FileRouter:
                 )
                 continue
             try:
-                import shutil
-
                 shutil.move(str(path), str(dest))
             except OSError as e:
                 chunk_url = ""
@@ -197,18 +201,8 @@ class FileRouter:
                 results.append(RoutingResult(path, dest, RoutingStatus.MOVED, reason))
                 continue
 
-            error_metadata = self.write_error_metadata(path, reason)
-            if error_metadata is not None:
-                error_path = failed_dir / f"{path.stem}.error.json"
-                try:
-                    error_path.write_bytes(orjson.dumps(error_metadata))
-                except OSError as e:
-                    logger.warning(
-                        "Failed to write .error.json metadata for %s: %s",
-                        path,
-                        e,
-                        extra={"stage_name": "ingester"},
-                    )
+            error_metadata = self.build_error_metadata(path, reason)
+            sidecar_error = self._write_error_sidecar(path, failed_dir, error_metadata)
 
             if not _is_known_reason(reason):
                 logger.warning("Unknown ingest failure reason %s for %s", reason, path)
@@ -218,14 +212,16 @@ class FileRouter:
                     self._record_attempt(
                         journal_path,
                         RoutingResult(
-                            path, dest, RoutingStatus.SKIPPED_CONFLICT, reason
+                            path,
+                            dest,
+                            RoutingStatus.SKIPPED_CONFLICT,
+                            reason,
+                            sidecar_error,
                         ),
                     )
                 )
                 continue
             try:
-                import shutil
-
                 shutil.move(str(path), str(dest))
             except OSError as e:
                 logger.warning(
@@ -238,13 +234,18 @@ class FileRouter:
                 results.append(
                     self._record_attempt(
                         journal_path,
-                        RoutingResult(path, dest, RoutingStatus.FAILED, reason),
+                        RoutingResult(
+                            path, dest, RoutingStatus.FAILED, reason, sidecar_error
+                        ),
                     )
                 )
                 continue
             results.append(
                 self._record_attempt(
-                    journal_path, RoutingResult(path, dest, RoutingStatus.MOVED, reason)
+                    journal_path,
+                    RoutingResult(
+                        path, dest, RoutingStatus.MOVED, reason, sidecar_error
+                    ),
                 )
             )
 
@@ -277,9 +278,31 @@ class FileRouter:
         append_journal_entry(journal_path, _journal_entry(result))
         return result
 
-    def write_error_metadata(self, path: Path, failure_reason: str) -> dict:
-        """Write .error.json metadata for a failed chunk; a sidecar is always returned.
+    def _write_error_sidecar(
+        self, path: Path, failed_dir: Path, metadata: dict[str, object]
+    ) -> str | None:
+        """Write the .error.json sidecar for a failed chunk; return the failure text or None.
 
+        The WARNING on OSError is logged, not raised: the routing move continues
+        and the caller reports the returned text in the routing result.
+        """
+        error_path = failed_dir / f"{path.stem}.error.json"
+        try:
+            error_path.write_bytes(orjson.dumps(metadata))
+        except OSError as e:
+            logger.warning(
+                "Failed to write .error.json metadata for %s: %s",
+                path,
+                e,
+                extra={"stage_name": "ingester"},
+            )
+            return str(e)
+        return None
+
+    def build_error_metadata(self, path: Path, failure_reason: str) -> dict:
+        """Build the .error.json sidecar dictionary for a failed chunk; a sidecar is always returned.
+
+        The method performs no write; _write_error_sidecar owns the filesystem step.
         Both branches carry the envelope keys ``schema_version`` (from
         ``ENVELOPE_SCHEMA_VERSION``) and ``artifact_type`` (``chunk``) plus the
         ``rag_ingester`` creator. Payload-derived keys (url, chunk_index,

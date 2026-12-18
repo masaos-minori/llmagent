@@ -1795,7 +1795,7 @@ class TestActiveGenerationResolution:
         )
         ingester = _make_ingester(tmp_path)
 
-        metadata = ingester._file_router.write_error_metadata(path, "parse_failed")
+        metadata = ingester._file_router.build_error_metadata(path, "parse_failed")
 
         assert metadata["chunk_index"] == 3
         assert isinstance(metadata["chunk_index"], int)
