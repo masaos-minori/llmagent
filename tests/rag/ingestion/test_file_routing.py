@@ -225,7 +225,9 @@ class TestJournalReadCache:
         # An operator edits the journal between runs: another moved source.
         journal_path = tmp_path / "journal.jsonl"
         with journal_path.open("ab") as handle:
-            handle.write(orjson.dumps({"source": str(other), "status": "moved"}) + b"\n")
+            handle.write(
+                orjson.dumps({"source": str(other), "status": "moved"}) + b"\n"
+            )
 
         router.begin_run()
         second = router.route([other], [])
