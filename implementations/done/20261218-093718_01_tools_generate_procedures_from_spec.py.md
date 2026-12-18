@@ -78,10 +78,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the companion tests and confirm the two companion tests fail on the current code (Companion test files) | Pending | — | — | |
-| 2 | Change `render_document` and the import (Implementation > Procedure steps 2-3) | Pending | — | — | |
-| 3 | Update the module and function docstrings (Implementation > Procedure step 4) | Pending | — | — | |
-| 4 | Run the validation sequence (Validation plan; `rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the companion tests and confirm the two companion tests fail on the current code (Companion test files) | Completed | 20261218-095319 | 20261218-095430 | Files: tools/generate_procedures_from_spec.py, tests/tools/test_generate_procedures_from_spec.py; Step 2 stale check clean red run: 4 failed/9 passed; Files: tests/tools/test_generate_procedures_from_spec.py |
+| 2 | Change `render_document` and the import (Implementation > Procedure steps 2-3) | Completed | 20261218-095430 | 20261218-095430 | Files: tools/generate_procedures_from_spec.py |
+| 3 | Update the module and function docstrings (Implementation > Procedure step 4) | Completed | 20261218-095430 | 20261218-095430 | module and render_document docstrings; docs: the docs/00_index.md tools/ row maps to tools/TOOL_DESCRIPTIONS.md, updated by the seq 03 procedure of the same Plan |
+| 4 | Run the validation sequence (Validation plan; `rules/toolchain.md`) | Completed | 20261218-095430 | 20261218-095828 | ruff, mypy, bandit, gates, 13 targeted tests, traceability, smoke passed; end-of-batch full suite 19923 passed, 1 skipped; coverage and diff-cover N/A: no scripts/ change; the batch tool set N/A by template row number, corrected |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

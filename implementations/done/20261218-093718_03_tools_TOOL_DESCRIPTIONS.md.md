@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the two rows (Implementation > Procedure steps 1-2) | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` "When to run which tool" (Validation plan) | Pending | — | — | |
+| 1 | Edit the two rows (Implementation > Procedure steps 1-2) | Completed | 20261218-095448 | 20261218-095508 | Files: tools/TOOL_DESCRIPTIONS.md; Step 2 stale check clean two rows edited (2 lines changed) |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` "When to run which tool" (Validation plan) | Completed | 20261218-095821 | 20261218-095821 | sync check and gates passed; awaiting end-of-batch full-suite run; full suite 19923 passed, 1 skipped (-n logical, repo_scan deselected); coverage and diff-cover N/A: no scripts/ change |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
