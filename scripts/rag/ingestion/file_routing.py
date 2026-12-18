@@ -91,10 +91,11 @@ def _journal_entry(result: RoutingResult) -> dict[str, object]:
     return entry
 
 
-def append_journal_entry(journal_path: Path, entry: dict[str, object]) -> None:
+def append_journal_entry(journal_path: Path, entry: dict[str, object]) -> bool:
     """Append one JSONL line to the routing journal; the journal is append-only.
 
-    A journal write failure is logged and does not stop routing, so the move attempt itself is
+    Returns True when the entry was written and False when the append failed:
+    a journal write failure is logged and does not stop routing, so the move attempt itself is
     still reported to the caller.
     """
     try:
@@ -107,6 +108,8 @@ def append_journal_entry(journal_path: Path, entry: dict[str, object]) -> None:
             e,
             extra={"stage_name": "ingester"},
         )
+        return False
+    return True
 
 
 class FileRouter:
@@ -126,6 +129,11 @@ class FileRouter:
         self._registered_dir = registered_dir
         self._chunk_dir = chunk_dir
         self._read_chunk = read_chunk
+        self._moved_cache: set[str] | None = None
+
+    def begin_run(self) -> None:
+        """Drop the per-run moved-set cache so the next route() re-reads the journal."""
+        self._moved_cache = None
 
     def route(
         self, successful_paths: list[Path], failed_paths: list[tuple[Path, str]]
@@ -141,7 +149,9 @@ class FileRouter:
         failed_dir = self._chunk_dir.parent / "failed"
         failed_dir.mkdir(parents=True, exist_ok=True)
         journal_path = self._journal_path()
-        already_moved = self._journal_moved_sources(journal_path)
+        if self._moved_cache is None:
+            self._moved_cache = self._journal_moved_sources(journal_path)
+        already_moved = self._moved_cache
 
         results: list[RoutingResult] = []
         for path in successful_paths:
@@ -256,26 +266,45 @@ class FileRouter:
         return self._chunk_dir.parent / "journal.jsonl"
 
     def _journal_moved_sources(self, journal_path: Path) -> set[str]:
-        """Return the sources the journal already records as moved (skip them on retry)."""
+        """Return the sources the journal already records as moved (skip them on retry).
+
+        Unparsable lines are counted and reported with exactly one WARNING for the load;
+        parsing continues with the remaining lines. A missing or unreadable journal keeps
+        returning the empty set without a new warning.
+        """
         try:
             lines = journal_path.read_bytes().splitlines()
         except OSError:
             return set()
         moved: set[str] = set()
+        damaged = 0
         for line in lines:
             try:
                 entry = orjson.loads(line)
             except orjson.JSONDecodeError:
+                damaged += 1
                 continue
             if entry.get("status") == str(RoutingStatus.MOVED):
                 moved.add(str(entry.get("source", "")))
+        if damaged:
+            logger.warning(
+                "Routing journal %s has %d unparsable line(s); the moved set was built from the rest",
+                journal_path,
+                damaged,
+            )
         return moved
 
     def _record_attempt(
         self, journal_path: Path, result: RoutingResult
     ) -> RoutingResult:
-        """Append one journal line for the attempt and return its result."""
-        append_journal_entry(journal_path, _journal_entry(result))
+        """Append one journal line for the attempt and return its result.
+
+        A successful ``moved`` append extends the per-run moved-set cache; a failed
+        append records nothing, so the source is not skipped on the next call.
+        """
+        if append_journal_entry(journal_path, _journal_entry(result)):
+            if result.status is RoutingStatus.MOVED and self._moved_cache is not None:
+                self._moved_cache.add(str(result.source))
         return result
 
     def _write_error_sidecar(

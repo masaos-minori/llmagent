@@ -130,7 +130,13 @@ write failure is logged without stopping routing. When the sidecar write for a f
 failed, the line also carries the sidecar-write failure text; the field is absent when no
 write failed. An attempt already recorded as `moved` is
 not re-attempted, so a retried run reports the recorded status without appending a new line
-and finishes routing without duplicate DB rows.
+and finishes routing without duplicate DB rows. The journal is read once per run: the run's
+first routing decision loads the recorded moves, and moves recorded during the run are
+honored without a re-read. A line that cannot be parsed is skipped and reported with one
+warning for that load, and routing proceeds on the lines that parsed. The journal is never
+deleted by the pipeline code and has no automated retention; an operator may truncate or
+archive it only when `chunk/` holds no file an earlier run reported as moved, normally
+after a run that left `chunk/` empty, and edits belong between runs.
 
 Destination conflict rule: when the destination name already exists the existing file is
 kept, the attempt is recorded as `skipped_conflict`, and the incoming file stays where it is.

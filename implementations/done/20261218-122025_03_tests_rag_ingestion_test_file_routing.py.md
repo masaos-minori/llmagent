@@ -6,11 +6,11 @@ Add the four journal tests to `tests/rag/ingestion/test_file_routing.py` — rec
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: payload fixture `_write_chunk_payload` at `:41`; `TestWriteErrorMetadata` at `:52`; `TestRouteSidecar` at `:97` running `router.route(...)` over the `registered`/`chunk`/`failed` layout under `tmp_path` — the fixture style the journal tests reuse. The file has no test that counts journal reads or covers a damaged journal line (plan Target Files row, re-confirmed).
+- Verification 20261218 at HEAD `ffeb61e10` plus the landed 121230 batch: superseded — the ingestrev009 batch `20261218-121230` (its seq 02) already landed and edited this file: its two sidecar tests sit in `TestRouteSidecar` and the builder test class landed as `TestBuildErrorMetadata`. Anchors re-measured: payload fixture `_write_chunk_payload` at `:45`; the builder test class at `:56`; `TestRouteSidecar` at `:101` running `router.route(...)` over the `registered`/`chunk`/`failed` layout under `tmp_path` — the fixture style the journal tests reuse. The file has no test that counts journal reads or covers a damaged journal line (plan Target Files row, re-confirmed).
 - The journal file for this layout sits at the router's `rag-src` root (`tmp_path/journal.jsonl` in these fixtures); re-anchor the exact path against `FileRouter._journal_path()` at implementation time.
-- The read-counting wrapper counts only journal-file reads: the loader path is `journal_path.read_bytes()` (`scripts/rag/ingestion/file_routing.py:248`); other reads in the flow (payload parsing) must not be counted (plan Tests wording "count reads of the journal file through a wrapper around `Path.read_bytes`").
+- The read-counting wrapper counts only journal-file reads: the loader path is `journal_path.read_bytes()` (`scripts/rag/ingestion/file_routing.py:261`, re-anchored); other reads in the flow (payload parsing) must not be counted (plan Tests wording "count reads of the journal file through a wrapper around `Path.read_bytes`").
 - Recorded expectations against the current code (plan Phase 1): the single-read, reset and damage tests fail (no cache, no `begin_run`, no warning today); the failed-append test passes before and after — it guards the new cache against a wrong refresh policy.
-- Cross-batch: the ingestrev009 batch `20261218-121230` (its seq 02) adds two sidecar tests and the builder rename to this file; different tests, compatible in any landing order (plan Assumptions). `tests/rag/ingestion/test_ingestion_summary.py` stays unmodified (plan Reference Files row).
+- Cross-batch: the ingestrev009 batch `20261218-121230` (its seq 02) already landed, adding its two sidecar tests and the builder rename to this file; different tests, landed in the recorded order (plan Assumptions). `tests/rag/ingestion/test_ingestion_summary.py` stays unmodified (plan Reference Files row).
 
 ## Design decisions
 - Four new tests (names from plan Tests, kept exact): `test_journal_is_read_once_per_run_and_appended_entry_is_honored` (new), `test_begin_run_rereads_an_edited_journal` (new), `test_damaged_journal_line_warns_once_and_routing_continues` (new), `test_failed_journal_append_does_not_mark_the_source_moved` (new); grouped in a new journal-cache test class next to `TestRouteSidecar` (class name at implementer discretion, file style `Test*`).
@@ -32,7 +32,7 @@ Add the four journal tests to `tests/rag/ingestion/test_file_routing.py` — rec
 - Plan Phase 2 (with seq 01/02): leave the tests unmodified; they turn green with the cache, `begin_run` and the damage warning.
 
 ### Method
-- Run `uv run pytest tests/rag/ingestion/test_file_routing.py -q` at each phase; run the three mutation checks after Phase 2 and record results; suite delta +4 recorded against the 563-collected directory baseline (20261218).
+- Run `uv run pytest tests/rag/ingestion/test_file_routing.py -q` at each phase; run the three mutation checks after Phase 2 and record results; suite delta +4 recorded against the 593-collected directory baseline (re-measured 20261218 after the landed 121230 batch; the generation-time baseline was 563).
 
 ### Details
 - Patched failure injection must target only the journal file (by path name match), keeping moves and payload reads real.
@@ -66,9 +66,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add/update tests per Validation plan (this file is a test owner) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
+| 2 | Add/update tests per Validation plan (this file is a test owner) | Completed | — | — |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation owned by seq 04/05 |
 
 ### Blocker Log

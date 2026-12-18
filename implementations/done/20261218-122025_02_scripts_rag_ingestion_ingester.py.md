@@ -6,12 +6,12 @@ Make `scripts/rag/ingestion/ingester.py` mark the run boundary for the routing j
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: `FileRouter` is built once per instance in `RagIngester.__init__` (`self._file_router = FileRouter(self._registered_dir, self._chunk_dir)` at `:185`); `ingest_all` starts at `:224` and its per-run resets `self._routing_results = []` at `:246` and `self._rolled_back_chunks = 0` at `:247` sit before the capacity guard at `:248`; the four `self._file_router.route(...)` call sites are at `:399`, `:447`, `:523`, `:531`. File is 26691 B.
-- `begin_run` is created by seq 01 (`scripts/rag/ingestion/file_routing.py`); this row only calls it. Landing order (plan Dependencies): after the ingestrev009 batch `20261218-121230`; the four route call sites are not touched here.
+- Verification 20261218 at HEAD `ffeb61e10`: superseded — the file is no longer unchanged since the evidence revision `632771286` (the ingestrev001 `c16f60dca`, ingestrev004 `e7bbc494e`, ingestrev005 `a1eb72837` and ingestrev007 `6436b43ee` batches edited it); anchors re-measured: `FileRouter` is built once per instance in `RagIngester.__init__` (`self._file_router = FileRouter(` at `:193`); `ingest_all` starts at `:237` and its per-run resets `self._routing_results = []` at `:263` and `self._rolled_back_chunks = 0` at `:264` sit before the capacity guard at `:265`; the four `self._file_router.route(...)` call sites are at `:423`, `:473`, `:544`, `:552`. File is 28077 B.
+- `begin_run` is created by seq 01 (`scripts/rag/ingestion/file_routing.py`); this row only calls it. Landing order (plan Dependencies): satisfied — the ingestrev009 batch `20261218-121230` landed before this procedure; the four route call sites are not touched here.
 - Cross-batch on this file: the ingestrev001, ingestrev003 (seq 01 of the batch `20261218-104852` area) and ingestrev005 batches edit other statements of `ingest_all` and its docstrings (plan Assumptions): this row adds one call next to the existing resets; compatible in any landing order. Re-anchor by statement text.
 
 ## Design decisions
-- One added statement `self._file_router.begin_run()` next to the two existing reset statements at `:246-247` (before the capacity guard), because the resets are the file's existing per-run boundary and the journal cache must reset with them (REQ-001; plan UNK-04 taken).
+- One added statement `self._file_router.begin_run()` next to the two existing reset statements at `:263-264` (re-anchored; before the capacity guard), because the resets are the file's existing per-run boundary and the journal cache must reset with them (REQ-001; plan UNK-04 taken).
 - No new counter, no summary field, no docstring restructure beyond stating the reset where the behavior needs naming: the run-boundary statement is code-visible and the journal prose lives in the docs rows (seq 04/05).
 
 ## Alternatives considered
@@ -23,7 +23,7 @@ Make `scripts/rag/ingestion/ingester.py` mark the run boundary for the routing j
 `scripts/rag/ingestion/ingester.py`
 
 ### Procedure
-- Add the `begin_run` call at the `:246-247` reset site; touch no other statement in the file.
+- Add the `begin_run` call at the `:263-264` reset site (re-anchored); touch no other statement in the file.
 
 ### Method
 - Plan Phase 2, together with seq 01 and seq 03; run `uv run pytest tests/rag/ingestion -q` after.
@@ -59,9 +59,9 @@ N/A: revert the commit (seq 01 reverts with it — the call depends on the new m
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
 | 2 | N/A: test owner is seq 03 | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation owned by seq 04/05 |
 
 ### Blocker Log

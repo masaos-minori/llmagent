@@ -6,9 +6,9 @@ Give `journal.jsonl` a documented place in the File Lifecycle table of `docs/21_
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: the File Lifecycle table at `:30-37` lists three paths — the crawl artifact, the chunk artifacts (with the generation lifecycle), and `registered/` — and carries no journal row; the Retention note at `:40` names only `rag-src/registered/` and points to `rag_01_system_overview.md` (plan Target Files row, re-confirmed).
+- Verification 20261218 at HEAD `ffeb61e10`: superseded on history only — the ingestrev001 (`c16f60dca`), ingestrev004 (`e7bbc494e`) and ingestrev005 (`a1eb72837`) batches edited other paragraphs of this page since the evidence revision `632771286`; the anchors still hold (measured 20261218): the File Lifecycle table at `:32-36` lists three paths — the crawl artifact, the chunk artifacts (with the generation lifecycle), and `registered/` — and carries no journal row; the Retention note at `:40` names only `rag-src/registered/` and points to `rag_01_system_overview.md` (plan Target Files row, re-confirmed).
 - The truncation condition the row states comes from the plan's verified fact: a journal entry only affects a decision while its source path exists in `chunk/`, so truncating when `chunk/` holds nothing an earlier run reported moved loses no decision (plan Assumptions).
-- `docs/21_rag/rag_01_system_overview.md` is read back and left unchanged: its only change since the evidence revision is an unrelated crawl-artifact-name wording fix, and its "Retention of `registered/`" section (the decision-ownership statement the plan cites) still states that cleanup needs a separate design decision (plan Reference Files row).
+- `docs/21_rag/rag_01_system_overview.md` is read back and left unchanged: its only change since the evidence revision is `7f007387a`, the unrelated crawl-artifact-name wording fix (confirmed 20261218 via `git log`), and its "Retention of `registered/`" section (at `:71`; the decision-ownership statement the plan cites) still states that cleanup needs a separate design decision (plan Reference Files row).
 
 ## Design decisions
 - Add one table row keyed `{rag_src_dir}/journal.jsonl` matching the table's existing column style (Path / Created By / Content / Deletion Policy): Created By — `file_routing.py` through `ingester.py` runs; Content — one line per routing move attempt; Deletion Policy — never deleted by the pipeline code, no automated retention, and manual truncation or archiving is safe only when `chunk/` holds no file an earlier run reported as moved, normally after a run that left `chunk/` empty (REQ-007).
@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log

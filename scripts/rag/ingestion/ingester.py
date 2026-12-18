@@ -262,6 +262,7 @@ class RagIngester:
         try:
             self._routing_results = []
             self._rolled_back_chunks = 0
+            self._file_router.begin_run()
             if self._capacity_refuses_write("ingest_all", capacity):
                 return self._build_summary([], (), None)
             chunk_files = select_active_chunk_files(self._chunk_dir)

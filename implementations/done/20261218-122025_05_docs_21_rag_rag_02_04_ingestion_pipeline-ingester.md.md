@@ -6,8 +6,8 @@ State in `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` when the journal
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: the journal paragraph at `:123-127` ("Each move attempt appends one line to the append-only `journal.jsonl` under `rag-src/` ... An attempt already recorded as `moved` is not re-attempted ...") states append-only, non-fatal write failure and the no-re-attempt guarantee, and carries nothing about reading, damage or retention (plan Target Files row, re-confirmed).
-- Cross-batch: the ingestrev001 batch `20261218-101924`, the ingestrev005 batch `20261218-111732` and the ingestrev009 batch `20261218-121230` (its seq 04, which extends the same paragraph with the optional sidecar-failure field) edit this page in different sentences (plan Assumptions): compatible in any landing order; re-anchor by paragraph text.
+- Verification 20261218 at HEAD `ffeb61e10` plus the landed 121230 batch: superseded — the ingestrev009 batch `20261218-121230` (its seq 04) has landed and extended the journal paragraph with the optional sidecar-failure sentences before this procedure; the earlier ingestrev001 (`c16f60dca`), ingestrev004 (`e7bbc494e`) and ingestrev005 (`a1eb72837`) edits also shifted the anchors. Re-measured: the journal paragraph is `:127-132` ("Each move attempt appends one line to the append-only `journal.jsonl` under `rag-src/` ... An attempt already recorded as `moved` is not re-attempted ..."), states append-only, non-fatal write failure, the sidecar-write-failure field and the no-re-attempt guarantee, and carries nothing about reading, damage or retention (plan Target Files row, re-confirmed).
+- Cross-batch: the ingestrev001 batch `20261218-101924`, the ingestrev005 batch `20261218-111732` and the ingestrev009 batch `20261218-121230` (its seq 04, which extends the same paragraph with the optional sidecar-failure sentences) all landed before this procedure and edit different sentences of this page (plan Assumptions); the journal paragraph is now `:127-132` (re-anchored above).
 - The plan's Issue-citation correction stands: the retried-run guarantee lives in this paragraph, not in `docs/21_rag/rag_05_02-execution-guide.md` (plan Step 2 corrections); that guide is not edited.
 
 ## Design decisions
@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log
