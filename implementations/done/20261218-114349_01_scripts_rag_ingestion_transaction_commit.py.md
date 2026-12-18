@@ -6,14 +6,15 @@ Replace the 3-tuple return of `TransactionManager.commit` with a frozen `CommitR
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: `commit` at `:39-107` (`prepared_paths` in the signature at `:44`, never read in the body; `begin_immediate` at `:59`; the insert re-test at `:61`; the stale guard at `:66-72`; the abort return `return doc_id, True, False` at `:73`; the `doc_store.insert` call at `:85-94`; the success return `return doc_id, False, False` at `:107`); `radon cc` confirms `commit` at C (12); file is 5342 B.
+- Adversarial verification 20261218 at HEAD `0ae160159`: the "unchanged since `632771286`" claim is stale — the ingestrev001-004 batches (`c16f60dca`, `710cc9f1b`, `6bf1c3e2d`, `e7bbc494e`) touched the file after that revision — but every anchor holds with a +1 line drift: `prepared_paths` at `:45` (unread in the body), the shared-contract docstring at `:58`, `begin_immediate` at `:60`, the insert re-test at `:62`, the stale guard at `:67-73`, the abort return at `:74`, the `insert` call at `:86-94`, the success return at `:107`. The `Path` import at `:12` is used only by the `prepared_paths` annotation (confirmed by full-file read). File is 5346 B, not 5342 B.
+- Original anchors: `commit` at `:39-107` (`prepared_paths` in the signature at `:44`, never read in the body; `begin_immediate` at `:59`; the insert re-test at `:61`; the stale guard at `:66-72`; the abort return `return doc_id, True, False` at `:73`; the `doc_store.insert` call at `:85-94`; the success return `return doc_id, False, False` at `:107`); `radon cc` confirms `commit` at C (12); file is 5342 B.
 - `Path` is imported at `:12` only for the `prepared_paths` annotation: removing the parameter makes the import unused (ruff F401), so the import is deleted in the same pass.
-- Landing order (plan Dependencies): this row lands in plan Phase 2, after the ingestrev003 batch `20261218-104852` has narrowed `get_or_create`/`insert` (it removes the `db` and `fetched_at` parameters the `insert` call at `:85-94` passes); re-anchor by function name at implementation time.
+- Landing order (plan Dependencies): this row lands in plan Phase 2, after the ingestrev003 batch `20261218-104852` has narrowed the store decision method and `insert` (it removes the `db` and `fetched_at` parameters the `insert` call at `:85-94` passes); re-anchor by function name at implementation time.
 - `doc_id` is `int` at both returns: at `:73` only inside the `replace and doc_id is not None` branch; at `:107` after the branch assigns `doc_id = new_doc_id` (`:101`) or after the `doc_id is None or replace` test failed with a non-`None` `doc_id` — mypy sees `int` at both points, which is why the dataclass field is not optional.
 
 ## Design decisions
 - `CommitResult` (new): a `@dataclass(frozen=True)` in this module with fields `doc_id` and `aborted_stale` (new) — the two positions a caller can actually observe (the first an int row id, the second a bool; the never-set third position disappears; `UNK-01` taken). It lives here because it has one producer and one consumer (`UNK-02` taken); no shared models module is created.
-- Docstring restatement (REQ-001): state each field — `aborted_stale=True` means the in-transaction stale guard kept the stored row; `aborted_stale=False` means the group was committed and `doc_id` is the row id written to — and state that this result is `commit`'s own contract, not the decision method's (the "same contract as `DocumentStore.get_or_create()`" sentence is deleted).
+- Docstring restatement (REQ-001): state each field — `aborted_stale=True` means the in-transaction stale guard kept the stored row; `aborted_stale=False` means the group was committed and `doc_id` is the row id written to — and state that this result is `commit`'s own contract, not the decision method's (the "same contract as DocumentStore.get_or_create()" sentence is deleted).
 - No branch, condition, delete order or `PreparedChunk.doc_id` rewrite changes (plan Assumptions): the two returns become `CommitResult(doc_id, True)` at `:73` and `CommitResult(doc_id, False)` at `:107`.
 
 ## Alternatives considered
@@ -67,9 +68,9 @@ N/A: revert the commit (seq 03 must revert with it — producer and consumer).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Implemented 20261218: mutation witnesses recorded; gates and mypy pass; directory suite 591 passed |
 | 2 | N/A: test owners are seq 04/05 | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Implemented 20261218: mutation witnesses recorded; gates and mypy pass; directory suite 591 passed |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation owned by seq 06/07 |
 
 ### Blocker Log

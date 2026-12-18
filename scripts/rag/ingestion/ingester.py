@@ -34,7 +34,7 @@ from rag.ingestion.document_persistence import DocumentStore
 from rag.ingestion.embedding import EmbeddingService
 from rag.ingestion.file_routing import FileRouter, RoutingResult, RoutingStatus
 from rag.ingestion.pipeline_utils import ChunkReadCache, select_active_chunk_files
-from rag.ingestion.transaction_commit import TransactionManager
+from rag.ingestion.transaction_commit import CommitResult, TransactionManager
 from rag.models_data import PreparedChunk
 from rag.utils import is_local_file_url
 
@@ -411,14 +411,12 @@ class RagIngester:
         last_modified = first_data.last_modified
         chunking_strategy = first_data.chunking_strategy
 
-        doc_id, skip, replace = doc_store.get_or_create(
+        doc_id, skip, replace = doc_store.decide_existing_document(
             url,
-            title,
             lang,
             force,
             etag=etag,
             last_modified=last_modified,
-            chunking_strategy=chunking_strategy,
         )
         if skip:
             logger.info("already registered, skipping", extra={"url": url})
@@ -426,6 +424,8 @@ class RagIngester:
             return IngestUrlResult.skip(url)
 
         effective_doc_id = doc_id if doc_id is not None else -1
+        # The id the result log reports: the decision's id until a commit writes a row.
+        logged_doc_id = doc_id
 
         factory = ChunkFactory(self._embedding_service, self._embed_workers)
         prepared_chunks, prepared_paths, failed_paths, embed_failed = factory.prepare(
@@ -458,14 +458,14 @@ class RagIngester:
                     skipped=False,
                     failure_reason=IngestionFailureReason.STORAGE_FAILED,
                 )
-            _, skipped, _ = commit_result
-            if skipped:
+            if commit_result.aborted_stale:
                 logger.warning(
                     "stale generation skipped: keeping stored content for %s",
                     url,
                     extra={"url": url, "stage_name": "ingester"},
                 )
                 return IngestUrlResult.skip(url)
+            logged_doc_id = commit_result.doc_id
         else:
             failed_all = [
                 (p, "embedding_partial_failure") for p in prepared_paths
@@ -474,7 +474,7 @@ class RagIngester:
 
         n_success = len(prepared_chunks) if len(failed_paths) == 0 else 0
         IngestUrlResult.log_ingestion_result(
-            doc_id if doc_id is not None else -1,
+            logged_doc_id if logged_doc_id is not None else -1,
             url,
             n_success,
             len(chunk_files),
@@ -509,10 +509,10 @@ class RagIngester:
         last_modified: str | None,
         chunking_strategy: str,
         fetched_at: str,
-    ) -> tuple[int | None, bool, bool] | None:
+    ) -> CommitResult | None:
         """Commit one URL group, route its files; return the commit result or None on IntegrityError.
 
-        Returns (doc_id, skip, replace) from TransactionManager.commit on success.
+        Returns the CommitResult from TransactionManager.commit on success.
         sqlite3.IntegrityError is deterministic (schema/constraint violation): the whole
         group is routed to failed/ with STORAGE_FAILED and None is returned instead of
         being retried forever. Any other sqlite3.Error propagates unchanged, keeping the
@@ -520,11 +520,10 @@ class RagIngester:
         """
         tx_mgr = TransactionManager(db, doc_mgr, doc_store)
         try:
-            result: tuple[int | None, bool, bool] = tx_mgr.commit(
+            result: CommitResult = tx_mgr.commit(
                 url,
                 doc_id,
                 prepared_chunks,
-                prepared_paths,
                 force,
                 replace,
                 title,

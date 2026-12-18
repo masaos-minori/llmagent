@@ -18,6 +18,8 @@ related:
 | `chunk_splitter.py` | chunk log file (configured via logging setup) + stderr | INFO: File Count/Chunk Count, Size-rule Discard Summary; ERROR: File Failure including Sudachi tokenization errors (with traceback) |
 | `ingester.py` | ingest log file (configured via logging setup) + stderr | INFO: Chunk Count/Insert Count/Move Count; WARNING: Embedding Error/Retry/Skip; ERROR: Read/Move/Grouping Failure (with traceback) |
 
+The `ingester.py` per-group result line (`inserted N/M chunks …`) carries a `doc_id` field: the real `documents` row id the commit wrote for the group, or the id of the existing document the group reused; `-1` when no `documents` row backs the group.
+
 **Common Format:** `%(asctime)s %(levelname)s [%(funcName)s] %(message)s`
 
 If the log file cannot be opened (`OSError`), these scripts intentionally continue

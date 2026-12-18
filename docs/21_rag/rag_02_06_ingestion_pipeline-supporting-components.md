@@ -73,6 +73,15 @@ skips the entire replacement: the stored document, its `chunks`, and its
 a skip rather than embedded. The stored generation is neither deleted nor
 rewritten, so a stale crawl can never regress stored content or freshness.
 
+`TransactionManager.commit` reports this outcome with a `CommitResult`
+(`scripts/rag/ingestion/transaction_commit.py`, a frozen dataclass): `doc_id`
+is the `documents` row id the commit wrote, and `aborted_stale=True` marks
+exactly the skip above (`aborted_stale=False` means the group was committed).
+This is commit's own contract; the registered/skip/replace decision commit
+executes is owned by `DocumentStore.decide_existing_document()`
+(`scripts/rag/ingestion/document_persistence.py`), whose decision tuple
+`TransactionManager.commit` does not mirror.
+
 Two classes of replacement bypass this skip and let the incoming generation
 always win, persisting its own metadata alongside the new content:
 

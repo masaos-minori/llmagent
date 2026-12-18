@@ -6,7 +6,8 @@ State the commit contract in `docs/21_rag/rag_02_06_ingestion_pipeline-supportin
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the page is unchanged since the evidence revision `632771286`; the section "4.9.2 Stale Payload Skips the Replace" (`:62-67` area) is the page's only commit-adjacent text today — it already references `TransactionManager.commit` and the stale skip — and no section states the commit result (`Background` claim re-confirmed); no `docs/21_rag` page names `get_or_create` today (checked 20261218), so the rename adds a name rather than replacing one.
+- Verification 20261218 at HEAD `0ae160159`: the ingestrev002/003 batches edited earlier paragraphs of this page, so the "unchanged" wording is superseded, but the anchors hold: section "4.9.2 Stale Payload Skips the Replace" at `:65-74` is still the page's only commit-adjacent section and states no commit result; no docs/21_rag page names get_or_create (confirmed by rg at HEAD).
+- Superseded: the page is unchanged since the evidence revision `632771286`; the section "4.9.2 Stale Payload Skips the Replace" (`:62-67` area) is the page's only commit-adjacent text today — it already references `TransactionManager.commit` and the stale skip — and no section states the commit result (`Background` claim re-confirmed); no docs/21_rag page names get_or_create today (checked 20261218), so the rename adds a name rather than replacing one.
 - Cross-batch: the ingestrev001, 002, 003, 004 and 005 batches each edit other paragraphs of this page (plan Assumptions); this row edits the commit-contract wording; compatible in any landing order, re-anchor by section title.
 
 ## Design decisions
@@ -55,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Docs updated 20261218; docs gates pass |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Docs updated 20261218; docs gates pass |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log

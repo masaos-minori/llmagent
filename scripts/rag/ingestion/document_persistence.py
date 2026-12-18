@@ -33,24 +33,23 @@ class DocumentStore:
         """Return True when lang is a valid value."""
         return lang in _VALID_LANGS
 
-    def get_or_create(
+    def decide_existing_document(
         self,
         url: str,
-        title: str,
         lang: str,
         force: bool,
         *,
         etag: str | None = None,
         last_modified: str | None = None,
-        chunking_strategy: str = "text",
     ) -> tuple[int | None, bool, bool]:
-        """Register a URL in documents and return its doc_id and whether replacement is needed.
+        """Decide how the caller should handle the documents row for this URL.
 
         Returns a ``(doc_id, skip, replace)`` tuple: ``(None, False, False)`` when the URL
         is not registered yet (the caller inserts it), ``(None, True, False)`` when it is
         registered and no re-ingestion is needed, ``(doc_id, False, True)`` when the
         existing document must be replaced, and ``(doc_id, False, False)`` when the
-        existing document is reused as-is.
+        existing document is reused as-is. The row itself is written by the caller
+        (insert or TransactionManager.commit), never here.
         """
         if not self.validate_lang(lang):
             raise ValueError(

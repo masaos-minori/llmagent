@@ -1,12 +1,13 @@
 ## Goal
 
-Rename `DocumentStore.get_or_create` to `decide_existing_document` (new), delete its unread `title` and `chunking_strategy` parameters, and state in its docstring that this method owns the registered/skip/replace decision (REQ-003).
+Rename DocumentStore.get_or_create to `decide_existing_document` (new), delete its unread `title` and `chunking_strategy` parameters, and state in its docstring that this method owns the registered/skip/replace decision (REQ-003).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: `get_or_create` at `:36-84` (`title` at `:40`, the test-only `chunking_strategy: str = "text"` default at `:46`); the body reads only `url`, `lang`, `force`, `etag`, `last_modified` and forwards `fetched_at` into `DocumentManager.handle_existing_document` (the `file://` predicate `lambda` is ingestrev004's target, not this row's); `title` and `chunking_strategy` are never read in the body; the `insert` method (`:86-99`) keeps its own `title`/`chunking_strategy` parameters (used by `TransactionManager.commit`); file is 3347 B.
+- Adversarial verification 20261218 at HEAD `0ae160159`: the ingestrev003 batch has landed as assumed — the live signature is already `url`, `title`, `lang`, `force`, `*, etag=None`, `last_modified=None`, `chunking_strategy="text"` (no `db`, no `fetched_at`); live anchors: the decision method at `:36-77` (`title` at `:39`, the `chunking_strategy` default at `:45`), `insert` at `:79-96`; `title`/`chunking_strategy` confirmed unread in the body by full-file read. Live decision-test call sites are 7, not 5 (`tests/rag/ingestion/test_ingestion_freshness.py:172, :192, :213, :232, :250, :269, :294`); the plan's Implementation steps already state 7 for Phase 3.
+- Superseded evidence anchors: the decision method at `:36-84` (`title` at `:40`, the test-only `chunking_strategy: str = "text"` default at `:46`); the body reads only `url`, `lang`, `force`, `etag`, `last_modified` and forwards `fetched_at` into `DocumentManager.handle_existing_document` (the `file://` predicate `lambda` is ingestrev004's target, not this row's); `title` and `chunking_strategy` are never read in the body; the `insert` method (`:86-99`) keeps its own `title`/`chunking_strategy` parameters (used by `TransactionManager.commit`); file is 3347 B.
 - Landing order (plan Dependencies): this row lands in plan Phase 3, after the ingestrev003 batch `20261218-104852` has removed the `db` parameter and the `fetched_at` parameter from this same signature and rewritten its call sites; re-anchor by method name at implementation time and expect the post-003 signature (`url`, `lang`, `force`, `etag`, `last_modified` area).
 - Five freshness-test call sites and one production call site reference the method name; the rename is bounded to them plus the docs (plan Assumptions, corrected count 20261218: 5 test calls).
 
@@ -50,7 +51,7 @@ N/A: revert the commit (seq 03/04 call sites must revert with it).
 | Gates | Static | `uv run mypy scripts`; `uv run ruff check`; `uv run python tools/check_module_size.py` | Green |
 
 ## Completion criteria
-- The method is named `decide_existing_document` (new), has no `title` or `chunking_strategy` parameter and no `"text"` default, its docstring names the four shapes and the ownership statement, and no `get_or_create` reference remains in `scripts`, `tests` or `docs/21_rag` (AC-3).
+- The method is named `decide_existing_document` (new), has no `title` or `chunking_strategy` parameter and no `"text"` default, its docstring names the four shapes and the ownership statement, and no get_or_create reference remains in `scripts`, `tests` or `docs/21_rag` (AC-3).
 
 ## Out of Scope
 - `insert` and its parameters; `validate_lang`; the `file://` predicate lambda (ingestrev004 batch `20261218-110544`); the `db`/`fetched_at` removal (ingestrev003 batch `20261218-104852`); `commit`'s return type (seq 01); call-site updates (seq 03/04).
@@ -60,9 +61,9 @@ N/A: revert the commit (seq 03/04 call sites must revert with it).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Implemented 20261218: mutation witnesses recorded; gates and mypy pass; directory suite 591 passed |
 | 2 | N/A: test owner is seq 04 | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Implemented 20261218: mutation witnesses recorded; gates and mypy pass; directory suite 591 passed |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation owned by seq 06/07 |
 
 ### Blocker Log

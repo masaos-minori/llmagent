@@ -6,7 +6,8 @@ Assert in `tests/rag/ingestion/test_ingester.py` that the ingestion result log c
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; `log_ingestion_result` currently has no test (its only production call site is `scripts/rag/ingestion/ingester.py:449-456` with the ternary at `:451`); the `TransactionManager(` constructions sit at `:1464` and `:1580` inside `TestIntegrityErrorPropagation` (`:1436`) and both call `tx_mgr._insert_chunks_batch` directly — neither calls `commit` or unpacks its result, so no unpacking adaptation is needed here (checked in Step 3, re-checked 20261218).
+- Adversarial verification 20261218 at HEAD `0ae160159`: the "no test for `log_ingestion_result`" claim is stale — `TestLogIngestionResultSourceType` at `:1833-1848` (added by the ingestrev004 batch) already captures one result-log record per direct call via a handler attached to `ingester_module.logger`; the new tests are end-to-end `ingest_url_group` log assertions, not duplicates, and follow the same handler pattern. The `TransactionManager(` constructions now sit at `:1591` and `:1707` (not `:1464`/`:1580`); both drive `_insert_chunks_batch` paths, and neither unpacks a commit result, so no unpacking adaptation is needed for this file. The `log_ingestion_result` production call is at `scripts/rag/ingestion/ingester.py:476-483` with the ternary at `:477`; the record carries `doc_id` via `extra`.
+- Superseded evidence anchors: the file is unchanged since the evidence revision `632771286`
 - Fixture convention: this file already runs the real `RagIngester` against in-memory SQLite with its local `documents`/`chunks` schema (`:39-57`) and its own chunk helpers (`_write_chunk`, `_DEFAULT_CHUNK`); new tests reuse them.
 - Log-capture convention: the ingestion loggers do not propagate to the root handler, so the neighboring pattern of attaching `caplog.handler` to the module logger applies (`tests/rag/ingestion/test_rag_ingester_callback.py:100-115` does `document_manager.logger._logger.addHandler(caplog.handler)` then `caplog.at_level(..., logger="rag.ingestion.document_manager")`); the new tests attach to `rag.ingestion.ingester.logger._logger` with `logger="rag.ingestion.ingester"` and read the `doc_id` attribute that the `extra` dict merges into the record.
 - Landing order: the shape-preserving tests pass on the current code (plan Phase 1); the created-row-id log test is written against the new contract and its failure against the current `-1` at `:451` is the recorded Phase 1 baseline (plan Phase 1: "the log test records that it fails against `-1`"); it goes green after seq 01/03 land. Cross-batch: the ingestrev004 batch `20261218-110544` (a `source_type` assertion) and the ingestrev005 batch `20261218-111732` (a whitespace-only chunk test) also target this file in different tests (plan Assumptions): compatible.
@@ -61,9 +62,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add/update tests per Validation plan (this file is a test owner) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Implemented 20261218: characterization tests green pre/post change; mutation witnesses 9 and 6 failures recorded; directory suite 591 passed |
+| 2 | Add/update tests per Validation plan (this file is a test owner) | Completed | — | — | Implemented 20261218: characterization tests green pre/post change; mutation witnesses 9 and 6 failures recorded; directory suite 591 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Implemented 20261218: characterization tests green pre/post change; mutation witnesses 9 and 6 failures recorded; directory suite 591 passed |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation owned by seq 08 |
 
 ### Blocker Log

@@ -175,11 +175,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterization tests on the current code | In Progress | — | — |  |
-| 2 | Commit contract | In Progress | — | — |  |
-| 3 | Decision owner | In Progress | — | — |  |
-| 4 | Mutation checks | Pending | — | — | |
-| 5 | Documentation | In Progress | — | — |  |
+| 1 | Characterization tests on the current code | Completed | — | — | Completed 20261218: procedures 20261218-114349_01..08 landed; mutation witnesses 9 and 6 failures reverted; AC-1..AC-7 verified; AC-8 diff-cover pending batch-end measurement |
+| 2 | Commit contract | Completed | — | — | Completed 20261218: procedures 20261218-114349_01..08 landed; mutation witnesses 9 and 6 failures reverted; AC-1..AC-7 verified; AC-8 diff-cover pending batch-end measurement |
+| 3 | Decision owner | Completed | — | — | Completed 20261218: procedures 20261218-114349_01..08 landed; mutation witnesses 9 and 6 failures reverted; AC-1..AC-7 verified; AC-8 diff-cover pending batch-end measurement |
+| 4 | Mutation checks | Completed | — | — | Completed 20261218: procedures 20261218-114349_01..08 landed; mutation witnesses 9 and 6 failures reverted; AC-1..AC-7 verified; AC-8 diff-cover pending batch-end measurement |
+| 5 | Documentation | Completed | — | — | Completed 20261218: procedures 20261218-114349_01..08 landed; mutation witnesses 9 and 6 failures reverted; AC-1..AC-7 verified; AC-8 diff-cover pending batch-end measurement |
 | 6 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -190,14 +190,14 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-114349_01_scripts_rag_ingestion_transaction_commit.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-114349_02_scripts_rag_ingestion_document_persistence.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-114349_03_scripts_rag_ingestion_ingester.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261218-114349_04_tests_rag_ingestion_test_ingestion_freshness.py.md | 1,2,3 | Procedure | Pending | — | — |
-| implementations/20261218-114349_05_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-114349_06_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261218-114349_07_docs_21_rag_rag_02_05_ingestion_pipeline-document-manager.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261218-114349_08_docs_21_rag_rag_05_03-logging.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261218-114349_01_scripts_rag_ingestion_transaction_commit.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-114349_02_scripts_rag_ingestion_document_persistence.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-114349_03_scripts_rag_ingestion_ingester.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261218-114349_04_tests_rag_ingestion_test_ingestion_freshness.py.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261218-114349_05_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-114349_06_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261218-114349_07_docs_21_rag_rag_02_05_ingestion_pipeline-document-manager.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261218-114349_08_docs_21_rag_rag_05_03-logging.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

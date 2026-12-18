@@ -1847,3 +1847,113 @@ class TestLogIngestionResultSourceType:
     def test_log_ingestion_result_source_type_http(self) -> None:
         record = self._log_and_capture("https://example.com/doc")
         assert record.source_type == "http"
+
+
+class TestResultLogDocId:
+    """ingestrev007 REQ-004: the result log's doc_id field (AC-4).
+
+    Created-document assertion is written against the new contract: it fails
+    against the current `-1` (recorded Phase 1 baseline) and goes green when
+    the commit result is consumed.
+    """
+
+    def _capture_result_log(self, run: Callable[[], None]) -> logging.LogRecord:
+        """Run the ingestion and return the single result-log record it emitted."""
+        records: list[logging.LogRecord] = []
+
+        class _Handler(logging.Handler):
+            def emit(self, record: logging.LogRecord) -> None:
+                records.append(record)
+
+        # The module logger sets propagate=False; attach a direct handler
+        # (the pattern TestLogIngestionResultSourceType uses).
+        handler = _Handler()
+        ingester_module.logger.addHandler(handler)
+        try:
+            run()
+        finally:
+            ingester_module.logger.removeHandler(handler)
+        result_records = [r for r in records if hasattr(r, "doc_id")]
+        assert len(result_records) == 1
+        return result_records[0]
+
+    def test_created_document_log_carries_row_id(self, tmp_path: Path) -> None:
+        conn, fake_db = _make_db()
+        ingester = _make_ingester(tmp_path)
+        path = _write_chunk(tmp_path / "chunk", "c.json")
+
+        def run() -> None:
+            with (
+                patch.object(ingester._client, "post", return_value=_fake_embed_resp()),
+                patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+            ):
+                ingester.ingest_url_group(
+                    DocumentManager(fake_db),
+                    fake_db,
+                    DocumentStore(fake_db, DocumentManager(fake_db)),
+                    "https://example.com/doc",
+                    [path],
+                    force=False,
+                )
+
+        record = self._capture_result_log(run)
+        stored_doc_id = conn.execute("SELECT doc_id FROM documents").fetchone()[0]
+        assert record.doc_id == stored_doc_id  # red against the current -1
+
+    def test_failed_group_logs_previous_id(self, tmp_path: Path) -> None:
+        conn, fake_db = _make_db()
+        ingester = _make_ingester(tmp_path)
+        chunk_dir = tmp_path / "chunk"
+        first_path = _write_chunk(
+            chunk_dir,
+            "c.json",
+            dataclasses.replace(_DEFAULT_CHUNK, etag='"e1"', last_modified="lm1"),
+        )
+        with (
+            patch.object(ingester._client, "post", return_value=_fake_embed_resp()),
+            patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+        ):
+            ingester.ingest_url_group(
+                DocumentManager(fake_db),
+                fake_db,
+                DocumentStore(fake_db, DocumentManager(fake_db)),
+                "https://example.com/doc",
+                [first_path],
+                force=False,
+            )
+        previous_doc_id = conn.execute("SELECT doc_id FROM documents").fetchone()[0]
+
+        # Changed validators trigger the replace decision; the embedding fails,
+        # so the group never reaches commit and keeps the previous id in the log.
+        second_path = _write_chunk(
+            chunk_dir,
+            "c2.json",
+            dataclasses.replace(
+                _DEFAULT_CHUNK,
+                etag='"e2"',
+                last_modified="lm2",
+                content="別本文",
+                source_file="c2.json",
+            ),
+        )
+
+        def run() -> None:
+            with (
+                patch.object(
+                    ingester._client,
+                    "post",
+                    return_value=_fake_embed_resp(embedding=[]),
+                ),
+                patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+            ):
+                ingester.ingest_url_group(
+                    DocumentManager(fake_db),
+                    fake_db,
+                    DocumentStore(fake_db, DocumentManager(fake_db)),
+                    "https://example.com/doc",
+                    [second_path],
+                    force=False,
+                )
+
+        record = self._capture_result_log(run)
+        assert record.doc_id == previous_doc_id

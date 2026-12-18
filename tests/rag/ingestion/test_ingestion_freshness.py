@@ -118,11 +118,11 @@ class TestCrawlFilePayload:
         assert payload["etag"] == hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
-# ── DocumentStore.get_or_create() freshness for file:// ──────────────────────
+# ── DocumentStore.decide_existing_document() freshness for file:// ───────────
 #
-# get_or_create() (and the freshness/reingest decision it delegates to
-# DocumentManager.handle_existing_document()) used to live on RagIngester as
-# _get_or_create_document(); it was extracted into DocumentStore
+# The freshness/reingest decision this method delegates to
+# DocumentManager.handle_existing_document() used to live on RagIngester as a
+# private document-decision helper; it was extracted into DocumentStore
 # (document_persistence.py) as part of isolating document CRUD concerns out
 # of ingester.py.
 
@@ -161,7 +161,7 @@ def _make_fake_db(
     return _Helper(), doc_id
 
 
-class TestGetOrCreateDocumentFreshness:
+class TestDecideExistingDocumentFreshness:
     def test_unchanged_file_skips_reingest(self, tmp_path: Path) -> None:
         sha = "abc123"
         url = "file:///tmp/test.txt"
@@ -169,9 +169,8 @@ class TestGetOrCreateDocumentFreshness:
 
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
-        result = store.get_or_create(
+        result = store.decide_existing_document(
             url,
-            "test.txt",
             "en",
             force=False,
             etag=sha,
@@ -189,9 +188,8 @@ class TestGetOrCreateDocumentFreshness:
 
         doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
-        result = store.get_or_create(
+        result = store.decide_existing_document(
             url,
-            "test.txt",
             "en",
             force=False,
             etag=new_sha,
@@ -210,9 +208,8 @@ class TestGetOrCreateDocumentFreshness:
         mock_doc_mgr = MagicMock()
         mock_doc_mgr.handle_existing_document.return_value = (42, False, True)
         store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
-        store.get_or_create(
+        store.decide_existing_document(
             url,
-            "test.txt",
             "en",
             force=False,
             etag="new_sha",
@@ -229,9 +226,8 @@ class TestGetOrCreateDocumentFreshness:
         mock_doc_mgr = MagicMock()
         mock_doc_mgr.handle_existing_document.return_value = (42, False, True)
         store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
-        store.get_or_create(
+        store.decide_existing_document(
             url,
-            "test.txt",
             "en",
             force=True,
             etag=sha,
@@ -247,9 +243,8 @@ class TestGetOrCreateDocumentFreshness:
         mock_doc_mgr = MagicMock()
         mock_doc_mgr.handle_existing_document.return_value = (doc_id, True, False)
         store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
-        result = store.get_or_create(
+        result = store.decide_existing_document(
             url,
-            "doc",
             "en",
             force=False,
             etag="new_etag",
@@ -258,7 +253,7 @@ class TestGetOrCreateDocumentFreshness:
         assert result == (None, True, False)
         mock_doc_mgr.handle_existing_document.assert_called_once()
 
-    def test_get_or_create_not_registered_shape(self, tmp_path: Path) -> None:
+    def test_decide_not_registered_shape(self, tmp_path: Path) -> None:
         """AC-6: an unregistered URL returns (None, False, False) with no decision call."""
         from unittest.mock import MagicMock
 
@@ -266,9 +261,8 @@ class TestGetOrCreateDocumentFreshness:
 
         mock_doc_mgr = MagicMock()
         store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
-        result = store.get_or_create(
+        result = store.decide_existing_document(
             "https://example.com/missing",
-            "missing",
             "en",
             force=False,
             etag="etag-new",
@@ -277,7 +271,7 @@ class TestGetOrCreateDocumentFreshness:
         assert result == (None, False, False)
         mock_doc_mgr.handle_existing_document.assert_not_called()
 
-    def test_get_or_create_reused_as_is_shape(self, tmp_path: Path) -> None:
+    def test_decide_reused_as_is_shape(self, tmp_path: Path) -> None:
         """AC-6: a registered document reused as-is returns (doc_id, False, False).
 
         The stub manager stands for the stored-row-missing-between-lookup-and-
@@ -291,9 +285,8 @@ class TestGetOrCreateDocumentFreshness:
         mock_doc_mgr = MagicMock()
         mock_doc_mgr.handle_existing_document.return_value = (doc_id, False, False)
         store = DocumentStore(db, mock_doc_mgr)  # type: ignore[arg-type]
-        result = store.get_or_create(
+        result = store.decide_existing_document(
             url,
-            "doc",
             "en",
             force=False,
             etag=None,
@@ -508,7 +501,6 @@ class TestFreshnessAtomicity:
                 "https://example.com/doc",
                 doc_id,
                 _prepared(),
-                [],
                 force=False,
                 replace=True,
                 title="Doc",
@@ -534,11 +526,10 @@ class TestFreshnessAtomicity:
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
         tx_mgr = TransactionManager(db, doc_mgr, store)
 
-        tx_mgr.commit(
+        result = tx_mgr.commit(
             "https://example.com/doc",
             doc_id,
             _prepared(),
-            [],
             force=False,
             replace=True,
             title="Doc",
@@ -548,6 +539,8 @@ class TestFreshnessAtomicity:
             chunking_strategy="text",
             fetched_at="2024-06-20T00:00:00Z",
         )
+        assert result.aborted_stale is False
+        assert result.doc_id != doc_id  # the fresh payload wrote a new row
         assert _freshness_row(conn) == (("new_etag", "lm-new", "2024-06-20T00:00:00Z"),)
         assert conn.execute("SELECT content FROM chunks").fetchone()[0] == "new chunk"
 
@@ -562,11 +555,10 @@ class TestFreshnessAtomicity:
             "SELECT content FROM chunks WHERE doc_id = ?", (doc_id,)
         ).fetchall()
 
-        _, skipped, _ = tx_mgr.commit(
+        result = tx_mgr.commit(
             "https://example.com/doc",
             doc_id,
             _prepared(),
-            [],
             force=False,
             replace=True,
             title="Doc",
@@ -577,7 +569,7 @@ class TestFreshnessAtomicity:
             fetched_at="2024-01-01T00:00:00Z",
         )
         # Stale incoming must not overwrite stored freshness on the replace path.
-        assert skipped is True
+        assert result.aborted_stale is True
         assert _freshness_row(conn) == (("old_etag", "lm-old", "2024-06-10T00:00:00Z"),)
         # And no chunk replacement happened either — byte-identical before/after.
         assert (
@@ -608,11 +600,10 @@ class TestFreshnessAtomicity:
             "SELECT chunk_id, embedding FROM chunks_vec ORDER BY chunk_id"
         ).fetchall()
 
-        returned, skipped, replaced = tx_mgr.commit(
+        result = tx_mgr.commit(
             "https://example.com/doc",
             doc_id,
             _prepared("stale should not land"),
-            [],
             force=False,
             replace=True,
             title="Doc",
@@ -622,8 +613,8 @@ class TestFreshnessAtomicity:
             chunking_strategy="text",
             fetched_at="2024-01-01T00:00:00Z",
         )
-        assert returned == doc_id
-        assert (skipped, replaced) == (True, False)
+        assert result.doc_id == doc_id
+        assert result.aborted_stale is True
         assert _freshness_row(conn) == (("old_etag", "lm-old", "2024-06-10T00:00:00Z"),)
         assert (
             conn.execute(
@@ -656,11 +647,10 @@ class TestFreshnessAtomicity:
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
         tx_mgr = TransactionManager(db, doc_mgr, store)
 
-        returned, skipped, replaced = tx_mgr.commit(
+        result = tx_mgr.commit(
             "https://example.com/doc",
             doc_id,
             _prepared(),
-            [],
             force=False,
             replace=True,
             title="Doc",
@@ -670,8 +660,8 @@ class TestFreshnessAtomicity:
             chunking_strategy="text",
             fetched_at="2024-06-20T00:00:00Z",
         )
-        assert (skipped, replaced) == (False, False)
-        assert returned is not None and returned != doc_id
+        assert result.aborted_stale is False
+        assert result.doc_id != doc_id
         assert _freshness_row(conn) == ((None, None, "2024-06-20T00:00:00Z"),)
         assert conn.execute("SELECT content FROM chunks").fetchone()[0] == "new chunk"
 
@@ -721,11 +711,10 @@ class TestFreshnessAtomicity:
 
         # Incoming is older (fetched_at) and a different hash, but file:// bypasses
         # the stale-skip guard entirely.
-        new_doc_id, skipped, _ = tx_mgr.commit(
+        result = tx_mgr.commit(
             url,
             doc_id,
             _prepared("new file chunk"),
-            [],
             force=False,
             replace=True,
             title="Doc",
@@ -735,8 +724,8 @@ class TestFreshnessAtomicity:
             chunking_strategy="text",
             fetched_at="2024-01-01T00:00:00Z",
         )
-        assert skipped is False
-        assert new_doc_id is not None
+        assert result.aborted_stale is False
+        new_doc_id = result.doc_id
         # Content replaced and stored metadata equals the incoming (stale) values.
         assert _freshness_row(conn) == (("new_hash", "lm-new", "2024-01-01T00:00:00Z"),)
         assert (
@@ -775,11 +764,10 @@ class TestFreshnessAtomicity:
         store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
         tx_mgr = TransactionManager(db, doc_mgr, store)
 
-        new_doc_id, skipped, _ = tx_mgr.commit(
+        result = tx_mgr.commit(
             "https://example.com/doc",
             doc_id,
             _prepared("forced chunk"),
-            [],
             force=True,
             replace=True,
             title="Doc",
@@ -789,8 +777,8 @@ class TestFreshnessAtomicity:
             chunking_strategy="text",
             fetched_at="2024-01-01T00:00:00Z",
         )
-        assert skipped is False
-        assert new_doc_id is not None
+        assert result.aborted_stale is False
+        new_doc_id = result.doc_id
         assert _freshness_row(conn) == (
             ("stale_etag", "lm-stale", "2024-01-01T00:00:00Z"),
         )
@@ -800,6 +788,75 @@ class TestFreshnessAtomicity:
             ).fetchone()[0]
             == "forced chunk"
         )
+
+
+# ── chunks.doc_id equality with the committed documents row (ingestrev007 REQ-005(b)) ──
+
+
+class TestCommitChunksDocId:
+    """Every committed chunk row carries the row id commit wrote (AC-4 test half).
+
+    Characterization added before the CommitResult change; same inputs and
+    outcomes must hold after it (AC-5).
+    """
+
+    def test_created_group_chunks_carry_the_written_row_id(self) -> None:
+        conn, db = _make_freshness_db()
+        doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
+        store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
+        tx_mgr = TransactionManager(db, doc_mgr, store)
+
+        result = tx_mgr.commit(
+            "https://example.com/created",
+            None,
+            _prepared(),
+            force=False,
+            replace=False,
+            title="Doc",
+            lang="en",
+            etag=None,
+            last_modified=None,
+            chunking_strategy="text",
+            fetched_at="2024-06-20T00:00:00Z",
+        )
+        doc_id = conn.execute("SELECT doc_id FROM documents").fetchone()[0]
+        assert result.doc_id == doc_id
+        assert result.aborted_stale is False
+        chunk_doc_ids = [
+            r[0] for r in conn.execute("SELECT doc_id FROM chunks").fetchall()
+        ]
+        assert chunk_doc_ids  # the group wrote at least one chunk row
+        assert chunk_doc_ids == [doc_id] * len(chunk_doc_ids)
+
+    def test_replaced_group_chunks_carry_the_replacement_row_id(self) -> None:
+        conn, db = _make_freshness_db()
+        old_doc_id = _seed_document(conn)
+        doc_mgr = DocumentManager(db)  # type: ignore[arg-type]
+        store = DocumentStore(db, doc_mgr)  # type: ignore[arg-type]
+        tx_mgr = TransactionManager(db, doc_mgr, store)
+
+        result = tx_mgr.commit(
+            "https://example.com/doc",
+            old_doc_id,
+            _prepared(),
+            force=False,
+            replace=True,
+            title="Doc",
+            lang="en",
+            etag="new_etag",
+            last_modified="lm-new",
+            chunking_strategy="text",
+            fetched_at="2024-06-20T00:00:00Z",
+        )
+        new_doc_id = conn.execute("SELECT doc_id FROM documents").fetchone()[0]
+        assert new_doc_id != old_doc_id
+        assert result.doc_id == new_doc_id
+        assert result.aborted_stale is False
+        chunk_doc_ids = [
+            r[0] for r in conn.execute("SELECT doc_id FROM chunks").fetchall()
+        ]
+        assert chunk_doc_ids  # the cascade removed the old rows; the group wrote one
+        assert chunk_doc_ids == [new_doc_id] * len(chunk_doc_ids)
 
 
 # ── handle_existing_document() HTTP branch validator-absence rule ────────────

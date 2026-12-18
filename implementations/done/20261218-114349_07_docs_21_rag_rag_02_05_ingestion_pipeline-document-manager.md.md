@@ -6,7 +6,8 @@ State in `docs/21_rag/rag_02_05_ingestion_pipeline-document-manager.md` which me
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the page is unchanged since the evidence revision `632771286`; the page describes `handle_existing_document` ("returns the document id together with a skip flag and a replace-chunks flag", `:32` area) and does not name the store's decision method today — the omission the row corrects; no `docs/21_rag` page names `get_or_create` today (checked 20261218).
+- Verification 20261218 at HEAD `0ae160159`: the page's "Existing-document handling" paragraph (`:32`) is the live anchor (edited by the ingestrev002/003/004 batches, so the "unchanged" wording is superseded); the paragraph describes `handle_existing_document` and still names no store decision method. No docs/21_rag page names get_or_create (confirmed by rg at HEAD).
+- Superseded: the page is unchanged since the evidence revision `632771286`; the page describes `handle_existing_document` ("returns the document id together with a skip flag and a replace-chunks flag", `:32` area) and does not name the store's decision method today — the omission the row corrects; no docs/21_rag page names get_or_create today (checked 20261218).
 - Cross-batch: the ingestrev003 batch `20261218-104852` and the ingestrev004 batch `20261218-110544` also target this page in different paragraphs (plan Assumptions); compatible in any landing order; re-anchor by section text.
 
 ## Design decisions
@@ -55,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Docs updated 20261218; docs gates pass |
 | 2 | N/A: doc-only row | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Docs updated 20261218; docs gates pass |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation update |
 
 ### Blocker Log

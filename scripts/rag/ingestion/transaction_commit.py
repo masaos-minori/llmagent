@@ -8,8 +8,8 @@ source of truth for commit integrity. File routing happens AFTER commit success,
 outside the transaction boundary.
 """
 
+from dataclasses import dataclass
 from dataclasses import replace as dataclasses_replace
-from pathlib import Path
 
 from db.helper import SQLiteHelper
 from shared.logger import Logger
@@ -21,6 +21,19 @@ from rag.models_data import PreparedChunk
 from rag.utils import is_local_file_url
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log")
+
+
+@dataclass(frozen=True)
+class CommitResult:
+    """What TransactionManager.commit did: the row id it wrote and the stale abort.
+
+    `aborted_stale=True` means the in-transaction stale guard kept the stored row
+    untouched; `aborted_stale=False` means the group was committed and `doc_id` is
+    the documents row id written to.
+    """
+
+    doc_id: int
+    aborted_stale: bool
 
 
 class TransactionManager:
@@ -42,7 +55,6 @@ class TransactionManager:
         url: str,
         doc_id: int | None,
         prepared_chunks: list[PreparedChunk],
-        prepared_paths: list[Path],
         force: bool,
         replace: bool,
         title: str,
@@ -52,10 +64,14 @@ class TransactionManager:
         last_modified: str | None,
         chunking_strategy: str,
         fetched_at: str,
-    ) -> tuple[int | None, bool, bool]:
+    ) -> CommitResult:
         """Atomically commit all database changes for a URL inside BEGIN IMMEDIATE transaction.
 
-        Returns (doc_id, skip, replace) — same contract as DocumentStore.get_or_create().
+        Returns a CommitResult: aborted_stale=True exactly where the in-transaction
+        stale guard kept the stored row untouched; aborted_stale=False with doc_id
+        set to the documents row id the commit wrote. This is commit's own contract
+        and is not the contract of DocumentStore.decide_existing_document(), which
+        owns the registered/skip/replace decision that this method executes.
         """
         with self._db.begin_immediate():
             new_doc_id: int | None = None
@@ -71,7 +87,7 @@ class TransactionManager:
                             etag, last_modified, fetched_at
                         )
                     ):
-                        return doc_id, True, False
+                        return CommitResult(doc_id, True)
                     # Delete the existing row before inserting the replacement
                     # so the UNIQUE constraint on documents.url is not violated.
                     self._doc_mgr.delete_existing_document(doc_id)
@@ -104,7 +120,7 @@ class TransactionManager:
             self._insert_chunks_batch(self._db, prepared_chunks)
 
         # Commit succeeded — caller handles file routing via FileRouter
-        return doc_id, False, False
+        return CommitResult(doc_id, False)
 
     def _insert_chunks_batch(
         self,

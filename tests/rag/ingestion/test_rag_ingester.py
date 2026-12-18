@@ -21,7 +21,7 @@ from rag.ingestion.ingester import (
     RagIngester,
     VerificationState,
 )
-from rag.ingestion.transaction_commit import TransactionManager
+from rag.ingestion.transaction_commit import CommitResult, TransactionManager
 from rag.models_data import PreparedChunk
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
@@ -188,7 +188,7 @@ class TestRagIngester:
             ),
         ) as mock_prep:
             with patch.object(
-                TransactionManager, "commit", return_value=(1, False, False)
+                TransactionManager, "commit", return_value=CommitResult(1, False)
             ) as mock_commit:
                 result = ingester.ingest_url_group(
                     mock_doc_mgr, mock_db, doc_store, urls[0], [chunk_path], force=False
@@ -222,7 +222,7 @@ class TestRagIngester:
             ),
         ) as mock_prep:
             with patch.object(
-                TransactionManager, "commit", return_value=(1, False, False)
+                TransactionManager, "commit", return_value=CommitResult(1, False)
             ) as mock_commit:
                 result = ingester.ingest_url_group(
                     mock_doc_mgr,
@@ -532,7 +532,9 @@ class TestCapacityAdmissionAtTheRagWritePath:
                     0,
                 ),
             ),
-            patch.object(TransactionManager, "commit", return_value=(1, False, False)),
+            patch.object(
+                TransactionManager, "commit", return_value=CommitResult(1, False)
+            ),
         )
 
     def test_url_group_write_is_refused_at_critical(
