@@ -12,8 +12,8 @@ from datetime import UTC, datetime, timedelta
 
 from db.config import DbConfig
 from db.helper import SQLiteHelper
+from shared.json_utils import format_iso_utc, parse_iso_utc
 from shared.json_utils import now_iso as _now
-from shared.json_utils import parse_iso_utc
 
 from agent.workflow import (
     artifact_ops,
@@ -375,8 +375,8 @@ class StateStore:
         Returns the number of deleted rows.
         """
         db = self._db
-        cutoff = (datetime.now(UTC) - timedelta(seconds=_EVENT_RETENTION_SEC)).strftime(
-            "%Y-%m-%dT%H:%M:%SZ"
+        cutoff = format_iso_utc(
+            datetime.now(UTC) - timedelta(seconds=_EVENT_RETENTION_SEC)
         )
         cursor = db.execute(
             "DELETE FROM processed_events WHERE task_id IN "

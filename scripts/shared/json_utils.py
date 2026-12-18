@@ -42,13 +42,39 @@ def dumps(obj: object, option: int | None = orjson.OPT_SORT_KEYS) -> str:
     return orjson.dumps(obj, option=option).decode()
 
 
+def format_iso_utc(value: datetime) -> str:
+    """Format a timezone-aware datetime as ISO 8601 UTC: YYYY-MM-DDTHH:MM:SSZ.
+
+    This is the single owner of the production timestamp format: every caller that
+    needs the ``Z`` form goes through here so the format cannot drift. Fractional
+    seconds are truncated, matching the strings stored today.
+
+    Naive datetimes raise ``ValueError`` because an unaware value has no UTC instant
+    to format. A non-UTC aware value is converted with ``astimezone(UTC)``.
+
+    Args:
+        value: Timezone-aware datetime.
+
+    Returns:
+        ISO-8601 UTC string with second precision.
+
+    Raises:
+        ValueError: If ``value`` is naive (``tzinfo`` is None).
+    """
+    if value.tzinfo is None:
+        raise ValueError(
+            f"format_iso_utc: naive datetime {value!r} (expected a UTC-aware value)"
+        )
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def now_iso() -> str:
     """Return current time as ISO 8601 string: YYYY-MM-DDTHH:MM:SSZ.
 
-    Wrapper around datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ") that
-    centralizes the format so it cannot drift across the codebase.
+    Delegates to :func:`format_iso_utc`, which is the single owner of the format,
+    so it cannot drift across the codebase.
     """
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return format_iso_utc(datetime.now(UTC))
 
 
 def now_iso_raw() -> str:

@@ -1,10 +1,10 @@
 ## Goal
-- Write the session summary `timestamp` through `format_iso_utc(datetime.now(UTC))` (`REQ-005`).
+- Compute the diagnostics retention cutoff of `_purge_old_diagnostics()` with `format_iso_utc` (`REQ-006`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the one `timestamp` line and the imports it needs. `import time` stays (used by the deadline check).
+- In scope: the `cutoff` statement and one import.
 
 ## Assumptions
 - Execution order across this Plan's procedures: 02 first (its companion tests are written first and run red against the missing helper, then the helper is added and they go green), then 03, 04 (workflow package), then 05, 06; one commit. The flowrev002 Plan (attempt and lease merge) follows this one so the relocated `lease_expires_from()` already uses the helper.
@@ -19,16 +19,18 @@ N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`scripts/agent/session_persister.py`
+`scripts/agent/diagnostic_store.py`
 
 ### Procedure
 1. Import the helper. 2. Replace the expression. 3. Run the tests.
 
 ### Method
-- Add `from datetime import UTC, datetime` and `from shared.json_utils import format_iso_utc` in the sorted import block; replace the `time.strftime(..., time.gmtime())` value.
+- Add `format_iso_utc` to the `shared.json_utils` import (`dumps`); `cutoff = format_iso_utc(datetime.now(UTC) - timedelta(days=retention_days))`.
 
 ### Details
-- The string shape is the same (second precision, trailing `Z`).
+- After documents 03 to 06, `rg -nF '%Y-%m-%dT%H:%M:%SZ' scripts/agent` returns nothing.
+- Confirmed at execution: the only literal under `scripts/` is `scripts/shared/json_utils.py:68`, inside `format_iso_utc()` itself. The two `scripts/rag/ingestion/` sites named by the Plan were left untouched as Out of Scope; `scripts/db/schema_sql.py` DDL default unchanged.
+- Step 5 documentation: `docs/00_index.md` has no task-scope mapping for `scripts/agent/diagnostic_store.py`, and `rg -l "json_utils|now_iso" docs` lists no file under `docs/40_shared/`, so no `docs/` change was made; `tools/generate_reference_table.py --check` passes.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -53,8 +55,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Import the helper and replace the expression | Pending | — | — | |
-| 2 | Run the tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Import the helper and replace the expression | Completed | 20261218-122432 | 20261218-122432 | format_iso_utc merged into the existing json_utils import; cutoff built with the helper. |
+| 2 | Run the tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-122432 | 20261218-122432 | test_diagnostic_store.py passes unmodified; rg shows no literal left under scripts/agent; full sequence run once for the batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +71,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-005`
+- **Requirement ID**: `REQ-006`, `REQ-007`
 - **Source issue**: issues/20261214-135105_flowrev005_own-iso-timestamp-format.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261216-202059_flowrev005_own-iso-timestamp-format.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-191618
-- **Related target files**: `scripts/agent/session_persister.py`
+- **Related target files**: `scripts/agent/diagnostic_store.py`

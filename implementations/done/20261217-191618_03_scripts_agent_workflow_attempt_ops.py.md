@@ -1,10 +1,10 @@
 ## Goal
-- Compute the event retention cutoff of `purge_finished_workflow_events()` with `format_iso_utc` (`REQ-004`).
+- Return `format_iso_utc(expires)` from `lease_expires_from()` (`REQ-003`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the `cutoff` expression and one import. `datetime`, `UTC`, `timedelta` imports stay (used in `_classify_running_attempts`).
+- In scope: the return statement of `lease_expires_from()` and one import. Signature and output unchanged.
 
 ## Assumptions
 - Execution order across this Plan's procedures: 02 first (its companion tests are written first and run red against the missing helper, then the helper is added and they go green), then 03, 04 (workflow package), then 05, 06; one commit. The flowrev002 Plan (attempt and lease merge) follows this one so the relocated `lease_expires_from()` already uses the helper.
@@ -19,16 +19,19 @@ N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`scripts/agent/workflow/state_store.py`
+`scripts/agent/workflow/attempt_ops.py`
 
 ### Procedure
 1. Import the helper. 2. Replace the expression. 3. Run the tests.
 
 ### Method
-- Add `format_iso_utc` to the `shared.json_utils` import; `cutoff = format_iso_utc(datetime.now(UTC) - timedelta(seconds=_EVENT_RETENTION_SEC))`.
+- Add `format_iso_utc` to the `shared.json_utils` imports; `return format_iso_utc(expires)`.
 
 ### Details
-- The deleted rows and the logged cutoff are unchanged.
+- `timedelta` stays imported (still used).
+- Executed at HEAD, located by content: `lease_expires_from()` is at lines 31-39, `parse_iso_utc` stays imported because `started_at` is still parsed there (the Plan's "one import" is the added `format_iso_utc`).
+- AC-3 verified at execution: `format_iso_utc(parse_iso_utc("2026-10-20T10:22:49Z") + timedelta(seconds=300))` returns `2026-10-20T10:27:49Z`.
+- Docstring left unchanged: the procedure's scope is the return statement and the import only.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -53,8 +56,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Import the helper and replace the expression | Pending | — | — | |
-| 2 | Run the tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Import the helper and replace the expression | Completed | 20261218-122432 | 20261218-122432 | Located by content (31-39); parse_iso_utc stays because started_at is still parsed. AC-3 verified: 2026-10-20T10:27:49Z. |
+| 2 | Run the tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-122432 | 20261218-122432 | tests/agent/workflow green unmodified; full sequence run once for the batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +72,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-003`
 - **Source issue**: issues/20261214-135105_flowrev005_own-iso-timestamp-format.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261216-202059_flowrev005_own-iso-timestamp-format.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-191618
-- **Related target files**: `scripts/agent/workflow/state_store.py`
+- **Related target files**: `scripts/agent/workflow/attempt_ops.py`

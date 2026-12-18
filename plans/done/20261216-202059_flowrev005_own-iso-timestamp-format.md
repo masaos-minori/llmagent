@@ -153,11 +153,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the format-pinning tests first (`tests/shared/test_json_utils.py`) | In Progress | — | — |  |
-| 2 | Add `format_iso_utc()` and route `now_iso()` through it (`scripts/shared/json_utils.py`) | In Progress | — | — |  |
-| 3 | Repoint the lease deadline and the event retention cutoff (`scripts/agent/workflow/attempt_ops.py`, `scripts/agent/workflow/state_store.py`) | In Progress | — | — |  |
-| 4 | Repoint the summary timestamp and the diagnostics retention cutoff (`scripts/agent/session_persister.py`, `scripts/agent/diagnostic_store.py`) | In Progress | — | — |  |
-| 5 | Verify (pytest order, rg, size and import gates, mypy, ruff, reference check) and hand off deployment of the changed `scripts/` files | Pending | — | — | |
+| 1 | Write the format-pinning tests first (`tests/shared/test_json_utils.py`) | Completed | 20261218-122432 | 20261218-122432 | Tests written first, red at collection, green after the helper. |
+| 2 | Add `format_iso_utc()` and route `now_iso()` through it (`scripts/shared/json_utils.py`) | Completed | 20261218-122432 | 20261218-122432 | Helper added, now_iso() routed; AC-6 mutation check observed failing then restored. |
+| 3 | Repoint the lease deadline and the event retention cutoff (`scripts/agent/workflow/attempt_ops.py`, `scripts/agent/workflow/state_store.py`) | Completed | 20261218-122432 | 20261218-122432 | Both workflow sites repointed; tests pass unmodified. |
+| 4 | Repoint the summary timestamp and the diagnostics retention cutoff (`scripts/agent/session_persister.py`, `scripts/agent/diagnostic_store.py`) | Completed | 20261218-122432 | 20261218-122432 | Session summary timestamp and diagnostics cutoff repointed. |
+| 5 | Verify (pytest order, rg, size and import gates, mypy, ruff, reference check) and hand off deployment of the changed `scripts/` files | In Progress | 20261218-122432 | — | Verification complete: rg clean under scripts/agent, module size, lint-imports 10 kept/0 broken, mypy, ruff, reference-table check and the full validation gates all pass. Deployment hand-off is an approval gate and is not executed; awaiting owner decision. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -167,11 +167,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-191618_02_scripts_shared_json_utils.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261217-191618_03_scripts_agent_workflow_attempt_ops.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261217-191618_04_scripts_agent_workflow_state_store.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261217-191618_05_scripts_agent_session_persister.py.md | 4,5 | Procedure | Pending | — | — |
-| implementations/20261217-191618_06_scripts_agent_diagnostic_store.py.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261217-191618_02_scripts_shared_json_utils.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261217-191618_03_scripts_agent_workflow_attempt_ops.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261217-191618_04_scripts_agent_workflow_state_store.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261217-191618_05_scripts_agent_session_persister.py.md | 4,5 | Procedure | Completed | — | — |
+| implementations/20261217-191618_06_scripts_agent_diagnostic_store.py.md | 4,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

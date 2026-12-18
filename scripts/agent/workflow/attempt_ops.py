@@ -7,8 +7,8 @@ import socket
 from datetime import timedelta
 
 from db.helper import SQLiteHelper
+from shared.json_utils import format_iso_utc, parse_iso_utc
 from shared.json_utils import now_iso as _now
-from shared.json_utils import parse_iso_utc
 
 from agent.workflow.models import ATTEMPT_STATUSES
 
@@ -35,7 +35,7 @@ def lease_expires_from(started_at: str, lease_duration_sec: int) -> str:
     round-trip through :func:`parse_iso_utc`.
     """
     expires = parse_iso_utc(started_at) + timedelta(seconds=lease_duration_sec)
-    return expires.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return format_iso_utc(expires)
 
 
 def finish_attempt(

@@ -30,6 +30,9 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - `rg -nF '%Y-%m-%dT%H:%M:%SZ' scripts/shared` shows the one literal inside the new function.
+- Red run recorded at execution: collection-time `ImportError: cannot import name 'format_iso_utc'`; 178 tests passed after the helper was added.
+- AC-6 mutation check run at execution: with the body replaced by `value.astimezone(UTC).isoformat()`, 4 tests in `TestFormatIsoUtc` failed (including the exact-string test); the body was restored and the file re-run green.
+- Step 5 documentation: `docs/00_index.md` maps neither `scripts/shared/json_utils.py` nor `tests/shared/test_json_utils.py`, and `rg -l "json_utils|now_iso" docs/40_shared` still finds nothing, so no `docs/` change was made; `tools/generate_reference_table.py --check` passes.
 
 ### Companion test files
 - `tests/shared/test_json_utils.py`
@@ -59,9 +62,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the companion tests first and run them red | Pending | — | — | |
-| 2 | Add `format_iso_utc` (new) and route `now_iso()` through it | Pending | — | — | |
-| 3 | Run the shared tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Write the companion tests first and run them red | Completed | 20261218-122432 | 20261218-122432 | Red recorded at collection: ImportError for format_iso_utc. Green after Step 2: 178 passed. |
+| 2 | Add `format_iso_utc` (new) and route `now_iso()` through it | Completed | 20261218-122432 | 20261218-122432 | format_iso_utc() added; now_iso() routed through it. AC-6 mutation check observed failing then restored. |
+| 3 | Run the shared tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-122432 | 20261218-122432 | Targeted run 178 passed; full sequence run once for the Plan batch, all gates pass, lint-imports 10 kept / 0 broken. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

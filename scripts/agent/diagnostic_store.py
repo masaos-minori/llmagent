@@ -16,7 +16,7 @@ import orjson
 from cryptography.fernet import Fernet, InvalidToken
 from db.config import DbConfig
 from db.helper import SQLiteHelper
-from shared.json_utils import dumps
+from shared.json_utils import dumps, format_iso_utc
 
 from agent.config_dataclasses import DiagnosticsConfig
 from agent.context_budget import BudgetCategory, StageReduction
@@ -103,9 +103,7 @@ class DiagnosticStore:
         retention_days = cfg.retention_days
         if retention_days <= 0:
             return
-        cutoff = (datetime.now(UTC) - timedelta(days=retention_days)).strftime(
-            "%Y-%m-%dT%H:%M:%SZ"
-        )
+        cutoff = format_iso_utc(datetime.now(UTC) - timedelta(days=retention_days))
         with SQLiteHelper("session", db_config=self._db_config).open(
             write_mode=True
         ) as db:

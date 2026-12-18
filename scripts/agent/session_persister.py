@@ -27,10 +27,12 @@ import sqlite3
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Protocol, cast
 
 import orjson
+from shared.json_utils import format_iso_utc
 
 if TYPE_CHECKING:
     from shared.types import LLMMessage
@@ -402,7 +404,7 @@ class SessionPersister:
 
             summary = {
                 "session_id": session_id,
-                "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "timestamp": format_iso_utc(datetime.now(UTC)),
                 "turns": stats.turns,
                 "tool_calls": stats.tool_calls,
                 "tool_errors": stats.tool_errors,

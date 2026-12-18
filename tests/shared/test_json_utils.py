@@ -15,6 +15,7 @@ from freezegun import freeze_time
 from shared.json_utils import (
     dumps,
     extract_llm_content,
+    format_iso_utc,
     now_iso,
     now_iso_raw,
     parse_http_json,
@@ -559,6 +560,39 @@ class TestParseIsoUtc:
     def test_result_is_aware_utc(self) -> None:
         parsed = parse_iso_utc("2026-06-30T23:59:59+00:00")
         assert parsed.tzinfo == datetime.UTC
+
+
+class TestFormatIsoUtc:
+    """Verify format_iso_utc() is the single owner of the Z format (REQ-001 / REQ-002)."""
+
+    def test_exact_string(self) -> None:
+        dt = datetime.datetime(2026, 1, 1, 0, 0, 0, tzinfo=datetime.UTC)
+        assert format_iso_utc(dt) == "2026-01-01T00:00:00Z"
+
+    def test_string_round_trips(self) -> None:
+        value = "2026-06-30T23:59:59Z"
+        assert format_iso_utc(parse_iso_utc(value)) == value
+
+    def test_datetime_round_trips_at_second_precision(self) -> None:
+        dt = datetime.datetime(2026, 6, 30, 23, 59, 59, tzinfo=datetime.UTC)
+        assert parse_iso_utc(format_iso_utc(dt)) == dt
+
+    def test_now_iso_equals_helper_at_frozen_instant(self) -> None:
+        with freeze_time("2026-10-20 10:22:49.100"):
+            assert now_iso() == format_iso_utc(datetime.datetime.now(datetime.UTC))
+
+    def test_fractional_seconds_are_truncated(self) -> None:
+        dt = datetime.datetime(2026, 1, 1, 0, 0, 0, 123456, tzinfo=datetime.UTC)
+        assert format_iso_utc(dt) == "2026-01-01T00:00:00Z"
+
+    def test_non_utc_aware_input_is_converted_to_utc(self) -> None:
+        jst = datetime.timezone(datetime.timedelta(hours=9))
+        dt = datetime.datetime(2026, 1, 1, 9, 0, 0, tzinfo=jst)
+        assert format_iso_utc(dt) == "2026-01-01T00:00:00Z"
+
+    def test_naive_datetime_is_rejected(self) -> None:
+        with pytest.raises(ValueError, match="naive"):
+            format_iso_utc(datetime.datetime(2026, 1, 1, 0, 0, 0))
 
 
 class TestToolCallSerializedLength:
