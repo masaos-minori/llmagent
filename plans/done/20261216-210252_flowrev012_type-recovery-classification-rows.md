@@ -121,9 +121,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Declare the Literal and TypedDicts, annotate the classifier, run tests and type checks | In Progress | — | — |  |
-| 2 | Run the two mypy mutation checks and revert them | In Progress | — | — |  |
-| 3 | Final verification, diff-cover and deploy hand-off | Pending | — | — | |
+| 1 | Declare the Literal and TypedDicts, annotate the classifier, run tests and type checks | Completed | 20261218-183415 | 20261218-183415 | Executed by procedure 192629_01; mypy green with no suppression. |
+| 2 | Run the two mypy mutation checks and revert them | Completed | 20261218-183415 | 20261218-183415 | Both mutation checks reported and reverted; git diff shows only the declarations and annotations. |
+| 3 | Final verification, diff-cover and deploy hand-off | In Progress | 20261218-183415 | — | Verification complete (mypy, targeted suites, full suite, diff-cover 100%); deploy hand-off awaits owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -133,7 +133,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192629_01_scripts_agent_workflow_state_store.py.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261217-192629_01_scripts_agent_workflow_state_store.py.md | 1,2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

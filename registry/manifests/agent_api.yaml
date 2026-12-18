@@ -2445,6 +2445,16 @@ entries:
   name: StateStore
   signature: class StateStore
   summary: CRUD facade over workflow.sqlite. One instance per workflow engine lifecycle.
+- file: scripts/agent/workflow/state_store.py
+  kind: class
+  name: AttemptEntry
+  signature: class AttemptEntry
+  summary: One classification row read from the attempts table.
+- file: scripts/agent/workflow/state_store.py
+  kind: class
+  name: ClassifiedAttempt
+  signature: class ClassifiedAttempt
+  summary: An `AttemptEntry` plus the classification decision.
 - file: scripts/agent/workflow/task_ops.py
   kind: function
   name: create_task

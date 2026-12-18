@@ -10,6 +10,7 @@ import logging
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Literal, NotRequired, TypedDict
 
 from db.config import DbConfig
 from db.helper import SQLiteHelper
@@ -406,7 +407,32 @@ class StateStore:
         return deleted
 
 
-def _classify_running_attempts(db: SQLiteHelper) -> list[dict]:
+AttemptClassification = Literal["stale", "live", "unparseable"]
+
+
+class AttemptEntry(TypedDict):
+    """One classification row read from the attempts table.
+
+    Values come from the row as `Any`; the declared types pin the key set the
+    startup recovery path reads, not a runtime check.
+    """
+
+    attempt_id: str
+    task_id: str
+    stage_id: str
+    started_at: str
+    owner_id: str
+    lease_expires_at: str | None
+    elapsed_sec: NotRequired[float]
+
+
+class ClassifiedAttempt(AttemptEntry):
+    """An `AttemptEntry` plus the classification decision."""
+
+    classification: AttemptClassification
+
+
+def _classify_running_attempts(db: SQLiteHelper) -> list[ClassifiedAttempt]:
     """Classify every running attempt row as stale, live, or unparseable.
 
     Staleness is decided from ``lease_expires_at`` when present (expired =
@@ -423,12 +449,12 @@ def _classify_running_attempts(db: SQLiteHelper) -> list[dict]:
         "FROM attempts WHERE status='running'"
     )
     now_utc = datetime.now(UTC)
-    classified: list[dict] = []
+    classified: list[ClassifiedAttempt] = []
     for row in rows:
         attempt_id = row["attempt_id"]
         started_at = row["started_at"]
         lease_expires_at = row["lease_expires_at"]
-        entry = {
+        entry: AttemptEntry = {
             "attempt_id": attempt_id,
             "task_id": row["task_id"],
             "stage_id": row["stage_id"],

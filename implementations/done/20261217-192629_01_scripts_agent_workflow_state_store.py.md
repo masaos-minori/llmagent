@@ -57,10 +57,10 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import, the alias and the two TypedDicts | Pending | — | — | |
-| 2 | Annotate the entry, the list and the return type | Pending | — | — | |
-| 3 | Run the mutation proof, mypy and the suites | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the import, the alias and the two TypedDicts | Completed | 20261218-183348 | 20261218-183348 | typing import added in the stdlib group; alias and two TypedDicts before the classifier. Finding: class docstrings must not carry REQ traceability markers — the Current-Specification-Only policy flags them through the generated agent_14 summary, so the markers were removed and the manifest regenerated. |
+| 2 | Annotate the entry, the list and the return type | Completed | 20261218-183348 | 20261218-183348 | entry: AttemptEntry, classified: list[ClassifiedAttempt], return annotated. Finding: declaring elapsed_sec as NotRequired[float] was required by mypy (assignment error before it, green after); the append spreads infer through the annotated entry, no new suppression. |
+| 3 | Run the mutation proof, mypy and the suites | Completed | 20261218-183348 | 20261218-183348 | Mutation proof: item["elapsed"] reported (typeddict-item with Did you mean) and the bad classification literal reported; both reverted, git diff shows only the declarations and annotations. mypy green; tests/agent/workflow 252 green; tests/agent 5811 green. Finding: evidence freshness flagged state_store.py as changed since generation (flowrev019); the claims hold against current source, but the consumer indexes at 10 sites, not 11 — no impact on the procedure. |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261218-183348 | 20261218-183348 | Validation sequence green: check_module_size, lint-imports, full suite plus diff-cover 100%, and pre-commit all-pass after the docstring markers were removed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
