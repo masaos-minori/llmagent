@@ -12,7 +12,7 @@ Medium
 ## Background
 - Measured now: `skills/issue-to-plan/workflow.md` 39977 B, `skills/plan-to-implementation-procedure/workflow.md` 30824 B, `skills/code-implementation/workflow.md` 41462 B; edge files 9236, 11014, and 18381 B (`workflow-edge.md`); `SKILL.md` 7937, 4844, and 3989 B; `templates/plan.md` 14883 B; `rules/ai-execution.md` 16512 B. The Issue's 41, 40, and 34 KB figures were measured before the 2026-12-18 edits (the procedure workflow is 30.8 KB now).
 - `routing.md` rows 18 to 20 name `SKILL.md` and `workflow.md` of each skill, and each `SKILL.md` ends its phase table with "See `workflow.md` for the per-step procedure" (for example `skills/issue-to-plan/SKILL.md:53`). `tools/view_md_sections.py` prints a workflow Step by its exact heading and fails closed, so a Step can be loaded on demand.
-- `tools/check_skills_references.py` (10757 B) already scans `AGENTS.md`, `routing.md`, `rules/*.md`, `skills/**/*.md`, and `prompts/*.md` for backticked `.md` references (`dangling-reference`, `wrong-file-citation`) and runs as a gate when a `skills/*.md` file changes (`rules/tool-gates.md` row, `tools/_validation_gate_defs.py:217`, pre-commit hook). It checks `.md` paths only: no existing check verifies that a `tools/*.py` command named in a skill exists. A card in `skills/{skill}/quickref.md` falls inside the scanned glob `skills/**/*.md`.
+- `tools/check_skills_references.py` (10757 B) already scans `AGENTS.md`, `routing.md`, `rules/*.md`, `skills/**/*.md`, and `prompts/*.md` for backticked `.md` references (`dangling-reference`, `wrong-file-citation`) and runs as a gate when a `skills/*.md` file changes (`rules/tool-gates.md` row, `tools/_validation_gate_defs.py` (the `check_skills_references` gate, line 217), pre-commit hook). It checks `.md` paths only: no existing check verifies that a `tools/*.py` command named in a skill exists. A card in `skills/{skill}/quickref.md` falls inside the scanned glob `skills/**/*.md`.
 
 ## Problem
 - A session starts by loading over 100 KB of workflow, rules, and templates, most of it unneeded at the step reached, and a context compaction drops it and forces a full reload.
@@ -28,7 +28,7 @@ Medium
 - `REQ-002`: Unit tests cover each rule with a passing and a failing card, and a run over the real tree reports no card finding.
 - `REQ-003`: `skills/issue-to-plan/quickref.md`, `skills/plan-to-implementation-procedure/quickref.md`, and `skills/code-implementation/quickref.md` each list the ordered commands, the stop conditions, and the prohibitions of their workflow, each at most 4608 B, and contain no rule that is absent from the workflow files.
 - `REQ-004`: Each `SKILL.md` tells the reader to load its card first and to load a workflow Step only when it is reached, naming the command `uv run python tools/view_md_sections.py skills/{skill}/workflow.md --section "## Step N: ..."`; `routing.md` and `rules/skill-runtime.md` state the same loading rule once.
-- `REQ-005`: The tool's index and detail rows in `tools/TOOL_DESCRIPTIONS.md` describe the three card rules; `uv run python tools/check_tool_descriptions_sync.py` passes.
+- `REQ-005`: The tool's index row in `tools/TOOL_DESCRIPTIONS.md` (the tool has no detail row) describes the three card rules; `uv run python tools/check_tool_descriptions_sync.py` passes.
 - `REQ-006`: A comparative dry run on one archived Plan, using only the card and on-demand Steps of `plan-to-implementation-procedure`, produces the same set of documents (paths and sequence numbers) and the same gate results as the recorded cycle; the result is recorded in the Execution Status notes.
 
 ## Implementation Target Files
@@ -38,15 +38,15 @@ Medium
 |---|---|---|---|---|---|---|
 | `tools/check_skills_references.py` | Modify: add the three card rules and wire them into `collect_issues` | The checker handles `.md` references only (`_REF_PATH_RE`, line 38); nothing verifies tool names in a card | `REQ-001`; AC-1, AC-2 | `collect_issues` at line 220 returns `check_references(...) + find_wrong_file_citations(...)`; `_SOURCE_GLOBS` already includes `skills/**/*.md`; `radon cc`: `find_wrong_file_citations` C (18) (pre-existing), `collect_issues` A (3); vulture and bandit report nothing (checked in Step 5) | `tests/tools/test_check_skills_references.py` | Verified |
 | `tests/tools/test_check_skills_references.py` | Modify: add tests for the three rules and the real-tree run | The module has no card test; `_check` at line 25 builds scanned sources | `REQ-002`; AC-2 | Imports `check_references`, `collect_issues`, `find_wrong_file_citations` (lines 10-14); one real-tree test exists (checked in Step 3) | itself | Verified |
-| `skills/plan-to-implementation-procedure/quickref.md` | Create: the card (ordered commands, stop conditions, prohibitions of Steps 0 to 4) | No card exists; the workflow is 30824 B | `REQ-003`, `REQ-006`; AC-3, AC-6 | `skills/plan-to-implementation-procedure/workflow.md` Steps 0-4 and `SKILL.md:53`; the path does not exist (checked in Step 3) | `tools/check_skills_references.py` | Verified |
-| `skills/issue-to-plan/quickref.md` | Create: the card for Steps 0 to 10 | No card exists; the workflow is 39977 B | `REQ-003`; AC-3 | `skills/issue-to-plan/workflow.md` Steps 0-10, `SKILL.md:42-53`; the path does not exist (checked in Step 3) | `tools/check_skills_references.py` | Verified |
-| `skills/code-implementation/quickref.md` | Create: the card for Steps 0 to 7 | No card exists; the workflow is 41462 B | `REQ-003`; AC-3 | `skills/code-implementation/workflow.md` Steps 0-7, `SKILL.md:23-38`; the path does not exist (checked in Step 3) | `tools/check_skills_references.py` | Verified |
-| `skills/plan-to-implementation-procedure/SKILL.md` | Modify: load the card first and each Step on demand | `SKILL.md:53` points to the whole `workflow.md` | `REQ-004`; AC-4 | `SKILL.md` is 4844 B, under the 20480 B limit (checked in Step 3) | `tools/check_skills_references.py` | Verified |
+| `skills/plan-to-implementation-procedure/quickref.md` | Create: the card (ordered commands, stop conditions, prohibitions of Steps 0 to 4) | No card exists; the workflow is 30824 B | `REQ-003`, `REQ-006`; AC-3, AC-6 | `skills/plan-to-implementation-procedure/workflow.md` Steps 0-4 and `skills/plan-to-implementation-procedure/SKILL.md:39`; the path does not exist (checked in Step 3) | `tools/check_skills_references.py` | Verified |
+| `skills/issue-to-plan/quickref.md` | Create: the card for Steps 0 to 10 | No card exists; the workflow is 39977 B | `REQ-003`; AC-3 | `skills/issue-to-plan/workflow.md` Steps 0-10, `skills/issue-to-plan/SKILL.md:37-53`; the path does not exist (checked in Step 3) | `tools/check_skills_references.py` | Verified |
+| `skills/code-implementation/quickref.md` | Create: the card for Steps 0 to 7 | No card exists; the workflow is 41462 B | `REQ-003`; AC-3 | `skills/code-implementation/workflow.md` Steps 0-7, `skills/code-implementation/SKILL.md:23-36`; the path does not exist (checked in Step 3) | `tools/check_skills_references.py` | Verified |
+| `skills/plan-to-implementation-procedure/SKILL.md` | Modify: load the card first and each Step on demand | `skills/plan-to-implementation-procedure/SKILL.md:39` points to the whole `workflow.md` | `REQ-004`; AC-4 | `SKILL.md` is 4844 B, under the 20480 B limit (checked in Step 3) | `tools/check_skills_references.py` | Verified |
 | `skills/issue-to-plan/SKILL.md` | Modify: the same loading instruction | Line 53 "See `workflow.md` for the per-step procedure" | `REQ-004`; AC-4 | `SKILL.md` is 7937 B (checked in Step 3) | `tools/check_skills_references.py` | Verified |
 | `skills/code-implementation/SKILL.md` | Modify: the same loading instruction | The phase table ends with a pointer to the whole `workflow.md` | `REQ-004`; AC-4 | `SKILL.md` is 3989 B (checked in Step 3) | `tools/check_skills_references.py` | Verified |
 | `rules/skill-runtime.md` | Modify: state the on-demand loading rule once | The rules file Step 0 of each skill loads has no loading-order rule | `REQ-004`; AC-4 | 4709 B, not baselined; read in Step 0 by all three skills (checked in Step 3) | `tools/check_skills_references.py` | Verified |
 | `routing.md` | Modify: the three skill rows name the card before `workflow.md` | Rows 18-20 name `SKILL.md` and `workflow.md` only | `REQ-004`; AC-4 | `routing.md` lines 18-20; 12449 B, not baselined (checked in Step 3) | `tools/check_skills_references.py` | Verified |
-| `tools/TOOL_DESCRIPTIONS.md` | Modify: the checker's index row (line 225) and detail row | Both rows describe the two `.md` reference rules only | `REQ-005`; AC-5 | Index row at line 225; `tools/check_tool_descriptions_sync.py` guards the file (checked in Step 3) | `tools/check_tool_descriptions_sync.py` | Verified |
+| `tools/TOOL_DESCRIPTIONS.md` | Modify: the checker's index row (line 225); the tool has no detail row | The row describes the two `.md` reference rules only | `REQ-005`; AC-5 | Index row at line 225; `tools/check_tool_descriptions_sync.py` guards the file (checked in Step 3) | `tools/check_tool_descriptions_sync.py` | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -57,7 +57,7 @@ Medium
 | `skills/code-implementation/workflow.md` | The source text of its card; not modified | `REQ-003` |
 | `skills/issue-to-plan/workflow-edge.md` | Tool names that only the edge file names count for `card-tool-not-in-workflow`; not modified | `REQ-001` |
 | `rules/tool-gates.md` | The row that runs the checker when a `skills/*.md` file changes; not modified | `REQ-001` |
-| `tools/_validation_gate_defs.py` | Defines the `check_skills_references` gate (line 217); not modified | `REQ-001` |
+| `tools/_validation_gate_defs.py` | Defines the `check_skills_references` gate (`name="check_skills_references"`, line 218); not modified | `REQ-001` |
 | `tools/_docs_consistency_lib.py` | `Issue` and `report_and_exit` used by the new rules; not modified | `REQ-001` |
 
 ## Acceptance Criteria
@@ -83,7 +83,8 @@ Medium
 - The Issue's comparative acceptance ("produces the same documents as before") is read as the same set of documents (paths and sequence numbers) and the same gate results, not byte-identical text, because document bodies are authored text; the dry run is made by the agent on one archived Plan with `tools/generate_procedures_from_spec.py --dry-run` or the recorded cycle's inputs, and recorded in the notes. This host cannot reach the LLM runtime, which this dry run does not need.
 - The Issue said "add a check"; the check is added to the existing `check_skills_references.py` (already the gate for `skills/*.md` changes) and not to a new module, which avoids a new tool row, verb gate entry, gate definition, and `rules/tool-gates.md` edit (that file's ceiling row is at its current size).
 - The card's file name `quickref.md` is chosen so the existing glob `skills/**/*.md` scans it; `skills/DESIGN.md` conventions (one `SKILL.md` and one `workflow.md` per skill) are not changed.
-- Overlap judgment (Step 8b): the Plans for wfimp009 and wfimp013 edit the three `workflow.md` files and `tools/check_skill_size_baseline.txt`, not the files of this Plan; compatible. The Plan for wfimp009 also edits `skills/plan-to-implementation-procedure/SKILL.md`, in the Phase overview Step 2 row (line 38), while this Plan edits the pointer at line 42; compatible. The Plans for wfimp009 and wfimp012 also target `tools/TOOL_DESCRIPTIONS.md`: they edit the rows of `view_md_sections.py`, `run_validation_gates.py`, `check_plan_target_rows.py`, and `_validation_gate_report.py`, while this Plan edits the `check_skills_references.py` rows; compatible, no ordering needed.
+- Step 3a finding (plan-to-implementation-procedure, 2026-12-18): the wfimp009 Plan landed after this Plan was written: Step 2 of `skills/plan-to-implementation-procedure/workflow.md` now reads the Plan by sections with `view_md_sections.py`, so that card names this command in its Step 2 line; the workflow is 31214 B and `skills/plan-to-implementation-procedure/SKILL.md` is 4879 B. The tool has no detail row in `tools/TOOL_DESCRIPTIONS.md` (one row, line 225), so REQ-005, the row 11 text, and step 5 now name the index row only. Line citations were corrected against the current files (pointer lines 39, 53, and 36 of the three `SKILL.md` files; the gate definition at line 218 of `tools/_validation_gate_defs.py`).
+- Overlap judgment (Step 8b): the Plans for wfimp009 and wfimp013 edit the three `workflow.md` files and `tools/check_skill_size_baseline.txt`, not the files of this Plan; compatible. The Plan for wfimp009 also edits `skills/plan-to-implementation-procedure/SKILL.md`, in the Phase overview Step 2 row (line 38), while this Plan edits the pointer at line 39; compatible. The Plans for wfimp009 and wfimp012 also target `tools/TOOL_DESCRIPTIONS.md`: they edit the rows of `view_md_sections.py`, `run_validation_gates.py`, `check_plan_target_rows.py`, and `_validation_gate_report.py`, while this Plan edits the `check_skills_references.py` rows; compatible, no ordering needed.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -110,7 +111,7 @@ Medium
 ## Design
 - Path B: 11 target rows. No public or runtime interface of `scripts/` changes and no schema changes; the CLI of the checker is unchanged (same command, same exit codes, new finding names).
 - Architecture: `tools/check_skills_references.py` imports `tools._docs_consistency_lib` and `tools.check_skills_heading_cycles` only; the new rules use `_repo_glob` and `_rel`. `lint-imports` covers `scripts/`, which does not change.
-- Dependency graphing: consumers of the checker are `tools/_validation_gate_defs.py:217` (command only), `.pre-commit-config.yaml:80` (`python -m tools.check_skills_references`), and `tests/tools/test_check_skills_references.py`, `tests/tools/test_run_validation_gates.py` (gate list); none imports a symbol that changes. Consumer scan: not applicable, no symbol is renamed or removed; `collect_issues` keeps its signature.
+- Dependency graphing: consumers of the checker are `tools/_validation_gate_defs.py` (the `check_skills_references` gate at line 217, command only), `.pre-commit-config.yaml` (hook `skills-references`, line 80) (`python -m tools.check_skills_references`), and `tests/tools/test_check_skills_references.py`, `tests/tools/test_run_validation_gates.py` (gate list); none imports a symbol that changes. Consumer scan: not applicable, no symbol is renamed or removed; `collect_issues` keeps its signature.
 - Historical analysis: churn per target file in Affected areas (30 days, from `git log`).
 - Chosen approach: (1) the card rules in `check_skills_references.py` as three small functions (`_card_paths`, `find_card_issues(texts, tools_exist)` with an injected existence function for tests) added to `collect_issues`; (2) the cards, written last-but-one from the final workflow text; (3) the loading text. Card layout: the ordered commands per Step as one line each, then "Stop when", then "Never".
 - Alternatives not chosen: (a) a new `tools/check_skill_cards.py` with its own gate: a second tool row, verb gate entry, gate definition and a `rules/tool-gates.md` row that moves its baselined size; (b) generating the card from the workflow: the workflow has no machine-readable command list, so the generator would be a parser of prose; (c) a sentence-level divergence check: not decidable on this prose.
@@ -130,7 +131,7 @@ Medium
    - [ ] Edit the three `SKILL.md` files (`REQ-004`; `skills/plan-to-implementation-procedure/SKILL.md`, `skills/issue-to-plan/SKILL.md`, `skills/code-implementation/SKILL.md`)
    - [ ] State the loading rule once in `rules/skill-runtime.md` and in the three skill rows of `routing.md` (`REQ-004`; `rules/skill-runtime.md`, `routing.md`)
 5. **Phase 5: Tool documentation and verification**
-   - [ ] Update the checker's index and detail rows (`REQ-005`; `tools/TOOL_DESCRIPTIONS.md`), run the validation plan commands and the comparative dry run (`REQ-006`); no deploy step: no `scripts/` or `config/` file changes
+   - [ ] Update the checker's index row (`REQ-005`; `tools/TOOL_DESCRIPTIONS.md`), run the validation plan commands and the comparative dry run (`REQ-006`); no deploy step: no `scripts/` or `config/` file changes
 
 ### Release units
 **Unit**: card-rules-and-cards | **Phases**: 1, 3 | **Reason**: once the card rules exist, every card must satisfy them; the real-tree test fails until all three cards exist and name only tools their workflows name, so the phases land together in one commit
@@ -156,11 +157,11 @@ Medium
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Card rules in `tools/check_skills_references.py` | Pending | — | — | |
-| 2 | Tests in `tests/tools/test_check_skills_references.py` | Pending | — | — | |
-| 3 | Three `quickref.md` cards | Pending | — | — | |
-| 4 | Loading instructions in `SKILL.md`, `rules/skill-runtime.md`, `routing.md` | Pending | — | — | |
-| 5 | Tool rows, verification, and dry run | Pending | — | — | |
+| 1 | Card rules in `tools/check_skills_references.py` | In Progress | — | — |  |
+| 2 | Tests in `tests/tools/test_check_skills_references.py` | In Progress | — | — |  |
+| 3 | Three `quickref.md` cards | In Progress | — | — |  |
+| 4 | Loading instructions in `SKILL.md`, `rules/skill-runtime.md`, `routing.md` | In Progress | — | — |  |
+| 5 | Tool rows, verification, and dry run | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -170,7 +171,16 @@ Medium
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-143428_01_tools_check_skills_references.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-143428_03_skills_plan-to-implementation-procedure_quickref.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-143428_04_skills_issue-to-plan_quickref.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-143428_05_skills_code-implementation_quickref.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-143428_06_skills_plan-to-implementation-procedure_SKILL.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261218-143428_07_skills_issue-to-plan_SKILL.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261218-143428_08_skills_code-implementation_SKILL.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261218-143428_09_rules_skill-runtime.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261218-143428_10_routing.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261218-143428_11_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -179,7 +189,7 @@ Medium
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261218-131115
-- **Evidence revision**: 5363e7fda7dcbdabdbf3743b70284d43c0e66c6f
+- **Evidence revision**: 91aa940371701bd85ca93656a989d23e48a23e4e
 - **Related target files**: `tools/check_skills_references.py`, `tests/tools/test_check_skills_references.py`, `skills/plan-to-implementation-procedure/quickref.md`, `skills/issue-to-plan/quickref.md`, `skills/code-implementation/quickref.md`, `skills/plan-to-implementation-procedure/SKILL.md`, `skills/issue-to-plan/SKILL.md`, `skills/code-implementation/SKILL.md`, `rules/skill-runtime.md`, `routing.md`, `tools/TOOL_DESCRIPTIONS.md`
 
 ### Requirement Traceability
@@ -199,3 +209,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue: Required Changes (update SKILL.md loading), Target Files (`rules/skill-runtime.md`, `routing.md`); `routing.md:18-20` | `rules/skill-runtime.md` | 4 | AC-4 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue: Required Changes (update SKILL.md loading), Target Files (`rules/skill-runtime.md`, `routing.md`); `routing.md:18-20` | `routing.md` | 4 | AC-4 | N/A | Confirmed by repository evidence |
 | REQ-005 | Issue: Documentation Impact; `tools/TOOL_DESCRIPTIONS.md:225` | `tools/TOOL_DESCRIPTIONS.md` | 5 | AC-5 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-143428 -->

@@ -39,7 +39,7 @@ Low
 |---|---|---|---|---|---|---|
 | `tools/_validation_gate_report.py` | Modify: print a compact changed-file line unless `verbose`; update the module docstring | `_print_header` prints every path (lines 25-32) | `REQ-001`, `REQ-002`, `REQ-006`; AC-1, AC-2 | `_print_header` at lines 25-32, `render_summary` at 86-110 passes `verbose`; `radon cc`: `_render_failures_only` C (11), `render_summary` B (7), `_print_header` A (2); vulture and bandit report nothing (checked in Step 5) | `tests/tools/test_run_validation_gates.py` | Verified |
 | `tools/run_validation_gates.py` | Modify: the `--verbose` help text names the full file list | The help at line 473 says only "Print every gate row, including gates whose command needs a runtime argument" | `REQ-005`; AC-5 | `--verbose` argument at lines 473-478; `radon cc`: `run_gate` C (17) (pre-existing, not touched); vulture reports the unused `SOURCE_TOOLCHAIN` import at line 57 and bandit 3 low findings, all pre-existing (checked in Step 5) | N/A: help text only, covered by the test file of the row above | Verified |
-| `tests/tools/test_run_validation_gates.py` | Modify: add tests for the compact line, the five-path boundary, `--verbose`, and `--failures-only` | The pinned header test (`test_default_summary_text_is_pinned`, line 1340) uses one path and stays valid; no test covers a long list | `REQ-006`; AC-1, AC-2, AC-6 | `test_default_summary_text_is_pinned` at line 1340, `test_verbose_summary_prints_every_row` at line 1203, `_mixed_results` helper (checked in Step 3) | itself | Verified |
+| `tests/tools/test_run_validation_gates.py` | Modify: add tests for the compact line, the five-path boundary, `--verbose`, and `--failures-only` | The pinned header test (`test_default_summary_text_is_pinned`, line 1341) uses one path and stays valid; no test covers a long list | `REQ-006`; AC-1, AC-2, AC-6 | `test_default_summary_text_is_pinned` at line 1341, `test_verbose_summary_prints_every_row` at line 1204, `_mixed_results` helper (checked in Step 3) | itself | Verified |
 | `tools/check_plan_target_rows.py` | Modify: add `argparse` (path, `--full`), cell truncation, and the cell-count warning; move row printing into helpers so `main` stays at C (15) or lower | `main` (line 43) prints cells in full, reads `sys.argv[1]`, and never checks cell counts | `REQ-003`, `REQ-004`, `REQ-006`; AC-3, AC-4, AC-6 | `main` at line 43 (`radon cc`: C (15)), `parse_rows` at line 30 via `target_rows`; `parse_table(mismatch="keep")` keeps the 8-cell row 13 of the flowrev018 Plan (reproduced in Step 2) | `tests/tools/test_check_plan_target_rows.py` | Verified |
 | `tests/tools/test_check_plan_target_rows.py` | Modify: add tests for truncation, `--full`, and the warning | The module pins per-row lines of short cells (line 70) and monkeypatches `sys.argv` (line 37) | `REQ-006`; AC-3, AC-4, AC-6 | `test_each_row_is_printed_with_a_one_indexed_seq` at line 70 and the `argv` fixture at line 37 (checked in Step 3) | itself | Verified |
 | `tools/TOOL_DESCRIPTIONS.md` | Modify: update the index and detail rows of `run_validation_gates.py` (lines 248, 413) and `check_plan_target_rows.py` (lines 178, 409), and the `_validation_gate_report.py` row (line 105) | The rows describe the previous output | `REQ-005`; AC-5 | Rows at the cited lines; `tools/check_tool_descriptions_sync.py` guards the file (checked in Step 3) | `tools/check_tool_descriptions_sync.py` | Verified |
@@ -138,12 +138,12 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Compact summary in `tools/_validation_gate_report.py` | Pending | — | — | |
-| 2 | Help text in `tools/run_validation_gates.py` | Pending | — | — | |
-| 3 | Tests in `tests/tools/test_run_validation_gates.py` | Pending | — | — | |
-| 4 | Rows tool in `tools/check_plan_target_rows.py` | Pending | — | — | |
-| 5 | Tests in `tests/tools/test_check_plan_target_rows.py` | Pending | — | — | |
-| 6 | Tool rows and verification | Pending | — | — | |
+| 1 | Compact summary in `tools/_validation_gate_report.py` | In Progress | — | — |  |
+| 2 | Help text in `tools/run_validation_gates.py` | In Progress | — | — |  |
+| 3 | Tests in `tests/tools/test_run_validation_gates.py` | In Progress | — | — |  |
+| 4 | Rows tool in `tools/check_plan_target_rows.py` | In Progress | — | — |  |
+| 5 | Tests in `tests/tools/test_check_plan_target_rows.py` | In Progress | — | — |  |
+| 6 | Tool rows and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -153,7 +153,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-143837_01_tools__validation_gate_report.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-143837_02_tools_run_validation_gates.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-143837_04_tools_check_plan_target_rows.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261218-143837_06_tools_TOOL_DESCRIPTIONS.md.md | 6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -180,3 +183,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Issue: Testing Expectations (unit tests for the compact and verbose outputs) | `tools/check_plan_target_rows.py` | 4 | AC-3, AC-4, AC-6 | `tests/tools/test_check_plan_target_rows.py` | Explicit in issue |
 | REQ-006 | Issue: Testing Expectations (unit tests for the compact and verbose outputs) | `tests/tools/test_check_plan_target_rows.py` | 5 | AC-3, AC-4, AC-6 | `tests/tools/test_check_plan_target_rows.py` | Explicit in issue |
 | REQ-005 | Issue: Documentation Impact (the tool rows); `tools/TOOL_DESCRIPTIONS.md:178,248,409,413` | `tools/TOOL_DESCRIPTIONS.md` | 6 | AC-5 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-143837 -->
