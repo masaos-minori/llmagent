@@ -8,10 +8,11 @@ import uuid
 from datetime import timedelta
 
 from db.helper import SQLiteHelper
+from shared.config_field_types import is_strict_int
 from shared.json_utils import format_iso_utc, parse_iso_utc
 from shared.json_utils import now_iso as _now
 
-from agent.workflow.models import ATTEMPT_STATUSES, AttemptRecord
+from agent.workflow.models import ATTEMPT_STATUSES, AttemptRecord, require_vocabulary
 
 _owner_id_cache: str | None = None
 
@@ -52,10 +53,7 @@ def finish_attempt(
     Raises:
         ValueError: if `status` is not in the `attempts.status` vocabulary.
     """
-    if status not in ATTEMPT_STATUSES:
-        raise ValueError(
-            f"invalid attempts.status {status!r} (allowed: {sorted(ATTEMPT_STATUSES)})"
-        )
+    require_vocabulary(status, "attempts.status", ATTEMPT_STATUSES)
     db.execute(
         "UPDATE attempts SET status=?, ended_at=?, error_msg=?, error_kind=?, error_detail=? WHERE attempt_id=?",
         (status, _now(), error_msg, error_kind, error_detail, attempt_id),
@@ -66,11 +64,10 @@ def finish_attempt(
 def _validate_lease_duration(lease_duration_sec: int) -> None:
     """Reject a non-positive/non-int lease duration before any DB mutation.
 
-    Rejects None, bool, 0, negatives, floats, and strings. bool is excluded
-    explicitly because bool is a subclass of int; a bare isinstance(x, int)
-    check would accept True/False.
+    Rejects None, bool, 0, negatives, floats, and strings. The type test is
+    shared.config_field_types.is_strict_int, which owns the bool exclusion.
     """
-    if not isinstance(lease_duration_sec, int) or isinstance(lease_duration_sec, bool):
+    if not is_strict_int(lease_duration_sec):
         raise TypeError(
             f"lease_duration_sec must be an int, got {type(lease_duration_sec).__name__}"
         )

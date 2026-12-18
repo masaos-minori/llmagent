@@ -147,9 +147,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the behavior-lock tests in `tests/shared/test_config_field_types.py`, `tests/agent/workflow/test_workflow_loader.py` and `tests/agent/workflow/test_workflow_state_store.py`, then add `is_strict_int()` to `scripts/shared/config_field_types.py` and route `strict_int()` through it | In Progress | — | — |  |
-| 2 | Route `_require_int()` in `scripts/agent/workflow/workflow_loader.py` and `_validate_lease_duration()` in `scripts/agent/workflow/attempt_ops.py` through `is_strict_int()` | In Progress | — | — |  |
-| 3 | Run the tests, static checks and mutation check, and hand off the deploy to `skills/deploy/SKILL.md` for the three `scripts/` files | In Progress | — | — |  |
+| 1 | Add the behavior-lock tests in `tests/shared/test_config_field_types.py`, `tests/agent/workflow/test_workflow_loader.py` and `tests/agent/workflow/test_workflow_state_store.py`, then add `is_strict_int()` to `scripts/shared/config_field_types.py` and route `strict_int()` through it | Completed | — | 20261218-143425 |  |
+| 2 | Route `_require_int()` in `scripts/agent/workflow/workflow_loader.py` and `_validate_lease_duration()` in `scripts/agent/workflow/attempt_ops.py` through `is_strict_int()` | Completed | — | 20261218-143425 |  |
+| 3 | Run the tests, static checks and mutation check, and hand off the deploy to `skills/deploy/SKILL.md` for the three `scripts/` files | In Progress | 20261218-143451 | — | Tests, static checks and the mutation check are done; deploy hand-off awaits owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -159,9 +159,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192248_01_scripts_shared_config_field_types.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261217-192248_02_scripts_agent_workflow_workflow_loader.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261217-192248_03_scripts_agent_workflow_attempt_ops.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261217-192248_01_scripts_shared_config_field_types.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261217-192248_02_scripts_agent_workflow_workflow_loader.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261217-192248_03_scripts_agent_workflow_attempt_ops.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

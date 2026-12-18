@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, NoReturn
+from typing import Any, NoReturn, TypeGuard
 
 
 @dataclass(frozen=True)
@@ -100,12 +100,22 @@ def strict_bool(value: object, field_path: str) -> bool:
     return value
 
 
+def is_strict_int(value: object) -> TypeGuard[int]:
+    """Return True only for an ``int`` that is not a ``bool``.
+
+    ``bool`` is an ``int`` subclass, so excluding it is what makes the rule mean a
+    declared integer field. This module owns the strict config types, so the two
+    workflow validators call it instead of restating the exclusion.
+    """
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def strict_int(value: object, field_path: str) -> int:
     """Return ``value`` when it is an ``int``.
 
     ``bool`` is rejected even though it is an ``int`` subclass.
     """
-    if isinstance(value, bool) or not isinstance(value, int):
+    if not is_strict_int(value):
         _reject_type(field_path, RULE_INT, value)
     return value
 

@@ -123,9 +123,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Set `total=True` on the two TypedDicts and make `_validate()` return the retry_on tuple in `scripts/agent/workflow/workflow_loader.py` | In Progress | — | — |  |
-| 2 | Replace the six `.get()` fallbacks and the `bool()` with direct reads and consume the returned tuple in `scripts/agent/workflow/workflow_loader.py` | In Progress | — | — |  |
-| 3 | Run the tests, static checks and mutation check, and hand off the deploy to `skills/deploy/SKILL.md` for `scripts/agent/workflow/workflow_loader.py` | Pending | — | — | |
+| 1 | Set `total=True` on the two TypedDicts and make `_validate()` return the retry_on tuple in `scripts/agent/workflow/workflow_loader.py` | Completed | — | 20261218-143422 |  |
+| 2 | Replace the six `.get()` fallbacks and the `bool()` with direct reads and consume the returned tuple in `scripts/agent/workflow/workflow_loader.py` | Completed | — | 20261218-143422 |  |
+| 3 | Run the tests, static checks and mutation check, and hand off the deploy to `skills/deploy/SKILL.md` for `scripts/agent/workflow/workflow_loader.py` | In Progress | 20261218-143451 | — | Tests, static checks and the mutation check are done; deploy hand-off awaits owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -135,7 +135,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192218_01_scripts_agent_workflow_workflow_loader.py.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261217-192218_01_scripts_agent_workflow_workflow_loader.py.md | 1,2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

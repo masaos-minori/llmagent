@@ -29,6 +29,10 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - Mutation: replacing the predicate call by `isinstance(value, int)` must make the bool tests fail.
+- Executed at HEAD after flowrev014 and after the predicate existed: the import of `is_strict_int` is at line 18, the type test is `not is_strict_int(value)` at line 97, and the docstring names the predicate instead of restating the bool-subclass reason.
+- The companion message-pinning test was written first and passed against the unrefactored code (`test_bool_timeout_sec_keeps_its_type_and_message`, now line 259), then again after the change; the existing `True` case at line 241 matches the Plan citation.
+- Accepted behavior difference recorded by the Plan: `_require_int()` now accepts a non-bool `int` subclass such as `IntEnum`, which `type(value) is not int` rejected. No test or caller feeds an `int` subclass and the loader input is `orjson` output, so no accepted input changes in practice.
+- The Plan's mutation was run through the predicate itself (`is_strict_int()` made to accept a bool), which fails the loader bool cases including the new pin and the state-store pin (11 failed, 248 passed); restored. The call-site substitution variant in this document is equivalent now that the predicate is the only owner of the rule in `scripts/agent/workflow`.
 
 ### Companion test files
 - `tests/agent/workflow/test_workflow_loader.py`
@@ -58,9 +62,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the message-pinning test first | Pending | — | — | |
-| 2 | Replace the type test and the docstring | Pending | — | — | |
-| 3 | Run the loader tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the message-pinning test first | Completed | 20261218-143347 | 20261218-143347 | Message-pin test written first and green against the unrefactored code (line 259). |
+| 2 | Replace the type test and the docstring | Completed | 20261218-143347 | 20261218-143347 | Type test replaced by is_strict_int() at line 97; import at line 18; docstring names the predicate. |
+| 3 | Run the loader tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-143347 | 20261218-143347 | Loader tests green before and after; accepted int-subclass difference recorded; no docs change. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

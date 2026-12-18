@@ -31,6 +31,10 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - The message must be byte-identical to the current three copies (they are pinned by the existing tests).
+- Executed at HEAD. The comment is the four lines 11-14 at execution (the Plan cited 12-15 at the evidence revision); its third line now names `require_vocabulary()` as the enforcer. The function is at line 41, immediately after `TOOL_CALL_STATES` and before the first dataclass.
+- The f-string is the same expression with `column` and `allowed` substituted, so the message is byte-identical; the 12 vocabulary tests and 93 `tests/db/test_create_schema.py` tests pass unmodified (105 passed).
+- Mutation check (AC-5): the helper made to return without raising fails the three per-table rejection tests plus the `commit=False` rejection test (4 failed, 8 passed); restored.
+- Finding on the Plan's predicted fallout: the helper is public, so `generate_reference_table.py` adds one `agent_api.yaml` entry and one row in the guarded `agent_14` block. The Plan left this as a possible amendment; both were regenerated and `--check` reports no drift.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -55,8 +59,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the helper and extend the comment | Pending | — | — | |
-| 2 | Run the vocabulary tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the helper and extend the comment | Completed | 20261218-143347 | 20261218-143347 | require_vocabulary() added at line 41 after TOOL_CALL_STATES; comment line 13 now names the helper. |
+| 2 | Run the vocabulary tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-143347 | 20261218-143347 | 105 passed (12 vocabulary + 93 create_schema); full validation sequence plus diff-cover 90% pass; reference table regenerated for the new public entry. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

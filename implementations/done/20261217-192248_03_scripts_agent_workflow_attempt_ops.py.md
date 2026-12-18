@@ -30,6 +30,10 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - `rg "subclass of int|isinstance\(.*bool" scripts/agent/workflow` returns nothing afterwards.
+- Executed at HEAD after the flowrev002 move and after flowrev014, located by symbol: the import of `is_strict_int` is at line 11, the type test is `not is_strict_int(lease_duration_sec)` at line 70, and the docstring names the predicate instead of the bool-subclass prose.
+- `TypeError` and `ValueError` are byte-identical and the type check still runs before any DB mutation; the `<= 0` branch is untouched.
+- The companion test was written first and passed against the unrefactored code (`test_bool_lease_duration_keeps_its_type_and_message`, now line 224), then again after the change; the existing `True` case is at line 213 (the Plan cited 211 at the evidence revision).
+- The AC-4 rg check returns nothing at execution, and `lint-imports` still reports 10 kept contracts: `agent.workflow -> shared.config_field_types` is an existing layer edge.
 
 ### Companion test files
 - `tests/agent/workflow/test_workflow_state_store.py`
@@ -59,9 +63,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the type-pinning test first | Pending | — | — | |
-| 2 | Replace the type test and the docstring | Pending | — | — | |
-| 3 | Run the state-store tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the type-pinning test first | Completed | 20261218-143347 | 20261218-143347 | Type-pin test written first and green against the unrefactored code (line 224). |
+| 2 | Replace the type test and the docstring | Completed | 20261218-143347 | 20261218-143347 | Type test replaced by is_strict_int() at line 70; import at line 11; docstring names the predicate. |
+| 3 | Run the state-store tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-143347 | 20261218-143347 | State-store tests green; AC-4 rg returns nothing; lint-imports reports 10 contracts kept. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

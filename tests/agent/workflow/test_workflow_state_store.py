@@ -221,6 +221,20 @@ class TestAttempts:
         # no attempts row was written for any rejected value
         assert store._db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0] == 0
 
+    def test_bool_lease_duration_keeps_its_type_and_message(self, store) -> None:
+        """REQ-003: a bool lease duration still raises TypeError with the pinned text."""
+        task = create_task(store._db, "s", 1, "1.0.0", "wf-test")
+        with pytest.raises(TypeError) as excinfo:
+            begin_stage_if_new(
+                store._db,
+                "evt-bool-lease",
+                task.task_id,
+                "execute",
+                lease_duration_sec=True,
+            )
+        assert str(excinfo.value) == "lease_duration_sec must be an int, got bool"
+        assert store._db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0] == 0
+
     def test_begin_stage_if_new_valid_positive_lease_computes_expiry(
         self, store
     ) -> None:

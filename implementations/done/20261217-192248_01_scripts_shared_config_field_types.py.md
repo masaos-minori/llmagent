@@ -29,6 +29,11 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - A function added to `scripts/shared` imports nothing from the other layers.
+- Executed at HEAD after the flowrev002 move (the lease validator lives in `attempt_ops.py`) and after flowrev014, as the Assumptions require. `TypeGuard` is added to the `typing` import and `is_strict_int()` is at line 103, immediately before `strict_int()`, which now tests `not is_strict_int(value)`.
+- `strict_int()` keeps `ConfigFieldTypeError` and the same message, so the existing `TestStrictInt` cases pass unmodified.
+- Companion tests written first were red at collection (`is_strict_int` did not exist yet), then green after the predicate was added; `TestIsStrictInt` is at line 120.
+- Mutation check: `is_strict_int()` made to accept a bool fails the new pins and the existing `True` cases across the three test files (11 failed, 248 passed); restored.
+- No `shared` reference domain exists, so no manifest entry or generated row was added for the predicate, as the Plan predicted (`rg strict_int registry` returns nothing).
 
 ### Companion test files
 - `tests/shared/test_config_field_types.py`
@@ -58,9 +63,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the predicate tests first | Pending | — | — | |
-| 2 | Add the predicate and rewrite `strict_int()` | Pending | — | — | |
-| 3 | Run the shared tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the predicate tests first | Completed | 20261218-143347 | 20261218-143347 | TestIsStrictInt written first (line 120), red at collection before the predicate existed. |
+| 2 | Add the predicate and rewrite `strict_int()` | Completed | 20261218-143347 | 20261218-143347 | is_strict_int() added as TypeGuard[int] at line 103 before strict_int(); strict_int() now tests not is_strict_int(value), same message. |
+| 3 | Run the shared tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-143347 | 20261218-143347 | 259 tests green across the three files; mutation check fails 11 bool cases; no shared reference domain so no manifest entry. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

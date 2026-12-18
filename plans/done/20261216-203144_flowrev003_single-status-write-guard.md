@@ -136,11 +136,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `require_vocabulary()` and the comment sentence in `scripts/agent/workflow/models.py` | In Progress | — | — |  |
-| 2 | Use the helper in `update_task_status()` in `scripts/agent/workflow/task_ops.py` | In Progress | — | — |  |
-| 3 | Use the helper in `finish_attempt()` in `scripts/agent/workflow/attempt_ops.py` | In Progress | — | — |  |
-| 4 | Use the helper in `finalize_tool_call()` in `scripts/agent/workflow/tool_call_state_ops.py` | In Progress | — | — |  |
-| 5 | Verification (tests, mypy, ruff, mutation check, rg checks) and deploy hand-off | Pending | — | — | |
+| 1 | Add `require_vocabulary()` and the comment sentence in `scripts/agent/workflow/models.py` | Completed | — | 20261218-143403 |  |
+| 2 | Use the helper in `update_task_status()` in `scripts/agent/workflow/task_ops.py` | Completed | — | 20261218-143403 |  |
+| 3 | Use the helper in `finish_attempt()` in `scripts/agent/workflow/attempt_ops.py` | Completed | — | 20261218-143403 |  |
+| 4 | Use the helper in `finalize_tool_call()` in `scripts/agent/workflow/tool_call_state_ops.py` | Completed | — | 20261218-143403 |  |
+| 5 | Verification (tests, mypy, ruff, mutation check, rg checks) and deploy hand-off | In Progress | 20261218-143451 | — | Tests, mypy, ruff, mutation check and rg checks are done; deploy hand-off awaits owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -150,10 +150,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-192137_01_scripts_agent_workflow_models.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261217-192137_02_scripts_agent_workflow_task_ops.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261217-192137_03_scripts_agent_workflow_attempt_ops.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261217-192137_04_scripts_agent_workflow_tool_call_state_ops.py.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261217-192137_01_scripts_agent_workflow_models.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261217-192137_02_scripts_agent_workflow_task_ops.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261217-192137_03_scripts_agent_workflow_attempt_ops.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261217-192137_04_scripts_agent_workflow_tool_call_state_ops.py.md | 4,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

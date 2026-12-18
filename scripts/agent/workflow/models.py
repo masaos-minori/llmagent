@@ -10,8 +10,8 @@ from dataclasses import dataclass
 
 # Status vocabularies for the workflow state tables, mirroring the CHECK
 # constraints in the DDL (db/schema_sql.py). The writers in task_ops,
-# attempt_ops, and tool_call_state_ops validate against these before writing;
-# tests/db/test_create_schema.py pins the DDL to these sets.
+# attempt_ops, and tool_call_state_ops validate through require_vocabulary()
+# below before writing; tests/db/test_create_schema.py pins the DDL to these sets.
 # tasks.status
 TASK_STATUSES = frozenset({"pending", "running", "completed", "failed", "halted"})
 # attempts.status
@@ -36,6 +36,19 @@ TOOL_CALL_STATES = frozenset(
         "reconciliation_required",
     }
 )
+
+
+def require_vocabulary(value: str, column: str, allowed: frozenset[str]) -> str:
+    """Return ``value`` when it is in the ``allowed`` vocabulary for ``column``.
+
+    The three writers share this guard so the rejection message has one spelling.
+
+    Raises:
+        ValueError: if ``value`` is not in ``allowed``.
+    """
+    if value not in allowed:
+        raise ValueError(f"invalid {column} {value!r} (allowed: {sorted(allowed)})")
+    return value
 
 
 @dataclass

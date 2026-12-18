@@ -32,6 +32,13 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - `rg '\.get\("(stages|retry_policy|name|version)"' scripts/agent/workflow/workflow_loader.py` returns nothing; `rg -c "_validate_retry_on\(" scripts/agent/workflow/workflow_loader.py` shows the definition and one call.
+- Executed at HEAD in the prescribed order: the characterization run green first (62 loader tests), then the two `total=True` flags and docstrings and the `_validate()` return, then the direct reads.
+- Both rg claims hold at execution. The surviving call is the one inside `_validate()`; the `load()` call is gone because `load()` now binds `retry_on = _validate(data)` and passes it to `RetryPolicy`.
+- `bool(s["retryable"])` is dropped without a behavior change, because `_validate()` still refuses a non-bool `retryable` before `load()` builds the stage.
+- Error precedence is kept: the retry-kind tuple is computed before the `require_approval` check, so a definition with both faults still reports the retry-kind error first.
+- Mutation check: making `_validate_retry_on()` skip its unknown-kind loop fails `test_unknown_kind_rejected` (1 failed, 61 passed); restored.
+- Finding on the Plan's overlap note: the `workflow_loader.py:49` citation in `scripts/agent/workflow_engine_adapter.py` no longer exists in the tree (`rg "workflow_loader.py:[0-9]"` finds no citation), and `_StageJson` is still at line 49, so nothing needed updating.
+- `tests/agent/workflow` and `tests/agent` pass; mypy, ruff and `check_docstrings.py` report nothing new. No docs change is required: no narrative doc quotes the loader messages (`rg` for the two message shapes finds nothing).
 
 ## Compatibility considerations
 N/A: no contract change
@@ -56,10 +63,10 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pin the behavior with the unmodified loader tests | Pending | — | — | |
-| 2 | Set the `total=` flags and docstrings and change the `_validate()` return | Pending | — | — | |
-| 3 | Use direct reads in `_validate()` and `load()` and drop `bool()` | Pending | — | — | |
-| 4 | Run the suites and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Pin the behavior with the unmodified loader tests | Completed | 20261218-143347 | 20261218-143347 | Characterization run green before any edit: 62 loader tests pass on the unmodified code. |
+| 2 | Set the `total=` flags and docstrings and change the `_validate()` return | Completed | 20261218-143347 | 20261218-143347 | Both TypedDicts are total=True with the new docstrings; _validate() returns tuple[str, ...] after the require_approval check. |
+| 3 | Use direct reads in `_validate()` and `load()` and drop `bool()` | Completed | 20261218-143347 | 20261218-143347 | Six .get() fallbacks replaced by direct reads; bool(s["retryable"]) dropped; load() binds retry_on = _validate(data). |
+| 4 | Run the suites and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-143347 | 20261218-143347 | 62 loader tests green; mutation check fails test_unknown_kind_rejected; no docs or manifest change required. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

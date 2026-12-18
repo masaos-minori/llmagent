@@ -9,7 +9,7 @@ from db.helper import SQLiteHelper
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.json_utils import now_iso as _now
 
-from agent.workflow.models import TASK_STATUSES, TaskRecord
+from agent.workflow.models import TASK_STATUSES, TaskRecord, require_vocabulary
 
 logger = logging.getLogger(__name__)
 
@@ -115,10 +115,7 @@ def update_task_status(
     Raises:
         ValueError: if `status` is not in the `tasks.status` vocabulary.
     """
-    if status not in TASK_STATUSES:
-        raise ValueError(
-            f"invalid tasks.status {status!r} (allowed: {sorted(TASK_STATUSES)})"
-        )
+    require_vocabulary(status, "tasks.status", TASK_STATUSES)
     db.execute(
         "UPDATE tasks SET status=?, updated_at=? WHERE task_id=?",
         (status, _now(), task_id),

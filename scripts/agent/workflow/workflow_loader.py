@@ -15,16 +15,17 @@ from pathlib import Path
 from typing import TypedDict, cast
 
 import orjson
+from shared.config_field_types import is_strict_int
 from shared.runtime_paths import resolve_config_dir
 
 from agent.workflow.models import RetryPolicy, StageDefinition, WorkflowDef
 
 
-class _RetryPolicyJson(TypedDict, total=False):
+class _RetryPolicyJson(TypedDict, total=True):
     """JSON representation of a workflow retry policy.
 
-    max_attempts, retry_wait_sec, and retry_on are required at runtime,
-    enforced by _REQUIRED_POLICY_KEYS in _validate.
+    All keys are required. The parsed JSON object is cast to this shape before
+    validation, and _validate() is what makes the claim true.
     """
 
     max_attempts: int
@@ -32,8 +33,12 @@ class _RetryPolicyJson(TypedDict, total=False):
     retry_on: list[str]
 
 
-class _WorkflowJson(TypedDict, total=False):
-    """JSON representation of a workflow definition."""
+class _WorkflowJson(TypedDict, total=True):
+    """JSON representation of a workflow definition.
+
+    All keys are required. The parsed JSON object is cast to this shape before
+    validation, and _validate() is what makes the claim true.
+    """
 
     name: str
     version: str
@@ -87,10 +92,9 @@ def _require_int(value: object, label: str, minimum: int) -> int:
     """Validate that value is a strict int (rejecting bool/float/str/None) and >= minimum.
 
     Raises WorkflowLoadError naming the field for a wrong type or a value below
-    the minimum. ``type(value) is not int`` rejects ``bool`` even though it is a
-    subclass of ``int``.
+    the minimum. The type test is shared.config_field_types.is_strict_int.
     """
-    if type(value) is not int:
+    if not is_strict_int(value):
         raise WorkflowLoadError(
             f"{label} must be an integer, got {type(value).__name__}: {value!r}"
         )
@@ -112,12 +116,16 @@ def _require_dict(value: object, label: str) -> dict[str, object]:
     return value
 
 
-def _validate(data: _WorkflowJson) -> None:
-    """Raise WorkflowLoadError for missing keys, wrong shapes, wrong numeric types, or out-of-range values."""
+def _validate(data: _WorkflowJson) -> tuple[str, ...]:
+    """Raise WorkflowLoadError for missing keys, wrong shapes, wrong numeric types, or out-of-range values.
+
+    This is what makes the total=True TypedDicts true, and it owns retry-kind
+    validation: it returns the validated retry_on tuple.
+    """
     for key in ("name", "version", "stages", "retry_policy"):
         if key not in data:
             raise WorkflowLoadError(f"missing required key: {key!r}")
-    stages_data = data.get("stages", [])
+    stages_data = data["stages"]
     if not isinstance(stages_data, list) or not stages_data:
         raise WorkflowLoadError("'stages' must be a non-empty list")
     for index, stage in enumerate(stages_data):
@@ -145,7 +153,7 @@ def _validate(data: _WorkflowJson) -> None:
                 f"stages[{i}].retryable must be a bool, "
                 f"got {type(stage['retryable']).__name__}: {stage['retryable']!r}"
             )
-    retry_policy_data = data.get("retry_policy", {})
+    retry_policy_data = data["retry_policy"]
     _require_dict(retry_policy_data, "retry_policy")
     missing_p = _REQUIRED_POLICY_KEYS - retry_policy_data.keys()
     if missing_p:
@@ -153,12 +161,13 @@ def _validate(data: _WorkflowJson) -> None:
     policy = retry_policy_data
     _require_int(policy["max_attempts"], "retry_policy.max_attempts", 1)
     _require_int(policy["retry_wait_sec"], "retry_policy.retry_wait_sec", 0)
-    _validate_retry_on(policy)
+    retry_on = _validate_retry_on(policy)
     if "require_approval" in data:
         raise WorkflowLoadError(
             "require_approval is no longer supported: the workflow has no approval "
             "stage (human approval is decided before a Tool executes)"
         )
+    return retry_on
 
 
 class WorkflowLoader:
@@ -180,24 +189,24 @@ class WorkflowLoader:
         if not isinstance(raw, dict):
             raise WorkflowLoadError(f"expected JSON object in {path}")
         data = cast(_WorkflowJson, raw)
-        _validate(data)
+        retry_on = _validate(data)
         stages = [
             StageDefinition(
                 id=s["id"],
                 timeout_sec=s["timeout_sec"],
-                retryable=bool(s["retryable"]),
+                retryable=s["retryable"],
             )
-            for s in data.get("stages", [])
+            for s in data["stages"]
         ]
-        policy_data = data.get("retry_policy", {})
+        policy_data = data["retry_policy"]
         policy = RetryPolicy(
             max_attempts=policy_data["max_attempts"],
             retry_wait_sec=policy_data["retry_wait_sec"],
-            retry_on=_validate_retry_on(policy_data),
+            retry_on=retry_on,
         )
         wdef = WorkflowDef(
-            name=data.get("name", ""),
-            version=data.get("version", ""),
+            name=data["name"],
+            version=data["version"],
             stages=stages,
             retry_policy=policy,
         )

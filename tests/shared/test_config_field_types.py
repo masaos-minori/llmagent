@@ -25,6 +25,7 @@ from shared.config_field_types import (
     ConfigFieldTypeError,
     FieldRule,
     apply_field_rule,
+    is_strict_int,
     reject_removed_keys,
     reject_unknown_keys,
     strict_bool,
@@ -114,6 +115,18 @@ class TestStrictInt:
         with pytest.raises(ConfigFieldTypeError) as excinfo:
             strict_int(SECRET, "llm.llm_max_tokens")
         assert SECRET not in _message(excinfo.value)
+
+
+class TestIsStrictInt:
+    """REQ-001: the predicate is the single owner of the bool exclusion."""
+
+    @pytest.mark.parametrize("value", [0, 1, -1])
+    def test_ints_pass(self, value: int) -> None:
+        assert is_strict_int(value)
+
+    @pytest.mark.parametrize("value", [True, False, 1.5, "1", None, [1]])
+    def test_bool_and_non_ints_fail(self, value: Any) -> None:
+        assert not is_strict_int(value)
 
 
 # --- strict_float ---

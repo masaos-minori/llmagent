@@ -256,6 +256,18 @@ class TestWorkflowLoaderNumericValidation:
         with pytest.raises(WorkflowLoadError, match="timeout_sec must be >= 1"):
             loader.load()
 
+    def test_bool_timeout_sec_keeps_its_type_and_message(self, tmp_path: Path) -> None:
+        """REQ-002: the bool rejection still names bool and the received value."""
+        data = copy.deepcopy(_VALID)
+        data["stages"][1]["timeout_sec"] = True
+        _write_json(tmp_path, "default", data)
+        loader = WorkflowLoader(workflows_dir=tmp_path)
+        with pytest.raises(WorkflowLoadError) as excinfo:
+            loader.load()
+        assert str(excinfo.value) == (
+            "stages[1].timeout_sec must be an integer, got bool: True"
+        )
+
     @pytest.mark.parametrize("field", ["max_attempts", "retry_wait_sec"])
     @pytest.mark.parametrize("bad", [True, "3", 2.5, None])
     def test_non_int_policy_number_rejected(
