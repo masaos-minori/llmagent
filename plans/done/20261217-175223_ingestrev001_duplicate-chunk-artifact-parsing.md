@@ -70,7 +70,7 @@ Choose Option B of the Issue (a per-run read cache), recorded and taken in UNK-0
 | `tests/rag/ingestion/test_chunk_read_once.py` | New | Counting regression tests: one parse per file, one parse for a rejected file, re-read after the file changes | REQ-006; AC-1, AC-2 | No test counts parses today; `tests/rag/ingestion/test_chunk_grouping.py` and `test_rag_ingester.py` show the fixtures to reuse; the directory is not a classified taxonomy area (checked in Step 3) | itself | Verified |
 | `tests/rag/ingestion/test_rag_ingester.py` | Modify | `test_a_read_is_not_refused_at_critical` calls the deleted `ingester._read_chunk_json`; it reads through `pipeline_utils.read_chunk_json` instead | REQ-003, REQ-006; AC-4 | Verified: the only direct test caller is at `test_rag_ingester.py:649`; `tests/rag/ingestion/test_ingester.py:5` mentions the name in a docstring (checked in Step 3) | itself | Verified |
 | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | Modify | Stage sequence: what each stage receives; remove the `RagIngester._read_chunk_json()` sentence | REQ-007; AC-6 | Verified: the sentence naming the wrapper is at `rag_02_04...md:46-48` (checked in Step 3) | N/A (doc confirmation) | Verified |
-| `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` | Modify | `FileRouter` sidecar source and the single validation point | REQ-007; AC-6 | Verified: the page documents `FileRouter` and the freshness guard; no sentence names the reader today, so a short intent-level sentence is added (checked in Step 3) | N/A (doc confirmation) | Verified |
+| `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` | Modify | `FileRouter` sidecar source and the single validation point | REQ-007; AC-6 | Corrected 20261218 during procedure generation: the page is `ETagManager` + `config/ingester.toml` (`4.9`, `4.10`) and documents the freshness guard (`4.9.2`) but no `FileRouter` sentence today; the file is unchanged since the evidence revision `632771286`, so the frozen "the page documents FileRouter" claim was wrong. Decision: keep this row and add one intent-level sentence at the end of `4.9.2`, where stale-generation routing is already discussed | N/A (doc confirmation) | Verified |
 | `docs/21_rag/rag_02_07_ingestion_pipeline-utils.md` | Modify | Which stages call the strict reader and the run-scoped memo | REQ-007; AC-6 | Verified: `read_chunk_json` is described at `rag_02_07...md:72-75` without its callers (checked in Step 3) | N/A (doc confirmation) | Verified |
 
 ## Reference Files
@@ -91,7 +91,7 @@ Choose Option B of the Issue (a per-run read cache), recorded and taken in UNK-0
 - `AC-4` (REQ-003): `RagIngester` no longer defines `_read_chunk_json` (`rg -n "_read_chunk_json" scripts tests` finds no definition or caller); the cache is cleared at the start and end of `ingest_all`.
 - `AC-5` (REQ-004, REQ-005): the rejection-path assertions (sidecar content, `failed/` destination, `rejected_files` entries), the counters and `exit_code()` tests pass unmodified; `ingest_url_group`'s docstring names the contiguity owner and why grouping alone is not enough; `ChunkGroupingStrategy.group`'s docstring points to it.
 - `AC-6` (REQ-007): the three docs read back intent-level with no line number or private symbol; `rag_02_04` no longer names `RagIngester._read_chunk_json()`.
-- `AC-7` (all): `uv run pytest tests/rag/ingestion -q` passes the 530 existing tests (one re-pointed) plus the new tests; `uv run mypy scripts` green at 503 files; `uv run ruff check`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/check_module_size.py`; `diff-cover --fail-under=90`.
+- `AC-7` (all): `uv run pytest tests/rag/ingestion -q` passes the 563 existing tests (one re-pointed; 530 at the evidence revision, the crawlrev batch added the rest) plus the new tests; `uv run mypy scripts` green at 500 files; `uv run ruff check`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/check_module_size.py`; `diff-cover --fail-under=90`.
 
 ## Tests
 - `REQ-006`: new `tests/rag/ingestion/test_chunk_read_once.py` — (1) a two-file group through `RagIngester.ingest_all` with `pipeline_utils.read_chunk_json` patched by a counting wrapper that delegates to the real function: two parses, not `3N + 1`; (2) one malformed file: one parse for grouping plus its sidecar, one `.error.json` with the unreadable-payload `error` note, one `(path, parse_failed)` entry; (3) rewrite a file between two `ChunkReadCache` reads: second read returns the new content; (4) `ChunkReadCache.clear()` empties the memo.
@@ -111,6 +111,8 @@ Choose Option B of the Issue (a per-run read cache), recorded and taken in UNK-0
 - `ChunkDocument` is a frozen dataclass whose `code_blocks` list is not mutated by any ingestion consumer, so sharing one instance across stages is safe; the implementation must confirm no stage mutates `code_blocks` before relying on it (UNK-03).
 - The file identity `(st_mtime_ns, st_size)` is a sufficient staleness test for a run-scoped memo; the memo is cleared at the start and end of every `ingest_all`, so no entry outlives a run.
 - Step 8b overlap judgments are recorded after the freeze: the five ingestion modules are also targets of later ingestrev plans, judged in `Design`.
+- Step 2/3 re-verification (20261218, per `rules/ai-execution.md` Adversarial Verification): the five code targets, `test_rag_ingester.py` and the three docs pages' cited passages are unchanged since the evidence revision `632771286`; the `check_evidence_freshness.py` `changed:` list (the crawlrev batch) touches only `rag_02_07` and crawler test files, and `rag_02_07:72` still describes `read_chunk_json` without naming its callers. Baseline counts drifted: `tests/rag/ingestion` is 563 today and `uv run mypy scripts` reports 500 files; `AC-7` is corrected to those values.
+- Overlap judgments for this re-verification (extends the bullet above): `ingestrev008`/`009`/`010`/`012` declare `after` this Plan (a sequencing dependency, not a conflict); `ingestrev005` states either implementation order is safe on `EmbeddingService`; `ingestrev004` edits predicate statements at different lines (compatible); `chunkrev005`/`007`/`010`/`012` edit other definitions of `pipeline_utils.py` or other sentences of `rag_02_07` than this Plan (compatible).
 - `scripts/`, `tests/` and `docs/` are rsynced whole by `deploy/deploy.sh` (`rules/skill-runtime.md` Change-impact table).
 - `radon`, `vulture` and `bandit` baselines: `ingest_url_group` D (21), `_build_summary` C (19), `FileRouter.route` C (14), `TransactionManager.commit` C (12); `vulture --min-confidence 80` reports `chunk_japanese.py` and `document_manager.py` unused variables (not in this Plan); `bandit` reports no high-severity finding.
 
@@ -187,11 +189,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Cache and regression test | Pending | — | — | |
-| 2 | Wire the three collaborators | Pending | — | — | |
-| 3 | Wire the ingester and delete the alias | Pending | — | — | |
-| 4 | Contiguity ownership statement | Pending | — | — | |
-| 5 | Documentation | Pending | — | — | |
+| 1 | Cache and regression test | In Progress | — | — |  |
+| 2 | Wire the three collaborators | In Progress | — | — |  |
+| 3 | Wire the ingester and delete the alias | In Progress | — | — |  |
+| 4 | Contiguity ownership statement | In Progress | — | — |  |
+| 5 | Documentation | In Progress | — | — |  |
 | 6 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -202,7 +204,16 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-101924_01_scripts_rag_ingestion_pipeline_utils.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-101924_02_scripts_rag_ingestion_chunk_grouping.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261218-101924_03_scripts_rag_ingestion_file_routing.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-101924_04_scripts_rag_ingestion_embedding.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-101924_05_scripts_rag_ingestion_ingester.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261218-101924_06_tests_rag_ingestion_test_chunk_read_once.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-101924_07_tests_rag_ingestion_test_rag_ingester.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-101924_08_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261218-101924_09_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261218-101924_10_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -235,3 +246,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Documentation Impact; confirmed: rag_02_04 names the alias | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | 5 | AC-6 | N/A | Confirmed by repository evidence |
 | REQ-007 | Documentation Impact; confirmed: rag_02_04 names the alias | `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` | 5 | AC-6 | N/A | Confirmed by repository evidence |
 | REQ-007 | Documentation Impact; confirmed: rag_02_04 names the alias | `docs/21_rag/rag_02_07_ingestion_pipeline-utils.md` | 5 | AC-6 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-101924 -->
