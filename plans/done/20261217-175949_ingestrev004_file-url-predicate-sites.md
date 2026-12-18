@@ -22,9 +22,9 @@ Verified production sites at the evidence revision (`rg -n 'file://' scripts -g 
 - Everything else matching `file://` is a log message or comment.
 
 Step 2 corrections to the Issue's wording:
-- Line numbers drifted (`chunk_grouping.py:103`, `ingester.py:100`, `crawler.py:170-171`, `crawl_persister.py:77`); the Issue's `crawler.py:138-139` no longer exists.
+- Line numbers drifted (`chunk_grouping.py:103`, `ingester.py:100`, `crawler.py:170-171`, `crawl_persister.py:77`); the Issue's `crawler.py:138-139` no longer exists. 20261218 re-verification: the crawler review batch moved the two crawler anchors to `crawler.py:163-164` and `crawl_persister.py:103` at current HEAD; `chunk_grouping.py:103` and `ingester.py:100` still hold.
 - The Issue omits `crawler_utils.py` `_validate_target_url`, a third crawler-side restatement (a scheme set, not a prefix test).
-- `docs/21_rag/rag_05_06_local-file-re-ingestion.md`, named by the Issue three times, does not exist. The local-file behavior is documented in `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` (section "Local File Injection"), `rag_02_05_ingestion_pipeline-document-manager.md` and `rag_02_09_ingestion_pipeline-shared-utilities.md` (which describes `validate_url`); the Documentation Impact is re-pointed to those.
+- `docs/21_rag/rag_05_06_local-file-re-ingestion.md`, named by the Issue three times, does not exist under that name; the page is `docs/21_rag/rag_05_06-local-file-re-ingestion.md` (dash between `rag_05_06` and the title), and 20261218 re-verification confirmed it existed already at the evidence revision. It carries the operator-facing re-crawl procedure (`target_urls` `file://` usage and result lines), not URL-validation rules, so the Documentation Impact stays re-pointed to `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` (section "Local File Injection", `:101`), `rag_02_05_ingestion_pipeline-document-manager.md` and `rag_02_09_ingestion_pipeline-shared-utilities.md` (which describes `validate_url`); rag_05_06 joins the Reference Files as read-back only.
 - `docs/21_rag/rag_05_03-logging.md` line 42 (`source_type="file"`) describes the chunk-stage discard log, not the ingester's `source_type`; there is no documented `source_type` vocabulary for the ingester's `file`/`http` values, so the Issue's logging-contract constraint is kept as "the values stay `file` and `http`" and verified by test.
 - The Issue's Option A pairs a predicate with a path extractor. Every ingestion-side site only tests the scheme; the only slice is in `crawler.py`, which is out of scope. An extractor would therefore be unused in production code (a `vulture` finding at once), so this Plan adds the predicate only.
 - The acceptance criteria "the scheme literal occurs exactly once in the production tree" and "`rg` returns no production hit" cannot hold while the crawler files stay untouched; they are restated as "outside `crawler.py`, `crawl_persister.py` and `crawler_utils.py`".
@@ -72,13 +72,14 @@ Choose Option A of the Issue for placement (`rag/utils.py`, recorded and taken i
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
-| `scripts/rag/ingestion/crawler.py` | Holds the dispatch test and the prefix slice (`:170-171`); owned by the crawler review batch, not edited here | REQ-004 |
+| `scripts/rag/ingestion/crawler.py` | Holds the dispatch test and the prefix slice (`:163-164` at current HEAD; `:170-171` at the evidence revision, moved by the crawler review batch); owned by the crawler review batch, not edited here | REQ-004 |
 | `scripts/rag/ingestion/crawl_persister.py` | Produces `file://{path.resolve()}`; confirms an empty path is never produced | REQ-001 |
 | `scripts/rag/ingestion/crawler_utils.py` | `_validate_target_url` accepts the `file` scheme; a crawler-side restatement of the scheme set | REQ-004 |
 | `tests/rag/test_removed_utils_names.py` | Subset check of kept `rag.utils` names; confirms adding a public name is safe | REQ-001 |
 | `tests/rag/ingestion/test_ingestion_freshness.py` | Local-file freshness cases that must stay green | REQ-003, REQ-005 |
 | `tests/rag/ingestion/test_crawler_targets_file.py` | Local-file crawl target cases that must stay green | REQ-004 |
 | `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` | Section "Local File Injection" documents the producer; read-back only | REQ-006 |
+| `docs/21_rag/rag_05_06-local-file-re-ingestion.md` | Operator-facing local-file re-crawl procedure page (exists at the evidence revision under the dash name); carries no URL-validation rules; read-back only | REQ-006 |
 | `pyproject.toml` | Coverage `omit` list | Validation plan |
 
 ## Acceptance Criteria
@@ -106,6 +107,8 @@ Choose Option A of the Issue for placement (`rag/utils.py`, recorded and taken i
 - Decision semantics stay identical for every URL the pipeline produces: the prefix test is unchanged, only the empty-path `file://` URL, which the producer never writes, changes from accepted to rejected at grouping.
 - The crawler-side copies (`crawler.py`, `crawl_persister.py`, `crawler_utils.py`) are left to the crawler review batch because their implementation procedures are open; they are reported, not edited (the Issue's constraint). A follow-up for that batch: replace `crawler.py`'s test and slice with the shared predicate plus an extractor added then.
 - Step 8b overlap judgments: ingestrev001 and ingestrev003 Plans also target `ingester.py` and `transaction_commit.py`/`document_manager.py` at different statements (cache wiring and the `get_or_create` call versus a single expression); compatible. This Plan is ordered after ingestrev003 through the structured dependency.
+- Re-verification 20261218: `check_evidence_freshness.py` reports 22 unchanged / 4 changed; the four changed files (`crawler.py`, `crawl_persister.py`, `crawler_utils.py`, `rag_02_02_ingestion_pipeline-crawler.md`) are all reference-only, moved by the crawler review batch; no target-file anchor shifted. All target anchors re-checked live and hold: `chunk_grouping.py:102`-`:103` (comment + literal; `from rag.utils import validate_url` at `:23`), `transaction_commit.py:68`/`:81`, `ingester.py:100` (no `rag.utils` import), `document_persistence.py:74` (the ingestrev003 procedures are generated but not yet implemented, so the lambda is still present), `rag/utils.py:185` (module 8501 B), `test_rag_utils.py` `TestValidateUrl` `:130` with `file:///etc/passwd` at `:146`, `test_chunk_grouping.py:216`/`:224`, `test_removed_utils_names.py` removed-name and kept-name checks at `:31`/`:36`/`:52` (adding a new public name is safe), `rag_02_09:50`, `rag_02_04` grouping-validation wording (`:134`-`:136`, no scheme rule), `rag_05_03-logging.md:42` (`source_type="file"`, `stage_name="chunk"`).
+- Re-verification overlap: the ingestrev003 procedures batch `20261218-104852` seq 08 adds a shared-read sentence to the same existing-document-handling paragraph of `rag_02_05` that this Plan's row extends with the rule sentence; the two sentences sit at different points of the same paragraph and are compatible in any landing order — re-anchor by heading. The ingestrev001 batch seq 09 sentence sits in `rag_02_06`, a different page.
 - `scripts/`, `tests/` and `docs/` are rsynced whole by `deploy/deploy.sh`.
 
 ## Unknowns
@@ -172,9 +175,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | The rule | Pending | — | — | |
-| 2 | Replace the ingestion sites | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | The rule | In Progress | — | — |  |
+| 2 | Replace the ingestion sites | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -185,7 +188,16 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-110544_01_scripts_rag_utils.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-110544_02_scripts_rag_ingestion_chunk_grouping.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-110544_03_scripts_rag_ingestion_document_manager.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-110544_04_scripts_rag_ingestion_transaction_commit.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-110544_05_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-110544_06_tests_rag_test_rag_utils.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-110544_07_tests_rag_ingestion_test_chunk_grouping.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-110544_08_docs_21_rag_rag_02_09_ingestion_pipeline-shared-utilities.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-110544_09_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-110544_10_docs_21_rag_rag_02_05_ingestion_pipeline-document-manager.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -217,3 +229,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Documentation Impact; target rag_05_06 does not exist, re-pointed | `docs/21_rag/rag_02_09_ingestion_pipeline-shared-utilities.md` | 3 | AC-5 | N/A | Confirmed by repository evidence |
 | REQ-006 | Documentation Impact; target rag_05_06 does not exist, re-pointed | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | 3 | AC-5 | N/A | Confirmed by repository evidence |
 | REQ-006 | Documentation Impact; target rag_05_06 does not exist, re-pointed | `docs/21_rag/rag_02_05_ingestion_pipeline-document-manager.md` | 3 | AC-5 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-110544 -->
