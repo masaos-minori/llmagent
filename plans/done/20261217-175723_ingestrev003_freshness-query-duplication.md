@@ -30,10 +30,11 @@ Dead plumbing verified at the same revision:
 Step 2 corrections to the Issue's wording:
 - Line numbers drifted by a few lines in `etag_manager.py` and `document_persistence.py`; the cited statements and parameters exist.
 - `tests/rag/ingestion/test_ingester_etag_guard.py` is a target the Issue does not list: its fixture returns one-column rows (`[(stored_fetched_at,)]`), which a three-column shared read cannot index; the fixture is widened here.
-- `DocumentStore(db, doc_mgr)` is constructed at 48 test sites (26 in `test_ingester.py`, 11 each in `test_rag_ingester.py` and `test_ingestion_freshness.py`), while `get_or_create` has 7 test call sites and `insert` none outside `TransactionManager`; dropping the per-call `db` is the smaller change and is chosen (UNK-02).
+- `DocumentStore(db, doc_mgr)` is constructed at 48 test sites (26 in `test_ingester.py`, 11 each in `test_rag_ingester.py` and `test_ingestion_freshness.py`), while `get_or_create` has 5 test call sites and `insert` none outside `TransactionManager`; dropping the per-call `db` is the smaller change and is chosen (UNK-02).
 - The Issue's testing expectation "characterization test that pins the three skip/replace outcomes for each of the four `get_or_create` return shapes" is partly present: the matrix is exercised in `TestGetOrCreateDocumentFreshness` and the `handle_existing_document` tests; the missing shapes are listed in Tests.
 - `DocumentManager.handle_existing_document` reads outside the commit transaction (it runs in `get_or_create`, before `commit`); only the `ETagManager` reads run inside `BEGIN IMMEDIATE`. The consolidation keeps each read where it is.
 - `uv run vulture --min-confidence 80 scripts/rag/ingestion` reports `document_manager.py:117` and `:119` (`existing_last_modified`, `new_last_modified` of `_is_file_unchanged`); `uv run mypy scripts` reports 503 source files; the ingestion tests collect 530 tests at HEAD `632771286`.
+- Step 2/3 re-verification (20261218, per `rules/ai-execution.md` Adversarial Verification): all 19 evidence files are unchanged since the evidence revision `632771286` (`check_evidence_freshness.py`: unchanged 19, changed 0); all cited anchors re-checked live and hold (`document_manager.py` statements `:68-71`/`:90-93`, params `:54`/`:55`, docstring `:40`, `Callable` still used at `:131`/`:154`, `_is_file_unchanged` `:115-121`, `vulture` `:117`/`:119` reproduced; `document_persistence.py` `self._db` `:29`, `db` params `:38`/`:85`, lambda `:74`; `transaction_commit.py` `insert(self._db` `:85-86`; `ingester.py` `:265`/`:386-395`, 26691 B; `etag_manager.py` 6756 B, the module's only `UPDATE documents` at `:173` inside `_update_with_freshness`; `store_protocols.py:84` Protocol; 26/11/11 `DocumentStore(` constructions). Findings corrected in this Plan: (a) `get_or_create` has 5 test call sites, all in `test_ingestion_freshness.py` (`:173`, `:195`, `:218`, `:239`, `:259`; all pass `db` and the required `fetched_at` keyword), not 7 — the "7 sites" at Background `is_file_url` name the 7 `lambda u: False` `handle_existing_document` sites and are correct; Phase 3 and Affected areas said 15 call sites: the number is 13. (b) AC-3 contradicted itself: with the shared reader in `etag_manager.py`, no `SELECT` of `etag`/`last_modified` remains in `document_manager.py`; the read-back (only `delete_document`'s `DELETE FROM documents` `:34` matches `FROM documents`) is authoritative and AC-3 and REQ-003 are corrected. (c) Baseline drift: `tests/rag/ingestion` collects 563 today and `uv run mypy scripts` reports 500 files; `AC-8` corrected.
 
 ## Problem
 - Four statements project one row three different ways, so "what is stored" has no single representation and a change to a freshness column or to `NULL` handling must be applied in four places.
@@ -53,7 +54,7 @@ Consolidate first, delete second, as the Issue instructs. Add `StoredFreshness` 
 ## Requirements
 - `REQ-001`: Add `StoredFreshness` (frozen dataclass: `etag`, `last_modified`, `fetched_at`, with `fetched_at` normalized to `""` when stored `NULL`, as `_stored_freshness` does today) and `read_stored_freshness(db, doc_id) -> StoredFreshness | None` to `scripts/rag/ingestion/etag_manager.py`: one `SELECT etag, last_modified, fetched_at FROM documents WHERE doc_id = ?` through `db.fetchall`, `None` when no row exists.
 - `REQ-002`: `ETagManager` issues at most one statement per decision call: `resolve_incoming` and `is_stale_incoming` read the row once through `read_stored_freshness` and decide from that value; the order of validation is preserved (empty `new_fetched_at` raises `ValueError` before any read; a malformed incoming timestamp raises `InvalidIncomingTimestampError` before any read; a malformed stored timestamp raises `InvalidStoredTimestampError` after the read); both-`None` payloads read at most once and never parse; the strict `new_dt < stored_dt` comparison, the tri-state and the returned tuples are unchanged.
-- `REQ-003`: `DocumentManager.handle_existing_document` reads the row once through `read_stored_freshness`; one statement remains in `document_manager.py` that reads `etag`/`last_modified`; the `file://` and HTTP rules (`_is_file_unchanged`, validator equality) and the returned `(doc_id, skip, replace)` tuples, logs and comments stay identical.
+- `REQ-003`: `DocumentManager.handle_existing_document` reads the row once through `read_stored_freshness`; no `SELECT` of `etag`/`last_modified` remains in `document_manager.py` — the single such statement is owned by `read_stored_freshness` in `etag_manager.py` (Data ownership); the `file://` and HTTP rules (`_is_file_unchanged`, validator equality) and the returned `(doc_id, skip, replace)` tuples, logs and comments stay identical.
 - `REQ-004`: Remove the `fetched_at` and `is_file_url` parameters from `handle_existing_document`; the `file://` test is one inline `url.startswith("file://")` (to be replaced by the ingestrev004 Plan); `rg "lambda u: u.startswith" scripts` returns nothing; remove `fetched_at` from `DocumentStore.get_or_create` because it becomes dead there; update `ingester.py` to match.
 - `REQ-005`: `DocumentStore` has one database handle: `self._db`; `get_or_create` and `insert` drop their per-call `db` parameter; `TransactionManager.commit` calls `self._doc_store.insert(...)` without a handle. Resolved against the transaction boundary: production binds the store and the transaction manager to the same `db`, so every statement stays in the same transaction (UNK-02); tests that construct the two with different handles are listed and fixed at implementation.
 - `REQ-006`: The `DocumentManager` class docstring describes its actual responsibilities (existing-document skip/replace decision, deletion, consistency report; no freshness write).
@@ -71,7 +72,7 @@ Consolidate first, delete second, as the Issue instructs. Add `StoredFreshness` 
 | `scripts/rag/ingestion/transaction_commit.py` | Modify | `insert` is called without a per-call handle | REQ-005; AC-5 | Verified: `self._doc_store.insert(self._db, ...)` at `:85`; the stale-guard and resolve calls stay unchanged (checked in Step 3) | `tests/rag/ingestion/test_ingestion_freshness.py` | Verified |
 | `scripts/rag/ingestion/ingester.py` | Modify | `get_or_create` call without `db` and `fetched_at` | REQ-004, REQ-005; AC-4, AC-5 | Verified: call at `:386` passes `db` and `fetched_at=first_data.fetched_at`; `DocumentStore(db, doc_manager)` at `:265`; file is 26691 B (the ingestrev001 Plan also edits this file; see Design) (checked in Step 3) | `tests/rag/ingestion/test_rag_ingester.py`, `tests/rag/ingestion/test_ingester.py` | Verified |
 | `tests/rag/ingestion/test_ingester_etag_guard.py` | Modify | Widen the fixture to three-column rows and add reader and statement-count tests | REQ-007; AC-2, AC-6 | Verified: `_make_etag_mgr` sets `db.fetchall.return_value = [(stored_fetched_at,)]`; the file is also a target of the ingestrev002 Plan (checked in Step 3) | itself | Verified |
-| `tests/rag/ingestion/test_ingestion_freshness.py` | Modify | Update 8 `handle_existing_document` and 7 `get_or_create` call sites; add the missing shape and statement-count tests | REQ-003, REQ-004, REQ-005, REQ-007; AC-3, AC-4, AC-6 | Verified: real calls at `:402`, `:420`, `:430`, `:448`, `:657`, `:827`, `:847`, `:862` pass `fetched_at` and a lambda; `get_or_create` calls at `:173`, `:195`, `:218`, `:239`, `:259` and two more pass `db` and `fetched_at` (checked in Step 3) | itself | Verified |
+| `tests/rag/ingestion/test_ingestion_freshness.py` | Modify | Update 8 `handle_existing_document` and 5 `get_or_create` call sites; add the missing shape and statement-count tests | REQ-003, REQ-004, REQ-005, REQ-007; AC-3, AC-4, AC-6 | Verified: real calls at `:402`, `:420`, `:430`, `:448`, `:657`, `:827`, `:847`, `:862` pass `fetched_at` and a lambda; `get_or_create` calls at `:173`, `:195`, `:218`, `:239`, `:259` pass `db` and the required `fetched_at` keyword (checked in Step 3) | itself | Verified |
 | `docs/21_rag/rag_02_05_ingestion_pipeline-document-manager.md` | Modify | Where stored freshness is read; the class writes no freshness | REQ-008; AC-7 | Verified: section on `handle_existing_document` describes the skip and replace rules; no sentence names the read or the dead parameters (checked in Step 3) | N/A (doc confirmation) | Verified |
 | `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` | Modify | Section 4.9: one shared freshness read by the decision and the resolution | REQ-008; AC-7 | Verified: section 4.9 describes the guard; the ingestrev002 Plan also edits this section (checked in Step 3) | N/A (doc confirmation) | Verified |
 
@@ -88,12 +89,12 @@ Consolidate first, delete second, as the Issue instructs. Add `StoredFreshness` 
 ## Acceptance Criteria
 - `AC-1` (REQ-001): `read_stored_freshness` has direct tests for an existing row, a missing row (`None`) and a `NULL` `fetched_at` (`""`).
 - `AC-2` (REQ-002): a statement-count test through a counting fake database shows one `resolve_incoming` on a stale payload issues exactly one freshness read (two before); fresh, both-`None` and no-stored-row calls issue at most one; the validation-order tests (empty value and malformed incoming raise before any read) pass.
-- `AC-3` (REQ-003): exactly one `SELECT` of `etag`/`last_modified` remains in `document_manager.py` (`rg -n "FROM documents" scripts/rag/ingestion/document_manager.py` shows the delete statements only); the existing `file://` unchanged/changed, HTTP validator match/absence matrix passes unmodified in its assertions.
+- `AC-3` (REQ-003): no `SELECT` of `etag`/`last_modified` remains in `document_manager.py` (`rg -n "FROM documents" scripts/rag/ingestion/document_manager.py` shows `delete_document`'s `DELETE FROM documents` statement only); the existing `file://` unchanged/changed, HTTP validator match/absence matrix passes unmodified in its assertions.
 - `AC-4` (REQ-004): `handle_existing_document` has no `fetched_at` and no `is_file_url` parameter; `rg "lambda u: u.startswith" scripts` returns nothing; `get_or_create` has no `fetched_at`.
 - `AC-5` (REQ-005): `DocumentStore.get_or_create` and `insert` take no `db`; `rg -n "self._db" scripts/rag/ingestion/document_persistence.py` shows it used; `TransactionManager.commit` and `RagIngester` call sites compile under `uv run mypy scripts`.
 - `AC-6` (REQ-007): the four `get_or_create` return shapes each have a test; the guard fixture is three-column.
 - `AC-7` (REQ-008): both docs read back intent-level; `uv run python tools/run_validation_gates.py` passes.
-- `AC-8` (all): `uv run pytest tests/rag/ingestion -q` green with the recorded count delta; `uv run mypy scripts` (503 files); `uv run ruff check`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/check_module_size.py`; `diff-cover --fail-under=90`.
+- `AC-8` (all): `uv run pytest tests/rag/ingestion -q` green with the recorded count delta (563 today, before the added tests); `uv run mypy scripts` (500 files); `uv run ruff check`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/check_module_size.py`; `diff-cover --fail-under=90`.
 
 ## Tests
 - `REQ-002`: a counting wrapper over the freshness fake (`_FreshnessSQLiteHelper` subclass counting `fetchall` calls that select from `documents`) in `test_ingestion_freshness.py`: stale payload -> 1; fresh payload -> 1; both-`None` with a stored row -> 1; both-`None` with no row -> 1; plus a test that a malformed incoming timestamp performs 0 reads.
@@ -114,6 +115,7 @@ Consolidate first, delete second, as the Issue instructs. Add `StoredFreshness` 
 - `ETagManager` decides from a value read once; it does not memoize on the instance, because instances are created per call inside the commit transaction and a cached row would outlive a delete-then-insert.
 - Production binds `DocumentStore` and `TransactionManager` to the same handle, so removing the per-call `db` does not move any statement out of its transaction (UNK-02).
 - Step 8b overlap judgments: ingestrev001 Plan edits `ingester.py` (cache wiring in `__init__`, `ingest_url_group` reads, `ingest_all`) while this Plan edits the `get_or_create` call inside `ingest_url_group`: compatible, different statements, any order. ingestrev002 Plan edits `etag_manager.py`, `test_ingester_etag_guard.py`, `test_ingestion_freshness.py` and `rag_02_06`: sequenced, this Plan implements after it; the mirrored class and the `update()` tests are gone by then. The shared docs are compatible: different paragraphs of section 4.9.
+- Re-verification overlap status (20261218): the ingestrev002 Plan's procedures are generated (batch `20261218-103626`) — this Plan's implementation must land after batch `20261218-103626` lands, as this Dependency states; its `etag_manager.py` row lands after 002's seq 03 (deletions and docstrings), its `test_ingester_etag_guard.py` row widens the fixture of the re-targeted file 002's seq 01 creates, and its `test_ingestion_freshness.py` row edits call sites 002's seq 02 leaves in place (002 deletes `TestResolveIncomingGuard` `:709-797` and adds one commit-level test near `:493-590` — different regions). The ingestrev001 Plan's procedures (batch `20261218-101924`) edit `ingester.py` `__init__`/`ingest_all`/alias sites and re-point `test_rag_ingester.py:649` — compatible with this Plan's `:265`/`:386` statements, any order. `rag_02_06` section 4.9: 002 seq 04 rewrites the intro and `4.9.1` end, this Plan adds the single-shared-read sentence in the intro area, 001 seq 09 adds its sentence at the end of `4.9.2` — different paragraphs, re-anchor by heading in any landing order.
 - `scripts/`, `tests/` and `docs/` are rsynced whole by `deploy/deploy.sh`.
 
 ## Unknowns
@@ -132,7 +134,7 @@ Consolidate first, delete second, as the Issue instructs. Add `StoredFreshness` 
 | `scripts/rag/ingestion/transaction_commit.py` | Modify | Low: one call argument | 0 | High (100% single author) | not applicable (rsynced) |
 | `scripts/rag/ingestion/ingester.py` | Modify | Low: one call | 4 | High (98% single author) | not applicable (rsynced) |
 | `tests/rag/ingestion/test_ingester_etag_guard.py` | Modify | Medium: fixture widened | 0 | High (100% single author) | not applicable (rsynced) |
-| `tests/rag/ingestion/test_ingestion_freshness.py` | Modify | Medium: 15 call sites | 1 | High (100% single author) | not applicable (rsynced) |
+| `tests/rag/ingestion/test_ingestion_freshness.py` | Modify | Medium: 13 call sites | 1 | High (100% single author) | not applicable (rsynced) |
 | `docs/21_rag/rag_02_05_ingestion_pipeline-document-manager.md` | Modify | Low: prose | 0 | High (100% single author) | not applicable (rsynced) |
 | `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` | Modify | Low: prose | 0 | High (100% single author) | not applicable (rsynced) |
 
@@ -151,7 +153,7 @@ Consolidate first, delete second, as the Issue instructs. Add `StoredFreshness` 
 2. **Phase 2: Collapse the document-manager reads**
    - [ ] In `scripts/rag/ingestion/document_manager.py` read once through the shared reader, share the branch prefix, fix the class docstring; keep the signature for now; run `uv run pytest tests/rag/ingestion/test_ingestion_freshness.py -q` (REQ-003, REQ-006).
 3. **Phase 3: Delete the dead plumbing**
-   - [ ] Remove `fetched_at` and `is_file_url` from `handle_existing_document`, `fetched_at` and the per-call `db` from `DocumentStore.get_or_create`, the per-call `db` from `DocumentStore.insert` (`scripts/rag/ingestion/document_manager.py`, `scripts/rag/ingestion/document_persistence.py`), update `scripts/rag/ingestion/transaction_commit.py` and `scripts/rag/ingestion/ingester.py` and the 15 call sites in `tests/rag/ingestion/test_ingestion_freshness.py`; run `uv run mypy scripts` and the ingestion tests (REQ-004, REQ-005).
+   - [ ] Remove `fetched_at` and `is_file_url` from `handle_existing_document`, `fetched_at` and the per-call `db` from `DocumentStore.get_or_create`, the per-call `db` from `DocumentStore.insert` (`scripts/rag/ingestion/document_manager.py`, `scripts/rag/ingestion/document_persistence.py`), update `scripts/rag/ingestion/transaction_commit.py` and `scripts/rag/ingestion/ingester.py` and the 13 call sites in `tests/rag/ingestion/test_ingestion_freshness.py`; run `uv run mypy scripts` and the ingestion tests (REQ-004, REQ-005).
 4. **Phase 4: Statement-count and shape tests, mutation checks**
    - [ ] Add the statement-count and missing `get_or_create` shape tests in `tests/rag/ingestion/test_ingestion_freshness.py` (after the consolidation, per the Issue), run both mutation checks and record them (REQ-007).
 5. **Phase 5: Documentation**
@@ -183,11 +185,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Shared reader and single-read decision | Pending | — | — | |
-| 2 | Collapse the document-manager reads | Pending | — | — | |
-| 3 | Delete the dead plumbing | Pending | — | — | |
-| 4 | Statement-count and shape tests, mutation checks | Pending | — | — | |
-| 5 | Documentation | Pending | — | — | |
+| 1 | Shared reader and single-read decision | In Progress | — | — |  |
+| 2 | Collapse the document-manager reads | In Progress | — | — |  |
+| 3 | Delete the dead plumbing | In Progress | — | — |  |
+| 4 | Statement-count and shape tests, mutation checks | In Progress | — | — |  |
+| 5 | Documentation | In Progress | — | — |  |
 | 6 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -198,7 +200,15 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-104852_01_scripts_rag_ingestion_etag_manager.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-104852_02_scripts_rag_ingestion_document_manager.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261218-104852_03_scripts_rag_ingestion_document_persistence.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-104852_04_scripts_rag_ingestion_transaction_commit.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-104852_05_scripts_rag_ingestion_ingester.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-104852_06_tests_rag_ingestion_test_ingester_etag_guard.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-104852_07_tests_rag_ingestion_test_ingestion_freshness.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261218-104852_08_docs_21_rag_rag_02_05_ingestion_pipeline-document-manager.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261218-104852_09_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -232,3 +242,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Testing Expectations; guard fixture widening is a derived consequence | `tests/rag/ingestion/test_ingestion_freshness.py` | 3, 4 | AC-3, AC-4, AC-6 | `tests/rag/ingestion/test_ingestion_freshness.py` | Derived from confirmed evidence |
 | REQ-008 | Documentation Impact | `docs/21_rag/rag_02_05_ingestion_pipeline-document-manager.md` | 5 | AC-7 | N/A | Explicit in issue |
 | REQ-008 | Documentation Impact | `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` | 5 | AC-7 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-104852 -->
