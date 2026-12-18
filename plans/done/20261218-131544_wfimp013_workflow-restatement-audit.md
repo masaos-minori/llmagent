@@ -10,7 +10,7 @@ Low
 - **Dependencies**: N/A: none blocking. The Plans for wfimp009 (Step 2 text of the procedure workflow) and wfimp011 (cards derived from the workflows) are related by title: they touch other lines of the same files, and the card Plan is recommended after this one so its cards quote the final text; the earlier wfimp003 marker-guidance Issue that edited the same file is implemented and archived.
 
 ## Background
-- Sizes now: `skills/issue-to-plan/workflow.md` 39977 B (ceiling row 40003 B in `tools/check_skill_size_baseline.txt:27`), `skills/plan-to-implementation-procedure/workflow.md` 30824 B (row 30824), `skills/code-implementation/workflow.md` 41462 B (row 41462, line 20). `MUST NOT` counts: 34, 22, and 28; `MUST` counts: 47, 27, and 28.
+- Sizes now: `skills/issue-to-plan/workflow.md` 39977 B (ceiling row 40003 B in `tools/check_skill_size_baseline.txt:27`), `skills/plan-to-implementation-procedure/workflow.md` 31214 B (row 31214, after the wfimp009 Step 2 change), `skills/code-implementation/workflow.md` 41462 B (row 41462, line 20). `MUST NOT` counts: 34, 22, and 28; `MUST` counts: 47, 27, and 28.
 - Measured in Step 3 of this cycle, with a sentence-level scan of the three workflows and the two rules (sentences of 80 characters or more, word-set overlap):
   - Workflow against rules: only two sentences overlap a rule sentence at 70% or more, both already cite the rule they echo (`rules/ai-execution.md` Tool Usage at `skills/issue-to-plan/workflow.md`; `rules/workflow-lifecycle.md` Plan Amendment Approval Classes at `skills/code-implementation/workflow.md`), and both state a condition of the workflow, not the rule text. The Issue's premise, that the workflows restate the two rules, is supported only weakly at sentence level; a paraphrase cannot be found by a script, so the implementation step still reads the three workflows against the two rules.
   - Across the workflows: 13 sentence pairs overlap at 60% or more, none inside one file: the "Exit 1 (a re-verify signal, not a defect)" sentence (123 B) at `skills/plan-to-implementation-procedure/workflow.md` line 190 and `skills/code-implementation/workflow.md` line 295; the "This cycle is complete when, and only when" paragraph (about 387 B) at `skills/issue-to-plan/workflow.md` line 635, `skills/plan-to-implementation-procedure/workflow.md` line 445, and `skills/code-implementation/workflow.md` line 569; the pointer sentences "Apply `rules/ai-execution.md` Context Reading ..." (lines 62 and 91, 70 and 91, 90 and 185), "Sequential Target Processing (Base)" (lines 49, 63, 75), and "Correction-and-Recheck Cycle Bound" (lines 178, 204, 307). Together about 3.5 KB over 16 occurrences.
@@ -38,7 +38,7 @@ Low
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `skills/issue-to-plan/workflow.md` | Modify: remove or replace by a pointer the restatements the owner approves | The cluster scan found the cycle-completion paragraph (line 635) and the pointer sentences (lines 49, 62, 91, 178) repeated in the other workflows | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`; AC-1 to AC-5 | 39977 B, ceiling row 40003 at `tools/check_skill_size_baseline.txt:27`; clusters at the cited lines (checked in Step 3) | `tools/check_skill_size.py` | Verified |
-| `skills/plan-to-implementation-procedure/workflow.md` | Modify: the same for the approved items | Lines 63, 70, 91, 190, 204, and 445 are cluster members | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`; AC-1 to AC-5 | 30824 B, ceiling row 30824 at line 37 (checked in Step 3) | `tools/check_skill_size.py` | Verified |
+| `skills/plan-to-implementation-procedure/workflow.md` | Modify: the same for the approved items | Lines 63, 70, 91, 190, 204, and 445 are cluster members | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`; AC-1 to AC-5 | 31214 B, ceiling row 31214 at line 37 (checked in Step 3) | `tools/check_skill_size.py` | Verified |
 | `skills/code-implementation/workflow.md` | Modify: the same for the approved items | Lines 75, 90, 185, 295, 307, and 569 are cluster members | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`; AC-1 to AC-5 | 41462 B, ceiling row 41462 at line 20 (checked in Step 3) | `tools/check_skill_size.py` | Verified |
 | `tools/check_skill_size_baseline.txt` | Modify: set the ceiling row of each shrunk workflow to its new size | A shrink must tighten the row in the same change (the Plan template's baseline rule); the issue-to-plan row (40003) is already 26 B above the file | `REQ-004`, `REQ-005`; AC-4, AC-5 | Rows at lines 20, 27, and 37 (checked in Step 3); `tools/check_skill_size.py` reports a stale ceiling | `tools/check_skill_size.py` | Verified |
 
@@ -67,6 +67,7 @@ Low
 - `N/A: the changes are the workflow texts themselves`; no `docs/*.md` describes them.
 
 ## Assumptions
+- Step 3a (2026-12-18, plan-to-implementation-procedure): the cited lines of the 16 cluster members still hold; the procedure workflow grew from 30824 B to 31214 B through the wfimp009 Step 2 change, so its ceiling row is 31214. The owner decision was taken by recommendation (the owner asked for the recommended option when a decision is needed): approve the one `point` item (the next-target tail of the three cycle-completion paragraphs, which Multi-file processing already states) and keep every pointer sentence and the tool-semantics sentence, each with its reason; the procedures record this decision before any edit.
 - The owner's decision per item is a step of the implementation (Execution Status step 2), because the Issue's constraint is "edits only after the owner's review"; planning is not blocked by it (UNK-01 is not blocking). The recommended proposals, applied when the owner has no preference, are: `keep` the self-containment repeats across skills (the "This cycle is complete" paragraph and the Exit 1 sentence), `point` where a sentence repeats a rule section's text, and `remove` only a sentence whose rule is already cited in the same Step.
 - A pointer sentence of the form "Apply `rules/... ` {section}" is itself a pointer to the rule and not a restatement; it is listed only when the same pointer is repeated in one workflow.
 - The expected reduction is small (at most about 1 KB per workflow on the measured clusters, and zero if the owner keeps them); this is an estimate, recorded as such, and the actual reduction is recorded in step 3.
@@ -128,8 +129,8 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Restatement list over the three workflows | Pending | — | — | |
 | 2 | Owner decision per item | Pending | — | — | |
-| 3 | Approved removals | Pending | — | — | |
-| 4 | Baseline rows and verification | Pending | — | — | |
+| 3 | Approved removals | In Progress | — | — |  |
+| 4 | Baseline rows and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -139,7 +140,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-144600_01_skills_issue-to-plan_workflow.md.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261218-144600_02_skills_plan-to-implementation-procedure_workflow.md.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261218-144600_03_skills_code-implementation_workflow.md.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261218-144600_04_tools_check_skill_size_baseline.txt.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -170,3 +174,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue: Acceptance Criteria (total size reduction recorded); `tools/check_skill_size_baseline.txt:20,27,37` | `skills/code-implementation/workflow.md` | 1, 2, 3 | AC-1, AC-2, AC-3, AC-4, AC-5 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue: Acceptance Criteria (total size reduction recorded); `tools/check_skill_size_baseline.txt:20,27,37` | `tools/check_skill_size_baseline.txt` | 4 | AC-4, AC-5 | N/A | Confirmed by repository evidence |
 | REQ-005 | Issue: Testing Expectations (run the validation gates after edits), Acceptance Criteria (doc and workflow gates pass) | `tools/check_skill_size_baseline.txt` | 4 | AC-4, AC-5 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-144600 -->

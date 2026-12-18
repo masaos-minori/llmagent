@@ -110,9 +110,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Refusal in `tools/generate_repeated_procedures.py` | Pending | — | — | |
-| 2 | Tests in `tests/tools/test_generate_repeated_procedures.py` | Pending | — | — | |
-| 3 | Tool rows and verification | Pending | — | — | |
+| 1 | Refusal in `tools/generate_repeated_procedures.py` | In Progress | — | — |  |
+| 2 | Tests in `tests/tools/test_generate_repeated_procedures.py` | In Progress | — | — |  |
+| 3 | Tool rows and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -122,7 +122,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-144656_01_tools_generate_repeated_procedures.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261218-144656_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -144,3 +145,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Derived from `radon cc`: `check_request` C (17) | `tools/generate_repeated_procedures.py` | 1, 3 | AC-1, AC-2, AC-3 | `tests/tools/test_generate_repeated_procedures.py` | Derived from confirmed evidence |
 | REQ-004 | Issue: Testing Expectations, Documentation Impact; `tools/TOOL_DESCRIPTIONS.md:163,386` | `tests/tools/test_generate_repeated_procedures.py` | 2, 3 | AC-1, AC-2, AC-4 | `tests/tools/test_generate_repeated_procedures.py` | Confirmed by repository evidence |
 | REQ-004 | Issue: Testing Expectations, Documentation Impact; `tools/TOOL_DESCRIPTIONS.md:163,386` | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-5 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-144656 -->
