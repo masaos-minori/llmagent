@@ -73,9 +73,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the tests and confirm that the fill and conflict tests fail | Pending | — | — | |
-| 2 | Add the imports, helpers, call, and docstring text | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the smoke comparison | Pending | — | — | |
+| 1 | Add the tests and confirm that the fill and conflict tests fail | Completed | 20261218-110633 | 20261218-110633 | Files: tools/generate_procedures_from_spec.py, tests/tools/test_generate_procedures_from_spec.py; _generate stays B (9) via _release_values |
+| 2 | Add the imports, helpers, call, and docstring text | Completed | 20261218-110526 | 20261218-110633 | 10 new tests; 7 failed before the change; 23 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the smoke comparison | Completed | 20261218-110633 | 20261218-113720 | ruff, mypy, bandit clean; smoke over the archived sessrev007 procedures: 9 of 9 units equal (the 2 ambiguous test rows keep their named unit); full suite pending (plan batch end) gates pass; full suite shared (see finalize_procedures procedure) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

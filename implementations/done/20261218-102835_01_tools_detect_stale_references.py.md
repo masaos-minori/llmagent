@@ -75,9 +75,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the hint tests and confirm they fail | Pending | — | — | |
-| 2 | Add the hint table, the helper, and the docstring text | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the live-data comparison | Pending | — | — | |
+| 1 | Add the hint tests and confirm they fail | Completed | 20261218-104023 | 20261218-113720 | 5 hint tests failed before the change |
+| 2 | Add the hint table, the helper, and the docstring text | Completed | 20261218-113720 | 20261218-113720 | Files: tools/detect_stale_references.py, tests/tools/test_detect_stale_references.py; summary B (6), _hint_lines A (4) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the live-data comparison | Completed | 20261218-113720 | 20261218-113720 | ruff, mypy, bandit clean; 234 targeted tests pass; old vs new over 53 procedures: 0 diffs once hint lines removed (12 stale, 12 hint lines); full suite shared (see finalize_procedures procedure) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

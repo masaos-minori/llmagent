@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-record the row and add the comment | Pending | — | — | |
-| 2 | Run the size gate | Pending | — | — | |
+| 1 | Re-record the row and add the comment | Completed | 20261218-110222 | 20261218-110233 | Files: tools/check_skill_size_baseline.txt (row 33732 -> 33891 with a comment line) |
+| 2 | Run the size gate | Completed | 20261218-113720 | 20261218-113720 | N/A: documentation-only change; replaced by run_validation_gates.py (pass), check_module_size/check_skill_size/check_skills_references/check_tool_descriptions_sync as applicable |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

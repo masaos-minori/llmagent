@@ -125,9 +125,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Checker run, docstring and hook audit in `tools/finalize_procedures.py` | In Progress | — | — |  |
-| 2 | Tests in `tests/tools/test_finalize_procedures.py` | In Progress | — | — |  |
-| 3 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
+| 1 | Checker run, docstring and hook audit in `tools/finalize_procedures.py` | Completed | — | 20261218-113737 |  |
+| 2 | Tests in `tests/tools/test_finalize_procedures.py` | Completed | — | 20261218-113737 |  |
+| 3 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | Completed | — | 20261218-113737 |  |
 | 4 | Verification of all three files | Pending | — | — | |
 
 ### Blocker Log
@@ -138,8 +138,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-102624_01_tools_finalize_procedures.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261218-102624_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-102624_01_tools_finalize_procedures.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261218-102624_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

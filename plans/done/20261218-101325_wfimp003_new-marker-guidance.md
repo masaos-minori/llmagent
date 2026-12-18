@@ -140,10 +140,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Detector hints, tests, and the module-size row | In Progress | — | — |  |
-| 2 | Template checklist in `templates/implementation-procedure.md` | In Progress | — | — |  |
-| 3 | Step 3c reference and the skill-size row | In Progress | — | — |  |
-| 4 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
+| 1 | Detector hints, tests, and the module-size row | Completed | — | 20261218-113742 |  |
+| 2 | Template checklist in `templates/implementation-procedure.md` | Completed | — | 20261218-113742 |  |
+| 3 | Step 3c reference and the skill-size row | Completed | — | 20261218-113742 |  |
+| 4 | Documentation in `tools/TOOL_DESCRIPTIONS.md` | Completed | — | 20261218-113742 |  |
 | 5 | Verification of all seven files | Pending | — | — | |
 
 ### Blocker Log
@@ -154,12 +154,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-102835_01_tools_detect_stale_references.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261218-102835_03_tools_check_module_size_tools_baseline.txt.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261218-102835_04_templates_implementation-procedure.md.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261218-102835_05_skills_plan-to-implementation-procedure_workflow.md.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261218-102835_06_tools_check_skill_size_baseline.txt.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261218-102835_07_tools_TOOL_DESCRIPTIONS.md.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261218-102835_01_tools_detect_stale_references.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261218-102835_03_tools_check_module_size_tools_baseline.txt.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261218-102835_04_templates_implementation-procedure.md.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261218-102835_05_skills_plan-to-implementation-procedure_workflow.md.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261218-102835_06_tools_check_skill_size_baseline.txt.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261218-102835_07_tools_TOOL_DESCRIPTIONS.md.md | 4,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

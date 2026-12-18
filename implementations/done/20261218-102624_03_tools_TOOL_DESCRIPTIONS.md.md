@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the two finalize rows | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Update the two finalize rows | Completed | 20261218-103941 | 20261218-104004 | Files: tools/TOOL_DESCRIPTIONS.md (rows of finalize_procedures.py in the index and the detail table) |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261218-104004 | 20261218-104004 | N/A: documentation-only change; replaced by run_validation_gates.py and check_tool_descriptions_sync.py (both pass); no docs/00_index.md task-scope row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

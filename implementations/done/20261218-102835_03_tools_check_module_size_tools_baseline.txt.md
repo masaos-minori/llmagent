@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-record the row | Pending | — | — | |
-| 2 | Run the size gate | Pending | — | — | |
+| 1 | Re-record the row | Completed | 20261218-110233 | 20261218-110241 | Files: tools/check_module_size_tools_baseline.txt (detect_stale_references.py 40812 -> 43077) |
+| 2 | Run the size gate | Completed | 20261218-113720 | 20261218-113720 | N/A: documentation-only change; replaced by run_validation_gates.py (pass), check_module_size/check_skill_size/check_skills_references/check_tool_descriptions_sync as applicable |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the two rows | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Update the two rows | Completed | 20261218-110633 | 20261218-113720 | Files: tools/TOOL_DESCRIPTIONS.md (two generator rows) |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261218-113720 | 20261218-113720 | N/A: documentation-only change; replaced by run_validation_gates.py and check_tool_descriptions_sync.py (pass) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

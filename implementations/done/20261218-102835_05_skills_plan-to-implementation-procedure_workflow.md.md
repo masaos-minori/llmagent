@@ -51,8 +51,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the sentence | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the sentence | Completed | 20261218-110205 | 20261218-110222 | Files: skills/plan-to-implementation-procedure/workflow.md (one bullet in Step 3c, 33715 B -> 33891 B) |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261218-113720 | 20261218-113720 | N/A: documentation-only change; replaced by run_validation_gates.py (pass), check_module_size/check_skill_size/check_skills_references/check_tool_descriptions_sync as applicable |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

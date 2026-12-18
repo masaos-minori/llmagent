@@ -74,9 +74,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the constant, helper, call and docstring in `tools/finalize_procedures.py` | Pending | — | — | |
-| 2 | Update and add tests in the companion file | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the smoke run | Pending | — | — | |
+| 1 | Add the constant, helper, call and docstring in `tools/finalize_procedures.py` | Completed | 20261218-103935 | 20261218-103935 | Files: tools/finalize_procedures.py, tests/tools/test_finalize_procedures.py; stale check clean; call placed in the existing include_done guard so run stays B (9) |
+| 2 | Update and add tests in the companion file | Completed | 20261218-103742 | 20261218-103935 | 10 new test cases (6 test functions, parametrized); 8 failed before the change; 131 passed in the targeted run |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the smoke run | Completed | 20261218-103935 | 20261218-113720 | ruff, mypy, bandit clean; radon run B (9); smoke run printed the target-file-mismatch row; full suite pending (plan batch end) Full suite once for all three plan batches: 19957 passed, 1 failed (tests/eventbus test_two_clients_different_db: passes alone, flaky under -n logical, no tools/ import; not caused by this change); gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

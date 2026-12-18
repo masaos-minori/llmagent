@@ -56,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the two bullets and add the checklist | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Remove the two bullets and add the checklist | Completed | 20261218-110142 | 20261218-110205 | Files: templates/implementation-procedure.md; two bullets replaced by the checklist; no outside citation of either |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261218-113720 | 20261218-113720 | N/A: documentation-only change; replaced by run_validation_gates.py (pass), check_module_size/check_skill_size/check_skills_references/check_tool_descriptions_sync as applicable |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
