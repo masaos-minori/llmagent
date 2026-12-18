@@ -147,7 +147,7 @@ class FileRouter:
                 chunk_url = ""
                 try:
                     chunk_data = read_chunk_json(path)
-                    chunk_url = chunk_data.url or ""
+                    chunk_url = chunk_data.url
                 except ChunkFormatError:
                     pass
                 logger.error(
@@ -301,15 +301,10 @@ class FileRouter:
             "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
         }
 
-        url = chunk_data.url or ""
-        if url:
-            metadata["url"] = url
+        metadata["url"] = chunk_data.url
+        metadata["chunk_index"] = chunk_data.chunk_index
 
-        chunk_index_raw = chunk_data.chunk_index
-        if chunk_index_raw is not None:
-            metadata["chunk_index"] = chunk_index_raw
-
-        source_file = chunk_data.source_file or ""
+        source_file = chunk_data.source_file
         if source_file:
             metadata["source_file"] = source_file
 

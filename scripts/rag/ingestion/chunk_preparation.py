@@ -52,17 +52,10 @@ class ChunkFactory:
                     if isinstance(result, PreparedChunk):
                         prepared_chunks.append(result)
                         prepared_paths.append(path)
-                    elif isinstance(result, IngestionFailureReason):
-                        reason_str = (
-                            result.value if hasattr(result, "value") else str(result)
-                        )
+                    else:
                         if result is IngestionFailureReason.EMBEDDING_FAILED:
                             embed_failed += 1
-                        failed_paths.append((path, reason_str))
-                    else:
-                        failed_paths.append(
-                            (path, f"unexpected result type: {type(result).__name__}")
-                        )
+                        failed_paths.append((path, result.value))
                 except (
                     httpx.HTTPStatusError,
                     httpx.RequestError,

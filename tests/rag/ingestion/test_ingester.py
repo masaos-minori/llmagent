@@ -352,6 +352,72 @@ class TestEmbedAndStore:
         assert isinstance(result, PreparedChunk)
         assert result.normalized_content is None
 
+    def test_empty_normalized_content_maps_to_none_in_prepare(
+        self, tmp_path: Path
+    ) -> None:
+        """An empty-string normalized_content reaches the PreparedChunk as None."""
+        conn, fake_db = _make_db()
+        doc_id = self._insert_parent_doc(conn)
+        path = _write_chunk(
+            tmp_path / "chunk",
+            "c.json",
+            dataclasses.replace(_DEFAULT_CHUNK, normalized_content=""),
+        )
+        ingester = _make_ingester(tmp_path)
+
+        with (
+            patch.object(ingester._client, "post", return_value=_fake_embed_resp()),
+            patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+        ):
+            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
+            result = factory._embed_and_store(doc_id, path)
+
+        assert isinstance(result, PreparedChunk)
+        assert result.normalized_content is None
+
+    def test_prepare_records_failure_reason_strings(self, tmp_path: Path) -> None:
+        """`prepare` records each failure as the enum value string; only embedding failures count."""
+        conn, fake_db = _make_db()
+        doc_id = self._insert_parent_doc(conn)
+        embed_fail = _write_chunk(
+            tmp_path / "chunk",
+            "a_embed.json",
+            dataclasses.replace(_DEFAULT_CHUNK, content="embed-fails"),
+        )
+        malformed = tmp_path / "chunk" / "b_malformed.json"
+        malformed.write_text("not valid json")
+        size_fail = _write_chunk(
+            tmp_path / "chunk",
+            "c_size.json",
+            dataclasses.replace(_DEFAULT_CHUNK, content="wrong-size"),
+        )
+        ingester = _make_ingester(tmp_path)
+        empty_resp = MagicMock()
+        empty_resp.raise_for_status.return_value = None
+        empty_resp.content = orjson.dumps({"embedding": []})
+        wrong_dim_resp = _fake_embed_resp(embedding=[0.1] * 8)
+
+        def _post(url: str, json: dict[str, str]) -> MagicMock:
+            return empty_resp if json["content"] == "embed-fails" else wrong_dim_resp
+
+        with (
+            patch.object(ingester._client, "post", side_effect=_post),
+            patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+        ):
+            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
+            prepared, prepared_paths, failed, embed_failed = factory.prepare(
+                doc_id, [embed_fail, malformed, size_fail]
+            )
+
+        assert prepared == []
+        assert prepared_paths == []
+        assert {path.name: reason for path, reason in failed} == {
+            "a_embed.json": "embedding_failed",
+            "b_malformed.json": "parse_failed",
+            "c_size.json": "validation_failed",
+        }
+        assert embed_failed == 1
+
     def test_embedding_failure_returns_false(self, tmp_path: Path) -> None:
         conn, fake_db = _make_db()
         doc_id = self._insert_parent_doc(conn)

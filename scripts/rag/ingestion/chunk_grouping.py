@@ -90,15 +90,7 @@ class ChunkGroupingStrategy:
                 )
                 rejected.append((path, IngestionFailureReason.PARSE_FAILED))
                 continue
-            url: str = data.url or ""
-            if not url:
-                logger.warning(
-                    "url field missing: %s",
-                    path.name,
-                    extra={"source_type": "file", "stage_name": "ingester"},
-                )
-                rejected.append((path, IngestionFailureReason.VALIDATION_FAILED))
-                continue
+            url = data.url
             # Accept file:// URLs from local file ingestion in addition to http/https
             if not validate_url(url) and not url.startswith("file://"):
                 logger.warning(

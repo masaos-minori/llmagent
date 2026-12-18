@@ -91,13 +91,10 @@ class EmbeddingService:
         except ChunkFormatError:
             return IngestionFailureReason.PARSE_FAILED
         content: str = data.content
-        nc_raw = data.normalized_content
-        normalized_content: str | None = (
-            nc_raw if isinstance(nc_raw, str) and nc_raw else None
-        )
+        normalized_content: str | None = data.normalized_content or None
         idx = data.chunk_index
-        chunk_type: str = data.chunk_type or ""
-        source_file: str = data.source_file or ""
+        chunk_type: str = data.chunk_type
+        source_file: str = data.source_file
         # Embed original content; E5 understands raw Japanese.
         # normalized_content is for FTS only and not used for embedding.
         embedding = self.get_embedding(content)

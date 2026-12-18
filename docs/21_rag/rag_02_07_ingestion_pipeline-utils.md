@@ -74,6 +74,7 @@ Both readers validate the artifact envelope first (`validate_envelope()`: `schem
 the splitter converts the `CrawlDocument` to a `ChunkDocument` at the single
 `process_file` seam (`_read_source_data`), so the rest of the splitter keeps
 operating on a `ChunkDocument`.
+The strict reader is the only place the chunk-field rules are enforced: the ingestion stages (grouping, routing, embedding) trust the returned `ChunkDocument` and do not re-check its fields.
 
 ---
 

@@ -172,10 +172,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pinning tests on the current code | In Progress | — | — |  |
-| 2 | Delete the dead branches | In Progress | — | — |  |
+| 1 | Pinning tests on the current code | Completed | — | 20261218-122700 |  |
+| 2 | Delete the dead branches | Completed | — | 20261218-122700 |  |
 | 3 | Mutation checks | Pending | — | — | |
-| 4 | Documentation | In Progress | — | — |  |
+| 4 | Documentation | Completed | — | 20261218-122700 |  |
 | 5 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -186,12 +186,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-120233_01_scripts_rag_ingestion_chunk_grouping.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-120233_02_scripts_rag_ingestion_file_routing.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-120233_03_scripts_rag_ingestion_embedding.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-120233_04_scripts_rag_ingestion_chunk_preparation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-120233_05_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-120233_06_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261218-120233_01_scripts_rag_ingestion_chunk_grouping.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-120233_02_scripts_rag_ingestion_file_routing.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-120233_03_scripts_rag_ingestion_embedding.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-120233_04_scripts_rag_ingestion_chunk_preparation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-120233_05_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-120233_06_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
