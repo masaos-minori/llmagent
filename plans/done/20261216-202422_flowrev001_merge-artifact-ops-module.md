@@ -141,11 +141,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Absorb `record_artifact` into the `StateStore` facade method | In Progress | — | — |  |
-| 2 | Repoint both test files to the facade | In Progress | — | — |  |
-| 3 | Delete `artifact_ops.py` | In Progress | — | — |  |
-| 4 | Regenerate the manifest and the generated doc block | In Progress | — | — |  |
-| 5 | Run validation and hand off deployment | Pending | — | — | |
+| 1 | Absorb `record_artifact` into the `StateStore` facade method | Completed | 20261218-124605 | 20261218-124605 | Insert absorbed into the facade; mutation check observed failing then reverted. |
+| 2 | Repoint both test files to the facade | Completed | 20261218-124605 | 20261218-124605 | Both test files repointed to the facade; 65 tests pass. |
+| 3 | Delete `artifact_ops.py` | Completed | 20261218-124605 | 20261218-124605 | Module deleted with git rm after no importer remained. |
+| 4 | Regenerate the manifest and the generated doc block | Completed | 20261218-124605 | 20261218-124605 | Manifest and generated doc block regenerated; --check reports no drift. |
+| 5 | Run validation and hand off deployment | In Progress | 20261218-124605 | — | Verification complete: full validation gates pass, diff-cover 90 threshold met, module size and lint-imports green. Deployment hand-off is an approval gate and is not executed; awaiting owner decision. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -155,12 +155,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261217-191817_01_scripts_agent_workflow_state_store.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261217-191817_02_tests_agent_workflow_test_workflow_stage_persistence.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-191817_03_tests_agent_workflow_test_workflow_state_store.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261217-191817_04_scripts_agent_workflow_artifact_ops.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261217-191817_05_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261217-191817_06_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261217-191817_01_scripts_agent_workflow_state_store.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261217-191817_02_tests_agent_workflow_test_workflow_stage_persistence.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-191817_03_tests_agent_workflow_test_workflow_state_store.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261217-191817_04_scripts_agent_workflow_artifact_ops.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261217-191817_05_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261217-191817_06_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

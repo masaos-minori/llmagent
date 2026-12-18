@@ -17,7 +17,6 @@ from unittest.mock import patch
 import pytest
 from agent.tool_preparation import _canonical_args_hash
 from agent.workflow import tool_call_state_ops
-from agent.workflow.artifact_ops import record_artifact
 from agent.workflow.attempt_ops import finish_attempt
 from agent.workflow.idempotency_ops import begin_stage_if_new, is_event_processed
 from agent.workflow.models import TOOL_CALL_STATES, ArtifactRef, AttemptRecord
@@ -305,21 +304,19 @@ class TestIdempotency:
 
 class TestArtifacts:
     def test_record_artifact(self, store) -> None:
+        """The facade owns the insert; the stored row and read path match the return."""
         task = create_task(store._db, "s", 1, "1.0.0", "wf-test")
-        ref = record_artifact(
-            store._db, task.task_id, "execute", "file:///tmp/result.json"
-        )
-        assert ref.task_id == task.task_id
-        assert ref.uri == "file:///tmp/result.json"
-
-    def test_store_facade_record_artifact_delegates(self, store) -> None:
-        """StateStore.record_artifact produces the same rows as the ops function."""
-        task = create_task(store._db, "s", 1, "1.0.0", "wf-test")
-        ref = store.record_artifact(task.task_id, "execute", "file:///tmp/facade.json")
+        ref = store.record_artifact(task.task_id, "execute", "file:///tmp/result.json")
         assert isinstance(ref, ArtifactRef)
         assert ref.task_id == task.task_id
-        assert ref.uri == "file:///tmp/facade.json"
-        assert "file:///tmp/facade.json" in store.get_artifact_uris(task.session_id)
+        assert ref.uri == "file:///tmp/result.json"
+        row = store._db.execute(
+            "SELECT task_id, uri FROM artifacts WHERE artifact_id=?",
+            (ref.artifact_id,),
+        ).fetchone()
+        assert row[0] == task.task_id
+        assert row[1] == "file:///tmp/result.json"
+        assert "file:///tmp/result.json" in store.get_artifact_uris(task.session_id)
 
 
 class TestDiagnosticQueries:
@@ -369,8 +366,8 @@ class TestDiagnosticQueries:
     @pytest.mark.characterization
     def test_get_artifact_uris(self, store) -> None:
         task = create_task(store._db, "sess-diag", 1, "1.0.0", "wf-a")
-        record_artifact(store._db, task.task_id, "execute", "file:///tmp/a.txt")
-        record_artifact(store._db, task.task_id, "execute", "file:///tmp/b.txt")
+        store.record_artifact(task.task_id, "execute", "file:///tmp/a.txt")
+        store.record_artifact(task.task_id, "execute", "file:///tmp/b.txt")
 
         uris = store.get_artifact_uris("sess-diag")
 

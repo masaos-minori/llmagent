@@ -7,6 +7,7 @@ CRUD operations and idempotency enforcement for workflow.sqlite.
 from __future__ import annotations
 
 import logging
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -16,7 +17,6 @@ from shared.json_utils import format_iso_utc, parse_iso_utc
 from shared.json_utils import now_iso as _now
 
 from agent.workflow import (
-    artifact_ops,
     attempt_ops,
     idempotency_ops,
     tool_call_state_ops,
@@ -200,15 +200,22 @@ class StateStore:
     ) -> ArtifactRef:
         """Insert an artifact reference using the store's own connection.
 
-        Delegates to artifact_ops.record_artifact; that function commits.
+        The store owns the insert and commits it.
         """
-        return artifact_ops.record_artifact(
-            self._db,
-            task_id,
-            stage_id,
-            uri,
-            workflow_id=workflow_id,
-            attempt_number=attempt_number,
+        artifact_id = str(uuid.uuid4())
+        now = _now()
+        self._db.execute(
+            "INSERT INTO artifacts (artifact_id, task_id, stage_id, uri, created_at, "
+            "workflow_id, attempt_number) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (artifact_id, task_id, stage_id, uri, now, workflow_id, attempt_number),
+        )
+        self._db.commit()
+        return ArtifactRef(
+            artifact_id=artifact_id,
+            task_id=task_id,
+            stage_id=stage_id,
+            uri=uri,
+            created_at=now,
         )
 
     # ── Diagnostic Queries ───────────────────────────────────────────────

@@ -2373,12 +2373,6 @@ entries:
   name: WalCheckpointManager
   signature: class WalCheckpointManager
   summary: WAL checkpoint and backup manager.
-- file: scripts/agent/workflow/artifact_ops.py
-  kind: function
-  name: record_artifact
-  signature: def record_artifact(db, task_id, stage_id, uri, workflow_id, attempt_number)
-    -> ArtifactRef
-  summary: Insert an artifact reference into the database and return it.
 - file: scripts/agent/workflow/attempt_ops.py
   kind: function
   name: get_owner_id

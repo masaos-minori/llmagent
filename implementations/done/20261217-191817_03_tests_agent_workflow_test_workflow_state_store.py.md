@@ -30,6 +30,9 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - `rg -n "artifact_ops|record_artifact\(store\._db" tests/agent/workflow/test_workflow_state_store.py` returns nothing.
+- Executed at HEAD, located by content: the file had no `store._db` call sites left; the three facade calls are `test_record_artifact` and the two seeds in `test_get_artifact_uris`.
+- `test_store_facade_record_artifact_delegates` is deleted; its assertions (`isinstance(ref, ArtifactRef)`, the stored row read with a `SELECT` on `artifacts`, and `get_artifact_uris` visibility) are now in `test_record_artifact`, which keeps its name and the `characterization` marker on `test_get_artifact_uris`.
+- The file still uses `create_task` from `task_ops` and the shared `store` fixture; nothing else changed. 58 tests in the file pass.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -54,8 +57,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Repoint the tests and fold the delegation test | Pending | — | — | |
-| 2 | Run the file and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Repoint the tests and fold the delegation test | Completed | 20261218-124605 | 20261218-124605 | Import removed; three facade call sites; delegation test folded into test_record_artifact and deleted. |
+| 2 | Run the file and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-124605 | 20261218-124605 | 58 passed; rg shows no ops import and no record_artifact(store._db call. Full sequence run once for the batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

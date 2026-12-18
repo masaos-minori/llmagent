@@ -265,7 +265,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/shared/models.py` | `ApprovalGrant` | `class ApprovalGrant` | Proof that the approval gate authorized one specific prepared call. |
 | `scripts/agent/shared/retry_helper.py` | `retry_once_with_delay` | `async def retry_once_with_delay(fn, delay, shutdown_event, interrupt_msg, *, skip_first_attempt, fatal_prefix) -> T` | Execute *fn* once; if it raises, wait *delay* seconds and retry once. |
 |  | `interruptible_sleep` | `async def interruptible_sleep(shutdown_event, delay) -> bool` | Sleep for `delay` seconds, racing against *shutdown_event*. |
-| `scripts/agent/workflow/artifact_ops.py` | `record_artifact` | `def record_artifact(db, task_id, stage_id, uri, workflow_id, attempt_number) -> ArtifactRef` | Insert an artifact reference into the database and return it. |
 | `scripts/agent/workflow/attempt_ops.py` | `get_owner_id` | `def get_owner_id() -> str` | Return this process's owner identity: hostname-pid-random. |
 |  | `lease_expires_from` | `def lease_expires_from(started_at, lease_duration_sec) -> str` | Derive the lease deadline from a production timestamp plus a duration. |
 |  | `finish_attempt` | `def finish_attempt(db, attempt_id, status, error_msg, error_kind, error_detail) -> None` | Mark an attempt as completed with the given status and optional error details. |

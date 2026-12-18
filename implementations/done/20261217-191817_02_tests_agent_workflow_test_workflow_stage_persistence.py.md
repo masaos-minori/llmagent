@@ -30,6 +30,9 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - `rg -n "artifact_ops" tests/agent/workflow/test_workflow_stage_persistence.py` returns nothing.
+- Executed at HEAD. The `store` fixture was added with the shape described in the Plan; the `db` fixture is kept because the other tests in the file still use it with `finish_attempt` and `begin_stage_if_new`, so both fixtures coexist.
+- `_insert_task` keeps its `SQLiteHelper` parameter and is called with `store._db`; the two artifact tests read the row through `store._db`.
+- 7 tests pass. `check_mock_patch_targets.py` reports no findings for the repointed imports.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -54,8 +57,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the fixture and rewrite the two artifact tests | Pending | — | — | |
-| 2 | Run the file and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the fixture and rewrite the two artifact tests | Completed | 20261218-124605 | 20261218-124605 | store fixture added; the two artifact tests call the facade. db fixture kept for the other tests. |
+| 2 | Run the file and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-124605 | 20261218-124605 | 7 passed; no artifact_ops import; check_mock_patch_targets.py reports no findings. Full sequence run once for the batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

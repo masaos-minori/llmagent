@@ -1,10 +1,10 @@
 ## Goal
-- Delete the one-function module (`REQ-004`).
+- Re-render the generated block so the `artifact_ops.py` row disappears (`REQ-006`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the file only. Run after documents 01, 02 and 03 so no importer remains.
+- In scope: the generated block only, produced by the same regeneration as document 05. No prose edit.
 
 ## Assumptions
 - Execution order across this Plan's procedures (document numbers follow the Plan's target-row order): 02 and 03 first (repoint the tests to the facade; they pass against the current delegating facade), then 01 (inline the body), then 04 (delete the module once `rg "artifact_ops" scripts tests` shows no importer), then 05 and 06 (one regeneration: run `uv run python tools/generate_reference_table.py --manifests --type agent`, then `--check`); one commit.
@@ -12,23 +12,25 @@
 
 
 ## Design decisions
-- Delete outright; the function now lives in the facade.
+- Generated file; validated by `--check`.
 
 ## Alternatives considered
 N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`scripts/agent/workflow/artifact_ops.py`
+`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 
 ### Procedure
-1. Confirm no importer remains. 2. `git rm` the file. 3. Run the suites.
+1. Use the regeneration of document 05. 2. Run the check and the docs gates.
 
 ### Method
-- `rg -n "artifact_ops" scripts tests` shows only this file before deleting and nothing afterwards.
+- After `generate_reference_table.py` the row for `scripts/agent/workflow/artifact_ops.py` is gone.
 
 ### Details
-- `rg "artifact_ops" scripts tests docs registry` returns only the generated reference rows until documents 05 and 06 are regenerated.
+- No narrative doc mentions `artifact_ops` (`rg` over `docs`).
+- Executed at HEAD as part of the same regeneration as document 05: the row was at line 268 before the regeneration and is gone after it; the file is the only docs change in this batch, which is allowed because it is the guarded generated block, not prose.
+- `check_docs_quality.py` passes and `generate_reference_table.py --check` reports no drift.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -37,24 +39,24 @@ N/A: no contract change
 N/A: no trust boundary
 
 ## Rollback considerations
-N/A: revert the commit (the module is restored by the revert).
+N/A: revert the commit
 
 ## Validation plan
-`uv run pytest tests/agent/workflow -q`; `uv run ruff check`; `uv run mypy scripts`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/check_module_size.py`; `uv run python tools/generate_reference_table.py --check`; `uv run python tools/run_validation_gates.py`.
+`uv run python tools/generate_reference_table.py --check`; `uv run python tools/check_docs_quality.py`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
-- The module is deleted and nothing imports it (`REQ-004`).
+- The row is gone and the check reports no drift (`REQ-006`).
 
 ## Out of Scope
-- The generated rows (documents 05 and 06).
+- Prose.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm no importer remains and delete the module | Pending | — | — | |
-| 2 | Run the suites and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Confirm the regenerated block drops the row | Completed | 20261218-124605 | 20261218-124605 | Row at line 268 removed by the same regeneration; generated block only, no prose edit. |
+| 2 | Run the docs checks and the validation sequence (`rules/tool-gates.md`) | Completed | 20261218-124605 | 20261218-124605 | check_docs_quality.py and generate_reference_table.py --check pass; full sequence run once for the batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +71,10 @@ N/A: revert the commit (the module is restored by the revert).
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-006`
 - **Source issue**: issues/20261214-135101_flowrev001_merge-artifact-ops-module.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261216-202422_flowrev001_merge-artifact-ops-module.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-191817
-- **Related target files**: `scripts/agent/workflow/artifact_ops.py`
+- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`

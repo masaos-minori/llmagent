@@ -7,9 +7,11 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from agent.workflow.artifact_ops import record_artifact
 from agent.workflow.attempt_ops import finish_attempt
 from agent.workflow.idempotency_ops import begin_stage_if_new
+from agent.workflow.state_store import StateStore
+from db.config import DbConfig
+from db.create_schema import create_workflow_schema
 from db.helper import SQLiteHelper
 from db.schema_sql import build_workflow_schema_sql
 
@@ -19,6 +21,19 @@ def db():
     helper = SQLiteHelper(db_path=":memory:")
     helper.open(write_mode=True)
     helper.executescript(build_workflow_schema_sql())
+    yield helper
+    helper.close()
+
+
+@pytest.fixture
+def store(tmp_path):
+    cfg = DbConfig(
+        rag_db_path=str(tmp_path / "rag.sqlite"),
+        session_db_path=str(tmp_path / "session.sqlite"),
+        workflow_db_path=str(tmp_path / "workflow.sqlite"),
+    )
+    create_workflow_schema(db_config=cfg)
+    helper = StateStore(db_config=cfg)
     yield helper
     helper.close()
 
@@ -90,17 +105,16 @@ def test_finish_attempt_exception_kind(db: SQLiteHelper) -> None:
 # --- workflow_id and attempt_number in artifacts ---
 
 
-def test_record_artifact_with_workflow_id_and_attempt(db: SQLiteHelper) -> None:
-    task_id = _insert_task(db, workflow_id="wf-art-test")
-    ref = record_artifact(
-        db,
+def test_record_artifact_with_workflow_id_and_attempt(store: StateStore) -> None:
+    task_id = _insert_task(store._db, workflow_id="wf-art-test")
+    ref = store.record_artifact(
         task_id,
         "stage1",
         "file:///out.txt",
         workflow_id="wf-art-test",
         attempt_number=2,
     )
-    row = db.execute(
+    row = store._db.execute(
         "SELECT workflow_id, attempt_number FROM artifacts WHERE artifact_id=?",
         (ref.artifact_id,),
     ).fetchone()
@@ -108,10 +122,10 @@ def test_record_artifact_with_workflow_id_and_attempt(db: SQLiteHelper) -> None:
     assert row[1] == 2
 
 
-def test_record_artifact_null_fields_by_default(db: SQLiteHelper) -> None:
-    task_id = _insert_task(db)
-    ref = record_artifact(db, task_id, "stage1", "file:///out.txt")
-    row = db.execute(
+def test_record_artifact_null_fields_by_default(store: StateStore) -> None:
+    task_id = _insert_task(store._db)
+    ref = store.record_artifact(task_id, "stage1", "file:///out.txt")
+    row = store._db.execute(
         "SELECT workflow_id, attempt_number FROM artifacts WHERE artifact_id=?",
         (ref.artifact_id,),
     ).fetchone()

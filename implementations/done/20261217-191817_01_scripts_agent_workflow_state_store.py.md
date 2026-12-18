@@ -30,6 +30,11 @@ N/A: the Plan records the alternatives.
 
 ### Details
 - `rg -n "artifact_ops" scripts/agent/workflow/state_store.py` returns nothing; the module stays far under the 32768 B gate.
+- Executed at HEAD by content: `record_artifact()` is at 193-215 (the Plan cited 203-215). `import uuid` was added after `import logging`, which is where ruff isort places it in this file.
+- The INSERT string is split across two lines to stay inside the 88-character limit, so it no longer has the leading newline the deleted module's triple-quoted SQL had; the statement text and the parameter order are otherwise identical and SQLite ignores the whitespace.
+- `idempotency_ops` stays in the import block because its removal belongs to the flowrev002 Plan; the block now lists three names.
+- Completion check at execution: no `artifact_ops` remains in `scripts` or `tests`; `check_module_size.py` is OK and the full validation sequence for the batch passes, including `check_mock_patch_targets.py` (no findings).
+- AC-1 confirmed at execution: `rg -n "INSERT INTO artifacts" scripts` matches only this method. Mutation check run as the Plan prescribes: removing `attempt_number` from the relocated insert failed `test_record_artifact_with_workflow_id_and_attempt` and `test_record_artifact_null_fields_by_default`, then both passed after the mutation was reverted.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -54,8 +59,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Inline the insert and update the imports | Pending | — | — | |
-| 2 | Run the workflow tests and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Inline the insert and update the imports | Completed | 20261218-124605 | 20261218-124605 | Body inlined at 193-215 (plan cited 203-212); import uuid added after import logging; artifact_ops dropped from the import block; docstring updated. |
+| 2 | Run the workflow tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-124605 | 20261218-124605 | tests/agent/workflow 245 passed; AC-1 confirmed (only INSERT writer); mutation check on attempt_number failed then reverted; module size, lint-imports 10 kept, mypy, ruff, reference check all green. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

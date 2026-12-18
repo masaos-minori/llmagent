@@ -1,10 +1,10 @@
 ## Goal
-- Regenerate the manifest so the `artifact_ops.py` entry disappears (`REQ-005`).
+- Delete the one-function module (`REQ-004`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the generated file only; never hand-edited. Run together with document 06 after document 04, and after any other Plan's module deletion that lands before it.
+- In scope: the file only. Run after documents 01, 02 and 03 so no importer remains.
 
 ## Assumptions
 - Execution order across this Plan's procedures (document numbers follow the Plan's target-row order): 02 and 03 first (repoint the tests to the facade; they pass against the current delegating facade), then 01 (inline the body), then 04 (delete the module once `rg "artifact_ops" scripts tests` shows no importer), then 05 and 06 (one regeneration: run `uv run python tools/generate_reference_table.py --manifests --type agent`, then `--check`); one commit.
@@ -12,23 +12,25 @@
 
 
 ## Design decisions
-- One regeneration produces both this file and the generated block of document 06.
+- Delete outright; the function now lives in the facade.
 
 ## Alternatives considered
 N/A: the Plan records the alternatives.
 
 ## Implementation
 ### Target file
-`registry/manifests/agent_api.yaml`
+`scripts/agent/workflow/artifact_ops.py`
 
 ### Procedure
-1. Run the generator for the agent manifests. 2. Run the check. 3. Review the diff: only the `artifact_ops.py` entry (and other landed deletions) differs.
+1. Confirm no importer remains. 2. `git rm` the file. 3. Run the suites.
 
 ### Method
-- `uv run python tools/generate_reference_table.py --manifests --type agent`; then `uv run python tools/generate_reference_table.py --check`.
+- `rg -n "artifact_ops" scripts tests` shows only this file before deleting and nothing afterwards.
 
 ### Details
-- The diff removes the four-line entry for `scripts/agent/workflow/artifact_ops.py` and nothing else attributable to this Plan.
+- `rg "artifact_ops" scripts tests docs registry` returns only the generated reference rows until documents 05 and 06 are regenerated.
+- Executed at HEAD after documents 01 to 03: `rg -n "artifact_ops" scripts tests` matched only the module's own docstring before deletion and nothing afterwards; `git rm scripts/agent/workflow/artifact_ops.py` was run.
+- `tests/agent/workflow` is 245 passed after the deletion; the generated rows were removed by the regeneration of documents 05 and 06, so `rg "artifact_ops" scripts tests docs registry` is now empty.
 
 ## Compatibility considerations
 N/A: no contract change
@@ -37,24 +39,24 @@ N/A: no contract change
 N/A: no trust boundary
 
 ## Rollback considerations
-N/A: revert the commit
+N/A: revert the commit (the module is restored by the revert).
 
 ## Validation plan
-`uv run python tools/generate_reference_table.py --check`; `uv run python tools/run_validation_gates.py`.
+`uv run pytest tests/agent/workflow -q`; `uv run ruff check`; `uv run mypy scripts`; `PYTHONPATH=scripts uv run lint-imports`; `uv run python tools/check_module_size.py`; `uv run python tools/generate_reference_table.py --check`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
-- The entry is gone and the check reports no drift (`REQ-005`).
+- The module is deleted and nothing imports it (`REQ-004`).
 
 ## Out of Scope
-- Hand edits.
+- The generated rows (documents 05 and 06).
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the agent manifests | Pending | — | — | |
-| 2 | Run the reference check and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Confirm no importer remains and delete the module | Completed | 20261218-124605 | 20261218-124605 | No importer remained after documents 01-03; git rm executed. |
+| 2 | Run the suites and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-124605 | 20261218-124605 | tests/agent/workflow 245 passed after deletion; rg shows no live reference in scripts, tests, docs or registry. Full sequence run once for the batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +71,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-005`
+- **Requirement ID**: `REQ-004`
 - **Source issue**: issues/20261214-135101_flowrev001_merge-artifact-ops-module.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261216-202422_flowrev001_merge-artifact-ops-module.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261217-191817
-- **Related target files**: `registry/manifests/agent_api.yaml`
+- **Related target files**: `scripts/agent/workflow/artifact_ops.py`
