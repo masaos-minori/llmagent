@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the Step 2 row | Pending | — | — | |
-| 2 | Run the reference and size checks and the gates | Pending | — | — | |
+| 1 | Edit the Step 2 row | Completed | 20261218-141557 | 20261218-141557 | Files: skills/plan-to-implementation-procedure/SKILL.md; stale check clean, evidence freshness unchanged (2026-12-18) |
+| 2 | Run the reference and size checks and the gates | Completed | 20261218-141557 | 20261218-141557 | Validation: run_validation_gates.py 0 Fail; check_skills_references, check_tool_descriptions_sync, check_skill_size ok; Step 4: N/A no Python change, full suite 20042 passed 1 skipped; Step 5: N/A no docs/00_index.md mapping other than the changed file itself |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

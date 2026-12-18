@@ -175,6 +175,17 @@ Freeze) for the full validation procedure):
   a test file is never its own companion, so a cell that names only itself contributes no
   reference, whether it holds `itself` or the row's own path.
 
+Readers of the columns (a cell that no tool parses is free text, but every cell keeps the backticked paths it has):
+- `File Path`: every Plan and procedure tool through `target_rows` (`tools/_workitem_markdown.py`), `tools/audit_plan_target_paths.py`, `tools/check_plan_target_overlaps.py`.
+- `Change Responsibility`: `tools/fill_affected_areas.py` (leading `Create`, `Delete`, or `Modify`), `tools/audit_plan_target_paths.py` (it reads the row text after the path, so a path that does not exist needs a create or new hint there, normally written leading this cell), `tools/generate_repeated_procedures.py` (identical texts across rows), `tools/amend_plan.py`.
+- `Reason for Modification`: `tools/amend_plan.py` (non-empty) and the Freeze criterion "requires modification".
+- `Related Requirement / Acceptance Criterion`: `tools/check_plan_target_rows.py`, `tools/generate_requirement_traceability.py`, `tools/amend_plan.py`, and the Freeze criterion "linked to a requirement".
+- `Repository Evidence`: no table parser reads it; `tools/check_evidence_freshness.py` and `tools/check_plan_citations.py` read the backticked paths and citations of the whole Plan, `tools/amend_plan.py` requires it non-empty, and the Freeze criterion "supporting evidence" applies.
+- `Related Tests`: `tools/_workitem_citation_check.py`, `tools/check_workitem_traceability.py`, `tools/backtick_plan_related_tests.py`, `tools/propose_step_mapping.py`, `tools/generate_requirement_traceability.py`.
+- `Validation Status`: the Freeze criteria only; no tool.
+
+Cell size: write `Change Responsibility` and `Reason for Modification` as one sentence each that names the code location, not the Background. Write `Repository Evidence` as citations (path, line, symbol) that end with the `(checked in Step N)` tag, not as narrative. State a requirement's text only in `Requirements`; the table cell holds its id.
+
 ### Reference Files
 
 Files that must be read to implement the targets above, but MUST NOT be modified. Same

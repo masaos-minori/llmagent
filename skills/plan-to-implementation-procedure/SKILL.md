@@ -32,7 +32,7 @@ processed plan file to `plans/done/`. This skill MUST NOT modify source code fil
 |---|---|---|
 | 0 | Load required instructions | Read routing, rules, templates, and this skill before starting. |
 | 1 | Identify the target plan file(s) | Confirm every specified `plans/{filename}.md` path exists before starting any processing. |
-| 2 | Read the target plan file | Check structure and `Frozen`, check the Plan-level start conditions, revalidate the frozen inventory, then read the Plan in full. |
+| 2 | Read the target plan file | Check structure and `Frozen`, check the Plan-level start conditions, revalidate the frozen inventory, then read the Plan's orientation sections, not the whole file. |
 | 3 | Create implementation procedure documents | For each row in the Plan's `Implementation Target Files` table, check whether it is already implemented; if not, generate a new document per `templates/implementation-procedure.md`. |
 | 4 | Move the completed plan file | Update the Plan's Execution Status and `Work Items Created`, then `git mv` only once Step 3 passes. |
 

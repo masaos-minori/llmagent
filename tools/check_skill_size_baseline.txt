@@ -34,7 +34,7 @@ skills/issue-to-plan/workflow.md	40003
 # and drops the prose that restated what its stages do (REQ-006); the file shrank by 3169 B. The ceiling equals the accepted size.
 # Re-recorded at 30824 (2026-12-18, wfimp007): Step 3a names `check_plan_citations.py --drift` and its statuses (REQ-004); +103 B over the
 # wfimp006 value, still 3067 B under the earlier ceiling. The ceiling equals the accepted size.
-skills/plan-to-implementation-procedure/workflow.md	30824
+skills/plan-to-implementation-procedure/workflow.md	31214
 skills/python-debug-root-cause/workflow.md	30767
 skills/python-design/workflow.md	22436
 skills/python-documentation/workflow.md	25145
@@ -46,3 +46,4 @@ skills/python-refactoring/workflow.md	20895
 # classification obligation applies to every test module, not to a rarely used branch. The ceiling was re-recorded
 # below at 27804 B by testsel001 row 9.
 skills/python-test-and-fix/workflow.md	27804
+# Re-recorded at 31214 (2026-12-18, wfimp009): plan-to-implementation-procedure workflow.md 30824 -> 31214 B; Step 2 reads the Plan by sections (one command naming five sections) instead of in full, which costs about 390 B once and saves a Plan-sized read per cycle.

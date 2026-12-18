@@ -112,7 +112,7 @@ simultaneously.
   {plan_path}` to confirm every `## ` section `templates/plan.md`
   requires is present. Any `missing-section` finding: see "Non-conforming Plan
   structure" below before proceeding (the checks below assume those sections exist).
-- Read the target plan file in full. It follows `templates/plan.md`'s structure.
+- Read the Plan's orientation sections with `uv run python tools/view_md_sections.py {plan_path} --section "## Goal" --section "## Scope" --section "## Unknowns" --section "## Implementation Target Files" --section "## Implementation steps"` (exit 1 names a missing heading: report `Blocked`). The Plan is not read in full here; a later step that needs another section (Step 3a: Background, Acceptance Criteria, Risks, Design) reads it with the same tool by its heading.
 - Identify the target feature. The files to modify are exactly the Plan's
   `Implementation Target Files` rows — MUST NOT re-derive the file list independently
   from `Implementation steps` or prose.

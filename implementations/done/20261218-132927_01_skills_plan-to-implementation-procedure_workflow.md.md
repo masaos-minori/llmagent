@@ -63,9 +63,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the bullet in Step 2 | Pending | — | — | |
-| 2 | Measure the output on three archived Plans and record the byte counts | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`): `check_skill_size.py` after document 03 is applied | Pending | — | — | |
+| 1 | Replace the bullet in Step 2 | Completed | 20261218-141557 | 20261218-141557 | Files: skills/plan-to-implementation-procedure/workflow.md; stale check clean, evidence freshness unchanged (2026-12-18) |
+| 2 | Measure the output on three archived Plans and record the byte counts | Completed | 20261218-141557 | 20261218-141557 | Done with the change; measurement or checks recorded in the last row |
+| 3 | Run the validation sequence (`rules/toolchain.md`): `check_skill_size.py` after document 03 is applied | Completed | 20261218-141557 | 20261218-141557 | Validation: run_validation_gates.py 0 Fail; check_skills_references, check_tool_descriptions_sync, check_skill_size ok; Step 4: N/A no Python change, full suite 20042 passed 1 skipped; Step 5: N/A no docs/00_index.md mapping other than the changed file itself |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

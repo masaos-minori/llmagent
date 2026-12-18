@@ -120,7 +120,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reader list and size guideline in `templates/plan.md` | In Progress | — | — |  |
+| 1 | Reader list and size guideline in `templates/plan.md` | Completed | — | 20261218-141623 |  |
 | 2 | Structure, size, and gate verification | Pending | — | — | |
 
 ### Blocker Log
@@ -131,7 +131,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-133059_01_templates_plan.md.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261218-133059_01_templates_plan.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

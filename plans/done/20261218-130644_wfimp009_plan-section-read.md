@@ -122,9 +122,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Orientation read in Step 2 of `skills/plan-to-implementation-procedure/workflow.md` | In Progress | — | — |  |
-| 2 | `view_md_sections.py` rows in `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
-| 3 | Baseline row and verification | In Progress | — | — |  |
+| 1 | Orientation read in Step 2 of `skills/plan-to-implementation-procedure/workflow.md` | Completed | — | 20261218-141618 |  |
+| 2 | `view_md_sections.py` rows in `tools/TOOL_DESCRIPTIONS.md` | Completed | — | 20261218-141618 |  |
+| 3 | Baseline row and verification | Completed | — | 20261218-141618 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -134,10 +134,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-132927_01_skills_plan-to-implementation-procedure_workflow.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-132927_02_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-132927_03_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-132927_04_skills_plan-to-implementation-procedure_SKILL.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-132927_01_skills_plan-to-implementation-procedure_workflow.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-132927_02_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-132927_03_tools_check_skill_size_baseline.txt.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-132927_04_skills_plan-to-implementation-procedure_SKILL.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
