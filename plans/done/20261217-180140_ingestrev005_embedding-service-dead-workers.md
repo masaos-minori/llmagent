@@ -56,7 +56,7 @@ Remove the inert parameter instead of moving the thread pool: the docs already n
 |---|---|---|---|---|---|---|
 | `scripts/rag/ingestion/embedding.py` | Modify | Delete the inert worker count, move the no-content check to the caller, correct two docstrings | REQ-001, REQ-003, REQ-004, REQ-006; AC-1, AC-2, AC-4 | Verified: `self._workers` assigned at `embedding.py:41` and read nowhere; empty check at `:46-47`; `None` mapping at `:104-117`; file is 5282 B; `ChunkFormatError` and `VALIDATION_FAILED` already used (checked in Step 3) | `tests/rag/ingestion/test_ingester.py`, `tests/rag/ingestion/test_rag_ingestion_pipeline.py` | Verified |
 | `scripts/rag/ingestion/ingester.py` | Modify | Construct `EmbeddingService` without the worker count | REQ-002; AC-3 | Verified: constructor call at `ingester.py:181-183`; `ChunkFactory(self._embedding_service, self._embed_workers)` at `:404`; `embed_workers` default `4` at `:171` is not changed; file is 26691 B (checked in Step 3) | `tests/rag/ingestion/test_rag_ingester.py`, `tests/rag/ingestion/test_ingester.py` | Verified |
-| `tests/rag/ingestion/test_ingester.py` | Modify | Add the whitespace-only case beside the retry and embedding-failure tests | REQ-005; AC-5 | Verified: retry tests at `test_ingester.py:440-513` and `n_embed_failed` assertions at `:785`, `:896`, `:963`, `:1021`, `:1046`; no whitespace-only test exists (checked in Step 3) | itself | Verified |
+| `tests/rag/ingestion/test_ingester.py` | Modify | Add the whitespace-only case beside the retry and embedding-failure tests | REQ-005; AC-5 | Verified: retry tests at `test_ingester.py:436-513` (recorded as `:440-513` at the evidence revision; re-anchored 20261218) and `n_embed_failed` assertions at `:785`, `:896`, `:963`, `:1021`, `:1046`; no whitespace-only test exists (re-verified 20261218) | itself | Verified |
 | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | Modify | Worker-count owner and the `embed_and_store` outcome vocabulary | REQ-007; AC-6 | Verified: line 57 names `chunk_preparation.py` as the parallel owner; lines 88-96 document the embed request and response (checked in Step 3) | N/A (doc confirmation) | Verified |
 | `docs/21_rag/rag_05_04-error-handling-reference.md` | Modify | Record the no-content reason in the RagIngester table | REQ-007; AC-6 | Verified: the RagIngester table lists the embedding retry and retry-limit rows and no no-content row (checked in Step 3) | N/A (doc confirmation) | Verified |
 | `docs/21_rag/rag_05_01-configuration-reference.md` | Modify | `embed_workers` is read once, by the parallel owner; the code default differs from the configured value | REQ-007; AC-6 | Verified: line 55 lists `embed_workers` among the ingestion keys and does not state the owner or the default mismatch (checked in Step 3) | N/A (doc confirmation) | Verified |
@@ -98,6 +98,7 @@ Remove the inert parameter instead of moving the thread pool: the docs already n
 - A whitespace-only chunk is a malformed artifact (it has no text to embed), so `VALIDATION_FAILED` is the right existing reason; adding `NO_CONTENT` would grow the enum and its documentation for a case the pipeline does not produce.
 - The behavior change is limited to the embed counters for a whitespace-only artifact; the counter's meaning ("embedding requests that failed") is restored, which the Issue allows when the reason split is approved: approval is taken here as the recommendation (UNK-02) and surfaced in the report.
 - Step 8b overlap judgments: ingestrev001 Plan edits the same `EmbeddingService` constructor and `ingester.py` construction call (adds an optional reader argument): compatible, any order, the second implementer updates the call; ingestrev003 and ingestrev004 Plans edit other statements of `ingester.py`: compatible.
+- Re-verification 20261218: `check_evidence_freshness.py` reports 19 unchanged / 0 changed; all anchors re-checked live and hold: `embedding.py` `workers` parameter `:35`, `self._workers` `:41`, the `not text or not text.strip()` check at `:46-47`, the `None`-to-`EMBEDDING_FAILED` mapping at `:104-117` (file 5282 B); `ingester.py` code default `4` at `:171`, the `EmbeddingService(...)` construction at `:181-183`, `ChunkFactory(self._embedding_service, self._embed_workers)` at `:404` (file 26691 B); `chunk_preparation.py` `self._workers` `:33` and `ThreadPoolExecutor(max_workers=self._workers)` `:43`; `config/ingester.toml` `embed_workers = 1` at `:54`; `rag_02_04:57` names `chunk_preparation.py` as the parallel owner and `:88-96` documents the embed request/response contract; `rag_05_04` RagIngester table (`:126`-`:133`) carries the embedding-retry row (`:130`) and no no-content row; `rag_05_01:55` lists `embed_workers` without an ownership statement. Current baselines: `tests/rag/ingestion` collects 563 tests and `uv run mypy scripts` checks 500 source files (the Step 2 recorded 530 and 503 were accurate at the evidence revision `632771286`).
 - `scripts/`, `tests/` and `docs/` are rsynced whole by `deploy/deploy.sh`; `config/ingester.toml` is not edited.
 
 ## Unknowns
@@ -161,9 +162,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Failing test first | Pending | — | — | |
-| 2 | Owner and sentinel | Pending | — | — | |
-| 3 | Documentation | Pending | — | — | |
+| 1 | Failing test first | In Progress | — | — |  |
+| 2 | Owner and sentinel | In Progress | — | — |  |
+| 3 | Documentation | In Progress | — | — |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -174,7 +175,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-111732_01_scripts_rag_ingestion_embedding.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-111732_02_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-111732_03_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261218-111732_04_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-111732_05_docs_21_rag_rag_05_04-error-handling-reference.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-111732_06_docs_21_rag_rag_05_01-configuration-reference.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -200,3 +206,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Documentation Impact | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | 3 | AC-6 | N/A | Explicit in issue |
 | REQ-007 | Documentation Impact | `docs/21_rag/rag_05_04-error-handling-reference.md` | 3 | AC-6 | N/A | Explicit in issue |
 | REQ-007 | Documentation Impact | `docs/21_rag/rag_05_01-configuration-reference.md` | 3 | AC-6 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-111732 -->
