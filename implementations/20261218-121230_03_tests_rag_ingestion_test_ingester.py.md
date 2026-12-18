@@ -1,12 +1,12 @@
 ## Goal
 
-Update the single builder call in `tests/rag/ingestion/test_ingester.py` from `write_error_metadata` to `build_error_metadata` (REQ-002).
+Update the single builder call in `tests/rag/ingestion/test_ingester.py` from write_error_metadata to `build_error_metadata` (REQ-002).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; the only reference is `metadata = ingester._file_router.write_error_metadata(path, "parse_failed")` at `test_ingester.py:1671` (the plan's recorded call site, re-confirmed by `rg` over `scripts` and `tests`); the assertion after it checks sidecar metadata content and is unchanged.
+- Verification 20261218 at HEAD `0ae160159`: superseded — the file is not unchanged since the evidence revision `632771286`; the ingestrev007 batch `20261218-114349` (seq 05: two result-log tests) and the ingestrev008 batch `2d6b55bc6` (seq 05: two pinning tests) added tests to this file, moving the recorded call site from `:1671` to `:1798`; the only reference is now metadata = ingester._file_router.write_error_metadata(path, "parse_failed") at `test_ingester.py:1798` (confirmed by rg at HEAD); the assertion after it checks sidecar metadata content and is unchanged.
 - The rename itself is owned by seq 01 (`scripts/rag/ingestion/file_routing.py`); this row is the same-change call-site update the plan requires (REQ-002: "update `route()` and the two test call sites in the same change").
 - Cross-batch on this file: the ingestrev005 batch `20261218-111732` (whitespace test), the ingestrev007 batch `20261218-114349` (seq 05, two result-log tests) and the ingestrev008 batch `20261218-120233` (seq 05, two pinning tests) each edit different tests in this file (plan Assumptions): compatible in any landing order.
 
@@ -21,7 +21,7 @@ Update the single builder call in `tests/rag/ingestion/test_ingester.py` from `w
 `tests/rag/ingestion/test_ingester.py`
 
 ### Procedure
-- Replace `write_error_metadata` with `build_error_metadata` in the call at `:1671` (re-anchor by statement text); touch nothing else in the file.
+- Replace write_error_metadata with `build_error_metadata` in the call at `:1798` (re-anchor by statement text); touch nothing else in the file.
 
 ### Method
 - Plan Phase 3, in the same commit as seq 01's rename and seq 02's `_metadata` switch; run `uv run pytest tests/rag/ingestion/test_ingester.py -q` after.
@@ -30,7 +30,7 @@ Update the single builder call in `tests/rag/ingestion/test_ingester.py` from `w
 - The test asserts metadata keys returned by the builder; the rename changes no behavior, so the assertions stay identical.
 
 ## Compatibility considerations
-- Part of the batch-wide rename: after seq 01/02/03 no `write_error_metadata` reference remains anywhere (AC-2 readback).
+- Part of the batch-wide rename: after seq 01/02/03 no write_error_metadata reference remains anywhere (AC-2 readback).
 
 ## Security considerations
 N/A: single-reference rename in a test.

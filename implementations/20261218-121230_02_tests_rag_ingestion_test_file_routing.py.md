@@ -6,9 +6,9 @@ Add the failing-write and no-failure sidecar tests to `tests/rag/ingestion/test_
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Re-verified 20261218: the file is unchanged since the evidence revision `632771286`; anchors hold: payload fixture `_write_chunk_payload` at `:41`; `TestWriteErrorMetadata` at `:52` with its `_metadata` helper calling `router.write_error_metadata(path, "parse_failed")` at `:56` (the plan's recorded call site) and the sidecar content/key/`chunk_index`-type/empty-`source_file`/unreadable-payload assertions from `:58` on; `TestRouteSidecar` at `:97` with `test_sidecar_written_next_to_failed_file` running `router.route([], [(path, "validation_failed")])` over the `registered`/`chunk`/`failed` layout under `tmp_path` — the fixture style the new route-level tests reuse.
+- Verification 20261218 at HEAD `0ae160159`: superseded — the file was edited by the ingestrev001 batch `20261218-101924` (its seq 06 added `tests/rag/ingestion/test_chunk_read_once.py`; this file itself was not touched); the anchors still hold: payload fixture `_write_chunk_payload` at `:41`; `TestWriteErrorMetadata` at `:52` with its `_metadata` helper calling `router.write_error_metadata(path, "parse_failed")` at `:56` (the plan's recorded call site) and the sidecar content/key/`chunk_index`-type/empty-`source_file`/unreadable-payload assertions from `:58` on; `TestRouteSidecar` at `:97` with `test_sidecar_written_next_to_failed_file` running `router.route([], [(path, "validation_failed")])` over the `registered`/`chunk`/`failed` layout under `tmp_path` — the fixture style the new route-level tests reuse.
 - Journal assertions read the journal file `route()` writes for this layout (the `_journal_lines` helper of `tests/rag/ingestion/test_ingestion_summary.py` shows the parse pattern); re-anchor the journal path resolution against `route()` at implementation time.
-- Write-failure injection must target only the sidecar: patch `pathlib.Path.write_bytes` to raise `OSError` when the target name ends in `.error.json` — the journal is appended through `append_journal_entry` (not `write_bytes`), so the journal write and the move stay real (re-verified 20261218: the sidecar write at `scripts/rag/ingestion/file_routing.py:192` is the only `write_bytes` call in the failed path).
+- Write-failure injection must target only the sidecar: patch `pathlib.Path.write_bytes` to raise `OSError` when the target name ends in `.error.json` — the journal is appended through `append_journal_entry` (not `write_bytes`), so the journal write and the move stay real (re-verified 20261218 at HEAD: the sidecar write at `scripts/rag/ingestion/file_routing.py:204` is the only `write_bytes` call in the failed path).
 - Landing order (plan Dependencies): Phase 2 tests land before seq 01's Phase 3 changes; the failing-write test is recorded failing against the current code (no `sidecar_error` field yet — plan step 2 "record that the failing-write test fails"); it turns green with seq 01. The rename edit lands with seq 01 (plan step 3).
 - Cross-batch: among the ingestrev plans this file is edited only by this plan (plan Assumptions); the ingestrev008 batch's seq 02 references this file's assertions but does not edit it.
 
@@ -34,7 +34,7 @@ Add the failing-write and no-failure sidecar tests to `tests/rag/ingestion/test_
 - Run `uv run pytest tests/rag/ingestion/test_file_routing.py -q` at each phase; run the two mutation checks after Phase 3 and record results.
 
 ### Details
-- Suite delta is +2 tests recorded against the directory baseline (563 collected at 20261218) for the plan's AC-7 count delta.
+- Suite delta is +2 tests recorded against the directory baseline (591 collected measured 20261218 after the landed batches and the 114349 additions; the generation-time baseline was 563) for the plan's AC-7 count delta.
 
 ## Compatibility considerations
 - `tests/rag/ingestion/test_ingestion_summary.py` stays unmodified and green, including its global `shutil.move` patches (plan REQ-001/REQ-004 kept-tests row).
