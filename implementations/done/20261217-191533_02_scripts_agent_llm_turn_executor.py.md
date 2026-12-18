@@ -54,7 +54,7 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and change the annotation | Completed | 20261218-110650 | 20261218-110650 | Commit c196851b2. Claim confirmed before the edit: the parameter was the module's only Any use besides the import, so the typing import is now TYPE_CHECKING only and ruff reports no unused import. The forwarding call to the typed runner is checked by mypy. |
+| 1 | Add the import and change the annotation | Completed | 20261218-110650 | 20261218-110650 | Commit 931b528b1 (recorded as c196851b2 before the rebase onto 00df26f43). Claim confirmed before the edit: the parameter was the module's only Any use besides the import, so the typing import is now TYPE_CHECKING only and ruff reports no unused import. The forwarding call to the typed runner is checked by mypy. |
 | 2 | Run mypy, the agent tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-110650 | 20261218-110650 | Precondition verified before the edit: the shared protocol pair and NoOpSpan are in place and the engine no longer defines its private span class, so the stop-and-report branch did not apply; the stale checker reports only the symbol named in this document's precondition sentence, which states a deletion. Gates green, mypy clean, ruff clean on the changed file. test_llm_turn_executor.py 16 passed. Run-unit sequence as recorded in document 01. |
 
 ### Blocker Log

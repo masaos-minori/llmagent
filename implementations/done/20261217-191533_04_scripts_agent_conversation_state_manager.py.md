@@ -54,7 +54,7 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and change the annotation | Completed | 20261218-110650 | 20261218-110650 | Commit c196851b2. Claim confirmed before the edit: five Any occurrences, the import, the two asyncio.Task[Any] uses in the task-set and on_discard parameters, the on_first_turn callback, and the parameter itself, so the import stays. The stored tracer is not called in this module. |
+| 1 | Add the import and change the annotation | Completed | 20261218-110650 | 20261218-110650 | Commit 931b528b1 (recorded as c196851b2 before the rebase onto 00df26f43). Claim confirmed before the edit: five Any occurrences, the import, the two asyncio.Task[Any] uses in the task-set and on_discard parameters, the on_first_turn callback, and the parameter itself, so the import stays. The stored tracer is not called in this module. |
 | 2 | Run mypy, the agent tests and the validation sequence (`rules/toolchain.md`) | Completed | 20261218-110650 | 20261218-110650 | Precondition verified before the edit, as recorded in document 01; the stale checker reports only the symbol named in this document's precondition sentence, which states a deletion. Gates green, mypy clean. test_conversation_state_manager.py 18 passed. Run-unit sequence as recorded in document 01. |
 
 ### Blocker Log
