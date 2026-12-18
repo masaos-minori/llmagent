@@ -31,6 +31,7 @@ Step 2 corrections to the Issue's wording:
 - The documented key and status vocabularies are in `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` (the routing-result paragraph and the journal paragraph); the journal paragraph says field names are the ones the module writes, so an additive field needs one sentence; `docs/21_rag/rag_05_04-error-handling-reference.md` describes the sidecar key set (line 90) and is the place for the write-failure case only because it becomes an observable outcome.
 - `docs/21_rag/rag_05_02-execution-guide.md` needs no change: `exit_code()` is not changed.
 - `uv run radon cc` reports `FileRouter.route` at C (14); extracting the sidecar write and deleting the `is not None` branch lowers it; `uv run mypy scripts` reports 503 source files; the ingestion tests collect 530 tests at HEAD `632771286`.
+- Re-verification 20261218 (all thirteen recorded files unchanged since the evidence revision): recorded baselines corrected — `uv run mypy scripts` reports 500 source files and `tests/rag/ingestion` collects 563 tests. Anchors re-confirmed: function-level `import shutil` at `file_routing.py:143` and `:215`; dead branch `if error_metadata is not None:` at `:189` with the write block at `:190-199` (`error_path.write_bytes(orjson.dumps(error_metadata))` at `:192`, the WARNING at `:195-199`); `RoutingStatus` (four values) at `:47-53`; frozen `RoutingResult` at `:56-63` (trailing default `failure_reason` at `:63`); 8 positional constructions at `:132`, `:138`, `:167`, `:178`, `:185`, `:208`, `:229`, `:235`, all in this file; `_journal_entry` at `:74-83` (six keys); `_journal_moved_sources` at `:245-258` (reads `status` and `source` only); `route()` docstring "always written" at `:115`; class docstring "writes error metadata" at `:104`; builder at `:268` with docstring at `:269`; test calls at `test_file_routing.py:56` and `test_ingester.py:1671`; `exit_code()` at `ingester.py:145-151` and the `routing_failures` sum at `:574-578` count only `FAILED` and `DB_COMMITTED_ROUTING_PENDING`. The dependent ingestrev008 plan is archived with its procedure batch `20261218-120233` (its seq 02 edits the same builder's guards before this rename).
 
 ## Problem
 - The name promises a write the method does not perform, and the docstring mixes what is returned (a dict) with what exists on disk (a file).
@@ -167,10 +168,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Module-level import | Pending | — | — | |
-| 2 | Failing-write tests first | Pending | — | — | |
-| 3 | Honest names and the reported write failure | Pending | — | — | |
-| 4 | Documentation | Pending | — | — | |
+| 1 | Module-level import | In Progress | — | — |  |
+| 2 | Failing-write tests first | In Progress | — | — |  |
+| 3 | Honest names and the reported write failure | In Progress | — | — |  |
+| 4 | Documentation | In Progress | — | — |  |
 | 5 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -181,7 +182,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261218-121230_01_scripts_rag_ingestion_file_routing.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261218-121230_02_tests_rag_ingestion_test_file_routing.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261218-121230_03_tests_rag_ingestion_test_ingester.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-121230_04_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261218-121230_05_docs_21_rag_rag_05_04-error-handling-reference.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -209,3 +214,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Required Changes (no method name claims an effect it does not perform); confirmed: builder has no write | `tests/rag/ingestion/test_ingester.py` | 3 | AC-2 | `tests/rag/ingestion/test_ingester.py` | Confirmed by repository evidence |
 | REQ-008 | Documentation Impact | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | 4 | AC-6 | N/A | Explicit in issue |
 | REQ-008 | Documentation Impact | `docs/21_rag/rag_05_04-error-handling-reference.md` | 4 | AC-6 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261218-121230 -->
