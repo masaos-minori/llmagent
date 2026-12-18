@@ -5,8 +5,9 @@ Default output hides gates whose command needs a runtime argument (reason
 ``runtime-argument``) and prints one count line naming the count and the ``--verbose``
 flag that shows them; every other row, including the other ``Not available`` reasons,
 stays visible (rules/ai-execution.md item 12: an unrun check is never reported as
-passed). ``verbose=True`` prints every row. The header names the base ref the run
-actually used. ``failures_only=True`` prints the changed-file count, only the rows whose
+passed). ``verbose=True`` prints every row and every changed path; the default header names
+the first five changed paths and the count of the rest. The header names the base ref
+the run actually used. ``failures_only=True`` prints the changed-file count, only the rows whose
 status is not ``Pass``, and a final ``Result:`` line (the exit code is unchanged).
 """
 
@@ -21,14 +22,28 @@ if TYPE_CHECKING:
 # that did not run and stays visible.
 HIDE_REASON = "runtime-argument"
 
+# Paths the default header names before it counts the rest.
+_MAX_LISTED_PATHS = 5
 
-def _print_header(changed: list[str], mode: str, base: str) -> None:
+
+def _changed_line(changed: list[str], verbose: bool) -> str:
+    """The changed-file list: every path under ``verbose``, else the first five and a count."""
+    if verbose or len(changed) <= _MAX_LISTED_PATHS:
+        return ", ".join(changed)
+    shown = ", ".join(changed[:_MAX_LISTED_PATHS])
+    rest = len(changed) - _MAX_LISTED_PATHS
+    return f"{shown} ... and {rest} more (pass --verbose for the full list)"
+
+
+def _print_header(
+    changed: list[str], mode: str, base: str, verbose: bool = False
+) -> None:
     """Print the mode/base header line, the changed-file list, and the blank line."""
     print(
         f"Validation gates — mode: {mode}, base: {base}, changed files: {len(changed)}"
     )
     if changed:
-        print(", ".join(changed))
+        print(_changed_line(changed, verbose))
     print()
 
 
@@ -100,7 +115,7 @@ def render_summary(
     if failures_only:
         _render_failures_only(results, changed, mode, base, verbose)
         return
-    _print_header(changed, mode, base)
+    _print_header(changed, mode, base, verbose)
     if not results:
         print("No gates selected for these changed files.")
         return

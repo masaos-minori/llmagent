@@ -474,7 +474,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--verbose",
         action="store_true",
         help="Print every gate row, including gates whose command needs a runtime "
-        "argument (the default summary hides them and prints one count line).",
+        "argument (the default summary hides them and prints one count line), and "
+        "every changed path in the header (the default names the first five and "
+        "counts the rest).",
     )
     parser.add_argument(
         "--failures-only",

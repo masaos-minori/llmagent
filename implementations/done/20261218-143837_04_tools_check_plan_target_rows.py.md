@@ -108,9 +108,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the companion tests and confirm the new tests fail | Pending | — | — | |
-| 2 | Add `_clip`, `cell_count_mismatches` (new), the `--full` option, and the helpers split out of `main`; update the docstring | Pending | — | — | |
-| 3 | Run the live check on the flowrev018 Plan and the static checks | Pending | — | — | |
+| 1 | Write the companion tests and confirm the new tests fail | Completed | 20261218-151311 | 20261218-151311 | Files: tools_check_plan_target_rows.py.md; stale check clean, evidence freshness unchanged (2026-12-18) |
+| 2 | Add `_clip`, `cell_count_mismatches` (new), the `--full` option, and the helpers split out of `main`; update the docstring | Completed | 20261218-151311 | 20261218-151311 | Done with the change; checks recorded in the last row |
+| 3 | Run the live check on the flowrev018 Plan and the static checks | Completed | 20261218-151311 | 20261218-151311 | Validation: run_validation_gates.py no failing gate; check_skill_size, check_skills_references, check_skills_heading_cycles, check_tool_descriptions_sync ok; Step 4: full suite 20083 passed 1 skipped 1 failed (tests/mcp_servers/git/test_mcp_git.py::test_check_repo_path_equivalence, passes alone and with its module, unrelated parallel-run flake); Step 5: N/A no docs/00_index.md mapping other than the changed file itself; mutation checks fail as expected; flowrev018 row 13 warned, main A (1) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

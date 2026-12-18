@@ -69,9 +69,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the five rows | Pending | — | — | |
-| 2 | Run the sync check | Pending | — | — | |
-| 3 | Run the UNK-02 scan and the UNK-01 search and record the results; run the Plan's validation sequence | Pending | — | — | |
+| 1 | Edit the five rows | Completed | 20261218-151311 | 20261218-151311 | Files: tools_TOOL_DESCRIPTIONS.md.md; stale check clean, evidence freshness unchanged (2026-12-18) |
+| 2 | Run the sync check | Completed | 20261218-151311 | 20261218-151311 | Done with the change; checks recorded in the last row |
+| 3 | Run the UNK-02 scan and the UNK-01 search and record the results; run the Plan's validation sequence | Completed | 20261218-151311 | 20261218-151311 | Validation: run_validation_gates.py no failing gate; check_skill_size, check_skills_references, check_skills_heading_cycles, check_tool_descriptions_sync ok; Step 4: full suite 20083 passed 1 skipped 1 failed (tests/mcp_servers/git/test_mcp_git.py::test_check_repo_path_equivalence, passes alone and with its module, unrelated parallel-run flake); Step 5: N/A no docs/00_index.md mapping other than the changed file itself; UNK-02: 63 archived Plans, 0 active, have a mismatched row; UNK-01: no other long-list print found |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

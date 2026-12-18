@@ -138,12 +138,12 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Compact summary in `tools/_validation_gate_report.py` | In Progress | — | — |  |
-| 2 | Help text in `tools/run_validation_gates.py` | In Progress | — | — |  |
-| 3 | Tests in `tests/tools/test_run_validation_gates.py` | In Progress | — | — |  |
-| 4 | Rows tool in `tools/check_plan_target_rows.py` | In Progress | — | — |  |
-| 5 | Tests in `tests/tools/test_check_plan_target_rows.py` | In Progress | — | — |  |
-| 6 | Tool rows and verification | In Progress | — | — |  |
+| 1 | Compact summary in `tools/_validation_gate_report.py` | Completed | — | 20261218-151321 |  |
+| 2 | Help text in `tools/run_validation_gates.py` | Completed | — | 20261218-151321 |  |
+| 3 | Tests in `tests/tools/test_run_validation_gates.py` | Completed | — | 20261218-151321 |  |
+| 4 | Rows tool in `tools/check_plan_target_rows.py` | Completed | — | 20261218-151321 |  |
+| 5 | Tests in `tests/tools/test_check_plan_target_rows.py` | Completed | — | 20261218-151321 |  |
+| 6 | Tool rows and verification | Completed | — | 20261218-151321 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -153,10 +153,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-143837_01_tools__validation_gate_report.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-143837_02_tools_run_validation_gates.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-143837_04_tools_check_plan_target_rows.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261218-143837_06_tools_TOOL_DESCRIPTIONS.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261218-143837_01_tools__validation_gate_report.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-143837_02_tools_run_validation_gates.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-143837_04_tools_check_plan_target_rows.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261218-143837_06_tools_TOOL_DESCRIPTIONS.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

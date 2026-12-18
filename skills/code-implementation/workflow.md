@@ -569,8 +569,8 @@ Applies only when implementation breaks existing functionality, a validator or t
 **This cycle is complete when, and only when**: Step 7's move has succeeded and been
 verified (both locations checked, per Step 7), or this file's cycle ended in a
 per-file `Blocked` state per Step 2/3c/3e/4/6/7's own stop conditions (or Rollback on
-Failure) — in either case, emit this Final Report once, then (per Multi-file
-processing) begin Step 1 for the next target file, or end the batch if none remain.
+Failure) — in either case, emit this Final Report once, then continue per
+Multi-file processing.
 
 Use the compact form when the cycle had no deviation: none of `Blocked`, an Attempt Limit
 retry, a Rollback, a non-blocking `Needs confirmation`, a question asked of the user, an

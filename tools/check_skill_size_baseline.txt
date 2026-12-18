@@ -17,14 +17,16 @@ rules/tool-gates.md	20914
 # testsel001 row 9 (2026-12-15): both rows move with the text, so both were re-recorded after the moves landed --
 # code-implementation workflow.md 41471 -> 41462 B, python-test-and-fix workflow.md 27812 -> 27804 B. The Step 4 and
 # Step 10 sentences gained the tool reference and the decision detail moved to the edge files, each named Cycle scope.
-skills/code-implementation/workflow.md	41462
+# Re-recorded at 41398 (2026-12-18, wfimp013): the cycle-completion tail points to Multi-file processing instead of restating the next-target sequencing (41462 -> 41398 B). The ceiling equals the accepted size.
+skills/code-implementation/workflow.md	41398
 skills/git-commit-and-sync/workflow.md	22914
 # Re-recorded at 22831 (2026-12-12, issuecite001 row 5): the Step 9c checklist gains the citation-check item
 # (REQ-004), which is one line of 79 B. The file was already at 22807 B against a 55 B headroom, so any addition
 # exceeds it and the item cannot be moved to an edge-case file -- the checklist is what every filing cycle walks.
 # The ceiling equals the accepted size.
 skills/issue-creator/workflow.md	22831
-skills/issue-to-plan/workflow.md	40003
+# Re-recorded at 39912 (2026-12-18, wfimp013): the cycle-completion tail points to Multi-file processing instead of restating the next-target sequencing (39977 -> 39912 B). The ceiling equals the accepted size.
+skills/issue-to-plan/workflow.md	39912
 # Re-recorded at 33891 (2026-12-18, wfimp003): Step 3c gains one bullet that names the names checklist of
 # templates/implementation-procedure.md and tools/mark_procedure_new_symbols.py (REQ-002). The file had 17 B of
 # headroom, so the sentence cannot fit. The ceiling equals the accepted size.
@@ -34,7 +36,8 @@ skills/issue-to-plan/workflow.md	40003
 # and drops the prose that restated what its stages do (REQ-006); the file shrank by 3169 B. The ceiling equals the accepted size.
 # Re-recorded at 30824 (2026-12-18, wfimp007): Step 3a names `check_plan_citations.py --drift` and its statuses (REQ-004); +103 B over the
 # wfimp006 value, still 3067 B under the earlier ceiling. The ceiling equals the accepted size.
-skills/plan-to-implementation-procedure/workflow.md	31214
+# Re-recorded at 31150 (2026-12-18, wfimp013): the cycle-completion tail points to Multi-file processing instead of restating the next-target sequencing (31214 -> 31150 B). The ceiling equals the accepted size.
+skills/plan-to-implementation-procedure/workflow.md	31150
 skills/python-debug-root-cause/workflow.md	30767
 skills/python-design/workflow.md	22436
 skills/python-documentation/workflow.md	25145

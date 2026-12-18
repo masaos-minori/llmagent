@@ -172,3 +172,94 @@ def test_a_duplicate_file_path_is_reported(
     out = _run(tmp_path, rows, monkeypatch, capsys)
 
     assert "duplicate rows: tools/a.py at 1, 2" in out
+
+
+def _run_with(
+    tmp_path: Path,
+    rows: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *extra: str,
+) -> list[str]:
+    plan = tmp_path / "plan.md"
+    plan.write_text(
+        "# Plan\n\n" + HEADER + "".join(rows) + "\n## Next\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(sys, "argv", ["check_plan_target_rows.py", str(plan), *extra])
+    assert tool.main() == 0
+    return capsys.readouterr().out.splitlines()
+
+
+_LONG_TESTS = "`tests/tools/test_a.py`, " + "x" * 130
+
+
+def test_a_long_related_tests_cell_is_cut_but_the_companion_still_found(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = [_row("tools/a.py", _LONG_TESTS), _row("tests/tools/test_a.py")]
+
+    out = _run_with(tmp_path, rows, monkeypatch, capsys)
+
+    line = next(entry for entry in out if entry.startswith("row 1 "))
+    cell = line.split(" | tests: ", 1)[1]
+    assert len(cell) == 100 and cell.endswith("...")
+    assert "companion: seq 2 tests/tools/test_a.py <- row 1" in out
+
+
+def test_full_prints_the_whole_cell(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = [_row("tools/a.py", _LONG_TESTS), _row("tests/tools/test_a.py")]
+
+    out = _run_with(tmp_path, rows, monkeypatch, capsys, "--full")
+
+    assert f"row 1 tools/a.py | tests: {_LONG_TESTS}" in out
+
+
+def test_clip_cuts_a_long_path_the_same_way() -> None:
+    assert tool._clip("p" * 100, False) == "p" * 100
+    assert tool._clip("p" * 101, False) == "p" * 97 + "..."
+    assert tool._clip("p" * 101, True) == "p" * 101
+
+
+def test_a_row_with_extra_cells_prints_a_warning_and_exit_stays_zero(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bad = (
+        "| `tools/b.py` | Modify | r | `REQ-001` | e | N/A: none | Verified | extra |\n"
+    )
+
+    out = _run_with(tmp_path, [_row("tools/a.py"), bad], monkeypatch, capsys)
+
+    warnings = [entry for entry in out if entry.startswith("warning:")]
+    assert len(warnings) == 1
+    assert warnings[0].startswith("warning: row 2 has 8 cells, the header has 7")
+    assert out.index("rows: 2") < out.index(warnings[0])
+
+
+def test_a_well_formed_plan_prints_no_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = _run_with(tmp_path, [_row("tools/a.py")], monkeypatch, capsys)
+
+    assert not any(entry.startswith("warning:") for entry in out)
+
+
+def test_a_placeholder_row_with_other_cell_count_prints_no_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = _run_with(tmp_path, [_row("tools/a.py"), "| — | x |\n"], monkeypatch, capsys)
+
+    assert not any(entry.startswith("warning:") for entry in out)
+
+
+def test_cell_count_mismatches_returns_seq_cells_and_header_count() -> None:
+    text = (
+        "# Plan\n\n"
+        + HEADER
+        + _row("tools/a.py")
+        + "| `tools/b.py` | Modify | r | `REQ-001` | e | N/A | Verified | extra |\n"
+        + "\n## Next\n"
+    )
+
+    assert tool.cell_count_mismatches(text) == [(2, 8, 7)]

@@ -127,10 +127,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Restatement list over the three workflows | Pending | — | — | |
-| 2 | Owner decision per item | Pending | — | — | |
-| 3 | Approved removals | In Progress | — | — |  |
-| 4 | Baseline rows and verification | In Progress | — | — |  |
+| 1 | Restatement list over the three workflows | Completed | — | — |  |
+| 2 | Owner decision per item | Completed | — | — |  |
+| 3 | Approved removals | Completed | — | 20261218-151311 |  |
+| 4 | Baseline rows and verification | Completed | — | 20261218-151311 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -140,10 +140,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-144600_01_skills_issue-to-plan_workflow.md.md | 1,2,3 | Procedure | Pending | — | — |
-| implementations/20261218-144600_02_skills_plan-to-implementation-procedure_workflow.md.md | 1,2,3 | Procedure | Pending | — | — |
-| implementations/20261218-144600_03_skills_code-implementation_workflow.md.md | 1,2,3 | Procedure | Pending | — | — |
-| implementations/20261218-144600_04_tools_check_skill_size_baseline.txt.md | 4 | Procedure | Pending | — | — |
+| implementations/20261218-144600_01_skills_issue-to-plan_workflow.md.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261218-144600_02_skills_plan-to-implementation-procedure_workflow.md.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261218-144600_03_skills_code-implementation_workflow.md.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261218-144600_04_tools_check_skill_size_baseline.txt.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

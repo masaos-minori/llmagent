@@ -1,16 +1,15 @@
 ## Goal
-- `REQ-002`, `REQ-003`, `REQ-004`: apply the approved item L1 (the next-target tail of the cycle-completion paragraph) to this workflow, keep the rule meaning, and record the before and after bytes.
+- `REQ-004`, `REQ-005`: set the ceiling row of each shrunk workflow to its new size, with a note, and verify the size, reference, heading-cycle, and gate checks.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: the last sentence of the paragraph that begins `**This cycle is complete when, and only when**` (the end of this workflow).
-- Not in scope: items L2 to L7 (kept), every other line, `tools/check_skill_size_baseline.txt` (document 04).
+- In scope: the three rows `skills/code-implementation/workflow.md`, `skills/issue-to-plan/workflow.md`, `skills/plan-to-implementation-procedure/workflow.md`, and one note per re-record.
+- Not in scope: every other row.
 
 ## Assumptions
-- The decision of the shared Assumptions (approve L1) is recorded in the Notes of step 1 before the edit.
-- The removed words contain no `MUST` or `MUST NOT`; the count of such statements removed is 0.
-- The paragraph keeps its first sentence part (the move or `Blocked` condition and the one report); only the sequencing tail changes.
+- Apply after documents 01 to 03. The issue-to-plan row (40003) was already 26 B above the file (39977 B); the new ceiling equals the new size, which also removes that slack.
+- If the owner approved nothing and no workflow changed, only the issue-to-plan row is re-recorded or none; otherwise each changed file's row is set to `wc -c`.
 
 - Step 3a (2026-12-18, plan-to-implementation-procedure): the 16 cluster members cited by the Plan still sit at the cited lines; `skills/plan-to-implementation-procedure/workflow.md` is 31214 B after the wfimp009 change (the Plan's 30824 was corrected). Overlap judgment: no other Frozen Plan targets the three workflows or the baseline rows of these files; wfimp011 (landed as procedures) derives cards from the workflows and its cards do not quote the text edited here.
 - Restatement list (REQ-001), from the Plan's measured clusters and a read of `skills/issue-to-plan/workflow.md` (all Steps), `skills/plan-to-implementation-procedure/workflow.md` (Steps 2 to 4), and `skills/code-implementation/workflow.md` (Steps 0 to 7 and the Final Report) against `rules/ai-execution.md` and `rules/workflow-lifecycle.md`; the unread remainder (Workflow position, Allowed file operations, Toolchain, Multi-file processing of each file) is read in Procedure step 1 and any further item is added to this list with the decision `keep` unless the owner approves otherwise:
@@ -24,36 +23,28 @@
 - Owner decision (REQ-002), taken by recommendation because the owner asked for the recommended option: approve L1 only; L2 to L7 stay. Record this in the Execution Status notes of each document before its edit. Expected total reduction: about 200 B over three files; the Plan accepts zero.
 
 ## Design decisions
-- Replace the tail with a pointer to this file's own Multi-file processing section instead of deleting it, so a reader at the end of a cycle still finds the next action.
+- Follow the file's convention: a `# Re-recorded at {size} (2026-12-18, wfimp013): ...` comment line above the file's row group; the row's number equals the accepted size.
 
 ## Alternatives considered
 N/A: the Plan's Design records the alternatives (removing the pointer sentences, a generated deduplication, moving the shared paragraph into a rule) and why they were not chosen.
 
 ## Implementation
 ### Target file
-`skills/issue-to-plan/workflow.md`
+`tools/check_skill_size_baseline.txt`
 
 ### Procedure
-1. Read the unread remainder named in the shared Assumptions (Workflow position, Allowed file operations, Toolchain, Multi-file processing) against `rules/ai-execution.md` and `rules/workflow-lifecycle.md`; add any new item to the list with `keep`, and record `none found` otherwise.
-2. Record `wc -c skills/issue-to-plan/workflow.md` as the before size, and the owner decision (approve L1) in the Notes of step 1.
-3. Apply the replacement of Method.
-4. `rg -n "begin Step 1 for the next" skills/issue-to-plan/workflow.md` finds nothing; record `wc -c` as the after size.
-5. Run `uv run python tools/check_skills_references.py` and `uv run python tools/check_skills_heading_cycles.py`.
+1. `wc -c` each of the three workflows and compute the reductions.
+2. Edit each row (tab-separated) to the new size and append one note line per row to the comment block above it, naming the item L1 and the byte change.
+3. Run `uv run python tools/check_skill_size.py`: no violation and no `SHRUNK` line for the three files.
+4. Run `uv run python tools/check_skills_references.py`, `check_skills_heading_cycles.py`, then `uv run python tools/run_validation_gates.py` (after `git add -N` of new files).
+5. Record the total reduction (sum of before minus after) in the Notes.
 
 ### Method
-Old text (exact; the line breaks are as in the file):
-```
-cycle's Step 9 report once, then (per Multi-file processing) begin Step 1 for the next
-target Issue, or end the batch if none remain.
-```
-New text (exact):
-```
-cycle's Step 9 report once, then continue per Multi-file processing.
-```
+Each row keeps its form `{path}<TAB>{size}`. Note text (English): `# Re-recorded at {size} (2026-12-18, wfimp013): the cycle-completion tail points to Multi-file processing instead of restating the next-target sequencing ({before} -> {size} B). The ceiling equals the accepted size.`
 
 ### Details
-- The Multi-file processing section of this file says each cycle ends with the move before Step 1 of the next file (verify with `sed -n '/^## Multi-file processing/,/^---/p'` before editing); if it does not, stop and report `Blocked`.
-- `check_skill_size.py` prints a stale-ceiling error until document 04 is applied; that is expected between the two documents.
+- Keep the TAB between path and number; read the neighbouring rows before editing.
+- Do not touch rows of files this cycle did not change (the unrelated `SHRUNK` advisories for `git-commit-and-sync` and `python-debug-root-cause` belong to other work).
 
 ## Compatibility considerations
 N/A: documentation text only; the rule meaning is unchanged, and the removed words are restated by the Multi-file processing section of the same file.
@@ -65,11 +56,11 @@ N/A: documentation text only.
 N/A: revert the commit.
 
 ## Validation plan
-- `rg -n "begin Step 1 for the next" skills/issue-to-plan/workflow.md` finds nothing; `git diff` shows only the tail.
-- `check_skills_references.py` and `check_skills_heading_cycles.py` exit 0.
+- `uv run python tools/check_skill_size.py` reports no violation for the three files.
+- The four checks of the Plan (`check_skill_size.py`, `check_skills_references.py`, `check_skills_heading_cycles.py`, `run_validation_gates.py`) pass.
 
 ## Completion criteria
-- The tail is replaced; the before and after sizes are recorded; no `MUST` statement was removed.
+- Each shrunk workflow's row equals its size; the total reduction is recorded.
 
 ## Out of Scope
 - Every file other than the target; the other Plans that edit the same files (see Assumptions).
@@ -79,9 +70,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read the remainder, record the before size and the owner decision | Pending | — | — | |
-| 2 | Apply the replacement and record the after size | Pending | — | — | |
-| 3 | Run the reference and heading-cycle checks | Pending | — | — | |
+| 1 | Measure and set the three rows with notes | Completed | 20261218-151311 | 20261218-151311 | Files: tools_check_skill_size_baseline.txt.md; stale check clean, evidence freshness unchanged (2026-12-18) |
+| 2 | Run the four checks and record the total reduction | Completed | 20261218-151311 | 20261218-151311 | Validation: run_validation_gates.py no failing gate; check_skill_size, check_skills_references, check_skills_heading_cycles, check_tool_descriptions_sync ok; Step 4: full suite 20083 passed 1 skipped 1 failed (tests/mcp_servers/git/test_mcp_git.py::test_check_repo_path_equivalence, passes alone and with its module, unrelated parallel-run flake); Step 5: N/A no docs/00_index.md mapping other than the changed file itself; ceilings set to 41398, 39912, 31150; total reduction 193 B |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -95,10 +85,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`
+- **Requirement ID**: `REQ-004`, `REQ-005`
 - **Source issue**: issues/20261217-195124_wfimp013_workflow-restatement-audit.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261218-131544_wfimp013_workflow-restatement-audit.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261218-144600
-- **Related target files**: `skills/issue-to-plan/workflow.md`
+- **Related target files**: `tools/check_skill_size_baseline.txt`

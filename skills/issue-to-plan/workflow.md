@@ -635,5 +635,4 @@ verification checklist and `Blocked`-on-failure rule).
 **This cycle is complete when, and only when**: the move above has succeeded and been
 verified (both locations checked, per Archival Move), or this Issue's cycle ended in a
 `Blocked` state per Step 2/3/8's own stop conditions — in either case, emit this
-cycle's Step 9 report once, then (per Multi-file processing) begin Step 1 for the next
-target Issue, or end the batch if none remain.
+cycle's Step 9 report once, then continue per Multi-file processing.

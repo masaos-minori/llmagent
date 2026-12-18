@@ -215,6 +215,33 @@ def test_unknown_duplicate_and_template_problems_are_refused(env: Path) -> None:
     _assert_refused(env, plan, before)
 
 
+def test_a_companion_section_in_the_template_is_refused(
+    env: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = _ten_rows()[:2]
+    plan, tpl = _write(env, rows)
+    before = plan.read_bytes()
+    tpl.write_text(
+        TEMPLATE + "\n### Companion test files\n- `tests/x.py`\n", encoding="utf-8"
+    )
+    assert _run(env, plan, tpl, ["config/a00.toml"]) == 1
+    err = capsys.readouterr().err
+    assert "### Companion test files" in err
+    assert "generate_procedures_from_spec.py" in err
+    _assert_refused(env, plan, before)
+
+
+def test_a_sentence_mentioning_the_heading_words_is_not_refused(env: Path) -> None:
+    rows = _ten_rows()[:2]
+    plan, tpl = _write(env, rows)
+    tpl.write_text(
+        TEMPLATE + "\nNo `### Companion test files` heading here, only prose.\n",
+        encoding="utf-8",
+    )
+    assert _run(env, plan, tpl, ["config/a00.toml"]) == 0
+    assert len(_outputs(env)) == 1
+
+
 def test_existing_outputs_are_refused_including_done(env: Path) -> None:
     rows = _ten_rows()[:2]
     plan, tpl = _write(env, rows)

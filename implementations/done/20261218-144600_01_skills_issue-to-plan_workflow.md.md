@@ -31,24 +31,24 @@ N/A: the Plan's Design records the alternatives (removing the pointer sentences,
 
 ## Implementation
 ### Target file
-`skills/plan-to-implementation-procedure/workflow.md`
+`skills/issue-to-plan/workflow.md`
 
 ### Procedure
 1. Read the unread remainder named in the shared Assumptions (Workflow position, Allowed file operations, Toolchain, Multi-file processing) against `rules/ai-execution.md` and `rules/workflow-lifecycle.md`; add any new item to the list with `keep`, and record `none found` otherwise.
-2. Record `wc -c skills/plan-to-implementation-procedure/workflow.md` as the before size, and the owner decision (approve L1) in the Notes of step 1.
+2. Record `wc -c skills/issue-to-plan/workflow.md` as the before size, and the owner decision (approve L1) in the Notes of step 1.
 3. Apply the replacement of Method.
-4. `rg -n "begin Step 1 for the next" skills/plan-to-implementation-procedure/workflow.md` finds nothing; record `wc -c` as the after size.
+4. `rg -n "begin Step 1 for the next" skills/issue-to-plan/workflow.md` finds nothing; record `wc -c` as the after size.
 5. Run `uv run python tools/check_skills_references.py` and `uv run python tools/check_skills_heading_cycles.py`.
 
 ### Method
 Old text (exact; the line breaks are as in the file):
 ```
-progress report once, then (per Multi-file processing) begin Step 1 for the next
-target Plan, or end the batch if none remain.
+cycle's Step 9 report once, then (per Multi-file processing) begin Step 1 for the next
+target Issue, or end the batch if none remain.
 ```
 New text (exact):
 ```
-progress report once, then continue per Multi-file processing.
+cycle's Step 9 report once, then continue per Multi-file processing.
 ```
 
 ### Details
@@ -65,7 +65,7 @@ N/A: documentation text only.
 N/A: revert the commit.
 
 ## Validation plan
-- `rg -n "begin Step 1 for the next" skills/plan-to-implementation-procedure/workflow.md` finds nothing; `git diff` shows only the tail.
+- `rg -n "begin Step 1 for the next" skills/issue-to-plan/workflow.md` finds nothing; `git diff` shows only the tail.
 - `check_skills_references.py` and `check_skills_heading_cycles.py` exit 0.
 
 ## Completion criteria
@@ -79,9 +79,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read the remainder, record the before size and the owner decision | Pending | — | — | |
-| 2 | Apply the replacement and record the after size | Pending | — | — | |
-| 3 | Run the reference and heading-cycle checks | Pending | — | — | |
+| 1 | Read the remainder, record the before size and the owner decision | Completed | 20261218-151311 | 20261218-151311 | Files: skills_issue-to-plan_workflow.md.md; stale check clean, evidence freshness unchanged (2026-12-18) |
+| 2 | Apply the replacement and record the after size | Completed | 20261218-151311 | 20261218-151311 | Done with the change; checks recorded in the last row |
+| 3 | Run the reference and heading-cycle checks | Completed | 20261218-151311 | 20261218-151311 | Validation: run_validation_gates.py no failing gate; check_skill_size, check_skills_references, check_skills_heading_cycles, check_tool_descriptions_sync ok; Step 4: full suite 20083 passed 1 skipped 1 failed (tests/mcp_servers/git/test_mcp_git.py::test_check_repo_path_equivalence, passes alone and with its module, unrelated parallel-run flake); Step 5: N/A no docs/00_index.md mapping other than the changed file itself; before 39977 B, after 39912 B, decision L1 approved (recommended), no MUST statement removed; remainder read, none new |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -101,4 +101,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261218-131544_wfimp013_workflow-restatement-audit.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261218-144600
-- **Related target files**: `skills/plan-to-implementation-procedure/workflow.md`
+- **Related target files**: `skills/issue-to-plan/workflow.md`

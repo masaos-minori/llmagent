@@ -15,7 +15,9 @@ The tool refuses, and writes nothing, when:
 
 - a listed path is not a row of the Plan, or is listed twice;
 - an output path (or its `done/` counterpart) already exists;
-- the template contains a `## Traceability` heading or an unknown placeholder;
+- the template contains a `## Traceability` heading, a `### Companion test files`
+  heading (use `tools/generate_procedures_from_spec.py` for companions), or an unknown
+  placeholder;
 - the `Change Responsibility` texts of the listed rows differ after replacing each
   row's own path and base name with `{path}` and `{name}`.
 
@@ -53,6 +55,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 ALLOWED_PLACEHOLDERS = frozenset({"path", "name", "seq", "timestamp"})
 _PLACEHOLDER_RE = re.compile(r"\{([a-z_]+)\}")
 _TRACEABILITY_HEADING_RE = re.compile(r"^## Traceability\s*$", re.MULTILINE)
+_COMPANION_HEADING_RE = re.compile(r"^### Companion test files\s*$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -82,6 +85,22 @@ def normalize_change(responsibility: str, path: str) -> str:
     return " ".join(text.split())
 
 
+def _template_problems(template: str) -> list[str]:
+    """Every reason the body template itself is refused."""
+    problems: list[str] = []
+    if _TRACEABILITY_HEADING_RE.search(template):
+        problems.append("the template must not contain a '## Traceability' heading")
+    if _COMPANION_HEADING_RE.search(template):
+        problems.append(
+            "the template must not contain a '### Companion test files' section: "
+            "its Related target files would omit the companions; use "
+            "tools/generate_procedures_from_spec.py for a document with companions"
+        )
+    for name in sorted(set(_PLACEHOLDER_RE.findall(template)) - ALLOWED_PLACEHOLDERS):
+        problems.append(f"unknown placeholder {{{name}}} in the template")
+    return problems
+
+
 def check_request(
     rows: list[PlanRow], listed: list[str], template: str, timestamp: str
 ) -> list[str]:
@@ -93,10 +112,7 @@ def check_request(
             problems.append(f"{path} is not a row of the Plan's target files")
     for path in sorted({p for p in listed if listed.count(p) > 1}):
         problems.append(f"{path} is listed more than once")
-    if _TRACEABILITY_HEADING_RE.search(template):
-        problems.append("the template must not contain a '## Traceability' heading")
-    for name in sorted(set(_PLACEHOLDER_RE.findall(template)) - ALLOWED_PLACEHOLDERS):
-        problems.append(f"unknown placeholder {{{name}}} in the template")
+    problems.extend(_template_problems(template))
     known = [by_path[p] for p in listed if p in by_path]
     if known:
         first = known[0]

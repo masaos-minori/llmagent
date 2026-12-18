@@ -1360,6 +1360,61 @@ def test_default_summary_text_is_pinned(capsys: pytest.CaptureFixture[str]) -> N
     assert capsys.readouterr().out == expected
 
 
+_SEVEN_PATHS = [f"scripts/p{i}.py" for i in range(1, 8)]
+
+
+def _header_lines(capsys: pytest.CaptureFixture[str]) -> list[str]:
+    return capsys.readouterr().out.splitlines()
+
+
+def test_default_header_lists_exactly_five_paths_in_full(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Five paths print as the previous single line (REQ-001)."""
+    import tools._validation_gate_report as report
+
+    report.render_summary([], _SEVEN_PATHS[:5], "fast", "master")
+    assert _header_lines(capsys)[1] == ", ".join(_SEVEN_PATHS[:5])
+
+
+def test_default_header_compacts_a_long_path_list(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Seven paths print the first five and a count of the rest (REQ-001)."""
+    import tools._validation_gate_report as report
+
+    report.render_summary([], _SEVEN_PATHS, "fast", "master")
+    lines = _header_lines(capsys)
+    assert "changed files: 7" in lines[0]
+    assert lines[1] == (
+        ", ".join(_SEVEN_PATHS[:5])
+        + " ... and 2 more (pass --verbose for the full list)"
+    )
+    assert _SEVEN_PATHS[5] not in lines[1] and _SEVEN_PATHS[6] not in lines[1]
+
+
+def test_verbose_header_lists_every_path(capsys: pytest.CaptureFixture[str]) -> None:
+    """--verbose prints the previous full list (REQ-002)."""
+    import tools._validation_gate_report as report
+
+    report.render_summary([], _SEVEN_PATHS, "fast", "master", True)
+    lines = _header_lines(capsys)
+    assert lines[1] == ", ".join(_SEVEN_PATHS)
+    assert "... and" not in lines[1]
+
+
+def test_failures_only_header_still_prints_no_path_list(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """--failures-only keeps the count header with no list (REQ-002)."""
+    import tools._validation_gate_report as report
+
+    report.render_summary([], _SEVEN_PATHS, "fast", "master", False, True)
+    out = capsys.readouterr().out
+    assert "changed files: 7" in out
+    assert "scripts/p1.py" not in out
+
+
 @pytest.mark.parametrize(
     ("statuses", "expected_code"),
     [

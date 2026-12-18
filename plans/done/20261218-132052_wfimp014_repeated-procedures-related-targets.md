@@ -110,9 +110,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Refusal in `tools/generate_repeated_procedures.py` | In Progress | — | — |  |
-| 2 | Tests in `tests/tools/test_generate_repeated_procedures.py` | In Progress | — | — |  |
-| 3 | Tool rows and verification | In Progress | — | — |  |
+| 1 | Refusal in `tools/generate_repeated_procedures.py` | Completed | — | 20261218-151325 |  |
+| 2 | Tests in `tests/tools/test_generate_repeated_procedures.py` | Completed | — | 20261218-151325 |  |
+| 3 | Tool rows and verification | Completed | — | 20261218-151325 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -122,8 +122,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-144656_01_tools_generate_repeated_procedures.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261218-144656_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-144656_01_tools_generate_repeated_procedures.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261218-144656_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

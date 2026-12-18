@@ -445,8 +445,7 @@ Apply `rules/workflow-lifecycle.md` Archival Move and Completion Criteria in ful
 **This cycle is complete when, and only when**: the move above has succeeded and been
 verified (both locations checked, per Archival Move), or this Plan's cycle ended in a
 `Blocked` state per Step 3's own stop conditions — in either case, emit this cycle's
-progress report once, then (per Multi-file processing) begin Step 1 for the next
-target Plan, or end the batch if none remain.
+progress report once, then continue per Multi-file processing.
 
 `close-plan` stages the Plan before the move, so the rename lands in the next real commit and no
 `chore: auto-commit ...` commit is created (`skills/git-commit-and-sync/workflow.md` Phase 2); pass
