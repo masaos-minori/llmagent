@@ -21,10 +21,6 @@ def start_next_buf(prev: str, next_item: str, sep: str, chunk_overlap: int) -> s
 
 def accumulate_items[T](
     items: Sequence[T],
-    sep: str,
-    min_chunk: int,
-    max_chunk: int,
-    chunk_overlap: int,
     *,
     fits: Callable[[T, T], bool],
     append_item: Callable[[T, T], T],
@@ -36,13 +32,14 @@ def accumulate_items[T](
     finalize_buffer: Callable[[list[T], T], None],
     initial_buffer: T,
 ) -> list[T]:
-    """Own the shared min/max/overlap accumulation loop for one chunking path.
+    """Own the shared accumulation loop for the paths that call it.
 
-    Three chunkers (code, English, Japanese) previously encoded the same
-    min/max/overlap intent with divergent oversized-item, short-tail, and
-    end-of-stream rules. This collaborator keeps a single greedy-accumulation
-    loop and takes each path's divergent decisions as explicit callbacks, so no
-    path re-implements the loop and output stays byte-identical to before.
+    The size rules are decided by the callbacks; the loop body itself reads no
+    size value. The three owning paths are the code merge (merge_text_items),
+    the English paragraph merge (ChunkEnglishMixin._merge_paragraphs_en) and
+    the Japanese sentence-pair merge (ChunkJapaneseMixin._merge_ja_sentence_pairs).
+    ChunkEnglishMixin._split_sentences_en deliberately keeps its own greedy
+    rule: no overlap between pieces, and an oversized sentence is kept whole.
 
     ``T`` is the element type for the path: a plain ``str`` (code/English) or an
     ``(original, normalized)`` pair (Japanese). ``initial_buffer`` is the empty
@@ -70,11 +67,12 @@ def accumulate_items[T](
     return result
 
 
-def _split_overlong(item: str, sep: str, max_chunk: int) -> list[str]:
+def _split_overlong(item: str, max_chunk: int) -> list[str]:
     """Split one item longer than max_chunk into chunks each within max_chunk.
 
     Greedy fill: within each max_chunk window break at the last space or newline,
-    otherwise hard-cut at max_chunk. The concatenation of the returned chunks
+    otherwise hard-cut at max_chunk; the break characters are fixed, so no
+    caller separator is consulted. The concatenation of the returned chunks
     reproduces item exactly. Raw character slicing only, so language-independent.
     """
     chunks: list[str] = []
@@ -121,7 +119,7 @@ def merge_text_items(
         # substantial buffer absorbs the overlong item via the emit path,
         # matching the pre-refactor control flow.
         if len(item) > max_chunk and len(buf) < min_chunk:
-            return _split_overlong(item, sep, max_chunk)
+            return _split_overlong(item, max_chunk)
         return None
 
     def place_oversized(
@@ -150,10 +148,6 @@ def merge_text_items(
 
     return accumulate_items(
         items,
-        sep,
-        min_chunk,
-        max_chunk,
-        chunk_overlap,
         fits=fits,
         append_item=append_item,
         segment_oversized=segment_oversized,

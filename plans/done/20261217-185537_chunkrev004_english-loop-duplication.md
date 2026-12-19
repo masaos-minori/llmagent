@@ -132,10 +132,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pinning tests | In Progress | — | — |  |
-| 2 | Docstrings | In Progress | — | — |  |
-| 3 | Documentation | In Progress | — | — |  |
-| 4 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Pinning tests | Completed | 20261219-084959 | 20261219-084959 | TestEnglishSentenceSplitRule green against the unchanged code; both mutation checks recorded. |
+| 2 | Docstrings | Completed | 20261219-084959 | 20261219-084959 | accumulate_items and _split_sentences_en docstrings applied (docstring-only diffs), wording agrees with the docs page. |
+| 3 | Documentation | Completed | 20261219-084959 | 20261219-084959 | 3.1.2 qualified per path; docs checkers clean. |
+| 4 | Verification and deployment hand-off | In Progress | 20261219-084959 | — | Verification gates green (batch run); deploy hand-off remains blocked on owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -145,9 +145,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-225520_02_scripts_rag_ingestion_chunk_utils.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-225520_03_scripts_rag_ingestion_chunk_english.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-225520_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-225520_02_scripts_rag_ingestion_chunk_utils.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-225520_03_scripts_rag_ingestion_chunk_english.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-225520_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

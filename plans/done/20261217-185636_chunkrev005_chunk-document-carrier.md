@@ -129,10 +129,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Tests | In Progress | — | — |  |
-| 2 | Carrier function | In Progress | — | — |  |
-| 3 | Documentation | In Progress | — | — |  |
-| 4 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Tests | Completed | 20261219-084959 | 20261219-084959 | TestCrawlToChunkCarrier green; group (a) adjusted to '' after the code change; mutation recorded. |
+| 2 | Carrier function | Completed | 20261219-084959 | 20261219-084959 | One-argument carrier, source_file '', docstring names the six placeholders; AC-2 rg empty. |
+| 3 | Documentation | Completed | 20261219-084959 | 20261219-084959 | rag_02_07 seam sentence added; rag_04 read back, no change needed. |
+| 4 | Verification and deployment hand-off | In Progress | 20261219-084959 | — | Verification gates green (batch run); deploy hand-off remains blocked on owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -142,8 +142,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-225834_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-225834_03_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-225834_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-225834_03_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

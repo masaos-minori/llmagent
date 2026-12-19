@@ -6,6 +6,7 @@ Unit tests for rag/ingestion/chunk_utils.py.
 from __future__ import annotations
 
 import pytest
+from rag.ingestion.chunk_splitter import ChunkSplitter
 from rag.ingestion.chunk_utils import (
     _split_overlong,
     accumulate_items,
@@ -115,11 +116,11 @@ class TestSplitOverlong:
     @pytest.mark.parametrize("max_chunk", [0, -1])
     def test_non_positive_max_chunk_raises(self, max_chunk: int) -> None:
         with pytest.raises(ValueError):
-            _split_overlong("a" * 100, " ", max_chunk)
+            _split_overlong("a" * 100, max_chunk)
 
     def test_positive_max_chunk_splits_and_reproduces_input(self) -> None:
         item = "word " * 40
-        chunks = _split_overlong(item, " ", 50)
+        chunks = _split_overlong(item, 50)
         assert chunks
         assert all(len(c) <= 50 for c in chunks)
         assert "".join(chunks) == item
@@ -167,6 +168,80 @@ class TestMergeTextItemsCharacterization:
         assert result == ["CD" * 5]
 
 
+# ── TestAccumulateOutputCharacterization (chunkrev003 REQ-004) ─────────────────
+# Exact golden lists recorded from the code before the unused-parameter removal,
+# so the shared loop's output is pinned by data rather than by review. Each
+# corpus exercises a fitting run, an overflow with overlap, an oversized item
+# and a short tail.
+
+
+class TestAccumulateOutputCharacterization:
+    _MIN_CHUNK = 10
+    _MAX_CHUNK = 40
+    _CHUNK_OVERLAP = 5
+    _FITTING = "alpha beta gamma"
+    _OVERFLOW = "delta epsilon zeta eta theta iota kappa"
+    _OVERSIZED = "p" * 60
+    _SHORT_TAIL = "tail"
+
+    def _splitter(self) -> ChunkSplitter:
+        cfg = {
+            "rag_src_dir": "",
+            "min_chunk": self._MIN_CHUNK,
+            "max_chunk": self._MAX_CHUNK,
+            "chunk_overlap": self._CHUNK_OVERLAP,
+            "en_stopwords": [],
+            "ja_stop_pos": [],
+            "md_index_enable": False,
+            "md_snippet_max_chars": 600,
+        }
+        return ChunkSplitter(config=cfg)
+
+    def test_code_path_golden_output(self) -> None:
+        result = merge_text_items(
+            [self._FITTING, self._OVERFLOW, self._OVERSIZED, self._SHORT_TAIL],
+            "\n\n",
+            min_chunk=self._MIN_CHUNK,
+            max_chunk=self._MAX_CHUNK,
+            chunk_overlap=self._CHUNK_OVERLAP,
+        )
+        assert result == [
+            "alpha beta gamma",
+            "gamma\n\ndelta epsilon zeta eta theta iota kappa",
+            "kappa\n\n" + "p" * 60,
+            "ppppp\n\ntail",
+        ]
+
+    def test_english_path_golden_output(self) -> None:
+        result = self._splitter()._merge_paragraphs_en(
+            [self._FITTING, self._OVERFLOW, self._OVERSIZED, self._SHORT_TAIL]
+        )
+        assert result == [
+            "alpha beta gamma",
+            "gamma\ndelta epsilon zeta eta theta iota kappa",
+            "p" * 60,
+            "tail",
+        ]
+
+    def test_japanese_path_golden_output(self) -> None:
+        pairs = [
+            (self._FITTING, self._FITTING),
+            (self._OVERFLOW, self._OVERFLOW),
+            (self._OVERSIZED, self._OVERSIZED),
+            (self._SHORT_TAIL, self._SHORT_TAIL),
+        ]
+        result = self._splitter()._merge_ja_sentence_pairs(pairs)
+        assert result == [
+            ("alpha beta gamma", "alpha beta gamma"),
+            (
+                "gamma delta epsilon zeta eta theta iota kappa",
+                "gamma delta epsilon zeta eta theta iota kappa",
+            ),
+            ("p" * 40, None),
+            ("p" * 20 + " tail", None),
+        ]
+
+
 # ── TestAccumulateItemsBranches ───────────────────────────────────────────────
 # Drive the collaborator directly with minimal callbacks so each loop branch
 # (fits/append, oversized, emit+overlap, short-tail, finalize) is exercised in
@@ -210,10 +285,6 @@ class TestAccumulateItemsBranches:
 
         out = accumulate_items(
             ["aa", "bb", "cc"],
-            " ",
-            10,
-            100,
-            0,
             fits=fits,
             append_item=append_item,
             segment_oversized=segment_oversized,
@@ -262,10 +333,6 @@ class TestAccumulateItemsBranches:
 
         out = accumulate_items(
             ["OVERLONG"],
-            " ",
-            10,
-            5,
-            0,
             fits=fits,
             append_item=append_item,
             segment_oversized=segment_oversized,
@@ -310,10 +377,6 @@ class TestAccumulateItemsBranches:
 
         out = accumulate_items(
             ["aaaaaa", "bbbbbb", "cccccc"],
-            " ",
-            5,
-            8,
-            2,
             fits=fits,
             append_item=append_item,
             segment_oversized=segment_oversized,
@@ -363,10 +426,6 @@ class TestAccumulateItemsBranches:
 
         out = accumulate_items(
             ["A" * 30, "xy"],
-            " ",
-            10,
-            12,
-            0,
             fits=fits,
             append_item=append_item,
             segment_oversized=segment_oversized,
@@ -469,10 +528,6 @@ class TestPairedCompanion:
         # the emitted pair (Japanese COALESCE contract), never as "".
         out = accumulate_items(
             [("ab", None), ("DD" * 5, "DD" * 5)],
-            " ",
-            10,
-            12,
-            0,
             **self._pair_callbacks(10, 12, 0),
             initial_buffer=("", ""),
         )
@@ -483,10 +538,6 @@ class TestPairedCompanion:
         # normalized values collapse and the merged pair carries the valid norm.
         out = accumulate_items(
             [("one", None), ("two", "two")],
-            " ",
-            2,
-            100,
-            0,
             **self._pair_callbacks(2, 100, 0),
             initial_buffer=("", ""),
         )

@@ -137,10 +137,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regression tests | In Progress | — | — |  |
-| 2 | Comments and docstrings | In Progress | — | — |  |
-| 3 | Documentation | In Progress | — | — |  |
-| 4 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Regression tests | Completed | 20261219-084959 | 20261219-084959 | TestMarkdownHeadingSizeRule green against the unchanged code (3 tests); mutation evidence in procedure 223930_02 step 3. |
+| 2 | Comments and docstrings | Completed | 20261219-084959 | 20261219-084959 | Init comment and _chunk_markdown_by_heading docstring applied. |
+| 3 | Documentation | Completed | 20261219-084959 | 20261219-084959 | 3.1.1 edits applied (exemption sentence + validation qualification); docs checkers clean. |
+| 4 | Verification and deployment hand-off | In Progress | 20261219-084959 | — | Verification gates green (batch run); deploy hand-off remains blocked on owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -150,9 +150,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-223930_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-223930_03_docs_21_rag_rag_05_01-configuration-reference.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261218-223930_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-223930_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-223930_03_docs_21_rag_rag_05_01-configuration-reference.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261218-223930_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

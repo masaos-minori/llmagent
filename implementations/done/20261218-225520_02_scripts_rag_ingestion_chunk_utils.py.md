@@ -67,10 +67,10 @@ Option 2, loop bodies and callback semantics, the English sentence loop body (ch
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-084959 | 20261219-084959 | Docstring now names the three owning paths (code merge, English paragraph merge, Japanese sentence-pair merge) and states _split_sentences_en deliberately keeps its own greedy rule (no overlap between pieces, oversized sentence kept whole); the 'no path re-implements the loop' claim removed. Rest of the docstring intact. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | No new tests; the companion test file passes unmodified. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-084959 | 20261219-084959 | check_docstrings clean (baseline is module-level only); git diff shows docstring lines only; mypy and ruff clean. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by sibling procedure seq 04. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

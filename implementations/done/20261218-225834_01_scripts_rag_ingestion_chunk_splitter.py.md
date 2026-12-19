@@ -77,10 +77,10 @@ Option 2 (pre-chunk DTO), `ChunkDocument` fields and defaults, `read_chunk_json`
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-084959 | 20261219-084959 | _crawl_to_chunk_document now takes only the CrawlDocument, source_file is '', the docstring names the six placeholder fields, and the single call in _read_source_data is the one-argument form. |
+| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Completed | 20261219-084959 | 20261219-084959 | TestCrawlToChunkCarrier: groups (b) and (c) green against the current code first; group (a) pinned src_path.name in phase 1 and was adjusted to '' after the code change. Existing carrier-based tests unmodified. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-084959 | 20261219-084959 | AC-2: the carrier-field rg stays empty. Mutation recorded and restored: making _extract_chunk_metadata read data.source_file failed group (c). Full tests/rag/ingestion green (610 passed); mypy, check_contract_drift, ruff, module size clean. Test note: group (c) needs one isolated rag-src root per source so the .active generation state cannot carry over. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by sibling procedure seq 03; rag_04 read back, left unchanged. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

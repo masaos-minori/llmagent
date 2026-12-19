@@ -120,9 +120,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pin the envelope | In Progress | — | — |  |
-| 2 | Use the constants | In Progress | — | — |  |
-| 3 | Verification and deployment hand-off | Pending | — | — | |
+| 1 | Pin the envelope | Completed | 20261219-084959 | 20261219-084959 | Envelope value assertion green against the current code before the edit; mutation recorded. |
+| 2 | Use the constants | Completed | 20261219-084959 | 20261219-084959 | Constants imported and used; bytes identical, key order preserved. |
+| 3 | Verification and deployment hand-off | In Progress | 20261219-084959 | — | Verification gates green (batch run); deploy hand-off remains blocked on owner confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -132,7 +132,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-224659_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-224659_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

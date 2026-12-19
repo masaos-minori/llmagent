@@ -66,10 +66,10 @@ Behavior changes (Option 2), sections 3.1.1 and 3.1.4 except where they would co
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | N/A: doc-only row, no tests added | Pending | — | — | |
-| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the documentation update |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-084959 | 20261219-084959 | 3.1.2 paragraph edited in place: the size sentence qualified with the sentence-path second exemption; the overlap sentence qualified per path (code merge, English paragraph merge, Japanese merge; not between sentence-split pieces); the min_chunk sentence confirms sentence-derived English chunks are dropped after merging on the stripped length. |
+| 2 | N/A: doc-only row, no tests added | N/A | — | — | Doc-only row, no tests added. |
+| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261219-084959 | 20261219-084959 | check_docs_consistency --domain rag and check_docs_content_policy --strict clean; wording agrees with the seq 02 and seq 03 docstrings. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-085200 | 20261219-085200 | This document is the documentation update. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

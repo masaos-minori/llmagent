@@ -74,10 +74,10 @@ Option 2, overlap length and boundary behavior, the Japanese sentence rules, the
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-084959 | 20261219-084959 | Docstring names both deviations (no chunk_overlap prefix / no start_next_buf call; oversized sentence kept whole, so a sentence-derived chunk can exceed max_chunk) and the post-loop min_chunk application in _chunk_english on the stripped length. Diff is docstring lines only. |
+| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Completed | 20261219-084959 | 20261219-084959 | TestEnglishSentenceSplitRule (3 tests) written first and green against the unchanged code: no-overlap pin, whole-sentence pin, post-filter drop with _discarded_count == 1. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-084959 | 20261219-084959 | Mutations recorded and restored: inserting a start_next_buf call into the sentence loop failed the no-overlap test; capping oversized sentences at max_chunk failed the whole-sentence test. Full tests/rag/ingestion green; docs checkers clean. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by sibling procedure seq 04. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

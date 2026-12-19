@@ -80,10 +80,10 @@ Options 1 and 2 (any behavior change or config-value decision), re-tuning `min_c
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-084959 | 20261219-084959 | Init comment at the size-rule check and the _chunk_markdown_by_heading docstring applied. Finding: the heading path tags triples with chunk_type 'text', not '' (the test initially asserted '' and failed; corrected). |
+| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Completed | 20261219-084959 | 20261219-084959 | TestMarkdownHeadingSizeRule (3 tests) green. Fixture uses a 561-char multi-sentence section; single-sentence sections would not split under the language fallback, so a multi-sentence fixture is required to distinguish the emission test. Stored content is the stripped section. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-084959 | 20261219-084959 | Mutations recorded and restored: comparing against max_chunk at the whole-section test failed 2 tests; bypassing the fallback (single chunk) failed the above-cap test. Full gate run once for the batch: all pass; first pytest run reported Fail, direct rerun fully green (20150 passed, known flaky). diff-cover 90% pass. ruff/mypy/module-size clean. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs handled by sibling procedures seq 03 and seq 04. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

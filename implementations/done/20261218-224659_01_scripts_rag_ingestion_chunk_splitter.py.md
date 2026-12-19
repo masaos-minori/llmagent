@@ -75,10 +75,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-084959 | 20261219-084959 | Three constants added to the pipeline_utils import block (isort order); _build_chunk_payload uses the constants; key order and all other values unchanged. |
+| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Completed | 20261219-084959 | 20261219-084959 | test_written_chunk_envelope_matches_shared_constants written first and green against the current code; mutation recorded: replacing ENVELOPE_SCHEMA_VERSION with '2' failed both envelope tests; restored. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-084959 | 20261219-084959 | check_contract_drift clean, lint-imports 10 kept, mypy clean; full batch gates green. Mutation result recorded in step 2. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A per plan UNK-03: no docs change in this plan. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

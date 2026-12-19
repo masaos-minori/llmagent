@@ -69,10 +69,10 @@ The tokenizer and vocabulary usage (chunkrev011), module placement (chunkrev013)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-084959 | 20261219-084959 | sep = ' ' local constant in _merge_ja_sentence_pairs used by fits (+ len(sep)), append_item, emit_and_overlap, short_tail; the _split_overlong and start_next_buf calls and the accumulate_items call updated. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | No new tests here; the characterization pin in seq 01 covers this call site, green before and after. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-084959 | 20261219-084959 | Mutation recorded and restored: JA sep to two spaces failed the JA golden test. Full tests/rag/ingestion green after all three files landed; ruff clean. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by the chunkrev004 procedure (seq 04 of this batch). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -73,7 +73,9 @@ Both readers validate the artifact envelope first (`validate_envelope()`: `schem
 (the chunk-ready DTO). The boundary between them is expressed in the type system:
 the splitter converts the `CrawlDocument` to a `ChunkDocument` at the single
 `process_file` seam (`_read_source_data`), so the rest of the splitter keeps
-operating on a `ChunkDocument`.
+operating on a `ChunkDocument`. At that seam the conversion fills the carrier's
+chunk-only fields with placeholder values the splitter does not read: it computes
+the chunking strategy and derives `source_file` itself.
 In the same module, `ChunkReadCache` is the run-scoped memo over that reader: the
 ingestion stages — grouping (`ChunkGroupingStrategy.group`), the group check
 (`RagIngester.ingest_url_group`), the embedding step

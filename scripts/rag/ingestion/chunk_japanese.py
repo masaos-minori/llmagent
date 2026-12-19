@@ -107,17 +107,18 @@ class ChunkJapaneseMixin:
 
         Delegates the accumulation loop to :func:`accumulate_items`; morphological normalization stays here.
         """
+        sep = " "
 
         def fits(buf: tuple[str, str | None], item: tuple[str, str | None]) -> bool:
-            return len(buf[0]) + len(item[0]) + 1 <= self._settings.max_chunk
+            return len(buf[0]) + len(item[0]) + len(sep) <= self._settings.max_chunk
 
         def append_item(
             buf: tuple[str, str | None], item: tuple[str, str | None]
         ) -> tuple[str, str | None]:
             prev_norm = buf[1] if buf[1] is not None else ""
             item_norm = item[1] if item[1] is not None else ""
-            new_orig = (buf[0] + " " + item[0]).strip()
-            new_norm = (prev_norm + " " + item_norm).strip()
+            new_orig = (buf[0] + sep + item[0]).strip()
+            new_norm = (prev_norm + sep + item_norm).strip()
             return (new_orig, new_norm)
 
         def segment_oversized(
@@ -127,7 +128,7 @@ class ChunkJapaneseMixin:
             # lead is flushed by place_oversized before the pieces are dumped.
             del buf  # unused; oversized detection depends only on the item.
             if len(item[0]) > self._settings.max_chunk:
-                return _split_overlong(item[0], " ", self._settings.max_chunk)
+                return _split_overlong(item[0], self._settings.max_chunk)
             return None
 
         def place_oversized(
@@ -155,10 +156,10 @@ class ChunkJapaneseMixin:
             buf_norm = buf[1] if buf[1] is not None else ""
             item_norm = item[1] if item[1] is not None else ""
             new_orig = start_next_buf(
-                buf[0], item[0], " ", self._settings.chunk_overlap
+                buf[0], item[0], sep, self._settings.chunk_overlap
             )
             new_norm = start_next_buf(
-                buf_norm, item_norm, " ", self._settings.chunk_overlap
+                buf_norm, item_norm, sep, self._settings.chunk_overlap
             )
             return (new_orig, new_norm)
 
@@ -186,16 +187,12 @@ class ChunkJapaneseMixin:
                 buf_norm = buf[1] if buf[1] is not None else ""
                 last_o, last_n = result[-1]
                 result[-1] = (
-                    (last_o + " " + buf[0]).strip(),
-                    (last_n + " " + buf_norm).strip() if last_n is not None else None,
+                    (last_o + sep + buf[0]).strip(),
+                    (last_n + sep + buf_norm).strip() if last_n is not None else None,
                 )
 
         return accumulate_items(
             pairs,
-            " ",
-            self._settings.min_chunk,
-            self._settings.max_chunk,
-            self._settings.chunk_overlap,
             fits=fits,
             append_item=append_item,
             segment_oversized=segment_oversized,

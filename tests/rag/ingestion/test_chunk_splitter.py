@@ -9,6 +9,7 @@ import logging
 import os
 import re
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -18,9 +19,14 @@ import pytest
 from rag.enums import IngestionFailureReason
 from rag.exceptions import PipelineValidationError
 from rag.ingestion.chunk_japanese import ChunkJapaneseMixin
-from rag.ingestion.chunk_splitter import ChunkSplitter
-from rag.ingestion.pipeline_utils import read_chunk_json
-from rag.models_data import ChunkDocument, ChunkSettings
+from rag.ingestion.chunk_splitter import ChunkSplitter, _crawl_to_chunk_document
+from rag.ingestion.pipeline_utils import (
+    ARTIFACT_TYPE_CHUNK,
+    CREATED_BY_BY_TYPE,
+    ENVELOPE_SCHEMA_VERSION,
+    read_chunk_json,
+)
+from rag.models_data import ChunkDocument, ChunkSettings, CrawlDocument
 from rag.utils import normalize_unicode
 
 
@@ -1011,6 +1017,27 @@ class TestChunkPayloadKeyContract:
             assert set(data.keys()) == self._EXPECTED_KEYS
             parsed = read_chunk_json(cf)
             assert parsed.code_blocks == []
+
+    def test_written_chunk_envelope_matches_shared_constants(
+        self, tmp_path: Path
+    ) -> None:
+        """The writer's envelope values come from the shared constants the reader validates."""
+        splitter = _make_io_splitter(tmp_path)
+        self._write_crawl_json(tmp_path, _CRAWL_WITH_TEXT_AND_CODE)
+        splitter.process_all(force=True)
+        chunk_files = sorted((tmp_path / "rag-src" / "chunk").glob("*.json"))
+        assert chunk_files
+        for cf in chunk_files:
+            data = orjson.loads(cf.read_bytes())
+            assert list(data.keys())[:4] == [
+                "schema_version",
+                "artifact_type",
+                "created_by",
+                "generation_id",
+            ]
+            assert data["schema_version"] == ENVELOPE_SCHEMA_VERSION
+            assert data["artifact_type"] == ARTIFACT_TYPE_CHUNK
+            assert data["created_by"] == CREATED_BY_BY_TYPE[ARTIFACT_TYPE_CHUNK]
 
 
 def _make_crawl_json(
@@ -2143,3 +2170,201 @@ class TestGenerationScopedLayout:
         new = (chunk_dir / "page.active").read_text().strip()
         assert new != old
         assert not list(chunk_dir.glob(f"page-{old}-*"))
+
+
+# ── TestMarkdownHeadingSizeRule (chunkrev001 REQ-001..REQ-003 / AC-1, AC-2) ─────
+
+
+class TestMarkdownHeadingSizeRule:
+    """Heading sections within md_snippet_max_chars are written whole even above max_chunk."""
+
+    # Shipped state: _CRAWL_CONFIG omits md_snippet_max_chars, so the default
+    # 600 applies against max_chunk 500 with md_index_enable off.
+
+    def _write_crawl_json(self, tmp_path: Path, payload: dict) -> Path:
+        stem = Path(payload["url"]).name.replace("/", "_").replace(".", "_")
+        path = tmp_path / "rag-src" / f"{stem}.json"
+        path.write_bytes(orjson.dumps(payload))
+        return path
+
+    def test_section_in_exempt_window_is_one_heading_chunk(
+        self, tmp_path: Path
+    ) -> None:
+        """A 561-character section (between max_chunk 500 and 600) is one whole chunk (REQ-001)."""
+        splitter = _make_io_splitter(tmp_path)
+        section = "# Heading\n" + ("alpha beta gamma delta. " * 23)
+        assert 500 < len(section.strip()) <= 600
+        doc = _make_chunk_doc(url="http://example.com/page.md", content=section)
+        chunks = splitter._build_chunk_list(doc)
+        # One chunk equal to the whole section: the language fallback would have
+        # split this multi-sentence paragraph into several chunks, so the fixture
+        # fails if the emission test compares against max_chunk instead.
+        assert len(chunks) == 1
+        chunk_type, content, normalized = chunks[0]
+        # The heading path tags every triple with the "text" chunk-type marker.
+        assert chunk_type == "text"
+        assert content == section.strip()
+        assert normalized == ""
+
+    def test_section_above_cap_is_split_and_every_chunk_fits_max_chunk(
+        self, tmp_path: Path
+    ) -> None:
+        """A 634-character section falls back to the language chunker, capped at 500 (REQ-002)."""
+        splitter = _make_io_splitter(tmp_path)
+        section = "# Heading\n" + ("alpha beta gamma delta. " * 26)
+        assert len(section) > 600
+        doc = _make_chunk_doc(url="http://example.com/page.md", content=section)
+        chunks = splitter._build_chunk_list(doc)
+        assert len(chunks) >= 2
+        assert all(len(content) <= 500 for _, content, _ in chunks)
+
+    def test_written_payload_carries_heading_strategy(self, tmp_path: Path) -> None:
+        """process_all writes the exempt-window section as one chunk with strategy heading."""
+        splitter = _make_io_splitter(tmp_path)
+        section = "# Heading\n" + ("alpha beta gamma delta. " * 23)
+        payload = dict(_CRAWL_PAYLOAD_BASE)
+        payload["url"] = "http://example.com/page.md"
+        payload["content"] = section
+        payload["code_blocks"] = []
+        self._write_crawl_json(tmp_path, payload)
+        total = splitter.process_all(force=True)
+        assert total == 1
+        chunk_dir = tmp_path / "rag-src" / "chunk"
+        chunk_files = sorted(chunk_dir.glob("*.json"))
+        assert len(chunk_files) == 1
+        data = orjson.loads(chunk_files[0].read_bytes())
+        assert data["chunking_strategy"] == "heading"
+        assert data["content"] == section.strip()
+
+
+# ── TestEnglishSentenceSplitRule (chunkrev004 REQ-004 / AC-3) ──────────────────
+
+
+class TestEnglishSentenceSplitRule:
+    """_split_sentences_en is a deliberate second rule: no overlap between pieces, oversized sentences kept whole, min_chunk applied afterwards by _chunk_english."""
+
+    _MIN_CHUNK = 40
+    _MAX_CHUNK = 500
+    _OVERLAP = 50
+    _P1 = "x" * 300
+    _P2 = "y" * 300
+    _SENTENCE = "This is a long enough sentence for min chunk checks."
+    _SHORT_FIRST = "Tiny lead sentence."
+
+    def _splitter(self) -> ChunkSplitter:
+        return _make_splitter()
+
+    def test_sentence_pieces_have_no_overlap_prefix(self) -> None:
+        """Sentence-derived chunks start at the sentence boundary while a paragraph-derived chunk of the same document carries the overlap prefix (REQ-004)."""
+        splitter = self._splitter()
+        paragraph = " ".join([self._SENTENCE] * 10)
+        assert len(paragraph) > self._MAX_CHUNK
+        content = "\n\n".join([self._P1, self._P2, paragraph])
+        doc = _make_chunk_doc(url="http://example.com/page", content=content)
+        chunks = splitter._build_chunk_list(doc)
+        # Chunk 1 is paragraph-derived: the emit+overlap branch prefixes the
+        # tail of the previous buffer, so it starts with _P1's last 50 chars.
+        paragraph_chunk = chunks[1][1]
+        assert paragraph_chunk == self._P1[-self._OVERLAP :] + "\n" + self._P2
+        # Chunks 2 and 3 come from the sentence loop: no prefix, first piece
+        # starts exactly at the sentence boundary.
+        pieces = [c for _, c, _ in chunks[2:]]
+        assert pieces[0] == " ".join([self._SENTENCE] * 9)
+        assert pieces[-1] == self._SENTENCE
+        assert not pieces[0].startswith(self._P2[-self._OVERLAP :])
+
+    def test_oversized_sentence_is_kept_whole(self) -> None:
+        """A single sentence longer than max_chunk is emitted whole, exceeding max_chunk."""
+        splitter = self._splitter()
+        sentence = "q" * 700
+        doc = _make_chunk_doc(url="http://example.com/page", content=sentence)
+        chunks = splitter._build_chunk_list(doc)
+        assert len(chunks) == 1
+        assert chunks[0][1] == sentence
+
+    def test_short_sentence_piece_is_dropped_by_the_post_filter(self) -> None:
+        """The min_chunk rule applies after the sentence loop in _chunk_english on the stopword-stripped length and counts the drop."""
+        splitter = self._splitter()
+        # The short lead sentence cannot fit the next sentence inside max_chunk,
+        # so the loop emits it as its own piece before the long one.
+        content = self._SHORT_FIRST + " " + "z" * 481
+        doc = _make_chunk_doc(url="http://example.com/page", content=content)
+        chunks = splitter._build_chunk_list(doc)
+        assert [c for _, c, _ in chunks] == ["z" * 481]
+        assert splitter._discarded_count == 1
+        assert splitter._discarded_chars == len(self._SHORT_FIRST)
+
+
+# ── TestCrawlToChunkCarrier (chunkrev005 REQ-003 / AC-3) ──────────────────────
+
+
+class TestCrawlToChunkCarrier:
+    """The carrier conversion sets the documented placeholders; no splitter output depends on them."""
+
+    _CONTENT = "x" * 100
+
+    def _crawl(self, url: str) -> CrawlDocument:
+        return CrawlDocument(
+            url=url,
+            title="Test Page",
+            lang="en",
+            fetched_at="2026-01-01T00:00:00Z",
+            content=self._CONTENT,
+            code_blocks=[],
+            etag=None,
+            last_modified=None,
+        )
+
+    def test_carrier_carries_documented_placeholders(self) -> None:
+        """Group (a): the carrier fields match the placeholders documented in rag_04 (REQ-001)."""
+        carrier = _crawl_to_chunk_document(self._crawl("http://example.com/page"))
+        assert carrier.chunking_strategy == "text"
+        assert carrier.chunk_index == 0
+        assert carrier.source_file == ""
+        assert carrier.chunk_type == ""
+        assert carrier.normalized_content is None
+        assert carrier.generation_id == ""
+
+    def test_build_chunk_list_ignores_placeholder_fields(self) -> None:
+        """Group (b): two carriers differing only in placeholder fields produce identical _build_chunk_list output for a text source and a .md source (REQ-003)."""
+        splitter = _make_splitter()
+        for url in ("http://example.com/page", "http://example.com/page.md"):
+            base = _crawl_to_chunk_document(self._crawl(url))
+            variant = replace(
+                base,
+                chunking_strategy="other",
+                chunk_index=7,
+                source_file="other.json",
+                chunk_type="code",
+                normalized_content="n",
+                generation_id="abc",
+            )
+            assert splitter._build_chunk_list(base) == splitter._build_chunk_list(
+                variant
+            )
+
+    def test_written_payload_source_and_strategy(self, tmp_path: Path) -> None:
+        """Group (c): the written payload takes source_file from the source file name and chunking_strategy from its own computation, not from the carrier (REQ-003)."""
+        cases = [
+            ("http://example.com/page", "text"),
+            ("http://example.com/page.md", "heading"),
+        ]
+        for url, strategy in cases:
+            # One isolated rag-src root per case so the generation state cannot
+            # carry over between the text and .md sources.
+            stem = Path(url).name.replace("/", "_").replace(".", "_")
+            root = tmp_path / stem
+            root.mkdir(parents=True, exist_ok=True)
+            splitter = _make_io_splitter(root)
+            payload = dict(_CRAWL_PAYLOAD_BASE)
+            payload["url"] = url
+            payload["content"] = self._CONTENT
+            payload["code_blocks"] = []
+            path = root / "rag-src" / f"{stem}.json"
+            path.write_bytes(orjson.dumps(payload))
+            splitter.process_all(force=True)
+            chunk_files = sorted((root / "rag-src" / "chunk").glob("*.json"))
+            assert len(chunk_files) == 1
+            data = orjson.loads(chunk_files[0].read_bytes())
+            assert data["source_file"] == path.name
+            assert data["chunking_strategy"] == strategy

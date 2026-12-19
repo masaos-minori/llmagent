@@ -34,6 +34,9 @@ from rag.ingestion.chunk_english import ChunkEnglishMixin
 from rag.ingestion.chunk_japanese import ChunkJapaneseMixin, Tokenizer
 from rag.ingestion.chunk_utils import merge_text_items
 from rag.ingestion.pipeline_utils import (
+    ARTIFACT_TYPE_CHUNK,
+    CREATED_BY_BY_TYPE,
+    ENVELOPE_SCHEMA_VERSION,
     build_manifest,
     chunk_file_name,
     cleanup_other_generations,
@@ -50,8 +53,13 @@ from rag.models_data import ChunkDocument, ChunkSettings, CrawlDocument
 from rag.utils import normalize_unicode
 
 
-def _crawl_to_chunk_document(crawl: CrawlDocument, src_path: Path) -> ChunkDocument:
-    """Convert a validated CrawlDocument to a ChunkDocument for the splitter."""
+def _crawl_to_chunk_document(crawl: CrawlDocument) -> ChunkDocument:
+    """Convert a validated CrawlDocument to the ChunkDocument carrier for the splitter.
+
+    The carrier carries the crawl fields; chunking_strategy, chunk_index,
+    source_file, chunk_type, normalized_content and generation_id are the
+    documented placeholder values the splitter does not read.
+    """
     return ChunkDocument(
         url=crawl.url,
         title=crawl.title,
@@ -63,7 +71,7 @@ def _crawl_to_chunk_document(crawl: CrawlDocument, src_path: Path) -> ChunkDocum
         fetched_at=crawl.fetched_at,
         chunking_strategy="text",
         chunk_index=0,
-        source_file=src_path.name,
+        source_file="",
         chunk_type="",
         normalized_content=None,
     )
@@ -186,7 +194,10 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
             raise PipelineValidationError(
                 f"md_index_enable must be a boolean, got {md_index_enable!r}"
             )
-        # Read once; range-check only when the feature is enabled (REQ-004).
+        # Read once; the heading path chunks .md/.markdown/.mdx sources whatever
+        # md_index_enable is, and a heading section within md_snippet_max_chars is
+        # written whole even when longer than max_chunk, so the range check against
+        # max_chunk applies only when the flag is true (REQ-004, chunkrev001).
         md_snippet_max_chars = _require_int(cfg, "md_snippet_max_chars", default=600)
         if md_index_enable and not (min_chunk <= md_snippet_max_chars <= max_chunk):
             raise PipelineValidationError(
@@ -383,7 +394,12 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
     def _chunk_markdown_by_heading(
         self, text: str, lang: str
     ) -> list[tuple[str, str | None]]:
-        """Split Markdown text at heading boundaries into (content, normalized) pairs; oversized sections are segmented by the language-appropriate chunker (_chunk_japanese for lang 'ja', else _chunk_english)."""
+        """Split Markdown text at heading boundaries into (content, normalized) pairs; oversized sections are segmented by the language-appropriate chunker (_chunk_japanese for lang 'ja', else _chunk_english).
+
+        A section within md_snippet_max_chars becomes one chunk with no max_chunk
+        cap on the heading path; sections above it fall back to the language
+        chunkers, which cap at max_chunk.
+        """
         # Split before each heading line; keep the heading with its section
         sections = re.split(
             rf"(?={MARKDOWN_HEADING_RE} )", text.strip(), flags=re.MULTILINE
@@ -460,7 +476,7 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
     def _read_source_data(self, src_path: Path) -> ChunkDocument | None:
         """Read and parse a JSON crawl file; returns ChunkDocument or None on failure."""
         try:
-            return _crawl_to_chunk_document(read_crawl_json(src_path), src_path)
+            return _crawl_to_chunk_document(read_crawl_json(src_path))
         except (FileNotFoundError, ChunkFormatError) as e:
             logger.error("skip %s: %s", src_path.name, e)
             return None
@@ -625,9 +641,9 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
     ) -> dict[str, object]:
         """Build a single chunk JSON payload from shared metadata and chunk-specific fields."""
         return {
-            "schema_version": "1",
-            "artifact_type": "chunk",
-            "created_by": "chunk_splitter",
+            "schema_version": ENVELOPE_SCHEMA_VERSION,
+            "artifact_type": ARTIFACT_TYPE_CHUNK,
+            "created_by": CREATED_BY_BY_TYPE[ARTIFACT_TYPE_CHUNK],
             "generation_id": generation_id,
             **metadata,
             "chunk_index": idx,

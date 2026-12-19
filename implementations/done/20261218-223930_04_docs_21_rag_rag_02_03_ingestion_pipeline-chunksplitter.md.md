@@ -65,10 +65,10 @@ Options 1 and 2, config-value decisions (UNK-01, UNK-02), sections 3.1.2-3.1.4 w
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | N/A: doc-only row, no tests added | Pending | — | — | |
-| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the documentation update |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-084959 | 20261219-084959 | 3.1.1 edit applied (heading exemption + construction-time validation note). The same page's 3.1.2 was edited by the chunkrev004 procedure in the same batch; the two sections agree. |
+| 2 | N/A: doc-only row, no tests added | N/A | — | — | Doc-only row, no tests added. |
+| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261219-084959 | 20261219-084959 | Docs checkers clean (batch run). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-085200 | 20261219-085200 | This document is the documentation update. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

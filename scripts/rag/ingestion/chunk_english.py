@@ -52,12 +52,13 @@ class ChunkEnglishMixin:
         splitting stays in this mixin.
         """
         non_empty = [p.strip() for p in paragraphs if p.strip()]
+        sep = "\n"
 
         def fits(buf: str, item: str) -> bool:
-            return len(buf) + len(item) + 1 <= self._settings.max_chunk
+            return len(buf) + len(item) + len(sep) <= self._settings.max_chunk
 
         def append_item(buf: str, item: str) -> str:
-            return (buf + "\n" + item).strip()
+            return (buf + sep + item).strip()
 
         def segment_oversized(buf: str, item: str) -> list[str] | None:
             if len(item) > self._settings.max_chunk:
@@ -76,7 +77,7 @@ class ChunkEnglishMixin:
 
         def emit_and_overlap(result: list[str], buf: str, item: str) -> str:
             result.append(buf)
-            return start_next_buf(buf, item, "\n", self._settings.chunk_overlap)
+            return start_next_buf(buf, item, sep, self._settings.chunk_overlap)
 
         def short_tail(result: list[str], buf: str, item: str) -> str:
             return item
@@ -87,10 +88,6 @@ class ChunkEnglishMixin:
 
         return accumulate_items(
             non_empty,
-            "\n",
-            self._settings.min_chunk,
-            self._settings.max_chunk,
-            self._settings.chunk_overlap,
             fits=fits,
             append_item=append_item,
             segment_oversized=segment_oversized,
@@ -103,7 +100,15 @@ class ChunkEnglishMixin:
         )
 
     def _split_sentences_en(self, text: str) -> list[str]:
-        """Split at sentence boundaries (. ! ?). Oversized sentences are kept as-is."""
+        """Split at sentence boundaries (. ! ?). Oversized sentences are kept as-is.
+
+        A deliberate second accumulation rule alongside accumulate_items: no
+        chunk_overlap prefix on the next piece (no start_next_buf call), and a
+        sentence longer than max_chunk is kept whole, so a sentence-derived
+        chunk can exceed max_chunk. The min_chunk rule applies afterwards in
+        _chunk_english on the stopword-stripped length, so a short piece is
+        dropped there, not inside this loop.
+        """
         sentences = re.split(r"(?<=[.!?])\s+", text)
         buf = ""
         chunks: list[str] = []

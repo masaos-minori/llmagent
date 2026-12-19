@@ -65,10 +65,10 @@ Option 2, the DTO pages, the reader-side documentation, and the other pages of t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | N/A: doc-only row, no tests added | Pending | — | — | |
-| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the documentation update |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-084959 | 20261219-084959 | One sentence added at the seam paragraph: the conversion fills the carrier's chunk-only fields with placeholder values the splitter does not read; it computes the strategy and derives source_file itself. |
+| 2 | N/A: doc-only row, no tests added | N/A | — | — | Doc-only row, no tests added. |
+| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261219-084959 | 20261219-084959 | rag_04 read back (Plan phase 3): no change needed, the seq 01 code edit makes its placeholder claim true. Docs checkers clean; wording agrees with the seq 01 docstring. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-084959 | 20261219-084959 | This document is the documentation update. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

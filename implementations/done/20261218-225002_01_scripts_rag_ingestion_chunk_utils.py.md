@@ -80,10 +80,10 @@ Accumulation rules, callback bodies, names or order; `merge_text_items`'s signat
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_utils.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-084959 | 20261219-084959 | accumulate_items now (items, *, callbacks..., initial_buffer); _split_overlong now (item, max_chunk); inner calls updated; both docstrings rewritten so no wording implies the loop enforces the removed numbers. |
+| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_utils.py`) | Completed | 20261219-084959 | 20261219-084959 | TestAccumulateOutputCharacterization green before and after. Golden lists recorded from actual runs; the hand-traced JA overlap segment was corrected to ('p'*20 + ' tail', None). Six accumulate_items and two _split_overlong test calls rewritten without changing expectations. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-084959 | 20261219-084959 | Finding: --select ARG reports 9 findings before the edit (5 belong to the two in-scope functions, 4 are out-of-scope callback parameters) and 4 after; the plan's 13-before/8-after numbers are stale. Mutations recorded and restored: EN sep to '\n\n' failed the EN golden, JA sep width change failed the JA golden. Batch gates green (seq 01/02/03 landed together). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by the chunkrev004 procedure (seq 04 row of this batch). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

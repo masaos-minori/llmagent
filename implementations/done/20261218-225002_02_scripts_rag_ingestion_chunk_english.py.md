@@ -68,10 +68,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-084959 | 20261219-084959 | sep = '\n' local constant in _merge_paragraphs_en used by append_item, emit_and_overlap and fits (+ len(sep)); the four positional arguments dropped from the call. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | No new tests here; the characterization pin in seq 01 covers this call site, green before and after. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-084959 | 20261219-084959 | No '+ 1' separator literal remains in the English fits callback. Mutation recorded and restored: sep to '\n\n' failed the EN golden test. Batch gates green. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by the chunkrev004 procedure (seq 04 of this batch). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
