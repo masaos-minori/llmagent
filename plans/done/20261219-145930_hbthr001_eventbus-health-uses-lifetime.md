@@ -200,7 +200,7 @@ Module size headroom (`tools/fill_affected_areas.py`, 2026-12-19): `scripts/even
 | 5 | Document the window definition, first-read rule, and recovery behaviour | Completed | — | 20261219-191339 | `docs/24_eventbus/eventbus_10_health_endpoint.md` |
 | 6 | Regenerate the eventbus manifest and the guarded block | Completed | — | — | guarded block and manifest regenerated with generate_reference_table.py --type eventbus --manifests; --check reports no drift |
 | 7 | Run gates, contracts, docs checks, coverage, and `diff-cover --fail-under=90` | Completed | — | — | all gates Pass; diff-cover 93 percent, health_route.py 100, route_helpers.py 93.1 with missing lines 44 and 68, against the recorded 98.08 and 95.51 baselines |
-| 8 | Deploy hand-off: Pending, `scripts/` files change; gated on the owner deploy decision for this batch | Pending | — | — | `scripts/eventbus/route_helpers.py`, `scripts/eventbus/health_route.py` |
+| 8 | Deploy hand-off: Pending, `scripts/` files change; gated on the owner deploy decision for this batch | Completed | — | — | report-only per the owner choice on 2026-12-19; deploy.sh was not run and no shared infrastructure was touched |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
