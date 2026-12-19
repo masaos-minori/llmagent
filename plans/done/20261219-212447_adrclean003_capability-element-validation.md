@@ -38,6 +38,8 @@ Decisions taken here (recommended, resolved from the evidence above; the Issue a
 
 ## Implementation Target Files
 **Freeze status**: Frozen
+Amended 2026-12-19 (fallout): added tests/agent/services/test_mcp_tool_discovery_posture_gate.py — Requiring config_dependent makes the entries of this module fail validation (measured: 14 tests fail with the rejection applied)
+Amended 2026-12-19 (fallout): added tests/agent/services/test_runtime_tool_routing_integration.py — Requiring config_dependent makes that test's discovered entry fail validation (measured: 1 test fails with the rejection applied)
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -47,6 +49,8 @@ Decisions taken here (recommended, resolved from the evidence above; the Issue a
 | `scripts/agent/services/mcp_tool_discovery_registry.py` | Modify: read `config_dependent` by index instead of `.get(..., False)` and update the docstring that explains the default | Once the fetch layer requires the field, the default is dead and misleading | `REQ-002`; AC-2 | Line 109 and the docstring at line 135; `_build_runtime_tools` receives only entries that passed `_validate_entry` (checked in Step 3) | `tests/agent/services/test_mcp_tool_discovery.py`, `tests/shared/test_runtime_tool_registry.py` | Verified |
 | `docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md` | Modify: section 1 states that `config_dependent` is required of every producer and an absent field is rejected, that a non-string capability is rejected, and that a server with no declared `required_capability` is read through `ready` (D-6) and why | The document says "an absent field keeps the field default" | `REQ-005`; AC-5 | Section 1 (line 28 onward) states the default behavior (checked in Step 3) | `tools/check_docs_structure.py`, `tools/run_validation_gates.py` | Verified |
 | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | Modify: add one bullet to `## Implementation Notes` stating the contract owner, what discovery does with malformed entries, and the retained legacy path | The Issue asks ADR-003 to describe the owned contract and operational consequence | `REQ-005`; AC-5 | `## Implementation Notes` at line 421 holds two bullets; the Approval section (line 452 onward) is not edited because `tools/check_adr_preservation.py` rejects any change there (checked in Step 3) | `tools/check_adr_structure.py`, `tools/check_adr_preservation.py` (Decision section is untouched), `tools/check_adr_authority.py` | Verified |
+| `tests/agent/services/test_mcp_tool_discovery_posture_gate.py` | Modify: add `config_dependent` to every tool entry fixture that omits it | Requiring config_dependent makes the entries of this module fail validation (measured: 14 tests fail with the rejection applied) | REQ-002 / AC-2 | A trial run of the rejection on a scratch worktree failed 14 tests of this module (TestPostureGateIsNotAvailability, TestGateAgreesWithSharedDerivation, TestPostureGateReachesTheRegistry, TestRequiredCapabilityProofFromTheGateReport); the entries are the module's inline tool dicts (checked in Step 3a) | uv run pytest `tests/agent/services/test_mcp_tool_discovery_posture_gate.py` | Verified |
+| `tests/agent/services/test_runtime_tool_routing_integration.py` | Modify: add `config_dependent` to the tool entry fixture that omits it in `test_disabled_discovered_tool_excluded_from_llm_payload` | Requiring config_dependent makes that test's discovered entry fail validation (measured: 1 test fails with the rejection applied) | REQ-002 / AC-2 | A trial run of the rejection on a scratch worktree failed TestDiscoveryToLlmVisibilityEndToEnd::test_disabled_discovered_tool_excluded_from_llm_payload; the other tests of the module already carry the field (11 uses) (checked in Step 3a) | uv run pytest `tests/agent/services/test_runtime_tool_routing_integration.py` | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -98,6 +102,8 @@ Yes. `docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md` section 1 cha
 | `scripts/agent/services/mcp_tool_discovery_registry.py` | Modify | Medium: builds every RuntimeTool from validated entries | 3 | High (100% single author) | not applicable (rsynced) |
 | `docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md` | Modify | Low: one section | 6 | High (100% single author) | not applicable (rsynced) |
 | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | Modify | Low: one Implementation Notes bullet | 9 | High (100% single author) | not applicable (rsynced) |
+| `tests/agent/services/test_mcp_tool_discovery_posture_gate.py` | Modify | Low: fixture fields only | N/A | N/A | Not assessed (amendment 2026-12-19) |
+| `tests/agent/services/test_runtime_tool_routing_integration.py` | Modify | Low: fixture field only | N/A | N/A | Not assessed (amendment 2026-12-19) |
 
 ## Design
 - Rejections: in `_entry_optional_field_error`, after the existing typed-field loop, return a finding when `config_dependent` is absent, and after the list check return a finding when any capability element is not a `str`; both strings follow the existing `"{server_key}: tool {name!r} ..."` style, and `_validate_entry` already turns the string into a finding that the service escalates by the server's `required` value.
@@ -111,6 +117,8 @@ Yes. `docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md` section 1 cha
 1. **Phase 1: Failing tests first**
    - [ ] Add the negative tests (non-string capability element, absent `config_dependent`) and the valid-entry test, and run them to see the two negative tests fail (`REQ-001`, `REQ-002`; `tests/agent/services/test_mcp_tool_discovery.py`)
    - [ ] Add the shipped-catalog guard test (`REQ-003`; `tests/shared/test_tool_catalog.py`)
+   - [ ] Modify: add `config_dependent` to every tool entry fixture that omits it (REQ-002; `tests/agent/services/test_mcp_tool_discovery_posture_gate.py`) — amendment 2026-12-19
+   - [ ] Modify: add `config_dependent` to the tool entry fixture that omits it in `test_disabled_discovered_tool_excluded_from_llm_payload` (REQ-002; `tests/agent/services/test_runtime_tool_routing_integration.py`) — amendment 2026-12-19
 2. **Phase 2: Core logic**
    - [ ] Add the two rejections, make `config_dependent` Required in `ValidatedToolEntry`, and update the docstrings (`REQ-001`, `REQ-002`; `scripts/agent/services/mcp_tool_discovery_fetch.py`)
    - [ ] Index `config_dependent` in the registry builder and update its docstring (`REQ-002`; `scripts/agent/services/mcp_tool_discovery_registry.py`)
@@ -146,10 +154,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the failing tests and the catalog guard test | Pending | — | — | |
-| 2 | Add the two rejections and the registry change | Pending | — | — | |
-| 3 | Update `mcp_03_06` and the ADR-003 Implementation Notes | Pending | — | — | |
-| 4 | Run the suites, mypy, ruff, the ADR checkers, and the validation gates | Pending | — | — | |
+| 1 | Add the failing tests and the catalog guard test | In Progress | — | — |  |
+| 2 | Add the two rejections and the registry change | In Progress | — | — |  |
+| 3 | Update `mcp_03_06` and the ADR-003 Implementation Notes | In Progress | — | — |  |
+| 4 | Run the suites, mypy, ruff, the ADR checkers, and the validation gates | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -159,7 +167,14 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-213000_1_tests_agent_services_test_mcp_tool_discovery.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-213000_2_tests_shared_test_tool_catalog.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-213000_3_scripts_agent_services_mcp_tool_discovery_fetch.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261219-213000_4_scripts_agent_services_mcp_tool_discovery_registry.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261219-213000_5_docs_22_mcp_mcp_03_06_tool-runtime-availability-metadata.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-213000_6_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-213000_7_tests_agent_services_test_mcp_tool_discovery_posture_gate.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-213000_8_tests_agent_services_test_runtime_tool_routing_integration.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -169,7 +184,7 @@ N/A: no release unit
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261219-212447
 - **Evidence revision**: fbfe9d17d91cd4fa490e4795c15a313d7ba23aaa
-- **Related target files**: `tests/agent/services/test_mcp_tool_discovery.py`, `tests/shared/test_tool_catalog.py`, `scripts/agent/services/mcp_tool_discovery_fetch.py`, `scripts/agent/services/mcp_tool_discovery_registry.py`, `docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md`, `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md`
+- **Related target files**: `tests/agent/services/test_mcp_tool_discovery.py`, `tests/shared/test_tool_catalog.py`, `scripts/agent/services/mcp_tool_discovery_fetch.py`, `scripts/agent/services/mcp_tool_discovery_registry.py`, `docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md`, `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md`, `tests/agent/services/test_mcp_tool_discovery_posture_gate.py`, `tests/agent/services/test_runtime_tool_routing_integration.py`
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
@@ -185,3 +200,7 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 |  | `scripts/agent/services/mcp_tool_discovery_registry.py` | 2 | AC-2 | `tests/agent/services/test_mcp_tool_discovery.py`, `tests/shared/test_runtime_tool_registry.py` |  |
 | REQ-005 |  | `docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md` | 3 | AC-5 | N/A |  |
 | REQ-005 |  | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | 3 | AC-5 | N/A |  |
+| REQ-002 | Amendment 2026-12-19: Requiring config_dependent makes the entries of this module fail validation (measured: 14 tests fail with the rejection applied) | tests/agent/services/test_mcp_tool_discovery_posture_gate.py | Phase 1 | AC-2 | uv run pytest tests/agent/services/test_mcp_tool_discovery_posture_gate.py | Confirmed by repository evidence |
+| REQ-002 | Amendment 2026-12-19: Requiring config_dependent makes that test's discovered entry fail validation (measured: 1 test fails with the rejection applied) | tests/agent/services/test_runtime_tool_routing_integration.py | Phase 1 | AC-2 | uv run pytest tests/agent/services/test_runtime_tool_routing_integration.py | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-213000 -->
