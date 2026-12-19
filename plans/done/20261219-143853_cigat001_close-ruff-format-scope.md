@@ -20,7 +20,7 @@ Medium
 - **Dependencies**: N/A: none
 
 ## Background
-- `.github/workflows/ci.yml` lint job runs three format-related steps: `Lint check` (`uv run ruff check scripts/`), `Format check` (`uv run ruff format --check scripts/`, `uv.lock` ruff), and `Pre-commit` (`uv run pre-commit run --all-files`), whose `ruff-pre-commit` hook at rev `v0.15.14` covers all Python files (`types: [python]`, no `files:` filter, checked in Step 3).
+- `.github/workflows/ci.yml` lint job runs three format-related steps: `Lint check` (`uv run ruff check scripts/`), `Format check` (`uv run ruff format --check scripts/`, `uv.lock` ruff), and `Pre-commit` (`uv run pre-commit run --all-files`), whose `ruff-pre-commit` hook at rev `v0.15.14` covers all Python files (no `files:` filter in `.pre-commit-config.yaml`; the hook scope comes from the upstream hook definition as `types_or: [python, pyi, jupyter]`, not from a `types: [python]` line in this repository. Corrected in the procedure cycle.)
 - The local fast gate runs `ruff format --check` and `ruff check` only on the changed files that match the `ruff_format_check_changed` gate patterns, which are `scripts/*.py` and `scripts/**/*.py` (`tools/_validation_gate_defs.py`, `Gate(name="ruff_format_check_changed", ...)`). The `__CHANGED_FILES__` sentinel expands to the changed paths that match the gate's own patterns (`tools/run_validation_gates.py`, `_expand_changed_files` and `run_gate`), so the gate never scans the whole repository and never receives a non-Python path (checked in Step 3).
 - The `drift` check compares checker ids derived from `rules/tool-gates.md` "Run" cells against the gate mapping ids (`tools/_validation_gate_drift.py`, `drift_report`); it does not compare file scopes, so a scope wording change cannot break `drift` (checked in Step 3).
 - `pyproject.toml` sets `[tool.ruff] line-length = 88` with `E501` ignored. Ruff format still wraps past 88, so an 89-character statement is not conformant; probes confirmed that a top-level 80-character statement is already formatted and an 89-character statement at indent 12 is reformatted (checked in Step 2).
@@ -51,7 +51,7 @@ Extend the existing fast-mode ruff gate's path patterns to `tests/` and `tools/`
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `tools/_validation_gate_defs.py` | Modify the `ruff_format_check_changed` `Gate` entry's `patterns` tuple to add `tests/*.py`, `tests/**/*.py`, `tools/*.py`, `tools/**/*.py`. | The gate's path-keyed scope is the only place that decides which changed files the format and lint commands receive. | `REQ-001`, `REQ-006`, `AC-001`, `AC-002`, `AC-006` | `tools/_validation_gate_defs.py`, `Gate(name="ruff_format_check_changed", ...)`, patterns `scripts/*.py`, `scripts/**/*.py` (checked in Step 3) | `tests/tools/test_run_validation_gates.py` | Verified |
-| `tests/tools/test_run_validation_gates.py` | Add a selection test and a fail test for a changed `tests/` and `tools/` Python file with an over-long line. | Required to prove the extended scope and that a ruff finding fails locally before push. | `REQ-004`, `AC-004`, `AC-005` | Existing gate-selection tests (`test_selection_scripts_full_includes_toolchain`, `test_selection_no_match_fast_mode_empty`) and the runner-injection pattern used by `test_workitem_structure_gate_fail_and_pass_via_runner` (checked in Step 3) | itself | Verified |
+| `tests/tools/test_run_validation_gates.py` | Add a selection test and a fail test for a changed `tests/` and `tools/` Python file with an over-long line. | Required to prove the extended scope and that a ruff finding fails locally before push. | `REQ-004`, `AC-004`, `AC-005` | Existing gate-selection tests (`test_selection_scripts_full_includes_toolchain`, `test_selection_no_match_fast_mode_empty`) and the injectable-runner helper `_runner_for` at line 55 used by `test_workitem_structure_gate_fail_and_pass_via_runner` (checked in Step 3). Corrected in the procedure cycle: the file has no repository-fixture pattern, so the new test introduces one and the committed `Fail` verdict is produced through the injected runner; `AC-005` is proven by the `T-003` probe. | itself | Verified |
 | `rules/tool-gates.md` | Rewrite the ruff row's Situation cell to name `scripts/`, `tests/` and `tools/`, add one clause stating that `drift` compares ids only, and add the hook-rev policy decision note. | The documented gate scope must match actual tool behavior, and the hook-rev policy must be recorded. | `REQ-002`, `REQ-005`, `AC-003`, `AC-006` | Line 72, Situation cell "A scripts Python file changed", 359 B; whole file 20914 B at its recorded ceiling with 0 B headroom (checked in Step 3) | `tests/tools/test_run_validation_gates.py` | Verified |
 | `tools/check_skill_size_baseline.txt` | Re-record the `rules/tool-gates.md` entry with `--update-baseline` in the same change when the row wording grows. | The file is baselined at 20914 B, so any growth past the ceiling fails `check_skill_size.py`; the change adds wording. | `REQ-007`, `AC-007` | `rules/tool-gates.md	20914` entry, note dated 2026-12-16 (checked in Step 3) | `tests/tools/test_check_skill_size.py` | Verified |
 | `rules/toolchain.md` | Update section 1's fast-mode wording to the corrected scope. | Section 1 documents the fast gate as changed `scripts/` Python files only, which becomes stale. | `REQ-003`, `AC-003` | Section 1 "Format and lint (ruff)" states `<changed scripts/>` and "the gate never scans the whole repository"; file 19263 B, ceiling 20480 B, headroom 1217 B (checked in Step 3) | `tests/tools/test_run_validation_gates.py` | Verified |
@@ -160,11 +160,11 @@ Extend the existing fast-mode ruff gate's path patterns to `tests/` and `tools/`
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend `ruff_format_check_changed` patterns to `tests/` and `tools/` | Pending | — | — | `tools/_validation_gate_defs.py` |
-| 2 | Add selection and fail tests for a changed `tests/`/`tools/` Python file | Pending | — | — | `tests/tools/test_run_validation_gates.py` |
-| 3 | Rewrite the ruff row scope wording and record the hook-rev policy | Pending | — | — | `rules/tool-gates.md` |
-| 4 | Re-record the `rules/tool-gates.md` size baseline entry in the same change | Pending | — | — | `tools/check_skill_size_baseline.txt` |
-| 5 | Update `rules/toolchain.md` section 1 scope wording | Pending | — | — | `rules/toolchain.md` |
+| 1 | Extend `ruff_format_check_changed` patterns to `tests/` and `tools/` | In Progress | — | — | `tools/_validation_gate_defs.py` |
+| 2 | Add selection and fail tests for a changed `tests/`/`tools/` Python file | In Progress | — | — | `tests/tools/test_run_validation_gates.py` |
+| 3 | Rewrite the ruff row scope wording and record the hook-rev policy | In Progress | — | — | `rules/tool-gates.md` |
+| 4 | Re-record the `rules/tool-gates.md` size baseline entry in the same change | In Progress | — | — | `tools/check_skill_size_baseline.txt` |
+| 5 | Update `rules/toolchain.md` section 1 scope wording | In Progress | — | — | `rules/toolchain.md` |
 | 6 | Run gates, drift, skill-size, and the regression probe; deploy hand-off `N/A` (no `scripts/` or `config/` change) | Pending | — | — | all target rows |
 
 ### Blocker Log
@@ -175,7 +175,11 @@ Extend the existing fast-mode ruff gate's path patterns to `tests/` and `tools/`
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-152436_01_tools__validation_gate_defs.py.md | 1,6 | Procedure | Pending | — | — |
+| implementations/20261219-152436_02_tests_tools_test_run_validation_gates.py.md | 2,6 | Procedure | Pending | — | — |
+| implementations/20261219-152436_03_rules_tool-gates.md.md | 3,4,6 | Procedure | Pending | — | — |
+| implementations/20261219-152436_04_tools_check_skill_size_baseline.txt.md | 4,6 | Procedure | Pending | — | — |
+| implementations/20261219-152436_05_rules_toolchain.md.md | 5,6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -201,3 +205,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Required Changes; Documentation Impact; `rules/toolchain.md` section 1 (checked in Step 2) | `rules/toolchain.md` | 5, 6 | AC-003 | `tests/tools/test_run_validation_gates.py` | Explicit in issue |
 
 Steps 2 and 3 (issue-side classifications carried forward): `78aa54401`'s commit-message claim that both variants pass `ruff format --check` is `Confirmed by repository evidence` as false; the CI run 50318127582 log line is `Explicit in issue` and cannot be re-read locally (UNK-02).
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-152436 -->

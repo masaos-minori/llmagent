@@ -1,0 +1,126 @@
+## Goal
+
+Add an autouse function-scoped fixture that clears the window baseline before each test, so no test
+classifies from another test's window (`REQ-006`, `AC-007`).
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+
+- In scope: `tests/eventbus/conftest.py` — one new autouse fixture.
+- Out of scope: the existing helper at lines 18-34, the three existing autouse fixtures at lines 37,
+  55, and 77, and the unexecuted procedure
+  `implementations/20261219-120005_01_tests_eventbus_conftest.py.md`.
+
+## Assumptions
+
+- The fixture is additive and order-independent: it calls `reset_window_state()` (new, row 1) and
+  depends on nothing from the testflaky002 procedure, so it is correct before and after that
+  procedure is executed (`UNK-04`).
+- The existing helper re-registers collectors that a prior test unregistered; registration does not
+  reset the window, because the state is keyed by collector identity and the same object can be
+  re-registered. That is why an explicit reset is needed.
+- `Generator` is already imported at line 5, so no new import is needed at module level; the module
+  import stays inside the fixture body, which is this file's style.
+
+## Design decisions
+
+- Reset before the test rather than restore after it, because the first read of a test must
+  establish a fresh baseline; the existing fixtures restore prior state after `yield`, and those stay
+  unchanged.
+- No lock around the state: the window is touched only by the `/health` handler (`REQ-007`).
+
+## Alternatives considered
+
+- Extending the planned reset fixture named by the unexecuted procedure: rejected, that procedure states
+  the existing helper and fixtures stay unchanged, and editing it would conflict with that procedure
+  (Plan Decision D4).
+
+## Implementation
+### Target file
+`tests/eventbus/conftest.py`
+
+### Procedure
+1. Add `_reset_window_state` (new) after the helper (`tests/eventbus/conftest.py` lines 18-34),
+  before `_reset_db_conn_state` at line 37.
+
+### Method
+```python
+@pytest.fixture(autouse=True)
+def _reset_window_state() -> Generator[None]:
+    """Clear the windowed-average baseline before each test.
+
+    The window state in scripts/eventbus/route_helpers.py is keyed by collector object, so a
+    test that inherits a baseline from a previous test can classify from that window. Resetting
+    before the test keeps the first read a fresh baseline in serial and -n logical runs
+    (tests/eventbus/conftest.py, AC-006).
+    """
+    import eventbus.route_helpers as rh
+
+    rh.reset_window_state()
+    yield
+```
+
+### Details
+- Keep the precedent comment at lines 14-15; the new fixture is the second reset fixture that
+  follows that precedent.
+
+## Compatibility considerations
+
+`uv run python tools/check_conftest_integrity.py` covers any `tests/**/conftest*` change; the root
+conftest is untouched and the required autouse fixtures stay. No test pins the fixture inventory of
+this file.
+
+## Security considerations
+
+N/A: no external input.
+
+## Rollback considerations
+
+N/A: revert the commit.
+
+## Validation plan
+
+- `uv run pytest tests/eventbus/test_eventbus_health.py tests/eventbus/test_eventbus_route_helpers_metrics.py -q`
+  — green with the fixture in place.
+- `uv run pytest tests/eventbus -q` and `uv run pytest tests/eventbus -n logical -q` — both modes
+  green, so no order dependence is reintroduced (`AC-006`).
+- `uv run python tools/check_conftest_integrity.py` — exit 0.
+- `uv run ruff format --check tests/eventbus/conftest.py`, `uv run ruff check
+  tests/eventbus/conftest.py`, `uv run mypy tests/eventbus/conftest.py` — clean.
+
+## Completion criteria
+
+- `AC-007` holds: the window state is reset per test, and `AC-006` holds in both execution modes.
+
+## Out of Scope
+
+- The helper (row 1); the tests that depend on the reset (rows 3, 4); the unexecuted testflaky002
+  procedure.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Add the autouse window-reset fixture | Pending | — | — | `REQ-006` |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | both pytest modes, `check_conftest_integrity.py`, ruff, mypy |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-006` (per-test window reset through an autouse function-scoped fixture, without changing the existing helper or fixtures)
+- **Source issue**: issues/done/20261219-100836_hbthr001_eventbus-health-uses-lifetime.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261219-145930_hbthr001_eventbus-health-uses-lifetime.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261219-154421
+- **Related target files**: `tests/eventbus/conftest.py`
