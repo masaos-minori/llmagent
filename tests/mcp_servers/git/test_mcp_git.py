@@ -20,7 +20,7 @@ import git
 import pytest
 from audit_store.client import AuditUnavailableError
 from fastapi.testclient import TestClient
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from mcp_servers import dispatch
 from mcp_servers.audit import AuditEmission, audit_failure_count
@@ -127,6 +127,7 @@ def _carried_rejection(exc: ValueError) -> Rejection:
 
 
 @given(st.text(), st.lists(st.text(), min_size=1))
+@settings(deadline=None, derandomize=True)
 def test_check_repo_path_equivalence(target: str, allowed_repos: list[str]) -> None:
     """Property test: old and new implementations produce identical results."""
 

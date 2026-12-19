@@ -1,19 +1,18 @@
 ## Goal
-Name the skill's `quickref.md` before the `workflow.md` path in the citation sentence this slash command repeats, matching the prompt it points at (`REQ-003` command citation).
+Delete the reconciling sentence from the loading paragraph once Step 0 no longer instructs a full `workflow.md` read; keeping it would state an instruction that no longer exists (`REQ-004` sentence deletion).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- The file is 401 B and is not covered by the size gate (`check_skill_size.py --headroom` reports "not covered by the size gate").
-- Lines 5-8 carry the citation sentence naming the skill's `SKILL.md` and `workflow.md` paths for the detailed phase content, inside the sentence that points at the prompt this command loads.
-- The file is hand-edited (Plan UNK-01); the `description:` frontmatter and the `Then apply it to: $ARGUMENTS` line stay untouched.
+- The file is 4448 B against the 20480 B limit (headroom 16032 B); deleting the sentence removes 98 B.
+- The sentence sits at line 36 of the loading paragraph; the surrounding paragraph, including the wins-over-clause, stays.
 
 - The Plan's Evidence revision `988211d88` was re-verified 2026-12-19: commit `cb2300ff1` shrank the three pipeline workflow files to 39630, 30943, and 40591 B, so every byte figure cited in this document is the 2026-12-19 measurement, and the ceiling re-record lowers rows instead of raising them.
 - No test asserts the wording this document changes; verification runs through the gates named in the Validation plan (`tools/check_skill_size.py`, `tools/check_skills_references.py`, `tools/check_skills_heading_cycles.py`).
 
 ## Design decisions
-- Insert the quickref path between the `SKILL.md` path and the `workflow.md` path inside the existing sentence; do not restructure the command file.
+- Adopt the Plan's UNK-02 recommendation: remove the sentence (owner direction for this batch).
 
 - The loading rule is stated once, in `rules/skill-runtime.md` "Pipeline skill loading order", and only pointed at elsewhere; every citation this Plan writes names `quickref.md` before `workflow.md`, in the shortened form of the canonical `routing.md:18-20` phrasing "`SKILL.md` + `quickref.md` + `workflow.md` (Steps on demand, `rules/skill-runtime.md` Pipeline skill loading order)".
 
@@ -21,23 +20,19 @@ Name the skill's `quickref.md` before the `workflow.md` path in the citation sen
 
 ## Implementation
 ### Target file
-`.claude/commands/issue-to-plan.md`
+`skills/code-implementation/SKILL.md`
 
 ### Procedure
-1. In the citation sentence (lines 5-8), insert `skills/issue-to-plan/quickref.md` between the `SKILL.md` path and the `workflow.md` path.
-2. Keep the frontmatter, the prompt pointer, the shared-files clause, and the `$ARGUMENTS` line unchanged.
+1. Delete the sentence "Loading the card and each Step as it is reached meets Step 0's instruction to read `workflow.md`." from the loading paragraph at line 36.
+2. Keep every other sentence of the paragraph and the rest of the file unchanged.
 
 ### Method
-One citation-sentence edit in a hand-edited slash-command file.
+One sentence deletion from a hand-maintained instruction file.
 
 ### Details
 ```
-# Before:
-it references
-`skills/issue-to-plan/SKILL.md` and `skills/issue-to-plan/workflow.md` for the detailed
 # After:
-it references `skills/issue-to-plan/SKILL.md`, `skills/issue-to-plan/quickref.md`, and
-`skills/issue-to-plan/workflow.md` for the detailed
+(the sentence is deleted; the surrounding paragraph keeps the card-first instruction and the wins-over-clause)
 ```
 
 ## Compatibility considerations
@@ -47,11 +42,11 @@ it references `skills/issue-to-plan/SKILL.md`, `skills/issue-to-plan/quickref.md
 ## Rollback considerations
 
 ## Validation plan
-- `rg -n "quickref\.md|workflow\.md" .claude/commands/issue-to-plan.md`: the `quickref.md` path appears before its `workflow.md` path (AC-3).
-- `uv run python tools/check_skills_references.py` and `uv run python tools/run_validation_gates.py` exit 0 (AC-6).
+- `rg -n "meets Step 0's instruction" skills/code-implementation/SKILL.md` returns no line, and the paragraph still states that `workflow.md` wins over the card on any difference (AC-4).
+- `uv run python tools/check_skills_references.py` exits 0 (AC-6).
 
 ## Completion criteria
-The command names SKILL, quickref, workflow in that order inside the existing sentence, the frontmatter and `$ARGUMENTS` line are untouched, and the gates pass.
+The reconciling sentence is gone, the surrounding paragraph is intact including the wins-over-clause, and the references gate passes.
 
 ## Out of Scope
 
@@ -62,8 +57,8 @@ Every file except this document's Target file; the `## Step` bodies and headings
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the citation edit in Implementation > Details | Pending | — | — | `REQ-003` |
-| 2 | Run the Validation plan commands | Pending | — | — | gate sweep; no test changes |
+| 1 | Delete the reconciling sentence per Implementation > Details | Completed | 20261219-131931 | 20261219-131954 | 4448 -> 4350 B (-98 B as planned). Details block Before half dropped after the change landed, per the detector hint (pre-edit text in commit 930a3a532) |
+| 2 | Run the Validation plan commands | Completed | 20261219-131954 | 20261219-132640 | Targeted run (escalated: skills/*.md change, filtered full suite --testmon) 20160 passed 1 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,10 +72,10 @@ Every file except this document's Target file; the `## Step` bodies and headings
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003` (command loader citation order)
+- **Requirement ID**: `REQ-004` (reconciling-sentence deletion)
 - **Source issue**: issues/20261218-151609_wfload001_step0-load-wording.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261219-082624_wfload001_step0-load-wording.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261219-115355
-- **Related target files**: `.claude/commands/issue-to-plan.md`
+- **Related target files**: `skills/code-implementation/SKILL.md`

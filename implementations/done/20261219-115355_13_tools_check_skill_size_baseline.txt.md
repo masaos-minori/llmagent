@@ -63,8 +63,8 @@ Every file except this document's Target file; the `## Step` bodies and headings
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure post-edit sizes and re-record rows 21, 29, 40 with dated comments per Implementation > Details | Pending | — | — | `REQ-005`; run after seq 01-03 step 1 |
-| 2 | Run the Validation plan commands | Pending | — | — | gate-only; no test changes |
+| 1 | Measure post-edit sizes and re-record rows 21, 29, 40 with dated comments per Implementation > Details | Completed | 20261219-140922 | 20261219-140957 | `REQ-005`; run after seq 01-03 step 1 Files: tools/check_skill_size_baseline.txt Measured post-edit sizes 39741 / 31054 / 40719 B recorded on rows for issue-to-plan, plan-to-implementation-procedure, code-implementation; three dated wfload001 comments inserted, no other row touched. `--update-baseline` not run (out of scope): the two unrelated SHRUNK entries (git-commit-and-sync, python-debug-root-cause) remain |
+| 2 | Run the Validation plan commands | Completed | 20261219-140958 | 20261219-141650 | Targeted run (escalated: tools/check_skill_size_baseline.txt change, filtered full suite --testmon) 20160 passed 1 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

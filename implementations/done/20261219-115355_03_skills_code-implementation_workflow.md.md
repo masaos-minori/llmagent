@@ -32,8 +32,6 @@ One list-item replacement expanded to two items inside the Step 0 list; no other
 
 ### Details
 ```
-# Before:
-- `SKILL.md` (this skill), and this file.
 # After:
 - `SKILL.md`, `quickref.md` (this skill), and `rules/skill-runtime.md` (Pipeline skill loading order).
 - `workflow.md`: load a Step only when it is reached, not in full.
@@ -64,8 +62,8 @@ Every file except this document's Target file; the `## Step` bodies and headings
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the Step 0 item replacement in Implementation > Details | Pending | — | — | `REQ-001` |
-| 2 | Run the Validation plan commands | Pending | — | — | gates only; no test changes |
+| 1 | Apply the Step 0 item replacement in Implementation > Details | Completed | 20261219-125951 | 20261219-130007 | Measured 40591 before, 40719 after (+128 B, plan estimate was +115 B), ceiling row 21 = 41398 B |
+| 2 | Run the Validation plan commands | Completed | 20261219-130017 | 20261219-130633 | Targeted run (escalated: skills/*.md change, filtered full suite --testmon) 20160 passed 1 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

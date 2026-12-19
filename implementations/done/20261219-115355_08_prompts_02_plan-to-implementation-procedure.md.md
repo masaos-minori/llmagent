@@ -31,8 +31,6 @@ One citation-sentence edit in a prompt loader file.
 
 ### Details
 ```
-# Before:
-by following `skills/plan-to-implementation-procedure/SKILL.md` and `skills/plan-to-implementation-procedure/workflow.md`, Steps 0 to 4 in order, one Plan at a time.
 # After:
 by following `skills/plan-to-implementation-procedure/SKILL.md`, `skills/plan-to-implementation-procedure/quickref.md`, and `skills/plan-to-implementation-procedure/workflow.md`, Steps 0 to 4 in order, one Plan at a time.
 ```
@@ -59,8 +57,8 @@ Every file except this document's Target file; the `## Step` bodies and headings
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the citation edit in Implementation > Details | Pending | — | — | `REQ-002` |
-| 2 | Run the Validation plan commands | Pending | — | — | gate sweep; no test changes |
+| 1 | Apply the citation edit in Implementation > Details | Completed | 20261219-133355 | 20261219-133415 | `REQ-002` Files: prompts/02_plan-to-implementation-procedure.md 397 -> 453 B (+56 B). Details block Before half dropped after the change landed, per the detector hint (pre-edit text in commit 930a3a532) |
+| 2 | Run the Validation plan commands | Completed | 20261219-133415 | 20261219-134119 | Targeted run (escalated: prompt .md change, filtered full suite --testmon) 20160 passed 1 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

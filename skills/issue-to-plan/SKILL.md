@@ -50,7 +50,7 @@ the filename.
 | 9 | Final validation | Report the outcome; on `Fail`/`Partial`/`Blocked`, stop here. |
 | 10 | Move the Issue | `git mv` only, once the gate in `workflow.md` Step 10 holds. |
 
-Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 10 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/issue-to-plan/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). Loading the card and each Step as it is reached meets Step 0's instruction to read `workflow.md`. `workflow.md` holds the full per-step procedure and multi-file processing rules and wins over the card on any difference.
+Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 10 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/issue-to-plan/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). `workflow.md` holds the full per-step procedure and multi-file processing rules and wins over the card on any difference.
 See `workflow-path-b.md` for the Path B-only toolchain and analysis (load it at Step 5, only when
 Step 3 determined Path B).
 

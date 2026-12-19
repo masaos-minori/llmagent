@@ -127,9 +127,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the detector docstring sentence and the `_IMPORT_RE` comment within the 43077 B ceiling | In Progress | — | — | `REQ-001`, `REQ-002`, `REQ-004`, `REQ-005` |
-| 2 | Reword the `Import references` bullet of `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — | `REQ-003` |
-| 3 | Run the validation plan commands and confirm the diff scope | Pending | — | — | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005` |
+| 1 | Reword the detector docstring sentence and the `_IMPORT_RE` comment within the 43077 B ceiling | Completed | — | 20261219-143512 | procedure 20261219-113912_01 steps 1-2: `tools/detect_stale_references.py` 43077 -> 43072 B; the docstring sentence and the `_IMPORT_RE` comment reworded, `_IMPORT_RE` itself and the line 211 comment untouched; `check_skill_size.py` exits 0 under the 43077 B row, ruff and mypy clean, filtered full suite (--testmon) 20160 passed 1 skipped |
+| 2 | Reword the `Import references` bullet of `tools/TOOL_DESCRIPTIONS.md` | Completed | — | 20261219-143512 | procedure 20261219-113912_02 steps 1-2: the `Import references` bullet of `tools/TOOL_DESCRIPTIONS.md` rewritten in place (line 448), the prose-out-of-scope sentence kept verbatim; `check_tool_descriptions_sync.py` and `check_skills_references.py` Pass |
+| 3 | Run the validation plan commands and confirm the diff scope | Completed | 20261219-143254 | 20261219-153155 | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005` validation run complete: `pytest tests/tools/test_detect_stale_references.py -q` 146 passed (no file under `tests/` is touched, so the collected count is unchanged); `check_module_size.py --scripts-dir tools --baseline tools/check_module_size_tools_baseline.txt` exit 0 with the 43077 B row now 43072 B; ruff format/check and mypy clean; `check_tool_descriptions_sync.py` and `check_skills_references.py` report `No issues found.`; the wording sweep leaves one hit, `tools/detect_stale_references.py` line 211, the symbol-rule comment describing an assignment at the start of a line, which states no line-leading-only import-reference claim; batch end-of-run: 10 consecutive filtered full parallel runs each 20160 passed 1 skipped, and `diff-cover coverage.xml --compare-branch=master --fail-under=90` reports no lines with coverage information (exit 0) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -139,8 +139,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-113912_01_tools_detect_stale_references.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261219-113912_02_tools_TOOL_DESCRIPTIONS.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261219-113912_01_tools_detect_stale_references.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261219-113912_02_tools_TOOL_DESCRIPTIONS.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

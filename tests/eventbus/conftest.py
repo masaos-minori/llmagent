@@ -35,6 +35,52 @@ def _ensure_route_helpers_metrics_registered() -> None:
 
 
 @pytest.fixture(autouse=True)
+def _reset_db_health_metrics() -> None:
+    """Replace the process-global DB metric collectors before every test.
+
+    route_helpers.py holds _db_lock_wait_time, _db_query_duration, and
+    _db_lock_contention at module level, run_with_db_lock() observes samples
+    into them for every eventbus test on the worker, and health_route.py
+    503s when their since-registration averages pass 0.01 s / 0.05 s; fresh
+    registered collectors rebound into both modules keep each test's
+    healthy-status /health assertion independent of earlier tests' samples
+    (Plan testflaky002, REQ-001). Unregister first, then construct:
+    prometheus_client auto-registers the new collector under the freed name.
+    """
+    import eventbus.health_route as health_route
+    import eventbus.route_helpers as route_helpers
+    from prometheus_client import REGISTRY, Counter, Histogram
+
+    collector_attrs = (
+        "_db_lock_wait_time",
+        "_db_query_duration",
+        "_db_lock_contention",
+    )
+    for attr_name in collector_attrs:
+        old = getattr(route_helpers, attr_name)
+        if old in REGISTRY._collector_to_names:
+            REGISTRY.unregister(old)
+
+    fresh_collectors = (
+        Histogram(
+            "eventbus_db_lock_wait_time_seconds",
+            "Time spent waiting for database lock",
+        ),
+        Histogram(
+            "eventbus_db_query_duration_seconds",
+            "Duration of database queries while holding lock",
+        ),
+        Counter(
+            "eventbus_db_lock_contention_total",
+            "Number of database lock contention events",
+        ),
+    )
+    for attr_name, fresh in zip(collector_attrs, fresh_collectors, strict=True):
+        setattr(route_helpers, attr_name, fresh)
+        setattr(health_route, attr_name, fresh)
+
+
+@pytest.fixture(autouse=True)
 def _reset_db_conn_state() -> Generator[None]:
     """Preserve db_conn module-level shutdown state across tests.
 

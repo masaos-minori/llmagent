@@ -180,12 +180,12 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | State the card-first loading rule in the Step 0 list of the three workflows | In Progress | — | — | `REQ-001` |
-| 2 | Delete the reconciling sentence from the three `SKILL.md` files | In Progress | — | — | `REQ-004` |
-| 3 | Name `quickref.md` before `workflow.md` in the three prompts | In Progress | — | — | `REQ-002` |
-| 4 | Name `quickref.md` before `workflow.md` in the three commands | In Progress | — | — | `REQ-003` |
-| 5 | Re-record the three workflow ceiling rows with dated comments | In Progress | — | — | `REQ-005` |
-| 6 | Run the validation plan commands and confirm the diff scope | Pending | — | — | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005` |
+| 1 | State the card-first loading rule in the Step 0 list of the three workflows | Completed | — | 20261219-143512 | procedures 115355_01/02/03: Step 0 tails of `skills/issue-to-plan/workflow.md` 39630 -> 39741 B, `skills/plan-to-implementation-procedure/workflow.md` 30943 -> 31054 B, `skills/code-implementation/workflow.md` 40591 -> 40719 B; `check_skill_size.py` exits 0 with no new violation |
+| 2 | Delete the reconciling sentence from the three `SKILL.md` files | Completed | — | 20261219-143512 | procedures 115355_04/05/06: the reconciling sentence deleted from `skills/issue-to-plan/SKILL.md` 8400 -> 8302 B, `skills/plan-to-implementation-procedure/SKILL.md` 5351 -> 5253 B, `skills/code-implementation/SKILL.md` 4448 -> 4350 B |
+| 3 | Name `quickref.md` before `workflow.md` in the three prompts | Completed | — | 20261219-143526 | procedures 115355_07/08/09: `quickref.md` named between SKILL and workflow in `prompts/01_issue-to-plan.md` 398 -> 435 B, `prompts/02_plan-to-implementation-procedure.md` 397 -> 453 B, `prompts/03_implementation.md` 468 -> 511 B |
+| 4 | Name `quickref.md` before `workflow.md` in the three commands | Completed | — | 20261219-143526 | procedures 115355_10/11/12: the same citation order applied in `.claude/commands/issue-to-plan.md` 401 -> 438 B, `.claude/commands/plan-to-implementation-procedure.md` 499 -> 555 B, `.claude/commands/code-implementation.md` 460 -> 503 B; frontmatter and the `$ARGUMENTS` lines untouched |
+| 5 | Re-record the three workflow ceiling rows with dated comments | Completed | — | 20261219-143526 | procedure 115355_13: `tools/check_skill_size_baseline.txt` rows re-recorded 39912 -> 39741, 31150 -> 31054, 41398 -> 40719 with dated wfload001 comments; `--update-baseline` not run, so the two unrelated SHRUNK advisories (git-commit-and-sync, python-debug-root-cause) stay visible; the gate exits 0 with no advisory naming the three targets |
+| 6 | Run the validation plan commands and confirm the diff scope | Completed | 20261219-143526 | 20261219-153216 | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005` validation run complete: `wc -c` reports 39741 / 31054 / 40719 B; `check_skill_size.py` exits 0 with no new violation and `--headroom` reports 0 B on each of the three workflows; `check_skills_references.py` and `check_skills_heading_cycles.py` report `No issues found.`; the order sweep lists SKILL then quickref then workflow in all six loader files; the `and this file` and `meets Step 0's instruction` sweeps return no line; `run_validation_gates.py` Pass. Batch end-of-run: 10 consecutive filtered full parallel runs each 20160 passed 1 skipped; `diff-cover` exits 0 with no lines carrying coverage information |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -195,19 +195,19 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-115355_01_skills_issue-to-plan_workflow.md.md | 1,3,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_02_skills_plan-to-implementation-procedure_workflow.md.md | 1,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_03_skills_code-implementation_workflow.md.md | 1,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_04_skills_issue-to-plan_SKILL.md.md | 2,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_05_skills_plan-to-implementation-procedure_SKILL.md.md | 2,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_06_skills_code-implementation_SKILL.md.md | 2,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_07_prompts_01_issue-to-plan.md.md | 3,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_08_prompts_02_plan-to-implementation-procedure.md.md | 3,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_09_prompts_03_implementation.md.md | 3,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_10_.claude_commands_issue-to-plan.md.md | 4,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_11_.claude_commands_plan-to-implementation-procedure.md.md | 4,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_12_.claude_commands_code-implementation.md.md | 4,6 | Procedure | Pending | — | — |
-| implementations/20261219-115355_13_tools_check_skill_size_baseline.txt.md | 5,6 | Procedure | Pending | — | — |
+| implementations/20261219-115355_01_skills_issue-to-plan_workflow.md.md | 1,3,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_02_skills_plan-to-implementation-procedure_workflow.md.md | 1,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_03_skills_code-implementation_workflow.md.md | 1,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_04_skills_issue-to-plan_SKILL.md.md | 2,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_05_skills_plan-to-implementation-procedure_SKILL.md.md | 2,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_06_skills_code-implementation_SKILL.md.md | 2,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_07_prompts_01_issue-to-plan.md.md | 3,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_08_prompts_02_plan-to-implementation-procedure.md.md | 3,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_09_prompts_03_implementation.md.md | 3,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_10_.claude_commands_issue-to-plan.md.md | 4,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_11_.claude_commands_plan-to-implementation-procedure.md.md | 4,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_12_.claude_commands_code-implementation.md.md | 4,6 | Procedure | Completed | — | — |
+| implementations/20261219-115355_13_tools_check_skill_size_baseline.txt.md | 5,6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

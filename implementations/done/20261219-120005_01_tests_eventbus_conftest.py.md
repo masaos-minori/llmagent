@@ -16,6 +16,8 @@ Add an autouse function-scoped `_reset_db_health_metrics` (new) fixture that rep
 ## Design decisions
 - Unregister each old collector first (when it is in `REGISTRY._collector_to_names`), then construct the fresh collector, which auto-registers under the freed metric name, then `setattr` the fresh object on `eventbus.route_helpers` and `eventbus.health_route`; never call `REGISTRY.register` on the just-constructed object.
 - Import both `eventbus` modules inside the fixture body so the fixture never raises at collection time and always rebinds live module attributes.
+- Verification correction (Step 3a, 2026-12-19): the import block must be ordered `import eventbus...` then `from prometheus_client import REGISTRY, Counter, Histogram`, because `ruff check --select I` treats the installed `eventbus` package as third-party and sorts the names `REGISTRY, Counter, Histogram`; the order drafted in the Plan raised `I001` in a scratch probe, so Details now holds the passing form.
+- Verification correction (Step 4 run, 2026-12-19): the drafted loop constructed all three collectors before unregistering anything, so `prometheus_client` raised `DuplicateTimeseries` at fixture setup and every test in `tests/eventbus/` errored (739 errors on the first run). Details now unregisters all three old collectors in a first loop, then constructs the fresh ones, then rebinds both modules, which is the order this document's Design already required.
 
 - Reset with fresh collectors, not clearing or threshold patching: each fresh `Histogram`/`Counter` is constructed with the same metric name and documentation strings as the module-level originals, and the fresh objects are bound into both `eventbus.route_helpers` and `eventbus.health_route` because `health_route.py` imported the three names directly (lines 23-25) and `run_with_db_lock` resolves `route_helpers` module globals at call time.
 - Only scheduling guards change in the property test: `deadline=None` and `derandomize=True` replace Hypothesis's per-example wall-clock deadline and random draw; the `@given` strategies, property body, and assertion stay byte-identical (`REQ-005`).
@@ -55,10 +57,19 @@ def _reset_db_health_metrics() -> None:
     (Plan testflaky002, REQ-001). Unregister first, then construct:
     prometheus_client auto-registers the new collector under the freed name.
     """
-    from prometheus_client import Counter, Histogram, REGISTRY
-
     import eventbus.health_route as health_route
     import eventbus.route_helpers as route_helpers
+    from prometheus_client import REGISTRY, Counter, Histogram
+
+    collector_attrs = (
+        "_db_lock_wait_time",
+        "_db_query_duration",
+        "_db_lock_contention",
+    )
+    for attr_name in collector_attrs:
+        old = getattr(route_helpers, attr_name)
+        if old in REGISTRY._collector_to_names:
+            REGISTRY.unregister(old)
 
     fresh_collectors = (
         Histogram(
@@ -74,14 +85,7 @@ def _reset_db_health_metrics() -> None:
             "Number of database lock contention events",
         ),
     )
-    for attr_name, fresh in zip(
-        ("_db_lock_wait_time", "_db_query_duration", "_db_lock_contention"),
-        fresh_collectors,
-        strict=True,
-    ):
-        old = getattr(route_helpers, attr_name)
-        if old in REGISTRY._collector_to_names:
-            REGISTRY.unregister(old)
+    for attr_name, fresh in zip(collector_attrs, fresh_collectors, strict=True):
         setattr(route_helpers, attr_name, fresh)
         setattr(health_route, attr_name, fresh)
 
@@ -118,8 +122,8 @@ Every file except this document's Target file; `scripts/eventbus/route_helpers.p
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `_reset_db_health_metrics` (new) fixture per Implementation > Details | Pending | — | — | `REQ-001`, `REQ-002` |
-| 2 | Run the eventbus package serial and parallel plus the static checks | Pending | — | — | AC-3, AC-4 |
+| 1 | Add the `_reset_db_health_metrics` (new) fixture per Implementation > Details | Completed | 20261219-141809 | 20261219-142245 | `REQ-001`, `REQ-002` Files: tests/eventbus/conftest.py 87 -> 133 lines; only the new fixture added. First draft failed (DuplicateTimeseries, 739 errors); Details corrected to unregister-then-construct order before re-implementing, per the Design decision |
+| 2 | Run the eventbus package serial and parallel plus the static checks | Completed | — | 20261219-142245 | AC-3, AC-4 2:pytest tests/eventbus -q: 739 passed; -n logical: 739 passed; ruff format/check and mypy clean; rg shows the new fixture once and all existing helpers/fixtures intact |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

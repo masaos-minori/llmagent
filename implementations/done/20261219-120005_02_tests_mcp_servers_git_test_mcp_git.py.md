@@ -78,8 +78,8 @@ Every file except this document's Target file; `scripts/eventbus/route_helpers.p
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and the `@settings` decorator per Implementation > Details | Pending | — | — | `REQ-003` |
-| 2 | Re-run the git module at least three times and run the static checks | Pending | — | — | AC-4 |
+| 1 | Add the import and the `@settings` decorator per Implementation > Details | Completed | 20261219-142252 | 20261219-142531 | `REQ-003` Files: tests/mcp_servers/git/test_mcp_git.py Import line 23 and the @settings decorator (line 130, after @given) added; body and assertion untouched (2-line diff) |
+| 2 | Re-run the git module at least three times and run the static checks | Completed | — | 20261219-142531 | pytest tests/mcp_servers/git/test_mcp_git.py -q three times: 46 passed each run. AC-4 determinism probe: settings introspection reports deadline=None, derandomize=True, max_examples=100; two runs with isolated HYPOTHESIS_STORAGE_DIRECTORY give identical hypothesis statistics (100 passing, 16 invalid) apart from wall-clock lines. ruff format/check clean. mypy on this file reports the 9 findings that already exist at HEAD (verified against a HEAD copy; identical set, line numbers shifted by 1) and tests/mcp_servers is outside mypy files=[scripts/, tests/eventbus, tools] |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

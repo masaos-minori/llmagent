@@ -75,7 +75,8 @@ Report an interim update only when a sub-investigation's outcome is Blocking (se
 Read, if not already loaded this session: `routing.md`,
 `rules/ai-execution.md`, `rules/workflow-lifecycle.md`, `templates/issue.md`,
 `rules/skill-runtime.md` (Output language, Change-impact table, Out-of-scope paths, Tool
-availability guard), `SKILL.md` (this skill), and this file.
+availability guard), `SKILL.md` and `quickref.md` (this skill); load `workflow.md` by
+Step as reached (`rules/skill-runtime.md` Pipeline skill loading order), not in full.
 Load the rest only when a Plan is being generated, since the no-Plan and existing-Plan
 cases skip Steps 3-8: `templates/plan.md` at Step 4; `templates/execution-status.md` at
 Step 5; `templates/traceability.md` and `templates/requirement-traceability.md` at Step 7

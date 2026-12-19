@@ -60,8 +60,8 @@ The docstring and the comment state the same rule as `_IMPORT_RE` behavior and t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | `REQ-001`, `REQ-002`, `REQ-004`, `REQ-005` |
-| 2 | Run the validation plan commands (tests, size gate, static checks, wording sweep) | Pending | — | — | No test is added or modified (`REQ-004`) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-122009 | 20261219-122442 | `REQ-001`, `REQ-002`, `REQ-004`, `REQ-005` Files: tools/detect_stale_references.py |
+| 2 | Run the validation plan commands (tests, size gate, static checks, wording sweep) | Completed | 20261219-122009 | 20261219-152740 | No test is added or modified (`REQ-004`) Steps 3e-4: size gate, ruff, mypy, run_validation_gates Pass; targeted run (freshness: filtered full suite --testmon) 20160 passed 1 skipped. Step 5-6: N/A matched tools/ task-scope row whose Reference doc is tools/TOOL_DESCRIPTIONS.md (member 02 target, out of this document's scope) Batch end-of-run validation: filtered full parallel suite 10 consecutive runs each 20160 passed 1 skipped; tests/tools/test_detect_stale_references.py 146 passed; check_module_size exit 0 (43077 -> 43072 B row); diff-cover exits 0 with no covered diff lines |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

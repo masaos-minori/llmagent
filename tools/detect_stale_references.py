@@ -11,9 +11,11 @@ the procedure document, without AST parsing.
 Any single mismatch constitutes "stale"; the procedure cannot be reliably
 executed if even one referenced construct is missing.
 
-An import is recognized only as a statement at the start of a line (after an
-optional list marker and backtick); a sentence that merely mentions an import is
-not a citation. A symbol or import statement written followed by the marker
+An import citation is a line-leading import statement (after an optional list
+marker and backtick) whose text ends there, blank lines allowed, or a `#`
+comment or next-line `#` heading follows; ordinary text, a list item, or a
+closing code fence after it is not a citation, nor is a sentence that merely
+mentions an import. A symbol or import statement written followed by the marker
 (new) is declared by the procedure as something it creates and is not checked.
 A target path followed by (new) in the Target file section declares the file as
 created by the procedure: the existence check is skipped, the containing directory
@@ -75,10 +77,8 @@ _LINE_REF_RE = re.compile(
 _SYMBOL_RE = re.compile(r"`([^`\s]+)`")
 
 # Import path references: a statement such as
-# "from agent.llm_turn_runner import LLMTurnRunner" that starts a line (after
-# indentation, an optional list marker and one optional opening backtick), so a
-# sentence that merely mentions an import is not a citation. Groups: module,
-# imported names (without a closing backtick) and an optional " (new)" marker.
+# "from agent.llm_turn_runner import LLMTurnRunner"; see the module docstring.
+# Groups: module, imported names without a closing backtick, optional " (new)".
 _IMPORT_RE = re.compile(
     r"(?i)"
     r"(?:^|\n)[ \t]*(?:[-*][ \t]+|\d+\.[ \t]+)?`?"

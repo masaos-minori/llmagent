@@ -129,9 +129,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the autouse `_reset_db_health_metrics` fixture to `tests/eventbus/conftest.py` and run the eventbus package serial and parallel | In Progress | — | — | `REQ-001`, `REQ-002`, `REQ-005` |
-| 2 | Add `@settings(deadline=None, derandomize=True)` to `test_check_repo_path_equivalence` and re-run the git module | In Progress | — | — | `REQ-003`, `REQ-005` |
-| 3 | Run the mutation probes, static checks, diff-scope check, and the ten filtered full parallel runs; record root causes in the commit message | Pending | — | — | `REQ-002`, `REQ-004`, `REQ-005` |
+| 1 | Add the autouse `_reset_db_health_metrics` fixture to `tests/eventbus/conftest.py` and run the eventbus package serial and parallel | Completed | — | 20261219-143254 | `REQ-001`, `REQ-002`, `REQ-005` procedure 20261219-120005_01 steps 1-2: tests/eventbus/conftest.py 87 -> 133 lines, autouse `_reset_db_health_metrics` added above `_reset_db_conn_state`; `pytest tests/eventbus -q` 739 passed and `pytest tests/eventbus -n logical -q` 739 passed (AC-3); ruff format/check and mypy clean on the file |
+| 2 | Add `@settings(deadline=None, derandomize=True)` to `test_check_repo_path_equivalence` and re-run the git module | Completed | — | 20261219-143254 | `REQ-003`, `REQ-005` procedure 20261219-120005_02 steps 1-2: `settings` imported and `@settings(deadline=None, derandomize=True)` added after `@given`; `pytest tests/mcp_servers/git/test_mcp_git.py -q` three runs 46 passed each; settings introspection reports deadline=None, derandomize=True, max_examples=100, and two runs with isolated `HYPOTHESIS_STORAGE_DIRECTORY` give identical hypothesis statistics (100 passing, 16 invalid) |
+| 3 | Run the mutation probes, static checks, diff-scope check, and the ten filtered full parallel runs; record root causes in the commit message | Completed | 20261219-143254 | 20261219-153329 | `REQ-002`, `REQ-004`, `REQ-005` AC-2 mutation probes complete (spec /tmp/opencode/testflaky002_ac2_mutations.json through tools/check_procedure_mutations.py, plus a scratch capture runner that prints the failure evidence): injecting 1.0 s samples into the rebound collectors falsifies `test_health_ok` with 503, and a gross `new_impl` divergence falsifies `test_check_repo_path_equivalence` with the counterexample `('', ['0'])`, while two prefix-semantics mutations survive 100 derandomized examples, a recorded limit of what `st.text()` strategies discriminate; each probe restores its file. AC-1: ten consecutive filtered full parallel runs of `uv run pytest tests/ -n logical -q -m 'not integration and not production_paths_allowed and not repo_scan'` (driver /tmp/opencode/ac1_ten_runs.sh, log /tmp/opencode/ac1_ten_runs.log) are all green: each run 20160 passed 1 skipped, no FAILED or ERROR line, identical collected counts, so `test_health_ok`, `test_health_reports_slow_consumer_count`, `test_two_clients_different_db` and `test_check_repo_path_equivalence` pass in every run. AC-3 and AC-4 commands and the static checks are recorded by the two procedure documents. Diff scope: `git diff --name-only -- tests/` lists exactly the two target test files and no `scripts/` or `config/` file changed (`REQ-005`); the batch's other changed files belong to the stale002 and wfload001 wording plans. Coverage gate: `diff-cover coverage.xml --compare-branch=master --fail-under=90` reports no lines with coverage information (exit 0), consistent with no `scripts/` change. Root causes per test go into the implementation commit message (AC-5). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -141,8 +141,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-120005_01_tests_eventbus_conftest.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261219-120005_02_tests_mcp_servers_git_test_mcp_git.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261219-120005_01_tests_eventbus_conftest.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261219-120005_02_tests_mcp_servers_git_test_mcp_git.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

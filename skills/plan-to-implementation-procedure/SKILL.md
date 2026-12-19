@@ -36,7 +36,7 @@ processed plan file to `plans/done/`. This skill MUST NOT modify source code fil
 | 3 | Create implementation procedure documents | For each row in the Plan's `Implementation Target Files` table, check whether it is already implemented; if not, generate a new document per `templates/implementation-procedure.md`. |
 | 4 | Move the completed plan file | Update the Plan's Execution Status and `Work Items Created`, then `git mv` only once Step 3 passes. |
 
-Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 4 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/plan-to-implementation-procedure/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). Loading the card and each Step as it is reached meets Step 0's instruction to read `workflow.md`. `workflow.md` holds the full per-step procedure and multi-file processing rules and wins over the card on any difference.
+Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 4 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/plan-to-implementation-procedure/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). `workflow.md` holds the full per-step procedure and multi-file processing rules and wins over the card on any difference.
 
 ---
 

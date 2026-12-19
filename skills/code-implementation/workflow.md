@@ -167,7 +167,8 @@ If not already loaded, read the following before starting:
 - `rules/ai-execution.md`
 - `templates/implementation-procedure.md`
 - `templates/execution-status.md`
-- `SKILL.md` (this skill), and this file.
+- `SKILL.md`, `quickref.md` (this skill), and `rules/skill-runtime.md` (Pipeline skill loading order).
+- `workflow.md`: load a Step only when it is reached, not in full.
 
 Code-change skills — load `skills/python-implementation/SKILL.md`,
 `skills/python-lint-typecheck/SKILL.md`, and `skills/python-test-and-fix/SKILL.md` at the end

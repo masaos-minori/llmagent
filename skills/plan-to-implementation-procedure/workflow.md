@@ -79,7 +79,8 @@ Read, if not already loaded this session: `routing.md`, `rules/ai-execution.md`,
 `rules/workflow-lifecycle.md`, `rules/skill-runtime.md` (Output language, Out-of-scope
 paths), `templates/traceability.md`, `templates/plan.md`,
 `templates/implementation-procedure.md`, `templates/execution-status.md`,
-`SKILL.md` (this skill), and this file.
+`SKILL.md` and `quickref.md` (this skill); load `workflow.md` by Step as reached
+(`rules/skill-runtime.md` Pipeline skill loading order), not in full.
 
 Load these at Step 3c, only when a row needs them, and reuse them for later rows:
 - `rules/coding.md` and `rules/toolchain.md` — when the row's target is a code or test file

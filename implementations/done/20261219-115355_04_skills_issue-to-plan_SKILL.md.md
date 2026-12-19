@@ -31,8 +31,6 @@ One sentence deletion from a hand-maintained instruction file.
 
 ### Details
 ```
-# Before:
-Loading the card and each Step as it is reached meets Step 0's instruction to read `workflow.md`.
 # After:
 (the sentence is deleted; the preceding sentence ends with the `view_md_sections.py` command parenthetical and the following sentence begins with "`workflow.md` holds the full per-step procedure")
 ```
@@ -59,8 +57,8 @@ Every file except this document's Target file; the `## Step` bodies and headings
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the reconciling sentence per Implementation > Details | Pending | — | — | `REQ-004` |
-| 2 | Run the Validation plan commands | Pending | — | — | gate sweep; no test changes |
+| 1 | Delete the reconciling sentence per Implementation > Details | Completed | 20261219-130636 | 20261219-130657 | 8400 -> 8302 B (-98 B as planned). Details block Before half dropped after the change landed, per the detector hint (pre-edit text in commit 930a3a532) |
+| 2 | Run the Validation plan commands | Completed | 20261219-130708 | 20261219-131300 | Targeted run (escalated: skills/*.md change, filtered full suite --testmon) 20160 passed 1 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
