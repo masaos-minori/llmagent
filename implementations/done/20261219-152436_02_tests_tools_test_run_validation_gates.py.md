@@ -41,6 +41,7 @@ Reuse the existing helpers `_ruff_gate` (line 868) and `_runner_for` (line 55); 
 ### Details
 - Docstrings name the acceptance criterion in the style of the file, for example `"""A changed tests/ Python file selects the ruff gate in fast mode (AC-001)."""`.
 - The fixture file content is documentation of the case: an 89-character top-level statement. The assertion does not depend on ruff reading it.
+- Corrected during the cycle: the statement must be a formattable shape (a dict), not a string-literal-only line. At `line-length = 88`, `ruff format` 0.15.16 does not rewrite a single-token 89-character line (string literals are never split), so a string-literal fixture would document a case the formatter does not rewrite. The committed fixture writes an 89-character dict statement, which `ruff format --check` does flag.
 
 ## Compatibility considerations
 
@@ -74,9 +75,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the fixture and the four tests | Pending | — | — | `REQ-004` |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | targeted pytest plus the `T-003` probe (`AC-005`) |
-| 3 | Run the gates for the changed files | Pending | — | — | `uv run python tools/run_validation_gates.py` |
+| 1 | Add the fixture and the four tests | Completed | 2026-12-19 | 2026-12-19 | `REQ-004`; the Procedure section lists three tests plus the fixture (this row's "four" was a miscount, recorded during the cycle); fixture content corrected to an 89-char dict statement (see Details) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | 135 tests green (3 new); ruff clean on the target; `T-003` probe: an 89-char dict statement is `Would reformat` directly and `Fail` through the gate — same verdict (`AC-005`); `tests/` and `tools/` confirmed format-clean at HEAD (968 files) |
+| 3 | Run the gates for the changed files | Completed | 2026-12-19 | 2026-12-19 | fast run: all selected gates Pass; the ruff gate now selects the changed `tests/` file itself |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

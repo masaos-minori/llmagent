@@ -16,6 +16,16 @@ with the matching reason within one window (`REQ-008`, `T-002`, `T-003`).
 
 - Observations are injected with fixed values, so the window result is deterministic rather than
   timing dependent (`T-002`).
+- Corrected in the execution cycle: `health_check` calls `run_with_db_lock` at line 148 before the
+  metric read at lines 184-185, so every `/health` read contributes its own observation to both
+  histograms inside the window it reports, and the DLQ sweep running under the `TestClient` lifespan
+  can add more. The window average is therefore the injected value divided by the number of
+  observations in that window, so the tests assert reason presence, not an exact average. The
+  landed tests inject 1.0 s instead of `0.02` and `0.06`, which keeps the diluted average above
+  `0.01` and `0.05` for any window of up to 99 and 49 observations respectively, so the assertions
+  do not depend on how many observations the request's own call and the sweep add. With the
+  procedure's original values the burst test failed in the cycle (diluted to about half the
+  threshold), which is what this correction records.
 - Each `/health` read performs its own database read through `run_with_db_lock`, which records one
   observation in both histograms. On an uncontended local test database that observation is far
   below `0.01` and `0.05`, so a window with no injected observation averages near zero and adds no
@@ -56,13 +66,16 @@ Both tests use the existing `client` fixture (line 24).
         """Burst inside one window is detected, a quiet window clears it (AC-003)."""
         import eventbus.route_helpers as rh
 
-        client.get("/health")                      # first read establishes the baseline
-        rh._db_lock_wait_time.observe(0.02)
+        client.get("/health")  # first read establishes the baseline
+        # Dominant value: the endpoint's own run_with_db_lock observation and any sweep
+        # observation in the same window are averaged with it, so the injected burst has to
+        # stay above the threshold after that dilution.
+        rh._db_lock_wait_time.observe(1.0)
         resp = client.get("/health")
         assert resp.status_code == 503
         assert "lock_wait_high" in resp.json()["degraded_reasons"]
 
-        resp = client.get("/health")               # no observation added in this window
+        resp = client.get("/health")  # no injected observation in this window
         assert resp.status_code == 200
         reasons = resp.json()["degraded_reasons"]
         assert "lock_wait_high" not in reasons
@@ -90,6 +103,10 @@ Both tests use the existing `client` fixture (line 24).
 - No `patch(` call is added, so `uv run python tools/check_mock_patch_targets.py` stays clear.
 - Keep the assertion style of the file (`resp.json()["degraded_reasons"]`), and keep the `#` comments
   that name the window each read belongs to.
+- Corrected in the execution cycle: the second test's docstring as first written is 95 characters, so
+  it is wrapped over two lines in the landed code to stay inside the 88-character convention; the
+  first test's inline comment says "no injected observation in this window" because the read's own
+  `run_with_db_lock` call does add an observation to that window.
 
 ## Compatibility considerations
 
@@ -132,8 +149,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two window tests to `TestHealth` | Pending | — | — | `REQ-008`, `T-002`, `T-003` |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | targeted pytest in both modes, ruff, mypy, taxonomy, patch targets, coverage |
+| 1 | Add the two window tests to `TestHealth` | Completed | 2026-12-19 | 2026-12-19 | `REQ-008`, `T-002`, `T-003`; the two tests landed inside `TestHealth`, after `test_health_endpoint_metrics_unavailable_degrades_gracefully`; injected values corrected to dominant (see Assumptions) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | this file 47 passed (45 existing + 2 new, `AC-005`); `tests/eventbus` green in serial (746) and `-n logical` (746), `AC-006`; three repeats with `--randomly-seed` green; ruff and `mypy` clean; taxonomy and patch targets no findings; coverage recorded with the release unit's full run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

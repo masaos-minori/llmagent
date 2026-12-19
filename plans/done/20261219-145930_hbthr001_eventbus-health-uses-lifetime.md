@@ -193,13 +193,13 @@ Module size headroom (`tools/fill_affected_areas.py`, 2026-12-19): `scripts/even
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace `get_histogram_avg` with the windowed helper, state, and reset function | In Progress | — | — | `scripts/eventbus/route_helpers.py` |
-| 2 | Switch the two capacity reasons to the windowed average with the first-read rule | In Progress | — | — | `scripts/eventbus/health_route.py` |
-| 3 | Add helper and endpoint tests in both directions | In Progress | — | — | `tests/eventbus/test_eventbus_route_helpers_metrics.py`, `tests/eventbus/test_eventbus_health.py` |
-| 4 | Add the autouse window-reset fixture | In Progress | — | — | `tests/eventbus/conftest.py` |
-| 5 | Document the window definition, first-read rule, and recovery behaviour | In Progress | — | — | `docs/24_eventbus/eventbus_10_health_endpoint.md` |
-| 6 | Regenerate the eventbus manifest and the guarded block | In Progress | — | — | `registry/manifests/eventbus_api.yaml`, `docs/24_eventbus/eventbus_08_reference_api.md` |
-| 7 | Run gates, contracts, docs checks, coverage, and `diff-cover --fail-under=90` | Pending | — | — | all target rows |
+| 1 | Replace `get_histogram_avg` with the windowed helper, state, and reset function | Completed | — | 20261219-191339 | `scripts/eventbus/route_helpers.py` |
+| 2 | Switch the two capacity reasons to the windowed average with the first-read rule | Completed | — | 20261219-191339 | `scripts/eventbus/health_route.py` |
+| 3 | Add helper and endpoint tests in both directions | Completed | — | 20261219-191339 | `tests/eventbus/test_eventbus_route_helpers_metrics.py`, `tests/eventbus/test_eventbus_health.py` |
+| 4 | Add the autouse window-reset fixture | Completed | — | 20261219-191339 | `tests/eventbus/conftest.py` |
+| 5 | Document the window definition, first-read rule, and recovery behaviour | Completed | — | 20261219-191339 | `docs/24_eventbus/eventbus_10_health_endpoint.md` |
+| 6 | Regenerate the eventbus manifest and the guarded block | Completed | — | — | guarded block and manifest regenerated with generate_reference_table.py --type eventbus --manifests; --check reports no drift |
+| 7 | Run gates, contracts, docs checks, coverage, and `diff-cover --fail-under=90` | Completed | — | — | all gates Pass; diff-cover 93 percent, health_route.py 100, route_helpers.py 93.1 with missing lines 44 and 68, against the recorded 98.08 and 95.51 baselines |
 | 8 | Deploy hand-off: Pending, `scripts/` files change; gated on the owner deploy decision for this batch | Pending | — | — | `scripts/eventbus/route_helpers.py`, `scripts/eventbus/health_route.py` |
 
 ### Blocker Log
@@ -210,14 +210,14 @@ Module size headroom (`tools/fill_affected_areas.py`, 2026-12-19): `scripts/even
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-154421_01_scripts_eventbus_route_helpers.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261219-154421_02_scripts_eventbus_health_route.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261219-154421_03_tests_eventbus_test_eventbus_route_helpers_metrics.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-154421_04_tests_eventbus_test_eventbus_health.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-154421_05_tests_eventbus_conftest.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-154421_06_docs_24_eventbus_eventbus_10_health_endpoint.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261219-154421_07_docs_24_eventbus_eventbus_08_reference_api.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261219-154421_08_registry_manifests_eventbus_api.yaml.md | 4 | Procedure | Pending | — | — |
+| implementations/20261219-154421_01_scripts_eventbus_route_helpers.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261219-154421_02_scripts_eventbus_health_route.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261219-154421_03_tests_eventbus_test_eventbus_route_helpers_metrics.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-154421_04_tests_eventbus_test_eventbus_health.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-154421_05_tests_eventbus_conftest.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-154421_06_docs_24_eventbus_eventbus_10_health_endpoint.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261219-154421_07_docs_24_eventbus_eventbus_08_reference_api.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261219-154421_08_registry_manifests_eventbus_api.yaml.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

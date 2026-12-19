@@ -7,9 +7,13 @@ classifies from another test's window (`REQ-006`, `AC-007`).
 **Release unit**: N/A: not part of a release unit
 
 - In scope: `tests/eventbus/conftest.py` — one new autouse fixture.
-- Out of scope: the existing helper at lines 18-34, the three existing autouse fixtures at lines 37,
-  55, and 77, and the unexecuted procedure
+- Out of scope: the existing helper at lines 18-34, the four existing autouse fixtures at lines 37,
+  83, 101, and 123, and the unexecuted procedure
   `implementations/20261219-120005_01_tests_eventbus_conftest.py.md`.
+  Corrected in the execution cycle: this row named three fixtures at lines 37, 55, and 77; the file
+  has four autouse fixtures (`_reset_db_health_metrics` 37, `_reset_db_conn_state` 83,
+  `_reset_auth_state` 101, `_fast_sse_poll` 123), and lines 55 and 77 are statements inside
+  `_reset_db_health_metrics`, not fixture definitions.
 
 ## Assumptions
 
@@ -41,7 +45,8 @@ classifies from another test's window (`REQ-006`, `AC-007`).
 
 ### Procedure
 1. Add `_reset_window_state` (new) after the helper (`tests/eventbus/conftest.py` lines 18-34),
-  before `_reset_db_conn_state` at line 37.
+  before the first autouse fixture at line 37 (`_reset_db_health_metrics`; the row named
+  `_reset_db_conn_state`, which is at line 83 — corrected in the execution cycle).
 
 ### Method
 ```python
@@ -61,8 +66,11 @@ def _reset_window_state() -> Generator[None]:
 ```
 
 ### Details
-- Keep the precedent comment at lines 14-15; the new fixture is the second reset fixture that
-  follows that precedent.
+- Keep the precedent comment at lines 14-15; the new fixture is the fourth `_reset_*` fixture that
+  follows that precedent (`_reset_db_health_metrics` 37, `_reset_db_conn_state` 83,
+  `_reset_auth_state` 101, then the new `_reset_window_state` after the helper). Corrected in the
+  execution cycle: the row said "second", which counted only the fixtures that existed when the
+  procedure was written for a smaller file.
 
 ## Compatibility considerations
 
@@ -102,8 +110,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the autouse window-reset fixture | Pending | — | — | `REQ-006` |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | both pytest modes, `check_conftest_integrity.py`, ruff, mypy |
+| 1 | Add the autouse window-reset fixture | Completed | 2026-12-19 | 2026-12-19 | `REQ-006`; landed at line 37, immediately after the helper and before `_reset_db_health_metrics` (now line 51), which is the first of the four autouse fixtures |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff format/check clean; `mypy` clean; `check_conftest_integrity.py` no findings; `tests/eventbus` 744 passed in serial and 744 in `-n logical` (`AC-006`) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

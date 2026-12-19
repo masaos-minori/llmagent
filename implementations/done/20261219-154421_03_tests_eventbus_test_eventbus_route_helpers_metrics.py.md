@@ -42,7 +42,9 @@ the exception path still yields `0.0`, and `reset_window_state()` clears the sta
 `tests/eventbus/test_eventbus_route_helpers_metrics.py`
 
 ### Procedure
-1. Add `TestWindowAverage` (new) after `TestRunWithDbLockMetrics` (line 123).
+1. Add `TestWindowAverage` (new) after `TestRunWithDbLockMetrics` (line 123). In the cycle the class
+   body was the last class in `tests/eventbus/test_eventbus_route_helpers_metrics.py`, so the new class
+   is appended after it at the end of the file, at the start of the appended block.
 2. Add `test_first_read_stores_baseline_and_returns_no_window_value` (new).
 3. Add `test_second_read_returns_delta_average` (new).
 4. Add `test_empty_window_returns_no_window_value` (new).
@@ -93,6 +95,10 @@ The exception-path test patches the instance attribute:
   which is the behaviour the fixture in row 5 depends on.
 - Import `get_window_avg` (new, row 1) and `reset_window_state` (new, row 1) inside each test body,
   which is this file's existing style; do not add a module-level import.
+- Corrected in the execution cycle: inside each test body the plain `import eventbus.route_helpers as
+  rh` is written before the `from eventbus.route_helpers import ...` line, because ruff's isort rule
+  (`I`) orders a plain import ahead of a from-import in the same block; the Method snippet above had
+  the reverse order and fails `ruff check`.
 
 ## Compatibility considerations
 
@@ -133,8 +139,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `TestWindowAverage` (new) and the five tests | Pending | — | — | `REQ-008`, `T-001` |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | targeted pytest, both modes, ruff, mypy, taxonomy, patch targets |
+| 1 | Add `TestWindowAverage` (new) and the five tests | Completed | 2026-12-19 | 2026-12-19 | `REQ-008`, `T-001`; `TestWindowAverage` appended after `TestRunWithDbLockMetrics`, the last class in the file |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | 10 passed in this file (5 existing + 5 new); `tests/eventbus` green in serial (744) and `-n logical` (744); ruff and `mypy` clean; `check_test_taxonomy.py`, `check_mock_patch_targets.py` no findings |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -103,8 +103,8 @@ N/A: revert the commit together with the release unit, including the doc block.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the manifest entries with the generator | Pending | — | — | `REQ-001`, `REQ-009` |
-| 2 | Run the generated-block check named in `rules/tool-gates.md` | Pending | — | — | `generate_reference_table.py --check`, `tests/tools/test_generate_reference_table.py` |
+| 1 | Regenerate the manifest entries with the generator | Completed | 2026-12-19 | 2026-12-19 | `REQ-001`, `REQ-009`; ran `uv run python tools/generate_reference_table.py --type eventbus --manifests` after row 1; in `registry/manifests/eventbus_api.yaml` the replaced entry keeps its position as the first `route_helpers.py` entry, followed by the added `reset_window_state` entry before `get_counter_value`; the same run re-rendered row 7. `registry/manifests/eventbus_route_roles.yaml` was rewritten with no content change. Summary text differs from the Method wording only in the `reset_window_state` row, which is the generator's output from row 1's docstring first line (see row 1 Details correction) |
+| 2 | Run the generated-block check named in `rules/tool-gates.md` | Completed | 2026-12-19 | 2026-12-19 | `generate_reference_table.py --check` reports no drift (`AC-009`); `tests/tools/test_generate_reference_table.py` 34 passed; `check_skills_references.py` not applicable, no instruction file touched by the run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

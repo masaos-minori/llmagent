@@ -160,12 +160,12 @@ Extend the existing fast-mode ruff gate's path patterns to `tests/` and `tools/`
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend `ruff_format_check_changed` patterns to `tests/` and `tools/` | In Progress | — | — | `tools/_validation_gate_defs.py` |
-| 2 | Add selection and fail tests for a changed `tests/`/`tools/` Python file | In Progress | — | — | `tests/tools/test_run_validation_gates.py` |
-| 3 | Rewrite the ruff row scope wording and record the hook-rev policy | In Progress | — | — | `rules/tool-gates.md` |
-| 4 | Re-record the `rules/tool-gates.md` size baseline entry in the same change | In Progress | — | — | `tools/check_skill_size_baseline.txt` |
-| 5 | Update `rules/toolchain.md` section 1 scope wording | In Progress | — | — | `rules/toolchain.md` |
-| 6 | Run gates, drift, skill-size, and the regression probe; deploy hand-off `N/A` (no `scripts/` or `config/` change) | Pending | — | — | all target rows |
+| 1 | Extend `ruff_format_check_changed` patterns to `tests/` and `tools/` | Completed | — | 20261219-183319 | `tools/_validation_gate_defs.py` |
+| 2 | Add selection and fail tests for a changed `tests/`/`tools/` Python file | Completed | — | 20261219-183319 | `tests/tools/test_run_validation_gates.py` |
+| 3 | Rewrite the ruff row scope wording and record the hook-rev policy | Completed | — | 20261219-183319 | `rules/tool-gates.md` |
+| 4 | Re-record the `rules/tool-gates.md` size baseline entry in the same change | Completed | — | 20261219-183319 | `tools/check_skill_size_baseline.txt` |
+| 5 | Update `rules/toolchain.md` section 1 scope wording | Completed | — | 20261219-183319 | `rules/toolchain.md` |
+| 6 | Run gates, drift, skill-size, and the regression probe; deploy hand-off `N/A` (no `scripts/` or `config/` change) | Completed | — | — | gates, drift, skill-size, T-003, full suite run in cycle; deploy hand-off N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -175,11 +175,11 @@ Extend the existing fast-mode ruff gate's path patterns to `tests/` and `tools/`
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-152436_01_tools__validation_gate_defs.py.md | 1,6 | Procedure | Pending | — | — |
-| implementations/20261219-152436_02_tests_tools_test_run_validation_gates.py.md | 2,6 | Procedure | Pending | — | — |
-| implementations/20261219-152436_03_rules_tool-gates.md.md | 3,4,6 | Procedure | Pending | — | — |
-| implementations/20261219-152436_04_tools_check_skill_size_baseline.txt.md | 4,6 | Procedure | Pending | — | — |
-| implementations/20261219-152436_05_rules_toolchain.md.md | 5,6 | Procedure | Pending | — | — |
+| implementations/20261219-152436_01_tools__validation_gate_defs.py.md | 1,6 | Procedure | Completed | — | — |
+| implementations/20261219-152436_02_tests_tools_test_run_validation_gates.py.md | 2,6 | Procedure | Completed | — | — |
+| implementations/20261219-152436_03_rules_tool-gates.md.md | 3,4,6 | Procedure | Completed | — | — |
+| implementations/20261219-152436_04_tools_check_skill_size_baseline.txt.md | 4,6 | Procedure | Completed | — | — |
+| implementations/20261219-152436_05_rules_toolchain.md.md | 5,6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

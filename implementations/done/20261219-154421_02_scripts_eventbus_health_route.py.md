@@ -21,7 +21,12 @@ thresholds, and the `metrics` keys stay unchanged (`REQ-004`, `REQ-005`).
 - The classification block is not refactored: the two guards are the only change, so `health_check`
   (`scripts/eventbus/health_route.py` line 134) keeps its recorded `E(39)` radon rank. The Plan's
   predictable-fallout cell named the function health_route_check; corrected in the Plan to
-  `health_check` at line 134.
+  `health_check` at line 134. Corrected in the execution cycle: the two `is not None` guards add
+  boolean-operator complexity, so `radon cc` now reports `health_check` at `F (43)`, not `E (39)`.
+  There is no recorded radon baseline for this module (`tools/` has no radon baseline file, and
+  `run_refactor_validation.py`'s grade gate applies only to files under refactor), so the rank move
+  is a recorded deviation, not a gate failure. Any spelling of the first-read guard adds complexity,
+  so the rank cannot be kept at `E (39)` without refactoring the block, which this row excludes.
 
 ## Design decisions
 
@@ -41,7 +46,7 @@ thresholds, and the `metrics` keys stay unchanged (`REQ-004`, `REQ-005`).
 `scripts/eventbus/health_route.py`
 
 ### Procedure
-1. Line 30: replace the imported `get_histogram_avg` with `get_window_avg` (new, row 1).
+1. Line 30: replace the imported lifetime-average helper name with `get_window_avg` (new, row 1).
 2. Lines 184-185: read the window values; keep line 186 (`lock_contention_total`) unchanged.
 3. Lines 192-195: add the `is not None` guard before each threshold comparison.
 4. Lines 353-354: map no-window to `0.0`; keys line 352 and line 355 unchanged.
@@ -121,10 +126,10 @@ Revert the commit together with rows 1, 6, 7, and 8, the release unit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Switch the two capacity reasons to the windowed average with the first-read rule | Pending | — | — | `REQ-004`, `REQ-005` |
-| 2 | Add or update tests per Validation plan | Pending | — | — | the tests are row 4's own document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | ruff, mypy, `lint-imports`, module size, docstrings, generated-block check, coverage |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | rows 6, 7, 8 hold the documentation |
+| 1 | Switch the two capacity reasons to the windowed average with the first-read rule | Completed | 2026-12-19 | 2026-12-19 | `REQ-004`, `REQ-005`; import line 30, reads 184-185, guards 192-195, `metrics` 353-354; all four changed lines under 88 chars |
+| 2 | Add or update tests per Validation plan | N/A | — | 2026-12-19 | the tests are row 4's own document; the existing 45 tests in `tests/eventbus/test_eventbus_health.py` pass unchanged, which is `AC-005` |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff format/check clean; `mypy` clean; `lint-imports` 10 kept 0 broken; module size OK; `check_docstrings.py` OK; radon `F (43)` (deviation, see Assumptions); `generate_reference_table.py --check` deferred to rows 7-8 regeneration |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | 2026-12-19 | rows 6, 7, 8 hold the documentation |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

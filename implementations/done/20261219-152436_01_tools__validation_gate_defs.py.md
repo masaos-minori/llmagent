@@ -73,10 +73,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend the `ruff_format_check_changed` `patterns` tuple | Pending | — | — | `REQ-001` |
-| 2 | Add or update tests per Validation plan | Pending | — | — | tests are row 2's own document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | selection tests, ruff on the target, drift |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | rows 3 and 5 hold the wording changes |
+| 1 | Extend the `ruff_format_check_changed` `patterns` tuple | Completed | 2026-12-19 | 2026-12-19 | `REQ-001`; tuple split over lines, `scripts/` globs kept first |
+| 2 | Add or update tests per Validation plan | N/A | — | — | tests are row 2's own document |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | 132 selection tests green; ruff clean on the target; drift 0 errors; fast run selected the ruff gate for the changed `tools/` file (AC-001 direct evidence) |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | rows 3 and 5 hold the wording changes |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

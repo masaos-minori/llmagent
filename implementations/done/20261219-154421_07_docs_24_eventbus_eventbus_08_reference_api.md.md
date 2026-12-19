@@ -49,6 +49,10 @@ what it writes.
 
 ### Details
 - Keep the guard comment lines 45 and 150 and the intro line 46 unchanged.
+- Corrected in the execution cycle: the generator writes the summary from the first docstring line, so
+  the landed row for `reset_window_state` reads "Clear every window baseline so the next read starts a
+  new window." rather than the wording above, and `hist` appears as ``hist`` because that is how the
+  docstring quotes it. Both are the generator's output, which is what the row must commit.
 
 ## Compatibility considerations
 
@@ -84,8 +88,8 @@ N/A: revert the commit together with the release unit, including the manifest ro
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the guarded block with the generator | Pending | — | — | `REQ-001`, `REQ-009` |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | `generate_reference_table.py --check`, `check_docs_structure.py`, `check_docs_quality.py` |
+| 1 | Regenerate the guarded block with the generator | Completed | 2026-12-19 | 2026-12-19 | `REQ-001`, `REQ-009`; ran `uv run python tools/generate_reference_table.py --type eventbus --manifests` after rows 1 and 8; landed rows 139 (`get_window_avg`) and 140 (`reset_window_state`), before `get_counter_value` at 141; guard comments 45 and 150 and intro line 46 unchanged |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 2026-12-19 | 2026-12-19 | `generate_reference_table.py --check` no drift; `check_docs_structure.py docs/24_eventbus/*.md` pass; `check_docs_quality.py` pass; `tests/tools/test_generate_reference_table.py` 34 passed; file 18384 B against the 65536 B limit |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

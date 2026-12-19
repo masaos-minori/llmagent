@@ -84,7 +84,13 @@ N/A: revert the commit together with the release unit.
 - `uv run python tools/check_docs_structure.py docs/24_eventbus/*.md` — pass.
 - `uv run python tools/check_docs_content_policy.py --strict` — pass.
 - `uv run python tools/detect_stale_references.py docs/24_eventbus/eventbus_10_health_endpoint.md` —
-  pass.
+  pass. Corrected in the execution cycle: this does not pass. The checker reads the backticked endpoint
+  path `/health` as a source file path and reports `source_missing: Source file does not exist: /health`,
+  exit 1, before and after this change (reproduced against `HEAD`). The checker is not selected for
+  `docs/*.md` by `rules/tool-gates.md` (its row covers procedure documents), so this is not a gate
+  failure for the change; the procedure document itself passes. The `/health` reading is a checker
+  limitation, recorded here rather than changed in the document, and an owner decision is needed if the
+  checker is expected to skip endpoint paths.
 
 ## Completion criteria
 
@@ -101,8 +107,8 @@ N/A: revert the commit together with the release unit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the two reason rows and add the Metric Semantics bullet | Pending | — | — | `REQ-009` |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | `check_docs_quality.py`, `check_docs_structure.py`, `check_docs_content_policy.py --strict`, `detect_stale_references.py` |
+| 1 | Replace the two reason rows and add the Metric Semantics bullet | Completed | 2026-12-19 | 2026-12-19 | `REQ-009`; the two rows landed in `docs/24_eventbus/eventbus_10_health_endpoint.md` Degraded Reasons table, and the new bullet is the second bullet of Metric Semantics, which moves the slow-consumer bullet down by one line; the Method's "no longer drives" wording is written as "do not use", active prose without past-change narrative |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 2026-12-19 | 2026-12-19 | `check_docs_quality.py` pass; `check_docs_structure.py` pass; `check_docs_content_policy.py --strict` no issues; size 10620 B against the 65536 B limit |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -72,8 +72,8 @@ Revert the commit together with `rules/tool-gates.md` (row 3), the release unit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-record the `rules/tool-gates.md` entry with the dated note | Pending | — | — | `REQ-007` |
-| 2 | Run the documentation checker named in `rules/tool-gates.md` | Pending | — | — | `uv run python tools/check_skill_size.py` |
+| 1 | Re-record the `rules/tool-gates.md` entry with the dated note | Completed | 2026-12-19 | 2026-12-19 | `REQ-007`; entry written as the measured 21269 B, not the projected 21218 B (landed row 713 B); done in the same change as the row, edited directly to avoid `--update-baseline` re-recording any other over-limit file |
+| 2 | Run the documentation checker named in `rules/tool-gates.md` | Completed | 2026-12-19 | 2026-12-19 | `check_skill_size.py` exit 0; `--headroom` shows 21269/21269 = 0 B as expected; 27 size-gate tests green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
