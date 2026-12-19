@@ -475,9 +475,14 @@ entries:
   summary: Dedicated retention maintenance task (ADR-006 Decision Detail 20, INV-22).
 - file: scripts/eventbus/route_helpers.py
   kind: function
-  name: get_histogram_avg
-  signature: def get_histogram_avg(hist) -> float
-  summary: Return the average observation for a Histogram via the public API.
+  name: get_window_avg
+  signature: def get_window_avg(hist) -> float | None
+  summary: Return the average observation added since the previous read of ``hist``.
+- file: scripts/eventbus/route_helpers.py
+  kind: function
+  name: reset_window_state
+  signature: def reset_window_state() -> None
+  summary: Clear every window baseline so the next read starts a new window.
 - file: scripts/eventbus/route_helpers.py
   kind: function
   name: get_counter_value

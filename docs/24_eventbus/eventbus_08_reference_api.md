@@ -136,7 +136,8 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `count_blocked_events` | `def count_blocked_events(conn) -> tuple[int, int]` | Return (blocked Event count, retained Event count) for the health signal. |
 |  | `run_retention_cycle` | `def run_retention_cycle(conn, clock) -> dict[str, Any]` | Run one retention cycle and return its outcome. |
 |  | `retention_loop` | `async def retention_loop(app) -> None` | Dedicated retention maintenance task (ADR-006 Decision Detail 20, INV-22). |
-| `scripts/eventbus/route_helpers.py` | `get_histogram_avg` | `def get_histogram_avg(hist) -> float` | Return the average observation for a Histogram via the public API. |
+| `scripts/eventbus/route_helpers.py` | `get_window_avg` | `def get_window_avg(hist) -> float \| None` | Return the average observation added since the previous read of ``hist``. |
+|  | `reset_window_state` | `def reset_window_state() -> None` | Clear every window baseline so the next read starts a new window. |
 |  | `get_counter_value` | `def get_counter_value(counter) -> int` | Return the current value of a Counter via the public API. |
 |  | `get_db` | `def get_db(request) -> Any` | Return the app state DB connection or raise RuntimeError. |
 |  | `get_config` | `def get_config(request) -> Any` | Return the app state config or raise RuntimeError. |

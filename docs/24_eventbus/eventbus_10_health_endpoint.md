@@ -55,8 +55,8 @@ Current behavior of expired grants: the sweep is the only mechanism that removes
 | `broker_queue_backlog_high` | The queue backlog exceeds the configured backlog threshold |
 | `slow_consumers_detected` | One or more subscribers are slow |
 | `subscribers_at_capacity` | Active subscribers are at the configured capacity |
-| `lock_wait_high` | The average database lock wait exceeds its threshold |
-| `query_duration_high` | The average query duration exceeds its threshold |
+| `lock_wait_high` | The windowed average database lock wait exceeds its threshold |
+| `query_duration_high` | The windowed average query duration exceeds its threshold |
 | `retention_task_stopped` | The retention task has stopped while retention is enabled; never emitted while retention is disabled |
 | `db_size_high`, `wal_size_high`, `free_disk_low`, `purge_lag_high`, `retention_blocked_high`, `retention_last_result_failed` | Signal-derived reasons; see Retention and Capacity Signals |
 
@@ -100,6 +100,7 @@ Not implemented (a stated gap, not a closed claim): the archive and dead-letter 
 ## Metric Semantics
 
 - Lock wait and query duration are independent measurements: lock wait is the time spent waiting for the database lock, and query duration is the execution time while holding it (also recorded when the callback raises). `lock_wait_high` and `query_duration_high` compare against separate thresholds.
+- `lock_wait_high` and `query_duration_high` compare the windowed average against their thresholds. The window is the interval between successive `/health` reads, so the practical window equals the monitoring cadence and a long gap between reads covers a longer span. The first read establishes the baseline and reports `0.0` with no window-based reason; classification starts at the second read. A window with no new observation has no window value, so a reason raised by a burst clears on the next read once traffic is quiet, which is the intended recovery behaviour. These two reasons do not use the per-process lifetime average; `lock_contention_total` stays cumulative.
 - The slow-consumer gauge reports the current number of slow consumers, not a cumulative count. It is refreshed on every `/health` read and whenever a subscriber is removed, and is zero at shutdown; it is not refreshed when a queue drains by itself, so it can keep a previous value until the next read or removal. The `slow_consumers` field in the body is always computed fresh.
 
 ## Keywords

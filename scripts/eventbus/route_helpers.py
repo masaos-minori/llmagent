@@ -4,6 +4,7 @@ import asyncio
 import logging
 import time
 from typing import TYPE_CHECKING, Any, cast
+from weakref import WeakKeyDictionary
 
 from fastapi import Request
 from prometheus_client import Counter, Histogram
@@ -28,27 +29,60 @@ _db_lock_contention = Counter(
     "Number of database lock contention events",
 )
 
+# Window state: cumulative (sum, count) seen at the previous read of each collector.
+# Weak keys so an entry is dropped when its collector is garbage collected.
+_window_state: WeakKeyDictionary[Histogram, tuple[float, int]] = WeakKeyDictionary()
 
-def get_histogram_avg(hist: Histogram) -> float:
-    """Return the average observation for a Histogram via the public API.
 
-    Returns 0.0 if the histogram has no observations or if the API is unavailable.
+def _histogram_totals(hist: Histogram) -> tuple[float, int] | None:
+    """Cumulative `_sum` and `_count` for a Histogram via the public API.
+
+    Returns None when the collector reports no samples.
+    """
+    metrics = list(hist.collect())
+    if not metrics:
+        return None
+    total_sum = 0.0
+    total_count = 0
+    for metric in metrics:
+        for sample in metric.samples:
+            if sample.name.endswith("_sum"):
+                total_sum += sample.value
+            elif sample.name.endswith("_count"):
+                total_count += int(sample.value)
+    return total_sum, total_count
+
+
+def get_window_avg(hist: Histogram) -> float | None:
+    """Return the average observation added since the previous read of ``hist``.
+
+    Returns None when no window value exists: the first read stores the baseline, and a
+    window with no new observation has no average. Returns 0.0 when the public API is
+    unavailable, which is the fallback the replaced lifetime-average helper had.
     """
     try:
-        metrics = list(hist.collect())
-        if not metrics:
-            return 0.0
-        total_sum = 0.0
-        total_count = 0
-        for metric in metrics:
-            for sample in metric.samples:
-                if sample.name.endswith("_sum"):
-                    total_sum += sample.value
-                elif sample.name.endswith("_count"):
-                    total_count += int(sample.value)
-        return total_sum / total_count if total_count > 0 else 0.0
+        totals = _histogram_totals(hist)
     except (AttributeError, TypeError, ZeroDivisionError, ValueError):
         return 0.0
+    if totals is None:
+        return None
+    baseline = _window_state.get(hist)
+    _window_state[hist] = totals
+    if baseline is None:
+        return None
+    delta_count = totals[1] - baseline[1]
+    if delta_count == 0:
+        return None
+    return (totals[0] - baseline[0]) / delta_count
+
+
+def reset_window_state() -> None:
+    """Clear every window baseline so the next read starts a new window.
+
+    Tests reset through the autouse fixture in tests/eventbus/conftest.py so no test
+    classifies from another test's window.
+    """
+    _window_state.clear()
 
 
 def get_counter_value(counter: Counter) -> int:

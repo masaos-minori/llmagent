@@ -27,7 +27,7 @@ from eventbus.route_helpers import (
     get_config,
     get_counter_value,
     get_db,
-    get_histogram_avg,
+    get_window_avg,
     run_with_db_lock,
 )
 
@@ -181,17 +181,17 @@ async def health_check(
         degraded_reasons.append("broker_unavailable")
 
     # Database-lock contention metrics
-    lock_wait_avg = get_histogram_avg(_db_lock_wait_time)
-    query_dur_avg = get_histogram_avg(_db_query_duration)
+    lock_wait_avg = get_window_avg(_db_lock_wait_time)
+    query_dur_avg = get_window_avg(_db_query_duration)
     lock_contention_total = get_counter_value(_db_lock_contention)
 
     # Capacity limit checks
     capacity_degraded_reasons: list[str] = []
     if active_subscribers >= config.subscriber_count:
         capacity_degraded_reasons.append("subscribers_at_capacity")
-    if lock_wait_avg > 0.01:
+    if lock_wait_avg is not None and lock_wait_avg > 0.01:
         capacity_degraded_reasons.append("lock_wait_high")
-    if query_dur_avg > 0.05:
+    if query_dur_avg is not None and query_dur_avg > 0.05:
         capacity_degraded_reasons.append("query_duration_high")
 
     degraded_reasons.extend(capacity_degraded_reasons)
@@ -350,8 +350,8 @@ async def health_check(
             "duplicate_connection_rejections": duplicate_connection_rejections,
             "degraded_reasons": degraded_reasons,
             "metrics": {
-                "lock_wait_avg_seconds": round(lock_wait_avg, 6),
-                "query_duration_avg_seconds": round(query_dur_avg, 6),
+                "lock_wait_avg_seconds": round(lock_wait_avg or 0.0, 6),
+                "query_duration_avg_seconds": round(query_dur_avg or 0.0, 6),
                 "lock_contention_total": int(lock_contention_total),
             },
             "liveness": liveness,
