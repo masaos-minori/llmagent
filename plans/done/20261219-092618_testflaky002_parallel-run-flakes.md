@@ -129,8 +129,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the autouse `_reset_db_health_metrics` fixture to `tests/eventbus/conftest.py` and run the eventbus package serial and parallel | Pending | — | — | `REQ-001`, `REQ-002`, `REQ-005` |
-| 2 | Add `@settings(deadline=None, derandomize=True)` to `test_check_repo_path_equivalence` and re-run the git module | Pending | — | — | `REQ-003`, `REQ-005` |
+| 1 | Add the autouse `_reset_db_health_metrics` fixture to `tests/eventbus/conftest.py` and run the eventbus package serial and parallel | In Progress | — | — | `REQ-001`, `REQ-002`, `REQ-005` |
+| 2 | Add `@settings(deadline=None, derandomize=True)` to `test_check_repo_path_equivalence` and re-run the git module | In Progress | — | — | `REQ-003`, `REQ-005` |
 | 3 | Run the mutation probes, static checks, diff-scope check, and the ten filtered full parallel runs; record root causes in the commit message | Pending | — | — | `REQ-002`, `REQ-004`, `REQ-005` |
 
 ### Blocker Log
@@ -141,7 +141,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-120005_01_tests_eventbus_conftest.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261219-120005_02_tests_mcp_servers_git_test_mcp_git.py.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -163,3 +164,5 @@ N/A: no release unit
 | REQ-003 | Issue `Required Changes` item 2; Step 2 evidence: 400000-sample fuzz with 0 divergences, no stored counterexample, `settings.default` deadline 200 ms with `too_slow` enforced | `tests/mcp_servers/git/test_mcp_git.py` | 2, 3 | AC-1, AC-2, AC-4 | `tests/mcp_servers/git/test_mcp_git.py` | Derived from confirmed evidence |
 | REQ-005 | Issue `Constraints` (no weakened assertion, no skip/xfail, tests must not touch `/opt/llm`) | `tests/mcp_servers/git/test_mcp_git.py` | 2, 3 | AC-1, AC-2, AC-4 | `tests/mcp_servers/git/test_mcp_git.py` | Explicit in issue |
 | REQ-004 | Issue `Required Changes` item 3 (record the root cause per test) | N/A: verification only, no file row | 3 | AC-5 | AC-5 commit-message check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-120005 -->
