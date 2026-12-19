@@ -33,7 +33,7 @@ upstream phases, this phase legitimately modifies source code and `docs/*.md`.
 | 6 | Validate documentation | Check the Step 5 edits, or skip if none. |
 | 7 | Move the completed implementation procedure file | `git mv` only, once Steps 2-6 pass. |
 
-Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 7 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/code-implementation/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). `workflow.md` holds the full per-step procedure and multi-file processing rules and wins over the card on any difference.
+Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 7 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/code-implementation/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). Read a `workflow-edge.md` section the same way, with `--section` set to its full heading line (`### ...`, or `## ...` where the edge file uses it). `workflow.md` holds the full per-step procedure and multi-file processing rules and wins over the card on any difference.
 See `templates/implementation-procedure.md` for the input document's structure.
 
 ## Core Execution Rules

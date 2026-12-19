@@ -1,32 +1,32 @@
 ## Goal
-Drop the restated prohibition list from the direct-command bullet of Step 10 (`REQ-003`).
+Replace the restated exit-code handling in Step 3a by a reference, keeping the local command and the `--drift` step (`REQ-002`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-In scope: the `Direct command (fallback)` bullet. Out of scope: the rule that the direct command skips the `Frozen` check (it is in the previous bullet) and every other line.
+In scope: the freshness sentences of Step 3a. Out of scope: the `--drift` sentence and every other Step.
 
 ## Assumptions
 - Plan Step 8b overlap judgment: the earlier Plans (ambiguous instructions, pointer lookups, Step 0 load scope) edit other lines of the same files; read the current text before editing.
 - The exit codes were checked against `tools/check_evidence_freshness.py` at procedure time: 0 when no cited file changed, 1 when a file changed, is uncommitted, or is unrecorded, 2 on a failure.
 
 ## Design decisions
-- Step 10 already applies `rules/workflow-lifecycle.md` Archival Move by reference at its start, so the bullet keeps only the command and a pointer.
+- Keep the local `check {plan_path}` command so the step is runnable on its own; move only the interpretation of the exit codes.
 
 ## Alternatives considered
 N/A: no alternative adopted.
 
 ## Implementation
 ### Target file
-`skills/issue-to-plan/workflow.md`
+`skills/plan-to-implementation-procedure/workflow.md`
 
 ### Procedure
 Apply the replacement under Details, then re-read the edited text.
 
 ### Method
-Exact-text replacement (the sentence wraps across lines); confirm Step 10 still cites Archival Move and still says the direct command skips the `Frozen` check.
+Exact-text replacement; `rg -n "re-verify only the files"` must return no line afterwards; measure the size.
 
 ### Details
-Replace `Direct command (fallback): `git mv issues/{filename}.md issues/done/{filename}.md`. No `mv`, `cp` + `rm`, file-copy APIs, or other method.` by `Direct command (fallback): `git mv issues/{filename}.md issues/done/{filename}.md` (prohibitions: `rules/workflow-lifecycle.md` Archival Move).` The text spans three lines near the end of Step 10.
+In Step 3a, replace `Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}`. Exit 0: nothing cited changed since the recorded `Evidence revision`; MUST NOT re-verify. Exit 1 (a re-verify signal, not a defect): re-verify only the files on its `changed:`, `uncommitted:`, `unrecorded:` lines. Exit 2 or a tool failure: verify all claims.` by `Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}` and act on its exit code as `rules/ai-execution.md` Adversarial Verification (Base) states (exit 0: MUST NOT re-verify).` Keep the following `path:LINE` sentence unchanged.
 
 ## Compatibility considerations
 N/A: wording moves; no behavior changes.
@@ -43,8 +43,8 @@ N/A: revert the commit.
 - `uv run python tools/run_validation_gates.py` exits 0 after the baseline rows are re-recorded.
 
 ## Completion criteria
-- The bullet no longer lists `mv`, `cp` plus `rm`, or file-copy APIs and refers to Archival Move.
-- The `Frozen`-check statement is unchanged.
+- The restated handling is replaced by the reference.
+- The `check` command and the `--drift` sentence remain.
 
 ## Out of Scope
 - Any line of the file outside the sentences named under Details.
@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the replacement | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` and record the measured file size | Pending | — | — | |
+| 1 | Apply the replacement | Completed | 20261219-191656 | 20261219-191656 | Edited in the 2026-12-19 batch run (uncommitted); see the commit for the file list. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` and record the measured file size | Completed | 20261219-191656 | 20261219-191656 | full suite 20169 passed 1 skipped (select_cycle_tests, filtered, -n logical); diff-cover N/A: no scripts/ file changed; run_validation_gates.py Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +69,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003` (Step 10 relies on the Archival Move reference)
+- **Requirement ID**: `REQ-002` (Step 3a references the rule)
 - **Source issue**: issues/20261219-180138_wfopt005_restatement-close-paths.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261219-184744_wfopt005_restatement-close-paths.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261219-190427
-- **Related target files**: `skills/issue-to-plan/workflow.md`
+- **Related target files**: `skills/plan-to-implementation-procedure/workflow.md`

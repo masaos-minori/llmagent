@@ -137,9 +137,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Name the edge-section read command in the three `SKILL.md` files | In Progress | — | — |  |
-| 2 | Rewrite the usage and edge pointers in the three workflows | In Progress | — | — |  |
-| 3 | Re-record the three workflow ceiling rows | In Progress | — | — |  |
+| 1 | Name the edge-section read command in the three `SKILL.md` files | Completed | — | 20261219-191720 |  |
+| 2 | Rewrite the usage and edge pointers in the three workflows | Completed | — | 20261219-191720 |  |
+| 3 | Re-record the three workflow ceiling rows | Completed | — | 20261219-191720 |  |
 | 4 | Run the validation plan commands and confirm the diff scope | Pending | — | — | |
 
 ### Blocker Log
@@ -150,13 +150,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-190205_01_skills_issue-to-plan_SKILL.md.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261219-190205_02_skills_plan-to-implementation-procedure_SKILL.md.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261219-190205_03_skills_code-implementation_SKILL.md.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261219-190205_04_skills_issue-to-plan_workflow.md.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261219-190205_05_skills_plan-to-implementation-procedure_workflow.md.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261219-190205_06_skills_code-implementation_workflow.md.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261219-190205_07_tools_check_skill_size_baseline.txt.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261219-190205_01_skills_issue-to-plan_SKILL.md.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261219-190205_02_skills_plan-to-implementation-procedure_SKILL.md.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261219-190205_03_skills_code-implementation_SKILL.md.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261219-190205_04_skills_issue-to-plan_workflow.md.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261219-190205_05_skills_plan-to-implementation-procedure_workflow.md.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261219-190205_06_skills_code-implementation_workflow.md.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261219-190205_07_tools_check_skill_size_baseline.txt.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

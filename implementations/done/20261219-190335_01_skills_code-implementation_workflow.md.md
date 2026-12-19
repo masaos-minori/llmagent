@@ -62,8 +62,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the Step 0 entries and the condition paragraph | Pending | — | — | |
-| 2 | Trace both cycle types, run the documentation checkers named in `rules/tool-gates.md`, and record the measured file size and Step 0 load before and after | Pending | — | — | |
+| 1 | Rewrite the Step 0 entries and the condition paragraph | Completed | 20261219-191656 | 20261219-191656 | Edited in the 2026-12-19 batch run (uncommitted); see the commit for the file list. |
+| 2 | Trace both cycle types, run the documentation checkers named in `rules/tool-gates.md`, and record the measured file size and Step 0 load before and after | Completed | 20261219-191656 | 20261219-191656 | full suite 20169 passed 1 skipped (select_cycle_tests, filtered, -n logical); diff-cover N/A: no scripts/ file changed; run_validation_gates.py Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

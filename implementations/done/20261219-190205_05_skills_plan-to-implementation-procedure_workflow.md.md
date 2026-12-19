@@ -62,8 +62,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the usage pointers and rewrite the edge pointers | Pending | — | — | |
-| 2 | Run the `view_md_sections.py` check per pointer and the documentation checkers named in `rules/tool-gates.md`; record the measured file size | Pending | — | — | |
+| 1 | Replace the usage pointers and rewrite the edge pointers | Completed | 20261219-191656 | 20261219-191656 | Edited in the 2026-12-19 batch run (uncommitted); see the commit for the file list. |
+| 2 | Run the `view_md_sections.py` check per pointer and the documentation checkers named in `rules/tool-gates.md`; record the measured file size | Completed | 20261219-191656 | 20261219-191656 | full suite 20169 passed 1 skipped (select_cycle_tests, filtered, -n logical); diff-cover N/A: no scripts/ file changed; run_validation_gates.py Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

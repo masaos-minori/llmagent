@@ -22,7 +22,11 @@ rules/tool-gates.md	21269
 # Step 10 sentences gained the tool reference and the decision detail moved to the edge files, each named Cycle scope.
 # Re-recorded at 41398 (2026-12-18, wfimp013): the cycle-completion tail points to Multi-file processing instead of restating the next-target sequencing (41462 -> 41398 B). The ceiling equals the accepted size.
 # Re-recorded at 40719 (2026-12-19, wfload001): Step 0 names the quickref card and the by-Step load rule; the ceiling equals the accepted size.
-skills/code-implementation/workflow.md	40719
+# Re-recorded at 40766 (2026-12-19, wfopt003): Step 6 names the docs link checker instead of `where practical`. The ceiling equals the accepted size.
+# Re-recorded at 40840 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
+# Re-recorded at 41135 (2026-12-19, wfopt002): Step 0 loads coding and toolchain only for a code change and the lifecycle rules by section. The ceiling equals the accepted size.
+# Re-recorded at 41055 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
+skills/code-implementation/workflow.md	41055
 skills/git-commit-and-sync/workflow.md	22914
 # Re-recorded at 22831 (2026-12-12, issuecite001 row 5): the Step 9c checklist gains the citation-check item
 # (REQ-004), which is one line of 79 B. The file was already at 22807 B against a 55 B headroom, so any addition
@@ -31,7 +35,10 @@ skills/git-commit-and-sync/workflow.md	22914
 skills/issue-creator/workflow.md	22831
 # Re-recorded at 39912 (2026-12-18, wfimp013): the cycle-completion tail points to Multi-file processing instead of restating the next-target sequencing (39977 -> 39912 B). The ceiling equals the accepted size.
 # Re-recorded at 39741 (2026-12-19, wfload001): Step 0 names the quickref card and the by-Step load rule; the ceiling equals the accepted size.
-skills/issue-to-plan/workflow.md	39741
+# Re-recorded at 39836 (2026-12-19, wfopt003): Step 6 states the criterion for an open ordering dependency. The ceiling equals the accepted size.
+# Re-recorded at 39953 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
+# Re-recorded at 39956 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
+skills/issue-to-plan/workflow.md	39956
 # Re-recorded at 33891 (2026-12-18, wfimp003): Step 3c gains one bullet that names the names checklist of
 # templates/implementation-procedure.md and tools/mark_procedure_new_symbols.py (REQ-002). The file had 17 B of
 # headroom, so the sentence cannot fit. The ceiling equals the accepted size.
@@ -43,7 +50,9 @@ skills/issue-to-plan/workflow.md	39741
 # wfimp006 value, still 3067 B under the earlier ceiling. The ceiling equals the accepted size.
 # Re-recorded at 31150 (2026-12-18, wfimp013): the cycle-completion tail points to Multi-file processing instead of restating the next-target sequencing (31214 -> 31150 B). The ceiling equals the accepted size.
 # Re-recorded at 31054 (2026-12-19, wfload001): Step 0 names the quickref card and the by-Step load rule; the ceiling equals the accepted size.
-skills/plan-to-implementation-procedure/workflow.md	31054
+# Re-recorded at 31208 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
+# Re-recorded at 31069 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
+skills/plan-to-implementation-procedure/workflow.md	31069
 skills/python-debug-root-cause/workflow.md	30767
 skills/python-design/workflow.md	22436
 skills/python-documentation/workflow.md	25145

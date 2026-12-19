@@ -69,6 +69,15 @@ lighter validation sequence instead, then consider the tool done:
    automatically at a defined trigger point rather than only ad hoc, add it to "When
    to run which tool" below too.
 
+### Retiring a tool
+
+A tool is retired only by an owner-approved change that removes, together, the script, its
+tests, its `tools/TOOL_DESCRIPTIONS.md` row, and any gate or hook mapping. Record the evidence
+of non-use in the change (a `git log -S` for the name and a search of `skills/`, `rules/`,
+`docs/`, CI, and hooks), and run `uv run python tools/check_tool_descriptions_sync.py` and
+`uv run python tools/run_validation_gates.py drift`. A tool with no reference may still be used
+through `tools/find_tool.py`: when use cannot be ruled out, keep it.
+
 ### Checkers by situation
 
 The table of checkers to run, by situation, is `rules/tool-gates.md` "When to run which tool".
@@ -131,7 +140,7 @@ Full task-scope → doc mapping (Domain specs, System overview, Agent, MCP, RAG,
 
 Exception: `issue-to-plan` and `plan-to-implementation-procedure` produce documents only, so
 each loads these two files at the step its own Step 0 names (a Plan or procedure row that
-changes code or tests), not at the start.
+changes code or tests), not at the start. `code-implementation` loads them at the end of its Step 2, only when the cycle changes a file outside `docs/`, `issues/`, `plans/`, and `implementations/`.
 
 ## Conditional load
 

@@ -38,7 +38,7 @@ This is a document-only phase. Allowed operations:
 
 ## Toolchain
 
-Repository tools for this workflow (see `tools/TOOL_DESCRIPTIONS.md` for usage):
+Repository tools for this workflow (usage: the tool's `--help`):
 - `tools/generate_workitem.py --kind implementation-procedure` (Step 3, skeleton
   generation; see Allowed file operations for its Plan-file timestamp-marker side
   effect).
@@ -157,7 +157,7 @@ simultaneously.
 
 ### Non-conforming Plan structure
 
-Applies only when the structure check reports `missing-section` findings: load `skills/plan-to-implementation-procedure/workflow-edge.md` and follow its "Non-conforming Plan structure" section.
+Applies only when the structure check reports `missing-section` findings: read the "Non-conforming Plan structure" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
 
 ---
 
@@ -187,7 +187,7 @@ writing Procedure/Method/Details for a row: look for reasons the Plan's claims a
 target file, symbol, call path, or test might be wrong — shifted line numbers, an
 already renamed/removed symbol, a dependency the Plan did not account for, a
 Requirement duplicating/contradicting another Plan, or a code path the Plan's
-Background never checked — verifying each via `rg`/Read. Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}`. Exit 0: nothing cited changed since the recorded `Evidence revision`; MUST NOT re-verify. Exit 1 (a re-verify signal, not a defect): re-verify only the files on its `changed:`, `uncommitted:`, `unrecorded:` lines. Exit 2 or a tool failure: verify all claims. For claims cited as `path:LINE`, run `uv run python tools/check_plan_citations.py {plan_path} --drift` first: it reports each citation as `at`, `near`, `far`, `absent`, or `unchecked` by the symbol in its cell and exits 1 on drift (without it, read the lines).
+Background never checked — verifying each via `rg`/Read. Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}` and act on its exit code as `rules/ai-execution.md` Adversarial Verification (Base) states (exit 0: MUST NOT re-verify). For claims cited as `path:LINE`, run `uv run python tools/check_plan_citations.py {plan_path} --drift` first: it reports each citation as `at`, `near`, `far`, `absent`, or `unchecked` by the symbol in its cell and exits 1 on drift (without it, read the lines).
 
 If adversarial verification finds an unconfirmed item or an inconsistency (a stale
 claim, a missing Requirement, a newly discovered dead-code reference, a duplicate or
@@ -235,7 +235,7 @@ the pass timestamp itself via a marker in the Plan file (see Allowed file operat
 so every invocation against the same `--source-plan` reuses the same value regardless
 of invocation order or a resumed session.
 
-If `plans/{filename}.md` is reverted during an active Step 3 pass: load `skills/plan-to-implementation-procedure/workflow-edge.md` and follow its "Step 3b: reverted Plan timestamp marker" section.
+If `plans/{filename}.md` is reverted during an active Step 3 pass: read the "Step 3b: reverted Plan timestamp marker" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
 
 **Completed when**: one timestamp value is set (manually or via the tool's marker
 mechanism) and will be reused for every document this pass creates.
@@ -309,17 +309,16 @@ For each row in `Implementation Target Files`, in the order they appear in that 
   - After writing it, run `uv run python tools/detect_stale_references.py {document_path}` (the
     check `code-implementation` runs before executing a procedure). For each mismatch, or
     for the whole Plan at once with `uv run python tools/finalize_procedures.py {plan_path}`:
-    load `skills/plan-to-implementation-procedure/workflow-edge.md` and follow its "Step 3c:
-    stale mismatch classification" section.
-  - If the resulting path already exists (an interrupted cycle is being resumed): load `skills/plan-to-implementation-procedure/workflow-edge.md` and follow its "Step 3c: existing output path" section.
+    read the "Step 3c: stale mismatch classification" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
+  - If the resulting path already exists (an interrupted cycle is being resumed): read the "Step 3c: existing output path" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
 - Classify each evidence gap encountered while investigating a row as Blocking or
   Non-blocking:
   - Blocking: a safe, concrete procedure cannot be written without this evidence. Stop
     and report `Blocked: {specific row}`.
   - Non-blocking: a procedure can still be written with a noted caveat. Report
     `Needs confirmation` and proceed — MUST NOT skip the row.
-- If investigation reveals that implementing this row requires modifying a file not listed in `Implementation Target Files` (an additional target file discovery): load `skills/plan-to-implementation-procedure/workflow-edge.md` and follow its "Step 3c: additional target file discovery" section.
-- If investigation instead reveals that this row's approach needs to change but no additional file is involved (a Plan Gap): load `skills/plan-to-implementation-procedure/workflow-edge.md` and follow its "Step 3c: Plan Gap" section.
+- If investigation reveals that implementing this row requires modifying a file not listed in `Implementation Target Files` (an additional target file discovery): read the "Step 3c: additional target file discovery" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
+- If investigation instead reveals that this row's approach needs to change but no additional file is involved (a Plan Gap): read the "Step 3c: Plan Gap" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
 - Apply `rules/workflow-lifecycle.md` Requirement Reference Format in the generated
   document (see `templates/implementation-procedure.md`).
 - Fill the `Release unit` line of `## Scope`: take the Plan's `Implementation steps` entry that
@@ -330,7 +329,7 @@ For each row in `Implementation Target Files`, in the order they appear in that 
   (`templates/implementation-procedure.md` Notes) and shrink the optional-detail sections
   accordingly. This changes only the section bodies — it never merges rows, drops
   headings, or skips the Blocked/Plan Gap checks above.
-- When the user chose to proceed with a gated Plan in Step 2: load `skills/plan-to-implementation-procedure/workflow-edge.md` and follow its "Step 3c: gated Plan marker" section.
+- When the user chose to proceed with a gated Plan in Step 2: read the "Step 3c: gated Plan marker" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
 
 **Completed when**: every row has been classified and assigned exactly one outcome —
 skipped (`Already implemented`), a scoped document created (`Partially implemented` or
@@ -400,8 +399,8 @@ document and fails. Check by hand only what no tool reads:
   resolved per Step 3);
 - each caveat from a non-blocking `Needs confirmation` is recorded in its document's
   `Assumptions`.
-Without the tools, follow `workflow-edge.md` "Step 4: append_plan_work_items.py" and "Step 4:
-manual verification"; a manual `Work Items Created` row has Item ID = the document's path,
+Without the tools, read the "Step 4: append_plan_work_items.py" and "Step 4:
+manual verification" sections of `workflow-edge.md` (read command: `SKILL.md`); a manual `Work Items Created` row has Item ID = the document's path,
 Related Step = the mapped step number(s), Type `Procedure`, Status `Pending`, Owner and Due
 Date `—`.
 

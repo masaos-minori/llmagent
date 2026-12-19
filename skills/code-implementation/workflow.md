@@ -33,7 +33,7 @@ below still requires the full inspection that rule describes):
 | `pytest` (targeted, then full suite), `pytest --testmon` | 4 | Test execution and impact-based selection |
 | `tools/run_validation_gates.py` (table: `rules/tool-gates.md` "When to run which tool") | 3e, 4, 6 | Routing checkers for the changed files, documentation included |
 
-`close-implementation` (usage: `tools/TOOL_DESCRIPTIONS.md`) refuses (non-zero exit, no
+`close-implementation` (usage: `--help`) refuses (non-zero exit, no
 move) if the target's `### Execution Status` table still has a `Pending` row, without `--force --reason`. Per
 `rules/ai-execution.md` Repository Tool Usage, prefer it over a direct `git mv`; Step 1 and Step 7 state the fallback.
 
@@ -59,7 +59,7 @@ move) if the target's `### Execution Status` table still has a `Pending` row, wi
   turns out to need a change ends this cycle `Blocked: file outside procedure scope —
   {path}` without editing it; it stops the remaining procedures of the same Plan only
   (Multi-file processing, Dependency order). Amend the Plan through
-  `uv run python tools/amend_plan.py` (usage: `tools/TOOL_DESCRIPTIONS.md`; `--dry-run`
+  `uv run python tools/amend_plan.py` (usage: `--help`; `--dry-run`
   first), stating the class per `rules/workflow-lifecycle.md` Plan Amendment Approval
   Classes: for a fallout amendment, amend without asking and report it
   afterward (file, class, reason); for a scope or behavior change, a new requirement, or
@@ -92,11 +92,11 @@ call discipline, and Progress Reporting (Base) for the per-step report cadence.
 
 ### Batch mode (plan batch)
 
-Applies only when one run covers two or more procedures with the same `Source plan` that are not members of a declared release unit: load `skills/code-implementation/workflow-edge.md` and follow its "Batch mode (plan batch)" section. A run holding one procedure of a Plan keeps the per-cycle gate and per-file archival.
+Applies only when one run covers two or more procedures with the same `Source plan` that are not members of a declared release unit: read the "Batch mode (plan batch)" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`). A run holding one procedure of a Plan keeps the per-cycle gate and per-file archival.
 
 ### Batch mode (release unit)
 
-Applies only when the procedures of one `Source plan` carry the same unit name on the `Release unit` line of `## Scope`: load `skills/code-implementation/workflow-edge.md` and follow its "Batch mode (release unit)" section.
+Applies only when the procedures of one `Source plan` carry the same unit name on the `Release unit` line of `## Scope`: read the "Batch mode (release unit)" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`).
 
 ### Progress recording during Steps 3-6
 
@@ -161,16 +161,14 @@ This policy changes only when to ask the user, not what needs confirmation.
 
 If not already loaded, read the following before starting:
 - `routing.md`
-- `rules/coding.md`
-- `rules/toolchain.md`
-- `rules/workflow-lifecycle.md`
+- `rules/workflow-lifecycle.md`, only the sections `## Global Safety Restrictions`, `## Target Validation (Step 1)`, `### Correction-and-Recheck Cycle Bound`, and `### Plan Amendment Approval Classes`, each read with `uv run python tools/view_md_sections.py rules/workflow-lifecycle.md --section "<full heading line>"`
 - `rules/ai-execution.md`
 - `templates/implementation-procedure.md`
 - `templates/execution-status.md`
 - `SKILL.md`, `quickref.md` (this skill), and `rules/skill-runtime.md` (Pipeline skill loading order).
 - `workflow.md`: load a Step only when it is reached, not in full.
 
-Code-change skills — load `skills/python-implementation/SKILL.md`,
+Code-change rules and skills — load `rules/coding.md`, `rules/toolchain.md`, `skills/python-implementation/SKILL.md`,
 `skills/python-lint-typecheck/SKILL.md`, and `skills/python-test-and-fix/SKILL.md` at the end
 of Step 2 (once the procedure's files are known), only when at least one file this cycle
 changes (target, companions, matched docs) lies outside `docs/`, `issues/`, `plans/`, and
@@ -193,7 +191,7 @@ Apply `rules/ai-execution.md`, section 'Required File Validation'.
 Apply `rules/workflow-lifecycle.md` Target Validation (Step 1) — target files are
 `implementations/{filename}.md`, one path per file; archive directory is
 `implementations/done/`.
-- **Edge cases of Step 1** (every row is `Completed`, some rows are `Completed`, or the user decided not to implement the procedure): load `skills/code-implementation/workflow-edge.md` and follow its "Step 1 edge cases" section.
+- **Edge cases of Step 1** (every row is `Completed`, some rows are `Completed`, or the user decided not to implement the procedure): read the "Step 1 edge cases" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`).
 - **Gated check**: get the procedure's `Source plan` (the `plans/` or `plans/done/` path) from
   `uv run python tools/view_workitem.py list --kind implementation-procedure --prefix {timestamp}
   --format json` (the entry for this file; no whole-file read) and run `uv run python tools/compute_plan_dependency_order.py --plan {plan_path}`. If the Plan is
@@ -290,7 +288,7 @@ are still accurate. Step 2's stale detector already aborted on a missing symbol,
 so this step covers what pattern matching cannot — check via `rg`/Read whether the
 behavior, call path, and dependencies the procedure describes still match current source,
 and whether any assumption or scope boundary is stale or inconsistent with a sibling
-procedure or the source Plan. See `rules/ai-execution.md`, section "Tool Usage". Unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {procedure_path}`. Exit 0: nothing cited changed since the Source plan's recorded `Evidence revision`; MUST NOT re-verify. Exit 1 (a re-verify signal, not a defect): re-verify only the files on its `changed:`, `uncommitted:`, `unrecorded:` lines. Exit 2 or a tool failure: verify all claims.
+procedure or the source Plan. See `rules/ai-execution.md`, section "Tool Usage". Unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {procedure_path}` and act on its exit code as `rules/ai-execution.md` Adversarial Verification (Base) states (exit 0: MUST NOT re-verify).
 
 **Completed when**: the target file, its specific symbol/line/call-path claims, and its
 stated dependencies have each been checked once against current source.
@@ -464,7 +462,7 @@ Run a row by hand only as Step 3e says. MUST NOT hardcode checker invocations he
 
 Still confirm manually, for the edited sections, whatever they do not automate:
 - Markdown structure is not broken.
-- Edited relative links are valid where practical.
+- Edited relative links outside `docs/` resolve (`tools/check_docs_structure.py` covers `docs/`).
 - Edited docs match the matched Task scope row in `docs/00_index.md`.
 - No unrelated documentation files were rewritten.
 - Code fences remain balanced.
@@ -516,9 +514,9 @@ Correction-and-Recheck Cycle Bound (Step 3b); its Archival Move and Plan Freeze 
   the cycle's code/test/doc changes. Leave the staged rename staged and include it when the
   change is committed (`skills/git-commit-and-sync/workflow.md` Phase 2). Pass `--commit` only
   when the procedure file must be committed on its own before the move.
-- Close each cycle with `close-implementation` and update the Plan as described under Plan Execution
-  Status update below, or close and update the Plan in one verified call with
-  `tools/close_procedures_batch.py` (same section).
+- Default: close each cycle with `close-implementation` and update the Plan as described under Plan Execution
+  Status update below. A batch run closes through the path of `workflow-edge.md` Batch mode;
+  `tools/close_procedures_batch.py` closes and updates the Plan in one verified call (same section).
 - Direct command (fallback): `git mv implementations/{filename}.md
   implementations/done/{filename}.md`. MUST NOT use `mv`, `cp` + `rm`, or any other
   method beyond these two.
@@ -549,11 +547,11 @@ Correction-and-Recheck Cycle Bound (Step 3b); its Archival Move and Plan Freeze 
   candidate steps and changes none. The executor decides which steps modify files and
   passes only those: a check-only step can cite the same files, so the command verifies the
   mechanical condition and the executor keeps the judgment the mapping rule below describes.
-- **Manual path** (the command is unavailable or refused, or the procedure was already moved with `close-implementation`): load `skills/code-implementation/workflow-edge.md` and follow its "Plan Execution Status update: manual path" section.
+- **Manual path** (the command is unavailable or refused, or the procedure was already moved with `close-implementation`): read the "Plan Execution Status update: manual path" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`).
 
 ## Rollback on Failure
 
-Applies only when implementation breaks existing functionality, a validator or test reaches the Attempt Limit, or the procedure's `## Rollback considerations` apply: load `skills/code-implementation/workflow-edge.md` and follow its "Rollback on Failure" section.
+Applies only when implementation breaks existing functionality, a validator or test reaches the Attempt Limit, or the procedure's `## Rollback considerations` apply: read the "Rollback on Failure" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`).
 
 ## Final Report
 
@@ -571,5 +569,4 @@ as in the full form); `Validation:` the stale check, the validators, the targete
 the full-suite or documentation-only result, and the documentation outcome; and `Next
 steps:` the commit through `git-commit-and-sync` (mention `deploy` when `scripts/` files
 were added, removed, or renamed). Every other fact stays in its persisted place. Any
-deviation requires the full form: load `skills/code-implementation/workflow-edge.md` and
-follow its "Final Report: full form" section.
+deviation requires the full form: read the "Final Report: full form" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`).

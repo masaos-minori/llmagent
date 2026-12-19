@@ -40,7 +40,7 @@ report `Blocked` for the batch without a rollback and ask (Question policy). Onc
 passes, complete the members' rows with `uv run python tools/build_batch_close_records.py --out
 {records.json} --suite "{full-suite and coverage result}" {procedure paths}` followed by `uv run
 python tools/set_step_status_batch.py {records.json}`, then run Step 7 for every completed member
-with `--stage-only` (`tools/close_procedures_batch.py` archives only members whose rows are
+(`tools/close_procedures_batch.py` takes no staging flag and archives only members whose rows are
 `Completed`), then the Plan Execution Status update.
 
 **Resume.** A member of a plan batch (or of a release unit) that finished Steps 1-6 keeps row 3
@@ -81,8 +81,7 @@ a fix that touches an already finished member's file adds that file to the Notes
 member's own Execution Status row 3 stays `In Progress` until the end-of-unit run passes.
 
 End of unit: after the last member, run the full suite with coverage and diff-cover once
-(Step 4); on failure the Attempt Limit applies. Once it passes, run Step 7 for every member
-with `--stage-only`, then the Plan Execution Status update.
+(Step 4); on failure the Attempt Limit applies. Once it passes, run Step 7 for every member, then the Plan Execution Status update.
 
 ### Step 1 edge cases
 
@@ -186,7 +185,7 @@ so a single-path revert cannot discard another writer's changes. For each tracke
 file, run `git checkout -- <path>` on that single path; for a file this cycle created,
 delete that single file. MUST NOT use a bulk form (`checkout -- .`, `restore .`,
 `reset --hard`, `clean`). In a batch, earlier cycles' changes are still uncommitted
-(Step 7's `--stage-only`), so if a path to revert was also changed by an earlier cycle in
+(Step 7 stages the rename and commits nothing), so if a path to revert was also changed by an earlier cycle in
 the same batch, MUST NOT revert it — stop and report `Blocked: {path} also changed by
 {earlier file}`, and let the user decide. Per AGENTS.md Failure Log, record the failure details
 (approach, error, reason) before considering a different approach. At the Attempt

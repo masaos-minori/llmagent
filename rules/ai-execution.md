@@ -91,9 +91,10 @@ document from them.
   disconfirming finding ends investigation of it (correct the upstream document per the
   workflow's own correction procedure) instead of researching further.
 - A claim whose files `uv run python tools/check_evidence_freshness.py check <document>`
-  reports unchanged since the Plan's `Evidence revision` is cited as verified at that
-  revision without re-reading; a new, changed, uncommitted, unrecorded, or tree-wide-search
-  claim is verified in full.
+  reports unchanged since the document's `Evidence revision` is cited as verified at that
+  revision without re-reading (exit 0: do not re-verify). Exit 1 is a re-verify signal, not a
+  defect: re-verify only the files on its `changed:`, `uncommitted:`, and `unrecorded:` lines.
+  Exit 2 or a tool failure: verify all claims. A new or tree-wide-search claim is verified in full.
 - A workflow that applies this section states so with a short reference — it does not
   restate this procedure inline.
 

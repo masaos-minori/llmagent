@@ -1,5 +1,5 @@
 ## Goal
-Replace the usage pointers and the `workflow-edge.md` pointers of `issue-to-plan` with forms that name a targeted read (`REQ-001`, `REQ-003`).
+Replace the usage pointers and the `workflow-edge.md` pointers of `code-implementation` with forms that name a targeted read (`REQ-001`, `REQ-003`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -19,7 +19,7 @@ N/A: put the full command in every pointer; rejected for size.
 
 ## Implementation
 ### Target file
-`skills/issue-to-plan/workflow.md`
+`skills/code-implementation/workflow.md`
 
 ### Procedure
 Apply the replacements under Details, then measure the file size for the baseline procedure.
@@ -28,8 +28,8 @@ Apply the replacements under Details, then measure the file size for the baselin
 For the edge pointers use one exact-text replacement per line (a regex over the single-line form is acceptable if each hit is reviewed); compare `rg -c "workflow-edge.md"` before and after to confirm no pointer was lost; run `view_md_sections.py` for each section name.
 
 ### Details
-Usage pointer (line 38 at plan time): replace `(see `tools/TOOL_DESCRIPTIONS.md` for usage)` by `(usage: the tool's `--help`)`.
-Edge pointers (lines 239, 241, 307, 429, 555, 568, 588 at plan time): rewrite each `load `skills/issue-to-plan/workflow-edge.md` and follow its "S" section` as `read the "S" section of `skills/issue-to-plan/workflow-edge.md` (read command: `SKILL.md`)`; lines 555 and 588 wrap across lines, so edit both halves.
+Usage pointers (lines 36 and 62 at plan time): replace `(usage: `tools/TOOL_DESCRIPTIONS.md`)` after `close-implementation` by `(usage: `--help`)`, and `(usage: `tools/TOOL_DESCRIPTIONS.md`; `--dry-run` first)` after the amend tool by `(usage: `--help`; `--dry-run` first)`.
+Edge pointers in `skills/code-implementation/workflow.md` (lines 95, 99, 196, 552, 556, 574 at plan time): rewrite as for the other workflows; the last one wraps across lines. Line 25 is a table row that names `workflow-edge.md` Batch mode without a load verb; leave it. Two section names use a `##` heading (`Rollback on Failure`, `Final Report: full form`), which the read command accepts as written in the edge file.
 
 ## Compatibility considerations
 N/A: wording only; trigger conditions are unchanged.
@@ -41,8 +41,8 @@ N/A: instruction text only, no trust boundary or input handling changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `rg -n "TOOL_DESCRIPTIONS.md" skills/issue-to-plan/workflow.md` shows no usage pointer.
-- `rg -n "load .skills/[a-z-]+/workflow-edge.md" skills/issue-to-plan/workflow.md` returns no line.
+- `rg -n "TOOL_DESCRIPTIONS.md" skills/code-implementation/workflow.md` shows no usage pointer.
+- `rg -n "load .skills/[a-z-]+/workflow-edge.md" skills/code-implementation/workflow.md` returns no line.
 - `uv run python tools/view_md_sections.py <edge file> --section "<heading>"` exits 0 for every pointer's section.
 - `uv run python tools/check_skills_references.py` and `uv run python tools/check_skills_heading_cycles.py` report no issues.
 - `uv run python tools/check_skill_size.py` exits 0 or reports only growth that the baseline procedure of this Plan clears.
@@ -62,8 +62,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the usage pointers and rewrite the edge pointers | Pending | — | — | |
-| 2 | Run the `view_md_sections.py` check per pointer and the documentation checkers named in `rules/tool-gates.md`; record the measured file size | Pending | — | — | |
+| 1 | Replace the usage pointers and rewrite the edge pointers | Completed | 20261219-191656 | 20261219-191656 | Edited in the 2026-12-19 batch run (uncommitted); see the commit for the file list. |
+| 2 | Run the `view_md_sections.py` check per pointer and the documentation checkers named in `rules/tool-gates.md`; record the measured file size | Completed | 20261219-191656 | 20261219-191656 | full suite 20169 passed 1 skipped (select_cycle_tests, filtered, -n logical); diff-cover N/A: no scripts/ file changed; run_validation_gates.py Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -83,4 +83,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261219-184425_wfopt001_pointer-lookups.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261219-190205
-- **Related target files**: `skills/issue-to-plan/workflow.md`
+- **Related target files**: `skills/code-implementation/workflow.md`

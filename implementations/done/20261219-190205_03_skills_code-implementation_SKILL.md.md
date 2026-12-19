@@ -1,5 +1,5 @@
 ## Goal
-Name, beside the existing Step-read command, the command that reads one `workflow-edge.md` section of `plan-to-implementation-procedure` (`REQ-002`).
+Name, beside the existing Step-read command, the command that reads one `workflow-edge.md` section of `code-implementation` (`REQ-002`).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -17,16 +17,16 @@ N/A: repeat the command in every workflow pointer; rejected because it adds byte
 
 ## Implementation
 ### Target file
-`skills/plan-to-implementation-procedure/SKILL.md`
+`skills/code-implementation/SKILL.md`
 
 ### Procedure
-Append the sentence below to the loading paragraph (line 39 at plan time), after the clause ending `(the exact heading of the Step).`
+Append the sentence below to the loading paragraph (line 36 at plan time), after the clause ending `(the exact heading of the Step).`
 
 ### Method
-Locate the paragraph with `rg -n "view_md_sections" skills/plan-to-implementation-procedure/SKILL.md`, insert by exact replacement, and run the command once with one edge heading to confirm it resolves.
+Locate the paragraph with `rg -n "view_md_sections" skills/code-implementation/SKILL.md`, insert by exact replacement, and run the command once with one edge heading to confirm it resolves.
 
 ### Details
-Insert: `Read a `workflow-edge.md` section the same way, with `--section` set to its full heading line (`### ...`, or `## ...` where the edge file uses it).` Then run `uv run python tools/view_md_sections.py skills/plan-to-implementation-procedure/workflow-edge.md --section "<one heading of that file>"` and confirm exit 0 and the section text.
+Insert: `Read a `workflow-edge.md` section the same way, with `--section` set to its full heading line (`### ...`, or `## ...` where the edge file uses it).` Then run `uv run python tools/view_md_sections.py skills/code-implementation/workflow-edge.md --section "<one heading of that file>"` and confirm exit 0 and the section text.
 
 ## Compatibility considerations
 N/A: one sentence added; no rule changes.
@@ -38,7 +38,7 @@ N/A: instruction text only, no trust boundary or input handling changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `rg -n "workflow-edge.md. section" skills/plan-to-implementation-procedure/SKILL.md` shows the new sentence.
+- `rg -n "workflow-edge.md. section" skills/code-implementation/SKILL.md` shows the new sentence.
 - The section-read command exits 0 for one heading of the edge file.
 - `uv run python tools/check_skills_references.py` and `uv run python tools/check_skills_heading_cycles.py` report no issues.
 - `uv run python tools/run_validation_gates.py` exits 0 after the baseline row is re-recorded.
@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the edge-section read sentence to the loading paragraph | Pending | — | — | |
-| 2 | Run the command once and the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Add the edge-section read sentence to the loading paragraph | Completed | 20261219-191656 | 20261219-191656 | Edited in the 2026-12-19 batch run (uncommitted); see the commit for the file list. |
+| 2 | Run the command once and the documentation checkers named in `rules/tool-gates.md` | Completed | 20261219-191656 | 20261219-191656 | full suite 20169 passed 1 skipped (select_cycle_tests, filtered, -n logical); diff-cover N/A: no scripts/ file changed; run_validation_gates.py Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,4 +77,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261219-184425_wfopt001_pointer-lookups.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261219-190205
-- **Related target files**: `skills/plan-to-implementation-procedure/SKILL.md`
+- **Related target files**: `skills/code-implementation/SKILL.md`

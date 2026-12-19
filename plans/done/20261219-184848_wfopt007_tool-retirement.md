@@ -121,7 +121,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Build the inventory of unreferenced tools and group the overlapping families | Pending | — | — | |
 | 2 | Present the inventory and draft rule to the owner and record the decision | Pending | — | — | |
-| 3 | Add the retirement subsection to `routing.md` after approval | In Progress | — | — |  |
+| 3 | Add the retirement subsection to `routing.md` after approval | Completed | — | 20261219-191736 |  |
 | 4 | Run the validation plan commands and confirm the diff scope | Pending | — | — | |
 
 ### Blocker Log
@@ -132,7 +132,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-190517_01_routing.md.md | 1,2,3,4 | Procedure | Pending | — | — |
+| implementations/20261219-190517_01_routing.md.md | 1,2,3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
