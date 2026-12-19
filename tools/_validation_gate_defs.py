@@ -716,7 +716,14 @@ ROUTING_GATES: tuple[Gate, ...] = (
         ),
         source=SOURCE_ROUTING,
         mode=MODE_FAST,
-        patterns=("scripts/*.py", "scripts/**/*.py"),
+        patterns=(
+            "scripts/*.py",
+            "scripts/**/*.py",
+            "tests/*.py",
+            "tests/**/*.py",
+            "tools/*.py",
+            "tools/**/*.py",
+        ),
     ),
     # Manual planning-time tools: `<plan>` is a runtime placeholder and no patterns are
     # given, so the gate check never auto-selects them; the rules/tool-gates.md rows carry the
