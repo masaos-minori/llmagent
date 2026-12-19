@@ -435,7 +435,9 @@ class TestBatchContinuation:
         # First group raises sqlite3.OperationalError; later groups succeed.
         state = {"calls": 0}
 
-        def fake_ingest_url_group(doc_mgr, db, doc_store, url, chunk_files, force):
+        def fake_ingest_url_group(
+            doc_mgr, db, doc_store, url, chunk_files, force, capacity=None
+        ):
             state["calls"] += 1
             if state["calls"] == 1:
                 raise sqlite3.OperationalError("database is locked")
@@ -483,7 +485,9 @@ class TestGroupProcessingOrder:
 
         visited: list[str] = []
 
-        def fake_ingest_url_group(doc_mgr, db, doc_store, url, chunk_files, force):
+        def fake_ingest_url_group(
+            doc_mgr, db, doc_store, url, chunk_files, force, capacity=None
+        ):
             visited.append(url)
             return IngestUrlResult(url=url, n_success=1, n_failed=0, skipped=False)
 

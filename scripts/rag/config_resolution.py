@@ -98,7 +98,8 @@ _DEFAULTS_FOR_ALL = {
     "mqe_prompt_template": "Expand query: {query}",
     "mqe_n_queries": 3,
     "rerank_prompt_template": "Rerank results for: {query}",
-    # Every capacity key resolves to None: unconfigured, no level assigned (UNK-01).
+    # A capacity key the caller did not supply defaults to None: unconfigured, no level
+    # assigned; the shipped capacity block is read through resolve_capacity_values().
     **{key: None for key in CAPACITY_FIELDS},
 }
 

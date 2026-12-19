@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from agent.capacity_monitor import CapacityMonitor
 from agent.context import ConversationState, RuntimeStats, TurnState
 from agent.services.exceptions import SessionNotFoundError
 from agent.services.session_transition import (
@@ -23,6 +24,7 @@ from agent.services.session_transition import (
     SessionTransitionService,
 )
 from agent.session import AgentSession
+from db.config import CapacityThresholds
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 from tests.agent._session_test_store import FakeSQLiteHelper as _FakeSQLiteHelper
@@ -80,6 +82,9 @@ def ctx(conn: sqlite3.Connection) -> Generator[SimpleNamespace]:
             services=SimpleNamespace(tools=tools),
             services_required=SimpleNamespace(tools=tools),
             diagnostics=None,
+            # Row 12's wiring: for_context reaches the persister through this
+            # monitor's tracker. Inert here (no refresh), as in production.
+            capacity_monitor=CapacityMonitor(MIN_DB_CONFIG, CapacityThresholds()),
         )
 
 

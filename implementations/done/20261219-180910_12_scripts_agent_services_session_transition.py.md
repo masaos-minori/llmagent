@@ -58,10 +58,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pass the tracker into the constructed persister (`REQ-007`) | Pending | — | — | needs rows 9, 10 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | existing service test re-run; new coverage is row 18 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 3 targeted pytest |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Pass the tracker into the constructed persister (`REQ-007`) | Completed | 2026-12-19 | 2026-12-19 | `capacity=ctx.capacity_monitor.tracker` added to `for_context`'s `SessionPersister` call |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-19 | 2026-12-19 | Fixture compatibility per Compatibility row: the `SimpleNamespace` ctx fixture now supplies a real inert `CapacityMonitor` (preferred option in the row); new coverage stays with row 18 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff/mypy clean; `tests/agent/services/test_session_transition.py` 23 passed |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

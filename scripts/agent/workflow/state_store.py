@@ -15,6 +15,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from db.config import DbConfig
 from db.helper import SQLiteHelper
+from shared.capacity_metrics import RevalidationTracker
 from shared.json_utils import format_iso_utc, parse_iso_utc
 from shared.json_utils import now_iso as _now
 
@@ -56,9 +57,16 @@ class RecoveryReport:
 class StateStore:
     """CRUD facade over workflow.sqlite. One instance per workflow engine lifecycle."""
 
-    def __init__(self, *, db_config: DbConfig) -> None:
-        """Initialize the state store by opening the workflow SQLite database in write mode."""
+    def __init__(
+        self, *, db_config: DbConfig, capacity: RevalidationTracker | None = None
+    ) -> None:
+        """Initialize the state store by opening the workflow SQLite database in write mode.
+
+        ``capacity`` is the revalidation tracker forwarded to task creation; `None`
+        keeps writes ungated, as before.
+        """
         self._db_config = db_config
+        self._capacity = capacity
         self._db = SQLiteHelper(target="workflow", db_config=self._db_config)
         self._db.open(write_mode=True, row_factory=True)
         # Test observation seam, not an operator surface: nothing in scripts/ reads
@@ -94,9 +102,14 @@ class StateStore:
         workflow_version: str,
         workflow_id: str,
     ) -> TaskRecord:
-        """Create a new task record."""
+        """Create a new task record, gated on the recorded workflow level."""
         return create_task(
-            self._db, session_id, turn_number, workflow_version, workflow_id
+            self._db,
+            session_id,
+            turn_number,
+            workflow_version,
+            workflow_id,
+            capacity=self._capacity,
         )
 
     def update_task_status(self, task_id: str, status: str) -> None:

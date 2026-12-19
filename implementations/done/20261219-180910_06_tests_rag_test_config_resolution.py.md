@@ -60,8 +60,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the capacity class and docstring to the shipped-file shape (`REQ-005`) | Pending | — | — | needs rows 2 to 4 values in place |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | targeted pytest plus the phase gate |
+| 1 | Update the capacity class and docstring to the shipped-file shape (`REQ-005`) | Completed | 2026-12-19 | 2026-12-19 | Class rewritten: shipped-map equality + validator copy-rule passes on shipped maps; synthetic direction/drift cases kept. Files: `tests/rag/test_config_resolution.py`, `tools/_contract_manifests.py`, `scripts/rag/config_resolution.py` (comment) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | targeted 40 passed, ruff clean; end-of-unit run found contract-drift gate failure (capacity keys parsed in TOML now, DTOs intentionally carry no capacity fields), recorded as documented exceptions in `tools/_contract_manifests.py` and re-passed; end-of-unit full-suite: 20272 passed, 10 skipped (remaining reference-table staleness fixed by manifest regeneration, 34 passed on re-run) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

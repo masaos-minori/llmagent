@@ -8,8 +8,9 @@ collector makes on that file, so a case cannot assert a level it assigned itself
 supplied explicitly, so the unconfirmed defaults (UNK-01) are not encoded here.
 
 The paths the plan assigns:
-  session    - the Agent readiness predicate. No plan row constructs a tracker for the Agent
-               process, so the level reaches the path only through the producer mapping.
+  session    - the Agent readiness predicate. The Agent process now constructs its own tracker
+               (`agent.capacity_monitor`, capthr001), and the entry-point case below drives that
+               monitor-plus-gate chain; the producer-mapping cases keep the vocabulary half.
   workflow   - the same predicate: the Agent process has one reporting path for both its stores, so
                these two cases are per store key on one path, not two paths.
   mdq        - the health body the mdq process composes.
@@ -17,6 +18,9 @@ The paths the plan assigns:
   rag        - no reporting path. The RAG health body is composed from dependencies plus the probe in
                scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py, which no plan row modifies,
                so the case asserts the path the plan does assign to this store: its ingestion entry.
+
+The `TestAgentMonitorEntryPoint` class adds the wired entry-point half (REQ-012): the monitor and
+one gate against a real temp store, so both halves of AC-2 are visible in one file.
 """
 
 from __future__ import annotations
@@ -26,11 +30,13 @@ import logging
 import sqlite3
 from collections.abc import Iterable
 from pathlib import Path
-from types import MappingProxyType
+from types import MappingProxyType, SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from agent.capacity_monitor import CapacityMonitor
 from agent.http_lifecycle_health_checker import HealthChecker
-from agent.session_persister import SESSION_STORE_KEY
+from agent.session_persister import SESSION_STORE_KEY, SessionPersister
 from agent.workflow.task_ops import WORKFLOW_STORE_KEY
 from db.config import (
     CAPACITY_STORE_PATH_KEYS,
@@ -304,3 +310,89 @@ class TestInvariantPerOwningPath:
             DEDUP_STORE_KEY,
         ):
             assert key in CAPACITY_STORE_PATH_KEYS
+
+
+class TestAgentMonitorEntryPoint:
+    """REQ-012: the wired Agent entry point against a real temp store.
+
+    The production shape of the invariant: `CapacityMonitor` measures the owned stores at
+    startup and `SessionPersister`, the gated session write, consults the recorded level.
+    The refusal pair is this file's explicit crossing pair; the admission pair is the
+    shipped interim pair (row 26 Assumptions). The context follows the shape pinned in
+    `tests/agent/test_capacity_monitor.py`.
+    """
+
+    def _monitor(
+        self, tmp_path: Path, thresholds: CapacityThresholds
+    ) -> CapacityMonitor:
+        """The startup shape of the Agent process: both owned stores exist, one refresh."""
+        _store_file(tmp_path, "session.sqlite")
+        _store_file(tmp_path, "workflow.sqlite")
+        monitor = CapacityMonitor(
+            DbConfig(
+                rag_db_path=str(tmp_path / "rag.sqlite"),
+                session_db_path=str(tmp_path / "session.sqlite"),
+                workflow_db_path=str(tmp_path / "workflow.sqlite"),
+            ),
+            thresholds,
+        )
+        monitor.refresh()
+        return monitor
+
+    def _ctx(self) -> SimpleNamespace:
+        """A context whose memory service records calls, for the gated persist path."""
+        services = MagicMock()
+        services.memory.on_session_stop = AsyncMock()
+        session = MagicMock()
+        session.session_id = 7
+        session.generation = 3
+        session.memory_finalized_count.return_value = 0
+        return SimpleNamespace(
+            session=session,
+            conv=SimpleNamespace(
+                history=[{"role": "user", "content": "grow the store"}]
+            ),
+            turn=SimpleNamespace(current_turn_id="turn-1"),
+            stats=SimpleNamespace(
+                stat_turns=1,
+                stat_tool_calls=0,
+                stat_tool_errors=0,
+                stat_partial_completions=0,
+                stat_input_tokens=0,
+                stat_output_tokens=0,
+                stat_latency={},
+            ),
+            services=services,
+        )
+
+    async def test_a_critical_store_refuses_the_session_write(
+        self, tmp_path: Path
+    ) -> None:
+        monitor = self._monitor(tmp_path, _thresholds())
+        assert monitor.level(SESSION_STORE_KEY) is CapacityLevel.CRITICAL
+        ctx = self._ctx()
+        view = MagicMock()
+        persister = SessionPersister(ctx, MagicMock(), view, capacity=monitor.tracker)
+
+        await persister.persist_session_memories()
+
+        warning = view.write_warning.call_args[0][0]
+        assert "not persisted" in warning and "capacity" in warning
+        ctx.services.memory.on_session_stop.assert_not_awaited()
+
+    async def test_an_ok_store_admits_the_session_write(self, tmp_path: Path) -> None:
+        monitor = self._monitor(
+            tmp_path,
+            build_capacity_thresholds(
+                {"db_size_warning_mb": 200, "db_size_critical_mb": 500}
+            ),
+        )
+        assert monitor.level(SESSION_STORE_KEY) is CapacityLevel.OK
+        ctx = self._ctx()
+        view = MagicMock()
+        persister = SessionPersister(ctx, MagicMock(), view, capacity=monitor.tracker)
+
+        await persister.persist_session_memories()
+
+        view.write_warning.assert_not_called()
+        ctx.services.memory.on_session_stop.assert_awaited_once()

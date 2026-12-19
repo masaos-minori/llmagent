@@ -96,12 +96,29 @@ TOOL_REGISTRY_SOURCES: dict[str, ToolRegistrySource] = {
 # - rag_src_dir is consumed directly, not through the DTO, in ingester.toml and
 #   chunk_splitter.toml. RagConfigImpl keys outside ingester.toml are supplied by
 #   resolve_rag_config layering (rag_pipeline_mcp_server.toml and built-in defaults).
+# - The eight capacity keys in ingester.toml and rag_pipeline_mcp_server.toml are resolved
+#   through resolve_capacity_values(), not carried as DTO fields (capthr001: the block
+#   reaches build_capacity_thresholds, not RagConfigImpl or RagPipelineConfig).
 CONFIG_DTO_CONTRACTS: tuple[ConfigDtoContract, ...] = (
     ConfigDtoContract(
         config_file="config/rag_pipeline_mcp_server.toml",
         dto_class="RagPipelineConfig",
         dto_file="scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py",
-        excluded_keys=frozenset({"use_search", "embed_retry", "embed_workers"}),
+        excluded_keys=frozenset(
+            {
+                "use_search",
+                "embed_retry",
+                "embed_workers",
+                "db_size_warning_mb",
+                "db_size_critical_mb",
+                "wal_size_warning_mb",
+                "wal_size_critical_mb",
+                "free_disk_warning_mb",
+                "free_disk_critical_mb",
+                "growth_rate_warning_mb_per_hour",
+                "growth_rate_critical_mb_per_hour",
+            }
+        ),
         sections=frozenset({"dedup", "control"}),
     ),
     ConfigDtoContract(
@@ -131,6 +148,14 @@ CONFIG_DTO_CONTRACTS: tuple[ConfigDtoContract, ...] = (
                 "mqe_prompt_template",
                 "mqe_n_queries",
                 "rerank_prompt_template",
+                "db_size_warning_mb",
+                "db_size_critical_mb",
+                "wal_size_warning_mb",
+                "wal_size_critical_mb",
+                "free_disk_warning_mb",
+                "free_disk_critical_mb",
+                "growth_rate_warning_mb_per_hour",
+                "growth_rate_critical_mb_per_hour",
             }
         ),
         sections=frozenset(),

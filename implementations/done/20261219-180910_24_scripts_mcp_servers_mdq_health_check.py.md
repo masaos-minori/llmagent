@@ -57,8 +57,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the two dormancy docstring passages (`REQ-011`) | Pending | — | — | pair with row 23 landing |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | posture test re-run at the Phase 5 gate |
+| 1 | Replace the two dormancy docstring passages (`REQ-011`) | Completed | 2026-12-19 | 2026-12-19 | `_corpus_capability`: "None when no tracker is wired, which is the case today..." replaced with "None when a caller supplies none; the mdq server supplies its capacity sampler's tracker (REQ-011)"; `check_health`: the "nothing in the plan wires one ... stays None" passage replaced with the wired wording naming the recorded `mdq` level |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff check clean on `health_check.py` (docstring-only change); posture tests re-ran inside the `tests/mcp_servers/` tree run: 4810 passed, 4 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

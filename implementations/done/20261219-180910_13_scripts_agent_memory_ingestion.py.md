@@ -60,10 +60,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Accept and forward the tracker (`REQ-007`) | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | wiring tests are row 18's document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 3 targeted pytest |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Accept and forward the tracker (`REQ-007`) | Completed | 2026-12-19 | 2026-12-19 | keyword-only `capacity` on `MemoryIngestionService.__init__` (docstring note added), forwarded at the `save_event` call |
+| 2 | Add or update tests per Validation plan | N/A | — | — | wiring tests are row 18's document |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff/mypy clean; `tests/agent/memory/test_memory_layer.py` 45 passed |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

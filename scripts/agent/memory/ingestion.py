@@ -13,6 +13,7 @@ import hashlib
 import logging
 
 from db.config import DbConfig
+from shared.capacity_metrics import RevalidationTracker
 from shared.memory_defaults import MEMORY_MAX_CONTENT_CHARS
 
 from agent.memory.embedding_client import (
@@ -64,9 +65,15 @@ class MemoryIngestionService:
         *,
         db_config: DbConfig,
         extraction_policy: ExtractionPolicy | None = None,
+        capacity: RevalidationTracker | None = None,
     ) -> None:
-        """Initialize the memory extraction and persistence pipeline."""
+        """Initialize the memory extraction and persistence pipeline.
+
+        ``capacity`` is the revalidation tracker forwarded to every `save_event`
+        call; `None` keeps the writes ungated, as before.
+        """
         self._db_config = db_config
+        self._capacity = capacity
         self._store = store
         self._retriever = retriever
         self._embed_client = embed_client
@@ -141,6 +148,7 @@ class MemoryIngestionService:
             embedding=embedding,
             embed_dim=self._store.embed_dim,
             db_config=self._db_config,
+            capacity=self._capacity,
         )
         if embedding is not None:
             self._link_canonical_duplicates(event, embedding)

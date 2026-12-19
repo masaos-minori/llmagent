@@ -70,9 +70,9 @@ N/A: a recorded-size ceiling data file; no input, secret, or network surface.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the hook-form `--update-baseline` re-record (`REQ-001`) | Pending | — | — | |
-| 2 | Diff-review the five value-only changes; revert-and-manual path if not (`REQ-002`) | Pending | — | — | fallback per Method |
-| 3 | Run the hook-form check and confirm OK with no improved-entries section (`REQ-003`) | Pending | — | — | |
+| 1 | Run the hook-form `--update-baseline` re-record (`REQ-001`) | Completed | 2026-12-19 | 2026-12-19 | Step 0 pre-confirm satisfied by `git log 23e9375d5..HEAD -- tools/check_module_size.py tools/_baseline_notes.py`: no commits, update path unchanged; measured sizes equal the Plan's live-run record; "Baseline written: 7 entries" |
+| 2 | Diff-review the five value-only changes; revert-and-manual path if not (`REQ-002`) | Completed | 2026-12-19 | 2026-12-19 | `git diff`: exactly the five value-only changes (35814->35513, 40574->40515, 34267->33789, 43077->43072, 53657->53651), the two unchanged entries identical, 7 entries; manual fallback not needed |
+| 3 | Run the hook-form check and confirm OK with no improved-entries section (`REQ-003`) | Completed | 2026-12-19 | 2026-12-19 | "OK - no new violations (7 baselined module(s) at or below their recorded size)", no `IMPROVED BASELINE ENTRIES` section, exit 0 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -39,6 +39,7 @@ from mcp_servers.execution_context import ExecutionContext, ExecutionContextErro
 from mcp_servers.health_response import dedup_health_details
 from mcp_servers.mdq.audit_target import extract_audit_target
 from mcp_servers.mdq.health_check import _collect_dependencies, check_health
+from mcp_servers.mdq.mdq_capacity import MdqCapacitySampler
 from mcp_servers.mdq.mdq_error_codes import TOOL_DISABLED, code_for_exception
 from mcp_servers.mdq.mdq_models import (
     GetChunkRequest,
@@ -82,6 +83,11 @@ app = FastAPI(
 
 _cfg: StartupConfig = load_startup_config()
 _service: MdqService = MdqService(_cfg)
+
+# The capacity sampler is constructed once from the same startup result the rest of the
+# server reads and carries the tracker the guarded writes and the /health body consult
+# (REQ-011). Construction performs no measurement; sampling runs in `refresh()` only.
+_capacity: MdqCapacitySampler = MdqCapacitySampler(_cfg)
 
 # Build the MDQ security posture once at import from the shared startup result (REQ-007).
 # `_collect_dependencies()` supplies the probe facts the posture judges, so the gate and the
@@ -277,17 +283,24 @@ async def _handle_index_paths(args: ToolArgs) -> str:
 
     `dry_run` is passed through, not decided here: the mode is resolved by the shared
     execution-mode contract, and the service chooses between the decision-only path and the write.
+    The capacity sample is refreshed before the call so the guard consults a level no older
+    than the freshness window (REQ-011).
     """
     req = _validate_request(IndexPathsRequest, args)
-    text, metadata = await _service.index_paths(req)
+    _capacity.refresh()
+    text, metadata = await _service.index_paths(req, capacity=_capacity.tracker)
     _mdq_metadata_var.set(dict(metadata))
     return text
 
 
 async def _handle_refresh_index(args: ToolArgs) -> str:
-    """Dispatch refresh_index tool call to the mdq service."""
+    """Dispatch refresh_index tool call to the mdq service.
+
+    The capacity sample is refreshed before the call, same as the index handler (REQ-011).
+    """
     req = _validate_request(RefreshIndexRequest, args)
-    text, metadata = await _service.refresh_index(req)
+    _capacity.refresh()
+    text, metadata = await _service.refresh_index(req, capacity=_capacity.tracker)
     _mdq_metadata_var.set(dict(metadata))
     return text
 
@@ -529,7 +542,12 @@ async def health() -> JSONResponse:
     """Return health check status."""
     # The response is composed in `check_health()`, which reads the same startup result the rest
     # of the server does; the handler only adds the read-only dedup block to the details.
-    return check_health(_cfg, extra_details=dedup_health_details())
+    # The capacity sample is refreshed first so the body carries a level no older than the
+    # freshness window (REQ-011).
+    _capacity.refresh()
+    return check_health(
+        _cfg, extra_details=dedup_health_details(), capacity=_capacity.tracker
+    )
 
 
 # ──────────────────────────────────────────────────────────────────────────────

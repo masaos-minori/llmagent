@@ -65,11 +65,21 @@ def _journal_lines(journal_path: Path) -> list[dict[str, object]]:
 
 
 def _main_exit_code(summary: object) -> int:
-    """Run `main()` against a stand-in ingester that returns `summary`, without a subprocess."""
+    """Run `main()` against a stand-in ingester that returns `summary`, without a subprocess.
+
+    The stand-in isolates the startup capacity construction the same way it already
+    isolates config and paths: the config load and the one startup sample are pinned, so
+    the exit code comes from the summary alone (REQ-009 added that construction to `main()`).
+    """
     fake = MagicMock()
     fake.ingest_all.return_value = summary
     with (
         patch("rag.ingestion.ingester.RagIngester", return_value=fake),
+        patch("rag.ingestion.ingester.ConfigLoader", return_value=MagicMock()),
+        patch(
+            "rag.ingestion.ingester._capacity_tracker",
+            return_value=RevalidationTracker(),
+        ),
         patch("sys.argv", ["ingester.py"]),
     ):
         return ingester_main()

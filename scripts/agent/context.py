@@ -18,6 +18,7 @@ Access pattern:
   ctx.services  — AppServices (llm, tools, lifecycle, …)
   ctx.cfg       — AgentConfig
   ctx.session   — AgentSession
+  ctx.capacity_monitor — CapacityMonitor (startup sampling; gates read its tracker)
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from shared.runtime_paths import resolve_config_dir
 from shared.runtime_tool_registry import RuntimeToolRegistry
 from shared.types import LLMMessage
 
+from agent.capacity_monitor import CapacityMonitor
 from agent.config_builders import build_agent_config
 from agent.message_schema import ROLE_KEY_WHITELIST, TRUSTED_SOURCES, validate_message
 from agent.services.config_pending_state import PendingConfigState
@@ -445,6 +447,11 @@ class AgentContext:
         self.workflow = WorkflowState()
         self.cfg = cfg
         self.session = AgentSession(db_config=self.cfg.db)
+
+        # Capacity monitor for the stores this process owns (REQ-006): built once
+        # here, never samples until refresh, so context construction stays I/O-free.
+        # The gate rows reach the one RevalidationTracker through this attribute.
+        self.capacity_monitor = CapacityMonitor(self.cfg.db, self.cfg.capacity)
 
         # Wired by Orchestrator.__init__() to its DiagnosticStore instance.
         # None until an Orchestrator is constructed with this context.

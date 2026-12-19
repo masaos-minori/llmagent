@@ -3290,6 +3290,9 @@ class _ProbeStateStore(StateStore):
     def __init__(self, db_path: str) -> None:
         self._db = SQLiteHelper(db_path=db_path)
         self._db.open(write_mode=True, row_factory=True)
+        # The probe bypasses StateStore.__init__; create_task reads `_capacity`,
+        # so the probe states it explicitly: None keeps task writes ungated.
+        self._capacity = None
         self.calls: list[str] = []
 
     def update_task_status(self, task_id: str, status: str) -> None:

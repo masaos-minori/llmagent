@@ -35,12 +35,12 @@ Write exactly the eight keys and values from row 1's Method block, under this fi
 
 ### Companion test files
 - `tests/mcp_servers/mdq/test_mdq_config.py`
-  - Procedure: Update the optional-key tests (lines 162-181) to expect the shipped capacity values in the startup config instead of the unconfigured shipped state.
-  - Validation: `uv run pytest tests/mcp_servers/mdq/test_mdq_config.py -q` passes with the configured values.
+  - Procedure: Step 3a finding — the capacity tests in this file build synthetic payloads and never read the shipped file, so no existing assertion inverts when the values land. Add one shipped-state test that loads `config/mdq_mcp_server.toml` through `ConfigLoader` and pins the eight interim values, parsed through `MdqConfig`, and reword the `UNK-01` citation in `test_omitted_capacity_keys_resolve_to_none` to its model-level meaning (the model default is still `None`).
+  - Validation: `uv run pytest tests/mcp_servers/mdq/test_mdq_config.py -q` passes.
 
 ## Compatibility considerations
 
-Writing real values breaks the companion test's unconfigured-state assertions until its update lands (release unit Phases 1 and 2).
+Step 3a finding: the original claim that writing real values breaks this companion's unconfigured-state assertions is false; the assertions are model-level (synthetic payloads). The shipped-state pin is the added test, not an inversion.
 
 ## Security considerations
 N/A: no new external input, secret, or network surface; a config value or in-process wiring only.
@@ -66,10 +66,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the eight keys above the tables and delete the marker (`REQ-004`) | Pending | — | — | |
-| 2 | Update the companion startup-config test per Validation plan | Pending | — | — | `tests/mcp_servers/mdq/test_mdq_config.py` is row 7 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | comment-length gate plus the companion pytest |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Write the eight keys above the tables and delete the marker (`REQ-004`) | Completed | 2026-12-19 | 2026-12-19 | Values byte-equal rows 1-4 (growth-rate floats). Files: `config/mdq_mcp_server.toml`, `tests/mcp_servers/mdq/test_mdq_config.py` |
+| 2 | Update the companion startup-config test per Validation plan | Completed | 2026-12-19 | 2026-12-19 | Correction (Step 3a finding): existing tests read synthetic payloads, none broke; added shipped-state test `test_shipped_mdq_config_carries_the_interim_capacity_pairs` and reworded the UNK-01 citation |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | comment-length gate pass; 42 passed on companion; end-of-unit full-suite run: 20272 passed, 10 skipped, failures resolved (contract-drift manifest exception, reference-table manifest regeneration) |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -291,6 +291,7 @@ def _build_memory_services(
             max_entries=memory_cfg.memory_max_events_per_session,
             max_events_per_session=memory_cfg.memory_max_events_per_session,
         ),
+        capacity=ctx.capacity_monitor.tracker,
     )
     logger.info("MemoryServices initialised (use_memory_layer=True)")
     return MemoryServices(

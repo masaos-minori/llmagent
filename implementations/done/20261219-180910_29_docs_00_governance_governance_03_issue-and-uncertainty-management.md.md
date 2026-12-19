@@ -62,9 +62,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the six register entries (`REQ-014`) | Pending | — | — | land together with rows 28, 30, 31 |
-| 2 | Run the docs gates (`rules/tool-gates.md`) | Pending | — | — | structure check plus known-deviation sync |
-| 3 | Run the six-ID rg sweep and confirm every live citation is closed | Pending | — | — | historical provenance stays (Assumptions) |
+| 1 | Delete the six register entries (`REQ-014`) | Completed | 2026-12-19 | 2026-12-19 | SHARED-006 (Part 1), NC-006, NC-007, NC-008, NC-009, NC-010 (Part 2) deleted whole-entry with heading positions re-located at execution time (214-232, 290-307, 270-287, 288-305, 306-323, 324-341); no renumbering, no replacement entries; the gap after NC-005 (NC-011/NC-012 absent) pre-dates this cycle |
+| 2 | Run the docs gates (`rules/tool-gates.md`) | Completed | 2026-12-19 | 2026-12-19 | `check_workitem_structure.py --file <governance doc>` is out of scope for that tool (it checks only `issues/`, `plans/`, `implementations/` templates; recorded finding: "path is not under..."), so the governance half is covered by the docs gates in `run_validation_gates.py`; `check_known_deviation_sync` reported zero ERRORs in the post-row-31 run (rows 28, 30, 31 landed in the same cycle) |
+| 3 | Run the six-ID rg sweep and confirm every live citation is closed | Completed | 2026-12-19 | 2026-12-19 | `rg` over `docs/`: remaining hits are the two live ADR-008 claims (line 365 matrix line, line 379 Known Issue line) and the ADR-01 index matrix line 232, all rewritten by rows 30 and 31 in this cycle, plus the historical approval-record line 430 (provenance, stays); `rg` over `config/ scripts/ tools/ tests/` outside the named provenance files (`tools/_docs_size_exceptions.py`, `tests/shared/test_capacity_metrics.py`, `tests/tools/test_check_known_deviation_sync.py`): no hits |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

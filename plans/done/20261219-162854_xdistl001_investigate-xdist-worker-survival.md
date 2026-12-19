@@ -91,14 +91,14 @@ Consumer scan: N/A beyond the docs row — the Plan touches no code symbol; the 
 
 ## Implementation steps
 1. **Phase 1: Complete the evidence capture**
-   - [ ] Finish the read-only record for PID 446111 (REQ-001): two more CPU samples, `/proc/446111/status`, `cmdline`, `fd`, `wchan`; store everything in `/tmp/opencode/xdistl001/evidence.log`. No signal to any process.
+   - [x] Finish the read-only record for PID 446111 (REQ-001): two more CPU samples, `/proc/446111/status`, `cmdline`, `fd`, `wchan`; store everything in `/tmp/opencode/xdistl001/evidence.log`. No signal to any process.
 2. **Phase 2: Run the bounded scenarios**
-   - [ ] Build the scratch workspace and run S1/S2/S3 with the fixed selection under pinned 3.8.0 (REQ-002); record per-scenario leftover-worker scan results in `/tmp/opencode/xdistl001/scenarios.log`; clean up only scenario-spawned workers after recording their state.
+   - [x] Build the scratch workspace and run S1/S2/S3 with the fixed selection under pinned 3.8.0 (REQ-002); record per-scenario leftover-worker scan results in `/tmp/opencode/xdistl001/scenarios.log`; clean up only scenario-spawned workers after recording their state.
 3. **Phase 3: State the root cause**
-   - [ ] Write the root-cause statement (or the Needs-confirmation with the next check) into this Plan's Execution Status notes with its evidence label (REQ-003).
+   - [x] Write the root-cause statement (or the Needs-confirmation with the next check) into this Plan's Execution Status notes with its evidence label (REQ-003).
 4. **Phase 4: Record the procedure and decide on a follow-up**
-   - [ ] Add the detection note to `docs/90_deployment/deployment_01_deployment.md` and pass the docs gates (REQ-004).
-   - [ ] If the root cause indicates a repository-side fix, file the follow-up issue and cite it here (REQ-005); commit the docs change (and the follow-up issue file if created).
+   - [x] Add the detection note to `docs/90_deployment/deployment_01_deployment.md` and pass the docs gates (REQ-004).
+   - [x] If the root cause indicates a repository-side fix, file the follow-up issue and cite it here (REQ-005); commit the docs change (and the follow-up issue file if created).
 
 ### Release units
 N/A: no release unit
@@ -122,10 +122,12 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Complete the evidence capture | Pending | — | — | |
-| 2 | Phase 2: Run the bounded scenarios | Pending | — | — | |
-| 3 | Phase 3: State the root cause | Pending | — | — | |
-| 4 | Phase 4: Record the procedure and decide on a follow-up | In Progress | — | — |  |
+| 1 | Phase 1: Complete the evidence capture | Completed | 2026-12-19 | 2026-12-19 | Deviation recorded: PID 446111 was gone before execution (host scan: zero pytest/xdist processes; `/proc/446111` absent). `/tmp/opencode/xdistl001/evidence.log` records the live negative scan, the retained 2026-12-19 Background capture, and the identical xdist 3.8.0 pin (`git diff 485816540 HEAD -- uv.lock`: empty). The planned CPU samples and `/proc/446111` fd/wchan inspection are not executable |
+| 2 | Phase 2: Run the bounded scenarios | Completed | 2026-12-19 | 2026-12-19 | Valid scenarios S1 (normal), S2 (controller SIGINT), S3 (controller SIGKILL mid-run), S6 (controller SIGKILL mid-run over `tests/integration`, the primary probe); S4/S5 recorded as invalid kill attempts (controller had exited naturally first). Zero leftover workers in every valid scenario after the 60 s settle; no cleanup kill was needed. Records: `/tmp/opencode/xdistl001/scenarios.log` |
+| 3 | Phase 3: State the root cause | Completed | 2026-12-19 | 2026-12-19 | Root-cause statement recorded below (AC-1: documented negative result; AC-2: Needs confirmation with the replacement next check) |
+| 4 | Phase 4: Record the procedure and decide on a follow-up | Completed | 2026-12-19 | 2026-12-19 | Detection note added as `docs/90_deployment/deployment_01_deployment.md` section 2.7; docs gates pass (see procedure Execution Status). REQ-005: the root cause indicated no repository-side fix; no follow-up issue filed |
+
+Root-cause statement (REQ-003): worker survival was NOT reproduced in any valid scenario (S1 normal completion, S2 controller SIGINT, S3 and S6 controller SIGKILL while workers were mid-test; `/tmp/opencode/xdistl001/scenarios.log`). On the pinned pytest-xdist 3.8.0 every spawned worker terminated within the 60 s settle after its controller exited or died; S6's captured output shows a worker outliving the SIGKILLed controller only through its own `pytest_sessionfinish` teardown, failing to send on the closed channel ("OSError: cannot send (already closed?)") and exiting (Operationally observed; Strongly implied by code — `execnet/gateway_base.py` receive-thread EOF path ends the receive loop, closes read/write, and shuts down the receive pool, lines 1167-1182). The 2026-12-07 run's 11-day survivor remains unexplained: `Needs confirmation`. The originally named next check (read-only `/proc/446111` wchan/fd inspection) is moot — PID 446111 was already absent at execution time. The replacement check is stated in the Phase 1/2 records: on the next appearance of a leftover worker, capture `/proc/<pid>/wchan`, `/proc/<pid>/fd`, and `/proc/<pid>/status` before cleanup; the operator-visible detection procedure is now `docs/90_deployment/deployment_01_deployment.md` section 2.7. REQ-005 decision: the root cause indicated no repository-side fix (no reproduction; all tested controller-death paths self-terminate workers on the pinned version); no follow-up issue filed.
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -135,7 +137,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-182809_1_docs_90_deployment_deployment_01_deployment.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261219-182809_1_docs_90_deployment_deployment_01_deployment.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

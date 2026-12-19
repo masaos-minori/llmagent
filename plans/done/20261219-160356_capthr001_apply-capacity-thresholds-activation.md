@@ -224,13 +224,13 @@ Validation quality baseline (Step 5): radon on all Python targets reports A-rate
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Write the interim capacity values | In Progress | — | — |  |
-| 2 | Phase 2: Update the config tests to the shipped values | In Progress | — | — |  |
-| 3 | Phase 3: Agent capacity monitor and wiring | In Progress | — | — |  |
-| 4 | Phase 4: RAG ingester activation | In Progress | — | — |  |
-| 5 | Phase 5: MDQ server activation | In Progress | — | — |  |
-| 6 | Phase 6: Entry-point integration case | In Progress | — | — |  |
-| 7 | Phase 7: Documentation and governance | In Progress | — | — |  |
+| 1 | Phase 1: Write the interim capacity values | Completed | 2026-12-19 | 2026-12-19 |  |
+| 2 | Phase 2: Update the config tests to the shipped values | Completed | 2026-12-19 | 2026-12-19 |  |
+| 3 | Phase 3: Agent capacity monitor and wiring | Completed | 2026-12-19 | 2026-12-19 | Final full-suite verification exposed `tests/agent/test_orchestrator.py::_ProbeStateStore`, which bypasses `StateStore.__init__` while `create_task` now reads `self._capacity` (row 15 wiring): the probe now sets `self._capacity = None` (task writes ungated); 147 passed isolated, whole suite green |
+| 4 | Phase 4: RAG ingester activation | Completed | 2026-12-19 | 2026-12-19 |  |
+| 5 | Phase 5: MDQ server activation | Completed | 2026-12-19 | 2026-12-19 |  |
+| 6 | Phase 6: Entry-point integration case | Completed | 2026-12-19 | 2026-12-19 |  |
+| 7 | Phase 7: Documentation and governance | Completed | 2026-12-19 | 2026-12-19 |  |
 | 8 | Phase 8: Deployment and live verification | Pending | — | — | |
 
 ### Blocker Log
@@ -241,33 +241,33 @@ Validation quality baseline (Step 5): radon on all Python targets reports A-rate
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-180910_01_config_agent.toml.md | 1 | Procedure | Pending | — | — |
-| implementations/20261219-180910_02_config_ingester.toml.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261219-180910_03_config_crawler.toml.md | 1 | Procedure | Pending | — | — |
-| implementations/20261219-180910_04_config_rag_pipeline_mcp_server.toml.md | 1 | Procedure | Pending | — | — |
-| implementations/20261219-180910_05_config_mdq_mcp_server.toml.md | 1 | Procedure | Pending | — | — |
-| implementations/20261219-180910_06_tests_rag_test_config_resolution.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-180910_09_scripts_agent_capacity_monitor.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-180910_10_scripts_agent_context.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-180910_11_scripts_agent_repl.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-180910_12_scripts_agent_services_session_transition.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-180910_13_scripts_agent_memory_ingestion.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-180910_14_scripts_agent_factory.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-180910_15_scripts_agent_workflow_state_store.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-180910_16_scripts_agent_workflow_engine_adapter.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-180910_17_scripts_agent_startup_reporter.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-180910_18_tests_agent_test_capacity_monitor.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-180910_19_scripts_rag_ingestion_ingester.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261219-180910_22_scripts_mcp_servers_mdq_mdq_capacity.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261219-180910_23_scripts_mcp_servers_mdq_mdq_server.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261219-180910_24_scripts_mcp_servers_mdq_health_check.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261219-180910_25_tests_mcp_servers_mdq_test_mdq_capacity_wiring.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261219-180910_26_tests_integration_test_capacity_policy_invariant.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261219-180910_27_docs_41_db_db_08_active_databases.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261219-180910_28_docs_21_rag_rag_05_01-configuration-reference.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261219-180910_29_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261219-180910_30_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261219-180910_31_docs_10_adr_adr_01_index.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261219-180910_01_config_agent.toml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261219-180910_02_config_ingester.toml.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261219-180910_03_config_crawler.toml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261219-180910_04_config_rag_pipeline_mcp_server.toml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261219-180910_05_config_mdq_mcp_server.toml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261219-180910_06_tests_rag_test_config_resolution.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-180910_09_scripts_agent_capacity_monitor.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-180910_10_scripts_agent_context.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-180910_11_scripts_agent_repl.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-180910_12_scripts_agent_services_session_transition.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-180910_13_scripts_agent_memory_ingestion.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-180910_14_scripts_agent_factory.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-180910_15_scripts_agent_workflow_state_store.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-180910_16_scripts_agent_workflow_engine_adapter.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-180910_17_scripts_agent_startup_reporter.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-180910_18_tests_agent_test_capacity_monitor.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-180910_19_scripts_rag_ingestion_ingester.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261219-180910_22_scripts_mcp_servers_mdq_mdq_capacity.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261219-180910_23_scripts_mcp_servers_mdq_mdq_server.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261219-180910_24_scripts_mcp_servers_mdq_health_check.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261219-180910_25_tests_mcp_servers_mdq_test_mdq_capacity_wiring.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261219-180910_26_tests_integration_test_capacity_policy_invariant.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261219-180910_27_docs_41_db_db_08_active_databases.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261219-180910_28_docs_21_rag_rag_05_01-configuration-reference.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261219-180910_29_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261219-180910_30_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261219-180910_31_docs_10_adr_adr_01_index.md.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

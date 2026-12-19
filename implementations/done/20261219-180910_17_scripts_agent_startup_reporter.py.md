@@ -60,10 +60,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Compose the capacity readiness lines and hook the startup refresh (`REQ-008`) | Pending | — | — | needs rows 9, 10 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | report assertion is row 18's document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 3 targeted pytest |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | row 27 corrects the db_08 claim |
+| 1 | Compose the capacity readiness lines and hook the startup refresh (`REQ-008`) | Completed | 2026-12-19 | 2026-12-19 | `report_readiness` appends `ctx.capacity_monitor.report_lines()`; `startup.py` calls `capacity_monitor.refresh()` before reporting readiness |
+| 2 | Add or update tests per Validation plan | N/A | — | — | report assertion is row 18's document |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff/mypy clean; `tests/agent -k startup` 490 passed (no report-shape pins broke) |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | row 27 corrects the db_08 claim |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -105,8 +105,8 @@ def _corpus_capability(
     condition reports `ok`. Only the closed state and reason vocabularies are used, and no path or
     count is carried.
 
-    `capacity` is the revalidation tracker for this process's store, or None when no tracker is
-    wired, which is the case today because no plan row constructs one for the mdq process. When one
+    `capacity` is the revalidation tracker for this process's store, or None when a caller
+    supplies none; the mdq server supplies its capacity sampler's tracker (REQ-011). When one
     is supplied, its level is mapped through the shared producer mapping (Plan row 37): a critical
     level cannot read as normally available, so an `ok` condition reports `degraded` with the
     capacity reason code. The observed condition stays authoritative for the state when it already
@@ -407,8 +407,9 @@ def check_health(
 
     `extra_details` is the caller's non-sensitive addition to the details block, such as the
     read-only dedup metrics the server merges in, so the body stays composed in one place.
-    `capacity` is the revalidation tracker for this process's store; nothing in the plan wires one
-    for the mdq process, so it stays None and the body is what it is today until a caller supplies it.
+    `capacity` is the revalidation tracker for this process's store; the mdq server supplies its
+    capacity sampler's tracker (REQ-011), so the body carries the recorded `mdq` level through
+    the corpus-capability mapping.
     """
     (
         deps,

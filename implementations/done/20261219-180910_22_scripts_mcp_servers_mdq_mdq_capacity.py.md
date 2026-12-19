@@ -62,10 +62,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the sampler module per Procedure/Method/Details (`REQ-011`) | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | wiring tests are row 25's document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | import-linter contract plus module-size gate |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Write the sampler module per Procedure/Method/Details (`REQ-011`) | Completed | 2026-12-19 | 2026-12-19 | `scripts/mcp_servers/mdq/mdq_capacity.py`: `MdqCapacitySampler(cfg: StartupConfig)` follows the Agent `capacity_monitor` shape (module constant `_FRESHNESS_WINDOW_SECONDS = 300.0`, aging freshness gate, report-only try/except + `logger.warning`, construction performs no measurement); thresholds via `build_capacity_thresholds(cfg.values)`; `CapacityCollector` built with `DbConfig` whose required fields carry `cfg.db_path` (Decision D3 semantics: `measure_store` reads only its `db_path` argument); `MDQ_STORE_KEY = "mdq"` defined locally, mirroring the `RAG_STORE_KEY` precedent; stdlib `logging.getLogger(__name__)` |
+| 2 | Add or update tests per Validation plan | N/A | — | — | wiring tests landed in row 25's file (`tests/mcp_servers/mdq/test_mdq_capacity_wiring.py`, 11 cases incl. a `TestSamplerConstruction` class driving this module directly) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff check/format and mypy clean on `mdq_capacity.py`; the whole `tests/mcp_servers/` tree re-ran after rows 22-25 landed: 4810 passed, 4 skipped |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | row 24 holds the docstring text; rows 27-31 hold the docs text |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

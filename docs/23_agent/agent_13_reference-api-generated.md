@@ -41,6 +41,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `current_task_identity` | `def current_task_identity() -> TaskIdentity \| None` | Return the identity bound where the running task was created, if any. |
 |  | `current_task_target` | `def current_task_target() -> SessionTarget \| None` | Return the session target captured where the running task was created. |
 |  | `BgTaskMonitor` | `class BgTaskMonitor` | Monitors background task failures and enforces threshold-based policies. |
+| `scripts/agent/capacity_monitor.py` | `CapacityMonitor` | `class CapacityMonitor` | Monitor for exactly the stores this process owns. |
 | `scripts/agent/cli_view.py` | `CLIView` | `class CLIView` | Manages terminal output: readline history, tab completion, and progress status line. |
 | `scripts/agent/config_builders.py` | `resolved_config_dir` | `def resolved_config_dir() -> Path` | Return the resolved agent config directory via the shared resolver. |
 |  | `load_config` | `def load_config() -> dict[str, Any]` | Load configuration from files.  No module-level cache — always fresh. |

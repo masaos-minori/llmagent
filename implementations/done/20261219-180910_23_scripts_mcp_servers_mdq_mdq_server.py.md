@@ -61,10 +61,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Construct the sampler at startup and wire the three call sites (`REQ-011`) | Pending | — | — | needs row 22's module |
-| 2 | Add or update tests per Validation plan | Pending | — | — | wiring tests are row 25's document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | whole `tests/mcp_servers/` tree at the Phase 5 gate |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | row 24 holds the docstring text |
+| 1 | Construct the sampler at startup and wire the three call sites (`REQ-011`) | Completed | 2026-12-19 | 2026-12-19 | `MdqCapacitySampler(_cfg)` constructed once as module-level `_capacity` next to `_cfg`/`_service` (no measurement at construction); `_capacity.refresh()` then `capacity=_capacity.tracker` at `_handle_index_paths`, `_handle_refresh_index`, and the `/health` handler's `check_health(...)` call |
+| 2 | Add or update tests per Validation plan | N/A | — | — | wiring tests landed in row 25's file; existing mdq tests re-run, not edited |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff check/format and mypy clean on `mdq_server.py`; whole `tests/mcp_servers/` tree: 4810 passed, 4 skipped (no import-path test broke; the sampler never raises at construction) |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | row 24 holds the docstring text |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

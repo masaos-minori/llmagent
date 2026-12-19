@@ -79,16 +79,16 @@ N/A: investigation commands are read-only host inspection plus scratch test runs
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: read-only evidence capture into `/tmp/opencode/xdistl001/evidence.log` (`REQ-001`) | Pending | — | — | |
-| 2 | Phase 2: run S1/S2/S3 scratch scenarios and record `ps` scans (`REQ-002`) | Pending | — | — | |
-| 3 | Phase 3: record the root-cause statement or Needs-confirmation in Plan notes (`REQ-003`) | Pending | — | — | |
-| 4 | Phase 4: add the detection note and pass docs gates (`REQ-004`) | Pending | — | — | |
-| 5 | Phase 4: record the follow-up-issue decision (`REQ-005`) | Pending | — | — | |
+| 1 | Phase 1: read-only evidence capture into `/tmp/opencode/xdistl001/evidence.log` (`REQ-001`) | Completed | 2026-12-19 | 2026-12-19 | Deviation: PID 446111 was gone before execution (host scan: zero pytest/xdist processes; `/proc/446111` absent). evidence.log records the live negative scan, the retained Plan Background capture, and the identical 3.8.0 pin (`git diff 485816540 HEAD -- uv.lock`: empty). The planned extra CPU samples and fd/wchan inspection are not executable |
+| 2 | Phase 2: run S1/S2/S3 scratch scenarios and record `ps` scans (`REQ-002`) | Completed | 2026-12-19 | 2026-12-19 | Valid: S1 normal (12 passed, clean), S2 controller SIGINT (clean), S3 controller SIGKILL mid-run (clean), S6 primary probe: SIGKILL 12 s into `tests/integration -m "not production_paths_allowed and not repo_scan"` (147 gw lines in flight; worker outlived the controller only through its own sessionfinish teardown — "OSError: cannot send (already closed?)" — and exited; zero leftovers after 60 s in every scenario). S4/S5 recorded as invalid kill attempts (controller exited naturally before the kill). Deviation from the scratch-copy wording: runs executed from the repo root with the targeted selection and `-p no:cacheprovider` — the selected tests require the repo conftest fixtures and helper imports, which scratch copies cannot carry; all artifacts live in `/tmp/opencode/xdistl001/` (`scenarios.log`) |
+| 3 | Phase 3: record the root-cause statement or Needs-confirmation in Plan notes (`REQ-003`) | Completed | 2026-12-19 | 2026-12-19 | Recorded in the Plan's Execution Status: documented negative result across the valid scenarios (AC-1); `Needs confirmation` for the 2026-12-07 survivor with the replacement next check — capture `/proc/<pid>/wchan`, `/proc/<pid>/fd`, `/proc/<pid>/status` of the next leftover worker on appearance (the originally named `/proc/446111` check is moot, the process was gone) |
+| 4 | Phase 4: add the detection note and pass docs gates (`REQ-004`) | Completed | 2026-12-19 | 2026-12-19 | Note added as section 2.7 of `docs/90_deployment/deployment_01_deployment.md` (ps check, healthy empty result, `PPID 1` orphan marker, operator escalation). First gate run reported one `check_docs_quality` ERROR at `docs/23_agent/agent_13_reference-api-generated.md:44` (a `(REQ-006)` traceability marker in the generated `CapacityMonitor` line, Current-Specification-Only Policy): fixed by dropping the marker from the first docstring line of `scripts/agent/capacity_monitor.py` and re-running `generate_reference_table.py --manifests --type agent`; full `run_validation_gates.py` then passed with no finding |
+| 5 | Phase 4: record the follow-up-issue decision (`REQ-005`) | Completed | 2026-12-19 | 2026-12-19 | The root cause indicated no repository-side fix (no reproduction; all tested controller-death paths self-terminate workers on the pinned 3.8.0): no follow-up issue filed, recorded explicitly in the Plan notes |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 1 | The investigation target (PID 446111) no longer existed at execution time; the live orphan was cleaned up on the host between the Plan phase capture and this execution | Yes — recorded as an evidence deviation; scenarios carry the investigation (Plan notes) | 2026-12-19 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

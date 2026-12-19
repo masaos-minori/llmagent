@@ -195,6 +195,9 @@ class StartupOrchestrator:
         """Display a stage's outcomes, optionally report readiness, and abort on a FATAL."""
         self._reporter.display_pipeline_results(pipeline)
         if report_readiness:
+            # REQ-008: sample once before the report so the reporter displays
+            # recorded levels; the monitor's freshness gate keeps later gates cheap.
+            self._ctx.capacity_monitor.refresh()
             self._reporter.report_readiness(pipeline)
 
         if pipeline.has_fatal:

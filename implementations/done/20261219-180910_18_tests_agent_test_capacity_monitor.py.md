@@ -62,8 +62,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the unit and wiring test cases (`REQ-012`) | Pending | — | — | needs rows 9 to 17 landed |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | the Phase 3 targeted pytest set |
+| 1 | Write the unit and wiring test cases (`REQ-012`) | Completed | 2026-12-19 | 2026-12-19 | `tests/agent/test_capacity_monitor.py` created: 9 cases (owned-store filter, freshness gate via the monotonic seam, report lines; session/memory/workflow chains with real temp stores and classification-derived critical/ok levels) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff/format clean; `tests/agent/test_capacity_monitor.py tests/agent/test_session_persister.py tests/agent/memory/test_memory_layer.py tests/agent/workflow/test_workflow_engine.py` 141 passed (AC-2) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -84,8 +84,10 @@ class DbConfig:
 
 
 # Per-store capacity thresholds. Every field is `None`, which means unconfigured and
-# assigns no level: the numeric values are unconfirmed (UNK-01), so no default is shipped
-# and an unconfigured metric cannot force `critical` (REQ-006 keeps `backup_age` open).
+# assigns no level: this layer ships no numeric default, so values arrive only from the
+# config files (capthr001 ships the eight interim pairs; `backup_age` and `retention_lag`
+# stay unconfigured) and an unconfigured metric cannot force `critical` (REQ-006 keeps
+# `backup_age` open).
 # Unit is part of the field name, following the EventBus convention in
 # `scripts/eventbus/config.py`.
 @dataclass(frozen=True)

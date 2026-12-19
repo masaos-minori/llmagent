@@ -59,8 +59,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the two capacity bullets (`REQ-013`) | Pending | — | — | land after Phases 3, 4 |
-| 2 | Run the docs gates (`rules/tool-gates.md`) | Pending | — | — | run_validation_gates covers the docs checkers |
+| 1 | Rewrite the two capacity bullets (`REQ-013`) | Completed | 2026-12-19 | 2026-12-19 | `rag.sqlite` bullet: dormancy replaced with the wired entry point, interim status, and the revision trigger (`UNK-02`, `UNK-03`); `session.sqlite` bullet: readiness attribution moved to the startup display (`startup_reporter.py`) per Decision D4, with the launched-server poll named as holding no capacity code. Scope adjustment (noted per Completion criteria): the adjacent `workflow.sqlite` bullet carried the same "makes readiness false" claim via "the same Agent readiness path"; after the session rewrite that reference dangled, so its first clause was rewritten to the same startup-monitor wording; the bullet's refusal claim is unchanged |
+| 2 | Run the docs gates (`rules/tool-gates.md`) | Completed | 2026-12-19 | 2026-12-19 | `tools/run_validation_gates.py` after the rewrite: see row 31 completion run (the gates cover all docs changes of rows 27-31 in one pass) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

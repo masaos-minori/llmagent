@@ -58,10 +58,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pass the tracker at the service construction (`REQ-007`) | Pending | — | — | needs rows 9, 10, 13 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | wiring tests are row 18's document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 3 targeted pytest |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Pass the tracker at the service construction (`REQ-007`) | Completed | 2026-12-19 | 2026-12-19 | `capacity=ctx.capacity_monitor.tracker` added to the `MemoryIngestionService` construction in the lazy memory assembly |
+| 2 | Add or update tests per Validation plan | N/A | — | — | wiring tests are row 18's document |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff/mypy clean; `tests/agent/memory/test_memory_layer.py` 45 passed; `tests/agent/test_agent_factory.py` 61 passed |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

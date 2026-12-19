@@ -61,9 +61,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the Known Issue bullet and update the verification citation (`REQ-014`) | Pending | — | — | land with row 29 |
-| 2 | Run the docs gates (`rules/tool-gates.md`) | Pending | — | — | known-deviation sync is the gate for this file |
-| 3 | Confirm the checker line and only then edit the historical approval line if flagged | Pending | — | — | Assumptions: provenance stays otherwise |
+| 1 | Remove the Known Issue bullet and update the verification citation (`REQ-014`) | Completed | 2026-12-19 | 2026-12-19 | SHARED-006 Known Issue bullet deleted; the still-applicable capacity facts stated in the Recovery Policy Matrix `Capacity monitoring` row (three cells updated from "not yet implemented" to "implemented with interim configured pairs in the store's owner configuration file"; scope note: the matrix row is where the per-store monitoring state is stated, so the row's step-1 instruction covers it) and in the rewritten INV-23 verification sentence (line 365); no ID-less replacement bullet added to Known Deviations (failure mode 5); `audit.sqlite`'s Audit-Writer classification fact stays stated in `docs/41_db/db_10_audit_store.md` and ADR-008 DD-28 |
+| 2 | Run the docs gates (`rules/tool-gates.md`) | Completed | 2026-12-19 | 2026-12-19 | `check_known_deviation_sync.py`: "No issues found"; the full docs wave in `run_validation_gates.py` passed after rows 27-31 landed |
+| 3 | Confirm the checker line and only then edit the historical approval line if flagged | Completed | 2026-12-19 | 2026-12-19 | The checker did not flag the historical approval line (now 429): unchanged, dated provenance stays (row 29's Assumptions) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

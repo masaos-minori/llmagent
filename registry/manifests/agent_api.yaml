@@ -39,6 +39,11 @@ entries:
   name: BgTaskMonitor
   signature: class BgTaskMonitor
   summary: Monitors background task failures and enforces threshold-based policies.
+- file: scripts/agent/capacity_monitor.py
+  kind: class
+  name: CapacityMonitor
+  signature: class CapacityMonitor
+  summary: Monitor for exactly the stores this process owns.
 - file: scripts/agent/cli_view.py
   kind: class
   name: CLIView

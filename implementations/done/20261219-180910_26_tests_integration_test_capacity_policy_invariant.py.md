@@ -59,8 +59,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the entry-point case (`REQ-012`) | Pending | — | — | needs Phases 3 to 5 landed |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 6 targeted pytest |
+| 1 | Add the entry-point case (`REQ-012`) | Completed | 2026-12-19 | 2026-12-19 | `TestAgentMonitorEntryPoint` added: `CapacityMonitor` measures both owned temp stores at startup and `SessionPersister.persist_session_memories` consults the recorded level; refusal case uses this file's explicit crossing pair (`_thresholds()`), admission case the shipped interim 200/500 pair (Assumptions); the context follows the shape pinned in `tests/agent/test_capacity_monitor.py`; module docstring's path list updated for the Agent tracker's activation |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff check/format clean; targeted run 9 passed; mypy's `files` scope covers `scripts/`, `tests/eventbus`, `tools` only, so `tests/integration` is outside the type gate (CI command unchanged) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

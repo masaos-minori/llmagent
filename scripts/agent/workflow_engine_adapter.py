@@ -267,12 +267,18 @@ class WorkflowEngineAdapter:
         self._owns_state_store = False
         close_store = False
         if store is None:
-            store = StateStore(db_config=self._ctx.cfg.db)
+            store = StateStore(
+                db_config=self._ctx.cfg.db,
+                capacity=self._ctx.capacity_monitor.tracker,
+            )
             close_store = True
             self._owns_state_store = True
         try:
             if existing_task_id is None:
                 workflow_id = str(uuid.uuid4())
+                # Freshness before the guarded create (Decision D1): the gate in
+                # task_ops reads the level this refresh records for `workflow`.
+                self._ctx.capacity_monitor.refresh()
                 task = store.create_task(
                     session_id=session_id,
                     turn_number=ctx.stats.stat_turns,

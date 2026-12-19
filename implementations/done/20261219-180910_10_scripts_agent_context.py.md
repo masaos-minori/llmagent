@@ -61,10 +61,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Construct and expose the monitor on the context (`REQ-006`) | Pending | — | — | needs row 9's module |
-| 2 | Add or update tests per Validation plan | Pending | — | — | wiring tests are row 18's document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 3 targeted pytest |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A |
+| 1 | Construct and expose the monitor on the context (`REQ-006`) | Completed | 2026-12-19 | 2026-12-19 | `ctx.capacity_monitor` built once in `AgentContext.__init__` (inert), docstring access-pattern line added. Fallout recorded here: stale UNK-01 comments corrected in `scripts/agent/config_dataclasses.py` and `scripts/db/config.py`; `registry/manifests/agent_api.yaml` + `docs/23_agent/agent_13_reference-api-generated.md` regenerated (row 9's new module made the manifest stale) |
+| 2 | Add or update tests per Validation plan | N/A | — | — | wiring tests are row 18's document |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff/mypy clean; check_docstrings no new violations; lint-imports 10 kept; module-size ALL OK; reference-table check no drift; tests/agent 5813 passed |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

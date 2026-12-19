@@ -60,8 +60,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the dormancy paragraph (`REQ-013`) | Pending | — | — | land after Phase 4 |
-| 2 | Run the docs gates (`rules/tool-gates.md`) | Pending | — | — | docs wave checkers |
+| 1 | Rewrite the dormancy paragraph (`REQ-013`) | Completed | 2026-12-19 | 2026-12-19 | Line 56 replaced: ingester consumes its own keys, startup sample of `rag.sqlite`, `ingest_all` refusal at critical, interim status + revision trigger; SHARED-006 citation dropped; owner/copy sentence kept (copies carry no tracker wiring of their own) |
+| 2 | Run the docs gates (`rules/tool-gates.md`) | Completed | 2026-12-19 | 2026-12-19 | `check_known_deviation_sync` and the docs wave re-run after rows 27-31 in one `run_validation_gates.py` pass: no finding (no SHARED-006 citation remains in this file) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

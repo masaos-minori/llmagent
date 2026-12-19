@@ -20,7 +20,8 @@ import pydantic
 import pytest
 from mcp_servers.mdq.mdq_models import MdqConfig
 from mcp_servers.mdq.mdq_service import MdqService
-from mcp_servers.mdq.startup_config import StartupConfig
+from mcp_servers.mdq.startup_config import MDQ_CONFIG_FILE, StartupConfig
+from shared.config_loader import ConfigLoader
 from shared.config_validator import RagConfigValidator
 
 from tests.mcp_servers.mdq._startup import make_startup
@@ -162,7 +163,11 @@ class TestMdqConfigCapacityFields:
     """REQ-002, REQ-003, AC-2: capacity keys are optional, unit-suffixed, and direction-checked."""
 
     def test_omitted_capacity_keys_resolve_to_none(self) -> None:
-        """An unconfigured metric assigns no level: `None` is the unconfigured state (UNK-01)."""
+        """Model level: an omitted capacity key carries no level; `None` is the unconfigured state.
+
+        The shipped owner file configures the eight interim pairs (capthr001); this test
+        pins the model default, not the shipped file, which has its own shipped-state test.
+        """
         cfg = MdqConfig(**_explicit())
         for field in (
             "db_size_warning_mb",
@@ -243,6 +248,42 @@ class TestMdqConfigCapacityFields:
         cfg = MdqConfig(**_explicit(db_size_critical_mb=900))
         assert cfg.db_size_warning_mb is None
         assert cfg.db_size_critical_mb == 900
+
+    def test_shipped_mdq_config_carries_the_interim_capacity_pairs(
+        self, monkeypatch
+    ) -> None:
+        """capthr001 shipped-state pin: the owner file's eight capacity keys parse as configured."""
+        monkeypatch.setenv("MCP_MDQ_AUTH_TOKEN", "shipped-test-token")
+        config_dir = Path(__file__).resolve().parents[3] / "config"
+        raw = ConfigLoader(config_dir=config_dir).load(MDQ_CONFIG_FILE)
+        shipped = {
+            field: raw[field]
+            for field in (
+                "db_size_warning_mb",
+                "db_size_critical_mb",
+                "wal_size_warning_mb",
+                "wal_size_critical_mb",
+                "free_disk_warning_mb",
+                "free_disk_critical_mb",
+                "growth_rate_warning_mb_per_hour",
+                "growth_rate_critical_mb_per_hour",
+            )
+        }
+        assert shipped == {
+            "db_size_warning_mb": 200,
+            "db_size_critical_mb": 500,
+            "wal_size_warning_mb": 50,
+            "wal_size_critical_mb": 150,
+            "free_disk_warning_mb": 20000,
+            "free_disk_critical_mb": 5000,
+            "growth_rate_warning_mb_per_hour": 100.0,
+            "growth_rate_critical_mb_per_hour": 300.0,
+        }
+        # The shipped payload parses through the model the startup config feeds.
+        cfg = MdqConfig(**_explicit(**shipped))
+        assert cfg.db_size_warning_mb == 200
+        assert cfg.free_disk_critical_mb == 5000
+        assert cfg.growth_rate_warning_mb_per_hour == 100.0
 
 
 class TestMdqServiceConfigValidation:

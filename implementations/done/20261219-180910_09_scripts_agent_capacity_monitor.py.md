@@ -66,10 +66,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the module per Procedure/Method/Details (`REQ-006`, `REQ-008`) | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | unit tests are row 18's document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | import-linter contract plus module-size gate |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: docs rows hold the text |
+| 1 | Write the module per Procedure/Method/Details (`REQ-006`, `REQ-008`) | Completed | 2026-12-19 | 2026-12-19 | `scripts/agent/capacity_monitor.py` created: `CapacityMonitor` (collector-owned tracker, freshness window 300 s, owned stores session/workflow, report-only refresh with warning log) |
+| 2 | Add or update tests per Validation plan | N/A | — | — | unit tests are row 18's document |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff check/format clean; mypy clean; lint-imports 10 kept; module-size gate ALL OK (no tests to run until row 18) |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: docs rows hold the text |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

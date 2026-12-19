@@ -1746,7 +1746,7 @@ class TestActiveGenerationResolution:
         ingester = _make_ingester(tmp_path)
         captured: dict[str, object] = {}
 
-        def _capture(doc_manager, db, doc_store, url_groups, force):
+        def _capture(doc_manager, db, doc_store, url_groups, force, capacity=None):
             captured["groups"] = url_groups
             return []
 

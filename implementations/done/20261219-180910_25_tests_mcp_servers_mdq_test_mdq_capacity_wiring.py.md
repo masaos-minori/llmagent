@@ -59,8 +59,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the wiring test cases (`REQ-012`) | Pending | — | — | needs rows 22, 23 landed |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 5 targeted set plus the mdq tree |
+| 1 | Write the wiring test cases (`REQ-012`) | Completed | 2026-12-19 | 2026-12-19 | `tests/mcp_servers/mdq/test_mdq_capacity_wiring.py` (11 cases): `TestWriteHandlerGate` (critical refuses both write handlers, `dry_run` stays available at critical, ok admits both; tracker identity pinned through `call_args.kwargs` spies on `_service`), `TestHealthBody` (critical maps to `degraded` + capacity reason code, ok stays `ok`, the `/health` handler refreshes then passes the sampler's tracker), `TestSamplerConstruction` (server state holds the sampler, construction records no level, only `mdq` measured, freshness window via monkeypatched `time`, report-only failure keeps the last level and logs) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff check/format clean; targeted run 11 passed; whole `tests/mcp_servers/` tree: 4810 passed, 4 skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

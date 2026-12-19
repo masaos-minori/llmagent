@@ -22,7 +22,9 @@ from enum import StrEnum
 from pathlib import Path
 
 import httpx
+from db.config import DbConfig, build_capacity_thresholds
 from db.helper import SQLiteHelper
+from db.maintenance import CapacityCollector
 from db.models import RagConsistencyReport
 from db.rag_consistency import is_consistent
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
@@ -30,6 +32,7 @@ from shared.config_loader import ConfigLoader
 from shared.llm_client import build_embed_url
 from shared.logger import Logger
 
+from rag.config_resolution import resolve_capacity_values
 from rag.enums import IngestionFailureReason
 from rag.exceptions import ChunkFormatError
 from rag.ingestion.chunk_grouping import ChunkGeneration, ChunkGroupingStrategy
@@ -215,10 +218,10 @@ class RagIngester:
         """Return True (and report) when the RAG store reports `critical` capacity (REQ-005).
 
         The level is read from the tracker, so a store that has not revalidated stays critical
-        here. A tracker that is not supplied, or a store with no recorded level, refuses nothing:
-        the deployed entry point `main()` supplies no tracker, and no process records a level for
-        the RAG store today, so the refusal is dormant in a deployed run. A supplied tracker is
-        honored unchanged.
+        here. A tracker that is not supplied, or a store with no recorded level, refuses nothing.
+        The deployed entry point `main()` supplies a tracker whose `rag` level was sampled once
+        at startup from the resolved capacity block (REQ-009), so a deployed run consults a
+        recorded level. A supplied tracker is honored unchanged.
         The refusal is reported through the shape this path already reports, so a caller cannot
         count a refused URL as ingested, and no new exception type or failure reason is introduced.
         """
@@ -255,8 +258,8 @@ class RagIngester:
         so the summary reports zero counters and an unavailable verification state, and no URL can
         be counted as ingested. `force=True` re-ingestion, the re-insert path this entry point
         provides, is refused by the same guard before any delete runs. A deployed run reaches this
-        method only from `main()`, which passes no `capacity`, so the batch gate never refuses
-        there; the refusal fires only for a caller that hands a tracker.
+        method from `main()`, which passes a tracker sampled once at startup (REQ-009), so a fresh
+        ingest starts guarded and the refusal fires when that sample recorded `critical`.
 
         A run that processes nothing (empty `chunk/`) is the same no-op path: no verification runs,
         so its verification state is unavailable and `main()` exits 1 for it.
@@ -287,7 +290,7 @@ class RagIngester:
                 doc_manager = DocumentManager(db)
                 doc_store = DocumentStore(db, doc_manager)
                 results = self._process_url_groups(
-                    doc_manager, db, doc_store, url_groups, force
+                    doc_manager, db, doc_store, url_groups, force, capacity=capacity
                 )
                 consistency_report = doc_manager.check_consistency(
                     embed_failed=sum(
@@ -340,8 +343,8 @@ class RagIngester:
         `scripts/rag/exceptions.py` is not this row's target, so no member is added; the capacity
         refusal itself is named in the warning log. The artifacts are not routed, so the group can
         be ingested after revalidation. An empty group is still a skip, because nothing was written.
-        `_process_url_groups` forwards no tracker, because the batch entry in `ingest_all` is the
-        gate; the parameter stays for the documented entry contract and for tests.
+        `_process_url_groups` forwards the batch tracker (REQ-009); the batch entry in `ingest_all`
+        stays the first gate and both consult the same recorded level.
 
         Chunk-index contiguity is enforced here on the ingestion side:
         `validate_generation` checks it writer-side, and grouping alone is not
@@ -617,8 +620,14 @@ class RagIngester:
         doc_store: DocumentStore,
         url_groups: dict[ChunkGeneration, list[Path]],
         force: bool,
+        *,
+        capacity: RevalidationTracker | None = None,
     ) -> list[IngestUrlResult]:
-        """Iterate over URL groups oldest-generation-first and ingest each; log exceptions without stopping."""
+        """Iterate over URL groups oldest-generation-first and ingest each; log exceptions without stopping.
+
+        `capacity` is forwarded to every group entry (REQ-009): the batch entry in `ingest_all`
+        is the first gate, and each group consults the same recorded level.
+        """
         results: list[IngestUrlResult] = []
         for key, paths in sorted(
             url_groups.items(), key=lambda item: (item[0].url, item[0].fetched_at)
@@ -626,7 +635,9 @@ class RagIngester:
             url = key.url
             try:
                 results.append(
-                    self.ingest_url_group(doc_mgr, db, doc_store, url, paths, force)
+                    self.ingest_url_group(
+                        doc_mgr, db, doc_store, url, paths, force, capacity=capacity
+                    )
                 )
             except (OSError, RuntimeError, ValueError, sqlite3.Error):
                 logger.exception("ingest_url_group failed: %s", url)
@@ -637,11 +648,43 @@ class RagIngester:
 # ──────────────────────────────────────────────────────────────────────────────
 # Entry point
 # ──────────────────────────────────────────────────────────────────────────────
+def _capacity_tracker(cfg: dict) -> RevalidationTracker:
+    """Return the run's tracker, sampled once at startup from the resolved config (REQ-009).
+
+    Decision D1 for a one-shot CLI process: measure `rag` once and record the level; the run
+    ends before staleness matters, so there is no freshness loop. The thresholds come from the
+    resolved capacity block (`resolve_capacity_values` -> `build_capacity_thresholds`) and the
+    measured path is the config's own `rag_db_path` (Decision D2). Construction and measurement
+    failures propagate: a run must not silently skip the guard.
+    """
+    thresholds = build_capacity_thresholds(resolve_capacity_values(cfg))
+    rag_path = str(cfg.get("rag_db_path", ""))
+    # DbConfig requires the platform store paths, but this process measures only `rag`
+    # through `measure_store`, which reads only its `db_path` argument (Decision D3; the
+    # collector's `collect()` is never called here). The required fields carry the ingester's
+    # own store path so validation passes and no foreign store path is ever read.
+    db_cfg = DbConfig(
+        rag_db_path=rag_path,
+        session_db_path=rag_path,
+        workflow_db_path=rag_path,
+        sqlite_vec_so=str(cfg.get("sqlite_vec_so", "")),
+    )
+    collector = CapacityCollector(db_cfg, thresholds)
+    measurement = collector.measure_store(RAG_STORE_KEY, Path(db_cfg.rag_db_path))
+    collector.tracker.record(
+        RAG_STORE_KEY,
+        measurement.worst_level(thresholds),
+        measurement.integrity_ok,
+    )
+    return collector.tracker
+
+
 def main() -> int:
     """CLI entry point for embedding generation and database ingestion.
 
     Returns the run summary's exit code: 0 only when every group succeeded, verification is
-    verified, and no move failed; 1 otherwise.
+    verified, and no move failed; 1 otherwise. The run consults the tracker sampled once by
+    `_capacity_tracker` from the resolved config (REQ-009).
     """
     parser = argparse.ArgumentParser(
         description=(
@@ -655,9 +698,11 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    ingester = RagIngester()
+    cfg: dict = ConfigLoader().load("ingester.toml")
+    capacity = _capacity_tracker(cfg)
+    ingester = RagIngester(cfg)
     try:
-        summary = ingester.ingest_all(args.force)
+        summary = ingester.ingest_all(args.force, capacity=capacity)
     finally:
         ingester.close()
     return summary.exit_code()

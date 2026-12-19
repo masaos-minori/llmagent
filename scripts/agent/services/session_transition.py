@@ -90,7 +90,10 @@ class SessionTransitionService:
             diagnostics_cfg=ctx.cfg.diagnostics, db_config=ctx.cfg.db
         )
         sink = view if view is not None else LogWarningSink()
-        return cls(ctx, SessionPersister(ctx, store, sink))
+        return cls(
+            ctx,
+            SessionPersister(ctx, store, sink, capacity=ctx.capacity_monitor.tracker),
+        )
 
     # ── Public API ───────────────────────────────────────────────────────────
 

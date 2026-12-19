@@ -466,8 +466,8 @@ class AgentConfig:
     maintenance: DbMaintenanceConfig
     # Capacity thresholds for the SQLite stores (amem006). Built from the `capacity` table of
     # the mapping the process reads, by the same builder `scripts/db/` uses, so the values are
-    # typed here and the registry can classify the fields as hot-reloadable. Every field is
-    # `None` until the maintainer confirms numbers (UNK-01), which assigns no severity level.
+    # typed here and the registry can classify the fields as hot-reloadable. agent.toml ships
+    # the interim pairs (capthr001); a key the file omits stays `None`, which assigns no level.
     capacity: CapacityThresholds = field(default_factory=CapacityThresholds)
     llm: LLMConfig = field(default_factory=LLMConfig)
     tool: ToolConfig = field(default_factory=ToolConfig)

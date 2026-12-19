@@ -7,10 +7,9 @@ non-mutation, required rag_db_path when use_search, module_cfg layering,
 and validation error propagation.
 
 The capacity class covers the resolver's contract for the capacity block: the `None` default
-of an unconfigured metric, the unit-suffixed key names of the three shipped RAG configuration
-files, and equality of the copies with the owner. The shipped files carry the keys as comments
-while the values are unapproved (UNK-01), so the numeric half of the equality rule is exercised
-through synthetic mappings rather than through the shipped files.
+of a mapping without capacity keys, and the eight interim pairs shipped in the three RAG
+configuration files with equality of the copies with the owner (capthr001); the numeric half
+of the equality rule is proven through the shipped files.
 """
 
 import tomllib
@@ -436,10 +435,22 @@ def _load_toml(name: str) -> dict[str, Any]:
 
 
 class TestCapacityKeysAcrossTheRagConfigurationFiles:
-    """REQ-002, REQ-003, AC-2: the resolver's contract for the capacity block."""
+    """REQ-002, REQ-003, REQ-005, AC-1/AC-2: resolver contract and the shipped interim pairs."""
 
     OWNER = "ingester.toml"
     COPIES = ("crawler.toml", "rag_pipeline_mcp_server.toml")
+
+    # capthr001 interim pairs; the interim label is carried by docs/41 (REQ-013).
+    SHIPPED_CAPACITY: dict[str, Any] = {
+        "db_size_warning_mb": 200,
+        "db_size_critical_mb": 500,
+        "wal_size_warning_mb": 50,
+        "wal_size_critical_mb": 150,
+        "free_disk_warning_mb": 20000,
+        "free_disk_critical_mb": 5000,
+        "growth_rate_warning_mb_per_hour": 100.0,
+        "growth_rate_critical_mb_per_hour": 300.0,
+    }
 
     def _base(self, **overrides: Any) -> dict[str, Any]:
         # `_make_cfg()` is unannotated in this file, so the copy is what makes the type
@@ -448,48 +459,43 @@ class TestCapacityKeysAcrossTheRagConfigurationFiles:
         base.update(overrides)
         return base
 
+    def _shipped_capacity_map(self, name: str) -> dict[str, Any]:
+        """The capacity keys the shipped file parses, with their parsed values."""
+        parsed = _load_toml(name)
+        return {key: parsed[key] for key in CAPACITY_FIELDS if key in parsed}
+
     def test_an_unconfigured_metric_resolves_to_none(self) -> None:
-        """No capacity key ships a numeric default, so the default is `None` (UNK-01)."""
+        """A mapping without capacity keys resolves them all to `None`; no numeric default exists."""
         resolved = resolve_capacity_values(self._base())
         assert set(resolved) == set(CAPACITY_FIELDS)
         assert all(value is None for value in resolved.values()), (
             "a capacity key resolves to an invented value"
         )
 
-    def test_the_shipped_files_use_the_canonical_unit_suffixed_key_names(self) -> None:
-        """Each shipped file carries the same capacity key set as the resolver declares.
-
-        The values are commented out while UNK-01 is open, so the parsed mapping holds no
-        capacity key; what the shipped files carry is the key-name block, which is what this
-        case reads from the file text.
-        """
+    def test_the_shipped_files_carry_the_interim_capacity_pairs(self) -> None:
+        """Each shipped RAG file parses the eight capacity keys with the interim values (AC-1)."""
         for name in (self.OWNER, *self.COPIES):
-            assert self._capacity_keys_of(name) == set(CAPACITY_FIELDS), (
-                f"{name} does not declare every capacity key"
-            )
-            parsed = _load_toml(name)
-            assert not [key for key in parsed if key in CAPACITY_FIELDS], (
-                f"{name} carries a capacity value while the numbers are unapproved (UNK-01)"
+            assert self._shipped_capacity_map(name) == self.SHIPPED_CAPACITY, (
+                f"{name} does not carry the interim capacity pairs"
             )
 
     def test_the_crawler_copy_equals_the_owner(self) -> None:
-        """A copy that drifts from the owner fails; the shipped files agree on the key set."""
-        owner_keys = self._capacity_keys_of(self.OWNER)
-        copy_keys = self._capacity_keys_of("crawler.toml")
-        assert copy_keys == owner_keys == set(CAPACITY_FIELDS)
+        """The crawler copy map equals the owner map and passes the validator's copy rule."""
+        owner_map = self._shipped_capacity_map(self.OWNER)
+        copy_map = self._shipped_capacity_map("crawler.toml")
+        assert copy_map == owner_map == self.SHIPPED_CAPACITY
+        result = RagConfigValidator().validate(copy_map, owner_values=owner_map)
+        assert not [error for error in result.errors if "capacity" in error]
 
     def test_the_read_side_server_copy_equals_the_owner(self) -> None:
-        owner_keys = self._capacity_keys_of(self.OWNER)
-        copy_keys = self._capacity_keys_of("rag_pipeline_mcp_server.toml")
-        assert copy_keys == owner_keys == set(CAPACITY_FIELDS)
+        owner_map = self._shipped_capacity_map(self.OWNER)
+        copy_map = self._shipped_capacity_map("rag_pipeline_mcp_server.toml")
+        assert copy_map == owner_map == self.SHIPPED_CAPACITY
+        result = RagConfigValidator().validate(copy_map, owner_values=owner_map)
+        assert not [error for error in result.errors if "capacity" in error]
 
     def test_a_copy_that_differs_from_the_owner_fails_validation(self) -> None:
-        """The equality rule is exercised with values, because the shipped files hold none.
-
-        Comparing the shipped files compares `None` with `None`, so a value drift cannot fail
-        that comparison. This case supplies values through synthetic mappings, which is the
-        shape the validator's `owner_values` argument takes.
-        """
+        """A value drift still fails: the shipped maps above prove the pass case."""
         owner = {"db_size_critical_mb": 500, "db_size_warning_mb": 400}
         drifted = {"db_size_critical_mb": 700, "db_size_warning_mb": 400}
         result = RagConfigValidator().validate(drifted, owner_values=owner)
@@ -518,17 +524,3 @@ class TestCapacityKeysAcrossTheRagConfigurationFiles:
         assert resolved["db_size_critical_mb"] == 500
         assert resolved["growth_rate_critical_mb_per_hour"] == 2.5
         assert set(resolved) == set(CAPACITY_FIELDS)
-
-    @staticmethod
-    def _capacity_keys_of(name: str) -> set[str]:
-        """The capacity key names the file declares in its comment block."""
-        text = (CONFIG_DIR / name).read_text(encoding="utf-8")
-        declared: set[str] = set()
-        for line in text.splitlines():
-            if not line.lstrip().startswith("#"):
-                continue
-            for token in line.split("#", 1)[1].split(","):
-                key = token.strip()
-                if key in CAPACITY_FIELDS:
-                    declared.add(key)
-        return declared

@@ -276,6 +276,16 @@ above, and setting it in production disables that control. (Explicit in code —
 | Audit Writer | Deployed `scripts/` source and `config/audit_writer.toml` | Deploy, then restart the Agent with `deploy/start_agent.sh`, which restarts a Writer it started (a Writer restart interrupts audit appends, so side-effecting calls are refused meanwhile; a Writer started outside the script must be stopped by the operator after the Agent) |
 | Ingestion pipeline, `init_db.sh`, and the workflow validation in `deploy/start_agent.sh` | Deployed `scripts/` source | Deploy |
 
+### 2.7 Detecting Leftover Test Workers
+
+Parallel test runs (`uv run pytest ... -n logical`) start pytest-xdist worker subprocesses. When tests run on a host that also runs these services, the operator checks for leftover workers after every parallel run, especially after an interrupted or timed-out one:
+
+```bash
+ps -eo pid,ppid,stat,etime,time,args | grep -Ei 'pytest|xdist' | grep -v grep
+```
+
+A healthy post-run state is an empty result: no pytest or pytest-xdist process remains. A worker line whose `PPID` column is `1` is an orphan — its controlling pytest session is gone and the worker keeps accumulating CPU until it is stopped. No repository code cleans this up; escalation is to the operator: confirm the PID names a leftover test worker (never a service process under the production install root), then stop it. (Operationally observed — xdistl001 investigation 2026-12-19: an orphaned worker survived the 2026-12-07 run on this host; bounded scenarios on the pinned pytest-xdist 3.8.0 showed workers self-terminating when the controller exits, is interrupted, or is killed, so an orphan indicates the run terminated abnormally and requires the operator check above.)
+
 ---
 
 ## 3. DB Initialization

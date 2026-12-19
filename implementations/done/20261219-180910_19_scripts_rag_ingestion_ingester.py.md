@@ -71,11 +71,11 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Wire `main()` per Procedure (`REQ-009`) | Pending | — | — | needs row 2's values in place |
-| 2 | Update the dormancy docstrings (`REQ-009`) | Pending | — | — | |
-| 3 | Update companion tests per Validation plan | Pending | — | — | rows 20, 21 are companion rows |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Phase 4 targeted pytest set |
-| 5 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: row 28 holds the docs text |
+| 1 | Wire `main()` per Procedure (`REQ-009`) | Completed | 2026-12-19 | 2026-12-19 | `_capacity_tracker` added: thresholds from `resolve_capacity_values` -> `build_capacity_thresholds`, one `measure_store("rag", ...)` sample, level recorded; `DbConfig` required fields carry the ingester's own store path (Decision D3 semantics: `measure_store` reads only its `db_path` argument, `collect()` never called). `main()` loads the config once and passes `capacity=` to `ingest_all`; `_process_url_groups` forwards it (REQ-009 wording) |
+| 2 | Update the dormancy docstrings (`REQ-009`) | Completed | 2026-12-19 | 2026-12-19 | `_capacity_refuses_write` and `ingest_all` passages state the wired entry point; `ingest_url_group` and `_process_url_groups` passages updated for the forwarding |
+| 3 | Update companion tests per Validation plan | Completed | 2026-12-19 | 2026-12-19 | `test_ingester_entry_capacity.py` inverted to pin supply + forwarding (real seeded store, tiny synthetic 0/0 pair forces `critical`); `_main_exit_code` stand-in patches `ConfigLoader` and `_capacity_tracker`; Compatibility claim adjusted: three pre-existing stub signatures gained a `capacity=None` parameter (`test_rag_ingester.py` x2, `test_ingester.py` x1) because `_process_url_groups` now forwards the kwarg |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-19 | 2026-12-19 | ruff/format/mypy clean on `ingester.py`; `tests/rag` 1216 passed; `tools/check_module_size.py --scripts-dir scripts` ALL OK (ingester.py under 32768 B) |
+| 5 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | row 28 holds the docs text; `config/ingester.toml` dormancy comment block replaced with the activated wording (its capacity values are row 2's, already shipped) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

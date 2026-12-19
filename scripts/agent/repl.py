@@ -95,7 +95,10 @@ class AgentREPL:
             self._ctx, self._view, self._shutdown_event, budget=self._shutdown_budget
         )
         self._persister = SessionPersister(
-            self._ctx, self._diagnostic_store, self._view
+            self._ctx,
+            self._diagnostic_store,
+            self._view,
+            capacity=self._ctx.capacity_monitor.tracker,
         )
         self._wal = WalCheckpointManager(self._ctx)
         self._shutdown = ResourceShutdownCoordinator(
@@ -120,7 +123,11 @@ class AgentREPL:
         deadline for the persist call, so a step that runs out of time stops reading
         instead of being cut off mid-write. Episodic memory extraction runs after the
         diagnostics write, inside the same step, against the same snapshot and deadline.
+
+        The capacity monitor refreshes here, not per write: the gate then reads a
+        level at most one freshness window old (Decision D1).
         """
+        self._ctx.capacity_monitor.refresh()
         snapshot = self._persister.capture_snapshot()
         deadline = None if window is None else time.monotonic() + window
         await self._persister.persist_session_diagnostics(snapshot, deadline=deadline)
