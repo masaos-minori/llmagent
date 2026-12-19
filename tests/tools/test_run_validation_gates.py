@@ -916,6 +916,66 @@ def test_drift_still_passes_after_ruff_gate_added() -> None:
     assert any(g.checker_id == "uv" for g in ROUTING_GATES)
 
 
+# An 89-character top-level statement, the shape ``ruff format`` rewrites at
+# line-length 88 (a string-literal-only line is not rewritable, T-003 probe).
+_T003_STATEMENT = (
+    'd = {"a": 1, "bb": 1, "cc": 1, "d": 1, "ee": 1, "f": 1, "gg": 1, "h": 1, '
+    '"ii": 1, "j": 1}'
+)
+
+
+@pytest.fixture
+def _fixture_repo_file(tmp_path: Path) -> str:
+    """Return a fixture-repo-relative path holding one 89-character statement.
+
+    ``tmp_path`` stands for the repository root, so the returned path string matches
+    the gate's ``tests/`` glob without writing into the repository (Decision: no
+    fixture file inside ``tests/``; pytest would collect it).
+    """
+    rel = "tests/tools/test_ruff_gate_fixture_repo_file.py"
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_T003_STATEMENT + "\n", encoding="utf-8")
+    return rel
+
+
+def test_ruff_gate_selects_changed_tests_and_tools_python_files(
+    _fixture_repo_file: str,
+) -> None:
+    """A changed tests/ or tools/ Python file selects the ruff gate in fast mode (AC-001)."""
+    names = {g.name for g in select_gates([_fixture_repo_file], MODE_FAST)}
+    assert "ruff_format_check_changed" in names
+    assert "ruff_format_check_changed" in {
+        g.name for g in select_gates(["tools/classify_changes.py"], MODE_FAST)
+    }
+
+
+def test_ruff_gate_fails_on_reformatted_changed_tests_file(
+    _fixture_repo_file: str,
+) -> None:
+    """The fixture path yields Fail and the argv carries only that path (AC-004, AC-002)."""
+    gate = _ruff_gate()
+    captured: dict[str, list[str]] = {}
+
+    def _capture(argv: list[str], env: dict[str, str] | None):
+        captured["argv"] = argv
+        return subprocess.CompletedProcess(args=argv, returncode=1)
+
+    result = run_gate(gate, runner=_capture, changed_files=[_fixture_repo_file])
+    assert result.status == "Fail"
+    argv = captured["argv"]
+    assert _fixture_repo_file in argv
+    # Not a bare directory argument.
+    assert "tests/" not in argv
+
+
+def test_ruff_gate_does_not_select_a_changed_markdown_file() -> None:
+    """A changed tests/ Markdown file selects nothing for the ruff gate (T-002)."""
+    assert "ruff_format_check_changed" not in {
+        g.name for g in select_gates(["tests/README.md"], MODE_FAST)
+    }
+
+
 # --- CI parity -----------------------------------------------------------------------
 
 CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
