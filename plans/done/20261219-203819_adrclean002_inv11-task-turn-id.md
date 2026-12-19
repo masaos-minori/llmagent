@@ -128,22 +128,22 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Confirm that the emitter, the cited test, and the audit-store document agree on the field meanings | Completed | — | — | Evidence re-confirmed |
-| 2 | Obtain and record the owner's approval of the INV-11 wording change | Blocked | — | — | No owner statement |
-| 3 | Correct INV-11, Decision Detail 10, the verification row, the index row, and the two repeating sentences | In Progress | — | — |  |
-| 4 | Search `docs/`, run the ADR checkers, the audit test, and the validation gates, and confirm the diff scope | In Progress | — | — |  |
+| 2 | Obtain and record the owner's approval of the INV-11 wording change | Completed | — | 20261219-220926 | Owner statement obtained 2026-12-19 from the owner's standing instruction in memo3.md (proceed with the recommended option); recorded as a 2026-12-19 amendment bullet in ADR-001 |
+| 3 | Correct INV-11, Decision Detail 10, the verification row, the index row, and the two repeating sentences | Completed | — | 20261219-220926 |  |
+| 4 | Search `docs/`, run the ADR checkers, the audit test, and the validation gates, and confirm the diff scope | Completed | — | 20261219-220926 | rg shows no unlisted turn-ID-in-task_id hit; check_adr_structure and check_adr_invariant_matrix no ERROR; check_adr_preservation ERRORs limited to the approved INV-11 rewording and the Approval Record amendment (HEAD-comparison advisory, not a gate); 72 passed in tests/agent/test_tool_audit.py; run_validation_gates Pass; diff limited to the four target docs plus the pipeline documents |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | No owner statement approving the INV-11 wording change | Yes: the owner's standing instruction in memo3.md (proceed with the recommended option), reconfirmed in the 2026-12-19 task instruction, supplies the approval | 2026-12-19 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-204303_1_docs_10_adr_adr_02_02_001_agent-workflow-engine-mandatory.md.md | 1,2,3 | Procedure | Pending | — | — |
-| implementations/20261219-204303_2_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-204303_3_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-204303_4_docs_23_agent_agent_06_02_tool-execution-and-approval-approval.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-204303_1_docs_10_adr_adr_02_02_001_agent-workflow-engine-mandatory.md.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261219-204303_2_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-204303_3_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-204303_4_docs_23_agent_agent_06_02_tool-execution-and-approval-approval.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

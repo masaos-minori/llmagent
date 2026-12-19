@@ -67,7 +67,7 @@ This system executes tasks planned by the LLM. Some tools have side effects, som
 7. Execution success and verification success are distinguished.
 8. The Workflow Engine's own precondition checks, such as Health Checks and pre-startup validation, are out of scope.
 9. Workflow state (Task, Attempt, processed Event, Artifact) is persisted in `workflow.sqlite`. When a Task is deleted, its related Attempts, processed Events, and Artifacts are deleted by Cascade.
-10. Every tool-level approval decision (approved or denied) is written to the audit log as a `tool_approval` event carrying the `workflow_id` and a `task_id` field that holds the turn ID. No separate approval table is kept.
+10. Every tool-level approval decision (approved or denied) is written to the audit log as a `tool_approval` event carrying the `workflow_id`, the turn in `turn_id`, and the workflow task in `task_id`. No separate approval table is kept.
 11. An Attempt is "interrupted" (INV-07) when its lease has expired, not by wall-clock age. Each attempt row carries `owner_id` and `lease_expires_at`, stamped at attempt start from the stage `timeout_sec` plus a 30 s margin (`workflow_engine._LEASE_MARGIN_SEC`). `recover_stale_attempts()` recovers only lease-expired rows and never recovers an attempt whose lease is still live. Each reset deletes the pair-referencing `processed_events` rows so a resumed stage re-executes instead of being permanently skipped. In the same transaction, every task whose last live attempt was just failed — still `running` with no remaining live attempt — is reconciled from `running` to `failed` through the validated task-ops helper and reported as `tasks_reconciled` in the startup recovery summary log line; `halted` or `completed` tasks and tasks with a remaining live attempt are never reconciled.
 
 ### Scope
@@ -172,7 +172,7 @@ An approval stage placed after the `execute` stage cannot prevent anything: when
 - INV-07: At process startup, interrupted Attempts are recovered as `failed` by `recover_stale_attempts()`; in the same transaction, every claimed task with no remaining live attempt is reconciled from `running` to `failed`, while terminal-status tasks and tasks with a remaining live attempt are not reconciled.
 - INV-08: Each stage execution is guaranteed idempotent by the deterministic key `{task_id}:{stage_id}:{attempt}`, and a duplicate start with the same key is rejected by `begin_stage_if_new()`. Because the attempt number is incremented on each retry, a retry is treated as a separate record (only a duplicate start within the same attempt number is rejected).
 - INV-10: The workflow has no approval stage. A workflow definition that contains the `require_approval` key is rejected at load time, and Agent startup is aborted.
-- INV-11: Every tool-level approval decision is recorded in the audit log as a `tool_approval` event with the `workflow_id` and a `task_id` field that holds the turn ID.
+- INV-11: Every tool-level approval decision is recorded in the audit log as a `tool_approval` event with the `workflow_id`, the turn in `turn_id`, and the workflow task in `task_id`.
 
 ## Verification
 
@@ -188,7 +188,7 @@ An approval stage placed after the `execute` stage cannot prevent anything: when
 | Optimistic-locking and recovery behavior test for `recover_stale_attempts()`, including guarded task reconciliation (`tasks_reconciled` counts reconciled `running` orphan tasks to `failed` and never reconciles `halted`/`completed` or live-attempt tasks) | INV-07 | Unit | Yes | `tests/agent/workflow/test_state_store.py`, `tests/agent/workflow/test_workflow_state_store.py`, `tests/agent/workflow/test_stale_recovery_lease.py` |
 | `test_begin_stage_if_new_idempotent` (confirms that a double start of `begin_stage_if_new()` with the same event_id is rejected, passing) | INV-08 | Unit | Yes | `tests/agent/workflow/test_workflow_stage_persistence.py` |
 | The loader rejects a workflow definition that contains the `require_approval` key, for any value | INV-10 | Unit | Yes | `tests/agent/workflow/test_workflow_loader.py::TestRequireApprovalKeyRejected` |
-| A tool-level approval decision, approved or denied, is written as a `tool_approval` event with the `workflow_id` and the turn ID in `task_id` | INV-11 | Unit | Yes | `tests/agent/test_tool_audit.py::TestAuditApprovalInv11` |
+| A tool-level approval decision, approved or denied, is written as a `tool_approval` event with the `workflow_id`, the turn in `turn_id`, and the workflow task in `task_id` | INV-11 | Unit | Yes | `tests/agent/test_tool_audit.py::TestAuditApprovalInv11` |
 
 ### Startup Validation
 
@@ -263,6 +263,7 @@ Re-evaluate this ADR when any of the following conditions occurs.
 - **Approval Reference**: `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text as of 2026-10-14; individual reviewer names are not recorded.
 - **Current Decision Approval (amendment, 2026-12-04)**: Adding ADR-018 (Audit Writer Process Boundary) to this ADR's Related ADRs and front matter `related`, together with the matching ADR authority model edge, is a decision-metadata change approved by the maintainer. Approval Reference: Maintainer statement, session of 2026-12-04. No decision text of this ADR changes.
+- **Current Decision Approval (amendment, 2026-12-19)**: The wording of Decision Detail 10, INV-11, and its verification row is corrected so that the `tool_approval` audit event carries the turn in `turn_id` and the workflow task in `task_id`, matching the implemented and tested contract; approved by the maintainer. Approval Reference: Maintainer statement, session of 2026-12-19 (owner instruction to proceed with the recommended approval of the corrected wording).
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 

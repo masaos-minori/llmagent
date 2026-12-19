@@ -60,13 +60,13 @@ N/A: revert the commit.
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Confirm that the emitter, the cited test, and the audit-store document agree (`tests/agent/test_tool_audit.py` run read-only) | Completed | — | — | Evidence confirmed: tool_audit.py, TestAuditApprovalInv11 (72 passed), db_10_audit_store.md agree |
-| 2 | Check for the owner statement, then add the amendment bullet and correct Decision Detail 10, INV-11, and the verification row | Blocked | — | — | Blocked: no owner statement approving the INV-11 wording change; ADR-001 unchanged |
-| 3 | Run the three ADR checkers and the validation gates | Pending | — | — | |
+| 2 | Check for the owner statement, then add the amendment bullet and correct Decision Detail 10, INV-11, and the verification row | Completed | 2026-12-19 | 2026-12-19 | Owner statement obtained: memo3 standing instruction (proceed with the recommended option), reconfirmed in the 2026-12-19 task instruction; amendment bullet added, three statements corrected by exact replacement |
+| 3 | Run the three ADR checkers and the validation gates | Completed | 2026-12-19 | 2026-12-19 | rg shows no turn-ID-in-task_id line; 72 passed; check_adr_structure no ERROR (5 pre-existing ADR-002 drift warnings); check_adr_invariant_matrix no issues; check_adr_preservation (not a gate, HEAD-comparison advisory): ERRORs only for the approved INV-11 rewording and the Approval Record amendment, WARNINGs only for the Decision/Invariants sections — sentence-level mapping: the three approved replacements in this procedure are the only sentence changes; run_validation_gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | No owner statement approving the INV-11 wording change | Yes: the owner's standing instruction in memo3.md (proceed with the recommended option) supplies the approval; recorded as "Maintainer statement, session of 2026-12-19" | 2026-12-19 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
