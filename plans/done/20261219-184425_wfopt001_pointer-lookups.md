@@ -137,9 +137,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Name the edge-section read command in the three `SKILL.md` files | Pending | — | — | |
-| 2 | Rewrite the usage and edge pointers in the three workflows | Pending | — | — | |
-| 3 | Re-record the three workflow ceiling rows | Pending | — | — | |
+| 1 | Name the edge-section read command in the three `SKILL.md` files | In Progress | — | — |  |
+| 2 | Rewrite the usage and edge pointers in the three workflows | In Progress | — | — |  |
+| 3 | Re-record the three workflow ceiling rows | In Progress | — | — |  |
 | 4 | Run the validation plan commands and confirm the diff scope | Pending | — | — | |
 
 ### Blocker Log
@@ -150,7 +150,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-190205_01_skills_issue-to-plan_SKILL.md.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261219-190205_02_skills_plan-to-implementation-procedure_SKILL.md.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261219-190205_03_skills_code-implementation_SKILL.md.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261219-190205_04_skills_issue-to-plan_workflow.md.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261219-190205_05_skills_plan-to-implementation-procedure_workflow.md.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261219-190205_06_skills_code-implementation_workflow.md.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261219-190205_07_tools_check_skill_size_baseline.txt.md | 3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -177,3 +183,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 |  | `skills/code-implementation/workflow.md` | 2, 4 | AC-1, AC-3 | N/A |  |
 | REQ-003 |  | `skills/code-implementation/workflow.md` | 2, 4 | AC-1, AC-3 | N/A |  |
 | REQ-004 |  | `tools/check_skill_size_baseline.txt` | 3, 4 | AC-4 | N/A |  |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-190205 -->

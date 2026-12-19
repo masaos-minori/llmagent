@@ -133,10 +133,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the no-op `--stage-only` from the batch-close text | Pending | — | — | |
-| 2 | State the open-dependency criterion in Step 6 of `issue-to-plan` | Pending | — | — | |
-| 3 | Replace "where practical" in Step 6 of `code-implementation` | Pending | — | — | |
-| 4 | Re-record the two workflow ceiling rows | Pending | — | — | |
+| 1 | Remove the no-op `--stage-only` from the batch-close text | In Progress | — | — |  |
+| 2 | State the open-dependency criterion in Step 6 of `issue-to-plan` | In Progress | — | — |  |
+| 3 | Replace "where practical" in Step 6 of `code-implementation` | In Progress | — | — |  |
+| 4 | Re-record the two workflow ceiling rows | In Progress | — | — |  |
 | 5 | Run the validation plan commands and confirm the diff scope | Pending | — | — | |
 
 ### Blocker Log
@@ -147,7 +147,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-190026_01_skills_code-implementation_workflow-edge.md.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261219-190026_02_skills_issue-to-plan_workflow.md.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261219-190026_03_skills_code-implementation_workflow.md.md | 3,5 | Procedure | Pending | — | — |
+| implementations/20261219-190026_04_tools_check_skill_size_baseline.txt.md | 4,5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -168,3 +171,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 |  | `skills/issue-to-plan/workflow.md` | 2, 5 | AC-2 | N/A |  |
 | REQ-003 |  | `skills/code-implementation/workflow.md` | 3, 5 | AC-3 | N/A |  |
 | REQ-004 |  | `tools/check_skill_size_baseline.txt` | 4, 5 | AC-4 | N/A |  |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-190026 -->
