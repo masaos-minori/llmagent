@@ -104,8 +104,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Renumber the seven stage comments in `scripts/agent/startup_validation.py` (row 1) | Pending | — | — | |
-| 2 | Update the `mcp_auth` citation in `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` (row 2) | Pending | — | — | |
+| 1 | Renumber the seven stage comments in `scripts/agent/startup_validation.py` (row 1) | In Progress | — | — |  |
+| 2 | Update the `mcp_auth` citation in `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` (row 2) | In Progress | — | — |  |
 | 3 | Confirm comment order, run the no-behavior-change test, and run the fast validation gates (rows 1 and 2) | Pending | — | — | |
 
 ### Blocker Log
@@ -116,7 +116,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-230727_01_scripts_agent_startup_validation.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-230727_02_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -135,3 +136,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Required Changes | `scripts/agent/startup_validation.py` | 1 | AC-1 | `tests/agent/test_startup_validation.py` | Confirmed by repository evidence |
 | REQ-002 | Documentation Impact | `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` | 2 | AC-2 | Validation plan documentation gate row; AC-2 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-230727 -->

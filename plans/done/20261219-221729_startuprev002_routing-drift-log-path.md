@@ -104,7 +104,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the logger construction in `scripts/agent/services/routing_drift.py` (row 1) | Pending | — | — | |
+| 1 | Change the logger construction in `scripts/agent/services/routing_drift.py` (row 1) | In Progress | — | — |  |
 | 2 | Run existing tests, ruff, and the fast validation gates (rows 1) | Pending | — | — | |
 | 3 | Deployment hand-off to `skills/deploy/SKILL.md` for the `scripts/` change (row 1) | Pending | — | — | User decision; requires commit and push first |
 
@@ -116,7 +116,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-230220_01_scripts_agent_services_routing_drift.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -134,3 +134,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
 | REQ-001 | Required Changes | `scripts/agent/services/routing_drift.py` | 1 | AC-1 | `tests/agent/services/test_routing_drift.py`, `tests/shared/test_logger.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-230220 -->

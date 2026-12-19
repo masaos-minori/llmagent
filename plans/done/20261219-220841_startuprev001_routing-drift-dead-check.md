@@ -110,8 +110,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the empty-registry characterizing case to `tests/agent/test_startup_validation.py` (row 1) | Pending | — | — | |
-| 2 | Add the reportability statement to `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` (row 2) | Pending | — | — | |
+| 1 | Add the empty-registry characterizing case to `tests/agent/test_startup_validation.py` (row 1) | In Progress | — | — |  |
+| 2 | Add the reportability statement to `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` (row 2) | In Progress | — | — |  |
 | 3 | Run the targeted test file and the fast validation gates for rows 1 and 2 | Pending | — | — | |
 
 ### Blocker Log
@@ -122,7 +122,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-225828_01_tests_agent_test_startup_validation.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-225828_02_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -141,3 +142,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Testing Expectations | `tests/agent/test_startup_validation.py` | 1 | AC-1 | `tests/agent/services/test_routing_drift.py` | Confirmed by repository evidence |
 | REQ-002 | Documentation Impact | `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` | 2 | AC-2 | `tests/agent/test_startup_validation.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-225828 -->

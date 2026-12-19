@@ -115,8 +115,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change `scripts/agent/shared/retry_helper.py` (row 1) | Pending | — | — | |
-| 2 | Add the two tests to `tests/agent/test_retry_helper.py` and run targeted tests, ruff, and gates (row 2) | Pending | — | — | |
+| 1 | Change `scripts/agent/shared/retry_helper.py` (row 1) | In Progress | — | — |  |
+| 2 | Add the two tests to `tests/agent/test_retry_helper.py` and run targeted tests, ruff, and gates (row 2) | In Progress | — | — |  |
 | 3 | Deployment hand-off to `skills/deploy/SKILL.md` for the `scripts/` change (row 1) | Pending | — | — | User decision; requires commit and push first |
 
 ### Blocker Log
@@ -127,7 +127,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-230449_01_scripts_agent_shared_retry_helper.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-230449_02_tests_agent_test_retry_helper.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -147,3 +148,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Required Changes | `scripts/agent/shared/retry_helper.py` | 1 | AC-1 | `tests/agent/test_retry_helper.py` (new test, row 2) | Confirmed by repository evidence |
 | REQ-002 | Required Changes | `scripts/agent/shared/retry_helper.py` | 1 | AC-2 | `tests/agent/test_retry_helper.py` (new test, row 2) | Confirmed by repository evidence |
 | REQ-003 | Documentation Impact | `scripts/agent/shared/retry_helper.py` | 1 | AC-3 | Validation plan documentation gate row | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-230449 -->
