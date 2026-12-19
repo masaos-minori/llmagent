@@ -127,8 +127,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the guard tests and message assertions in `tests/agent/test_repl.py` and record the red state (row 3) | Pending | — | — | |
-| 2 | Replace the three message strings in `scripts/agent/repl_input_loop.py` and the docstring sentence in `scripts/agent/factory.py` (rows 1 and 2) | Pending | — | — | |
+| 1 | Add the guard tests and message assertions in `tests/agent/test_repl.py` and record the red state (row 3) | In Progress | — | — |  |
+| 2 | Replace the three message strings in `scripts/agent/repl_input_loop.py` and the docstring sentence in `scripts/agent/factory.py` (rows 1 and 2) | In Progress | — | — |  |
 | 3 | Run the REPL test modules, the text and guard confirmations, the coverage sequence, and the validation gates (rows 1, 2 and 3) | Pending | — | — | |
 | 4 | Hand off the `scripts/` deployment to `skills/deploy/SKILL.md` after commit and push (rows 1 and 2) | Pending | — | — | |
 
@@ -140,7 +140,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-234443_01_scripts_agent_repl_input_loop.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261219-234443_02_scripts_agent_factory.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261219-234443_03_tests_agent_test_repl.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -160,3 +162,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Summary; Required Changes | `scripts/agent/repl_input_loop.py` | 2 | AC-1, AC-2 | `tests/agent/test_repl.py` | Confirmed by repository evidence |
 | REQ-002 | Summary; Required Changes | `scripts/agent/factory.py` | 2 | AC-1, AC-3 | uv run python tools/check_docstrings.py | Confirmed by repository evidence |
 | REQ-003 | Testing Expectations; Constraints (diff-coverage threshold, rules/toolchain.md section 7) | `tests/agent/test_repl.py` | 1 | AC-2, AC-4 | `tests/agent/test_repl.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-234443 -->

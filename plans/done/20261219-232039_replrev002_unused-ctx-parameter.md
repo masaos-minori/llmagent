@@ -112,7 +112,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the `ctx` parameter from the signature and the call-site argument (row 1) | Pending | — | — | |
+| 1 | Remove the `ctx` parameter from the signature and the call-site argument (row 1) | In Progress | — | — |  |
 | 2 | Run the REPL test modules, the signature confirmation, the coverage sequence, and the validation gates (row 1) | Pending | — | — | |
 | 3 | Hand off the `scripts/` deployment to `skills/deploy/SKILL.md` after commit and push (row 1) | Pending | — | — | |
 
@@ -124,7 +124,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-235139_01_scripts_agent_repl_input_loop.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -144,3 +144,4 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Summary; Required Changes | `scripts/agent/repl_input_loop.py` | 1 | AC-1, AC-2, AC-3 | `tests/agent/test_repl_error_handling.py` | Confirmed by repository evidence |
 | REQ-002 | Constraints; Acceptance Criteria | `scripts/agent/repl_input_loop.py` | 1 | AC-1, AC-2, AC-3 | `tests/agent/test_repl_error_handling.py` | Confirmed by repository evidence |
 
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-235139 -->
