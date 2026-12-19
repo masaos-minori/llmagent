@@ -112,7 +112,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Add the empty-registry characterizing case to `tests/agent/test_startup_validation.py` (row 1) | Completed | — | 20261220-002349 |  |
 | 2 | Add the reportability statement to `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` (row 2) | Completed | — | 20261220-002349 |  |
-| 3 | Run the targeted test file and the fast validation gates for rows 1 and 2 | Pending | — | — | |
+| 3 | Run the targeted test file and the fast validation gates for rows 1 and 2 | Completed | — | 20261220-002349 | Targeted startup_validation scope 1065 passed; end-of-batch full suite 20308 passed / 10 skipped (382s); gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
