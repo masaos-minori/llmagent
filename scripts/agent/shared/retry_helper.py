@@ -4,6 +4,8 @@ Shared retry-once-with-delay helper for startup.py refactor.
 
 Consolidates duplicated retry logic from _start_servers/_start_http_subprocess_once
 and _verify_mcp_health into a single parameterized function.
+
+A first-attempt failure is logged as a masked warning before the retry delay.
 """
 
 from __future__ import annotations
@@ -47,8 +49,8 @@ async def retry_once_with_delay[T](
     if not skip_first_attempt:
         try:
             return await fn()
-        except Exception:  # noqa: BLE001 — first attempt failure triggers retry logic below
-            pass
+        except Exception as first_err:  # noqa: BLE001 — first attempt failure triggers retry logic below
+            logger.warning(_mask_secrets(f"First attempt failed: {first_err}"))
 
     # Interruptible sleep before retry
     if shutdown_event is not None and shutdown_event.is_set():
@@ -60,8 +62,7 @@ async def retry_once_with_delay[T](
     try:
         return await fn()
     except Exception as retry_err:
-        msg = f"{fatal_prefix} {_mask_secrets(str(retry_err))}"
-        masked_msg = _mask_secrets(msg)
+        masked_msg = _mask_secrets(f"{fatal_prefix} {str(retry_err)}")
         logger.error(masked_msg)
         raise _rebuild_after_retry(retry_err, masked_msg) from retry_err
 
@@ -105,6 +106,6 @@ async def interruptible_sleep(
 
 def _mask_secrets(text: str) -> str:
     """Mask secrets in error messages."""
-    from agent.secrets_masker import _mask_secrets as _ms
+    from agent.secrets_masker import mask_secrets as _ms
 
     return _ms(text)

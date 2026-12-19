@@ -28,7 +28,7 @@ from agent.context import AgentContext
 from agent.http_lifecycle_health_checker import HealthChecker
 from agent.lifecycle_router import StartSuppressedError
 from agent.output_tags import OutputTag
-from agent.secrets_masker import _mask_secrets
+from agent.secrets_masker import mask_secrets
 from agent.shared.exceptions import StartupInterrupted
 from agent.shared.retry_helper import interruptible_sleep, retry_once_with_delay
 
@@ -113,7 +113,7 @@ class McpServerStarter:
                     logger.warning(
                         "First attempt failed for MCP subprocess %r: %s",
                         key,
-                        _mask_secrets(str(e)),
+                        mask_secrets(str(e)),
                     )
 
                     result = await retry_once_with_delay(

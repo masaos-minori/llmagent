@@ -178,7 +178,7 @@ def build_agent_context(
 
     Builds services sequentially, then creates a fully-initialized AppServices
     and assigns it to ctx.services.  CommandRegistry and Orchestrator are wired
-    by AgentREPL._init_components() after this returns.
+    by `AgentREPL.run()` calling `ReplInputLoop.bind()` after this returns.
 
     When on_client_created is given it is called with the fresh httpx.AsyncClient
     right after construction and before LLMClient is built, so an async caller can

@@ -38,7 +38,7 @@ import sqlite3
 from enum import StrEnum
 from typing import TYPE_CHECKING, NoReturn
 
-from agent.secrets_masker import _mask_secrets
+from agent.secrets_masker import mask_secrets
 
 if TYPE_CHECKING:
     from shared.types import LLMMessage
@@ -84,7 +84,7 @@ class ConversationPersistenceError(Exception):
         if cause is None:
             super().__init__(message)
         else:
-            super().__init__(f"{message}: {_mask_secrets(type(cause).__name__)}")
+            super().__init__(f"{message}: {mask_secrets(type(cause).__name__)}")
         self.cause = cause
         self.compensation = compensation
 

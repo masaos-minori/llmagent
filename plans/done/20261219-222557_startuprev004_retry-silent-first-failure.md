@@ -115,8 +115,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change `scripts/agent/shared/retry_helper.py` (row 1) | In Progress | — | — |  |
-| 2 | Add the two tests to `tests/agent/test_retry_helper.py` and run targeted tests, ruff, and gates (row 2) | In Progress | — | — |  |
+| 1 | Change `scripts/agent/shared/retry_helper.py` (row 1) | Completed | — | 20261220-075006 |  |
+| 2 | Add the two tests to `tests/agent/test_retry_helper.py` and run targeted tests, ruff, and gates (row 2) | Completed | — | 20261220-075006 |  |
 | 3 | Deployment hand-off to `skills/deploy/SKILL.md` for the `scripts/` change (row 1) | Pending | — | — | User decision; requires commit and push first |
 
 ### Blocker Log
@@ -127,8 +127,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-230449_01_scripts_agent_shared_retry_helper.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261219-230449_02_tests_agent_test_retry_helper.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261219-230449_01_scripts_agent_shared_retry_helper.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261219-230449_02_tests_agent_test_retry_helper.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

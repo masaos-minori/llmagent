@@ -112,8 +112,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the `ctx` parameter from the signature and the call-site argument (row 1) | In Progress | — | — |  |
-| 2 | Run the REPL test modules, the signature confirmation, the coverage sequence, and the validation gates (row 1) | Pending | — | — | |
+| 1 | Remove the `ctx` parameter from the signature and the call-site argument (row 1) | Completed | — | 20261220-082635 |  |
+| 2 | Run the REPL test modules, the signature confirmation, the coverage sequence, and the validation gates (row 1) | Completed | 20261220-082018 | 20261220-082635 | REPL modules 170 passed; mypy/ruff clean; coverage suite 20206 passed; diff-cover 100%; gates Pass |
 | 3 | Hand off the `scripts/` deployment to `skills/deploy/SKILL.md` after commit and push (row 1) | Pending | — | — | |
 
 ### Blocker Log
@@ -124,7 +124,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-235139_01_scripts_agent_repl_input_loop.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-235139_01_scripts_agent_repl_input_loop.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

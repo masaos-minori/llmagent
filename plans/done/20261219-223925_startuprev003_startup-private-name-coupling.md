@@ -149,9 +149,9 @@ N/A: no `docs/` file names either symbol; the generated reference table row for 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rename the two symbols in the owning modules (rows 1, 2) | In Progress | — | — |  |
-| 2 | Update the startup-path call sites and remaining `scripts/` consumers (rows 3 through 13) | In Progress | — | — |  |
-| 3 | Update the test consumers (rows 14, 15, 16) | In Progress | — | — |  |
+| 1 | Rename the two symbols in the owning modules (rows 1, 2) | Completed | — | 20261220-081225 |  |
+| 2 | Update the startup-path call sites and remaining `scripts/` consumers (rows 3 through 13) | Completed | — | 20261220-081225 |  |
+| 3 | Update the test consumers (rows 14, 15, 16) | Completed | — | 20261220-081225 |  |
 | 4 | Run the grep check, tests, gates, and the deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -162,22 +162,22 @@ N/A: no `docs/` file names either symbol; the generated reference table row for 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-233250_01_scripts_agent_secrets_masker.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261219-233250_02_scripts_agent_commands_cmd_session.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261219-233250_03_scripts_agent_startup_component_init.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-233250_04_scripts_agent_startup_mcp_starter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-233250_05_scripts_agent_http_lifecycle_health_checker.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-233250_06_scripts_agent_commands_cmd_mcp.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-233250_07_scripts_agent_http_lifecycle_errors.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-233250_08_scripts_agent_tool_approval.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-233250_09_scripts_agent_tool_output.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-233250_10_scripts_agent_tool_result_formatter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-233250_11_scripts_agent_turn_persistence.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-233250_12_scripts_agent_wal_checkpoint_manager.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-233250_13_scripts_agent_shared_retry_helper.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-233250_14_tests_agent_test_secrets_masker.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-233250_15_tests_agent_commands_test_agent_cmd_session.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-233250_16_tests_agent_test_resource_shutdown_coordinator.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-233250_01_scripts_agent_secrets_masker.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261219-233250_02_scripts_agent_commands_cmd_session.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261219-233250_03_scripts_agent_startup_component_init.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-233250_04_scripts_agent_startup_mcp_starter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-233250_05_scripts_agent_http_lifecycle_health_checker.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-233250_06_scripts_agent_commands_cmd_mcp.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-233250_07_scripts_agent_http_lifecycle_errors.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-233250_08_scripts_agent_tool_approval.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-233250_09_scripts_agent_tool_output.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-233250_10_scripts_agent_tool_result_formatter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-233250_11_scripts_agent_turn_persistence.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-233250_12_scripts_agent_wal_checkpoint_manager.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-233250_13_scripts_agent_shared_retry_helper.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-233250_14_tests_agent_test_secrets_masker.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-233250_15_tests_agent_commands_test_agent_cmd_session.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-233250_16_tests_agent_test_resource_shutdown_coordinator.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

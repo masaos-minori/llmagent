@@ -10,7 +10,7 @@ from typing import Any, cast
 
 from shared.json_utils import dumps as _json_dumps
 
-from agent.secrets_masker import _mask_secrets
+from agent.secrets_masker import mask_secrets
 
 
 def turn_limit_hint(omitted_chars: int, omitted_lines: int, limit: int) -> str:
@@ -58,7 +58,7 @@ def _mask_value(value: object, masked_fields: list[str]) -> object:
     if isinstance(value, list):
         return [_mask_value(item, masked_fields) for item in value]
     if isinstance(value, str):
-        return _mask_secrets(value)
+        return mask_secrets(value)
     return value
 
 

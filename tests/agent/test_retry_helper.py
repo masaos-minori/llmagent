@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import time
 
 import pytest
@@ -327,3 +328,82 @@ class TestInterruptibleSleep:
         # the next loop turn, so yield once before the snapshot.
         await asyncio.sleep(0)
         assert [t for t in asyncio.all_tasks() if t is not current] == []
+
+
+class TestRetryHelperObservability:
+    """REQ-001, REQ-002: the first-failure warning and the exactly-once masking."""
+
+    @pytest.mark.asyncio
+    async def test_first_failure_logs_masked_warning(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ):
+        """REQ-001 / AC-1: a first-attempt failure logs exactly one masked warning and the retry succeeds."""
+        # The helper constructs its shared.logger.Logger at call time and the constructor
+        # re-disables propagation every time; wrap the factory so the records propagate to caplog.
+        from shared.logger import Logger as SharedLogger
+
+        def propagating_logger(name: str, log_file: str, **kwargs):
+            logger = SharedLogger(name, log_file, **kwargs)
+            logging.getLogger(name).propagate = True
+            return logger
+
+        monkeypatch.setattr("shared.logger.Logger", propagating_logger)
+        call_count = 0
+
+        async def flaky_func():
+            nonlocal call_count
+            call_count += 1
+            if call_count == 1:
+                raise RuntimeError("token=FIRSTFAILURESECRET first attempt failed")
+            return "ok"
+
+        with caplog.at_level(logging.WARNING, logger="agent.shared.retry_helper"):
+            result = await retry_once_with_delay(
+                flaky_func,
+                delay=0.01,
+                shutdown_event=None,
+                interrupt_msg="interrupted",
+                fatal_prefix="FATAL",
+            )
+
+        assert result == "ok"
+        assert call_count == 2
+        warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+        assert len(warnings) == 1
+        message = warnings[0].getMessage()
+        assert "First attempt failed" in message
+        assert "FIRSTFAILURESECRET" not in message
+        assert "***MASKED***" in message
+
+    @pytest.mark.asyncio
+    async def test_second_failure_masks_once(self, monkeypatch: pytest.MonkeyPatch):
+        """REQ-002 / AC-2: the second-failure message passes through _mask_secrets exactly once."""
+        import agent.shared.retry_helper as retry_helper
+
+        call_count = 0
+        original_mask = retry_helper._mask_secrets
+
+        def counting_mask(text: str) -> str:
+            nonlocal call_count
+            call_count += 1
+            return original_mask(text)
+
+        monkeypatch.setattr(retry_helper, "_mask_secrets", counting_mask)
+
+        async def failing_func():
+            raise RuntimeError("token=SECONDFAILURESECRET always fails")
+
+        with pytest.raises(RuntimeError) as exc_info:
+            await retry_once_with_delay(
+                failing_func,
+                delay=0.01,
+                shutdown_event=None,
+                interrupt_msg="interrupted",
+                skip_first_attempt=True,
+                fatal_prefix="FATAL",
+            )
+
+        assert isinstance(exc_info.value, RuntimeError)
+        assert call_count == 1

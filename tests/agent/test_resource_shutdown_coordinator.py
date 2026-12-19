@@ -73,7 +73,7 @@ def _warnings(view: MagicMock) -> list[str]:
 
 
 async def _long_running_first_turn(_line: str) -> str:
-    """A stand-in for ``_generate_session_title``: pending long enough to be cancelled."""
+    """A stand-in for ``generate_session_title``: pending long enough to be cancelled."""
     await asyncio.sleep(30)
     return "stubbed-title"
 

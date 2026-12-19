@@ -36,7 +36,7 @@ from shared.mcp_health_contract import (
 )
 
 from agent.http_lifecycle_errors import TerminationOutcome
-from agent.secrets_masker import _mask_secrets, redact_url
+from agent.secrets_masker import mask_secrets, redact_url
 from agent.shared.retry_helper import interruptible_sleep
 
 if TYPE_CHECKING:
@@ -173,7 +173,7 @@ class HealthChecker:
                         len(stderr_full),
                         # REQ-003 (AC-2): mask before truncating, so a truncated tail
                         # cannot cut a masked value open.
-                        _mask_secrets(stderr_full)[:500],
+                        mask_secrets(stderr_full)[:500],
                     )
                     manager._raise_startup_failure(
                         server_key, "exited early", stderr_full

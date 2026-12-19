@@ -23,7 +23,7 @@ from agent.repl_input_controller import (
     PromptKind,
     get_input_controller,
 )
-from agent.secrets_masker import _mask_secrets
+from agent.secrets_masker import mask_secrets
 from agent.shared.models import ApprovalGrant
 from agent.tool_audit import audit_approval
 from agent.tool_enums import ApprovalDecisionType, OperationType, RiskLevel
@@ -154,7 +154,7 @@ async def _build_preview_with_dry_run(
         )
     except (RuntimeError, OSError) as e:
         logger.warning(
-            "Dry-run execution failed for %r: %s", tool_name, _mask_secrets(str(e))
+            "Dry-run execution failed for %r: %s", tool_name, mask_secrets(str(e))
         )
         raise ApprovalPreviewError(
             f"Dry-run execution failed for {tool_name!r}"
@@ -163,12 +163,12 @@ async def _build_preview_with_dry_run(
         logger.warning(
             "Dry-run for %r returned an error: %s",
             tool_name,
-            _mask_secrets(str(result.output))[:_DRY_RUN_ERROR_LIMIT],
+            mask_secrets(str(result.output))[:_DRY_RUN_ERROR_LIMIT],
         )
         raise ApprovalPreviewBlockingError(
             f"Dry-run for {tool_name!r} returned an error"
         )
-    dry_text = _mask_secrets(str(result.output))[:_DRY_RUN_TEXT_LIMIT]
+    dry_text = mask_secrets(str(result.output))[:_DRY_RUN_TEXT_LIMIT]
     return PreviewResult(f"{preview}\n    dry-run: {dry_text}", "dry_run", required)
 
 

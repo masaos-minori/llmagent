@@ -49,11 +49,15 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# Fallback window used when a coordinator is built without a ShutdownBudget: the
-# one bound every blocking step gets. A budget-supplied coordinator never reads it.
+# Bound for a coordinator built without a ShutdownBudget: the one bound every
+# blocking step gets. AgentREPL.__init__ always supplies a budget, so production
+# never reads this; budget-less constructions (test fixtures, future non-REPL
+# callers) do.
 _SHUTDOWN_TIMEOUT_S: float = 30.0
 
-# Fallback for AgentConfig.shutdown_settle_seconds when the config is not a number.
+# Guard for a non-config AgentConfig whose shutdown_settle_seconds is not a
+# number: the config path validates the field (config_builders through
+# typed_validators._get_float), so only direct constructions can reach this.
 _SETTLE_TIMEOUT_S: float = 10.0
 
 # Share of the settle window spent joining the cancelled tasks; the rest is left to

@@ -23,7 +23,11 @@ from agent.commands.registry import CommandRegistry
 from agent.context import RuntimeStats
 from agent.output_tags import OutputTag
 from agent.repl import AgentREPL, main
-from agent.repl_input_controller import reset_input_controller
+from agent.repl_input_controller import (
+    ReplInputController,
+    get_input_controller,
+    reset_input_controller,
+)
 from agent.repl_input_loop import ReplInputLoop
 from agent.resource_shutdown_coordinator import ResourceShutdownCoordinator
 from agent.shutdown_budget import (
@@ -124,6 +128,17 @@ def _make_bare_repl(budget_seconds: float = 45.0) -> AgentREPL:
         ctx, view, repl._wal, budget=repl._shutdown_budget
     )
     return repl
+
+
+def test_input_loop_uses_injected_controller() -> None:
+    """ReplInputLoop accepts its own controller and otherwise uses the shared one."""
+    injected = ReplInputController()
+    loop = ReplInputLoop(
+        MagicMock(), MagicMock(), shutdown_event=None, controller=injected
+    )
+    assert loop._input is injected
+    default_loop = ReplInputLoop(MagicMock(), MagicMock(), shutdown_event=None)
+    assert default_loop._input is get_input_controller()
 
 
 # ── _get_chunk_count ──────────────────────────────────────────────────────────
@@ -432,7 +447,7 @@ class TestReplLoop:
         with patch.object(
             repl._input_loop, "_read_input", new=AsyncMock(return_value="/exit")
         ):
-            with pytest.raises((AssertionError, RuntimeError)):
+            with pytest.raises(RuntimeError, match="_repl_loop called before bind"):
                 await repl._input_loop.run(mock_banner)
 
     @pytest.mark.asyncio
@@ -445,8 +460,16 @@ class TestReplLoop:
         with patch.object(
             repl._input_loop, "_read_input", new=AsyncMock(return_value="/exit")
         ):
-            with pytest.raises((AssertionError, RuntimeError)):
+            with pytest.raises(RuntimeError, match="_repl_loop called before bind"):
                 await repl._input_loop.run(mock_banner)
+
+    @pytest.mark.asyncio
+    async def test_dispatch_line_unbound_raises_runtime_error(self) -> None:
+        """Unbound _dispatch_line raises RuntimeError naming bind()."""
+        repl = _make_bare_repl()
+        repl._input_loop._orchestrator = None  # type: ignore[assignment]
+        with pytest.raises(RuntimeError, match="_dispatch_line called before bind"):
+            await repl._input_loop._dispatch_line("x", repl._ctx)
 
     @pytest.mark.asyncio
     async def test_partial_completion_warning_emitted(self) -> None:

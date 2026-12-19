@@ -40,7 +40,7 @@ from typing import TYPE_CHECKING, Final
 
 from db.helper import SQLiteHelper
 
-from agent.secrets_masker import _mask_secrets, redact_path
+from agent.secrets_masker import mask_secrets, redact_path
 from agent.shutdown_budget import ShutdownOutcome
 
 if TYPE_CHECKING:
@@ -67,7 +67,7 @@ def format_sqlite_error(exc: BaseException) -> str:
     policy distinguishes `sqlite3.OperationalError` from other `sqlite3.Error` subclasses.
     """
     message = _ABSOLUTE_PATH_RE.sub(lambda match: redact_path(match.group(0)), str(exc))
-    return f"{type(exc).__name__}: {_mask_secrets(message)}"
+    return f"{type(exc).__name__}: {mask_secrets(message)}"
 
 
 def _deadline_spent(deadline: float | None) -> bool:

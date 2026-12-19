@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from agent.output_port import CliOutputPort, OutputPort
 from agent.output_tags import OutputTag
-from agent.secrets_masker import _mask_secrets
+from agent.secrets_masker import mask_secrets
 
 _DEFAULT_OUT: OutputPort = CliOutputPort()
 
@@ -46,13 +46,13 @@ def emit_approval_prompt(
     ref = f" (req {request_id[:8]})" if request_id else ""
     source = f" ({preview_source})" if preview_source else ""
     out.write(f"{OutputTag.APPROVAL} {risk} risk: {tool_name}{ref}")
-    out.write(f"    preview{source}: {_mask_secrets(preview)}")
+    out.write(f"    preview{source}: {mask_secrets(preview)}")
 
 
 def emit_denied(reason: str, output: OutputPort | None = None) -> None:
     """Write the denial line for a tool call. `reason` must include the tool name."""
     out = _resolve_out(output)
-    out.write(f"{OutputTag.DENIED} {_mask_secrets(reason)}")
+    out.write(f"{OutputTag.DENIED} {mask_secrets(reason)}")
 
 
 def emit_plan_blocked(

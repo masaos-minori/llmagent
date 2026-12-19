@@ -183,6 +183,28 @@ class TestCheckConfigStage:
         assert names[0] in outcomes[0].message
         assert not any(o.status == StartupCheckStatus.WARNING for o in outcomes)
 
+    @pytest.mark.asyncio
+    async def test_empty_live_registry_reports_no_findings_at_config_stage(
+        self,
+    ) -> None:
+        """Characterizing the config-stage contract: an empty live registry (the
+        pre-discovery startup point) gives the real drift check nothing to compare,
+        so the config stage reports no routing_drift outcome and stays clean."""
+        ctx = _make_ctx()
+        ctx.services = MagicMock()
+        ctx.services.runtime_tools = RuntimeToolRegistry(
+            tools={},
+            allowed_servers=frozenset(),
+        )
+        result = _run_check_config(
+            ctx,
+            check_routing_safety_tiers=startup_validation.check_routing_safety_tiers,
+        )
+
+        assert not [o for o in result.outcomes if o.source == "routing_drift"]
+        assert not result.has_fatal
+        assert not any(o.status == StartupCheckStatus.WARNING for o in result.outcomes)
+
 
 class TestRagConsistencyTimeout:
     """Tests for REQ-002, REQ-003: RAG check timeout enforcement."""

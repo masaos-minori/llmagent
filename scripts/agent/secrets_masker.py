@@ -47,7 +47,7 @@ SECRET_PATTERNS: list[re.Pattern[str]] = [
 ]
 
 
-def _mask_secrets(text: str) -> str:
+def mask_secrets(text: str) -> str:
     """Mask sensitive values in text using regex patterns."""
     masked = text
     for pattern in SECRET_PATTERNS:
@@ -57,7 +57,7 @@ def _mask_secrets(text: str) -> str:
 
 def detects_secrets(text: str) -> bool:
     """Return True when any SECRET_PATTERNS substitution would change the text."""
-    return _mask_secrets(text) != text
+    return mask_secrets(text) != text
 
 
 # The only concrete root in the current source is the stderr log root built by
@@ -71,7 +71,7 @@ def redact_url(url: str) -> str:
     parts = urlsplit(url)
     if not parts.scheme:
         # Not a parseable URL: fall back to the existing userinfo pattern.
-        return _mask_secrets(url)
+        return mask_secrets(url)
     netloc = parts.netloc.rsplit("@", 1)[-1]
     return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
 

@@ -5,7 +5,7 @@ Session management mixin for CommandRegistry.
 
 Provides _SessionMixin with:
   _cmd_session             — /session dispatcher (list/load/rename/delete/export/stats/health/checkpoint/vacuum/purge/recover)
-  _generate_session_title  — background task: LLM-generated short title (delegates to SessionTitleService)
+  generate_session_title  — background task: LLM-generated short title (delegates to SessionTitleService)
   _session_load_safe       — safe session restore by ID
   _session_delete          — session deletion with self-guard
   _load_session            — switch sessions atomically (delegates to SessionTransitionService)
@@ -59,7 +59,7 @@ class _SessionMixin(MixinBase):
         self._title_gen = SessionTitleGen(self._ctx, self._out)
         self._db_session_ops = DbSessionOps(self._ctx, self._out)
 
-    async def _generate_session_title(self, first_input: str) -> None:
+    async def generate_session_title(self, first_input: str) -> None:
         """Generate and persist a session title via LLM (background task)."""
         await self._title_gen.generate(first_input)
 

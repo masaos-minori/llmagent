@@ -44,8 +44,11 @@ class PromptSource:
         """Return the content for *name*, falling back to ``default``.
 
         The caller passes the name; this module does not select it. The
-        fallback shape matches the historical lookup (requested name, then the
-        default entry), which is guaranteed to exist by the reader.
+        caller-selected-name contract is the requested name, then the ``default``
+        entry, which the reader guarantees; production callers pass
+        ``ctx.conv.system_prompt_name``, which ``scripts/`` never assigns away
+        from ``default``, so an unknown name resolves to the default prompt by
+        design.
         """
         return self.entries.get(name, self.entries[_REQUIRED_ENTRY])
 

@@ -180,6 +180,11 @@ class SignalHandler:
                 loop.call_soon_threadsafe(self._dispatch_control_event, ctrl_type)
             return handled
 
+        # pywin32 is not a declared dependency of this repository (uv.lock carries
+        # it only as a win32-marker transitive of mcp and semgrep), so this branch is
+        # dormant here and the ctypes fallback below is the reachable registration
+        # path. Both branches are kept by decision pending a Windows-platform
+        # question.
         try:
             import sys  # noqa: PLC0414 — deferred import: only needed on the NotImplementedError (non-POSIX) fallback path, not at module load time
 
@@ -205,7 +210,12 @@ class SignalHandler:
     def _register_ctypes_fallback(
         self, on_control_event: Callable[[int], bool], sig: signal.Signals
     ) -> None:
-        """Register the control handler through ctypes (no pywin32)."""
+        """Register the control handler through ctypes (no pywin32).
+
+        This is the reachable registration branch in this repository's installs:
+        the pywin32 dependency the branch above needs is not declared here, so a
+        Windows host falls through to this one.
+        """
         try:
             import ctypes  # noqa: PLC0414 — deferred import: only needed on ImportError path
             import ctypes.wintypes  # noqa: PLC0414 — deferred import

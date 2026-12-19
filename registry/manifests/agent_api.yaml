@@ -758,6 +758,11 @@ entries:
   summary: Coordinates resource shutdown as one bounded, reported step sequence.
 - file: scripts/agent/secrets_masker.py
   kind: function
+  name: mask_secrets
+  signature: def mask_secrets(text) -> str
+  summary: Mask sensitive values in text using regex patterns.
+- file: scripts/agent/secrets_masker.py
+  kind: function
   name: detects_secrets
   signature: def detects_secrets(text) -> bool
   summary: Return True when any SECRET_PATTERNS substitution would change the text.

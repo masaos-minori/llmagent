@@ -570,7 +570,7 @@ class TestGenerateSessionTitle:
             MockSvc.return_value.generate = AsyncMock(
                 side_effect=SessionTitleGenerationError("test fail")
             )
-            await cmd._generate_session_title("")
+            await cmd.generate_session_title("")
 
         cmd._ctx.session.set_title.assert_called_with(
             "(New Session)", target=SessionTarget(1, 1)
@@ -590,7 +590,7 @@ class TestGenerateSessionTitle:
             MockSvc.return_value.generate = AsyncMock(
                 side_effect=SessionTitleGenerationError("test fail")
             )
-            await cmd._generate_session_title(long_input)
+            await cmd.generate_session_title(long_input)
 
         call_args = cmd._ctx.session.set_title.call_args.args[0]
         assert call_args.endswith("...")
@@ -609,7 +609,7 @@ class TestGenerateSessionTitle:
             MockSvc.return_value.generate = AsyncMock(
                 side_effect=SessionTitleGenerationError("test fail")
             )
-            await cmd._generate_session_title("Hello World")
+            await cmd.generate_session_title("Hello World")
 
         cmd._ctx.session.set_title.assert_called_with(
             "Hello World", target=SessionTarget(1, 1)
@@ -624,7 +624,7 @@ class TestGenerateSessionTitle:
             "agent.commands.session_title.SessionTitleService",
         ) as MockSvc:
             MockSvc.return_value.generate = AsyncMock(return_value=None)
-            await cmd._generate_session_title("hello")
+            await cmd.generate_session_title("hello")
 
         cmd._ctx.session.set_title_pending.assert_any_call(True, 1)
         cmd._ctx.session.set_title_pending.assert_called_with(False, 1)
@@ -642,7 +642,7 @@ class TestGenerateSessionTitle:
             MockSvc.return_value.generate = AsyncMock(
                 side_effect=SessionTitleGenerationError("fail")
             )
-            await cmd._generate_session_title("test")
+            await cmd.generate_session_title("test")
 
         cmd._ctx.session.set_title_pending.assert_called_with(False, 1)
 
@@ -661,7 +661,7 @@ class TestGenerateSessionTitleVisibility:
                 MockSvc.return_value.generate = AsyncMock(
                     side_effect=SessionTitleGenerationError("LLM error")
                 )
-                await cmd._generate_session_title("first user message")
+                await cmd.generate_session_title("first user message")
 
         # Row 20: the failure is one contract record, and the warning route is the log line. The
         # record carries the vocabulary code, never the exception name or the raw reason.
@@ -692,7 +692,7 @@ class TestGenerateSessionTitleVisibility:
             MockSvc.return_value.generate = AsyncMock(
                 side_effect=SessionTitleGenerationError("fail")
             )
-            await cmd._generate_session_title("hello")
+            await cmd.generate_session_title("hello")
 
         cmd._ctx.session.set_title_pending.assert_called_with(False, 1)
 
@@ -725,7 +725,7 @@ class TestGenerateSessionTitleTargeting:
             bind_task_identity(identity),
         ):
             MockSvc.return_value.generate = self._failing_service("x")
-            await cmd._generate_session_title("Hello")
+            await cmd.generate_session_title("Hello")
 
         session = cmd._ctx.session
         session.set_title.assert_called_once_with("Hello", target=SessionTarget(1, 1))
@@ -745,7 +745,7 @@ class TestGenerateSessionTitleTargeting:
                 MockSvc.return_value.generate = self._failing_service(
                     self.SECRET_REASON
                 )
-                await cmd._generate_session_title(self.SECRET_INPUT)
+                await cmd.generate_session_title(self.SECRET_INPUT)
 
         # Row 20: the record carries the vocabulary code, the log line keeps the exception name.
         # Both routes must stay free of the title text and the raw failure reason.
@@ -767,7 +767,7 @@ class TestGenerateSessionTitleTargeting:
         cmd._ctx.session.set_title.return_value = False  # target no longer current
         with patch("agent.commands.session_title.SessionTitleService") as MockSvc:
             MockSvc.return_value.generate = self._failing_service("x")
-            await cmd._generate_session_title("Hello")
+            await cmd.generate_session_title("Hello")
 
         # Only the persisted fallback is recorded, so a stale write leaves no event.
         assert not cmd._ctx.audit.events
@@ -833,7 +833,7 @@ class TestGenerateSessionTitleTargeting:
             side_effect=_advance_then_respond
         )
 
-        await cmd._generate_session_title("hello")
+        await cmd.generate_session_title("hello")
 
         # One write, against the captured target, never against None.
         assert len(fake.title_writes) == 1

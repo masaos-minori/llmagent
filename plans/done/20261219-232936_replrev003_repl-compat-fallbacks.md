@@ -183,10 +183,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the injected-controller test in `tests/agent/test_repl.py` and record the red state (row 7) | In Progress | — | — |  |
-| 2 | Add the optional `controller` parameter in `scripts/agent/repl_input_loop.py` and run the REPL modules (rows 1 and 7) | In Progress | — | — |  |
-| 3 | Record the keep decisions in the loop docstring, the singleton docstring, the coordinator constants comment, the signal-handler comments, and the prompt-source docstring (rows 1-5) | In Progress | — | — |  |
-| 4 | Add the decision sentence to the startup-and-health document and run the text, compat, regression, coverage, architecture, and gate checks (rows 1-6) | In Progress | — | — |  |
+| 1 | Add the injected-controller test in `tests/agent/test_repl.py` and record the red state (row 7) | Completed | — | 20261220-083629 |  |
+| 2 | Add the optional `controller` parameter in `scripts/agent/repl_input_loop.py` and run the REPL modules (rows 1 and 7) | Completed | — | 20261220-083629 |  |
+| 3 | Record the keep decisions in the loop docstring, the singleton docstring, the coordinator constants comment, the signal-handler comments, and the prompt-source docstring (rows 1-5) | Completed | — | 20261220-083629 |  |
+| 4 | Add the decision sentence to the startup-and-health document and run the text, compat, regression, coverage, architecture, and gate checks (rows 1-6) | Completed | — | 20261220-083629 |  |
 | 5 | Hand off the `scripts/` deployment to `skills/deploy/SKILL.md` after commit and push (rows 1-5) | Pending | — | — | |
 
 ### Blocker Log
@@ -197,13 +197,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-235452_01_scripts_agent_repl_input_loop.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261219-235452_02_scripts_agent_resource_shutdown_coordinator.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-235452_03_scripts_agent_repl_input_controller.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-235452_04_scripts_agent_signal_handler.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-235452_05_scripts_agent_prompt_source.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-235452_06_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261219-235452_07_tests_agent_test_repl.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-235452_01_scripts_agent_repl_input_loop.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261219-235452_02_scripts_agent_resource_shutdown_coordinator.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-235452_03_scripts_agent_repl_input_controller.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-235452_04_scripts_agent_signal_handler.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-235452_05_scripts_agent_prompt_source.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-235452_06_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261219-235452_07_tests_agent_test_repl.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

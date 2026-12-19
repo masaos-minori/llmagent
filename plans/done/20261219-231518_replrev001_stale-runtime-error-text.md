@@ -127,9 +127,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the guard tests and message assertions in `tests/agent/test_repl.py` and record the red state (row 3) | In Progress | — | — |  |
-| 2 | Replace the three message strings in `scripts/agent/repl_input_loop.py` and the docstring sentence in `scripts/agent/factory.py` (rows 1 and 2) | In Progress | — | — |  |
-| 3 | Run the REPL test modules, the text and guard confirmations, the coverage sequence, and the validation gates (rows 1, 2 and 3) | Pending | — | — | |
+| 1 | Add the guard tests and message assertions in `tests/agent/test_repl.py` and record the red state (row 3) | Completed | — | 20261220-081930 |  |
+| 2 | Replace the three message strings in `scripts/agent/repl_input_loop.py` and the docstring sentence in `scripts/agent/factory.py` (rows 1 and 2) | Completed | — | 20261220-081930 |  |
+| 3 | Run the REPL test modules, the text and guard confirmations, the coverage sequence, and the validation gates (rows 1, 2 and 3) | Completed | 20261220-080818 | 20261220-081500 | REPL modules 170 passed; rg text/guard confirmations done; coverage suite 20206 passed; diff-cover 100%; gates Pass |
 | 4 | Hand off the `scripts/` deployment to `skills/deploy/SKILL.md` after commit and push (rows 1 and 2) | Pending | — | — | |
 
 ### Blocker Log
@@ -140,9 +140,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-234443_01_scripts_agent_repl_input_loop.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-234443_02_scripts_agent_factory.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-234443_03_tests_agent_test_repl.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-234443_01_scripts_agent_repl_input_loop.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-234443_02_scripts_agent_factory.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-234443_03_tests_agent_test_repl.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

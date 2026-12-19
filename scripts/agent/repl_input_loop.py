@@ -56,7 +56,9 @@ class ReplInputLoop:
         - Signal handler delegates cancellation to shutdown_event.set() (see signal_handler.py)
         - the shutdown budget decides acceptance: no command or turn is dispatched
           once its phase is not accepting, and the graceful window is its remaining
-          deadline rather than a window owned here
+          deadline rather than a window owned here; when no budget is attached the
+          window is the loop's own _GRACEFUL_TIMEOUT_S, a supported
+          no-budget-configured construction, not a legacy path
 
     _cmds lifecycle:
         - Set once after startup via bind(), together with the orchestrator
@@ -73,6 +75,7 @@ class ReplInputLoop:
         shutdown_event: asyncio.Event | None,
         *,
         budget: ShutdownBudget | None = None,
+        controller: "ReplInputController | None" = None,
     ) -> None:
         self._ctx = ctx
         self._view = view
@@ -80,7 +83,9 @@ class ReplInputLoop:
         self._budget = budget
         self._turn_active: bool = False
         self._input_coro: asyncio.Task[InputResult] | None = None
-        self._input: ReplInputController = get_input_controller()
+        self._input: ReplInputController = (
+            controller if controller is not None else get_input_controller()
+        )
         self._turn_cancel_requested: bool = False
         self._refusal_reported: bool = False
         self._cmds: CommandRegistry | None = None
@@ -151,7 +156,7 @@ class ReplInputLoop:
             "new commands and turns are refused."
         )
 
-    def _report_degraded_refusal(self, ctx: "AgentContext") -> "_TurnFlow":
+    def _report_degraded_refusal(self) -> "_TurnFlow":
         """Refuse one turn while the session is degraded (REQ-004, AC-3).
 
         The state is read from the session object, not a local flag, so the refusal
@@ -284,7 +289,7 @@ class ReplInputLoop:
     async def _dispatch_line(self, line: str, ctx: "AgentContext") -> None:
         """Dispatch a non-empty, non-exit line to commands or the orchestrator."""
         if self._orchestrator is None:
-            raise RuntimeError("_dispatch_line called before _init_components()")
+            raise RuntimeError("_dispatch_line called before bind()")
         if not self._accepts_work():
             # The last gate before the router and the orchestrator: a line read
             # before shutdown began is refused here rather than started.
@@ -416,9 +421,9 @@ class ReplInputLoop:
         """Process user input lines until /exit, EOF, or shutdown request."""
         ctx = self._ctx
         if self._cmds is None:
-            raise RuntimeError("_repl_loop called before _init_components()")
+            raise RuntimeError("_repl_loop called before bind()")
         if self._orchestrator is None:
-            raise RuntimeError("_repl_loop called before _init_components()")
+            raise RuntimeError("_repl_loop called before bind()")
         while True:
             if not self._accepts_work():
                 # Shutdown began: stop offering prompts, release any pending approval
@@ -441,7 +446,7 @@ class ReplInputLoop:
                     f"{OutputTag.NON_FATAL} Memory is disabled for this session."
                 )
             if ctx.session.is_degraded:
-                flow = self._report_degraded_refusal(ctx)
+                flow = self._report_degraded_refusal()
             else:
                 flow = await self._guarded_turn(line, ctx)
             if flow is _TurnFlow.BREAK:

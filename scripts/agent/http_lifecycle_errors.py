@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from agent.secrets_masker import _mask_secrets, redact_path
+from agent.secrets_masker import mask_secrets, redact_path
 from agent.shutdown_budget import ShutdownOutcome
 
 logger = logging.getLogger(__name__)
@@ -59,7 +59,7 @@ class HttpStartupError(RuntimeError):
         ]
         if self.failure.stderr_full:
             tail = self.failure.stderr_full[-512:]
-            masked = _mask_secrets(tail)
+            masked = mask_secrets(tail)
             parts.append(f"(stderr_tail: {masked})")
         return " ".join(parts)
 

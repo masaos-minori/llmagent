@@ -24,7 +24,7 @@ from shared.mcp_health import (
 
 from agent.commands.exceptions import UnknownSubcommandError
 from agent.commands.mixin_base import MixinBase
-from agent.secrets_masker import _mask_secrets, redact_path
+from agent.secrets_masker import mask_secrets, redact_path
 from agent.services.config_pending_state import pending_state_for
 from agent.services.enums import McpAvailability
 from agent.services.mcp_status import (
@@ -81,7 +81,7 @@ def _display_value(value: object) -> str:
     text = str(value)
     if text.startswith("/") and "/" in text[1:]:
         text = redact_path(text)
-    return _mask_secrets(text)
+    return mask_secrets(text)
 
 
 def _format_health_interpretation(result: McpProbeResult) -> str:

@@ -185,7 +185,7 @@ class StartupValidationPipeline:
         ctx = self._ctx
         pipeline = StartupValidationResult()
 
-        # 1b. MCP authentication check
+        # 1. MCP authentication check
         missing_auth = [
             key
             for key, srv in ctx.cfg.mcp.mcp_servers.items()
@@ -200,13 +200,13 @@ class StartupValidationPipeline:
         else:
             pipeline.add_ok("mcp_auth")
 
-        # 3. Component mandatoriness cross-check
+        # 2. Component mandatoriness cross-check
         # Runs before discovery publication: a registry conflict or an unknown
         # server aborts startup so runtime_tools is never published (AC-3).
         # Synchronous; reads no network state, so it costs nothing here.
         _check_component_mandatoriness(ctx, pipeline)
 
-        # 5b. Routing tier drift
+        # 3. Routing tier drift
         # Drift report comparing the reference seed registry with the live
         # declared tools (agentcfg003 AC-10): findings are reported, never
         # consulted for a tool decision. At this pre-discovery point the live
@@ -235,14 +235,14 @@ class StartupValidationPipeline:
         ctx = self._ctx
         pipeline = StartupValidationResult()
 
-        # 1c. Embedding dimension agreement
+        # 4. Embedding dimension agreement
         # Runs before the readiness probe: a mismatch is determinable from the typed
         # config alone, so the aborting case costs no probe and publishes no tools.
         _check_embedding_dimensions(ctx, pipeline)
         if pipeline.has_fatal:
             return pipeline
 
-        # 2. Service readiness
+        # 5. Service readiness
         # One observation rule: probe each server's posture once here, then pass
         # the same gates to readiness (which classifies them) and to discovery
         # below, so discovery never applies a gate readiness did not see.
@@ -262,7 +262,7 @@ class StartupValidationPipeline:
         if pipeline.has_fatal:
             return pipeline
 
-        # 4. MCP tool discovery and validation (consolidated)
+        # 6. MCP tool discovery and validation (consolidated)
         # ADR-004 Decision #14: a FATAL discovery finding always routes through
         # pipeline.add_fatal() unconditionally — this safety/integrity Fail-Fast
         # path is not weakened by any environment/profile distinction.
@@ -297,7 +297,7 @@ class StartupValidationPipeline:
         if pipeline.has_fatal:
             return pipeline
 
-        # 6. RAG consistency
+        # 7. RAG consistency
         stop = threading.Event()
         try:
             loop = asyncio.get_running_loop()

@@ -110,8 +110,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the empty-registry characterizing case to `tests/agent/test_startup_validation.py` (row 1) | In Progress | — | — |  |
-| 2 | Add the reportability statement to `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` (row 2) | In Progress | — | — |  |
+| 1 | Add the empty-registry characterizing case to `tests/agent/test_startup_validation.py` (row 1) | Completed | — | 20261220-002349 |  |
+| 2 | Add the reportability statement to `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` (row 2) | Completed | — | 20261220-002349 |  |
 | 3 | Run the targeted test file and the fast validation gates for rows 1 and 2 | Pending | — | — | |
 
 ### Blocker Log
@@ -122,8 +122,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-225828_01_tests_agent_test_startup_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261219-225828_02_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261219-225828_01_tests_agent_test_startup_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261219-225828_02_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

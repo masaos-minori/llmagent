@@ -150,7 +150,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/repl_input_loop.py` | `ReplInputLoop` | `class ReplInputLoop` | Manages REPL input reading, dispatch, and exit conditions. |
 | `scripts/agent/repository_gateway.py` | `RepositoryGateway` | `class RepositoryGateway` | Agent-side enforcement boundary for all repository mutation operations. |
 | `scripts/agent/resource_shutdown_coordinator.py` | `ResourceShutdownCoordinator` | `class ResourceShutdownCoordinator` | Coordinates resource shutdown as one bounded, reported step sequence. |
-| `scripts/agent/secrets_masker.py` | `detects_secrets` | `def detects_secrets(text) -> bool` | Return True when any SECRET_PATTERNS substitution would change the text. |
+| `scripts/agent/secrets_masker.py` | `mask_secrets` | `def mask_secrets(text) -> str` | Mask sensitive values in text using regex patterns. |
+|  | `detects_secrets` | `def detects_secrets(text) -> bool` | Return True when any SECRET_PATTERNS substitution would change the text. |
 |  | `redact_url` | `def redact_url(url) -> str` | Strip userinfo, query, and fragment from a URL, keeping scheme, host, and path. |
 |  | `redact_path` | `def redact_path(path) -> str` | Return a logical identifier for a filesystem path, never the absolute path. |
 | `scripts/agent/session.py` | `AgentSession` | `class AgentSession` | Manages REPL session and message persistence in SQLite. |

@@ -274,7 +274,13 @@ _shared_controller: ReplInputController | None = None
 
 
 def get_input_controller() -> ReplInputController:
-    """Return the process-shared controller, creating it on first use."""
+    """Return the process-shared controller, creating it on first use.
+
+    The four production call sites (ReplInputLoop, SignalHandler, the session
+    command, tool approval) share this one instance so an interrupt or shutdown
+    reaches the single active prompt request from every path. ReplInputLoop
+    accepts an injected controller and calls this accessor only when none is given.
+    """
     global _shared_controller
     if _shared_controller is None:
         _shared_controller = ReplInputController()

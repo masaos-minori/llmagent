@@ -1,4 +1,4 @@
-"""Unit tests for agent.secrets_masker._mask_secrets."""
+"""Unit tests for agent.secrets_masker.mask_secrets."""
 
 import os
 import random
@@ -10,14 +10,14 @@ from pathlib import Path
 import pytest
 from agent.secrets_masker import (
     SECRET_PATTERNS,
-    _mask_secrets,
+    mask_secrets,
     redact_path,
     redact_url,
 )
 
 
 class TestMaskSecrets:
-    """Tests for _mask_secrets masking behavior."""
+    """Tests for mask_secrets masking behavior."""
 
     @pytest.mark.parametrize(
         "input_text,expected",
@@ -37,7 +37,7 @@ class TestMaskSecrets:
     )
     def test_masks_secret_values(self, input_text: str, expected: str) -> None:
         """Secret values are fully masked regardless of length."""
-        result = _mask_secrets(input_text)
+        result = mask_secrets(input_text)
         assert result == expected
 
     @pytest.mark.parametrize(
@@ -60,28 +60,28 @@ class TestMaskSecrets:
     )
     def test_bearer_header_shapes(self, input_text: str, expected: str) -> None:
         """Bearer-header and standalone bearer-token shapes are masked."""
-        result = _mask_secrets(input_text)
+        result = mask_secrets(input_text)
         assert result == expected
 
     def test_no_secret_returns_unchanged(self) -> None:
         """Text with no secrets is returned unchanged."""
         text = "hello world"
-        assert _mask_secrets(text) == text
+        assert mask_secrets(text) == text
 
     def test_empty_string_returns_unchanged(self) -> None:
         """Empty string returns empty string."""
-        assert _mask_secrets("") == ""
+        assert mask_secrets("") == ""
 
     def test_arbitrary_text_never_raises(self) -> None:
         """Arbitrary text never raises."""
         random_text = os.urandom(100).decode("latin-1")
-        result = _mask_secrets(random_text)
+        result = mask_secrets(random_text)
         assert isinstance(result, str)
 
     def test_short_value_full_masking(self) -> None:
         """Short values must have NO characters of the secret value survive."""
         for short_val in ["abc", "x", "1", "a"]:
-            result = _mask_secrets(f"token={short_val}")
+            result = mask_secrets(f"token={short_val}")
             assert short_val not in result, f"Value '{short_val}' leaked in: {result}"
             assert "***MASKED***" in result
 
@@ -112,7 +112,7 @@ class TestJsonSecretMasking:
     def test_json_secret_values_are_masked(
         self, input_text: str, expected: str
     ) -> None:
-        result = _mask_secrets(input_text)
+        result = mask_secrets(input_text)
         assert result == expected
         assert "***MASKED***" in result
 
@@ -131,7 +131,7 @@ class TestJsonSecretMasking:
     )
     def test_json_known_key_names_all_masked(self, key_name: str) -> None:
         input_text = f'{{"{key_name}": "value"}}'
-        result = _mask_secrets(input_text)
+        result = mask_secrets(input_text)
         assert "***MASKED***" in result
         assert "value" not in result
 
@@ -143,7 +143,7 @@ class TestJsonSecretMasking:
             "path=/api/items status=200 duration_ms=12 "
             'user="John Doe" role="assistant"'
         )
-        assert _mask_secrets(sample) == sample
+        assert mask_secrets(sample) == sample
 
     def test_pattern_count_matches_inventory(self) -> None:
         """REQ-006: the pattern inventory is 14 (8 secmask001 patterns + six diagmask001
@@ -173,7 +173,7 @@ class TestColonFormMasking:
         ],
     )
     def test_unquoted_colon_forms(self, input_text: str, expected: str) -> None:
-        result = _mask_secrets(input_text)
+        result = mask_secrets(input_text)
         assert result == expected
 
     @pytest.mark.parametrize(
@@ -184,23 +184,23 @@ class TestColonFormMasking:
         ],
     )
     def test_quoted_colon_forms(self, input_text: str, expected: str) -> None:
-        result = _mask_secrets(input_text)
+        result = mask_secrets(input_text)
         assert result == expected
         assert '"' not in result and "'" not in result
 
     def test_whitespace_decision_pinned(self) -> None:
         """Unquoted values stop at whitespace/newline; the next line survives."""
-        assert _mask_secrets("token: abc def") == "token: ***MASKED*** def"
-        masked = _mask_secrets("password: hunter2\npath=/api/items status=200")
+        assert mask_secrets("token: abc def") == "token: ***MASKED*** def"
+        masked = mask_secrets("password: hunter2\npath=/api/items status=200")
         first, second = masked.splitlines()
         assert first == "password: ***MASKED***"
         assert second == "path=/api/items status=200"
 
     def test_bearer_ordering_no_partial_leak(self) -> None:
         """The Bearer pattern runs before the colon patterns; no value part survives."""
-        masked = _mask_secrets("token: Bearer abc123")
+        masked = mask_secrets("token: Bearer abc123")
         assert "abc123" not in masked
-        auth = _mask_secrets("Authorization: Bearer abc123")
+        auth = mask_secrets("Authorization: Bearer abc123")
         assert auth.startswith("Authorization: Bearer")
         assert "abc123" not in auth
 
@@ -216,8 +216,8 @@ class TestColonFormMasking:
             ),
         ]
         for sample in samples:
-            once = _mask_secrets(sample)
-            assert _mask_secrets(once) == once
+            once = mask_secrets(sample)
+            assert mask_secrets(once) == once
 
 
 class TestExtendedShapeMasking:
@@ -248,31 +248,31 @@ class TestExtendedShapeMasking:
     )
     def test_new_key_names_masked(self, input_text: str, value: str) -> None:
         """New key names mask in the =, : and quoted-JSON forms."""
-        result = _mask_secrets(input_text)
+        result = mask_secrets(input_text)
         assert value not in result
         assert "***MASKED***" in result
 
     def test_arrow_separator(self) -> None:
         """REQ-003: the `=>` separator masks the value."""
-        assert _mask_secrets("api_key => topsecretxyz") == "api_key => ***MASKED***"
+        assert mask_secrets("api_key => topsecretxyz") == "api_key => ***MASKED***"
 
     def test_bare_jwt_masked(self) -> None:
         """A three-segment eyJ token in prose is fully masked; a shorter eyJ
         word stays unchanged."""
         token = "eyJhbGciOiJIUzI1NiJ9.c2VjcmV0cGF5bG9hZA.qS3pR8xYvZ0aB1cD2eF3gH4i"
-        result = _mask_secrets(f"the token is {token}")
+        result = mask_secrets(f"the token is {token}")
         assert "eyJ" not in result
         assert result == "the token is ***MASKED***"
-        assert _mask_secrets("retry eyJabc counter") == "retry eyJabc counter"
+        assert mask_secrets("retry eyJabc counter") == "retry eyJabc counter"
 
     def test_url_credential_masked(self) -> None:
         """Only the password segment of a scheme://user:password@host URL is
         masked; a plain URL without userinfo is unchanged."""
-        result = _mask_secrets("postgres://admin:s3cr3tpw@db:5432/x")
+        result = mask_secrets("postgres://admin:s3cr3tpw@db:5432/x")
         assert "s3cr3tpw" not in result
         assert result == "postgres://admin:***MASKED***@db:5432/x"
         plain = "https://example.com/api/items"
-        assert _mask_secrets(plain) == plain
+        assert mask_secrets(plain) == plain
 
     @pytest.mark.parametrize(
         ("raw", "expected"),
@@ -288,14 +288,14 @@ class TestExtendedShapeMasking:
     def test_bare_password_url_masked(self, raw: str, expected: str) -> None:
         """A bare-password userinfo (scheme://token@host) is masked like the
         colon form (secmask002 REQ-001)."""
-        result = _mask_secrets(raw)
+        result = mask_secrets(raw)
         assert result == expected
 
     def test_username_only_userinfo_is_masked(self) -> None:
         """Accepted over-mask: username-only userinfo is masked too, matching
         _redact_remote_url in mcp_servers/git/write_reconciliation.py."""
         assert (
-            _mask_secrets("ssh://git@github.com/o/r.git")
+            mask_secrets("ssh://git@github.com/o/r.git")
             == "ssh://***MASKED***@github.com/o/r.git"
         )
 
@@ -311,20 +311,20 @@ class TestExtendedShapeMasking:
     def test_userinfo_negative_cases(self, text: str) -> None:
         """Plain URLs (host:port, query with @) and bare emails are unchanged
         (secmask002 REQ-003)."""
-        assert _mask_secrets(text) == text
+        assert mask_secrets(text) == text
 
     def test_scheme_preserved_with_authorization_key(self) -> None:
         """The extended authorization key names must not mask the scheme keyword
         the pre-existing Authorization pattern already handles (secmask001 AC-4)."""
         assert (
-            _mask_secrets("Authorization: Bearer abc123")
+            mask_secrets("Authorization: Bearer abc123")
             == "Authorization: Bearer ***MASKED***"
         )
 
     def test_empty_json_value_not_masked(self) -> None:
         """UNK-01 exemption: an empty quoted-JSON value is returned unchanged."""
-        assert _mask_secrets('{"token": ""}') == '{"token": ""}'
-        assert _mask_secrets('{"password": ""}') == '{"password": ""}'
+        assert mask_secrets('{"token": ""}') == '{"token": ""}'
+        assert mask_secrets('{"password": ""}') == '{"password": ""}'
 
     def test_extended_idempotence(self) -> None:
         """AC-5: applying the masker twice equals applying it once for every new
@@ -339,8 +339,8 @@ class TestExtendedShapeMasking:
             '{"private_key": "abc"}',
         ]
         for sample in samples:
-            once = _mask_secrets(sample)
-            assert _mask_secrets(once) == once
+            once = mask_secrets(sample)
+            assert mask_secrets(once) == once
 
     def test_large_input_terminates(self) -> None:
         """Plan Risks 4: a 10 000-char mixed payload completes and stays
@@ -351,9 +351,9 @@ class TestExtendedShapeMasking:
         )
         payload = (chunk * 300)[:10000]
         assert len(payload) == 10000
-        result = _mask_secrets(payload)
+        result = mask_secrets(payload)
         assert isinstance(result, str)
-        assert _mask_secrets(result) == result
+        assert mask_secrets(result) == result
 
 
 # The URL userinfo pattern as it was before it was anchored to the start of a
