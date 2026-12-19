@@ -132,7 +132,7 @@ N/A: no release unit
 | 1 | Tests | Completed | 20261219-084959 | 20261219-084959 | TestCrawlToChunkCarrier green; group (a) adjusted to '' after the code change; mutation recorded. |
 | 2 | Carrier function | Completed | 20261219-084959 | 20261219-084959 | One-argument carrier, source_file '', docstring names the six placeholders; AC-2 rg empty. |
 | 3 | Documentation | Completed | 20261219-084959 | 20261219-084959 | rag_02_07 seam sentence added; rag_04 read back, no change needed. |
-| 4 | Verification and deployment hand-off | In Progress | 20261219-084959 | — | Verification gates green (batch run); deploy hand-off remains blocked on owner confirmation. |
+| 4 | Verification and deployment hand-off | Completed | 20261219-084959 | 20261219-102905 | Verification gates green (batch run); Deployment hand-off executed 2026-12-19 at revision 7997039ca: deploy.sh sync, binaries rebuilt, eventbus restarted after canonical schema re-creation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

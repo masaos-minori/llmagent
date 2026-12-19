@@ -122,7 +122,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Pin the envelope | Completed | 20261219-084959 | 20261219-084959 | Envelope value assertion green against the current code before the edit; mutation recorded. |
 | 2 | Use the constants | Completed | 20261219-084959 | 20261219-084959 | Constants imported and used; bytes identical, key order preserved. |
-| 3 | Verification and deployment hand-off | In Progress | 20261219-084959 | — | Verification gates green (batch run); deploy hand-off remains blocked on owner confirmation. |
+| 3 | Verification and deployment hand-off | Completed | 20261219-084959 | 20261219-102905 | Verification gates green (batch run); Deployment hand-off executed 2026-12-19 at revision 7997039ca: deploy.sh sync, binaries rebuilt, eventbus restarted after canonical schema re-creation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

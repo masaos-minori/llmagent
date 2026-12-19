@@ -145,7 +145,7 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Docstrings and shebangs | Completed | — | 20261218-205911 |  |
-| 2 | Verification and deployment hand-off | Pending | — | — | |
+| 2 | Verification and deployment hand-off | Completed | — | 20261219-102905 | Verification: 2026-12-18 batch full run (see ingestrev012 step 4 note) and CI green; Deployment hand-off executed 2026-12-19 at revision 7997039ca: deploy.sh sync, binaries rebuilt, eventbus restarted after canonical schema re-creation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

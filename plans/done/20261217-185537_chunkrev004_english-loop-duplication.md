@@ -135,7 +135,7 @@ N/A: no release unit
 | 1 | Pinning tests | Completed | 20261219-084959 | 20261219-084959 | TestEnglishSentenceSplitRule green against the unchanged code; both mutation checks recorded. |
 | 2 | Docstrings | Completed | 20261219-084959 | 20261219-084959 | accumulate_items and _split_sentences_en docstrings applied (docstring-only diffs), wording agrees with the docs page. |
 | 3 | Documentation | Completed | 20261219-084959 | 20261219-084959 | 3.1.2 qualified per path; docs checkers clean. |
-| 4 | Verification and deployment hand-off | In Progress | 20261219-084959 | — | Verification gates green (batch run); deploy hand-off remains blocked on owner confirmation. |
+| 4 | Verification and deployment hand-off | Completed | 20261219-084959 | 20261219-102905 | Verification gates green (batch run); Deployment hand-off executed 2026-12-19 at revision 7997039ca: deploy.sh sync, binaries rebuilt, eventbus restarted after canonical schema re-creation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

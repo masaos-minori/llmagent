@@ -134,7 +134,7 @@ N/A: no release unit
 | 1 | Characterization | Completed | 20261219-084959 | 20261219-084959 | TestAccumulateOutputCharacterization green before and after the code edit; hand-traced JA golden corrected against the actual run. |
 | 2 | Remove the unused parameters | Completed | 20261219-084959 | 20261219-084959 | Parameters removed, call sites and docstrings updated; ARG finding recorded: 9 before / 4 after for this file, the plan's 13/8 numbers are stale. |
 | 3 | Separator length | Completed | 20261219-084959 | 20261219-084959 | sep constants + len(sep) applied in both mixins; no +1 literal remains in the in-scope callbacks; mutation checks recorded. |
-| 4 | Verification and deployment hand-off | In Progress | 20261219-084959 | — | Verification gates green (batch run); deploy hand-off remains blocked on owner confirmation. |
+| 4 | Verification and deployment hand-off | Completed | 20261219-084959 | 20261219-102905 | Verification gates green (batch run); Deployment hand-off executed 2026-12-19 at revision 7997039ca: deploy.sh sync, binaries rebuilt, eventbus restarted after canonical schema re-creation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

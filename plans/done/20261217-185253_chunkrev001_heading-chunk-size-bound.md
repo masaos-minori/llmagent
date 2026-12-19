@@ -140,7 +140,7 @@ N/A: no release unit
 | 1 | Regression tests | Completed | 20261219-084959 | 20261219-084959 | TestMarkdownHeadingSizeRule green against the unchanged code (3 tests); mutation evidence in procedure 223930_02 step 3. |
 | 2 | Comments and docstrings | Completed | 20261219-084959 | 20261219-084959 | Init comment and _chunk_markdown_by_heading docstring applied. |
 | 3 | Documentation | Completed | 20261219-084959 | 20261219-084959 | 3.1.1 edits applied (exemption sentence + validation qualification); docs checkers clean. |
-| 4 | Verification and deployment hand-off | In Progress | 20261219-084959 | — | Verification gates green (batch run); deploy hand-off remains blocked on owner confirmation. |
+| 4 | Verification and deployment hand-off | Completed | 20261219-084959 | 20261219-102905 | Verification gates green (batch run); Deployment hand-off executed 2026-12-19 at revision 7997039ca: deploy.sh sync, binaries rebuilt, eventbus restarted after canonical schema re-creation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
