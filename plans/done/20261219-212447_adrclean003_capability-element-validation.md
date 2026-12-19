@@ -162,7 +162,7 @@ N/A: no release unit
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 3 | `tools/check_adr_structure.py` reports the two files the new ADR-003 Implementation Notes bullet cites (`scripts/agent/services/mcp_tool_discovery_fetch.py`, `scripts/shared/tool_catalog.py`) as absent from `## Implementation References`. Adding them was tried and reverted: `tools/check_adr_preservation.py` reports an ERROR for each added Implementation References item, while the structure findings are warnings of the same class as the five pre-existing `adr_02_01_002` warnings. Accepted state: the two warnings stand, no ERROR | Yes | 2026-12-19 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
