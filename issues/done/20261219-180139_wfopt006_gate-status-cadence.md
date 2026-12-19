@@ -54,6 +54,7 @@ Yes if the workflow text changes: Step 3e, Step 4, Step 6, and the Progress reco
 
 ## Dependencies
 - Related to `issues/20261219-180136_wfopt003_ambiguous-instructions.md` and `issues/20261219-180138_wfopt005_restatement-close-paths.md`, which edit `skills/code-implementation/workflow.md`.
+- Related to the Plan `cigat001` (`plans/done/20261219-143853_cigat001_close-ruff-format-scope.md`), whose procedures (`implementations/20261219-152436_01_tools__validation_gate_defs.py.md` to `implementations/20261219-152436_03_rules_tool-gates.md.md`) edit `tools/_validation_gate_defs.py` and `rules/tool-gates.md`; re-read both files after those procedures are executed. Adversarial verification (2026-12-19): the `--help` option list and the three gate runs in Steps 3e, 4, and 6 were re-checked and match this issue.
 
 ## Unresolved Questions
 - How long do the repeated gate runs take on a real change set? (不明; the first Required Change answers it.)
@@ -61,6 +62,18 @@ Yes if the workflow text changes: Step 3e, Step 4, Step 6, and the Progress reco
 
 ## AI Implementation Instruction
 Do not change any tool or workflow text before the measurement is recorded. Report the measurement even if it shows no change is worthwhile, and close the issue as no-change in that case.
+
+## Measurement and Disposition (2026-12-19)
+Measured with `uv run python tools/run_validation_gates.py --base <commit>` on three past change sets, so the working tree was not modified (fast mode, wall time of one run, all gates Pass):
+- Documentation-only, 7 changed files: 5 gates, about 2.1 s.
+- `scripts/` change set, 134 changed files (commit `44a441f31` onward): 26 gates, about 45 s.
+- `tools/` change set, 95 changed files (commit `23e9375d5` onward): 16 gates, about 45 s.
+
+These are large batch change sets, so they bound a typical single-procedure cycle from above. At most two repeated runs per cycle add about 90 s in the worst measured case and about 4 s for a documentation-only cycle, against a full-suite run of several minutes in the same cycle. The incremental gate option is therefore not justified by cost, and no tool change is made (Acceptance Criteria: the measurement states the repeated runs are not worth changing).
+
+The Execution Status write cadence (about 8 `set-step-status` calls per cycle, a count taken from the workflow text, not timed) is an owner decision about the interruption record; no change is made without it. Reopen as a new Issue if the owner wants a wider reduced cadence or considers 45 s per gate run meaningful.
+
+Disposition: closed without a Plan (the Issue's own instruction for a measurement that shows no change is worthwhile).
 
 ## Traceability
 - **Workflow phase**: issue-creator

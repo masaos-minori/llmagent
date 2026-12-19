@@ -10,6 +10,7 @@ Medium
 - `skills/issue-to-plan/workflow.md` Step 5, "Validation quality analysis (baseline — run regardless of Path A/B)", runs `radon cc`, `vulture`, and `bandit` per Python target under `scripts/` or `tools/` and records `N/A: no Python target` otherwise. `skills/issue-to-plan/quickref.md` repeats it as step 5 (Explicit in docs).
 - `templates/plan.md` has no field for this baseline: the only "baseline" in it concerns checker size-ceiling files. `skills/plan-to-implementation-procedure/` and `skills/code-implementation/` do not mention radon or vulture. The remaining readers of the tools are `skills/issue-to-plan/workflow-path-b.md` (analysis dimensions), `skills/python-refactoring/`, `rules/toolchain.md`, `rules/toolchain-extras.md`, and `rules/coding.md` (Operationally observed by grep over `skills/`, `rules/`, and `templates/`).
 - The step also says to record the current diff-cover number and to include raising it to the `rules/toolchain.md` threshold in the Plan; the recording destination is not named either (Explicit in docs).
+- Adversarial verification (2026-12-19): `skills/code-implementation/workflow.md` mentions `bandit` only as a Step 3e security gate (lines 32 and 377), not as the baseline; no pipeline phase after `issue-to-plan` reads a baseline from a Plan (Operationally observed).
 - Source: pipeline review of 2026-12-19 in the session chat.
 
 ## Problem

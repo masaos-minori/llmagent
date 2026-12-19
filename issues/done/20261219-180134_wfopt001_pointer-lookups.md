@@ -11,6 +11,7 @@ Several instructions in the three pipeline workflows can be followed by reading 
 - `uv run python tools/find_tool.py KEYWORD` returns one line per matching tool; its `--format json` output carries `name`, `category`, and a `summary` cut at about 170 characters, so it does not return the full usage text (Operationally observed). The cited tools `close_procedures_batch.py`, `amend_plan.py`, `manage_workitem_stage.py`, and `finalize_plan.py` all answer `--help` (Operationally observed).
 - The trigger pointers of the form "load `skills/<skill>/workflow-edge.md` and follow its '<section>' section" appear on seven lines of `skills/issue-to-plan/workflow.md`, eight of `skills/plan-to-implementation-procedure/workflow.md`, and seven of `skills/code-implementation/workflow.md`. The edge files measured 9,236 B, 11,014 B, and 18,101 B (Explicit in docs and by `wc -c`). The pointers do not name a section-read command, although the three `SKILL.md` files and `skills/plan-to-implementation-procedure/workflow.md` Step 2 already use `uv run python tools/view_md_sections.py <file> --section "<heading>"` (Explicit in docs).
 - Whether an agent really loads the whole file when it meets either wording is an assumption, not an observation (Needs confirmation).
+- Adversarial verification (2026-12-19, after the wfload001 batch landed): the four usage pointers are `skills/issue-to-plan/workflow.md` line 38, `skills/plan-to-implementation-procedure/workflow.md` line 41, and `skills/code-implementation/workflow.md` lines 36 and 62; `skills/issue-to-plan/workflow-edge.md` line 38 names `TOOL_DESCRIPTIONS.md` only to say it must be updated, so it is not a usage pointer. `skills/code-implementation/workflow.md` and `skills/issue-to-plan/workflow.md` name no section-read command, while `skills/issue-to-plan/SKILL.md` names one only for `workflow.md` Steps (Operationally observed). The counts of 7, 8, and 7 are lines that name `workflow-edge.md` and include a table row, so they overstate the number of trigger pointers slightly.
 - Source: pipeline review of 2026-12-19 in the session chat; the sizes above were re-measured that day.
 
 ## Problem
@@ -37,7 +38,7 @@ Give every such pointer the exact command that returns the needed part: a tool's
 ## Constraints
 - Do not change the trigger condition or the target section of any pointer.
 - Do not weaken a MUST or MUST NOT; do not add a new rule.
-- Keep each file within its recorded size ceiling in `tools/check_skill_size_baseline.txt` (the Plan `plans/20261219-082624_wfload001_step0-load-wording.md` re-records three of those rows; do not duplicate that edit).
+- Keep each file within its recorded size ceiling in `tools/check_skill_size_baseline.txt` (the Plan `plans/done/20261219-082624_wfload001_step0-load-wording.md` already re-recorded three of those rows when it landed; re-read the current rows before editing).
 
 ## Acceptance Criteria
 - No sentence in the three workflows tells the reader to read `tools/TOOL_DESCRIPTIONS.md` for a tool's usage.
@@ -56,7 +57,7 @@ Yes, limited to the three workflow files. State how to look up a tool's usage an
 - The Step 0 read lists (`issues/20261219-180135_wfopt002_step0-load-scope.md`).
 
 ## Dependencies
-- Related to `plans/20261219-082624_wfload001_step0-load-wording.md`: it edits the last clause of Step 0 in the same three workflows. No ordering dependency, but both change these files, so re-verify line citations after either lands.
+- Related to `plans/done/20261219-082624_wfload001_step0-load-wording.md`: it landed (commit `23e9375d5`) and changed the last clause of Step 0 in the same three workflows; no ordering dependency remains, but line citations here were taken after it landed.
 - Related to `issues/20261219-180136_wfopt003_ambiguous-instructions.md` and `issues/20261219-180138_wfopt005_restatement-close-paths.md`, which edit the same files.
 
 ## Unresolved Questions
