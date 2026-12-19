@@ -1,9 +1,9 @@
 ## Goal
-Correct the approval dry-run row so it no longer names a removed key as a current control.
+Regenerate the migration manifest from the corrected mapping with the generator.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-In scope: the one table row at line 143 at plan time. Out of scope: every other row.
+In scope: the three `replacement:` values (lines 3, 5, 10 at plan time), changed only by `uv run python tools/generate_reference_table.py --manifests`. Out of scope: hand edits; every other manifest.
 
 ## Assumptions
 - Decision (recommended default, resolved in the Plan): keep the removed-key hints and the generated table on the strength of the owner-approved 2026-12-06 ADR-015 amendment; an owner reversal is a Plan amendment before this procedure runs.
@@ -11,23 +11,23 @@ In scope: the one table row at line 143 at plan time. Out of scope: every other 
 - Plan Step 8b overlap judgment: no other Frozen Plan targets these files.
 
 ## Design decisions
-- Describe the policy, not a key list: dry run is enforced from the producer-declared per-tool `preview_capability`.
+- The file is generated (`generated_by: tools/generate_reference_table.py`); the pre-commit `manifest-check` rejects a stale or hand-edited manifest.
 
 ## Alternatives considered
 N/A: the Plan fixes the approach (keep, correct at the single source, regenerate).
 
 ## Implementation
 ### Target file
-`docs/91_security/security_01_architecture-and-trust-boundaries.md`
+`registry/manifests/agent_config_migration.yaml`
 
 ### Procedure
-Replace the second cell of the row.
+Run the generator once after procedure 2, check `git diff --name-only`, and run it a second time.
 
 ### Method
-Exact-text replacement; run the docs checkers.
+`uv run python tools/generate_reference_table.py --manifests`, then `git diff --name-only -- registry docs` and `uv run python tools/check_contract_drift.py`.
 
 ### Details
-Replace `| Approval dry-run | Enforced per `approval_dry_run_tools` |` with `| Approval dry-run | Enforced per the producer-declared per-tool `preview_capability` |`.
+Expected changed files after the first run: this manifest and `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` (the guarded block), nothing else. If another manifest or document differs, stop and report it (Plan Risk) instead of keeping the change. A second run must change nothing.
 
 ## Compatibility considerations
 N/A: error-hint wording and documentation only; unknown-key rejection and its error prefix are unchanged.
@@ -39,22 +39,24 @@ N/A: wording of an error hint and documentation only; no trust boundary or input
 N/A: revert the commit.
 
 ## Validation plan
-- `rg -n "approval_dry_run_tools" docs/91_security/security_01_architecture-and-trust-boundaries.md` returns nothing.
-- `uv run python tools/check_docs_structure.py` and `uv run python tools/run_validation_gates.py` pass.
+- `git diff --name-only` after the generator lists only the manifest and the loading document (plus the files of procedure 2).
+- A second generator run produces no further diff.
+- `uv run python tools/check_contract_drift.py` passes.
 
 ## Completion criteria
-- The row names the current source and no removed key.
+- The three `replacement:` values name the producer-declared field and the manifest was produced by the generator only.
 
 ## Out of Scope
-- Any other line of the file.
+- Hand edits to the manifest.
+- Every other manifest.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the approval dry-run row | Pending | — | — | |
-| 2 | Run the docs structure checker and the validation gates | Pending | — | — | |
+| 1 | Run the generator and check which files changed | Completed | 20261219-220011 | 20261219-220011 | Edited in the 2026-12-19 batch run; generator run twice, second run changed nothing; check_contract_drift.py: No drift found. |
+| 2 | Run the generator again and the contract drift check | Completed | 20261219-220011 | 20261219-220011 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -68,10 +70,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-004`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/done/20261219-092850_adrclean004_removed-key-migration-table.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261219-212606_adrclean004_removed-key-migration-table.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261219-214118
-- **Related target files**: `docs/91_security/security_01_architecture-and-trust-boundaries.md`
+- **Related target files**: `registry/manifests/agent_config_migration.yaml`

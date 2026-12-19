@@ -79,10 +79,10 @@ _REMOVED_PRODUCTION_KEYS: frozenset[str] = frozenset(
 # landed agentcfg003 replacement: the field each tool's producer declares in
 # config/tool_catalog.toml. Keep this a plain dict literal for the ast reader.
 _REMOVED_KEY_REPLACEMENTS: dict[str, str] = {
-    "tool_safety_tiers": "the per-tool agent_safety_tier field in config/tool_catalog.toml",
+    "tool_safety_tiers": "the per-tool agent_safety_tier field declared by each tool's producer",
     "approval_risk_rules": "the declared agent_safety_tier (the single risk source; no config replacement key)",
-    "approval_resource_keys": "the per-tool resource_scope_keys field in config/tool_catalog.toml",
-    "approval_dry_run_tools": "the per-tool preview_capability field in config/tool_catalog.toml",
+    "approval_resource_keys": "the per-tool resource_scope_keys field declared by each tool's producer",
+    "approval_dry_run_tools": "the per-tool preview_capability field declared by each tool's producer",
 }
 
 # test002 REQ-003: `DbConfig.embedding_dims` is populated in code, not read from a configuration key:

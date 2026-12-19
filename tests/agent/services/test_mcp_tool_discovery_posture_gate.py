@@ -60,6 +60,7 @@ def _tools_body(*names: str) -> dict[str, object]:
                 "idempotency_required": False,
                 "preview_capability": "none",
                 "policy_version": "2.1",
+                "config_dependent": False,
             }
             for name in names
         ],

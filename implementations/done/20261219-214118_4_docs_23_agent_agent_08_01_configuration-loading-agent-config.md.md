@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm the regenerated rows and add the reason sentence | Pending | — | — | |
-| 2 | Run the generator again and the docs structure checker | Pending | — | — | |
+| 1 | Confirm the regenerated rows and add the reason sentence | Completed | 20261219-220011 | 20261219-220011 | Edited in the 2026-12-19 batch run; generator run twice, second run changed nothing; check_contract_drift.py: No drift found. |
+| 2 | Run the generator again and the docs structure checker | Completed | 20261219-220011 | 20261219-220011 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

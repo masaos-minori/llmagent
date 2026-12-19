@@ -106,7 +106,7 @@ def _build_runtime_tools(
             capabilities=tuple(entry.get("capabilities", []) or []),
             # REQ-007: the producer-declared value is carried, not inferred. An entry that omits
             # the field is not rejected by the fetch layer, so it is read with the RuntimeTool default.
-            config_dependent=entry.get("config_dependent", False),
+            config_dependent=entry["config_dependent"],
         )
     return RuntimeToolRegistry(
         tools=built,
@@ -132,8 +132,8 @@ def _dedupe_and_build(
     schema-2.1 requirement, so the required field set — `is_write`, `requires_serial`,
     `resource_scope_kind`, `resource_scope_keys` and the declared policy fields — is
     guaranteed present; they are indexed directly (`entry[...]`), not defaulted via
-    `.get()`. `config_dependent` is the exception: the fetch layer verifies its type when
-    the entry carries it but does not require the field, so it is read with a default.
+    `.get()`. `config_dependent` is required and type-checked by the fetch layer too
+    (an entry without it is rejected there), so it is indexed directly as well.
 
     `allowed_servers` travels exactly like `unavailable_servers` and reaches the registry unchanged:
     this module transports the gate, it does not decide it. `degraded_capabilities` travels the same

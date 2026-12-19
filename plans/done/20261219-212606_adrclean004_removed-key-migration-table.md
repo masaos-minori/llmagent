@@ -136,10 +136,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the validator test assertion to the corrected location | In Progress | — | — |  |
-| 2 | Correct the three replacement strings and regenerate the manifest | In Progress | — | — |  |
-| 3 | Regenerate the guarded table, add the reason sentence, and correct the security row | In Progress | — | — |  |
-| 4 | Run the tests, the generator twice, the contract drift check, mypy, ruff, and the validation gates | In Progress | — | — |  |
+| 1 | Change the validator test assertion to the corrected location | Completed | — | 20261219-220012 |  |
+| 2 | Correct the three replacement strings and regenerate the manifest | Completed | — | 20261219-220012 |  |
+| 3 | Regenerate the guarded table, add the reason sentence, and correct the security row | Completed | — | 20261219-220012 |  |
+| 4 | Run the tests, the generator twice, the contract drift check, mypy, ruff, and the validation gates | Completed | — | — | full suite 20181 passed, mypy, ruff, check_contract_drift.py, run_validation_gates.py Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -149,10 +149,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-214118_2_scripts_agent_production_config_validator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-214118_3_registry_manifests_agent_config_migration.yaml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-214118_4_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-214118_5_docs_91_security_security_01_architecture-and-trust-boundaries.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-214118_2_scripts_agent_production_config_validator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-214118_3_registry_manifests_agent_config_migration.yaml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-214118_4_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-214118_5_docs_91_security_security_01_architecture-and-trust-boundaries.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

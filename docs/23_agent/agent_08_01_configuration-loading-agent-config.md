@@ -264,13 +264,15 @@ ROWS: 81
 
 ## Removed Key Migration Reference (auto-generated)
 
+A configuration key that was removed from the schema is rejected at load as an unknown key. The four former keys below carry a replacement hint so an operator with an older configuration is pointed to the current source; the hint is guidance only, and no key is read, migrated, or rewritten.
+
 <!-- AUTO-GENERATED: generate_reference_table.py agent-config-migration-reference -->
 Generated from `_REMOVED_KEY_REPLACEMENTS` in `scripts/agent/production_config_validator.py` — the same mapping the fatal unknown-key error reads. Do not hand-edit between the guard comments; run `python tools/generate_reference_table.py --manifests` to refresh.
 
 | Removed key (`config/agent.toml`) | Replacement (single source) |
 |---|---|
-| `approval_dry_run_tools` | the per-tool preview_capability field in config/tool_catalog.toml |
-| `approval_resource_keys` | the per-tool resource_scope_keys field in config/tool_catalog.toml |
+| `approval_dry_run_tools` | the per-tool preview_capability field declared by each tool's producer |
+| `approval_resource_keys` | the per-tool resource_scope_keys field declared by each tool's producer |
 | `approval_risk_rules` | the declared agent_safety_tier (the single risk source; no config replacement key) |
-| `tool_safety_tiers` | the per-tool agent_safety_tier field in config/tool_catalog.toml |
+| `tool_safety_tiers` | the per-tool agent_safety_tier field declared by each tool's producer |
 <!-- END AUTO-GENERATED -->

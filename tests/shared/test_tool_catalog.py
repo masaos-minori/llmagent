@@ -110,3 +110,18 @@ class TestRequiredCapabilityOrNone:
         )
         assert len(rendered) == 1
         assert rendered[0].startswith("Shared: tool catalog unavailable for 'srv': ")
+
+
+def test_shipped_catalog_every_server_declares_required_capability() -> None:
+    """The legacy `ready` fallback (D-6) stays, but no shipped server relies on it."""
+    path = Path(__file__).resolve().parents[2] / "config" / TOOL_CATALOG_FILENAME
+    servers = tomllib.loads(path.read_text(encoding="utf-8")).get("server", {})
+
+    assert servers, "the shipped catalog declares no [server.*] entry"
+    missing = [
+        key
+        for key, entry in servers.items()
+        if not isinstance(entry.get("required_capability"), str)
+        or not entry["required_capability"]
+    ]
+    assert not missing, f"servers without a required_capability: {missing}"

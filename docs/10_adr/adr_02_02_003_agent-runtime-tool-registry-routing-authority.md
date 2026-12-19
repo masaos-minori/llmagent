@@ -427,6 +427,8 @@ secondary trigger for changes to the Registry, approval and audit code paths.
 READ; startup validation reports a mismatch between the static tool sets and `RuntimeTool` write
 attributes (FATAL) (Explicit in code — `scripts/agent/tool_policy.py`,
 `scripts/agent/services/mcp_tool_discovery.py`).
+- Tool discovery rejects a malformed producer entry with a finding instead of defaulting it: an entry without `config_dependent`, or with a non-string capability, is dropped, and the finding is FATAL for a required server. The readiness path keeps the legacy `ready` fallback for a server that declares no required capability, so an unreadable catalog fails open there while tool discovery stays the fail-closed point; the shipped catalog declares the capability for every server (Explicit in code —
+`scripts/agent/services/mcp_tool_discovery_fetch.py`, `scripts/shared/tool_catalog.py`).
 
 See Implementation References for the file/symbol list.
 

@@ -140,7 +140,7 @@ Production behavior applies unconditionally in every environment. Event Bus and 
 | `approval_github_allowed_repos` | Empty = deny all (fail-closed) |
 | `gitops_push_blocked` | `true` recommended |
 | Audit log redaction | Enforced |
-| Approval dry-run | Enforced per `approval_dry_run_tools` |
+| Approval dry-run | Enforced per the producer-declared per-tool `preview_capability` |
 
 *Source: `mcp_06_13_pre-production-fail-open-checklist.md`, `mcp_05_03_fail-open-fail-closed-and-risk-tiers.md` Audit during startup*
 

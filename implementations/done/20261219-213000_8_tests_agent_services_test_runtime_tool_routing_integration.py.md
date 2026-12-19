@@ -1,9 +1,9 @@
 ## Goal
-Read `config_dependent` by index in the registry builder and update the docstring that explains the default.
+Add `config_dependent` to the two inline tool entries of `_http_with_tools` that omit it.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-In scope: line 109 at plan time and the docstring paragraph at line 135. Out of scope: every other line.
+In scope: the two inline dicts with `"policy_version": "2.1"` (lines 307 and 325 at plan time). Out of scope: the `RuntimeTool(...)` keyword constructions (lines 91, 111, 182, 200), which construct the dataclass directly.
 
 ## Assumptions
 - Decisions (recommended defaults, resolved in the Plan): reject a non-string capability element, reject an entry without `config_dependent`, keep the D-6 `ready` fallback with a catalog guard test. An owner reversal is a Plan amendment before this procedure runs.
@@ -11,23 +11,23 @@ In scope: line 109 at plan time and the docstring paragraph at line 135. Out of 
 - Execution order of the procedures: 1, 2, 7, 8 (tests and fixtures), then 3, 4 (code), then 5, 6 (documents). A fixture edit is harmless before the code change.
 
 ## Design decisions
-- After procedure 3 every entry reaching the builder carries the field, so the default is dead and the docstring would be wrong.
+- Only the two dicts that go through discovery validation need the field; the dataclass has a default.
 
 ## Alternatives considered
 N/A: the Plan fixes the approach.
 
 ## Implementation
 ### Target file
-`scripts/agent/services/mcp_tool_discovery_registry.py`
+`tests/agent/services/test_runtime_tool_routing_integration.py`
 
 ### Procedure
-Two exact-text replacements, then the module and registry tests.
+Insert `"config_dependent": False,` after each of the two `"policy_version": "2.1",` lines.
 
 ### Method
-Run `uv run pytest tests/agent/services/test_mcp_tool_discovery.py tests/shared/test_runtime_tool_registry.py` and `uv run mypy`.
+Exact-text insertion; run the module.
 
 ### Details
-Replace `config_dependent=entry.get("config_dependent", False),` with `config_dependent=entry["config_dependent"],`. Replace the docstring sentence `` `config_dependent` is the exception: the fetch layer verifies its type when the entry carries it but does not require the field, so it is read with a default.`` with a sentence saying the fetch layer requires `config_dependent` and verifies its type, so it is indexed directly like the other required fields (restate the sentence so the line wrapping stays within the file's width).
+In `_http_with_tools` add `                    "config_dependent": False,` after the `"policy_version": "2.1",` of `visible_tool` and of `hidden_tool`.
 
 ## Compatibility considerations
 N/A: test and fixture changes only.
@@ -39,11 +39,11 @@ N/A: no trust boundary change beyond rejecting a malformed producer entry.
 N/A: revert the commit.
 
 ## Validation plan
-- Both test modules pass and `uv run mypy` reports no new error.
-- `rg -n "config_dependent" scripts/agent/services/mcp_tool_discovery_registry.py` shows no default.
+- `uv run pytest tests/agent/services/test_runtime_tool_routing_integration.py` passes before and after procedure 3.
+- `uv run ruff check` reports no finding for the file.
 
 ## Completion criteria
-- The registry builder indexes `config_dependent` and its docstring matches.
+- Both discovery entries declare `config_dependent`; the module passes with the rejection in place.
 
 ## Out of Scope
 - Any other line of the file.
@@ -55,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the defaulted read and its docstring sentence | Pending | — | — | |
-| 2 | Run the two test modules and mypy | Pending | — | — | |
+| 1 | Add the field to the two entries | Completed | 20261219-215312 | 20261219-215312 | Edited in the 2026-12-19 batch run; red-then-green: the two new tests failed before procedure 3 and pass after it. |
+| 2 | Run the module | Completed | 20261219-215312 | 20261219-215312 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -76,4 +76,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261219-212447_adrclean003_capability-element-validation.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261219-213000
-- **Related target files**: `scripts/agent/services/mcp_tool_discovery_registry.py`
+- **Related target files**: `tests/agent/services/test_runtime_tool_routing_integration.py`

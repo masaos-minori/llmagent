@@ -332,13 +332,13 @@ class TestProductionConfigValidatorRemovedKeyMigrationMessage:
 
     def test_tool_safety_tiers_message_names_the_declared_field(self) -> None:
         """The landed replacement for the removed tier map: the per-tool field each
-        producer declares in the tool catalog, not a config key."""
+        producer declares in its tool definition, not a config key."""
         result = ProductionConfigValidator().validate({"tool_safety_tiers": True})
         assert any(
             "Unknown config keys" in err
             and "tool_safety_tiers" in err
             and "agent_safety_tier" in err
-            and "config/tool_catalog.toml" in err
+            and "declared by each tool's producer" in err
             for err in result.errors
         )
 

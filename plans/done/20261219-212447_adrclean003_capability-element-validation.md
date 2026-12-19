@@ -154,10 +154,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the failing tests and the catalog guard test | In Progress | — | — |  |
-| 2 | Add the two rejections and the registry change | In Progress | — | — |  |
-| 3 | Update `mcp_03_06` and the ADR-003 Implementation Notes | In Progress | — | — |  |
-| 4 | Run the suites, mypy, ruff, the ADR checkers, and the validation gates | In Progress | — | — |  |
+| 1 | Add the failing tests and the catalog guard test | Completed | — | 20261219-215321 |  |
+| 2 | Add the two rejections and the registry change | Completed | — | 20261219-215321 |  |
+| 3 | Update `mcp_03_06` and the ADR-003 Implementation Notes | Completed | — | 20261219-215321 |  |
+| 4 | Run the suites, mypy, ruff, the ADR checkers, and the validation gates | Completed | — | — | full suite 20181 passed, diff-cover 100%, mypy, ruff, ADR checkers, run_validation_gates.py Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -167,14 +167,14 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261219-213000_1_tests_agent_services_test_mcp_tool_discovery.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261219-213000_2_tests_shared_test_tool_catalog.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261219-213000_3_scripts_agent_services_mcp_tool_discovery_fetch.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-213000_4_scripts_agent_services_mcp_tool_discovery_registry.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261219-213000_5_docs_22_mcp_mcp_03_06_tool-runtime-availability-metadata.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-213000_6_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261219-213000_7_tests_agent_services_test_mcp_tool_discovery_posture_gate.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261219-213000_8_tests_agent_services_test_runtime_tool_routing_integration.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-213000_1_tests_agent_services_test_mcp_tool_discovery.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261219-213000_2_tests_shared_test_tool_catalog.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261219-213000_3_scripts_agent_services_mcp_tool_discovery_fetch.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-213000_4_scripts_agent_services_mcp_tool_discovery_registry.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261219-213000_5_docs_22_mcp_mcp_03_06_tool-runtime-availability-metadata.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-213000_6_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261219-213000_7_tests_agent_services_test_mcp_tool_discovery_posture_gate.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261219-213000_8_tests_agent_services_test_runtime_tool_routing_integration.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

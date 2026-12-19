@@ -147,6 +147,7 @@ def _tool_entry(
         "idempotency_required": False,
         "preview_capability": "none",
         "policy_version": "2.1",
+        "config_dependent": False,
         "capabilities": capabilities,
     }
     entry.update(overrides)
@@ -181,6 +182,7 @@ class TestWriteClassificationFinding:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -235,6 +237,7 @@ class TestDiscoverAllHappyPath:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -284,6 +287,7 @@ class TestDiscoverAllHappyPath:
                             "idempotency_required": True,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -378,6 +382,7 @@ class TestDiscoverAllEnabledForLlm:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -416,6 +421,7 @@ class TestDiscoverAllEnabledForLlm:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -455,6 +461,7 @@ class TestDiscoverAllEnabledForLlm:
                             "idempotency_required": True,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -623,6 +630,7 @@ class TestDiscoverAllMalformedEntries:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         },
                     ],
                 },
@@ -679,6 +687,7 @@ class TestDiscoverAllSchemaV2Contract:
                             "idempotency_required": True,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -863,6 +872,7 @@ class TestDiscoverAllSchemaV2Contract:
             "idempotency_required": False,
             "preview_capability": "none",
             "policy_version": "2.1",
+            "config_dependent": False,
         }
         del entry[missing_field]
 
@@ -911,6 +921,7 @@ class TestDiscoverAllSchemaV2Contract:
                             "idempotency_required": True,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -1068,6 +1079,7 @@ class TestDiscoverAllUnreachableServers:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -1176,6 +1188,7 @@ class TestDiscoverAllDuplicates:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -1513,6 +1526,7 @@ async def test_enabled_type_checked_when_present_synthetic() -> None:
                         "idempotency_required": False,
                         "preview_capability": "none",
                         "policy_version": "2.1",
+                        "config_dependent": False,
                     }
                 ],
             },
@@ -1556,6 +1570,7 @@ async def test_enabled_type_checked_when_present_synthetic() -> None:
                         "idempotency_required": False,
                         "preview_capability": "none",
                         "policy_version": "2.1",
+                        "config_dependent": False,
                     }
                 ],
             },
@@ -1594,6 +1609,7 @@ async def test_missing_schema_version_rejected() -> None:
                         "idempotency_required": False,
                         "preview_capability": "none",
                         "policy_version": "2.1",
+                        "config_dependent": False,
                     }
                 ]
             },
@@ -1639,6 +1655,7 @@ async def test_unsupported_schema_version_rejected() -> None:
                         "idempotency_required": False,
                         "preview_capability": "none",
                         "policy_version": "2.1",
+                        "config_dependent": False,
                     }
                 ],
             },
@@ -1717,6 +1734,7 @@ async def test_missing_capabilities_tolerated() -> None:
                         "idempotency_required": False,
                         "preview_capability": "none",
                         "policy_version": "2.1",
+                        "config_dependent": False,
                     }
                 ],
             },
@@ -1759,6 +1777,7 @@ async def test_capabilities_present_and_valid_normalizes_to_tuple() -> None:
                         "idempotency_required": True,
                         "preview_capability": "none",
                         "policy_version": "2.1",
+                        "config_dependent": False,
                     }
                 ],
             },
@@ -1800,6 +1819,7 @@ async def test_malformed_capabilities_produces_warning_not_fatal() -> None:
                         "idempotency_required": False,
                         "preview_capability": "none",
                         "policy_version": "2.1",
+                        "config_dependent": False,
                     }
                 ],
             },
@@ -1816,6 +1836,31 @@ async def test_malformed_capabilities_produces_warning_not_fatal() -> None:
     assert len(capability_findings) == 1
     assert capability_findings[0].status == StartupCheckStatus.FATAL
     assert "bad_tool" in capability_findings[0].message
+
+
+@pytest.mark.asyncio
+async def test_non_string_capability_element_is_rejected_with_a_finding() -> None:
+    http = AsyncMock(spec=httpx.AsyncClient)
+    http.get = _async_result(
+        _resp(
+            200,
+            {
+                "schema_version": "1.0",
+                "tools": [_tool_entry("bad_tool", ["filesystem.read", 7])],
+            },
+        )
+    )
+    ctx = _make_ctx({"fs": _server()}, http)
+
+    result = await McpToolDiscoveryService(
+        ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
+    ).discover_all()
+
+    assert result.registry.all_tools() == []
+    capability_findings = [f for f in result.findings if "capabilities" in f.message]
+    assert len(capability_findings) == 1
+    assert "bad_tool" in capability_findings[0].message
+    assert "only strings" in capability_findings[0].message
 
 
 @pytest.mark.asyncio
@@ -1846,6 +1891,7 @@ async def test_malformed_capabilities_produces_warning_for_non_required_server()
                         "idempotency_required": False,
                         "preview_capability": "none",
                         "policy_version": "2.1",
+                        "config_dependent": False,
                     }
                 ],
             },
@@ -1897,6 +1943,7 @@ class TestDriftDetection:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -1952,6 +1999,7 @@ class TestDriftDetection:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -2004,6 +2052,7 @@ class TestDriftDetection:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -2070,6 +2119,7 @@ class TestDriftDetection:
                                     "idempotency_required": False,
                                     "preview_capability": "none",
                                     "policy_version": "2.1",
+                                    "config_dependent": False,
                                 }
                             ],
                         },
@@ -2094,6 +2144,7 @@ class TestDriftDetection:
                                 "idempotency_required": False,
                                 "preview_capability": "none",
                                 "policy_version": "2.1",
+                                "config_dependent": False,
                             }
                         ],
                     },
@@ -2157,6 +2208,7 @@ class TestDriftDetection:
                                     "idempotency_required": False,
                                     "preview_capability": "none",
                                     "policy_version": "2.1",
+                                    "config_dependent": False,
                                 }
                             ],
                         },
@@ -2181,6 +2233,7 @@ class TestDriftDetection:
                                 "idempotency_required": False,
                                 "preview_capability": "none",
                                 "policy_version": "2.1",
+                                "config_dependent": False,
                             }
                         ],
                     },
@@ -2245,6 +2298,7 @@ class TestUnifiedSeverity:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         }
                     ],
                 },
@@ -2404,6 +2458,7 @@ class TestRequiredServerMalformedEntryFatalEscalation:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         },
                     ],
                 },
@@ -2468,6 +2523,7 @@ class TestRequiredServerMalformedEntryFatalEscalation:
                             "idempotency_required": False,
                             "preview_capability": "none",
                             "policy_version": "2.1",
+                            "config_dependent": False,
                         },
                     ],
                 },
@@ -2521,6 +2577,7 @@ class TestRequiredCapabilityCheck:
             "idempotency_required": False,
             "preview_capability": "none",
             "policy_version": "2.1",
+            "config_dependent": False,
             "capabilities": capabilities,
         }
 
@@ -3105,17 +3162,28 @@ class TestStrictConfigDependentField:
         assert tool.status == "active"
 
     @pytest.mark.asyncio
-    async def test_absent_config_dependent_is_not_rejected_and_keeps_the_default(
+    async def test_absent_config_dependent_is_rejected_with_a_finding(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """REQ-007 rejects a value that is not a bool; an absent field is the field default."""
-        ctx = self._ctx(monkeypatch, _tool_entry("grep", []))
+        """`config_dependent` is Required of every producer: an absent field is rejected."""
+        entry = _tool_entry("grep", [])
+        del entry["config_dependent"]
+        ctx = self._ctx(monkeypatch, entry)
 
         result = await McpToolDiscoveryService(
             ctx, posture_gates=gates_from(ctx.cfg.mcp.mcp_servers)
         ).discover_all()
 
-        assert result.registry.get("grep").config_dependent is False
+        assert result.registry.all_tools() == []
+        field_findings = [
+            f
+            for f in result.findings
+            if f.source == "mcp_tool_discovery"
+            and "grep" in f.message
+            and "config_dependent" in f.message
+        ]
+        assert len(field_findings) == 1
+        assert field_findings[0].status == StartupCheckStatus.WARNING
 
 
 class TestDiscoverAllCapabilityExclusion:
@@ -3343,6 +3411,7 @@ _ENTRY_SCHEMA: dict[str, object] = {
     "idempotency_required": False,
     "preview_capability": "none",
     "policy_version": "2.1",
+    "config_dependent": False,
 }
 
 

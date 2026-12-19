@@ -55,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Insert the Implementation Notes bullet | Pending | — | — | |
-| 2 | Run the three ADR checkers and the validation gates | Pending | — | — | |
+| 1 | Insert the Implementation Notes bullet | Completed | 20261219-215312 | 20261219-215312 | Edited in the 2026-12-19 batch run; red-then-green: the two new tests failed before procedure 3 and pass after it. |
+| 2 | Run the three ADR checkers and the validation gates | Completed | 20261219-215312 | 20261219-215312 | full suite 20181 passed 1 skipped (pytest -n logical --cov); diff-cover 100% (mcp_tool_discovery_fetch.py); run_validation_gates.py Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -54,8 +54,8 @@ class ValidatedToolEntry(TypedDict):
 
     Required fields are the facts `_entry_schema_error`, `_entry_optional_field_error`, and
     `shared.resource_scope.validate_tool_schema_v2` establish, plus `name` checked directly in
-    `_validate_entry`. `capabilities` is declared `list[str]` by shape only: the validators check
-    that the field is a list, not that its elements are `str`.
+    `_validate_entry`. `capabilities`, when present, is a list of `str`, checked by
+    `_entry_optional_field_error`.
     """
 
     name: str
@@ -72,11 +72,11 @@ class ValidatedToolEntry(TypedDict):
     idempotency_required: bool
     preview_capability: PreviewCapability
     policy_version: str
+    config_dependent: bool
 
     status: NotRequired[str]
     enabled: NotRequired[bool]
     capabilities: NotRequired[list[str]]
-    config_dependent: NotRequired[bool]
 
 
 # Raw tool entry as received from a server's /v1/tools response, tagged with
@@ -141,8 +141,9 @@ def _validate_entry(
     `ValidatedToolEntry` declares is established here by `_validate_entry` itself (`name`),
     `_entry_schema_error` (`description`, `inputSchema`, and the schema-2.0 contract), and
     `_entry_optional_field_error` (`status`, `enabled`, `config_dependent`), with
-    `shared.resource_scope.validate_tool_schema_v2` proving the policy fields. No check is added
-    by the type: `capabilities` elements are not checked today, only that the field is a list.
+    `shared.resource_scope.validate_tool_schema_v2` proving the policy fields.
+    `_entry_optional_field_error` also requires `config_dependent` and checks that
+    `capabilities` is a list of `str`.
     """
     if not isinstance(entry, dict):
         return _warning_entry(
@@ -275,11 +276,13 @@ def _entry_optional_field_error(
 ) -> str | None:
     """Return the first error for the entry's optional typed fields and capabilities.
 
-    `config_dependent` is Required in the producer's entry shape (`scripts/mcp_servers/models.py`),
-    yet an absent field is not rejected here: REQ-007 rejects a value that is not an actual `bool`,
-    and the runtime schema gate (`shared.resource_scope.validate_tool_schema_v2`) does not check the
-    field at all. A present value must match its declared type, with no truthy coercion.
+    `config_dependent` is Required in the producer's entry shape
+    (`scripts/mcp_servers/models.py`): an entry without it is rejected, and a present value
+    must be an actual `bool`, with no truthy coercion. `capabilities`, when present, must be
+    a list of `str`.
     """
+    if "config_dependent" not in entry:
+        return f"{server_key}: tool {name!r} is missing config_dependent"
     for field_name, expected_type in (
         ("status", str),
         ("enabled", bool),
@@ -291,10 +294,23 @@ def _entry_optional_field_error(
                 f"{entry[field_name]!r} (expected {expected_type.__name__})"
             )
 
-    capabilities = entry.get("capabilities")
-    if capabilities is not None and not isinstance(capabilities, list):
+    return _capabilities_error(server_key, server_url, name, entry.get("capabilities"))
+
+
+def _capabilities_error(
+    server_key: str, server_url: str, name: str, capabilities: object
+) -> str | None:
+    """Return the error for a malformed `capabilities` value, or None when it is valid."""
+    if capabilities is None:
+        return None
+    if not isinstance(capabilities, list):
         return (
             f"{server_key}: tool {name!r} on server {server_url!r}: "
             "capabilities must be a list"
+        )
+    if not all(isinstance(item, str) for item in capabilities):
+        return (
+            f"{server_key}: tool {name!r} on server {server_url!r}: "
+            "capabilities must contain only strings"
         )
     return None

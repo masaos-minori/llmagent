@@ -305,6 +305,7 @@ class TestDiscoveryToLlmVisibilityEndToEnd:
                     "idempotency_required": False,
                     "preview_capability": "none",
                     "policy_version": "2.1",
+                    "config_dependent": False,
                 },
                 {
                     "name": "hidden_tool",
@@ -323,6 +324,7 @@ class TestDiscoveryToLlmVisibilityEndToEnd:
                     "idempotency_required": False,
                     "preview_capability": "none",
                     "policy_version": "2.1",
+                    "config_dependent": False,
                 },
             ],
         }

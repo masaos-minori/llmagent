@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the shipped-catalog guard test | Pending | — | — | |
-| 2 | Run the module and `ruff check` | Pending | — | — | |
+| 1 | Add the shipped-catalog guard test | Completed | 20261219-215312 | 20261219-215312 | Edited in the 2026-12-19 batch run; red-then-green: the two new tests failed before procedure 3 and pass after it. |
+| 2 | Run the module and `ruff check` | Completed | 20261219-215312 | 20261219-215312 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

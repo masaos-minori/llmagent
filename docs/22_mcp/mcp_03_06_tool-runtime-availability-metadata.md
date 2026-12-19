@@ -29,7 +29,7 @@ related:
 
 Each server's `TOOL_LIST` includes a per-tool boolean field `config_dependent` (a boolean flag marking tools whose availability depends on configuration). `web_search-mcp`'s `browser_fetch` tool sets `config_dependent: True`.
 
-The value is carried, not inferred: the fetch layer rejects a declared value that is not an actual boolean with a warning, and an absent field keeps the field default. The diagnostics row reads the explicit `RuntimeTool` field, so a truthy string such as `"true"` never becomes `True`.
+The value is carried, not inferred: the fetch layer rejects an entry that omits the field, or declares a value that is not an actual boolean, with a warning that the discovery service escalates to FATAL for a required server. A `capabilities` list that holds a non-string element is rejected the same way. A server with no declared required capability in the tool catalog is read through the `ready` flag of its health body (the legacy fallback): the readiness path fails open when the catalog is unreadable, while tool discovery stays the fail-closed point, and the shipped catalog declares the capability for every server. The diagnostics row reads the explicit `RuntimeTool` field, so a truthy string such as `"true"` never becomes `True`.
 
 ## 2. `enabled` / `disabled_reason` (runtime, request-time-computed)
 

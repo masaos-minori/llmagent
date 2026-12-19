@@ -60,9 +60,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `config_dependent` to the helper and every inline tool dict | Pending | — | — | |
-| 2 | Convert the pinned-tolerance test and add the non-string element test | Pending | — | — | |
-| 3 | Run the module (two new tests fail) and `ruff check` | Pending | — | — | |
+| 1 | Add `config_dependent` to the helper and every inline tool dict | Completed | 20261219-215312 | 20261219-215312 | Edited in the 2026-12-19 batch run; red-then-green: the two new tests failed before procedure 3 and pass after it. |
+| 2 | Convert the pinned-tolerance test and add the non-string element test | Completed | 20261219-215312 | 20261219-215312 |  |
+| 3 | Run the module (two new tests fail) and `ruff check` | Completed | 20261219-215312 | 20261219-215312 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
