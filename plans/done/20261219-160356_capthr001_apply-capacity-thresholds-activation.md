@@ -44,6 +44,7 @@ Two coupled phases, values first, then activation. Values: write the approved pa
 
 ## Implementation Target Files
 **Freeze status**: Frozen
+Amended 2026-12-19 (fallout): added docs/10_adr/adr_01_index.md — The INV-23 line states the numeric thresholds are unconfirmed and names SHARED-006; after the REQ-014 register removal this docs/ citation has no canonical entry and check_known_deviation_sync failure mode 4 reports it as an ERROR
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -77,6 +78,7 @@ Two coupled phases, values first, then activation. Values: write the approved pa
 | `docs/21_rag/rag_05_01-configuration-reference.md` | Modify: replace the ingester capacity dormancy paragraph with activated behavior, interim status, and revision trigger | "The capacity keys this file declares are read by no code path ... today" (line 56, checked in Step 2) | REQ-013 / AC-3 | `docs/21_rag/rag_05_01-configuration-reference.md` | N/A: docs gate via `tools/check_docs_consistency.py` | Verified |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify: remove the SHARED-006 entry (lines 214-231) and the NC-006 to NC-010 entries (lines 290-370 range) outright | Register entries exist as verified in Step 2; resolved entries are removed per that file's policy | REQ-014 / AC-4 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | N/A: `tools/check_workitem_structure.py` (kind governance) | Verified |
 | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Modify: update the Known Issue line that names SHARED-006 to record its resolution | ADR line "Known Issue: SHARED-006 — the capacity policy is implemented for the five non-EventBus stores" (line 379, checked in Step 2) would dangle after the register removal | REQ-014 / AC-4 | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | N/A: docs gate via `tools/check_docs_consistency.py` | Verified |
+| `docs/10_adr/adr_01_index.md` | Modify: update the ADR-008 INV-23 verification status line that cites SHARED-006 so no dangling register citation remains after the entry removal | The INV-23 line states the numeric thresholds are unconfirmed and names SHARED-006; after the REQ-014 register removal this docs/ citation has no canonical entry and check_known_deviation_sync failure mode 4 reports it as an ERROR | REQ-014 / AC-4 | docs/10_adr/adr_01_index.md:232 (INV-23 row: the numeric thresholds are unconfirmed, SHARED-006), checked in this cycle | N/A: docs gate via tools/check_known_deviation_sync.py | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -91,7 +93,6 @@ Two coupled phases, values first, then activation. Values: write the approved pa
 | `scripts/rag/config_resolution.py` | `resolve_capacity_values()` returns the capacity block the ingester main wiring feeds to `build_capacity_thresholds()`; unchanged | REQ-009 |
 | `scripts/audit_store/writer_server.py` | Sampling-cadence precedent (periodic `_sampling_task` at `sampling_interval_seconds`), evaluated and rejected for the Agent (Decision D1) | REQ-007 |
 | `tests/agent/services/test_config_reload_parity.py` | Contains capacity-key reload assertions; must be re-run after the values land and stays unchanged unless the run fails | REQ-005 |
-| `docs/10_adr/adr_01_index.md` | ADR-008 INV-23 line (capacity-critical never reported normally available) that the MDQ health mapping must keep satisfying | REQ-011 |
 | `tools/check_config_comment_length.py` | Bounds the capacity comment blocks that the config rows rewrite | REQ-001 to REQ-004 |
 | `tests/rag/ingestion/test_ingester.py` | Provides `_make_db`/`_make_ingester` helpers imported by the inverted contract test | REQ-010 |
 | `scripts/agent/session_persister.py` | Gate owner for the session store; takes `capacity` at construction (line 155); unchanged | REQ-007 |
@@ -156,6 +157,7 @@ Two coupled phases, values first, then activation. Values: write the approved pa
 | `scripts/mcp_servers/mdq/health_check.py` | Modify | Medium (docstring only) | 4 | High | rsynced; no deploy.sh edit |
 | `tests/rag/ingestion/test_ingester_entry_capacity.py` | Modify | Low (inverted contract) | 0 | N/A | N/A: not deployed |
 | `docs/41_db/db_08_active_databases.md` | Modify | Medium (operator-facing claim) | N/A (fill in tool) | N/A | N/A: not deployed |
+| `docs/10_adr/adr_01_index.md` | Modify | Not assessed (amendment 2026-12-19) | N/A | N/A | Not assessed (amendment 2026-12-19) |
 
 ## Design
 Architecture (Path B, Step 5; import contracts from `.importlinter` verified in Step 3: `agent → db`, `rag → db`, `mcp_servers → db` are allowed, so all three processes may reuse the DB-layer vocabulary):
@@ -191,6 +193,7 @@ Validation quality baseline (Step 5): radon on all Python targets reports A-rate
 7. **Phase 7: Documentation and governance**
    - [ ] Replace the dormancy statements and correct the Agent-readiness claim in `docs/41_db/db_08_active_databases.md` and `docs/21_rag/rag_05_01-configuration-reference.md`, recording the interim status and the revision trigger (REQ-013).
    - [ ] Remove SHARED-006 and NC-006 to NC-010 outright from `docs/00_governance/governance_03_issue-and-uncertainty-management.md` and update the SHARED-006 Known Issue line in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`; then `rg` the repo for remaining `SHARED-006`/`NC-006` to `NC-010` citations and clear any dangling one (REQ-014).
+   - [ ] Modify: update the ADR-008 INV-23 verification status line that cites SHARED-006 so no dangling register citation remains after the entry removal (REQ-014; `docs/10_adr/adr_01_index.md`) — amendment 2026-12-19
 8. **Phase 8: Deployment and live verification**
    - [ ] Run the full validation sequence (`uv run python tools/run_validation_gates.py --full`, diff-cover at `--fail-under=90`), deploy via `deploy/deploy.sh` (config `cp` lines already exist; no deploy.sh edit), restart the MDQ subprocess with the Agent, and read `GET /health` to confirm the body carries the mdq capacity level (AC-3; REQ-011).
 
@@ -221,13 +224,13 @@ Validation quality baseline (Step 5): radon on all Python targets reports A-rate
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Write the interim capacity values | Pending | — | — | |
-| 2 | Phase 2: Update the config tests to the shipped values | Pending | — | — | |
-| 3 | Phase 3: Agent capacity monitor and wiring | Pending | — | — | |
-| 4 | Phase 4: RAG ingester activation | Pending | — | — | |
-| 5 | Phase 5: MDQ server activation | Pending | — | — | |
-| 6 | Phase 6: Entry-point integration case | Pending | — | — | |
-| 7 | Phase 7: Documentation and governance | Pending | — | — | |
+| 1 | Phase 1: Write the interim capacity values | In Progress | — | — |  |
+| 2 | Phase 2: Update the config tests to the shipped values | In Progress | — | — |  |
+| 3 | Phase 3: Agent capacity monitor and wiring | In Progress | — | — |  |
+| 4 | Phase 4: RAG ingester activation | In Progress | — | — |  |
+| 5 | Phase 5: MDQ server activation | In Progress | — | — |  |
+| 6 | Phase 6: Entry-point integration case | In Progress | — | — |  |
+| 7 | Phase 7: Documentation and governance | In Progress | — | — |  |
 | 8 | Phase 8: Deployment and live verification | Pending | — | — | |
 
 ### Blocker Log
@@ -238,7 +241,33 @@ Validation quality baseline (Step 5): radon on all Python targets reports A-rate
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-180910_01_config_agent.toml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-180910_02_config_ingester.toml.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261219-180910_03_config_crawler.toml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-180910_04_config_rag_pipeline_mcp_server.toml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-180910_05_config_mdq_mcp_server.toml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261219-180910_06_tests_rag_test_config_resolution.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261219-180910_09_scripts_agent_capacity_monitor.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-180910_10_scripts_agent_context.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-180910_11_scripts_agent_repl.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-180910_12_scripts_agent_services_session_transition.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-180910_13_scripts_agent_memory_ingestion.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-180910_14_scripts_agent_factory.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-180910_15_scripts_agent_workflow_state_store.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-180910_16_scripts_agent_workflow_engine_adapter.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-180910_17_scripts_agent_startup_reporter.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-180910_18_tests_agent_test_capacity_monitor.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-180910_19_scripts_rag_ingestion_ingester.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261219-180910_22_scripts_mcp_servers_mdq_mdq_capacity.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261219-180910_23_scripts_mcp_servers_mdq_mdq_server.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261219-180910_24_scripts_mcp_servers_mdq_health_check.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261219-180910_25_tests_mcp_servers_mdq_test_mdq_capacity_wiring.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261219-180910_26_tests_integration_test_capacity_policy_invariant.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261219-180910_27_docs_41_db_db_08_active_databases.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261219-180910_28_docs_21_rag_rag_05_01-configuration-reference.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261219-180910_29_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261219-180910_30_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261219-180910_31_docs_10_adr_adr_01_index.md.md | 7 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -248,7 +277,7 @@ Validation quality baseline (Step 5): radon on all Python targets reports A-rate
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261219-160356
 - **Evidence revision**: 23e9375d569b1e6e7556eb7ab9b0b45b260e54e9
-- **Related target files**: `config/agent.toml`, `config/ingester.toml`, `config/crawler.toml`, `config/rag_pipeline_mcp_server.toml`, `config/mdq_mcp_server.toml`, `tests/rag/test_config_resolution.py`, `tests/mcp_servers/mdq/test_mdq_config.py`, `tests/agent/test_config_effective_snapshot.py`, `scripts/agent/capacity_monitor.py`, `scripts/agent/context.py`, `scripts/agent/repl.py`, `scripts/agent/services/session_transition.py`, `scripts/agent/memory/ingestion.py`, `scripts/agent/factory.py`, `scripts/agent/workflow/state_store.py`, `scripts/agent/workflow_engine_adapter.py`, `scripts/agent/startup_reporter.py`, `tests/agent/test_capacity_monitor.py`, `scripts/rag/ingestion/ingester.py`, `tests/rag/ingestion/test_ingester_entry_capacity.py`, `tests/rag/ingestion/test_ingestion_summary.py`, `scripts/mcp_servers/mdq/mdq_capacity.py`, `scripts/mcp_servers/mdq/mdq_server.py`, `scripts/mcp_servers/mdq/health_check.py`, `tests/mcp_servers/mdq/test_mdq_capacity_wiring.py`, `tests/integration/test_capacity_policy_invariant.py`, `docs/41_db/db_08_active_databases.md`, `docs/21_rag/rag_05_01-configuration-reference.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
+- **Related target files**: `config/agent.toml`, `config/ingester.toml`, `config/crawler.toml`, `config/rag_pipeline_mcp_server.toml`, `config/mdq_mcp_server.toml`, `tests/rag/test_config_resolution.py`, `tests/mcp_servers/mdq/test_mdq_config.py`, `tests/agent/test_config_effective_snapshot.py`, `scripts/agent/capacity_monitor.py`, `scripts/agent/context.py`, `scripts/agent/repl.py`, `scripts/agent/services/session_transition.py`, `scripts/agent/memory/ingestion.py`, `scripts/agent/factory.py`, `scripts/agent/workflow/state_store.py`, `scripts/agent/workflow_engine_adapter.py`, `scripts/agent/startup_reporter.py`, `tests/agent/test_capacity_monitor.py`, `scripts/rag/ingestion/ingester.py`, `tests/rag/ingestion/test_ingester_entry_capacity.py`, `tests/rag/ingestion/test_ingestion_summary.py`, `scripts/mcp_servers/mdq/mdq_capacity.py`, `scripts/mcp_servers/mdq/mdq_server.py`, `scripts/mcp_servers/mdq/health_check.py`, `tests/mcp_servers/mdq/test_mdq_capacity_wiring.py`, `tests/integration/test_capacity_policy_invariant.py`, `docs/41_db/db_08_active_databases.md`, `docs/21_rag/rag_05_01-configuration-reference.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`, `docs/10_adr/adr_01_index.md`
 
 ### Requirement Traceability
 
@@ -284,3 +313,6 @@ Validation quality baseline (Step 5): radon on all Python targets reports A-rate
 | REQ-013 | Documentation Impact | `docs/21_rag/rag_05_01-configuration-reference.md` | Phase 7 | AC-3 | `tools/check_docs_consistency.py` via gates | Confirmed by repository evidence |
 | REQ-014 | Required Changes item 7 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Phase 7 | AC-4 | `tools/check_workitem_structure.py --file` | Explicit in issue |
 | REQ-014 | Step 2: ADR-008 Known Issue line names SHARED-006 | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Phase 7 | AC-4 | `tools/check_docs_consistency.py` via gates | Confirmed by repository evidence |
+| REQ-014 | Amendment 2026-12-19: The INV-23 line states the numeric thresholds are unconfirmed and names SHARED-006; after the REQ-014 register removal this docs/ citation has no canonical entry and check_known_deviation_sync failure mode 4 reports it as an ERROR | docs/10_adr/adr_01_index.md | Phase 7 | AC-4 | N/A: docs gate via tools/check_known_deviation_sync.py | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-180910 -->

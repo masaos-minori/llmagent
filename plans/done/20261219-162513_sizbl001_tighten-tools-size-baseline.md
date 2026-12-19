@@ -34,6 +34,7 @@ Use the checker's own documented update path scoped to the exact `tools/` hook i
 
 ## Implementation Target Files
 **Freeze status**: Frozen
+Amended 2026-12-19 (editorial): Phase 1 item 1 now cites `tools/check_module_size_tools_baseline.txt` standalone so the step-mapping checker recognizes the modification; no scope or behavior change
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -78,7 +79,7 @@ Path A: single-file data change with the checker itself as the update mechanism.
 
 ## Implementation steps
 1. **Phase 1: Re-record and verify the baseline**
-   - [ ] Run `uv run python tools/check_module_size.py --scripts-dir tools --baseline tools/check_module_size_tools_baseline.txt --update-baseline` (REQ-001).
+   - [ ] Run `uv run python tools/check_module_size.py --scripts-dir tools --baseline tools/check_module_size_tools_baseline.txt --update-baseline` to rewrite `tools/check_module_size_tools_baseline.txt` (REQ-001).
    - [ ] Confirm with `git diff` that only the five size values changed and the entry count stays 7; otherwise revert (`git checkout -- tools/check_module_size_tools_baseline.txt`) and re-record only the five lines from measured `stat` sizes (REQ-002).
    - [ ] Run the hook-form check and confirm OK with no `IMPROVED BASELINE ENTRIES` section and no violations (REQ-003).
 2. **Phase 2: Commit**
@@ -103,7 +104,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Re-record and verify the baseline | Pending | — | — | |
+| 1 | Phase 1: Re-record and verify the baseline | In Progress | — | — |  |
 | 2 | Phase 2: Commit | Pending | — | — | |
 
 ### Blocker Log
@@ -114,7 +115,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-182303_1_tools_check_module_size_tools_baseline.txt.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -134,3 +135,5 @@ N/A: no release unit
 | REQ-002 | AI Implementation Instruction (diff touches only size values) | `tools/check_module_size_tools_baseline.txt` | Phase 1 | AC-1 | `git diff` review plus `stat` per file | Explicit in issue |
 | REQ-003 | Required Changes item 2; Acceptance Criteria | `tools/check_module_size_tools_baseline.txt` | Phase 1 | AC-2, AC-3 | hook-form `check_module_size.py` run | Explicit in issue |
 | REQ-004 | Constraints (commit touches only the baseline file); AI Implementation Instruction | `tools/check_module_size_tools_baseline.txt` | Phase 2 | AC-3 | `git show --stat HEAD` after the commit | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-182303 -->

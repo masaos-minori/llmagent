@@ -125,7 +125,7 @@ N/A: no release unit
 | 1 | Phase 1: Complete the evidence capture | Pending | — | — | |
 | 2 | Phase 2: Run the bounded scenarios | Pending | — | — | |
 | 3 | Phase 3: State the root cause | Pending | — | — | |
-| 4 | Phase 4: Record the procedure and decide on a follow-up | Pending | — | — | |
+| 4 | Phase 4: Record the procedure and decide on a follow-up | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -135,7 +135,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-182809_1_docs_90_deployment_deployment_01_deployment.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -156,3 +156,5 @@ N/A: no release unit
 | REQ-003 | Required Changes item 2; Unresolved Questions | N/A: statement recorded in this Plan's Execution Status notes | Phase 3 | AC-2 | Evidence-label review at Phase 3 close | Explicit in issue |
 | REQ-004 | Required Changes item 3; Documentation Impact | `docs/90_deployment/deployment_01_deployment.md` | Phase 4 | AC-3 | docs gates via `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-005 | Required Changes item 4; Acceptance Criteria | N/A: follow-up issue file only if indicated | Phase 4 | AC-4 | follow-up issue citation in Execution Status notes | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-182809 -->
