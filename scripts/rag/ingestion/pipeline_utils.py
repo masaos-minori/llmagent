@@ -12,7 +12,7 @@ import re
 import threading
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, NotRequired, TypedDict
+from typing import Any, TypedDict
 
 import orjson
 from shared.logger import Logger
@@ -40,6 +40,7 @@ _GENERATION_ID_RE = re.compile(r"[0-9a-f]{16}")
 _CHUNK_NAME_RE = re.compile(r"(?P<stem>.+)-(?P<gen>[0-9a-f]{16})-(?P<idx>\d{4,})\.json")
 _MANIFEST_SUFFIX = ".manifest"
 _POINTER_SUFFIX = ".active"
+_TEMP_SUFFIX = ".tmp"
 
 
 # --- Strict TypedDicts for crawl/chunk payloads (Phase 1) ---
@@ -371,30 +372,6 @@ class ChunkReadCache:
             self._memo.clear()
 
 
-class ChunkJsonRaw(TypedDict):
-    """Typed dict for raw chunk/crawl JSON payload fields."""
-
-    url: str
-    content: str
-    title: NotRequired[str]
-    lang: NotRequired[str]
-    code_blocks: NotRequired[list[str]]
-    etag: NotRequired[str | None]
-    last_modified: NotRequired[str | None]
-    fetched_at: str
-    chunking_strategy: NotRequired[str]
-    normalized_content: NotRequired[str | None]
-    chunk_index: NotRequired[int]
-    source_file: NotRequired[str]
-    chunk_type: NotRequired[str]
-    artifact_type: NotRequired[
-        str
-    ]  # ingestion-pipeline metadata only; not persisted to DB
-    schema_version: NotRequired[str]
-    created_by: NotRequired[str]
-    generation_id: NotRequired[str]
-
-
 def collect_source_files(
     rag_src_dir: Path, target: Path | None = None
 ) -> tuple[list[Path], list[SkipInfo]]:
@@ -405,11 +382,6 @@ def collect_source_files(
         return [target], []
     files = sorted(rag_src_dir.glob("*.json"))
     return files, []
-
-
-def is_already_processed(sentinel_path: Path, force: bool) -> bool:
-    """Return True when the sentinel file exists and force=False (skip signal)."""
-    return not force and sentinel_path.exists()
 
 
 # --- Generation manifest, pointer, validation (flat chunk/ layout) ---
@@ -428,6 +400,27 @@ def manifest_path(chunk_dir: Path, stem: str, generation_id: str) -> Path:
 def pointer_path(chunk_dir: Path, stem: str) -> Path:
     """Return the active-generation pointer path of one source document."""
     return chunk_dir / f"{stem}{_POINTER_SUFFIX}"
+
+
+def temp_path_for(final: Path) -> Path:
+    """Return the temp name of a final generation file: its name plus the temp suffix."""
+    return final.with_name(final.name + _TEMP_SUFFIX)
+
+
+def leftover_temp_files(chunk_dir: Path, stem: str) -> list[Path]:
+    """Return the temp chunk, manifest, and pointer files of *stem* in *chunk_dir*.
+
+    The three shapes are composed from this module's suffix constants. An
+    absent *chunk_dir* yields an empty list. Glob metacharacters in a stem are
+    not escaped (pre-existing, chunkrev010 UNK-03).
+    """
+    if not chunk_dir.exists():
+        return []
+    return [
+        *chunk_dir.glob(f"{stem}-*.json{_TEMP_SUFFIX}"),
+        *chunk_dir.glob(f"{stem}-*{_MANIFEST_SUFFIX}{_TEMP_SUFFIX}"),
+        *chunk_dir.glob(f"{stem}{_POINTER_SUFFIX}{_TEMP_SUFFIX}"),
+    ]
 
 
 def build_manifest(generation_id: str, files: Sequence[Path]) -> dict[str, Any]:
@@ -507,7 +500,7 @@ def read_pointer(chunk_dir: Path, stem: str) -> str | None:
 def write_pointer(chunk_dir: Path, stem: str, generation_id: str) -> None:
     """Activate *generation_id* for *stem* by renaming a temp pointer into place."""
     final = pointer_path(chunk_dir, stem)
-    temp = final.with_name(final.name + ".tmp")
+    temp = temp_path_for(final)
     try:
         temp.write_text(generation_id, encoding="utf-8")
         os.replace(temp, final)
@@ -516,11 +509,14 @@ def write_pointer(chunk_dir: Path, stem: str, generation_id: str) -> None:
         raise
 
 
-def cleanup_other_generations(chunk_dir: Path, stem: str, keep: str) -> int:
+def cleanup_other_generations(chunk_dir: Path, stem: str, keep: str | None) -> int:
     """Delete every generation file and manifest of *stem* except generation *keep*.
 
-    Runs only after activation, so it removes the previous generation and any
-    unreferenced leftovers. A failure to remove one file is logged and skipped.
+    None keeps nothing, so every matched generation file and manifest of the
+    stem is retired: this is the explicit retire-all case that replaces the
+    accidental empty-string behavior (chunkrev010 REQ-003). Runs only after
+    activation, so it removes the previous generation and any unreferenced
+    leftovers. A failure to remove one file is logged and skipped.
     """
     if not chunk_dir.exists():
         return 0
@@ -531,7 +527,10 @@ def cleanup_other_generations(chunk_dir: Path, stem: str, keep: str) -> int:
     removed = 0
     for path in chunk_dir.iterdir():
         match = pattern.fullmatch(path.name)
-        if not path.is_file() or match is None or match["gen"] == keep:
+        if not path.is_file() or match is None:
+            continue
+        # keep is None skips no generation: every matched file is retired.
+        if keep is not None and match["gen"] == keep:
             continue
         try:
             path.unlink()

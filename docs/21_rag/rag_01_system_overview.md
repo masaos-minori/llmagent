@@ -81,7 +81,7 @@ Chunk files are moved to `rag-src/registered/` after ingestion. No automated ret
 | Script | Phase | Input | Output |
 |---|---|---|---|
 | `crawler.py` | Crawling | URL or local path | `rag-src/yyyymmddhhmmss-{slug}-{hash8}.json` (JSON) |
-| `chunk_splitter.py` | Chunking | `rag-src/*.json` | `rag-src/chunk/{stem}-{idx:04d}.json` (JSON) |
+| `chunk_splitter.py` | Chunking | `rag-src/*.json` | `rag-src/chunk/{stem}-{generation_id}-{idx:04d}.json` (JSON) |
 | `ingester.py` | Embedding | `rag-src/chunk/*.json` | Embedding API call |
 | `ingester.py` | Storage | Embedding vector | SQLite table + `rag-src/registered/` |
 

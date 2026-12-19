@@ -65,10 +65,10 @@ SplitMode.C mechanics, dictionary resolution details, the Protocol signature, an
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | N/A: doc-only row, no tests added | Pending | — | — | |
-| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the documentation update |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120145 | 20261219-120145 | One sentence added to the chunk_japanese overview, the tokenizer is built once through build_sudachi_tokenizer, the single chunk-side construction seam, so tests can substitute a tokenizer without patching Sudachi internals. Wording agrees with the seq 01 factory name and the one-call-per-construction contract. |
+| 2 | N/A: doc-only row, no tests added | N/A | — | — |  |
+| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261219-120146 | 20261219-120146 | check_docs_consistency --domain rag and check_docs_content_policy --strict clean. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-120146 | 20261219-120146 | This document is the documentation update |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

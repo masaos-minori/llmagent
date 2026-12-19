@@ -75,10 +75,10 @@ The split mode, dictionary and `ja_stop_pos` values (UNCHANGED), the query-side 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (test row handled by seq 03) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs page handled by seq 04 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120144 | 20261219-120144 | build_sudachi_tokenizer added as the single chunk-side construction seam, the resolver and dictionary imports moved here, the Tokenizer docstring names the only permitted mode value with mode kept as object per the UNK-01 recommendation, the single rationale comment kept at _SPLIT_MODE_C. Deviation, the no-cast constraint could not hold under the CI mypy invocation, `sudachipy.Dictionary.create()` is typed as returning Any, so `no-any-return` reported the seam, and the return is now `cast(Tokenizer, ...)` with `cast` added to the typing import. The cast is the repo convention for this shape elsewhere, `scripts/rag/stages/search.py`. Green after the cast, and the mutation B check below still fails the boundary test through the cast. |
+| 2 | Add or update tests per Validation plan (test row handled by seq 03) | Completed | 20261219-120144 | 20261219-120144 | Phase 1 pin green, TestSudachiResolverWiring and TestJapaneseChunkOverlap, 10 passed against unchanged code before the move. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120144 | 20261219-120144 | Mutation evidence recorded in seq 03 per shared REQ-007. The module is the only chunk-side module importing Sudachi and the resolver, AC-2 verified by scan. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by seq 04 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

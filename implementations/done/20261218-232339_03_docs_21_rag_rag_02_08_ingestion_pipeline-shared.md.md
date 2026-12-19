@@ -66,10 +66,10 @@ The deleted definitions themselves (seq 01), the rag_02_03 sentences (seq 02), t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | N/A: doc-only row, no tests added | Pending | — | — | |
-| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the documentation update |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120147 | 20261219-120147 | Summary line rewritten, the processed-sentinel credit and the ChunkJsonRaw mention removed, and the surviving responsibilities named at intent level, the strict payload TypedDicts, the envelope-validated readers, the generation naming, validation, and cleanup helpers including the single temp-name composition, and source-file collection, plus one clause stating the chunk payload shape is owned by the writer and reader pair rather than a payload type. Wording agrees with the seq 02 rewrite and the helper names the chunkrev010 sentence introduced on rag_02_07. Citation shift, the line is 43 in the current file, construct verified. |
+| 2 | N/A: doc-only row, no tests added | N/A | — | — |  |
+| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261219-120147 | 20261219-120147 | check_docs_quality, check_docs_consistency --domain rag, and check_docs_content_policy --strict clean. AC-3 green, the summary names no deleted symbol. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-120147 | 20261219-120147 | This document is the documentation update |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

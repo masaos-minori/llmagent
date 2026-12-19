@@ -18,6 +18,7 @@ import orjson
 import pytest
 from rag.enums import IngestionFailureReason
 from rag.exceptions import ChunkFormatError, PipelineValidationError
+from rag.ingestion.chunk_english import ChunkEnglishMixin
 from rag.ingestion.chunk_japanese import ChunkJapaneseMixin
 from rag.ingestion.chunk_splitter import ChunkSplitter, _crawl_to_chunk_document
 from rag.ingestion.pipeline_utils import (
@@ -1245,10 +1246,10 @@ class TestSudachiResolverWiring:
         from pathlib import Path
         from unittest.mock import MagicMock
 
-        import rag.ingestion.chunk_splitter as cs_mod
+        import rag.ingestion.chunk_japanese as cj_mod
 
         sentinel = Path("/tmp/sentinel-sudachi.dic")
-        monkeypatch.setattr(cs_mod, "resolve_sudachi_dict_path", lambda: sentinel)
+        monkeypatch.setattr(cj_mod, "resolve_sudachi_dict_path", lambda: sentinel)
         mock_dictionary = MagicMock(name="Dictionary")
         monkeypatch.setattr("sudachipy.dictionary.Dictionary", mock_dictionary)
 
@@ -1272,10 +1273,10 @@ class TestSudachiResolverWiring:
         """With LLMAGENT_SUDACHI_DICT unset and uncompiled, Dictionary gets "core"."""
         from unittest.mock import MagicMock
 
-        import rag.ingestion.chunk_splitter as cs_mod
+        import rag.ingestion.chunk_japanese as cj_mod
 
         monkeypatch.delenv("LLMAGENT_SUDACHI_DICT", raising=False)
-        monkeypatch.delattr(cs_mod, "__compiled__", raising=False)
+        monkeypatch.delattr(cj_mod, "__compiled__", raising=False)
 
         mock_dictionary = MagicMock(name="Dictionary")
         monkeypatch.setattr("sudachipy.dictionary.Dictionary", mock_dictionary)
@@ -1292,6 +1293,57 @@ class TestSudachiResolverWiring:
         )
 
         mock_dictionary.assert_called_once_with(dict="core")
+
+
+# ── TestSudachiTokenizerSeam (chunkrev011 REQ-005) ─────────────────────────────
+
+
+class TestSudachiTokenizerSeam:
+    """Tokenizer construction seam: factory output and injection (chunkrev011 REQ-005)."""
+
+    def test_factory_output_exposes_protocol_shape(self) -> None:
+        """The factory's tokenizer tokenizes a Japanese sentence with _SPLIT_MODE_C."""
+        import rag.ingestion.chunk_japanese as cj_mod
+
+        tokenizer = cj_mod.build_sudachi_tokenizer()
+        tokens = list(
+            tokenizer.tokenize("私は猫を飼っています。", cj_mod._SPLIT_MODE_C)
+        )
+        assert tokens
+        for token in tokens:
+            token.part_of_speech()
+            token.normalized_form()
+
+    def test_splitter_calls_the_factory_exactly_once_and_stores_its_return(
+        self, monkeypatch, tmp_path, splitter_config: dict[str, Any]
+    ) -> None:
+        """Injection through the factory name in the splitter module, no sudachipy patch."""
+        import rag.ingestion.chunk_splitter as cs_mod
+
+        calls: list[int] = []
+        stub_return = object()
+
+        def counting_factory() -> object:
+            calls.append(1)
+            return stub_return
+
+        monkeypatch.setattr(cs_mod, "build_sudachi_tokenizer", counting_factory)
+
+        splitter = ChunkSplitter(
+            config={
+                **splitter_config,
+                "rag_src_dir": str(tmp_path),
+                "min_chunk": 10,
+                "max_chunk": 1000,
+                "en_stopwords": [],
+                "ja_stop_pos": [],
+            }
+        )
+
+        # The seam pins one call per construction and that the splitter stores the
+        # factory's return as _tokenizer without touching any sudachipy symbol.
+        assert len(calls) == 1
+        assert splitter._tokenizer is stub_return
 
 
 # ── Helpers for forced re-chunk prune tests (raging004) ────────────────────────
@@ -1767,6 +1819,51 @@ class _CaptureHandler(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         self.records.append(record)
+
+
+class TestDiscardOwnership:
+    """Discard accumulator boundary and accumulation contract (chunkrev009 REQ-004).
+
+    Pins the documented reset-boundary contract before the ownership move: totals
+    are valid only between the reset in _build_chunk_list and the process_file
+    report, and a directly called chunker accumulates across calls.
+    """
+
+    def test_reset_boundary_second_call_reports_only_its_own_discards(self) -> None:
+        splitter = _make_splitter()
+        doc1 = _make_chunk_doc("http://example.com/a", content="short")
+        assert splitter._build_chunk_list(doc1) == []
+        assert splitter._discarded_count == 1
+        assert splitter._discarded_chars == 5
+        doc2 = _make_chunk_doc("http://example.com/b", content="tiny")
+        assert splitter._build_chunk_list(doc2) == []
+        # The reset inside _build_chunk_list makes the second call's totals
+        # reflect only its own discards, not the first call's.
+        assert splitter._discarded_count == 1
+        assert splitter._discarded_chars == 4
+
+    def test_direct_chunker_call_accumulates_across_calls(self) -> None:
+        splitter = _make_splitter()
+        assert splitter._chunk_code("aaa") == []
+        assert splitter._discarded_count == 1
+        assert splitter._discarded_chars == 3
+        assert splitter._chunk_code("ddddd") == []
+        # Documented contract: a chunker called directly (no _build_chunk_list
+        # reset between calls) accumulates; totals are valid only between the
+        # reset and the process_file report.
+        assert splitter._discarded_count == 2
+        assert splitter._discarded_chars == 8
+
+    def test_counters_and_hook_are_owned_by_chunk_splitter(self) -> None:
+        # chunkrev009 REQ-001/REQ-004, written after the seq 01/02 edits: the
+        # English mixin keeps only the hook contract annotation, while
+        # ChunkSplitter declares both counters and owns both methods.
+        assert "_discarded_count" not in ChunkEnglishMixin.__dict__
+        assert "_discarded_chars" not in ChunkEnglishMixin.__dict__
+        assert "_discarded_count" in ChunkSplitter.__annotations__
+        assert "_discarded_chars" in ChunkSplitter.__annotations__
+        assert callable(getattr(ChunkSplitter, "_record_discard", None))
+        assert callable(getattr(ChunkSplitter, "_reset_discard_counters", None))
 
 
 class TestDiscardLogging:

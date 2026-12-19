@@ -128,9 +128,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pinning tests | In Progress | — | — |  |
-| 2 | Ownership move | In Progress | — | — |  |
-| 3 | Documentation | In Progress | — | — |  |
+| 1 | Pinning tests | Completed | 20261219-120152 | 20261219-120152 | Phase 1 pins green against unchanged code; mutation recorded. |
+| 2 | Ownership move | Completed | 20261219-120152 | 20261219-120152 | Counters moved to instance state with the single reset boundary; boundary test fails when the reset is removed. |
+| 3 | Documentation | Completed | 20261219-120153 | 20261219-120153 | Docs edited per procedure row 4. |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -141,10 +141,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-231027_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-231027_02_scripts_rag_ingestion_chunk_english.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-231027_03_tests_rag_ingestion_test_chunk_splitter.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-231027_04_docs_21_rag_rag_05_03-logging.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-231027_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-231027_02_scripts_rag_ingestion_chunk_english.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-231027_03_tests_rag_ingestion_test_chunk_splitter.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-231027_04_docs_21_rag_rag_05_03-logging.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -20,12 +20,15 @@ from rag.ingestion.chunk_splitter import ChunkSplitter
 from rag.ingestion.pipeline_utils import (
     _KEY_FIELDS,
     ChunkMetadata,
+    cleanup_other_generations,
     compute_chunk_generation_id,
+    leftover_temp_files,
     manifest_path,
     pointer_path,
     read_chunk_json,
     read_pointer,
     select_active_chunk_files,
+    temp_path_for,
     validate_generation,
 )
 
@@ -314,3 +317,89 @@ class TestChunkGenerationIdKeys:
         assert set(splitter._extract_chunk_metadata(doc, src, "text")) == set(
             ChunkMetadata.__annotations__
         )
+
+
+# ── TestGenerationCleanupHelpers (chunkrev010 REQ-005, REQ-007) ───────────────
+
+_GEN_KEEP = "a" * 16
+_GEN_OTHER = "b" * 16
+
+
+class TestGenerationCleanupHelpers:
+    """Direct helper tests for the generation-cleanup vocabulary (REQ-005)."""
+
+    def _fixture(self, tmp_path: Path) -> Path:
+        """Two generations of _STEM plus an unrelated file and another stem."""
+        chunk_dir = tmp_path / "chunk"
+        chunk_dir.mkdir()
+        for gen in (_GEN_KEEP, _GEN_OTHER):
+            for idx in ("0000", "0001"):
+                (chunk_dir / f"{_STEM}-{gen}-{idx}.json").write_bytes(b"{}")
+            manifest_path(chunk_dir, _STEM, gen).write_bytes(b"{}")
+        (chunk_dir / f"other-{_GEN_OTHER}-0000.json").write_bytes(b"{}")
+        (chunk_dir / "notes.txt").write_bytes(b"{}")
+        return chunk_dir
+
+    def test_keep_removes_only_the_other_generation_of_the_stem(
+        self, tmp_path: Path
+    ) -> None:
+        chunk_dir = self._fixture(tmp_path)
+        removed = cleanup_other_generations(chunk_dir, _STEM, _GEN_KEEP)
+
+        assert removed == 3  # the other generation's two chunk files and its manifest
+        # Kept-generation and unrelated files survive; the other stem is untouched.
+        remaining = {p.name for p in chunk_dir.iterdir()}
+        assert remaining == {
+            f"{_STEM}-{_GEN_KEEP}-0000.json",
+            f"{_STEM}-{_GEN_KEEP}-0001.json",
+            manifest_path(chunk_dir, _STEM, _GEN_KEEP).name,
+            f"other-{_GEN_OTHER}-0000.json",
+            "notes.txt",
+        }
+
+    def test_retire_all_removes_every_generation_of_the_stem(
+        self, tmp_path: Path
+    ) -> None:
+        chunk_dir = self._fixture(tmp_path)
+        removed = cleanup_other_generations(chunk_dir, _STEM, None)
+
+        # Documented contract: None keeps nothing, so every matched generation
+        # file and manifest of the stem is removed and only those.
+        assert removed == 6
+        remaining = {p.name for p in chunk_dir.iterdir()}
+        assert remaining == {f"other-{_GEN_OTHER}-0000.json", "notes.txt"}
+
+    def test_leftover_helper_finds_all_three_temp_kinds(self, tmp_path: Path) -> None:
+        chunk_dir = tmp_path / "chunk"
+        chunk_dir.mkdir()
+        found = [
+            f"{_STEM}-{_GEN_KEEP}-0000.json.tmp",
+            f"{_STEM}-{_GEN_KEEP}.manifest.tmp",
+            f"{_STEM}.active.tmp",
+        ]
+        for name in found:
+            (chunk_dir / name).write_bytes(b"")
+        for name in (
+            f"other-{_GEN_OTHER}-0001.json.tmp",
+            "other.manifest.tmp",
+            "other.active.tmp",
+        ):
+            (chunk_dir / name).write_bytes(b"")
+
+        assert sorted(p.name for p in leftover_temp_files(chunk_dir, _STEM)) == sorted(
+            found
+        )
+        assert leftover_temp_files(tmp_path / "missing", _STEM) == []
+
+    def test_writer_and_recovery_helpers_agree_on_the_manifest_temp_name(
+        self, tmp_path: Path
+    ) -> None:
+        # REQ-007 round trip: writing a manifest temp through temp_path_for and
+        # recovering it through leftover_temp_files pins their agreement without
+        # either side spelling a literal.
+        chunk_dir = tmp_path / "chunk"
+        chunk_dir.mkdir()
+        temp = temp_path_for(manifest_path(chunk_dir, _STEM, _GEN_KEEP))
+        temp.write_bytes(b"")
+
+        assert [p.name for p in leftover_temp_files(chunk_dir, _STEM)] == [temp.name]

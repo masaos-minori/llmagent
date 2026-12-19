@@ -45,6 +45,11 @@ observable without treating them as failures.
   `discard_reason="below_min_chunk"`, plus `discarded_count` and `discarded_chars`.
   The message carries the count and combined character length only; it never
   contains document content.
+  `discarded_count` is approximate for the code path, where the dropped-block
+  count is a best-effort estimate, while `discarded_chars` is exact there.
+  The size-rule measurement basis differs per path: English text discards are
+  measured on the post-filter (stopword-stripped) length, while heading-path
+  discards are measured on the raw section length.
 - **Serialization caveat:** the structured fields are attached to the `LogRecord`
   via `extra=`. The shared formatter serializes only its known keys to the JSON
   line, so these fields are observable on the record and message text but are not

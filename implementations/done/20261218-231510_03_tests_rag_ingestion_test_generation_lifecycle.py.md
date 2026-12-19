@@ -72,10 +72,10 @@ The helper implementations (seq 01), the call-site edits (seq 02), the docs sent
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (this row is the test update) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | N/A: test-only row, no documentation change | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120144 | 20261219-120144 | TestGenerationCleanupHelpers added with the four tests per procedure steps 1 to 4, and the import block extended with the helper names. The keep and retire-all parts ran green against unchanged code in phase 1 before the seq 01 helpers existed. |
+| 2 | Add or update tests per Validation plan (this row is the test update) | Completed | 20261219-120144 | 20261219-120144 | 20 passed at every phase step, kept tests unmodified per REQ-004. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120144 | 20261219-120144 | Mutation evidence recorded with restore clean, shared with seq 01, mutation 1 keeps the round trip green, the mutation 2 as stated is behaviorally neutral and the semantic flip fails the retire-all test, assert 0 == 6. check_contract_drift clean. Full batch gate recorded at batch close. |
+| 4 | N/A: test-only row, no documentation change | N/A | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

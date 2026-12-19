@@ -78,10 +78,10 @@ The per-file value object (UNK-01 deferred), making the code path's item count e
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (seq 03 test row) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs page handled by seq 04 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120140 | 20261219-120140 | Implemented per plan UNK-01 route. Counters as class-level annotations initialized in __init__ (needed by the ownership test annotation check), hook as method override of the mixin attribute annotation (mypy probe green), heading and code writer paths routed through the hook, reset called from _build_chunk_list. Line citations shifted about 3 lines after earlier batch edits, constructs verified, treated as shift-only. |
+| 2 | Add or update tests per Validation plan (seq 03 test row) | Completed | 20261219-120140 | 20261219-120140 | Phase 1 pinning tests green against unchanged code, see seq 03. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120141 | 20261219-120141 | Mutation evidence recorded in seq 03 per shared REQ-006. mypy and ruff green, module-size gate green, targeted suite 103 passed. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by seq 04 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

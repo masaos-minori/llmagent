@@ -68,10 +68,10 @@ Threshold-rule changes or a hard internal size target (UNK-03), any merge or spl
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details (here: the gate run and recording; no file change) | Pending | — | — | |
-| 2 | N/A: gate-run row, no tests added | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Evidence recording happens in the archived Plan |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details (here: the gate run and recording; no file change) | Completed | 20261219-120149 | 20261219-120149 | Gate run after the batch code procedures landed, output "ALL OK - every scripts/ module is at most 32768 B.", recorded in the Plan with the sizes recorded by seq 01. No violation and no stale baseline entry for the five chunk-side modules, the gate and its baseline file unchanged.; full gate run at batch close, full suite green, diff-cover 90 percent pass, mypy green after the cast fix at the chunkrev011 seam, pre-commit green |
+| 2 | N/A: gate-run row, no tests added | N/A | — | — |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120150 | 20261219-120150 | Fast gates green for the changed files; the full suite run is recorded at batch close. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-120150 | 20261219-120150 | Evidence recording happens in the archived Plan |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

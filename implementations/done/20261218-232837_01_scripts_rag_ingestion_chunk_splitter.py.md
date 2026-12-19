@@ -72,10 +72,10 @@ Any merge or split (UNK-01 decision taken: none), the configuration validation s
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details (here: the measurement and recording steps; no file change) | Pending | — | — | |
-| 2 | N/A: measurement row, no tests added | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Evidence recording happens in the archived Plan |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details (here: the measurement and recording steps; no file change) | Completed | 20261219-120148 | 20261219-120148 | Measurement-only cycle, no file changed by this procedure. Re-measured last in the batch after the code procedures of chunkrev009 to chunkrev014 landed, chunk_splitter.py 31248 B, chunk_english.py 5112 B, chunk_utils.py 5853 B, chunk_japanese.py 9380 B, pipeline_utils.py 21335 B. Headroom fell from 3060 B to 1520 B, still under the gate, reported as a watch item and not resized. ls scripts/rag/ingestion/ shows the same module set, no chunk module created or merged. Output recorded in the Plan, finding, the Plan has no Evidence heading, so the record is placed as a dated measurement block at the end of Background, which is where this Plan keeps its measurements. |
+| 2 | N/A: measurement row, no tests added | N/A | — | — |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120148 | 20261219-120148 | pytest tests/rag/ingestion -q green, 627 passed. AC-1 verified, the changes under scripts/rag/ingestion are the four files edited by the other batch procedures, none attributable to this Plan, which wrote only to plans/done/. Fast gates green for the changed files. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-120149 | 20261219-120149 | Evidence recording happens in the archived Plan |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

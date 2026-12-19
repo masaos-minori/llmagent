@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from typing import Protocol
+from typing import Protocol, cast
 
 from shared.logger import Logger
+from shared.runtime_paths import resolve_sudachi_dict_path
+from sudachipy import dictionary as sudachi_dict
 from sudachipy import tokenizer as sudachi_tok
 
 from rag.exceptions import TokenizationError
@@ -40,7 +42,8 @@ class Tokenizer(Protocol):
 
     The real Sudachi tokenizer is stored on ``ChunkSplitter`` as ``self._tokenizer``
     and typed against this Protocol so the tokenization path carries no ``Any``
-    (ragcrv006, REQ-006). ``mode`` is the ``SplitMode`` forwarded to ``tokenize``.
+    (ragcrv006, REQ-006). ``mode`` is the ``SplitMode`` forwarded to ``tokenize``;
+    the only permitted value is ``_SPLIT_MODE_C`` (chunkrev011, REQ-003).
     """
 
     def tokenize(self, text: str, mode: object) -> Iterable[_Token]: ...
@@ -49,6 +52,18 @@ class Tokenizer(Protocol):
 # SplitMode.C: longest compound unit; optimal for NLP downstream tasks. Kept at
 # the consumer so the adapter stays a single ``self._tokenizer`` field.
 _SPLIT_MODE_C = sudachi_tok.Tokenizer.SplitMode.C
+
+
+def build_sudachi_tokenizer() -> Tokenizer:
+    """Build the Sudachi tokenizer: resolve the dictionary path and create it.
+
+    The single chunk-side construction seam (chunkrev011, REQ-001). The resolver's
+    value is forwarded verbatim, and a dictionary failure raises here exactly as
+    the inline build in ``ChunkSplitter.__init__`` did.
+    """
+    return cast(
+        Tokenizer, sudachi_dict.Dictionary(dict=resolve_sudachi_dict_path()).create()
+    )
 
 
 class ChunkJapaneseMixin:

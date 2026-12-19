@@ -134,9 +134,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Direct tests | In Progress | — | — |  |
-| 2 | Helpers and call sites | In Progress | — | — |  |
-| 3 | Documentation | In Progress | — | — |  |
+| 1 | Direct tests | Completed | 20261219-120153 | 20261219-120153 | Helpers added and call sites converted; no .tmp literal remains in scripts/rag/ingestion/. |
+| 2 | Helpers and call sites | Completed | 20261219-120153 | 20261219-120153 | Docs edited per procedure row 4. |
+| 3 | Documentation | Completed | 20261219-120154 | 20261219-120154 |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -147,10 +147,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-231510_01_scripts_rag_ingestion_pipeline_utils.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-231510_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-231510_03_tests_rag_ingestion_test_generation_lifecycle.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-231510_04_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-231510_01_scripts_rag_ingestion_pipeline_utils.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-231510_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-231510_03_tests_rag_ingestion_test_generation_lifecycle.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-231510_04_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

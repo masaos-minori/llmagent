@@ -120,8 +120,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Docstring | In Progress | — | — |  |
-| 2 | Documentation | In Progress | — | — |  |
+| 1 | Docstring | Completed | 20261219-120155 | 20261219-120155 | Docstring rewritten to generation-scoped name shapes, seven-key enumeration removed, baseline entry unchanged. |
+| 2 | Documentation | Completed | 20261219-120155 | 20261219-120155 | Docs edited per procedure rows 2 and 3. |
 | 3 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -132,9 +132,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-233136_01_scripts_rag_ingestion_chunk_splitter.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-233136_02_docs_21_rag_rag_01_system_overview.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-233136_03_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-233136_01_scripts_rag_ingestion_chunk_splitter.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-233136_02_docs_21_rag_rag_01_system_overview.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-233136_03_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

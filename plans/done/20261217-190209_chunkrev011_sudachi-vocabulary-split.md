@@ -133,9 +133,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pin | Pending | — | — | |
-| 2 | Factory | In Progress | — | — |  |
-| 3 | Documentation | In Progress | — | — |  |
+| 1 | Pin | Completed | 20261219-120155 | 20261219-120155 | Factory seam added in chunk_japanese; splitter keeps only the factory call. |
+| 2 | Factory | Completed | 20261219-120155 | 20261219-120155 | Docs edited per procedure row 4. |
+| 3 | Documentation | Completed | 20261219-120155 | 20261219-120155 |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -146,10 +146,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-231948_01_scripts_rag_ingestion_chunk_japanese.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-231948_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-231948_03_tests_rag_ingestion_test_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-231948_04_docs_21_rag_rag_02_08_ingestion_pipeline-shared.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-231948_01_scripts_rag_ingestion_chunk_japanese.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-231948_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-231948_03_tests_rag_ingestion_test_chunk_splitter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-231948_04_docs_21_rag_rag_02_08_ingestion_pipeline-shared.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

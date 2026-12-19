@@ -67,10 +67,10 @@ Temp-file lifecycle detail, the splitter call sites (seq 02), the tests (seq 03)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | N/A: doc-only row, no tests added | Pending | — | — | |
-| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the documentation update |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120144 | 20261219-120144 | Generation-helper sentence extended with temp_path_for and leftover_temp_files, and a new sentence states the retire-all meaning when called with no generation to keep. Wording agrees with the seq 01 helper names and the keep None contract. |
+| 2 | N/A: doc-only row, no tests added | N/A | — | — |  |
+| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261219-120144 | 20261219-120144 | check_docs_consistency --domain rag and check_docs_content_policy --strict clean. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-120144 | 20261219-120144 | This document is the documentation update |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

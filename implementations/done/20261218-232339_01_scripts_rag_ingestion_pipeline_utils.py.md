@@ -72,10 +72,10 @@ Promoting `ChunkJsonRaw` to the payload type, `CrawlJsonPayload`, `read_chunk_js
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_pipeline_utils_strict.py`, `tests/rag/ingestion/test_chunk_splitter.py` kept unmodified) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs pages handled by seq 02/03 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120146 | 20261219-120146 | Implemented. ChunkJsonRaw deleted and is_already_processed deleted, NotRequired dropped from the typing import, TypedDict and Any kept (both still used by CrawlJsonPayload and ChunkMetadata). Both definitions verified against the current source before the change, callers searched across scripts, tests, tools and deploy (none). Anchors shifted from the frozen evidence revision, definitions found at 375-396 and 411-413 at read time, constructs verified, treated as shift-only. Finding, the import line already read as the intended one-line form at the second edit, consistent with an automated post-edit unused-import fix; the diff and ruff check confirm the intended end state. |
+| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_pipeline_utils_strict.py`, `tests/rag/ingestion/test_chunk_splitter.py` kept unmodified) | Completed | 20261219-120146 | 20261219-120146 | Zero test-file changes, 163 passed on the two companion files after the deletion. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120147 | 20261219-120147 | ruff format and check, mypy on the file, check_module_size, check_contract_drift green. The contract manifest pair names neither deleted symbol, verified at tools/_contract_manifests.py, so no manifest edit was needed. AC-1 green, rg finds no remaining reference in scripts. Fast gates green for the changed files; the full suite run is recorded at batch close. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs pages handled by seq 02/03 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

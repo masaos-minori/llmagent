@@ -69,10 +69,10 @@ The factory implementation and Protocol docstring (seq 01), the tests (seq 03), 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (test row handled by seq 03) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs page handled by seq 04 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120144 | 20261219-120144 | The two Sudachi imports deleted, build_sudachi_tokenizer added to the chunk_japanese import block, the inline construction replaced by one call in __init__, the duplicate rationale comment deleted with no replacement. The rationale appears once in scripts/rag/ingestion, AC-2, failure timing unchanged. |
+| 2 | Add or update tests per Validation plan (test row handled by seq 03) | Completed | 20261219-120144 | 20261219-120144 | Kept tests unmodified, 105 passed with the seq 03 retarget in the same batch. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120144 | 20261219-120144 | ruff, mypy, module-size, and lint-imports green, the Tokenizer annotation import kept per REQ-002. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by seq 04 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

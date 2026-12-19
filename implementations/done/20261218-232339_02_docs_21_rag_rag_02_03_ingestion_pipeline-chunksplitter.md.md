@@ -67,10 +67,10 @@ The 3.4a table itself, the reader's validation, `CrawlJsonPayload`, `ChunkMetada
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | N/A: doc-only row, no tests added | Pending | — | — | |
-| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the documentation update |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120147 | 20261219-120147 | Both sentences rewritten in place, the rest of both paragraphs kept byte-identical including the chunkrev007 ownership sentence, whose "that ChunkMetadata" reference still resolves because ChunkMetadata stays in the list. Line 33 names CrawlJsonPayload and ChunkMetadata and states the written chunk payload shape is enforced by the writer and reader pair and pinned by the 3.4a field contract; line 93 names pipeline_utils._build_chunk_payload() and read_chunk_json() per the 3.4a contract, the source_file sentence untouched. Read back after the seq 01 deletion, no sentence on the page names ChunkJsonRaw. |
+| 2 | N/A: doc-only row, no tests added | N/A | — | — |  |
+| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261219-120147 | 20261219-120147 | check_docs_quality, check_docs_consistency --domain rag, and check_docs_content_policy --strict clean. AC-3 green, rg over docs shows no ChunkJsonRaw mention anywhere in docs. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-120147 | 20261219-120147 | This document is the documentation update |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

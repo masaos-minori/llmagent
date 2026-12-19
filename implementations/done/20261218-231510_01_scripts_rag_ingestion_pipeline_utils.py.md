@@ -77,10 +77,10 @@ Any name written to disk, the generation naming scheme, the publish order, envel
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (seq 03 test row) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs page handled by seq 04 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120144 | 20261219-120144 | Implemented per REQ-001 to REQ-003. _TEMP_SUFFIX constant, temp_path_for and leftover_temp_files added, write_pointer composes its temp name through the helper, cleanup_other_generations accepts None as the explicit retire-all case. Line citations shifted from the frozen evidence revision, constructs verified, treated as shift-only. |
+| 2 | Add or update tests per Validation plan (seq 03 test row) | Completed | 20261219-120144 | 20261219-120144 | Phase 1 keep and retire-all tests green against unchanged code, helper-shape tests land with this edit per seq 03. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120144 | 20261219-120144 | Mutation 1 evidence, changing the manifest suffix constant keeps the round-trip test green as claimed, both sides read the constant. Mutation 2 finding, the mutation as stated, removing the None guard, is behaviorally neutral at runtime, gen never equals None, so the target test stays green. The semantic mutation, None flipped to keep-all, fails the retire-all test, assert 0 == 6, proving the test pins the documented contract. Restored from a /tmp backup, 20 passed. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by seq 04 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

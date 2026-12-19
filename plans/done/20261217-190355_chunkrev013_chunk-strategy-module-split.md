@@ -20,6 +20,14 @@ Re-measured at the evidence revision (HEAD `eefad5978`) with `wc -c`:
 
 Step 2 corrections to the Issue's wording: the sizes above (a few bytes drift); and the Issue's Dependencies state that this conclusion is recorded first, which this Plan keeps as no prerequisite. No claim in the Issue was found false.
 
+Post-implementation measurement (20261219, executed last in the batch per the procedure, after the code procedures of chunkrev009 to chunkrev014 landed), `wc -c`:
+- `chunk_splitter.py` 31248 B (1520 B headroom, down from 3060 B), `chunk_english.py` 5112 B, `chunk_utils.py` 5853 B, `chunk_japanese.py` 9380 B, `pipeline_utils.py` 21335 B.
+- `uv run python tools/check_module_size.py`: "ALL OK - every scripts/ module is at most 32768 B." No violation and no stale baseline entry for the chunk-side modules; `tools/check_module_size_baseline.txt` still has no chunk module entry.
+- `ls scripts/rag/ingestion/` shows the same module set as before the batch: no chunk module was created or merged (REQ-001, REQ-004).
+- `uv run pytest tests/rag/ingestion -q`: 627 passed (REQ-003).
+- Batch-close full gate run (20261219, after all code procedures landed): all gates green except the first pytest hook, which exited 1. The failure detail was cut by the gate runner's tail, so the hook was re-run directly and was fully green (20169 passed, 1 skipped, 407 s), and the second hook was green on its own (13 passed). Recorded as flaky, consistent with the known flaky list in `rules/toolchain.md`; no failure attributable to this batch. `diff-cover coverage.xml --compare-branch master --fail-under 90` green, lint-imports, ast-grep, bandit, reference-drift, cited-adr-tests, pre-commit and the docs checkers green. One failure was found and fixed before commit, mypy `no-any-return` at the chunkrev011 construction seam, resolved with `cast(Tokenizer, ...)` per `rules/coding.md`.
+- Decision recorded (REQ-004): no merge of `chunk_english.py` into `chunk_utils.py` or `chunk_grouping.py`, no new module, no split of `chunk_splitter.py`; the configuration validation seam stays an owner decision for a separate Issue (UNK-02). The shrinking headroom is recorded as a watch item, not as a reason to change the threshold (UNK-03), and no module was resized here.
+
 ## Problem
 - The batch's consolidation requirement has no recorded decision a later reviewer can find, so the next pass would re-measure the same files.
 - The only follow-up with a plausible split seam (configuration validation) is not decided.
@@ -111,8 +119,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure and record | In Progress | — | — |  |
-| 2 | Confirm no repository change | In Progress | — | — |  |
+| 1 | Measure and record | Completed | 20261219-120155 | 20261219-120155 | Re-measured last in the batch, headroom 1520 B, no module created or merged. |
+| 2 | Confirm no repository change | Completed | 20261219-120155 | 20261219-120155 | Gate green, recorded in the Plan. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -122,8 +130,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-232837_01_scripts_rag_ingestion_chunk_splitter.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261218-232837_02_tools_check_module_size.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-232837_01_scripts_rag_ingestion_chunk_splitter.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261218-232837_02_tools_check_module_size.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -73,10 +73,10 @@ Any code behavior, `docs/21_rag/rag_02_01_ingestion_pipeline-overview.md` (regis
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py` kept unmodified) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs pages handled by seq 02/03 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120150 | 20261219-120150 | Docstring-only edit. Header line and the JSON payload NOTE kept; the seven-key enumeration deleted and replaced by the pointer to the key contract enforced by read_chunk_json in rag.ingestion.pipeline_utils; outputs stated in name-shape terms, generation-scoped chunk files by source stem, 16-hex generation id and zero-padded index, the manifest of the generation, the active pointer switched last, agreeing with the CLI description and with the pipeline_utils helpers consolidated by chunkrev010; the Pipeline position line unchanged; no em dash written anywhere in the new text, so the grandfathered violation stays. Baseline line 194 unchanged, grandfathered count 239 before and after, baseline file untouched, --update-baseline not used. |
+| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py` kept unmodified) | Completed | 20261219-120150 | 20261219-120150 | Zero test-file changes, 105 passed after the edit. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120150 | 20261219-120150 | check_docstrings reports no new violations with the count unchanged; ruff format and check, mypy on the file, check_module_size green, the docstring grew the module by about 40 B, no gate violation. Fast gates green for the changed files; the full suite run is recorded at batch close. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs pages handled by seq 02/03 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

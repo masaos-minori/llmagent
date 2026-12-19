@@ -72,10 +72,10 @@ The factory and Protocol docstring (seq 01), the splitter import and constructio
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (this row is the test update) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | N/A: test-only row, no documentation change | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120144 | 20261219-120144 | Both patch targets retargeted to rag.ingestion.chunk_japanese.resolve_sudachi_dict_path, assertions kept. TestSudachiTokenizerSeam added, the factory test uses the real dictionary, the injection test replaces the factory name in the splitter module with a counting stub and patches no sudachipy symbol. Finding, the uncompiled pin reads the resolver module own globals so the retargeted delattr is hygiene only in test runs, existing behavior kept unchanged. |
+| 2 | Add or update tests per Validation plan (this row is the test update) | Completed | 20261219-120144 | 20261219-120144 | 105 passed after the seq 01 and seq 02 edits, kept Japanese tests unmodified. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120145 | 20261219-120145 | Mutation A evidence, forwarding a different dictionary argument in the factory fails the wiring test. Mutation B evidence, a double factory call fails the injection call-count assertion, assert len 2 == 1, verified again after the cast was added at the seam. Restored from /tmp backup copies, suite re-green 105 passed. |
+| 4 | N/A: test-only row, no documentation change | N/A | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

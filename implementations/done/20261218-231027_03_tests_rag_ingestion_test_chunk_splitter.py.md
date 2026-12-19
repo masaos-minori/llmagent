@@ -70,10 +70,10 @@ The production ownership move (seq 01, 02), the docs caveats (seq 04), and the d
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (this row is the test update) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | N/A: test-only row, no documentation change | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120142 | 20261219-120142 | TestDiscardOwnership added, boundary, accumulation, and ownership parts. Ownership test asserts mixin __dict__ empty, ChunkSplitter annotations hold the counters, hook resolvable as callable. Boundary and accumulation parts ran green against unchanged code before the move (phase 1 pin). |
+| 2 | Add or update tests per Validation plan (this row is the test update) | Completed | 20261219-120142 | 20261219-120142 | 103 passed after seq 01 and seq 02 landed, kept tests unmodified. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120143 | 20261219-120143 | Mutation 1 evidence, removing the reset from _build_chunk_list fails the boundary test, assert 2 == 1. Mutation 2 evidence, routing the heading path to a no-op hook fails TestDiscardLogging T_002 and T_004. Restored from a /tmp backup copy, not git checkout, suite re-green 103 passed. |
+| 4 | N/A: test-only row, no documentation change | N/A | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

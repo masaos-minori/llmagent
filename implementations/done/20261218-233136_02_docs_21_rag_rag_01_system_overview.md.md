@@ -67,10 +67,10 @@ AC-2: the stage table names the generation-scoped output pattern, the old patter
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | N/A: doc-only row, no tests added | Pending | — | — | |
-| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the documentation update |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120150 | 20261219-120150 | One table cell replaced with the generation-scoped pattern, the (JSON) suffix kept, no manifest or pointer columns added, the rest of the table and page intact. Pattern matches the CLI description and the seq 01 docstring shapes, one rule three texts. Citation verified on the current file, the row is still line 84. |
+| 2 | N/A: doc-only row, no tests added | N/A | — | — |  |
+| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261219-120152 | 20261219-120152 | check_docs_quality, check_docs_consistency --domain rag, and check_docs_content_policy --strict clean. REQ-006 green, rg shows the old pattern only in the out-of-scope registered-artifact line at rag_02_01:36. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-120152 | 20261219-120152 | This document is the documentation update |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

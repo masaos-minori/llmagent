@@ -68,10 +68,10 @@ The reset boundary and counter storage (seq 01), the tests (seq 03), the docs ca
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (test row handled by seq 03) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs page handled by seq 04 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120141 | 20261219-120141 | Stale comment and counter declarations deleted, Callable import plus hook attribute annotation added, post-filter increment replaced by the hook call. Line citations shifted about 3 lines, constructs verified, treated as shift-only. |
+| 2 | Add or update tests per Validation plan (test row handled by seq 03) | Completed | 20261219-120141 | 20261219-120141 | Phase 1 tests green against unchanged code (shared with seq 01). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120142 | 20261219-120142 | Mypy mixin hook pattern probe green before the edit, ruff and module-size gates green. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by seq 04 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

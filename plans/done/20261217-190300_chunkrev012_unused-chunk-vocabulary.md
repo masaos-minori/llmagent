@@ -126,8 +126,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Deletion | In Progress | — | — |  |
-| 2 | Documentation | In Progress | — | — |  |
+| 1 | Deletion | Completed | 20261219-120155 | 20261219-120155 | ChunkJsonRaw and is_already_processed deleted, NotRequired dropped from the import; no caller remained. |
+| 2 | Documentation | Completed | 20261219-120155 | 20261219-120155 | Docs edited per procedure rows 2 and 3. |
 | 3 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -138,9 +138,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-232339_01_scripts_rag_ingestion_pipeline_utils.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261218-232339_02_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-232339_03_docs_21_rag_rag_02_08_ingestion_pipeline-shared.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261218-232339_01_scripts_rag_ingestion_pipeline_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261218-232339_02_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-232339_03_docs_21_rag_rag_02_08_ingestion_pipeline-shared.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

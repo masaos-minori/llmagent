@@ -10,6 +10,7 @@ _filter_stopwords_en. Mixed into ChunkSplitter via multiple inheritance.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from rag.ingestion.chunk_utils import accumulate_items, start_next_buf
 from rag.models_data import ChunkSettings
@@ -21,13 +22,9 @@ class ChunkEnglishMixin:
     # Settings arrive via the shared ChunkSettings value object (ragcrv006).
     _settings: ChunkSettings
 
-    # Per-file size-rule discard accumulator. Reset at the start of
-    # ChunkSplitter._build_chunk_list; written by the chunkers below and read by
-    # ChunkSplitter.process_file. Initialized to 0 here (not in __init__) so a
-    # direct chunker call on an object.__new__ splitter never raises AttributeError
-    # before the first reset.
-    _discarded_count: int = 0
-    _discarded_chars: int = 0
+    # Recording hook provided by the host (ChunkSplitter, chunkrev009): this
+    # mixin declares the contract it calls but owns no discard storage.
+    _record_discard: Callable[[int, int], None]
 
     def _chunk_english(self, text: str) -> list[str]:
         """Split English text into chunks at paragraph/sentence boundaries; merges short paragraphs and discards chunks below min_chunk (measured on the post-filter length). Returns the UNFILTERED original regions as content; normalized_content is NULL."""
@@ -41,8 +38,7 @@ class ChunkEnglishMixin:
             if len(stripped) >= self._settings.min_chunk:
                 kept.append(raw)
             else:
-                self._discarded_count += 1
-                self._discarded_chars += len(stripped)
+                self._record_discard(1, len(stripped))
         return kept
 
     def _merge_paragraphs_en(self, paragraphs: list[str]) -> list[str]:

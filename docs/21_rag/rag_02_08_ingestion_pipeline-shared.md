@@ -32,6 +32,7 @@ related:
 ### 8.1 Module Overview
 
 `chunk_japanese.py` — `ChunkJapaneseMixin`: Morphological analysis-based chunking for Japanese text using Sudachi SplitMode.C. Includes NFKC normalization, sentence boundary splitting, and buffer-based accumulation with overlap. Mixed into `ChunkSplitter` via multiple inheritance.
+The Sudachi tokenizer is built once through `build_sudachi_tokenizer()`, the single chunk-side construction seam, so tests can substitute a tokenizer without patching Sudachi internals.
 
 ---
 
@@ -39,7 +40,7 @@ related:
 
 ### 9.1 Module Overview
 
-`pipeline_utils.py` — Shared I/O utilities for the RAG ingestion pipeline: reading chunk JSONs with validation, collecting source files, and checking processed sentinels. Provides the `ChunkJsonRaw` TypedDict for raw chunk/crawl JSON payload fields.
+`pipeline_utils.py` — Shared I/O utilities for the RAG ingestion pipeline: the strict payload TypedDicts, the envelope-validated readers, the generation naming, validation, and cleanup helpers including the single temp-name composition, and source-file collection. The chunk payload shape is owned by the module's writer and reader pair, not by a payload type.
 
 For exhaustive signature and constant detail, see `scripts/rag/ingestion/pipeline_utils.py`.
 

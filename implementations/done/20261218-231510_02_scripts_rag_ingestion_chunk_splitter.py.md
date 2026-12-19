@@ -69,10 +69,10 @@ The helper implementations and `keep` semantics (seq 01), the tests (seq 03), th
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (test row handled by seq 03) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs page handled by seq 04 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-120144 | 20261219-120144 | Call-site only changes, control flow preserved. Three globs replaced by the leftover_temp_files call, two temp compositions by temp_path_for, the retire call passes None per REQ-003. No .tmp literal remains in the module, checked across scripts/rag/ingestion excluding pycache, AC-1. Citations treated as shift-only, constructs verified. |
+| 2 | Add or update tests per Validation plan (test row handled by seq 03) | Completed | 20261219-120144 | 20261219-120144 | Kept tests unmodified and green, 123 passed for test_chunk_splitter plus test_generation_lifecycle. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-120144 | 20261219-120144 | ruff, mypy, module-size, and lint-imports green. Full batch gate recorded in seq 03. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs page handled by seq 04 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
