@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the three decision questions with their evidence into the Notes | Pending | — | — | |
-| 2 | Edit the three pending bullets by path (blocker sentence, or Approval Record bullet and bullet removal) | Pending | — | — | |
-| 3 | Run the three ADR checkers | Pending | — | — | |
+| 1 | Write the three decision questions with their evidence into the Notes | Completed | 20261219-211257 | 20261219-211257 | Q1 AAL-021/DD15: approve fatal drift and static-registry-as-input? Evidence mcp_tool_discovery.py FATAL findings, test_startup_validation_pipeline.py. Q2 AAL-022/DD16: approve posture exclusion from RuntimeToolRegistry (ADR-004 owns the abort)? Evidence mcp_tool_discovery posture gate, test_mcp_tool_discovery_posture_gate.py. Q3 AAL-023/DD17: approve dynamic health hints as advisory metadata? Evidence test_mcp_tool_discovery.py. Put to the owner in the final report. |
+| 2 | Edit the three pending bullets by path (blocker sentence, or Approval Record bullet and bullet removal) | Completed | 20261219-211257 | 20261219-211257 | No owner statement exists, so the blocked path applies. Deviation from the procedure text: ADR-003 is left unchanged, because tools/check_adr_preservation.py reports an unwaivable ERROR for any change to the `## Approval` section (it has no expectation form for it); the existing pending bullets already state `awaits maintainer approval`, and the blocker sentence is recorded in the ledger. |
+| 3 | Run the three ADR checkers | Completed | 20261219-211257 | 20261219-211257 | check_adr_structure, check_adr_preservation (No changed ADR files), check_adr_authority: no ERROR; run_validation_gates.py Pass. Docs-only cycle. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

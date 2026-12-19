@@ -127,8 +127,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm that the emitter, the cited test, and the audit-store document agree on the field meanings | In Progress | — | — |  |
-| 2 | Obtain and record the owner's approval of the INV-11 wording change | In Progress | — | — |  |
+| 1 | Confirm that the emitter, the cited test, and the audit-store document agree on the field meanings | Completed | — | — | Evidence re-confirmed |
+| 2 | Obtain and record the owner's approval of the INV-11 wording change | Blocked | — | — | No owner statement |
 | 3 | Correct INV-11, Decision Detail 10, the verification row, the index row, and the two repeating sentences | In Progress | — | — |  |
 | 4 | Search `docs/`, run the ADR checkers, the audit test, and the validation gates, and confirm the diff scope | In Progress | — | — |  |
 

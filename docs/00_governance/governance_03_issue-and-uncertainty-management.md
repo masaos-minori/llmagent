@@ -543,6 +543,7 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Approver:** Not recorded
 - **Date:** Not recorded
 - **Scope:** Decision Detail #15
+- **Blocker:** The owner decision was requested on 2026-12-19 and is not given; the item stays blocked and is not promoted.
 
 #### AAL-022
 
@@ -552,6 +553,7 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Approver:** Not recorded
 - **Date:** Not recorded
 - **Scope:** Decision Detail #16
+- **Blocker:** The owner decision was requested on 2026-12-19 and is not given; the item stays blocked and is not promoted.
 
 #### AAL-023
 
@@ -561,6 +563,7 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Approver:** Not recorded
 - **Date:** Not recorded
 - **Scope:** Decision Detail #17
+- **Blocker:** The owner decision was requested on 2026-12-19 and is not given; the item stays blocked and is not promoted.
 
 #### AAL-044
 

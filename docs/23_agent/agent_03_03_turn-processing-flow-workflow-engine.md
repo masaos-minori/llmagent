@@ -47,7 +47,7 @@ Human approval is decided before a Tool executes, by the tool-level approval (se
 
 A workflow definition that contains the `require_approval` key is rejected at load time (`WorkflowLoadError`), and Agent startup is aborted.
 
-Every tool-level approval decision is written to the audit log as a `tool_approval` event that carries the `workflow_id` and the turn ID in its `task_id` field.
+Every tool-level approval decision is written to the audit log as a `tool_approval` event that carries the `workflow_id`, the turn in `turn_id`, and the workflow task in `task_id`.
 
 ## Responsibility Boundary
 

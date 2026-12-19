@@ -59,8 +59,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm that the emitter, the cited test, and the audit-store document agree (`tests/agent/test_tool_audit.py` run read-only) | Pending | — | — | |
-| 2 | Check for the owner statement, then add the amendment bullet and correct Decision Detail 10, INV-11, and the verification row | Pending | — | — | |
+| 1 | Confirm that the emitter, the cited test, and the audit-store document agree (`tests/agent/test_tool_audit.py` run read-only) | Completed | — | — | Evidence confirmed: tool_audit.py, TestAuditApprovalInv11 (72 passed), db_10_audit_store.md agree |
+| 2 | Check for the owner statement, then add the amendment bullet and correct Decision Detail 10, INV-11, and the verification row | Blocked | — | — | Blocked: no owner statement approving the INV-11 wording change; ADR-001 unchanged |
 | 3 | Run the three ADR checkers and the validation gates | Pending | — | — | |
 
 ### Blocker Log

@@ -138,7 +138,7 @@ The mandatoriness and uniqueness of the Workflow Engine defined by ADR-001 are a
 | Test | Verifies | Type | Blocking | Implementation |
 | --- | --- | --- | --- | --- |
 | A regression test that `LlmTurnExecutor` is constructed exactly once by the `Orchestrator` and no component holds an unused or duplicate instance | INV-02 | Unit | No | `tests/agent/test_orchestrator.py` |
-| Agent-side posture contract validation; a server whose posture is not accepted has no `RuntimeToolRegistry` entry (ADR-003 Decision Detail #16), and its `FAILED` posture aborts startup (ADR-004); contract gate only; the INV-03 duplication rule itself is gated by the source-boundary test below | INV-03 | Unit | No | `tests/agent/test_mcp_health_posture.py`, `tests/shared/test_runtime_tool_registry.py` |
+| Agent-side posture contract validation; a server whose posture is not accepted has no `RuntimeToolRegistry` entry (ADR-003 Decision Detail #16, approval pending, AAL-022), and its `FAILED` posture aborts startup (ADR-004); contract gate only; the INV-03 duplication rule itself is gated by the source-boundary test below | INV-03 | Unit | No | `tests/agent/test_mcp_health_posture.py`, `tests/shared/test_runtime_tool_registry.py` |
 | `TestNoServerSideSafetyReimplementation` source scan: the Orchestrator/ToolExecutor-layer modules contain no import of `mcp_servers.tool_validators` and no re-definition of server-owned path-validation/sandboxing/allowlist helpers, and keep delegating to `check_allowed_root()` / `check_allowed_repo()` / `RepositoryGateway` | INV-03 | Unit | No | `tests/agent/test_orchestrator.py` (`TestNoServerSideSafetyReimplementation`) |
 
 ### Startup Validation

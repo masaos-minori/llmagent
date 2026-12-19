@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the criterion and record the outcome | Pending | — | — | |
-| 2 | Run the docs structure checker and the validation gates | Pending | — | — | |
+| 1 | Apply the criterion and record the outcome | Completed | 20261219-211257 | 20261219-211257 | Adversarial finding: the procedure's premise (no Decision Detail #15 citation) was wrong; line 21 cites `ADR-003 Decision Detail #15 / INV-04` as authority, so the parenthetical `(Decision Detail #15 approval pending, AAL-021)` was added there. Line 81 cites Decision Detail #8 (not pending) and is kept. |
+| 2 | Run the docs structure checker and the validation gates | Completed | 20261219-211257 | 20261219-211257 | check_docs_structure and run_validation_gates.py Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
