@@ -35,6 +35,21 @@ def _ensure_route_helpers_metrics_registered() -> None:
 
 
 @pytest.fixture(autouse=True)
+def _reset_window_state() -> Generator[None]:
+    """Clear the windowed-average baseline before each test.
+
+    The window state in scripts/eventbus/route_helpers.py is keyed by collector object, so a
+    test that inherits a baseline from a previous test can classify from that window. Resetting
+    before the test keeps the first read a fresh baseline in serial and -n logical runs
+    (tests/eventbus/conftest.py, AC-006).
+    """
+    import eventbus.route_helpers as rh
+
+    rh.reset_window_state()
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _reset_db_health_metrics() -> None:
     """Replace the process-global DB metric collectors before every test.
 

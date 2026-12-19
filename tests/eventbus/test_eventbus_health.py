@@ -425,6 +425,44 @@ class TestHealth:
                     assert body["metrics"]["query_duration_avg_seconds"] == 0.0
                     assert body["metrics"]["lock_contention_total"] == 0
 
+    def test_burst_then_quiet_window_clears_within_one_window(
+        self, client: TestClient
+    ) -> None:
+        """Burst inside one window is detected, a quiet window clears it (AC-003)."""
+        import eventbus.route_helpers as rh
+
+        client.get("/health")  # first read establishes the baseline
+        # Dominant value: the endpoint's own run_with_db_lock observation and any sweep
+        # observation in the same window are averaged with it, so the injected burst has to
+        # stay above the threshold after that dilution.
+        rh._db_lock_wait_time.observe(1.0)
+        resp = client.get("/health")
+        assert resp.status_code == 503
+        assert "lock_wait_high" in resp.json()["degraded_reasons"]
+
+        resp = client.get("/health")  # no injected observation in this window
+        assert resp.status_code == 200
+        reasons = resp.json()["degraded_reasons"]
+        assert "lock_wait_high" not in reasons
+        assert "query_duration_high" not in reasons
+
+    def test_sustained_above_threshold_reports_within_one_window(
+        self, client: TestClient
+    ) -> None:
+        """Sustained observations are reported within one window, readiness stays true
+        (AC-004)."""
+        import eventbus.route_helpers as rh
+
+        client.get("/health")
+        # Dominant value, same reason as the burst test above.
+        rh._db_query_duration.observe(1.0)
+        resp = client.get("/health")
+        body = resp.json()
+        assert resp.status_code == 503
+        assert "query_duration_high" in body["degraded_reasons"]
+        assert body["liveness"] is True
+        assert body["readiness"] is True
+
     def test_health_broker_backlog_threshold_with_none_broker(
         self, client: TestClient
     ) -> None:

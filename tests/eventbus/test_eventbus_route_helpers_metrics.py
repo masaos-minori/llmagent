@@ -269,3 +269,76 @@ class TestRunWithDbLockMetrics:
             _run_with_lock(_boom)
 
         assert _sample("eventbus_db_query_duration_seconds_count") - count_before == 1
+
+
+class TestWindowAverage:
+    """Windowed-average helper contract (T-001)."""
+
+    def test_first_read_stores_baseline_and_returns_no_window_value(self) -> None:
+        """First read establishes the baseline and reports no window value (AC-001)."""
+        from tests.eventbus.conftest import _ensure_route_helpers_metrics_registered
+
+        _ensure_route_helpers_metrics_registered()
+        import eventbus.route_helpers as rh
+        from eventbus.route_helpers import get_window_avg
+
+        assert get_window_avg(rh._db_query_duration) is None
+        rh._db_query_duration.observe(0.02)
+        assert get_window_avg(rh._db_query_duration) == pytest.approx(0.02)
+
+    def test_second_read_returns_delta_average(self) -> None:
+        """Second read averages only the observations added since the previous read (AC-002)."""
+        from tests.eventbus.conftest import _ensure_route_helpers_metrics_registered
+
+        _ensure_route_helpers_metrics_registered()
+        import eventbus.route_helpers as rh
+        from eventbus.route_helpers import get_window_avg
+
+        assert get_window_avg(rh._db_query_duration) is None
+        rh._db_query_duration.observe(0.02)
+        assert get_window_avg(rh._db_query_duration) == pytest.approx(0.02)
+        rh._db_query_duration.observe(0.06)
+        assert get_window_avg(rh._db_query_duration) == pytest.approx(0.06)
+
+    def test_empty_window_returns_no_window_value(self) -> None:
+        """A window with no new observation has no average (AC-002)."""
+        from tests.eventbus.conftest import _ensure_route_helpers_metrics_registered
+
+        _ensure_route_helpers_metrics_registered()
+        import eventbus.route_helpers as rh
+        from eventbus.route_helpers import get_window_avg
+
+        assert get_window_avg(rh._db_query_duration) is None
+        rh._db_query_duration.observe(0.02)
+        assert get_window_avg(rh._db_query_duration) == pytest.approx(0.02)
+        assert get_window_avg(rh._db_query_duration) is None
+
+    def test_unavailable_api_still_returns_zero(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The exception path keeps the 0.0 fallback the replaced helper had (AC-002)."""
+        from tests.eventbus.conftest import _ensure_route_helpers_metrics_registered
+
+        _ensure_route_helpers_metrics_registered()
+        import eventbus.route_helpers as rh
+        from eventbus.route_helpers import get_window_avg
+
+        def raising() -> list:
+            raise AttributeError("public API unavailable")
+
+        monkeypatch.setattr(rh._db_query_duration, "collect", raising)
+        assert get_window_avg(rh._db_query_duration) == 0.0
+
+    def test_reset_window_state_clears_baseline(self) -> None:
+        """reset_window_state() makes the next read a fresh baseline (REQ-006)."""
+        from tests.eventbus.conftest import _ensure_route_helpers_metrics_registered
+
+        _ensure_route_helpers_metrics_registered()
+        import eventbus.route_helpers as rh
+        from eventbus.route_helpers import get_window_avg, reset_window_state
+
+        assert get_window_avg(rh._db_query_duration) is None
+        rh._db_query_duration.observe(0.02)
+        assert get_window_avg(rh._db_query_duration) == pytest.approx(0.02)
+        reset_window_state()
+        assert get_window_avg(rh._db_query_duration) is None
