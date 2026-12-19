@@ -127,10 +127,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm that the emitter, the cited test, and the audit-store document agree on the field meanings | Pending | — | — | |
-| 2 | Obtain and record the owner's approval of the INV-11 wording change | Pending | — | — | |
-| 3 | Correct INV-11, Decision Detail 10, the verification row, the index row, and the two repeating sentences | Pending | — | — | |
-| 4 | Search `docs/`, run the ADR checkers, the audit test, and the validation gates, and confirm the diff scope | Pending | — | — | |
+| 1 | Confirm that the emitter, the cited test, and the audit-store document agree on the field meanings | In Progress | — | — |  |
+| 2 | Obtain and record the owner's approval of the INV-11 wording change | In Progress | — | — |  |
+| 3 | Correct INV-11, Decision Detail 10, the verification row, the index row, and the two repeating sentences | In Progress | — | — |  |
+| 4 | Search `docs/`, run the ADR checkers, the audit test, and the validation gates, and confirm the diff scope | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -140,7 +140,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-204303_1_docs_10_adr_adr_02_02_001_agent-workflow-engine-mandatory.md.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261219-204303_2_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-204303_3_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-204303_4_docs_23_agent_agent_06_02_tool-execution-and-approval-approval.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -164,3 +167,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 |  | `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md` | 3 | AC-3 | N/A |  |
 | REQ-004 |  | `docs/23_agent/agent_06_02_tool-execution-and-approval-approval.md` | 3 | AC-3 | N/A |  |
 | REQ-001 |  | N/A: verification only, no file row | 1, 4 | AC-1 |  |  |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-204303 -->

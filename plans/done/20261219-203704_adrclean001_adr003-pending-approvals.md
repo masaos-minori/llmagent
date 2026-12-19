@@ -129,10 +129,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write up the decision text, evidence, and question for AAL-021, AAL-022, and AAL-023 | Pending | — | — | |
-| 2 | Record the owner's answers in ADR-003 and the ledger, or the blockers | Pending | — | — | |
-| 3 | Review and reword the four restating documents | Pending | — | — | |
-| 4 | Run the ADR checkers and the validation gates and confirm the diff scope | Pending | — | — | |
+| 1 | Write up the decision text, evidence, and question for AAL-021, AAL-022, and AAL-023 | In Progress | — | — |  |
+| 2 | Record the owner's answers in ADR-003 and the ledger, or the blockers | In Progress | — | — |  |
+| 3 | Review and reword the four restating documents | In Progress | — | — |  |
+| 4 | Run the ADR checkers and the validation gates and confirm the diff scope | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -142,7 +142,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261219-204139_1_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261219-204139_2_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261219-204139_3_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-204139_4_docs_22_mcp_mcp_03_02_tool-registry.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-204139_5_docs_10_adr_adr_02_01_004_platform-environment-failure-handling-policy.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261219-204139_6_docs_10_adr_adr_02_02_014_agent-control-plane-responsibility-boundaries.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -167,3 +172,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 |  | `docs/22_mcp/mcp_03_02_tool-registry.md` | 3 | AC-3 | N/A |  |
 | REQ-003 |  | `docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md` | 3 | AC-3 | N/A |  |
 | REQ-003 |  | `docs/10_adr/adr_02_02_014_agent-control-plane-responsibility-boundaries.md` | 3 | AC-3 | N/A |  |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261219-204139 -->
