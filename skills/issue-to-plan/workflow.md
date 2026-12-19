@@ -240,8 +240,7 @@ Step 2's same-cycle dedup rule and depth ceiling apply to this step.
 - **Predictable fallout check** (any Plan that adds code to a file, changes a list or inventory, adds or removes a tool, or adds text to a covered instruction file): load `skills/issue-to-plan/workflow-edge.md` and follow its "Step 3: predictable fallout check" section.
 
 Read only the section(s) located via `rg`/grep for the target symbol or claim, unless
-that section alone omits context the claim depends on (e.g. a decorator, base class, or
-module-level state defined elsewhere in the same file) — in that case read the full file.
+that section alone omits context the claim depends on — in that case read the full file.
 Record the Path A/B decision for reuse in Step 5.
 
 Apply `rules/workflow-lifecycle.md` Evidence-Only vs. Target Files: only
@@ -437,8 +436,7 @@ raising it to the threshold defined in `rules/toolchain.md` section 7.
   an open dependency as an Unknown with `Blocking? = True` when this Plan cannot be
   implemented before it (otherwise `False`) and the dependency's path as the Resolution
   Path; one that cannot be found or read is `Needs confirmation`. A closed dependency needs
-  no row. `plan-to-implementation-procedure` stops on a blocking Unknown, so recording it
-  here surfaces it a phase earlier.
+  no row.
 - Resolve Unknowns only when supported by repository evidence.
 - Record an Unknown as `Blocking? = True` when its answer decides which file, symbol, or
   call site an `Implementation Target Files` row changes, or the contract of a symbol a
@@ -589,8 +587,7 @@ Any deviation or either of those cases requires the full report: load
 `skills/issue-to-plan/workflow-edge.md` and follow its "Step 9: full report" section.
 
 Per `rules/ai-execution.md` Progress Reporting (Base), read every value above back from
-where it was recorded (e.g. Path A/B from Step 3's record, freeze status from Step 8's
-validation) rather than re-deriving it, unless the source is known to have changed.
+where it was recorded rather than re-deriving it, unless the source is known to have changed.
 
 Proceed to Step 10 only when Step 8 and all required validations are `Pass` and the section
 is `Frozen`; otherwise MUST NOT move the Issue. For `Fail`/`Partial`, resume from the Step

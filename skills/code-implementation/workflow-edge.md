@@ -12,8 +12,7 @@ Applies when one run covers two or more procedures with the same `Source plan` t
 members of a declared release unit (a declared unit uses Batch mode (release unit), which takes
 precedence for its members). A run holding one procedure of a Plan keeps the per-cycle gate and
 per-file archival. The procedures of one Plan are one change split per file in `seq` order: a
-cycle can leave the suite red until a later procedure lands (for example a default removed in
-`seq` 01 whose call sites change in later procedures), and a full-suite run per procedure
+cycle can leave the suite red until a later procedure lands, and a full-suite run per procedure
 repeats the same run once per member.
 
 Explicit exceptions, stated per `rules/ai-execution.md` Instruction Precedence > Explicit
@@ -97,9 +96,8 @@ with `--stage-only`, then the Plan Execution Status update.
   after the move. Report
   `Moved to done: {filename} — all steps Completed, no further action needed`.
   Then apply Step 7's Plan Execution Status update if the Plan rows for this file are not
-  yet `Completed`. If this move fails, the same continuation policy applies: report
-  `Blocked` for this file only and continue to the next target file in the batch (see
-  Step 7).
+  yet `Completed`. If this move fails, report `Blocked` for this file only and continue to the next
+  target file in the batch (see Step 7).
 - **Partial-completion resume**: if at least one row is `Completed` but not all
   (a resumed, previously-interrupted cycle), resume from the first Step whose row is
   not `Completed`. The exception is a member left awaiting a batch's end-of-batch run
@@ -123,7 +121,7 @@ with `--stage-only`, then the Plan Execution Status update.
 
 ### Cycle scope
 
-Detail behind the short policy sentence in Step 4: `uv run python tools/select_cycle_tests.py`
+`uv run python tools/select_cycle_tests.py`
 reads the working-tree change set (`git diff --name-only` against `--base`, default `HEAD`, plus
 untracked paths) and delegates the chosen pytest command with fixed argv and no shell. Every
 delegated run applies the documented filter of `rules/toolchain.md` section 6,
@@ -157,8 +155,7 @@ and a delegated pytest code other than 0 or 1 maps to 2.
   edit. Read
   this implementation procedure's Traceability `Source plan` and `Related target
   files` values (already extracted in Step 2) and locate that Plan file (it may already
-  be in `plans/done/` if `plan-to-implementation-procedure` archived it before this
-  cycle ran). The Plan's Execution Status has one row per `Implementation steps`
+  be in `plans/done/`). The Plan's Execution Status has one row per `Implementation steps`
   entry (same numbering), not one per target file, and each step cites the
   `File Path`(s) it touches. So map by step number, and only for steps that modify a
   cited file: a step that only runs checks or gates, records a baseline, deploys, or
@@ -166,10 +163,9 @@ and a delegated pytest code other than 0 or 1 maps to 2.
   as it is. For each step N that modifies this cycle's target file, set row N to
   `Completed` only when every file that step N modifies has its procedure archived
   (this cycle's included — check `implementations/done/` for a document with the same
-  `Source plan` and that file as `Related target files`); a file counts as having its
-  procedure archived when it is the target or a companion of such a document, so a step
-  that cites only a companion test file is `Completed` with its code row's archive;
-  otherwise leave row N as it is. Use `uv run python
+  `Source plan` and that file as `Related target files`); a file counts as archived when it is
+  the target or a companion of such a document, so a step citing only a companion test file is
+  `Completed` with its code row's archive; otherwise leave row N as it is. Use `uv run python
   tools/manage_workitem_stage.py set-step-status plan {plan_path} --step {N} Completed
   --completed {timestamp from date +%Y%m%d-%H%M%S}` — not `--description`, which
   updates only the first row whose Description merely contains the given text. If `Source plan` is `N/A` (no Plan produced this

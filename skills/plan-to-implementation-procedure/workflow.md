@@ -31,7 +31,7 @@ This is a document-only phase. Allowed operations:
   adversarial verification finds an unconfirmed item or an inconsistency (the
   document-only constraint covers source code and `docs/*.md`, not the Plan under revision).
 - `tools/generate_workitem.py --kind implementation-procedure` (Step 3) appends a timestamp-marker HTML comment to the Plan file (existing
-  content untouched) so invocations against one Plan share a timestamp (expected).
+  content untouched) so invocations against one Plan share a timestamp.
 - See `SKILL.md` Purpose and `rules/skill-runtime.md` "Analysis-only phase constraint".
 - MUST NOT modify files outside `implementations/` and the plan file being moved —
   `AGENTS.md` Global Rule 5 and `rules/workflow-lifecycle.md` Global Safety Restrictions.
@@ -139,8 +139,7 @@ simultaneously.
   `Implementation Target Files` row's `target_file_slug` already matches a document
   under `implementations/` or `implementations/done/` whose `Source plan` and
   `Related target files` confirm full coverage of that row — the identical criteria
-  Step 3's `Already implemented` classification uses per-row, not a separate, looser
-  check. If every row meets them, skip Revalidation and Step 3's per-row loop entirely
+  Step 3's `Already implemented` classification uses per row. If every row meets them, skip Revalidation and Step 3's per-row loop entirely
   and proceed directly to Step 4's move, reporting explicitly:
   `All rows already implemented — proceeding to Step 4`.
 - Revalidate the frozen inventory per `rules/workflow-lifecycle.md` Implementation
@@ -247,8 +246,7 @@ For each row in `Implementation Target Files`, in the order they appear in that 
 (conditions: `SKILL.md` Core Execution Rules; `uv run python tools/check_plan_target_rows.py
 {plan_path}` lists them) is covered by its code row's document and gets none of its own:
 
-- `target_file_path` is the row's `File Path` (e.g. `scripts/agent/foo.py`);
-  `target_file_name` is its base name only. Use `target_file_path` for traceability
+- `target_file_path` is the row's `File Path`; `target_file_name` is its base name only. Use `target_file_path` for traceability
   matching and output naming — `target_file_name` alone is ambiguous when the same
   base name exists under multiple directories.
 - `seq` is this row's 1-indexed position within the Plan's `Implementation Target
@@ -308,8 +306,7 @@ For each row in `Implementation Target Files`, in the order they appear in that 
     this row's `seq`.
   - Before writing, follow the "Names a procedure creates or cites" checklist of `templates/implementation-procedure.md` (`tools/mark_procedure_new_symbols.py` marks symbols).
   - After writing it, run `uv run python tools/detect_stale_references.py {document_path}` (the
-    same check `code-implementation` runs before executing a procedure, so a stale
-    reference surfaces here instead of aborting that later cycle). For each mismatch, or
+    check `code-implementation` runs before executing a procedure). For each mismatch, or
     for the whole Plan at once with `uv run python tools/finalize_procedures.py {plan_path}`:
     load `skills/plan-to-implementation-procedure/workflow-edge.md` and follow its "Step 3c:
     stale mismatch classification" section.
@@ -447,7 +444,7 @@ verified (both locations checked, per Archival Move), or this Plan's cycle ended
 `Blocked` state per Step 3's own stop conditions — in either case, emit this cycle's
 progress report once, then continue per Multi-file processing.
 
-`close-plan` stages the Plan before the move, so the rename lands in the next real commit and no
-`chore: auto-commit ...` commit is created (`skills/git-commit-and-sync/workflow.md` Phase 2); pass
+`close-plan` stages the Plan before the move, so the rename lands in the next real commit
+(`skills/git-commit-and-sync/workflow.md` Phase 2); pass
 `--commit` only to commit the dirty Plan first. Fall back to the direct `git mv` only if the tool is
 unavailable.

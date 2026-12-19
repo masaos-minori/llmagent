@@ -119,7 +119,7 @@ timestamps from
 `date +%Y%m%d-%H%M%S`, per `templates/execution-status.md` Notes) rather than editing
 the table's Markdown directly — a manual Edit risks corrupting the row/column
 structure `close-implementation`'s Pending-row check parses. Also update the final
-report's Execution Status table. It is not a claim about current source that a later cycle's Step 3a would re-check.
+report's Execution Status table.
 
 **Reduced cadence (short documentation-only procedure).** When the procedure's own table has at most two rows and the cycle is the documentation-only case of Step 4, write the Execution Status twice instead of at every transition: at the start of Step 3d, `set-step-status ... --step 1 "In Progress" --started {timestamp} --notes "Files: {every file the procedure changes}"`, and after Step 6 passes, `uv run python tools/manage_workitem_stage.py set-status implementation-procedure {procedure_path} Completed --date {timestamp}` with a `--note` for the outcome. The Notes file list is what a resumed run reads as this cycle's earlier edits (Step 3d). Every other procedure keeps the per-transition writes.
 
@@ -228,13 +228,11 @@ Apply `rules/workflow-lifecycle.md` Target Validation (Step 1) — target files 
 Before proceeding to implementation, verify that the procedure's referenced code
 constructs still exist in the current source.
 
-Run `uv run python tools/detect_stale_references.py {procedure_path}` where `{procedure_path}` is
-the repository-relative path to the implementation procedure file (e.g.,
-`implementations/20260916-232443_01_scripts_agent_orchestrator.py.md`). The tool reads
-the procedure document, extracts cited line ranges, symbol names, import paths, and
-"Before:" code blocks, checks each against the current source, and reports which
-references are stale. For a document with companions, the tool checks each companion with
-the document, resolving `(new)` marks and line citations against the companion.
+Run `uv run python tools/detect_stale_references.py {procedure_path}`. The tool extracts the
+procedure's cited line ranges, symbol names, import paths, and "Before:" code blocks, checks
+each against the current source, and reports the stale ones. For a document with companions,
+it checks each companion with the document, resolving `(new)` marks and line citations
+against the companion.
 
 **Completed when** (stale detection): either the check passes (no stale references found) or the
 procedure is aborted (stale references detected).
@@ -262,8 +260,7 @@ accepts any sibling).
 
 If the stale detector reports any mismatch:
 - Abort execution immediately — MUST NOT proceed to Step 3.
-- Report the findings to the user: list each stale reference type and detail
-  (e.g., `"symbol_missing: Symbol '_llm_runner' not found in source"`).
+- Report the findings to the user: list each stale reference type and detail.
 - MUST NOT correct the procedure and continue — abort and report. Any single mismatch
   is stale; report all failures in a single pass.
 - Offer the user these ways forward and do none of them without their decision: (a) they
@@ -328,7 +325,7 @@ is outstanding.
 ### Step 3d: Implement
 
 Before the first edit, record the working-tree baseline with `git status --short`.
-Every file this cycle will edit (the target file, its tests and companion test files, matched docs) that already
+Every file this cycle will edit (the target file, its tests and companions, matched docs) that already
 shows as modified there, and was not changed by an earlier cycle of this batch, holds
 changes that are not this cycle's: stop and report
 `Blocked: {path} has uncommitted changes not from this cycle`. Another session's
@@ -443,9 +440,7 @@ matching row, load `skills/python-documentation/SKILL.md` now (Step 0) and apply
 
 If a changed file matches no row, this is a normal, non-blocking outcome — MUST NOT
 guess which doc to edit, and MUST NOT record it as a blocker. Record it in the Execution
-Status table's Notes for Step 5 (e.g. `N/A: no docs/00_index.md task-scope mapping for
-{file}`) so it is visible in the persisted output, not only in the transient progress
-report.
+Status Notes for Step 5 (`N/A: no docs/00_index.md task-scope mapping for {file}`).
 
 If no changed file matches, skip Step 6's content checks and mark Step 5 Completed with the same Notes.
 
@@ -475,9 +470,8 @@ Still confirm manually, for the edited sections, whatever they do not automate:
 - Front matter is preserved if present.
 
 If validation surfaces an issue, scope the fix to the section/claim the
-failing check identified (e.g. a broken-link finding is a local link fix) — unless the fix touches a different Task
-scope row's content (e.g. a `check_docs_consistency.py --domain` drift finding traced to Step 5's change), in which case Step 5's matching
-procedure applies to that row too. After fixing, re-run only the failed
+failing check identified — unless the fix touches a different Task scope row's content, in
+which case Step 5's matching procedure applies to that row too. After fixing, re-run only the failed
 checker(s), not the full Step 6 checklist, then
 proceed to Step 7. Step 3e's Attempt policy applies per failing checker; after 3 failed
 fixes, stop and report `Blocked: {checker} still failing after 3 attempts`.
@@ -490,8 +484,6 @@ members after the end-of-batch or end-of-unit run passes.
 The move to `implementations/done/` needs no human approval — proceed once Step 2 (stale detection) and Steps 3, 4, 5, and 6 pass, without asking.
 `rules/workflow-lifecycle.md` applies here only through Target Validation (Step 1), Plan Amendment Approval Classes and the
 Correction-and-Recheck Cycle Bound (Step 3b); its Archival Move and Plan Freeze rules do not apply.
-
-Moving a procedure before its Execution Status rows are `Completed` is the mistake this rule prevents.
 
 - Before attempting the move, check whether the destination
   `implementations/done/{filename}.md` already exists. If it does (e.g. Step 1's
@@ -519,12 +511,10 @@ Moving a procedure before its Execution Status rows are `Completed` is the mista
   `Pending` row remains. Fall back to the direct command below only if the tool is
   unavailable.
 - Staging is the default (`--stage-only` is still accepted as a no-op): the uncommitted
-  procedure file is staged instead of committed, so the archival rename lands in the
-  same commit as the cycle's code/test/doc changes and no `chore: auto-commit ...`
-  commit is left per file. The staged rename is part of this cycle's
-  work — leave it staged and include it when the change is committed
-  (`skills/git-commit-and-sync/workflow.md` Phase 2). Pass `--commit` only when the
-  procedure file must be committed on its own before the move.
+  procedure file is staged, not committed, so the archival rename lands in the same commit as
+  the cycle's code/test/doc changes. Leave the staged rename staged and include it when the
+  change is committed (`skills/git-commit-and-sync/workflow.md` Phase 2). Pass `--commit` only
+  when the procedure file must be committed on its own before the move.
 - Close each cycle with `close-implementation` and update the Plan as described under Plan Execution
   Status update below, or close and update the Plan in one verified call with
   `tools/close_procedures_batch.py` (same section).
