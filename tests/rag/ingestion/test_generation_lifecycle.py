@@ -18,6 +18,9 @@ from rag.exceptions import ChunkFormatError
 from rag.ingestion.chunk_grouping import ChunkGroupingStrategy
 from rag.ingestion.chunk_splitter import ChunkSplitter
 from rag.ingestion.pipeline_utils import (
+    _KEY_FIELDS,
+    ChunkMetadata,
+    compute_chunk_generation_id,
     manifest_path,
     pointer_path,
     read_chunk_json,
@@ -242,3 +245,72 @@ def test_the_previous_generation_is_removed_only_after_activation(
     assert current is not None and current != previous
     assert _generation_files(chunk_dir, previous) == []
     assert not manifest_path(chunk_dir, _STEM, previous).exists()
+
+
+# ── TestChunkGenerationIdKeys (chunkrev007 REQ-004) ───────────────────────────
+
+_METADATA = {
+    "url": "http://example.com/page",
+    "title": "Test Page",
+    "lang": "en",
+    "fetched_at": "2026-01-01T00:00:00Z",
+    "etag": None,
+    "last_modified": None,
+    "source_file": "page.json",
+    "chunking_strategy": "text",
+}
+
+_TRIPLES = [("text", "x" * 60, None), ("code", "y" * 60, "normalized")]
+
+# Recorded from the code before the ownership move (20261219), so id drift is visible.
+_GOLDEN_ID = "1d7bfe31ed63d5e5"
+
+
+class TestChunkGenerationIdKeys:
+    """pipeline_utils owns the eight grouping keys and the digest reads them strictly."""
+
+    def test_golden_generation_id_is_stable(self) -> None:
+        """Byte-identical ids for the same keys and triples (REQ-003)."""
+        assert (
+            compute_chunk_generation_id(dict(_METADATA), list(_TRIPLES)) == _GOLDEN_ID
+        )
+
+    def test_key_tuple_follows_declaration_order(self) -> None:
+        """The digest key tuple is derived from the declaration order (REQ-001, REQ-003)."""
+        order = (
+            "url",
+            "title",
+            "lang",
+            "fetched_at",
+            "etag",
+            "last_modified",
+            "source_file",
+            "chunking_strategy",
+        )
+        assert tuple(ChunkMetadata.__annotations__) == order
+        assert _KEY_FIELDS == order
+
+    def test_missing_key_raises_instead_of_hashing_none(self) -> None:
+        """A mapping lacking a grouping key fails loudly (REQ-002)."""
+        mapping = dict(_METADATA)
+        mapping.pop("source_file")
+        with pytest.raises(KeyError):
+            compute_chunk_generation_id(mapping, list(_TRIPLES))
+
+    def test_every_key_changes_the_id(self) -> None:
+        """No grouping key is ignored by the digest (REQ-004)."""
+        base = compute_chunk_generation_id(dict(_METADATA), list(_TRIPLES))
+        for key in _KEY_FIELDS:
+            changed = dict(_METADATA)
+            changed[key] = "changed"
+            assert base != compute_chunk_generation_id(changed, list(_TRIPLES))
+
+    def test_extracted_metadata_keys_equal_declaration(self, tmp_path: Path) -> None:
+        """A real splitter produces exactly the declared keys (REQ-004)."""
+        splitter = _splitter(tmp_path)
+        src = _source(tmp_path)
+        doc = splitter._read_source_data(src)
+        assert doc is not None
+        assert set(splitter._extract_chunk_metadata(doc, src, "text")) == set(
+            ChunkMetadata.__annotations__
+        )

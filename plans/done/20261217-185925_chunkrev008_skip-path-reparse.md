@@ -129,8 +129,8 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Baseline | Pending | — | — | |
-| 2 | Tests and skip branch | In Progress | — | — |  |
-| 3 | Documentation | In Progress | — | — |  |
+| 2 | Tests and skip branch | Completed | — | 20261219-093932 |  |
+| 3 | Documentation | Completed | — | 20261219-093932 |  |
 | 4 | Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -141,8 +141,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261218-230741_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261218-230741_03_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261218-230741_01_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261218-230741_03_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

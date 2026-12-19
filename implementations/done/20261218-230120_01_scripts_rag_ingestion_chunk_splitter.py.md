@@ -76,10 +76,10 @@ Enabling warn_unreachable in `pyproject.toml` (UNK-01), retyping `ChunkDocument`
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-093841 | 20261219-093841 | Both guards deleted from `_is_markdown_source`; at execution they were at `:381` and `:388`, so the procedure's `:370`/`:377` were stale line numbers (all cited constructs found, procedure not stale). Decision order unchanged: extension check, flag check, heading heuristic. `uv run mypy --warn-unreachable scripts/rag/ingestion/chunk_splitter.py` reports nothing after the edit. |
+| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Completed | 20261219-093841 | 20261219-093841 | Written first, green against the unchanged code: `TestIsMarkdownSource::test_empty_content_returns_false_even_when_flag_enabled` (7 passed, six existing tests unmodified). Mutation check: moving the flag check above the extension check fails 3 tests; restored, 7 passed and the `--warn-unreachable` run is clean. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-093841 | 20261219-093841 | Run as one gate pass for the batched run unit (`uv run python tools/run_validation_gates.py --full --base origin/master`): all checks Pass, including ruff, mypy, lint-imports, ast-grep, bandit, pytest, diff-cover at 90%, pre-commit, reference-drift, cited-adr-tests, check_contract_drift and check_module_size. `tests/rag/ingestion` 631 passed. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-093841 | 20261219-093841 | N/A: docs out of scope. The `_is_markdown_source` docstring wording belongs to the chunkrev001 row and stays unmodified. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

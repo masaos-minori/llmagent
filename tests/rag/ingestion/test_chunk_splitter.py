@@ -17,7 +17,7 @@ from unittest.mock import patch
 import orjson
 import pytest
 from rag.enums import IngestionFailureReason
-from rag.exceptions import PipelineValidationError
+from rag.exceptions import ChunkFormatError, PipelineValidationError
 from rag.ingestion.chunk_japanese import ChunkJapaneseMixin
 from rag.ingestion.chunk_splitter import ChunkSplitter, _crawl_to_chunk_document
 from rag.ingestion.pipeline_utils import (
@@ -25,6 +25,7 @@ from rag.ingestion.pipeline_utils import (
     CREATED_BY_BY_TYPE,
     ENVELOPE_SCHEMA_VERSION,
     read_chunk_json,
+    read_pointer,
 )
 from rag.models_data import ChunkDocument, ChunkSettings, CrawlDocument
 from rag.utils import normalize_unicode
@@ -268,6 +269,12 @@ class TestIsMarkdownSource:
     def test_non_md_no_headings_returns_false_even_when_flag_enabled(self) -> None:
         splitter = _make_splitter(md_index_enable=True)
         doc = _make_chunk_doc("page.html", content="plain text")
+        assert splitter._is_markdown_source(doc) is False
+
+    def test_empty_content_returns_false_even_when_flag_enabled(self) -> None:
+        """The empty-content corner the deleted guards never covered: no headings found, so False (chunkrev006 REQ-003)."""
+        splitter = _make_splitter(md_index_enable=True)
+        doc = _make_chunk_doc("page.html", content="")
         assert splitter._is_markdown_source(doc) is False
 
 
@@ -2368,3 +2375,52 @@ class TestCrawlToChunkCarrier:
             data = orjson.loads(chunk_files[0].read_bytes())
             assert data["source_file"] == path.name
             assert data["chunking_strategy"] == strategy
+
+
+# ── TestSkipPath (chunkrev008 REQ-004) ────────────────────────────────────────
+
+
+class TestSkipPath:
+    """The skip decision needs only the pointer and the generation, not the source file."""
+
+    def _first_run(self, tmp_path: Path) -> Path:
+        src = _write_prune_src(tmp_path, "page", _LONG_SINGLE)
+        assert _make_prune_splitter(tmp_path).run_all().processed == 1
+        return src
+
+    def test_skip_names_stem_and_generation_without_reading_the_source(
+        self, tmp_path: Path
+    ) -> None:
+        """Group (a): exactly one INFO skip record naming the stem and the generation id (REQ-004)."""
+        src = self._first_run(tmp_path)
+        generation_id = read_pointer(tmp_path / "chunk", "page")
+        assert generation_id is not None
+        splitter = _make_prune_splitter(tmp_path)
+        mod = sys.modules[type(splitter).__module__]
+        handler = _CaptureHandler()
+        mod.logger.addHandler(handler)
+        try:
+            with patch(
+                "rag.ingestion.chunk_splitter.read_crawl_json",
+                side_effect=ChunkFormatError("source file became unreadable"),
+            ):
+                assert splitter.process_file(src, force=False) == 0
+        finally:
+            mod.logger.removeHandler(handler)
+        info = [r for r in handler.records if r.levelno == logging.INFO]
+        assert len(info) == 1
+        message = info[0].getMessage()
+        assert "page" in message and generation_id in message
+        assert not [r for r in handler.records if r.levelno == logging.ERROR]
+
+    def test_invalid_source_with_active_generation_is_classified_skipped(
+        self, tmp_path: Path
+    ) -> None:
+        """Group (b): an unreadable source whose generation stays active is skipped, not failed (REQ-004)."""
+        src = self._first_run(tmp_path)
+        src.write_bytes(b"{ not valid json")
+        result = _make_prune_splitter(tmp_path).run_all()
+        assert result.skipped == 1
+        assert result.processed == 0
+        assert result.failed == 0
+        assert result.failures == {}

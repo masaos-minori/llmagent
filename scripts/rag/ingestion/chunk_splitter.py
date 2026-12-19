@@ -20,7 +20,7 @@ import sys
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal
 
 import orjson
 from shared.config_loader import ConfigLoader
@@ -37,6 +37,7 @@ from rag.ingestion.pipeline_utils import (
     ARTIFACT_TYPE_CHUNK,
     CREATED_BY_BY_TYPE,
     ENVELOPE_SCHEMA_VERSION,
+    ChunkMetadata,
     build_manifest,
     chunk_file_name,
     cleanup_other_generations,
@@ -121,23 +122,6 @@ def _map_failure_class(exc: BaseException) -> IngestionFailureReason:
     if isinstance(exc, PipelineValidationError):
         return IngestionFailureReason.VALIDATION_FAILED
     return IngestionFailureReason.UNEXPECTED_FAILURE
-
-
-class ChunkMetadata(TypedDict):
-    """Typed dict for document-level metadata shared across chunk files.
-
-    All fields are required: _extract_chunk_metadata always sets all eight keys, so a
-    missing key now fails at construction rather than producing a payload missing a key.
-    """
-
-    url: str
-    title: str
-    lang: str
-    fetched_at: str
-    etag: str | None
-    last_modified: str | None
-    source_file: str
-    chunking_strategy: str
 
 
 def _require_int(cfg: dict, key: str, *, default: int | None = None) -> int:
@@ -291,14 +275,15 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
         if not src_path.exists():
             logger.error("Source file does not exist: %s", src_path)
             return 0
-        if not force and self._generation_is_active(src_path.stem):
-            chunk_doc = self._read_source_data(src_path)
-            if chunk_doc is not None:
+        if not force:
+            generation_id = self._active_generation_id(src_path.stem)
+            if generation_id is not None:
                 logger.info(
-                    "skip (already chunked)",
-                    extra={"url": chunk_doc.url},
+                    "skip %s (already chunked, generation %s)",
+                    src_path.stem,
+                    generation_id,
                 )
-            return 0
+                return 0
         self._clear_leftover_temp_files(src_path.stem)
         chunk_doc = self._read_source_data(src_path)
         if chunk_doc is None:
@@ -332,17 +317,17 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
             )
         return written
 
-    def _generation_is_active(self, stem: str) -> bool:
-        """Return True when *stem* has an active generation that validates completely."""
+    def _active_generation_id(self, stem: str) -> str | None:
+        """Return the active generation id for *stem*, or None when the pointer is absent or validation fails."""
         generation_id = read_pointer(self._chunk_dir, stem)
         if generation_id is None:
-            return False
+            return None
         try:
             validate_generation(self._chunk_dir, stem, generation_id)
         except ChunkFormatError as e:
             logger.warning("active generation of %s is not valid: %s", stem, e)
-            return False
-        return True
+            return None
+        return generation_id
 
     def _clear_leftover_temp_files(self, stem: str) -> None:
         """Remove leftover {stem} temp chunk, manifest, and pointer files of an interrupted run.
@@ -377,15 +362,11 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
         Non-.md files use heuristic detection only when md_index_enable is set.
         """
         url = data.url
-        if not isinstance(url, str):
-            return False
         if url.endswith((".md", ".markdown", ".mdx")):
             return True
         if not self._settings.md_index_enable:
             return False
         content = data.content
-        if not isinstance(content, str):
-            return False
         return (
             len(re.findall(rf"{MARKDOWN_HEADING_RE} .+", content, re.MULTILINE))
             >= MIN_HEADING_LINES_FOR_MARKDOWN
@@ -549,9 +530,7 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
         self._chunk_dir.mkdir(parents=True, exist_ok=True)
         metadata = self._extract_chunk_metadata(data, src_path, chunking_strategy)
         generation_id = compute_chunk_generation_id(metadata, chunks)
-        if read_pointer(
-            self._chunk_dir, stem
-        ) == generation_id and self._generation_is_active(stem):
+        if self._active_generation_id(stem) == generation_id:
             logger.info("generation %s of %s is already active", generation_id, stem)
             return len(chunks)
         pairs: list[tuple[Path, Path]] = []

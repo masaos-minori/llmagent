@@ -40,16 +40,7 @@ _GENERATION_ID_RE = re.compile(r"[0-9a-f]{16}")
 _CHUNK_NAME_RE = re.compile(r"(?P<stem>.+)-(?P<gen>[0-9a-f]{16})-(?P<idx>\d{4,})\.json")
 _MANIFEST_SUFFIX = ".manifest"
 _POINTER_SUFFIX = ".active"
-_KEY_FIELDS = (
-    "url",
-    "title",
-    "lang",
-    "fetched_at",
-    "etag",
-    "last_modified",
-    "source_file",
-    "chunking_strategy",
-)
+
 
 # --- Strict TypedDicts for crawl/chunk payloads (Phase 1) ---
 
@@ -69,6 +60,29 @@ class CrawlJsonPayload(TypedDict):
     artifact_type: str
     created_by: str
     generation_id: str
+
+
+class ChunkMetadata(TypedDict):
+    """Strict TypedDict for the document-level metadata shared across chunk files.
+
+    This module owns the eight grouping keys: the generation-id digest key tuple is
+    derived from the declaration order below. All eight keys are required by static
+    typing and the digest reads them with strict indexing, so a mapping missing one
+    raises KeyError at digest time instead of hashing a placeholder.
+    """
+
+    url: str
+    title: str
+    lang: str
+    fetched_at: str
+    etag: str | None
+    last_modified: str | None
+    source_file: str
+    chunking_strategy: str
+
+
+# Declaration order is the grouping contract the golden generation ids depend on.
+_KEY_FIELDS = tuple(ChunkMetadata.__annotations__)
 
 
 def validate_envelope(data: dict[str, Any], expected_type: str, label: str) -> str:
@@ -124,7 +138,7 @@ def compute_chunk_generation_id(
     yields the same id.
     """
     return _digest16(
-        [metadata.get(key) for key in _KEY_FIELDS] + [[list(c) for c in chunks]]
+        [metadata[key] for key in _KEY_FIELDS] + [[list(c) for c in chunks]]
     )
 
 

@@ -5,12 +5,12 @@ Remove the full source parse from the already-chunked skip branch of `ChunkSplit
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- Modify: `scripts/rag/ingestion/chunk_splitter.py` — the skip branch of `process_file` (`:283-290`), `_generation_is_active` (`:324`) renamed and retyped to `_active_generation_id(stem) -> str | None`, and its other caller in `_write_chunk_files` (`:538`).
+- Modify: `scripts/rag/ingestion/chunk_splitter.py` — the skip branch of `process_file` (`:283-290`), the helper that was named _generation_is_active at `:324`, renamed and retyped to `_active_generation_id(stem) -> str | None`, and its other caller in `_write_chunk_files` (`:538`).
 - Companion test file: `tests/rag/ingestion/test_chunk_splitter.py` — the new `TestSkipPath` (new) class (Plan row 2, covered here per the companion rule).
 
 ## Assumptions
 
-- Adversarial verification (20261218) against HEAD `09c92f60d` confirmed the Plan claims: the skip branch reads the whole source only to log `chunk_doc.url` via `extra=` at `chunk_splitter.py:284-289`; `_read_source_data` (`:460`) already logs `ERROR "skip <name>: <error>"` when the read fails, so the Issue's "silent case" premise is false and the Plan's Step 2 correction stands; `_generation_is_active` (`:324`) returns `bool` and has exactly two callers (`:283`, `:538`); the shared formatter serializes only known keys, so the `url` extra is not observable in the JSON log (`docs/21_rag/rag_05_03-logging.md:49`, re-verified after its post-freeze change); no test asserts the skip record (`skip (already chunked)` appears only in the source).
+- Adversarial verification (20261218) against HEAD `09c92f60d` confirmed the Plan claims: the skip branch reads the whole source only to log `chunk_doc.url` via `extra=` at `chunk_splitter.py:284-289`; `_read_source_data` (`:460`) already logs `ERROR "skip <name>: <error>"` when the read fails, so the Issue's "silent case" premise is false and the Plan's Step 2 correction stands; the helper that was named _generation_is_active at `:324` returned `bool` and had exactly two callers (`:283`, `:538`); the shared formatter serializes only known keys, so the `url` extra is not observable in the JSON log (`docs/21_rag/rag_05_03-logging.md:49`, re-verified after its post-freeze change); no test asserts the skip record (`skip (already chunked)` appears only in the source).
 - `check_evidence_freshness.py` flagged `docs/21_rag/rag_05_03-logging.md` and `scripts/rag/ingestion/pipeline_utils.py` as changed since the evidence revision; both re-verified above; no Plan correction needed.
 - UNK-01 trade-off accepted as recommended: dropping the parse removes the per-run ERROR for an unreadable artifact that still has a valid active generation; its chunks remain valid and the artifact is read (and reported) whenever the stage needs it (`force=True` or no active generation). UNK-02/UNK-03 stay owner questions; classification is unchanged.
 - Landing order: the Plan's Scope Dependency places this Plan after chunkrev007 (whose seq 01 procedure edits the digest statements in `_write_chunk_files`, the helper's other caller). Cross-plan overlap on this file (11 Frozen Plans); `tools/compute_plan_dependency_order.py` reports this Plan `Ready` at position 8. Sequencing dependency, not a conflict.
@@ -31,7 +31,7 @@ N/A: keeping the parse and logging explicitly is the recorded alternative in the
 ### Procedure
 1. Run the baseline: `uv run pytest tests/rag/ingestion/test_chunk_splitter.py -q` with the classification tests green (Plan phase 1).
 2. Before editing the code, add the companion `TestSkipPath` (new) (see Companion test files) (Plan phase 2 order: tests and branch in one phase; write the test first so (a) drives the shape).
-3. Rename `_generation_is_active` (`:324`) to `_active_generation_id(self, stem: str) -> str | None`, returning the validated active generation id or `None` when the pointer is absent or validation fails; keep the existing WARNING for an invalid generation (REQ-002).
+3. Rename the helper that was named _generation_is_active at `:324` to `_active_generation_id(self, stem: str) -> str | None`, returning the validated active generation id or `None` when the pointer is absent or validation fails; keep the existing WARNING for an invalid generation (REQ-002).
 4. Rewrite the skip branch (`:283-290`): `generation_id = self._active_generation_id(src_path.stem)`; when not `None`, log `logger.info("skip %s (already chunked, generation %s)", src_path.stem, generation_id)` — format arguments, no `extra=`, no `_read_source_data` call — and return 0; when `None`, fall through to the rebuild path as today (REQ-001, REQ-003).
 5. Update the `_write_chunk_files` condition at `:538` to use `self._active_generation_id(stem)` (the condition already compares `read_pointer(...) == generation_id`; keep its meaning) (REQ-002).
 
@@ -80,10 +80,10 @@ The cost of `validate_generation` on the skip path (documented behavior), separa
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-093841 | 20261219-093841 | Test-first order kept. the helper formerly named _generation_is_active renamed to `_active_generation_id(self, stem) -> str or None` (`:320`), returns the validated active generation id or None, existing WARNING kept. Skip branch (`:273`, procedure cited `:283-290`, stale by 11 lines) performs no read and builds no `ChunkDocument`: format-argument INFO message naming the stem and the generation id, no `extra=`. Write-path condition (`:549`) is `if self._active_generation_id(stem) == generation_id:`, same meaning. Classification and return values unchanged. |
+| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_chunk_splitter.py`) | Completed | 20261219-093841 | 20261219-093841 | `TestSkipPath` added with `_CaptureHandler`: (a) second run with `force=False` and `read_crawl_json` patched to raise emits exactly one INFO record naming the stem and the generation id with no ERROR record (pins the no-read branch); (b) a source that became invalid JSON while its generation stays active is classified `skipped` by `run_all` (2 passed). Mutation evidence with restore: re-inserting the `_read_source_data` call on the skip branch fails (a); returning `True` instead of the id from the helper fails both tests (2 failed); restored, 2 passed. `TestRunAllAndMainExitStatus` and `TestGenerationScopedLayout` unmodified. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-093841 | 20261219-093841 | mypy and ruff clean on the file; `check_module_size` clean; full gate run green once for the run unit, `tests/rag/ingestion` 631 passed. The accepted behavior delta is the lost per-run ERROR for an unreadable source whose generation stays active (UNK-01 recommendation). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-093841 | 20261219-093841 | Documentation is the seq 03 procedure's row; the wording of the added docs sentence agrees with this message text (stem and generation id, no source read). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

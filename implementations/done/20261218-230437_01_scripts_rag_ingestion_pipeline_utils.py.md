@@ -78,10 +78,10 @@ The key set and its order (UNCHANGED; UNK-02 owner question), the envelope liter
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_generation_lifecycle.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-093841 | 20261219-093841 | Executed in the batch order: companion tests and the golden id first, then the move. `ChunkMetadata` now at `pipeline_utils.py:65` next to `CrawlJsonPayload`/`ChunkJsonRaw` with fields, order and optionality unchanged; the literal tuple replaced by `_KEY_FIELDS = tuple(ChunkMetadata.__annotations__)` (`:85`); the digest reads `metadata[key]` (`:141`); docstring states the guarantee that holds. Sibling `.get` uses in the crawl/candidate helpers untouched. Module 21102 B, inside the 32768 B gate. |
+| 2 | Add or update tests per Validation plan (companion `tests/rag/ingestion/test_generation_lifecycle.py`) | Completed | 20261219-093841 | 20261219-093841 | `TestChunkGenerationIdKeys` added (5 tests) with the golden id `1d7bfe31ed63d5e5` recorded from the code before any edit; golden and order pins green before and after. Mutation evidence with restore: reverting to `.get` fails the strict-lookup test (1 failed, 4 passed); swapping `url` and `title` declaration order fails the golden and order tests (2 failed, 3 passed); restored, 5 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-093841 | 20261219-093841 | mypy, ruff, `check_module_size`, `PYTHONPATH=scripts uv run lint-imports` and the full gate run green. `check_contract_drift.py` reported the eight grouping keys as writer-versus-reader drift after the move: `check_contract_drift.py` resolves `{**metadata}` only for a TypedDict defined in the writer's own module, so the relocated type became a false positive. Added the minimal resolver `_imported_typed_dicts` (skips unreadable or non-TypedDict imports), 2 tests plus fixtures; 13 tests pass and the checker reports no drift. Recorded as an out-of-target-file change needed to keep the gate honest. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-093841 | 20261219-093841 | Documentation is the seq 04 procedure's row: the ownership sentence added to the section 3.1 paragraph; no key list, wording agrees with the moved docstring. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

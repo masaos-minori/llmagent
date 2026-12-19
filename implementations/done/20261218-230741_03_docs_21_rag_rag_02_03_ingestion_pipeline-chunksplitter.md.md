@@ -66,10 +66,10 @@ Classification questions (UNK-02, UNK-03), the `validate_generation` cost discus
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | N/A: doc-only row, no tests added | Pending | — | — | |
-| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the documentation update |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-093841 | 20261219-093841 | One sentence added after the skip sentence in the section 3.1 paragraph (line 33): a skip is identified by the source stem and the active generation id, which its log record names, and the skip decision reads only the pointer and the generation, not the source file. Intent level only, no log format details, one claim per sentence. |
+| 2 | N/A: doc-only row, no tests added | Completed | 20261219-093841 | 20261219-093841 | N/A: doc-only row, nothing added. |
+| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261219-093841 | 20261219-093841 | `check_docs_consistency.py --domain rag` and `check_docs_content_policy.py --strict` clean; full gate run green once for the run unit. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-093841 | 20261219-093841 | This document is the documentation update; the sentence is the update itself. Earlier sentences on this page (3.1.1, 3.1.2, the chunkrev007 ownership sentence) intact. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -177,6 +177,22 @@ def _reader_source(extra: str) -> str:
     )
 
 
+# Fixture for the imported-TypedDict case: the writer consumes a shared TypedDict.
+_SHARED_SOURCE = (
+    "from typing import TypedDict\n\n\nclass Meta(TypedDict):\n"
+    "    alpha_key: str\n    beta_key: int\n"
+)
+
+_SHARED_SOURCE_WITHOUT_BETA = (
+    "from typing import TypedDict\n\n\nclass Meta(TypedDict):\n    alpha_key: str\n"
+)
+
+_IMPORTER_WRITER_SOURCE = (
+    "from demo.shared import Meta\n\n\ndef build_payload(meta: Meta) -> dict:\n"
+    "    payload = {**meta}\n    return payload\n"
+)
+
+
 class TestArtifactPairSubCheck:
     def _fixture(
         self,
@@ -216,6 +232,34 @@ class TestArtifactPairSubCheck:
         assert len(findings) == 1
         issue = findings[0]
         assert issue.key == "orphan_key"
+        assert issue.file == "scripts/demo/reader.py"
+        assert issue.other_file == "scripts/demo/writer.py"
+
+    def test_imported_typed_dict_resolves_the_spread(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A writer that imports its TypedDict from another module still resolves {**meta}."""
+        _write(tmp_path, "scripts/demo/shared.py", _SHARED_SOURCE)
+        _write(tmp_path, "scripts/demo/writer.py", _IMPORTER_WRITER_SOURCE)
+        _write(tmp_path, "scripts/demo/reader.py", _reader_source(""))
+        monkeypatch.setattr(
+            "tools.check_contract_drift.ARTIFACT_CONTRACT_PAIRS", (_DEMO_PAIR,)
+        )
+        assert _artifact_key_drift(tmp_path) == []
+
+    def test_imported_typed_dict_missing_a_key_names_both_files(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _write(tmp_path, "scripts/demo/shared.py", _SHARED_SOURCE_WITHOUT_BETA)
+        _write(tmp_path, "scripts/demo/writer.py", _IMPORTER_WRITER_SOURCE)
+        _write(tmp_path, "scripts/demo/reader.py", _reader_source(""))
+        monkeypatch.setattr(
+            "tools.check_contract_drift.ARTIFACT_CONTRACT_PAIRS", (_DEMO_PAIR,)
+        )
+        findings = _artifact_key_drift(tmp_path)
+        assert len(findings) == 1
+        issue = findings[0]
+        assert issue.key == "beta_key"
         assert issue.file == "scripts/demo/reader.py"
         assert issue.other_file == "scripts/demo/writer.py"
 

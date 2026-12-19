@@ -236,6 +236,41 @@ def _config_dto_drift(root: Path) -> list[Issue]:
 # ── sub-check 3: artifact writer payload keys versus strict reader key sets ──
 
 
+def _imported_typed_dicts(
+    root: Path, writer_file: str, tree: ast.Module, names: set[str]
+) -> dict[str, set[str]]:
+    """Return {name: field names} for *names* that name a TypedDict imported from another module.
+
+    A writer that consumes a shared TypedDict imports it instead of defining it, so the
+    spread `{**metadata}` still has to resolve. The module path is resolved under the
+    package root of *writer_file* (the first path segment, `scripts` in this repository);
+    an import whose module cannot be read or parsed, or whose name is not a TypedDict
+    there, is skipped rather than reported.
+    """
+
+    package_root = Path(writer_file).parts[0]
+    result: dict[str, set[str]] = {}
+    for node in tree.body:
+        if not isinstance(node, ast.ImportFrom) or node.level or not node.module:
+            continue
+        for alias in node.names:
+            if alias.name not in names or alias.name in result:
+                continue
+            path = (
+                root / package_root / Path(*node.module.split(".")).with_suffix(".py")
+            )
+            if not path.is_file():
+                continue
+            try:
+                other = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            except (OSError, SyntaxError):
+                continue
+            fields = _typed_dict_fields(other).get(alias.name)
+            if fields:
+                result[alias.name] = fields
+    return result
+
+
 def _writer_payload_keys(root: Path, pair: ArtifactContractPair) -> set[str]:
     tree = _parse(root, pair.writer_file)
     func = _find_function(tree, pair.writer_symbol, "writer", pair.writer_file)
@@ -244,6 +279,9 @@ def _writer_payload_keys(root: Path, pair: ArtifactContractPair) -> set[str]:
         arg.arg: _annotation_name(arg.annotation)
         for arg in func.args.args + func.args.kwonlyargs
     }
+    typed_dicts |= _imported_typed_dicts(
+        root, pair.writer_file, tree, set(annotations.values()) - set(typed_dicts)
+    )
     keys: set[str] = set()
     for node in ast.walk(func):
         if isinstance(node, ast.Assign | ast.AnnAssign):
@@ -268,7 +306,7 @@ def _dict_keys(
     for key, value in zip(literal.keys, literal.values, strict=True):
         if key is None:
             # {**metadata} expansion: resolve a parameter annotated with a
-            # TypedDict defined in the same module.
+            # TypedDict, defined in this module or imported from another one.
             if isinstance(value, ast.Name):
                 annotated = annotations.get(value.id, "")
                 keys.update(typed_dicts.get(annotated, set()))

@@ -64,10 +64,10 @@ The key set and order (UNCHANGED), the other pages of the rag docs, and sections
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | N/A: doc-only row, no tests added | Pending | — | — | |
-| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the documentation update |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-093841 | 20261219-093841 | One sentence added after the payload-shapes sentence in the section 3.1 paragraph: the grouping keys are owned by `ChunkMetadata`, the digest takes them in declaration order, and a mapping missing one raises instead of hashing a placeholder. No key names listed. Read back after the seq 01/02 edits: the existing attribution sentence is now true against the code. |
+| 2 | N/A: doc-only row, no tests added | Completed | 20261219-093841 | 20261219-093841 | N/A: doc-only row, nothing added. |
+| 3 | Run the docs checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261219-093841 | 20261219-093841 | `check_docs_consistency.py --domain rag` and `check_docs_content_policy.py --strict` clean; the full gate run for the run unit green. Sentences added by chunkrev001 (3.1.1) and chunkrev004 (3.1.2) intact. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-093841 | 20261219-093841 | This document is the documentation update; the sentence is the update itself. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

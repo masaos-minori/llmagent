@@ -65,10 +65,10 @@ The digest function and key tuple (seq 01), `ChunkJsonRaw` and `is_already_proce
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261219-093841 | 20261219-093841 | Local `ChunkMetadata` definition deleted and the name added to the existing `pipeline_utils` import block (alphabetical position, `:40`). `TypedDict` was dropped from the typing import because nothing else in the module used it (`Literal` is still used by `FileOutcome.status`). The module defines no copy of the eight names; use sites unchanged. Module 29906 B (grew by the chunkrev008 skip-branch edit in the same batch, still inside the gate). |
+| 2 | Add or update tests per Validation plan | Completed | 20261219-093841 | 20261219-093841 | No tests added on this row; `test_chunk_splitter.py` assertions pass unmodified, pinned by seq 01's companion class (`TestChunkPayloadKeyContract` and `TestGenerationScopedLayout` untouched). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261219-093841 | 20261219-093841 | mypy and ruff clean on the file, `check_module_size` and `PYTHONPATH=scripts uv run lint-imports` clean (no new layer edge: the import already existed), full gate run green once for the run unit. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261219-093841 | 20261219-093841 | N/A: documentation is seq 04's row, not this one. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
