@@ -35,7 +35,7 @@ Each retained script adds a row to `tools/TOOL_DESCRIPTIONS.md` (224 KB) and a h
 The `toolinv001` triage ended with "a later run of the inventory will list [the kept tools] as unreferenced; ... left to the next triage". Nine tools were added after it (the 2026-12-15 to 2026-12-20 batches) and the earlier kept set was never re-examined; this Plan is that next triage. Nothing is failing and no usage is proven, so the priority stays Low.
 
 ## Implementation Intent
-Classify first, in this Plan's Design table, with the rules of the recorded triage: `R1` a script whose originating Plan or procedure is archived and whose rewritten tree state is verified is retired; `R2` a script whose operation is cycle-scoped or general is kept with its reason; `R3` a thin wrapper is retired. Apply a disposition only where it needs no new decision: the two finished one-shots and the closed Phase 4 family. Everything else keeps its recorded reason. Before the first deletion the maintainer confirms the table, which is the veto surface. Each cluster is one revertable change that removes scripts, tests, and description rows together.
+Classify first, in this Plan's Design table, with the rules of the recorded triage: `R1` a script whose originating Plan or procedure is archived and whose rewritten tree state is verified is retired; `R2` a script whose operation is cycle-scoped or general is kept with its reason; `R3` a thin wrapper is retired. Apply a disposition only where it needs no new decision: the two finished one-shots and the closed Phase 4 family. Everything else keeps its recorded reason. Before the first deletion the maintainer confirms the table, which is the veto surface. The whole retirement is one release unit and one revertable change that removes scripts, tests, and description rows together; the clusters are executed in order (cluster 1, then cluster 2) but validated and committed once.
 
 ## Requirements
 - `REQ-001`: Every public tool that no file under the Issue's corpus names has a recorded classification with evidence (Design, Dispositions). The 13 `toolinv001` keeps and the two `citetool001` keeps stand unless a changed fact is recorded.
@@ -160,7 +160,7 @@ Path classification: Path B. The Plan has 16 target rows, removes tools, and edi
 - `D1` — Retire eight scripts and keep the rest. The examined alternative was the Issue's proposed groups: retire the whole audit family (rejected: decision `D3` of the `toolinv001` triage kept its driver and decision tools deliberately and `UNK-02` is open, and it would orphan the helper modules the Issue puts out of scope) and retire all five of its Group A (rejected: three were kept by that triage with a stated reason, and `tools/check_import_cycles.py` is a general read-only aid). Compatibility impact: eight commands disappear; no surviving command changes.
 - `D2` — Re-use the recorded rules, not new ones. `R1` to `R3` of the `toolinv001` triage decide each entry, and a recorded keep is overturned only by a changed fact. No such fact was found, so all 15 earlier keeps stand.
 - `D3` — Record the inventory as the existing recorded command, as decision `D4` of that triage did; no inventory tool is added (it would be unreferenced itself). The Dispositions table below is this Plan's inventory output and the `Tool lifecycle` run line is updated with the post-change counts.
-- `D4` — Two removal clusters, one change each: cluster 1 (rows 1 and 2, plus their description rows) and cluster 2 (rows 3 to 14, plus their description rows). A script, its tests, and its description rows always land together, so no phase leaves a failing test or a failing sync check; a wrong removal is one revert.
+- `D4` — Two removal clusters executed in order, landed as one release unit: cluster 1 (rows 1 and 2) and cluster 2 (rows 3 to 14), then the description file (row 15). A script, its tests, and its description rows always land together, because the sync check fails for a deleted script until its rows are gone; a wrong removal is one revert. Corrected at procedure generation: the first draft split the clusters into two changes, which the one-document-per-file order (row 15 last) cannot validate.
 - `D5` — The maintainer's confirmation (REQ-002) is a gate inside Phase 1 and a second gate at Phase 2 for `UNK-02`. Without it the Plan stays document-only, which matches the Issue's instruction to delete nothing before approval.
 
 ### Dispositions (REQ-001 record; the 51 unreferenced public tools at HEAD `37b0d1e4c`)
@@ -195,7 +195,7 @@ Rules applied: `R1` finished one-shot with archived Plan and verified tree state
    - [ ] Run the whole-word search for the eight names (`AC-7`), `tools/check_skill_size.py`, `tools/check_skills_references.py`, `run_validation_gates.py` fast mode, and the full default selection compared with the pre-change baseline (`REQ-007`, `REQ-008`; `tools/TOOL_DESCRIPTIONS.md`).
 
 ### Release units
-N/A: no release unit
+**Unit**: tool-retirement | **Phases**: 1, 2, 3 | **Reason**: the one description-file document (row 15) removes the rows of every script deleted in Phases 1 and 2, and `tools/check_tool_descriptions_sync.py` reports a description row whose script is gone (`tools/check_tool_descriptions_sync.py:136` `stale = sorted(documented - live)`), so no deletion phase passes validation before that document is done.
 
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
@@ -207,7 +207,7 @@ N/A: no release unit
 | Whole change | Gates and full suite | `uv run python tools/run_validation_gates.py`; full default selection with `--junitxml`, then `uv run python tools/compare_test_baseline.py <junit>` | No Fail or Blocked; failing set unchanged (`AC-8`); `diff-cover` has nothing to measure |
 
 ## Risks
-- **Risk**: A retired script is still used by hand and its removal surprises someone → **Mitigation**: the `toolinv001` rule applies: git history restores it with one `git revert` of the removal commit, the table is confirmed by the maintainer first (REQ-002), and each cluster is one commit.
+- **Risk**: A retired script is still used by hand and its removal surprises someone → **Mitigation**: the `toolinv001` rule applies: git history restores it with one `git revert` of the removal commit, the table is confirmed by the maintainer first (REQ-002), and the whole retirement is one commit (a release unit).
 - **Risk**: The Phase 4 family is needed for another taxonomy pass (644 test modules carry no marker) → **Mitigation**: `UNK-02` gate before Phase 2; if the answer is yes, rows 3 to 14 are not executed and the Plan completes with Phase 1 and Phase 3 only.
 - **Risk**: `tools/TOOL_DESCRIPTIONS.md` has 144 commits in 30 days, so the row removals conflict with a concurrent change → **Mitigation**: edit that file in the same change as the removal, fetch just before the edit, and let `git-commit-and-sync` abort and report on a rebase conflict.
 - **Risk**: Another tool or doc names a retired script in a form the search missed (a dynamic name) → **Mitigation**: `tools/scan_change_consumers.py` and a whole-word search ran in Step 3; the implementation repeats the search immediately before each removal (`rules/pipeline.md` "Retiring a tool") and the full-suite comparison (`AC-8`) catches an import error.
@@ -219,9 +219,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: confirm the dispositions, retire the two finished one-shots and their description rows | Pending | — | — | |
-| 2 | Phase 2: retire the Phase 4 taxonomy family, its six tests, and their description rows | Pending | — | — | |
-| 3 | Phase 3: correct the stale reason, record the new inventory run, verify the whole change | Pending | — | — | |
+| 1 | Phase 1: confirm the dispositions, retire the two finished one-shots and their description rows | In Progress | — | — |  |
+| 2 | Phase 2: retire the Phase 4 taxonomy family, its six tests, and their description rows | In Progress | — | — |  |
+| 3 | Phase 3: correct the stale reason, record the new inventory run, verify the whole change | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -231,7 +231,16 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261220-113807_01_tools_close_memo3_docs.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261220-113807_02_tools_apply_gate_docstring_convergence.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261220-113807_03_tools_close_phase4_cycles.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261220-113807_05_tools_apply_phase4_cycle.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261220-113807_07_tools_fix_procedure_records.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261220-113807_09_tools_build_taxonomy_records.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261220-113807_11_tools_apply_test_taxonomy_markers.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261220-113807_13_tools_render_template.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261220-113807_15_tools_TOOL_DESCRIPTIONS.md.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261220-113807_16_tools_check_tool_descriptions_sync.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -268,3 +277,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Constraints and AI Implementation Instruction (no deletion before owner approval); `rules/pipeline.md` Retiring a tool | N/A: verification only, no file row | 1, 2 | AC-2 | AC-2 review of the Phase 1 record before the first git rm | Explicit in issue |
 | REQ-007 | Issue Acceptance Criteria (no remaining file names a removed tool) | N/A: verification only, no file row | 3 | AC-7 | whole-word search for the eight names outside the archive directories | Explicit in issue |
 | REQ-008 | Issue Testing Expectations; full default selection red at HEAD | N/A: verification only, no file row | 3 | AC-8 | uv run python tools/compare_test_baseline.py on junit XML before and after | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-113807 -->
