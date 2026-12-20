@@ -7,18 +7,18 @@
 Medium
 
 ## Scope
-- **In-Scope**: `scripts/agent/commands/utils.py` (the `__all__` block at `:16-20` and the `error` field at `:23-31`), the argument-parsing test module `tests/agent/commands/test_command_arg_parsing.py` (raise-path and field-set tests), and the reference-table gate re-run.
+- **In-Scope**: `scripts/agent/commands/utils.py` (the `__all__` block at `:17-21` and the `error` field at `:31`, the `ParsedArgs` dataclass block at `:24-31`), the argument-parsing test module `tests/agent/commands/test_command_arg_parsing.py` (raise-path and field-set tests), and the reference-table gate re-run.
 - **Out-of-Scope**: `CommandParseError`, which is the next Issue in this batch and stays unmerged with this decision; the usage-error `[usage]` rendering in `scripts/agent/commands/registry.py:145-159`; any merge in the commands package under `ADR-019`; the memory package's `__all__` surface, tracked in the memory batch; any change to parsing behavior or the raise path.
 - **Dependencies**: `ADR-019` (`docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md`) for the candidate rule; this Plan requests none. `registry/manifests/agent_api.yaml` and `docs/23_agent/agent_14_reference-api-subpackages-generated.md` must stay consistent as derived artifacts. Within this Plan the raise-path test lands before the field removal, per the Issue, and all rows land in one commit because the field-set test asserts the post-removal shape.
 
 ## Background
-- `scripts/agent/commands/utils.py:23-31` defines `ParsedArgs` with `error: str | None = None  # None = parse success` (checked in Step 2).
-- `parse_command_args` (`:34-56`) never assigns `error`; it only fills `subcommand`, `positional`, and `flags` (checked in Step 2).
-- No code reads the field: every `result.error` occurrence in `scripts/` belongs to a different result type (`scripts/agent/startup_component_init.py:142-143`, `scripts/agent/mcp_call_recovery.py:203`, `scripts/agent/services/mcp_health.py:512-517`, `scripts/agent/memory/ingestion.py:240`); no test constructs `ParsedArgs` by name outside the module itself or reads `error` (checked in Step 2/3 consumer scan).
-- The command layer reports usage errors by raising: `parse_int_arg` (`:63-88`) raises `CommandValidationError`, and `scripts/agent/commands/registry.py:145-159` renders `CommandValidationError`, `CommandParseError`, and `CommandDispatchError` as `[usage]` (checked in Step 2).
-- `scripts/agent/commands/utils.py:16-20` declares `__all__` with three names; no consumer star-imports the module, and the three production consumers (`cmd_context.py:26`, `cmd_session.py:28`, `db_session_ops.py:16`) import `parse_command_args` and `parse_int_arg` by name through normal imports (checked in Step 3). The Issue's statement that no tool reads `__all__` is slightly overstrong: `tools/scan_reexport_usage.py` parses `__all__` blocks as an ad hoc scanner, but it is not a registered gate and runs on an ad hoc tree, not on this module as a contract; the claim is reported as an observation, not changed.
-- The API manifest (`registry/manifests/agent_api.yaml:136-143`) and the generated reference row (`docs/23_agent/agent_14_reference-api-subpackages-generated.md:57-58`) record the names by file path from the definitions, not from the declared surface; the field removal does not change any signature or summary, so the derived artifacts stay consistent and are re-checked, not hand-edited (checked in Step 2).
-- Graph at HEAD `7a1e0d968` (`tools/scan_import_graph.py`): `agent.commands.utils` fan-in 3 (`cmd_context.py`, `cmd_session.py`, `db_session_ops.py` per the Issue, confirmed at HEAD), fan-out 1 (`agent.commands.exceptions`), no cycle; the module is 2711 B, above the `ADR-019` 2 KB limit, so it is outside the candidate rule; the change adds no edge, so the recorded status does not change (checked in Step 2/3).
+- `scripts/agent/commands/utils.py:24-31` defines `ParsedArgs`; the `error: str | None = None  # None = parse success` field is `:31` (checked in Step 2, line numbers re-verified 2026-12-20; the Plan previously cited `:23-31`, where `:23` is the blank line before the decorator).
+- `parse_command_args` (`:34-58`, the Plan previously cited `:34-56`, which stops before `return result` at `:58`) never assigns `error`; it only fills `subcommand`, `positional`, and `flags` (checked in Step 2).
+- No code reads the field: the `result.error` hits in `scripts/` are `scripts/agent/startup_component_init.py:142-143` and `scripts/agent/mcp_call_recovery.py:203`, both different result types; the two other lines the Plan named are different constructs, `result.errors` (plural list) at `scripts/agent/services/mcp_health.py:512-517` and `embed_result.error_kind` at `scripts/agent/memory/ingestion.py:240`, so neither is a `result.error` read (checked in Step 2/3, re-verified 2026-12-20). No test constructs `ParsedArgs` by name outside the module or reads `error`; a repository-wide search for `ParsedArgs` returns only `scripts/agent/commands/utils.py` and the two generated documentation rows (checked 2026-12-20).
+- The command layer reports usage errors by raising: `parse_int_arg` (`:61-89`, the raise paths at `:75-88`; the Plan previously cited `:63-88`, which is the body without the signature) raises `CommandValidationError`, and `scripts/agent/commands/registry.py:145-159` renders `CommandValidationError`, `CommandParseError`, and `CommandDispatchError` as `[usage]` (checked in Step 2).
+- `scripts/agent/commands/utils.py:17-21` declares `__all__` with three names (the Plan previously cited `:16-20`, which starts on the blank line before it; re-verified 2026-12-20); no consumer star-imports the module, and the three production consumers (`scripts/agent/commands/cmd_context.py:26`, `scripts/agent/commands/cmd_session.py:28`, `scripts/agent/commands/db_session_ops.py:16`) import `parse_command_args` and `parse_int_arg` by name through normal imports (checked in Step 3). The Issue's statement that no tool reads `__all__` is slightly overstrong: `tools/scan_reexport_usage.py` parses `__all__` blocks as an ad hoc scanner, but it is not a registered gate (`rules/tool-gates.md` has no row for it; `tools/TOOL_DESCRIPTIONS.md:180` records it as a read-only planning aid for `issue-to-plan` Step 3) and runs on an ad hoc tree, not on this module as a contract; the claim is reported as an observation, not changed.
+- The API manifest (`registry/manifests/agent_api.yaml:134-148`, three rows: `ParsedArgs` `:134-138`, `parse_command_args` `:139-143`, `parse_int_arg` `:144-148`; the Plan previously cited `:136-143`) and the generated reference rows (`docs/23_agent/agent_14_reference-api-subpackages-generated.md:57-59`, the Plan previously cited `:57-58`, which omits the `parse_int_arg` row at `:59`) record the names by file path from the definitions, not from the declared surface; `tools/generate_reference_table.py:322-346` (`_extract_public_top_level_symbols`) takes names from top-level `ast` class and function definitions, so removing `__all__` cannot change the generated rows, and the field removal changes no signature or summary, so the derived artifacts stay consistent and are re-checked, not hand-edited (checked in Step 2, re-verified 2026-12-20).
+- Graph at HEAD `7a1e0d968` (`tools/scan_import_graph.py`): `agent.commands.utils` fan-in 3, fan-out 1 (`agent.commands.exceptions`), no cycle; the module is 2711 B, above the `ADR-019` 2 KB limit, so it is outside the candidate rule; the change adds no edge, so the recorded status does not change (checked in Step 2/3, counts re-verified 2026-12-20 at HEAD `b2339ae3b`: fan-in 3, fan-out 1, no cycle, 2711 B; the three consumers are `scripts/agent/commands/cmd_context.py`, `scripts/agent/commands/cmd_session.py`, `scripts/agent/commands/db_session_ops.py`).
 - `tests/agent/commands/test_command_arg_parsing.py` is the argument-parsing test module; it already pins the `parse_int_arg` raise path for invalid and out-of-range input and imports `parse_int_arg` by name (`:18`); it does not name `ParsedArgs`, so the added tests extend this module (checked in Step 2).
 - The retired-symbol scan pattern (`tests/tools/test_removed_memory_surface_scan.py`) is the model for the field-set regression test (checked in Step 2).
 
@@ -34,7 +34,7 @@ Record the decision first, then act on the recommended branches: remove the `err
 ## Requirements
 - `REQ-001`: the two decisions are recorded before the file changes: the `error` field is a leftover to remove, and `__all__` is recorded as non-contract — recommended branch, remove — because no consumer imports through the declared surface and no registered gate reads it; both remain pending owner confirmation.
 - `REQ-002`: `scripts/agent/commands/utils.py` has no field the parser never sets: `error` and its comment are removed from `ParsedArgs`; no error-returning path is added to the parser.
-- `REQ-003`: no unconsumed declared surface remains: `__all__` (`:16-20`) is removed under the non-contract decision; the contract branch, if the owner chooses it, requires a named consumer and is not executed in this Plan.
+- `REQ-003`: no unconsumed declared surface remains: `__all__` (`scripts/agent/commands/utils.py:17-21`) is removed under the non-contract decision; the contract branch, if the owner chooses it, requires a named consumer and is not executed in this Plan.
 - `REQ-004`: `tests/agent/commands/test_command_arg_parsing.py` is extended, before the field removal, with the raise-path assertion locking `CommandValidationError` as the parse-failure mechanism, and a field-set regression test asserting `ParsedArgs` has exactly `subcommand`, `positional`, and `flags`; existing pins stay green.
 - `REQ-005`: the derived artifacts stay consistent: `registry/manifests/agent_api.yaml` and `docs/23_agent/agent_14_reference-api-subpackages-generated.md` are regenerated or re-checked by the gate, not hand-edited; no behavior-level documentation changes because the `[usage]` rendering documentation is already correct.
 - `REQ-006`: `uv run pytest tests/agent/commands/`, `uv run python tools/check_docs_consistency.py`, `uv run python tools/generate_reference_table.py --check`, `uv run lint-imports` (10 kept, 0 broken), and `uv run python tools/run_validation_gates.py` pass.
@@ -44,7 +44,7 @@ Record the decision first, then act on the recommended branches: remove the `err
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/commands/utils.py` | Modify | Remove the `error` field and its comment (`:23-31`) from `ParsedArgs` and remove the `__all__` block (`:16-20`); change no parsing behavior or raise path. | `REQ-002`, `REQ-003` | `scripts/agent/commands/utils.py:16-20,23-31,34-56` the declared surface, the field, and the parser; 2711 B, outside the `ADR-019` rule, fan-in 3 (checked in Step 2/3). | `tests/agent/commands/test_command_arg_parsing.py` | Verified |
+| `scripts/agent/commands/utils.py` | Modify | Remove the `error` field and its comment (`:31`) from `ParsedArgs` (the dataclass block is `:24-31`) and remove the `__all__` block (`:17-21`); change no parsing behavior or raise path. | `REQ-002`, `REQ-003` | `scripts/agent/commands/utils.py:17-21,31,34-58` the declared surface, the field, and the parser; 2711 B, outside the `ADR-019` rule, fan-in 3 fan-out 1 (checked in Step 2/3, line numbers re-verified 2026-12-20; the Plan previously cited `:16-20,23-31,34-56`, where `:16` and `:23` are blank lines and `:34-56` stopped before `return result` at `:58`). | `tests/agent/commands/test_command_arg_parsing.py` | Verified |
 | `tests/agent/commands/test_command_arg_parsing.py` | Modify | Add the raise-path test and the `ParsedArgs` field-set regression test, following the retired-symbol scan pattern. | `REQ-004` | `tests/agent/commands/test_command_arg_parsing.py:18` the existing parser test module (checked in Step 2). | itself | Verified |
 
 ## Reference Files
@@ -52,8 +52,8 @@ Record the decision first, then act on the recommended branches: remove the `err
 |---|---|---|
 | `scripts/agent/commands/registry.py` | `[usage]` rendering (`:145-159`), read only; the exception mechanism the field contradicts; unchanged. | `REQ-002` |
 | `scripts/agent/commands/cmd_context.py`, `scripts/agent/commands/cmd_session.py`, `scripts/agent/commands/db_session_ops.py` | The three production consumers (`:26`, `:28`, `:16`), read only; confirm no consumer uses the field or the declared surface. | `REQ-002`, `REQ-003` |
-| `registry/manifests/agent_api.yaml` | Manifest rows for `utils.py` (`:136-143`), read only; derived artifact, re-checked by the gate. | `REQ-005` |
-| `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | Generated reference rows (`:57-58`), read only; derived artifact, re-checked by the gate. | `REQ-005` |
+| `registry/manifests/agent_api.yaml` | Manifest rows for `utils.py` (`:134-148`), read only; derived artifact, re-checked by the gate. | `REQ-005` |
+| `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | Generated reference rows (`:57-59`), read only; derived artifact, re-checked by the gate. | `REQ-005` |
 | `tests/tools/test_removed_memory_surface_scan.py` | The retired-symbol scan pattern the field-set test follows, read only. | `REQ-004` |
 | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | Candidate rule; the module is above the size limit, recorded as outside the rule, no merge proposed. | Constraints |
 
@@ -136,8 +136,8 @@ Module size notes:
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Record the two decisions (`REQ-001`) | Pending | — | — | N/A: decisions recorded in this Plan's Design section |
-| 2 | Add the raise-path and field-set tests (`REQ-004`) | Pending | — | — | `tests/agent/commands/test_command_arg_parsing.py` |
-| 3 | Remove the field and the declared surface (`REQ-002`, `REQ-003`) | Pending | — | — | `scripts/agent/commands/utils.py` |
+| 2 | Add the raise-path and field-set tests (`REQ-004`) | In Progress | — | — | `tests/agent/commands/test_command_arg_parsing.py` |
+| 3 | Remove the field and the declared surface (`REQ-002`, `REQ-003`) | In Progress | — | — | `scripts/agent/commands/utils.py` |
 | 4 | Run tests, checks, gates, and deploy hand-off (`REQ-005`, `REQ-006`) | Pending | — | — | `scripts/agent/commands/utils.py` |
 
 ### Blocker Log
@@ -148,7 +148,7 @@ Module size notes:
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | N/A: no separate Unknown or Risk issue filed; UNK-01 and UNK-02 are non-blocking | — | — | — | — |
+| implementations/20261220-195514_01_scripts_agent_commands_utils.py.md | 3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -165,8 +165,10 @@ Module size notes:
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
 | REQ-001 | Unresolved Questions and AI Implementation Instruction; decisions recorded before file changes, both recommended branches removal (checked in Step 2) | N/A: decision record, no file row | Phase 1 | AC-1 | — | Needs confirmation |
-| REQ-002 | Required Changes; `scripts/agent/commands/utils.py:23-31` field never set, no reader (checked in Step 2) | `scripts/agent/commands/utils.py` | Phase 3, 4 | AC-2 | T-1, T-2 | Confirmed by repository evidence |
-| REQ-003 | Required Changes; `scripts/agent/commands/utils.py:16-20` declared surface, no star import, no gate reads it (checked in Step 2/3) | `scripts/agent/commands/utils.py` | Phase 3, 4 | AC-3 | T-3 | Confirmed by repository evidence |
+| REQ-002 | Required Changes; `scripts/agent/commands/utils.py:31` field never set, no reader (the dataclass block is `:24-31`; checked in Step 2, line numbers re-verified 2026-12-20) | `scripts/agent/commands/utils.py` | Phase 2, 4 | AC-2 | T-1, T-2 | Confirmed by repository evidence |
+| REQ-003 | Required Changes; `scripts/agent/commands/utils.py:17-21` declared surface, no star import, no gate reads it (checked in Step 2/3, line numbers re-verified 2026-12-20) | `scripts/agent/commands/utils.py` | Phase 3, 4 | AC-3 | T-3 | Confirmed by repository evidence |
 | REQ-004 | Required Changes and Testing Expectations; raise-path test and field-set test in `tests/agent/commands/test_command_arg_parsing.py`, pattern `tests/tools/test_removed_memory_surface_scan.py` (checked in Step 2) | `tests/agent/commands/test_command_arg_parsing.py` | Phase 2 | AC-4 | T-1, T-2 | Confirmed by repository evidence |
-| REQ-005 | Documentation Impact; derived artifacts `registry/manifests/agent_api.yaml:136-143` and `docs/23_agent/agent_14_reference-api-subpackages-generated.md:57-58` re-checked, not hand-edited (checked in Step 2) | N/A: verification only, no file row | Phase 4 | AC-5 | T-3 | Confirmed by repository evidence |
+| REQ-005 | Documentation Impact; derived artifacts `registry/manifests/agent_api.yaml:134-148` and `docs/23_agent/agent_14_reference-api-subpackages-generated.md:57-59` re-checked, not hand-edited (checked in Step 2, line numbers re-verified 2026-12-20) | N/A: verification only, no file row | Phase 4 | AC-5 | T-3 | Confirmed by repository evidence |
 | REQ-006 | Testing Expectations; commands tests, consistency check, reference-table check, lint-imports, gates (checked in Step 2) | N/A: verification only, no file row | Phase 4 | AC-6 | T-3 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-195514 -->
