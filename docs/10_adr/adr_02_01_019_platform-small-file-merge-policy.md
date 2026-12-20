@@ -269,6 +269,20 @@ regeneration, and needs no test import change. Per-candidate owner approval and
 a passing `uv run lint-imports` run (10 kept, 0 broken) remain mandatory before
 any merge.
 
+Re-verified 2026-12-21 at HEAD `4a55b0d88` with `tools/scan_import_graph.py`,
+matching the Plan scan `6c4f9b523` (Plan `cmdrev008: cmd-tooling-merge-candidate`):
+`agent.commands.cmd_tooling` fan-in 1, fan-out 1 (`agent.commands.mixin_base`),
+no cycle, 1349 B; the single production importer is `agent.commands.registry`
+(`scripts/agent/commands/registry.py:37`). This confirms the row above without
+adjusting it. A merge must update the mixin map line
+`scripts/agent/commands/registry.py:15`, the test import path
+`tests/agent/commands/test_agent_cmd_tooling.py:12`, and the taxonomy baseline
+row `tools/test_taxonomy_baseline.txt:12`. The surviving names are `_ToolingMixin`
+as the mixin class name and `_cmd_plan` as the handler, and the module name
+`cmd_tooling.py` stops matching once the file is removed. Per-candidate owner
+approval and a passing `uv run lint-imports` run (10 kept, 0 broken) remain
+mandatory before any merge.
+
 ### Rejected as candidates (graph count exceeds one production importer)
 
 | Module | Prod importers | Reason |
