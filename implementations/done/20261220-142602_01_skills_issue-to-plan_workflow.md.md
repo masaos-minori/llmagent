@@ -99,7 +99,7 @@ N/A: instruction-text edit. `bandit` keeps running at the implementation gate (`
 | Target | Strategy | Command | Expected outcome |
 |---|---|---|---|
 | `skills/issue-to-plan/workflow.md` | Residual-reference scan | `rg -n "radon\|vulture\|bandit" skills/issue-to-plan/workflow.md` | The trio appears only in the re-scoped Toolchain paragraph; no command block and no Path A bullet mention (AC-1, REQ-006) |
-| `skills/issue-to-plan/workflow.md` | Diff-cover sentences intact | `rg -n "rules/toolchain.md section 7" skills/issue-to-plan/workflow.md` | The two kept sentences still present (REQ-001) |
+| `skills/issue-to-plan/workflow.md` | Diff-cover sentences intact | `rg -n "section 7" skills/issue-to-plan/workflow.md` | The two kept sentences still present (REQ-001). Note: the plan-issued pattern `rules/toolchain.md section 7` never matches this file because every citation carries a backtick between the path and `section 7` (verified 20261220-152706) |
 | `skills/issue-to-plan/workflow.md` | Cross-reference gate | `uv run python tools/check_skills_references.py` | No finding; a `workflow-path-b.md` finding takes the UNK-02 follow-up-Issue path |
 | `skills/issue-to-plan/workflow.md` | Size gate | `uv run python tools/check_skill_size.py --headroom skills/issue-to-plan/workflow.md` | Size below 39907 B; the shrink advisory closes only after Plan row 4's re-record lands |
 
@@ -116,9 +116,9 @@ N/A: instruction-text edit. `bandit` keeps running at the implementation gate (`
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Land in the same commit as rows 2-4 (see Compatibility) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-153016 | 20261220-153016 | Four edits applied; trio survives only in the re-scoped Toolchain paragraph. Lands in the same commit as rows 2-4 (see Compatibility) |
 | 2 | Add or update tests per Validation plan | N/A | — | — | No test names this wording (Plan row 1 Related Tests); gates only |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-153016 | 20261220-153016 | Residual scan: trio only at lines 34-35; section-7 sentences present (3); `check_skills_references.py` no finding; `check_skill_size.py --headroom`: 39583 B, headroom 324 B |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This row is itself an instruction file; no `docs/` file is in scope (Plan Documentation Impact) |
 
 ### Blocker Log

@@ -67,8 +67,8 @@ reclassified to Path B or split into separate Issues before it is frozen.
 
 **Execution Path:**
 Perform Step 3's direct-verification inspection only (no architecture/dependency/
-historical/operational analysis) → establish the validation quality baseline in
-Step 5 → Steps 6-10 run unconditionally.
+historical/operational analysis) → record the validation quality baseline in
+Step 5 (the `diff-cover` number) → Steps 6-10 run unconditionally.
 
 ### [Path B] Large Task
 **Criteria (Satisfies ANY):**
@@ -83,7 +83,7 @@ Path B) and perform its full analysis (architecture, dependency graphing, histor
 analysis, operational dependency inspection), then `workflow.md` Step 5's validation
 quality analysis. MUST NOT skip any analysis.
 
-> Tool Availability Guard: applies to `pydeps`, `radon`, and any other tool
+> Tool Availability Guard: applies to `pydeps` and any other tool
 > used in `workflow.md` / `workflow-path-b.md` — see `rules/skill-runtime.md` Tool availability
 > guard.
 

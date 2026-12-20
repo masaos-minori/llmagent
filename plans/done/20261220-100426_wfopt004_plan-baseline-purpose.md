@@ -131,8 +131,8 @@ Path classification: Path B (four modified files, more than 3; provisional Path 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Edit the three instruction files (one release unit) | In Progress | — | — |  |
-| 2 | Phase 2: Re-record the ceiling row and run the validation set | In Progress | — | — |  |
+| 1 | Phase 1: Edit the three instruction files (one release unit) | Completed | — | 20261220-153117 |  |
+| 2 | Phase 2: Re-record the ceiling row and run the validation set | Completed | — | 20261220-153117 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -142,10 +142,10 @@ Path classification: Path B (four modified files, more than 3; provisional Path 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-142602_01_skills_issue-to-plan_workflow.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261220-142602_02_skills_issue-to-plan_quickref.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261220-142602_03_skills_issue-to-plan_SKILL.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261220-142602_04_tools_check_skill_size_baseline.txt.md | 2 | Procedure | Pending | — | — |
+| implementations/20261220-142602_01_skills_issue-to-plan_workflow.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-142602_02_skills_issue-to-plan_quickref.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-142602_03_skills_issue-to-plan_SKILL.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-142602_04_tools_check_skill_size_baseline.txt.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

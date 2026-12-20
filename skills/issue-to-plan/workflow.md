@@ -32,7 +32,7 @@ This is a document-only phase. Allowed operations:
 ## Toolchain
 
 Both paths: `rg`/`fd`/`ast-grep` (search), `radon`/`vulture`/
-`bandit`/`diff-cover` (validation quality baseline, Step 5; the commands in Step 5 are the whole baseline, `semgrep` and `pytest-testmon` are not part of it), and
+`bandit`/`diff-cover` (pipeline quality tools: Step 5 records the `diff-cover` baseline number only; `radon`, `vulture`, and `bandit` run at the implementation gates — `rules/toolchain.md` sections 5 and 7 and `rules/toolchain-extras.md`; `semgrep` and `pytest-testmon` are not part of the baseline), and
 `tools/finalize_plan.py` (Step 8a before the freeze: citation wrap, structure and target-path
 checks; Step 8b after it: overlap report). If it is unavailable, run the tools it wraps one by one.
 Path B's extra analysis tools are in `workflow-path-b.md`, loaded only when Step 3 classifies Path B.
@@ -300,9 +300,8 @@ are for judgment calls made during analysis, not for unverified Issue claims.
 Using the Path A/B classification from Step 3:
 
 - **Path A**: skip architecture analysis, dependency graphing, historical analysis, and
-  operational dependency inspection. Still establish the validation quality baseline
-  (radon/vulture/bandit/diff-cover, lightweight or full as installed) — this
-  baseline is not skipped (see `SKILL.md` Path A).
+  operational dependency inspection. Still record the validation quality baseline in Step 5
+  (the `diff-cover` number) — this baseline is not skipped (see `SKILL.md` Path A).
 - **Path B**: load `workflow-path-b.md` now and perform all four of its analyses
   (architecture, dependency graphing, historical, operational dependency inspection)
   before creating the Plan.
@@ -310,20 +309,10 @@ Using the Path A/B classification from Step 3:
 
 #### Validation quality analysis (baseline — run regardless of Path A/B)
 
-Run it whenever at least one `Implementation Target Files` row is a Python file under
-`scripts/` or `tools/`. When none is (a docs-, skills-, or templates-only change), record
-the baseline as `N/A: no Python target` and run none of the commands below.
-
-```bash
-radon cc <path> -s    # once per Python target file under scripts/ or tools/ (<path> as in Step 3)
-vulture <scope> --min-confidence 80
-bandit -r <scope> -c pyproject.toml
-```
-
-`<scope>`: Path A = the Python target files only (same `<path>` values as `radon`; no `-r`
-for a file list); Path B = `scripts/` as a whole plus each `tools/` target file.
-
-Per `rules/ai-execution.md` Repository Tool Usage #8, a zero-finding exit-0 run counts only if the target path was scanned.
+Record it whenever at least one `Implementation Target Files` row changes a Python file under
+`scripts/`. When none is (a `tools/`-, docs-, skills-, or templates-only change), record the
+baseline as `N/A: no scripts/ Python target`: `rules/toolchain.md` section 7 measures coverage
+only for `scripts/`.
 
 See `rules/toolchain.md` section 7 for the diff-cover baseline command sequence (run
 without `--fail-under` here, just to record the current number). The Plan MUST include

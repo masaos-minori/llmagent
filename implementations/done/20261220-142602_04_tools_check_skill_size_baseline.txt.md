@@ -71,9 +71,9 @@ N/A: baseline data file edit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Execute only after rows 1-3 land; the ceiling value is the measured size (Plan UNK-03) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-153016 | 20261220-153016 | Row 41 set to 39583 with the dated comment line above it; measured via `check_skill_size.py --headroom` after rows 1-3 edits (Plan UNK-03) |
 | 2 | Add or update tests per Validation plan | N/A | — | — | `tests/tools/test_check_skill_size.py` already reads this file live; no test change (REQ-005) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-153016 | 20261220-153016 | `check_skill_size.py`: OK, no shrink advisory (12 baselined files at or below ceiling); `tests/tools/test_check_skill_size.py` 27 passed incl. the live repo_scan check |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | No `docs/` file in scope (Plan Documentation Impact) |
 
 ### Blocker Log
