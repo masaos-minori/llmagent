@@ -14,6 +14,7 @@ Align the `embed_workers` fallback default with the owner-approved value so code
 - Gated sequence: the alignment target is the Phase 3 approved value; this document cannot be executed before Plan Phase 2 completes (currently gated on the embed-llm 501 blocker, Plan Blocker Log).
 - The current code reads the key with a fallback of `4` (`Explicit in code`, re-verified 2026-12-20); the worker count flows only to `ChunkFactory`, whose construction site passes the ingester's resolved value — that call site is unchanged by this row.
 - Decision D1 default: align the fallback to the approved value. The alternative (remove the fallback, key required) is chosen only by the owner (UNK-02 outcome) and then revalidates the config-resolution expectations under REQ-008.
+- Verification finding (2026-12-20, no change made): no test omits `embed_workers`, so the fallback branch is not exercised by any assertion and no test states the divergence; the re-run is confirmation only. Under the key-required alternative, `docs/21_rag/rag_05_01-configuration-reference.md:70` says `embed_retry` and `embed_workers` are "validated when present", which would stop being true, so that alternative needs a docs edit beyond row 6's single `embed_workers` bullet.
 
 ## Design decisions
 
@@ -71,9 +72,9 @@ N/A: no boundary or secret changes.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/20261219-162036_embedw001_benchmark-embedding-worker-count.md phase 2 - the alignment target is the Phase 3 approved value; the embed host answers 501 on embeddings (Plan Blocker Log) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/20261219-162036_embedw001_benchmark-embedding-worker-count.md phase 2 - the alignment target is the Phase 3 approved value; the embed host answers 501 on embeddings (Plan Blocker Log) verification 2026-12-20, no edit: fallback 4 confirmed at scripts/rag/ingestion/ingester.py:178, the ChunkFactory call site at :437 receives the resolved value and is unchanged, module size 30660 B under the 32768 B gate. No test omits the key, so the fallback branch is not exercised by any assertion; the key-required alternative would also make the docs sentence at docs/21_rag/rag_05_01-configuration-reference.md:70 (validated when present) false, recorded in Assumptions. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | Tests re-run for confirmation (REQ-008); only the key-required alternative would touch them |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261219-162036_embedw001_benchmark-embedding-worker-count.md phase 2 - same gate as step 1 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261219-162036_embedw001_benchmark-embedding-worker-count.md phase 2 - same gate as step 1 pre-change evidence 2026-12-20: tests/rag/ingestion/test_ingester.py, tests/rag/ingestion/test_rag_ingester.py, tests/rag/ingestion/test_rag_ingestion_pipeline.py, tests/rag/test_config_resolution.py and tests/rag/test_removed_rag_config_fields.py green in one pass (133 passed), tests/shared/test_config_validator.py 98 passed; no test asserts the divergence, so the REQ-008 re-run is confirmation. Full gate run still owed after the alignment edit lands with rows 4 and 6. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs decision is row 6's document |
 
 ### Blocker Log
