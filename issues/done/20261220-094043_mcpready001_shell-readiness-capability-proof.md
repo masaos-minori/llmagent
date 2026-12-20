@@ -146,7 +146,7 @@ mappings, or literal port numbers.
   `unavailable`).
 
 ## Dependencies
-- `issues/20261220-094104_ragcfg001_rag-pipeline-llm-host.md`: depends on it in order, not in content.
+- `issues/20261220-094200_ragcfg001_rag-pipeline-llm-host.md`: depends on it in order, not in content.
   Shell is the first server the Agent starts, so this issue must be resolved first; `rag_pipeline` is
   the next server that would then fail its readiness check. Complete this issue, then that one, before
   declaring production startup healthy.
