@@ -125,8 +125,8 @@ One factual correction inside an open uncertainty record: the kind of informatio
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-verify claims, correct the count, report observations (`REQ-001`, `REQ-003`) | In Progress | — | — | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` |
-| 2 | Run gates, quality check, freshness check, and unchanged regressions (`REQ-004`) | In Progress | — | — | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` |
+| 1 | Re-verify claims, correct the count, report observations (`REQ-001`, `REQ-003`) | Completed | — | 20261220-185529 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` |
+| 2 | Run gates, quality check, freshness check, and unchanged regressions (`REQ-004`) | Completed | — | 20261220-185529 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` |
 | 3 | Deploy hand-off | Pending | — | — | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` |
 
 ### Blocker Log
@@ -137,7 +137,7 @@ One factual correction inside an open uncertainty record: the kind of informatio
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-170705_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261220-170705_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -122,8 +122,8 @@ The ADR Implementation References are the documentation change itself, the only 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the confirmation and artifact list, report to owner (`REQ-001`, `REQ-002`, `REQ-003`) | In Progress | — | — | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` |
-| 2 | Run checker, gates, and landing-commit scan (`REQ-004`) | In Progress | — | — | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` |
+| 1 | Record the confirmation and artifact list, report to owner (`REQ-001`, `REQ-002`, `REQ-003`) | Completed | — | 20261220-185358 | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` |
+| 2 | Run checker, gates, and landing-commit scan (`REQ-004`) | Completed | — | 20261220-185358 | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` |
 | 3 | Deploy hand-off | Pending | — | — | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` |
 
 ### Blocker Log
@@ -134,7 +134,7 @@ The ADR Implementation References are the documentation change itself, the only 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-170155_01_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261220-170155_01_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

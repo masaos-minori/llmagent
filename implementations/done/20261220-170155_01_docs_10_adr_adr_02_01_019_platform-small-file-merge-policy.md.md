@@ -41,16 +41,18 @@ Documentation record edit only (`AC-3`): the diff touches this one file; no sour
 Inserted block (wrapped at the ADR's ~88-column style):
 
 ```markdown
-Re-verified 2026-12-20 at HEAD `7a1e0d968` with `tools/scan_import_graph.py`:
+Re-verified 2026-12-20 at HEAD `6cb6370a6` with `tools/scan_import_graph.py`:
 `agent.memory.retrieval_helpers` fan-in 1, fan-out 2 (`agent.memory.models`,
-`shared.memory_defaults`), no cycle; the single production importer is `agent.memory.retriever`
-(`scripts/agent/memory/retriever.py:27`, which reads `RRF_K` at `:260`). This confirms the row
-above without adjusting it. A merge would additionally update the test import paths
-`tests/agent/memory/test_memory_retriever.py:25`, `tests/agent/memory/test_memory_docs_examples.py:22`,
-and `tests/agent/test_config_dataclasses.py:491-492`, the manifest rows
+`shared.memory_defaults`), no cycle; the single production importer is
+`agent.memory.retriever` (`scripts/agent/memory/retriever.py:27`, which reads
+`RRF_K` at `:260`). This confirms the row above without adjusting it. A merge
+would additionally update the test import paths
+`tests/agent/memory/test_memory_retriever.py:25`,
+`tests/agent/memory/test_memory_docs_examples.py:24`, and
+`tests/agent/test_config_dataclasses.py:491-492`, the manifest rows
 `registry/manifests/memory_api.yaml:134-143`, and the generated reference row
-`docs/23_agent/agent_11_04_memory-module-reference-generated.md:67`, which `tools/generate_reference_table.py`
-regenerates and no one hand-edits.
+`docs/23_agent/agent_11_04_memory-module-reference-generated.md:67`, which
+`tools/generate_reference_table.py` regenerates and no one hand-edits.
 ```
 
 - The second citation line is 88 columns, the file's existing wrap width (`:224-225`); keep any wrap tweak inside 88.
@@ -81,7 +83,7 @@ regenerates and no one hand-edits.
 
 ## Completion criteria
 
-- The ADR's Implementation References carry the confirmation with scan revision `7a1e0d968` and counts fan-in 1, fan-out 2, no cycle (`AC-1`), name the three test import paths, the manifest rows with their line range, and the generated reference row with its regeneration rule (`AC-2`); the diff touches only the ADR file and adds no approval text (`AC-3`); the checkers and suites stay green (`AC-4`).
+- The ADR's Implementation References carry the confirmation with scan revision `6cb6370a6` and counts fan-in 1, fan-out 2, no cycle (`AC-1`), name the three test import paths, the manifest rows with their line range, and the generated reference row with its regeneration rule (`AC-2`); the diff touches only the ADR file and adds no approval text (`AC-3`); the checkers and suites stay green (`AC-4`).
 
 ## Out of Scope
 
@@ -92,8 +94,8 @@ regenerates and no one hand-edits.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`), including the landing-commit graph re-run (`T-4`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-185251 | 20261220-185345 | paragraph block inserted between :243 and the Rejected heading; nothing else changed. Procedure corrected in Step 3b: scan revision updated to 6cb6370a6 (scan ran at landing HEAD after memrev011-015 landed; counts unchanged) and test_memory_docs_examples.py citation :22 -> :24 (memrev015 import shift) |
+| 2 | Run the validation sequence (`rules/toolchain.md`), including the landing-commit graph re-run (`T-4`) | Completed | — | 20261220-185345 | check_adr_structure exit 0 with no adr_02_01_019 finding; check_docs_consistency --domain agent No issues; ref-table no drift; lint-imports 10 KEPT; pytest 456 passed; gates exit 0. Landing-commit graph re-run owed at commit time (counts pre-verified fan-in 1 fan-out 2, no cycle) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

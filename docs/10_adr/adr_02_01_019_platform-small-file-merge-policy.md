@@ -242,6 +242,19 @@ production importers inside `scripts/`.
 
 No merge is executed by this decision; each row needs owner approval.
 
+Re-verified 2026-12-20 at HEAD `6cb6370a6` with `tools/scan_import_graph.py`:
+`agent.memory.retrieval_helpers` fan-in 1, fan-out 2 (`agent.memory.models`,
+`shared.memory_defaults`), no cycle; the single production importer is
+`agent.memory.retriever` (`scripts/agent/memory/retriever.py:27`, which reads
+`RRF_K` at `:260`). This confirms the row above without adjusting it. A merge
+would additionally update the test import paths
+`tests/agent/memory/test_memory_retriever.py:25`,
+`tests/agent/memory/test_memory_docs_examples.py:24`, and
+`tests/agent/test_config_dataclasses.py:491-492`, the manifest rows
+`registry/manifests/memory_api.yaml:134-143`, and the generated reference row
+`docs/23_agent/agent_11_04_memory-module-reference-generated.md:67`, which
+`tools/generate_reference_table.py` regenerates and no one hand-edits.
+
 ### Rejected as candidates (graph count exceeds one production importer)
 
 | Module | Prod importers | Reason |

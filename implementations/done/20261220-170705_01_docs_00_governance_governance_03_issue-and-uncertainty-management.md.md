@@ -78,8 +78,8 @@ Observations the report must carry (`AC-3`), verified 2026-12-20:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details, with the step 4 verification greps | Pending | — | — | Count at the landing commit |
-| 2 | Run the validation sequence (`rules/toolchain.md`) and file the observations report (`AC-3`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details, with the step 4 verification greps | Completed | 20261220-185438 | 20261220-185517 | Count at the landing commit single-token 19->17 at :169; count at landing commit 17; step 4 greps all 0 matches (retired file names, historical config keys, delete_memories_before/prune_old_memories, /memory command); observations verified for the AC-3 report |
+| 2 | Run the validation sequence (`rules/toolchain.md`) and file the observations report (`AC-3`) | Completed | — | 20261220-185517 | check_docs_quality: no governance_03 finding; test_removed_memory_surface_scan 6 passed; gates exit 0; diff 1+/1- single token (AC-2). AC-3 report delivered in the implementation report; vec0 and models.py:190 drifts left as observations (Out of Scope) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
