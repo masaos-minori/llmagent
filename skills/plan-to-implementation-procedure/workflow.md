@@ -176,11 +176,10 @@ Decisions and Alternatives, Interface Design, Security and Trust Boundaries, and
 Implementation Plan sections); MUST NOT produce
 its full architecture output here.
 
-This step has four sub-steps. Step 3b runs once, before the row loop starts. Then, for
-each target-file row in order, apply 3a (verify the Plan's claims), 3c (process the row),
-and 3d (record progress), in that order.
+Four sub-steps: 3b runs once before the row loop; then, per target-file row in order, 3a
+(verify the Plan's claims), 3c (process the row), 3d (record progress).
 
-### Step 3a: Verify the Plan's claims (adversarial verification)
+### Step 3a: Verify the Plan's claims (adversarial verification; per row)
 
 First action: run `uv run python tools/check_evidence_freshness.py check {plan_path}` and act on its exit code as `rules/ai-execution.md` Adversarial Verification (Base) states (exit 0: MUST NOT re-verify; 1: only the files it lists; 2: all). For `path:LINE` claims, then run `uv run python tools/check_plan_citations.py {plan_path} --drift`: it reports each citation as `at`, `near`, `far`, `absent`, or `unchecked` by the symbol in its cell and exits 1 on drift.
 
@@ -221,7 +220,7 @@ Scope this check to the corrected claim, not a full re-verification of every pri
 related tests have each been checked once against the Plan's claim about them, and any
 disconfirming finding has been corrected in the Plan document.
 
-### Step 3b: Prepare the shared pass timestamp
+### Step 3b: Prepare the shared pass timestamp (once, first)
 
 Apply `rules/workflow-lifecycle.md` Evidence-Only vs. Target Files: a file belongs under
 `Target file` only if it is a row in the Plan's `Implementation Target Files` table

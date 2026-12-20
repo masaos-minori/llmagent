@@ -423,10 +423,10 @@ failure's cause is not immediately obvious, load and apply
 - A full run whose only failures are baselined is no new failure: run `--junitxml=<path>`, then `uv run python tools/compare_test_baseline.py <path>` (exit 0); `--rerun-alone`, `--at-ref [REF]`, `--python` print verdicts. Note the known count and issue; MUST NOT skip, xfail, or deselect a failure.
 - Run the test commands the procedure's `## Validation plan` lists too (a listed test
   that cannot be run is `Not run: {reason}` in Notes).
-- Make the full-suite run feed the coverage gate, so the suite still runs once, parallel through `pytest --cov` (`coverage run` does not measure worker processes); one cycle's full run is the coverage run or the plain parallel run, not both:
-  the `rules/toolchain.md` section 7 commands (parallel `--cov` run with the documented filter, `coverage xml`, `diff-cover --fail-under=90`). diff-cover reads the report; it does not run tests.
-  It passes only at 90% on changed lines with every changed source file in the report;
-  with no `scripts/` Python change, skip `--cov` and diff-cover: `N/A`.
+- Run the full suite and its coverage check as one command, so the suite runs once:
+  `uv run python tools/run_validation_gates.py --full --only pytest,diff-cover`. It measures coverage and runs diff-cover
+  (90% on changed lines, every changed source file in the report) only when a `scripts/` Python file changed;
+  otherwise it is a plain parallel run and the coverage gate is `N/A`. A failure is handled as above.
 - Continue to documentation only after required tests pass.
 
 ## Step 5: Update Documentation

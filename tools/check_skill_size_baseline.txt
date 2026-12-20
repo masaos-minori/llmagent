@@ -26,7 +26,7 @@ rules/tool-gates.md	21241
 # Re-recorded at 40840 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
 # Re-recorded at 41135 (2026-12-19, wfopt002): Step 0 loads coding and toolchain only for a code change and the lifecycle rules by section. The ceiling equals the accepted size.
 # Re-recorded at 41055 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
-skills/code-implementation/workflow.md	40893
+skills/code-implementation/workflow.md	40715
 skills/git-commit-and-sync/workflow.md	22559
 # Re-recorded at 22831 (2026-12-12, issuecite001 row 5): the Step 9c checklist gains the citation-check item
 # (REQ-004), which is one line of 79 B. The file was already at 22807 B against a 55 B headroom, so any addition
@@ -52,7 +52,7 @@ skills/issue-to-plan/workflow.md	39907
 # Re-recorded at 31054 (2026-12-19, wfload001): Step 0 names the quickref card and the by-Step load rule; the ceiling equals the accepted size.
 # Re-recorded at 31208 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
 # Re-recorded at 31069 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
-skills/plan-to-implementation-procedure/workflow.md	30938
+skills/plan-to-implementation-procedure/workflow.md	30904
 skills/python-debug-root-cause/workflow.md	30707
 skills/python-design/workflow.md	22436
 skills/python-documentation/workflow.md	25145

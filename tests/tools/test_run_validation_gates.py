@@ -1613,3 +1613,47 @@ def test_new_gates_are_documented_in_the_routing_table() -> None:
     cells = _parse_routing_run_cells(ROUTING_MD.read_text(encoding="utf-8"))
     ids = {_checker_id_from_cell(cell) for cell in cells}
     assert {"detect_stale_references", "check_evidence_freshness:check"} <= ids
+
+
+# --- --only: run named gates of full mode (test run and coverage check) ----------
+
+
+def test_only_option_parses_a_comma_separated_list() -> None:
+    assert build_parser().parse_args(
+        ["--full", "--only", "pytest,diff-cover"]
+    ).only == (
+        "pytest",
+        "diff-cover",
+    )
+    assert build_parser().parse_args([]).only == ()
+
+
+@pytest.mark.parametrize(
+    "argv", [["--only", "pytest"], ["--full", "--only", "no-such-gate"]]
+)
+def test_only_option_rejects_missing_full_or_unknown_gate(argv: list[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        parse_args(argv)
+    assert exc.value.code == 2
+
+
+def test_only_option_runs_just_the_named_gates(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import tools.run_validation_gates as rvg
+
+    seen: list[str] = []
+
+    def fake_run_gates(gates: list[Gate], **_: object) -> list[rvg.GateResult]:
+        seen.extend(gate.name for gate in gates)
+        return []
+
+    monkeypatch.setattr(rvg, "_changed_files", lambda base: ["scripts/a.py"])
+    monkeypatch.setattr(rvg, "run_gates", fake_run_gates)
+
+    assert rvg.main(["--full", "--only", "pytest,diff-cover"]) == 0
+    assert seen == ["pytest", "diff-cover"]
+    assert capsys.readouterr().out.splitlines()[0] == (
+        "Validation gates — mode: full (only: pytest,diff-cover), base: master, "
+        "changed files: 1"
+    )

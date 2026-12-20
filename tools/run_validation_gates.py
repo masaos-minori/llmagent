@@ -389,15 +389,19 @@ def _run_gates(
     failures_only: bool = False,
     coverage: str = COVERAGE_AUTO,
     ci_parity: bool = False,
+    only: tuple[str, ...] = (),
 ) -> int:
     changed = _changed_files(base)
-    gates, coverage_skipped = adapt_coverage(
-        select_gates(changed, mode), changed, coverage
-    )
+    selected = select_gates(changed, mode)
+    if only:
+        selected = [gate for gate in selected if gate.name in only]
+    gates, coverage_skipped = adapt_coverage(selected, changed, coverage)
     gates = adapt_ci_parity(gates, ci_parity)
     results = run_gates(gates, jobs=jobs, changed_files=changed)
     # `mode` stays the canonical selection key; only the printed label carries the option.
     label = f"{mode} (ci-parity)" if ci_parity else mode
+    if only:
+        label += f" (only: {','.join(only)})"
     render_summary(results, changed, label, base, verbose, failures_only)
     if coverage_skipped:
         print(SKIPPED_NOTE)
@@ -437,6 +441,14 @@ def build_parser() -> argparse.ArgumentParser:
             "Run the validation gates a change needs, chosen from the changed files, "
             "and print one Pass/Fail/Partial/Not available/Blocked summary."
         )
+    )
+    parser.add_argument(
+        "--only",
+        type=lambda value: tuple(part for part in value.split(",") if part),
+        default=(),
+        metavar="GATE[,GATE]",
+        help="Full mode: run only the named gates (for example `pytest,diff-cover`, "
+        "the test run and its coverage check), still adapted by --coverage",
     )
     parser.add_argument(
         "--base",
@@ -501,6 +513,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.ci_parity and not args.full:
         parser.error("--ci-parity requires --full")
+    if args.only:
+        if not args.full:
+            parser.error("--only requires --full")
+        known = {gate.name for gate in _ALL_GATES}
+        unknown = [name for name in args.only if name not in known]
+        if unknown:
+            parser.error(f"--only names no gate: {', '.join(unknown)}")
     return args
 
 
@@ -516,6 +535,7 @@ def main(argv: list[str] | None = None) -> int:
         args.failures_only,
         args.coverage,
         args.ci_parity,
+        args.only,
     )
 
 
