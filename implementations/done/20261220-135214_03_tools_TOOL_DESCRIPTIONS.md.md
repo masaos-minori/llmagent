@@ -71,9 +71,9 @@ N/A: documentation-only edit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Must land in the same commit as rows 1 and 7 (see Compatibility) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-152706 | 20261220-152706 | Index row inserted before the `run_refactor_validation.py` row; "seven" changed to "eight". Lands in the same commit as rows 1 and 7 (see Compatibility) |
 | 2 | Add or update tests per Validation plan | N/A | — | — | The pinned-count test already exists; no test change needed |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-152706 | 20261220-152706 | `check_tool_descriptions_sync.py`: No issues found (exit 0); `tests/tools/test_check_tool_descriptions_sync.py` 9 passed |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This row is the documentation |
 
 ### Blocker Log

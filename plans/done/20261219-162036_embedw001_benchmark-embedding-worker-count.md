@@ -159,7 +159,7 @@ Validation quality baseline (Step 5): `scripts/rag/ingestion/ingester.py` alread
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Build the benchmark tool, its tests, and its registration | In Progress | — | — |  |
+| 1 | Phase 1: Build the benchmark tool, its tests, and its registration | Completed | — | 20261220-152744 |  |
 | 2 | Phase 2: Run the live benchmark (gated on UNK-01) | Pending | — | — | Gate not lifted: 2026-12-20 deploy verification found `POST /v1/embeddings` answering 501 (see Blocker Log); the run waits on the Phase 1 tool and an operator restart with embeddings enabled |
 | 3 | Phase 3: Write the approved value | In Progress | — | — | Requires the Phase 2 record |
 | 4 | Phase 4: Record the decision and re-run the affected tests | In Progress | — | — | Requires Phase 3 |
@@ -173,12 +173,12 @@ Validation quality baseline (Step 5): `scripts/rag/ingestion/ingester.py` alread
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-135214_01_tools_run_embed_workers_benchmark.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261220-135214_03_tools_TOOL_DESCRIPTIONS.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261220-135214_01_tools_run_embed_workers_benchmark.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261220-135214_03_tools_TOOL_DESCRIPTIONS.md.md | 1 | Procedure | Completed | — | — |
 | implementations/20261220-135214_04_config_ingester.toml.md | 3 | Procedure | Pending | — | — |
 | implementations/20261220-135214_05_scripts_rag_ingestion_ingester.py.md | 3 | Procedure | Pending | — | — |
 | implementations/20261220-135214_06_docs_21_rag_rag_05_01-configuration-reference.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261220-135214_07_tools_check_tool_descriptions_sync.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261220-135214_07_tools_check_tool_descriptions_sync.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

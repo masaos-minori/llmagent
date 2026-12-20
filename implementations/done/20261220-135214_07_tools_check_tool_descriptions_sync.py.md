@@ -70,9 +70,9 @@ N/A: no security-relevant behavior changes.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Must land in the same commit as the row 1 tool and the row 3 documentation (see Compatibility) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-152706 | 20261220-152706 | Entry appended before `run_refactor_validation.py` with a non-empty reason. Lands in the same commit as the row 1 tool and the row 3 documentation (see Compatibility) |
 | 2 | Add or update tests per Validation plan | N/A | — | — | Existing checker tests cover the behavior; no test change is needed (no test pins individual entries) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-152706 | 20261220-152706 | ruff format/check, mypy, `tests/tools/test_check_tool_descriptions_sync.py` 9 passed; sync check exit 0 |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | The `TOOL_DESCRIPTIONS.md` count sentence is row 3's document |
 
 ### Blocker Log
