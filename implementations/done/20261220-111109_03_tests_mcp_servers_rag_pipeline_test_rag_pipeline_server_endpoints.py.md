@@ -74,8 +74,8 @@ Mirror the shape of `test_all_dependencies_reachable_reports_ready` (`tests/mcp_
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-20 | 2026-12-20 | `test_shipped_config_llm_url_reaches_health_probe` appended to `TestHealthEndpoint`; diff is a pure addition (26 insertions, 0 deletions). The tool token env is set to the value the `client` fixture authenticated with (the dummy differs from the fixture header otherwise and the swapped `_cfg` would reject the request) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-20 | 2026-12-20 | `tests/mcp_servers/rag_pipeline/` green with the agreement test and the real-file consumer (285 passed); `RagPipelineConfig.load()` resolves the shipped value and `llm.assert_awaited_once_with(cfg.llm_url)` passes; unit full suite rc=0 (20331 passed) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -72,8 +72,8 @@ Cases to write, all plain pytest:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Release unit `config-and-agreement`: validate together with the seq-01 config row |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Includes the AC-2 perturbation runs |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-20 | 2026-12-20 | New file `tests/mcp_servers/test_llm_endpoint_agreement.py` (4 cases + `_assert_llm_urls_agree` helper), `pytest.mark.contract` |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-20 | 2026-12-20 | As-shipped run green (4 passed); both solo perturbations (seq-01 file alone, then `config/agent.toml` alone) failed `test_shipped_llm_urls_agree` naming the drifted file and both values (AC-2), each reverted; unit full suite rc=0 (20331 passed); fast gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

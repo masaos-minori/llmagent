@@ -142,8 +142,8 @@ One `docs/22_mcp/` target row: the rag pipeline/cicd document's dependency state
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: config `llm_url` alignment plus the agreement contract test (release unit) | In Progress | — | — |  |
-| 2 | Phase 2: rag endpoint wiring case plus the documentation note | In Progress | — | — |  |
+| 1 | Phase 1: config `llm_url` alignment plus the agreement contract test (release unit) | Completed | — | 20261220-124318 |  |
+| 2 | Phase 2: rag endpoint wiring case plus the documentation note | Completed | — | 20261220-124318 |  |
 | 3 | Phase 3: approval-gated deploy hand-off, `/health` probe, and `rag_run_pipeline` check | Pending | — | — | Blocked until the predecessor Plan's Phase 5 deploy lands |
 
 ### Blocker Log
@@ -154,10 +154,10 @@ One `docs/22_mcp/` target row: the rag pipeline/cicd document's dependency state
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-111109_01_config_rag_pipeline_mcp_server.toml.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261220-111109_02_tests_mcp_servers_test_llm_endpoint_agreement.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261220-111109_03_tests_mcp_servers_rag_pipeline_test_rag_pipeline_server_endpoints.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261220-111109_04_docs_22_mcp_mcp_04_03_rag-pipeline-and-cicd.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261220-111109_01_config_rag_pipeline_mcp_server.toml.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261220-111109_02_tests_mcp_servers_test_llm_endpoint_agreement.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-111109_03_tests_mcp_servers_rag_pipeline_test_rag_pipeline_server_endpoints.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-111109_04_docs_22_mcp_mcp_04_03_rag-pipeline-and-cicd.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -370,6 +370,32 @@ class TestHealthEndpoint:
         body = client.get("/health").json()
         assert body["security"]["fingerprint"] == (server._security_posture.fingerprint)
 
+    def test_shipped_config_llm_url_reaches_health_probe(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The shipped config file, loaded fresh, is the value the handler hands to the LLM probe (REQ-003).
+
+        `RagPipelineConfig.load()` reads `config/rag_pipeline_mcp_server.toml` and its `auth_token` is
+        an env reference, so both token variables are set before the load; the tool token is set to the
+        value the `client` fixture authenticated with, so the request stays valid against the swapped
+        configuration. The assertion compares the probe argument with `cfg.llm_url` rather than a host
+        literal: this case guards the wiring, and the host pairing belongs to
+        `tests/mcp_servers/test_llm_endpoint_agreement.py`.
+        """
+        monkeypatch.setenv("MCP_RAG_PIPELINE_AUTH_TOKEN", server._cfg.auth_token)
+        monkeypatch.setenv("MCP_RAG_PIPELINE_CONTROL_TOKEN", "test-control-token")
+        cfg = RagPipelineConfig.load()
+        monkeypatch.setattr(server, "_cfg", cfg)
+        _stub_probe(monkeypatch, "reachable")
+        _stub_db(monkeypatch)
+        llm = _stub_llm(monkeypatch)
+        resp = client.get("/health")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["dependencies"] == {}
+        assert body["ready"] is True
+        llm.assert_awaited_once_with(cfg.llm_url)
+
 
 class TestEmbedProbe:
     @pytest.fixture(autouse=True)

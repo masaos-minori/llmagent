@@ -62,8 +62,8 @@ One appended sentence group inside the existing bullet; do not restate the surro
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-20 | 2026-12-20 | Sentence group appended to the first Configuration-notes bullet (heading anchor used; the test path in plain text, no host literals or snippets) |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 2026-12-20 | 2026-12-20 | `detect_stale_references` on the doc: not stale; `run_validation_gates.py`: all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

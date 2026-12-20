@@ -36,7 +36,7 @@ Tool output contract:
 
 Configuration notes:
 
-- Pipeline stages are switched by `use_mqe`, `use_rrf`, `use_rerank`, `use_refiner`; result limits by `top_k_search`, `top_k_rerank`, `rag_top_k`, `rag_min_score`, `max_chunks_per_doc`; refiner limits by `refiner_*`. `llm_url`, `embed_url`, `rag_db_path`, and `sqlite_vec_so` locate the backing services.
+- Pipeline stages are switched by `use_mqe`, `use_rrf`, `use_rerank`, `use_refiner`; result limits by `top_k_search`, `top_k_rerank`, `rag_top_k`, `rag_min_score`, `max_chunks_per_doc`; refiner limits by `refiner_*`. `llm_url`, `embed_url`, `rag_db_path`, and `sqlite_vec_so` locate the backing services. The LLM endpoint is shared infrastructure with the Agent's own LLM client: the rag server's config file and `config/agent.toml` must resolve to the same LLM base URL, and the contract test tests/mcp_servers/test_llm_endpoint_agreement.py fails in CI when the two files drift.
 - `auth_token` is the inbound Bearer token required by this server (resolved from `MCP_RAG_PIPELINE_AUTH_TOKEN`).
 - The server builds one immutable configuration object at startup; boolean keys accept only TOML booleans and numeric keys are range-checked (see `rag_05_01-configuration-reference.md`).
 - host, port, and http_timeout are not configuration keys: `RagPipelineConfig` does not load them and they are fixed in code.

@@ -67,8 +67,8 @@ One single-line edit. Immediately after, run `git diff -- config/rag_pipeline_mc
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Release unit `config-and-agreement`: validate together with the seq-02 test |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Includes the AC-2 perturbation run |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-20 | 2026-12-20 | One-line edit at `config/rag_pipeline_mcp_server.toml` line 7; `git diff --numstat` showed 1 insertion / 1 deletion. The AC-2 perturbation's revert step used `git checkout --`, which restored the pre-edit HEAD value and dropped the uncommitted change; the intended value was re-applied and the second perturbation (agent.toml side) reverted without touching this file |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-20 | 2026-12-20 | `RagPipelineConfig.load()` resolves the new value in the wiring case; agreement test and `tests/integration/test_standard_config_integration.py` green (285 passed together with the rag suite); solo perturbation of this file's `llm_url` failed `test_shipped_llm_urls_agree` naming this file with both resolved values; unit full suite rc=0 (20331 passed); fast gates Pass. diff-cover N/A: no `scripts/` change in this unit |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
