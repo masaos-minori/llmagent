@@ -248,7 +248,7 @@ is taken from `tools/fill_affected_areas.py`.
 | 2 | Phase 2: rewrite `_SessionMixin.__init__` to a no-argument signature (row 8) | Completed | — | 20261215-155815 | release unit with phases 1, 3, 4 |
 | 3 | Phase 3: delete `MixinBase.__init__`, keep the class-level annotations (row 9) | Completed | — | 20261215-155815 | release unit with phases 1, 2, 4 |
 | 4 | Phase 4: call `super().__init__()` with no arguments in `CommandRegistry.__init__` (row 10) | Completed | — | 20261215-155815 | release unit with phases 1-3 |
-| 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced, no `cp` line change; deploy is the user's decision |
+| 5 | Phase 5: verification and deployment hand-off (no target row) | Completed | — | — | rsynced, no `cp` line change; deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

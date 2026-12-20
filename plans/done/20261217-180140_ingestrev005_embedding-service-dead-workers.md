@@ -165,7 +165,7 @@ N/A: no release unit
 | 1 | Failing test first | Completed | — | 20261218-180521 |  |
 | 2 | Owner and sentinel | Completed | — | 20261218-180521 |  |
 | 3 | Documentation | Completed | — | 20261218-180521 |  |
-| 4 | Verification and deployment hand-off | Pending | — | — | |
+| 4 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

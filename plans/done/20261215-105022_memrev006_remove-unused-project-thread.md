@@ -142,7 +142,7 @@ Validation quality baseline (HEAD `24eb0ee2f`, 2026-12-15): `radon cc -s` `score
 | 2 | Phase 2: remove the leaf parameter (row 3) | Completed | — | 20261215-130524 |  |
 | 3 | Phase 3: change the scoring chain and callers (rows 4-7) | Completed | — | 20261215-130524 | land together |
 | 4 | Phase 4: regenerate manifest and reference (rows 8-9) | Completed | — | 20261215-130524 |  |
-| 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 5 | Phase 5: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

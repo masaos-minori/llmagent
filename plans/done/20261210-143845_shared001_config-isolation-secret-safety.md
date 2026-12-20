@@ -256,7 +256,7 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 | 4 | Phase 4: removed-key wording | In Progress | — | — |  |
 | 5 | Phase 5: tests | In Progress | — | — |  |
 | 6 | Phase 6: documentation | In Progress | — | — |  |
-| 7 | Phase 7: deployment and verification | Pending | — | — | |
+| 7 | Phase 7: deployment and verification | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

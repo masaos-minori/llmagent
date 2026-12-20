@@ -141,7 +141,7 @@ N/A: no release unit
 | 1 | Pin the digest | Completed | — | 20261219-093925 |  |
 | 2 | Single definition and strict lookup | Completed | — | 20261219-093925 |  |
 | 3 | Documentation | Completed | — | 20261219-093925 |  |
-| 4 | Verification and deployment hand-off | Pending | — | — | |
+| 4 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

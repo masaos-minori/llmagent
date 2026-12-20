@@ -182,7 +182,7 @@ N/A: no release unit
 | 3 | Writer-server capacity test: per-test gated store, regression test, first-job wait | Completed | — | 20261217-111741 |  |
 | 4 | Dedup heartbeat test: 2 s lease | Completed | — | 20261217-111741 |  |
 | 5 | Dispatch lease-renewal test: `LEASE_SECONDS` 2 | Completed | — | 20261217-111741 |  |
-| 6 | Verification: five counted runs, static gates, deploy hand-off | Pending | — | — | |
+| 6 | Verification: five counted runs, static gates, deploy hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

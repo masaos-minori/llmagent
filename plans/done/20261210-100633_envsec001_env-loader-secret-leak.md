@@ -138,7 +138,7 @@ N/A: no release unit
 | 1 | Change the loader and the launcher copy in `deploy/load_env.sh` and `deploy/start_agent.sh` | Completed | — | 20261210-110007 |  |
 | 2 | Add the secret-absence and parity tests in `tests/deploy/test_load_env_gate.py` | Completed | — | 20261210-110007 |  |
 | 3 | Add the guide sentence in `docs/90_deployment/deployment_01_deployment.md` | Completed | — | 20261210-110007 |  |
-| 4 | Deployment and verification (shell syntax, tests, mutation check, gates, commit, push, deploy hand-off) | Pending | — | — | |
+| 4 | Deployment and verification (shell syntax, tests, mutation check, gates, commit, push, deploy hand-off) | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -110,7 +110,7 @@ N/A: no release unit
 |---|---|---|---|---|---|
 | 1 | Phase 1: add the layout test (row 1) | Completed | — | 20261215-123019 |  |
 | 2 | Phase 2: pack with `<` (row 2) | Completed | — | 20261215-123019 |  |
-| 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 3 | Phase 3: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

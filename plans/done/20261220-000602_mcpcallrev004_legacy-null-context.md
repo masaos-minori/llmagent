@@ -130,7 +130,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Tests: fixture and denial-test retarget (`tests/agent/test_tool_runner.py`, `test_tool_approval_preflight.py`, `test_tool_run_recorder.py`) | Completed | — | 20261220-095921 |  |
 | 2 | Core logic: required field, identity branch deletion, runner guard deletion | Completed | — | 20261220-095921 |  |
-| 3 | Deployment & verification: tool-runtime group, transport invariant tests, full suite, gates, deploy hand-off | Pending | — | — | |
+| 3 | Deployment & verification: tool-runtime group, transport invariant tests, full suite, gates, deploy hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

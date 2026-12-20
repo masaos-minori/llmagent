@@ -221,7 +221,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 3 | Make the control API policy-aware (`scripts/mcp_servers/control_api.py`, `tests/mcp_servers/test_call_state_api.py`) | Completed | — | 20261213-101122 |  |
 | 4 | Register at the bootstrap (`scripts/mcp_servers/server.py`) | Completed | — | 20261213-101122 |  |
 | 5 | Update the three documents | Completed | — | 20261213-101122 |  |
-| 6 | Deployment hand-off and verification | Pending | — | — | |
+| 6 | Deployment hand-off and verification | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

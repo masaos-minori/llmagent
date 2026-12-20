@@ -180,7 +180,7 @@ N/A: no release unit
 | 3 | Decision owner | Completed | — | — | Completed 20261218: procedures 20261218-114349_01..08 landed; mutation witnesses 9 and 6 failures reverted; AC-1..AC-7 verified; AC-8 diff-cover pending batch-end measurement |
 | 4 | Mutation checks | Completed | — | — | Completed 20261218: procedures 20261218-114349_01..08 landed; mutation witnesses 9 and 6 failures reverted; AC-1..AC-7 verified; AC-8 diff-cover pending batch-end measurement |
 | 5 | Documentation | Completed | — | — | Completed 20261218: procedures 20261218-114349_01..08 landed; mutation witnesses 9 and 6 failures reverted; AC-1..AC-7 verified; AC-8 diff-cover pending batch-end measurement |
-| 6 | Verification and deployment hand-off | Pending | — | — | |
+| 6 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

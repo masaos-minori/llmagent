@@ -226,7 +226,7 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 | 3 | Phase 3: routing-authority and drift-reference statements | Completed | — | 20261211-034109 |  |
 | 4 | Phase 4: tests | Completed | — | 20261211-034109 |  |
 | 5 | Phase 5: documentation | Completed | — | 20261211-034109 |  |
-| 6 | Phase 6: handoffs, deployment and verification | Pending | — | — | |
+| 6 | Phase 6: handoffs, deployment and verification | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

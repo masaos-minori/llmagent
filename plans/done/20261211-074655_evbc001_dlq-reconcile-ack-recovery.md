@@ -218,7 +218,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 3 | Phase 3: Remove the legacy archive API | Completed | — | 20261211-103904 |  |
 | 4 | Phase 4: Regenerate the generated API surface | Completed | — | 20261211-103904 |  |
 | 5 | Phase 5: Align the documentation pages | Completed | — | 20261211-105033 |  |
-| 6 | Phase 6: Verification and deploy hand-off | Pending | — | — | |
+| 6 | Phase 6: Verification and deploy hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

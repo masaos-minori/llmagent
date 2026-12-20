@@ -118,7 +118,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Test and baseline | Completed | — | 20261219-093922 |  |
 | 2 | Remove the guards | Completed | — | 20261219-093922 |  |
-| 3 | Verification and deployment hand-off | Pending | — | — | |
+| 3 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

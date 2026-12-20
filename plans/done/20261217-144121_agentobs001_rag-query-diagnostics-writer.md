@@ -123,7 +123,7 @@ Update `docs/23_agent/agent_10_05_operations-and-observability-monitoring.md` (l
 | 2 | Update the REPL warning tests | Completed | — | 20261217-153221 |  |
 | 3 | Remove the read side | Completed | — | 20261217-153221 |  |
 | 4 | Update the documentation | Completed | — | 20261217-153252 |  |
-| 5 | Verification and hand-off | Pending | — | — | |
+| 5 | Verification and hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

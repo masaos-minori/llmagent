@@ -231,7 +231,7 @@ Validation quality baseline (Step 5): radon on all Python targets reports A-rate
 | 5 | Phase 5: MDQ server activation | Completed | 2026-12-19 | 2026-12-19 |  |
 | 6 | Phase 6: Entry-point integration case | Completed | 2026-12-19 | 2026-12-19 |  |
 | 7 | Phase 7: Documentation and governance | Completed | 2026-12-19 | 2026-12-19 |  |
-| 8 | Phase 8: Deployment and live verification | Pending | — | — | |
+| 8 | Phase 8: Deployment and live verification | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

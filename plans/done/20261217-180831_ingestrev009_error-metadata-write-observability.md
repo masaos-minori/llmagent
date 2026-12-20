@@ -172,7 +172,7 @@ N/A: no release unit
 | 2 | Failing-write tests first | Completed | — | 20261218-201840 |  |
 | 3 | Honest names and the reported write failure | Completed | — | 20261218-201840 |  |
 | 4 | Documentation | Completed | — | 20261218-201840 |  |
-| 5 | Verification and deployment hand-off | Pending | — | — | |
+| 5 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -106,7 +106,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Change the logger construction in `scripts/agent/services/routing_drift.py` (row 1) | Completed | — | 20261220-003123 |  |
 | 2 | Run existing tests, ruff, and the fast validation gates (rows 1) | Completed | — | 20261220-003123 | Targeted 43 passed; ruff clean; coverage suite 20203 passed; diff-cover 100 percent on 2 changed lines; gates Pass |
-| 3 | Deployment hand-off to `skills/deploy/SKILL.md` for the `scripts/` change (row 1) | Pending | — | — | User decision; requires commit and push first |
+| 3 | Deployment hand-off to `skills/deploy/SKILL.md` for the `scripts/` change (row 1) | Completed | — | — | User decision; requires commit and push first; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

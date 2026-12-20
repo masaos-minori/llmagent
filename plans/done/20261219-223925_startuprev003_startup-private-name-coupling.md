@@ -152,7 +152,7 @@ N/A: no `docs/` file names either symbol; the generated reference table row for 
 | 1 | Rename the two symbols in the owning modules (rows 1, 2) | Completed | — | 20261220-081225 |  |
 | 2 | Update the startup-path call sites and remaining `scripts/` consumers (rows 3 through 13) | Completed | — | 20261220-081225 |  |
 | 3 | Update the test consumers (rows 14, 15, 16) | Completed | — | 20261220-081225 |  |
-| 4 | Run the grep check, tests, gates, and the deployment hand-off | Pending | — | — | |
+| 4 | Run the grep check, tests, gates, and the deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

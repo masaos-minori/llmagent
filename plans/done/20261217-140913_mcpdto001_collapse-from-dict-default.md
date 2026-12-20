@@ -107,7 +107,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Pin current behavior with per-key tests | Completed | — | 20261217-142846 |  |
 | 2 | Collapse the from_dict defaults | Completed | — | 20261217-142846 |  |
-| 3 | Verification and hand-off | Pending | — | — | |
+| 3 | Verification and hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

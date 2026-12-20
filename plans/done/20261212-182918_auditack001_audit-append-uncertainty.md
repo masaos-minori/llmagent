@@ -223,7 +223,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 4 | Report in the client (`scripts/audit_store/client.py`, `scripts/audit_store/socket_writer.py`, `tests/audit_store/test_socket_writer.py`) | Completed | — | 20261213-130330 | procedure documents generated |
 | 5 | Pin the emission guard (`tests/mcp_servers/test_audit_redaction.py`) | Completed | — | 20261213-130330 | procedure documents generated |
 | 6 | Update the audit store document | Completed | — | 20261213-130330 | UNK-01 examined, no ADR amendment needed (row 11 Assumptions) |
-| 7 | Deployment hand-off and verification | Pending | — | — | |
+| 7 | Deployment hand-off and verification | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

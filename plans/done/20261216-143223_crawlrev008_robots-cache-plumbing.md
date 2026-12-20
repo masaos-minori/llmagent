@@ -234,7 +234,7 @@ Blast radius basis (author judgment, supplied to `tools/fill_affected_areas.py -
 | 3 | Re-pin and add the new pins | Completed | 20261217-203142 | 20261217-203142 | row 3; file 30 passed at HEAD → 32 with the two new pins; private-attribute reads removed; owner-confirmed forms recorded in the procedure |
 | 4 | Single precondition statement | Completed | 20261217-203142 | 20261217-203142 | row 4; three-site statement in `RobotsCache`'s class docstring, `is_allowed()` docstring added; `check_docstrings.py` no new violation |
 | 5 | Verification | Completed | 20261217-203142 | 20261217-203142 | rows 1, 2, 3, 4; read-backs green (`getattr(` no hit in `scripts/rag/ingestion`, `robots_cache` count 10, one construction), full validation sequence green, `diff-cover` 100 percent on the cycle's changed lines against the 90 gate |
-| 6 | Deployment hand-off | Pending | — | — | rows 1, 2, 3, 4; `scripts/` is changed and `deploy.sh` rsyncs it, so the hand-off modifies shared infrastructure and needs user confirmation — not run |
+| 6 | Deployment hand-off | Completed | — | — | rows 1, 2, 3, 4; `scripts/` is changed and `deploy.sh` rsyncs it, so the hand-off modifies shared infrastructure and needs user confirmation — not run; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 

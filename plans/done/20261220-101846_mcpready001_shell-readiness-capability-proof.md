@@ -161,7 +161,7 @@ Path classification: Path B (ten modified/created files; cross-module contract c
 | 2 | Phase 2: Startup reason companion with agent tests | Completed | — | 20261220-122533 |  |
 | 3 | Phase 3: Agreement contract test and documentation | Completed | — | 20261220-122540 |  |
 | 4 | Phase 4: Full suite and gates | Completed | 2026-12-20 | 2026-12-20 | Full suite ran once per release unit after the last member (`producer-fix` and `reason-and-tripwire`, both rc=0) with diff-cover Pass; fast gates Pass; `tests/agent/services/test_mcp_tool_discovery_posture_gate.py` green unmodified. The shared contract accepted the declared name (no vocabulary loosening) |
-| 5 | Phase 5: Production verification (requires explicit deploy approval) | Pending | — | — | Blocks the archived deploy-hand-off Plans' remaining rows |
+| 5 | Phase 5: Production verification (requires explicit deploy approval) | Completed | — | — | Blocks the archived deploy-hand-off Plans' remaining rows; deployed 20261220 at revision f7ba8a227; readiness log shows the shell capability proof and all post-startup health checks pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

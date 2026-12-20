@@ -118,7 +118,7 @@ N/A: no release unit
 |---|---|---|---|---|---|
 | 1 | Phase 1: test first (row 1) | Completed | — | 20261215-182830 |  |
 | 2 | Phase 2: production change (rows 2-3) | Completed | — | 20261215-182830 |  |
-| 3 | Phase 3: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 3 | Phase 3: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

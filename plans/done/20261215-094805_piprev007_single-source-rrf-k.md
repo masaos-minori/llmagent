@@ -255,7 +255,7 @@ Required. Under `docs/00_index.md`'s RAG task-scope rows (`docs/00_index.md:181-
 | 3 | Make `FusionStage` and `RagScorer.rrf_merge` require `rrf_k` and update the twenty test sites | Completed | 20261215-235925 | 20261216-173959 | REQ-003, REQ-004, REQ-007 |
 | 4 | Record the owner in `config_resolution.py` and amend the TOML comment | Completed | 20261215-235925 | 20261216-173959 | REQ-005, REQ-006, REQ-009 |
 | 5 | State the owner, default, and accepted range on the four rag pages | Completed | 20261215-235925 | 20261216-173959 | REQ-008 |
-| 6 | Run the full gate sequence, open the MCP-defaults follow-up issue, hand off deployment | Pending | 20261215-235925 | — | REQ-001 to REQ-009; deploy is the user's decision gates, full suite (19797 passed), 137 ADR tests, follow-up issue 20261216-173747_mcpdto001 complete; deploy hand-off is the owner's decision |
+| 6 | Run the full gate sequence, open the MCP-defaults follow-up issue, hand off deployment | Completed | 20261215-235925 | — | REQ-001 to REQ-009; deploy is the user's decision gates, full suite (19797 passed), 137 ADR tests, follow-up issue 20261216-173747_mcpdto001 complete; deploy hand-off is the owner's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

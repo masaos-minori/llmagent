@@ -167,7 +167,7 @@ N/A: no release unit
 | 1 | Pin the entry-point state | Completed | — | 20261218-182923 |  |
 | 2 | State the dormant contract in code and configuration | Completed | — | 20261218-182923 |  |
 | 3 | Documentation | Completed | — | 20261218-182923 |  |
-| 4 | Verification and deployment hand-off | Pending | — | — | |
+| 4 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

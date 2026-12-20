@@ -214,7 +214,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 4 | Dispatch in the Writer (`scripts/audit_store/writer_server.py`, `tests/audit_store/test_writer_server.py`) | Completed | — | 20261213-113228 |  |
 | 5 | Add the CLI command (`scripts/audit_store/maintenance_cli.py`, `tests/audit_store/test_maintenance_cli.py`) | Completed | — | 20261213-113228 |  |
 | 6 | Update the two documents | Completed | — | 20261213-113228 |  |
-| 7 | Deployment hand-off and verification | Pending | — | — | |
+| 7 | Deployment hand-off and verification | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

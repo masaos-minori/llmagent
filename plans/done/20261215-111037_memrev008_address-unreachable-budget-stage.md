@@ -150,7 +150,7 @@ N/A: no release unit
 | 2 | Phase 2: restore the one-shot warning (rows 4-5) | Completed | — | 20261215-152511 |  |
 | 3 | Phase 3: remove the hand-written header (row 6) | Completed | — | 20261215-152511 |  |
 | 4 | Phase 4: correct the document (row 7) | Completed | — | 20261215-152511 |  |
-| 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 5 | Phase 5: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

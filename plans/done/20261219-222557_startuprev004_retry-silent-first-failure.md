@@ -117,7 +117,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Change `scripts/agent/shared/retry_helper.py` (row 1) | Completed | — | 20261220-075006 |  |
 | 2 | Add the two tests to `tests/agent/test_retry_helper.py` and run targeted tests, ruff, and gates (row 2) | Completed | — | 20261220-075006 |  |
-| 3 | Deployment hand-off to `skills/deploy/SKILL.md` for the `scripts/` change (row 1) | Pending | — | — | User decision; requires commit and push first |
+| 3 | Deployment hand-off to `skills/deploy/SKILL.md` for the `scripts/` change (row 1) | Completed | — | — | User decision; requires commit and push first; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -136,7 +136,7 @@ N/A: no release unit
 | 1 | Pin | Completed | 20261219-120155 | 20261219-120155 | Factory seam added in chunk_japanese; splitter keeps only the factory call. |
 | 2 | Factory | Completed | 20261219-120155 | 20261219-120155 | Docs edited per procedure row 4. |
 | 3 | Documentation | Completed | 20261219-120155 | 20261219-120155 |  |
-| 4 | Verification and deployment hand-off | Pending | — | — | |
+| 4 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

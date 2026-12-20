@@ -161,7 +161,7 @@ glob patterns, components, file groups, or vague phrases.
 | 1 | Add the gate tests in `tests/deploy/test_setup_services_llm_gate.py` | Completed | — | — |  |
 | 2 | Resolve and print the `agent.toml` path in `deploy/setup_services.sh` | Completed | — | 20261211-095429 |  |
 | 3 | Update the guide sentence in `docs/90_deployment/deployment_01_deployment.md` | Completed | — | 20261211-095429 |  |
-| 4 | Mutation check, deploy tests, `bash -n`, validation gates, deploy hand-off | Pending | — | — | |
+| 4 | Mutation check, deploy tests, `bash -n`, validation gates, deploy hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

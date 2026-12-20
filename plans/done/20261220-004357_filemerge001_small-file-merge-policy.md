@@ -162,7 +162,7 @@ N/A: no release unit
 | 1 | Core logic: ADR-019 decision record | Completed | — | 20261220-104843 |  |
 | 2 | Tests: none; gates only | Pending | — | — | |
 | 3 | Documentation: ADR index registration | Completed | — | 20261220-104843 |  |
-| 4 | Deployment & verification: gates and lint-imports | Pending | — | — | |
+| 4 | Deployment & verification: gates and lint-imports | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

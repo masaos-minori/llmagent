@@ -107,7 +107,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Deduplicate guards, predicate and first probe in `scripts/agent/startup_mcp_starter.py` | Completed | — | 20261214-195105 | REQ-001..003 |
 | 2 | Add the two characterization tests | Completed | — | 20261214-195105 | REQ-004 |
-| 3 | Validate and hand off deploy | Pending | — | — | REQ-001..004 |
+| 3 | Validate and hand off deploy | Completed | — | — | REQ-001..004; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

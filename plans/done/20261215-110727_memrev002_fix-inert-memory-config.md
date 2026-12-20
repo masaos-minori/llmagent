@@ -192,7 +192,7 @@ N/A: no release unit
 | 2 | Phase 2: config and package edits (rows 2-22) | Completed | — | 20261215-150147 | one commit, separate from unrelated config changes |
 | 3 | Phase 3: plumb at the construction site (rows 23-24) | Completed | — | 20261215-150147 | after the wiring Plan |
 | 4 | Phase 4: update the documents (rows 25-27) | Completed | — | 20261215-150147 |  |
-| 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 5 | Phase 5: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

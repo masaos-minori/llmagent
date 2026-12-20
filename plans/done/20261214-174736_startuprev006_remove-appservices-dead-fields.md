@@ -95,7 +95,7 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Delete the two assignments in `scripts/agent/context.py` | Completed | — | 20261215-082105 | REQ-001 |
-| 2 | Run scans and tests, hand off deploy | Pending | — | — | REQ-001, REQ-002 |
+| 2 | Run scans and tests, hand off deploy | Completed | — | — | REQ-001, REQ-002; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

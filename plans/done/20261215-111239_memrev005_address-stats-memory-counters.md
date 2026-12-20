@@ -157,7 +157,7 @@ N/A: no release unit
 | 2 | Phase 2: regenerate manifest and reference (rows 3-4) | Completed | — | 20261215-153903 |  |
 | 3 | Phase 3: read live in `/stats` and delete the dead fields (rows 5-9) | Completed | — | 20261215-153903 | one commit |
 | 4 | Phase 4: correct the documents (rows 10-12) | Completed | — | 20261215-153903 |  |
-| 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 5 | Phase 5: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -117,7 +117,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Clean helpers and annotate `init_tracer` in `scripts/agent/factory.py` | Completed | 20261215-093828 | 20261215-093828 | REQ-001..004 the generated reference row and manifest entry that procedures 03 and 04 own were produced in this cycle by the generator run the reference gate requires, so docs/23_agent/agent_13_reference-api-generated.md and registry/manifests/agent_api.yaml are committed with the factory change; procedures 02, 03 and 04 remain open and step 3 stays pending |
 | 2 | Comment the session-title derivation | Completed | — | 20261215-095545 | REQ-004 |
-| 3 | Regenerate the reference, validate, hand off deploy | Pending | — | — | REQ-001..004 |
+| 3 | Regenerate the reference, validate, hand off deploy | Completed | — | — | REQ-001..004; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -133,7 +133,7 @@ N/A: no release unit
 | 1 | Phase 1: remove `SourceType` (rows 1-3) | Completed | — | 20261215-131933 |  |
 | 2 | Phase 2: remove `ExtractionDecision` and its pointer (rows 4-5) | Completed | — | 20261215-131933 |  |
 | 3 | Phase 3: regenerate manifest and reference (rows 6-7) | Completed | — | 20261215-131933 |  |
-| 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 4 | Phase 4: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

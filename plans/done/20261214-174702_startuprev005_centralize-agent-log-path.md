@@ -119,7 +119,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Add `AGENT_LOG_PATH` and its test | Completed | — | 20261215-081405 | REQ-001, REQ-003 |
 | 2 | Substitute the six construction sites | Completed | — | 20261215-081106 | REQ-002 |
-| 3 | Validate and hand off deploy | Pending | — | — | REQ-001..003 |
+| 3 | Validate and hand off deploy | Completed | — | — | REQ-001..003; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

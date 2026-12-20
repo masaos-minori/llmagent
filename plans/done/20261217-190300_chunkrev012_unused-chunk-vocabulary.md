@@ -128,7 +128,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Deletion | Completed | 20261219-120155 | 20261219-120155 | ChunkJsonRaw and is_already_processed deleted, NotRequired dropped from the import; no caller remained. |
 | 2 | Documentation | Completed | 20261219-120155 | 20261219-120155 | Docs edited per procedure rows 2 and 3. |
-| 3 | Verification and deployment hand-off | Pending | — | — | |
+| 3 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

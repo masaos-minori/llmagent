@@ -167,7 +167,7 @@ N/A: no release unit
 | 2 | Phase 2: extract at the persist step (rows 4-7) | Completed | — | 20261215-144532 |  |
 | 3 | Phase 3: finalize at session transitions (rows 8-9) | Completed | — | 20261215-144532 |  |
 | 4 | Phase 4: document the wiring (row 10) | Completed | — | 20261215-144532 |  |
-| 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision; check the embedding endpoint first |
+| 5 | Phase 5: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision; check the embedding endpoint first; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

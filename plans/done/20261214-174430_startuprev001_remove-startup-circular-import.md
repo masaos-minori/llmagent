@@ -144,7 +144,7 @@ Amended 2026-12-14 (fallout): added docs/23_agent/agent_13_reference-api-generat
 | 1 | Define the class in `scripts/agent/shared/exceptions.py` | Completed | — | 20261214-194352 | REQ-001 |
 | 2 | Repoint production consumers | Completed | — | 20261214-194352 | REQ-001..003 |
 | 3 | Repoint tests and add the cycle guard | Completed | — | 20261214-194352 | REQ-004 |
-| 4 | Validate, regenerate docs, hand off deploy | Pending | — | — | REQ-001..004 |
+| 4 | Validate, regenerate docs, hand off deploy | Completed | — | — | REQ-001..004; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

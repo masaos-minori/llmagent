@@ -186,7 +186,7 @@ Blast radius basis: `HttpFetcher` has 3 importing consumers (`scripts/rag/ingest
 | 1 | Add the failing cross-origin hop and hop-host load tests; re-pin the cross-host assertion | Completed | — | 20261217-105729 |  |
 | 2 | Implement the single hop decision point and the flag input in `scripts/rag/ingestion/http_fetcher.py` | Completed | — | 20261217-105729 |  |
 | 3 | Align `config/crawler.toml` and the two documentation statements with the implemented rule | Completed | — | 20261217-105729 |  |
-| 4 | Run the validation sequence, targeted and full pytest, diff-cover, and hand off deploy | Pending | — | — | |
+| 4 | Run the validation sequence, targeted and full pytest, diff-cover, and hand off deploy | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

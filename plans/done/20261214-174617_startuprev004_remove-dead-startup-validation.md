@@ -97,7 +97,7 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Delete the helper and move the logger in `scripts/agent/startup_validation.py` | Completed | — | 20261215-075828 | REQ-001..003 |
-| 2 | Validate and hand off deploy | Pending | — | — | REQ-001..003 |
+| 2 | Validate and hand off deploy | Completed | — | — | REQ-001..003; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

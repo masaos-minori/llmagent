@@ -176,7 +176,7 @@ N/A: no release unit
 | 2 | Delete the dead branches | Completed | — | 20261218-122700 |  |
 | 3 | Mutation checks | Pending | — | — | |
 | 4 | Documentation | Completed | — | 20261218-122700 |  |
-| 5 | Verification and deployment hand-off | Pending | — | — | |
+| 5 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

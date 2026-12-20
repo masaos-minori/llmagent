@@ -116,7 +116,7 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Suppress the four false positives in `scripts/db/episodic_retention.py` | Completed | — | 20261210-211558 |  |
-| 2 | Deployment and verification (commit, push, CI check, deploy hand-off) | Pending | — | — | |
+| 2 | Deployment and verification (commit, push, CI check, deploy hand-off) | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

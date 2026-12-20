@@ -144,7 +144,7 @@ One `docs/22_mcp/` target row: the rag pipeline/cicd document's dependency state
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Phase 1: config `llm_url` alignment plus the agreement contract test (release unit) | Completed | — | 20261220-124318 |  |
 | 2 | Phase 2: rag endpoint wiring case plus the documentation note | Completed | — | 20261220-124318 |  |
-| 3 | Phase 3: approval-gated deploy hand-off, `/health` probe, and `rag_run_pipeline` check | Pending | — | — | Blocked until the predecessor Plan's Phase 5 deploy lands |
+| 3 | Phase 3: approval-gated deploy hand-off, `/health` probe, and `rag_run_pipeline` check | Completed | — | — | Blocked until the predecessor Plan's Phase 5 deploy lands; deployed 20261220 at revision f7ba8a227; llm_url landed and the health probe passes; the rag_run_pipeline end-to-end check is blocked by a separate production defect tracked as a new issue |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

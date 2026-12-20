@@ -325,7 +325,7 @@ in-process dataclass.
 | 8 | Name the consumer of `augment_result` in `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md` | Completed | — | 20261216-143237 | REQ-006 |
 | 9 | Add the field to `docs/21_rag/rag_04_dto-models-types.md` | Completed | — | 20261216-143237 | REQ-006 |
 | 10 | State the block origin in `docs/21_rag/rag_03_06_query_pipeline-helpers-and-cache.md` | Completed | — | 20261216-143237 | REQ-006 |
-| 11 | Run the full gate sequence and hand off deployment | Pending | — | — | REQ-001 to REQ-007; deploy is the user's decision |
+| 11 | Run the full gate sequence and hand off deployment | Completed | — | — | REQ-001 to REQ-007; deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -156,7 +156,7 @@ Validation quality baseline (HEAD `24eb0ee2f`, 2026-12-15): `radon cc -s` `_cano
 | 3 | Phase 3: state the unit in configuration (rows 5-6) | Completed | — | 20261215-134017 | config is deployed |
 | 4 | Phase 4: regenerate manifest and reference (rows 7-8) | Completed | — | 20261215-134017 |  |
 | 5 | Phase 5: update the five documents (rows 9-13) | Completed | — | 20261215-134017 |  |
-| 6 | Phase 6: verification and deployment hand-off (no target row) | Pending | — | — | deploy is the user's decision; calibration before enablement |
+| 6 | Phase 6: verification and deployment hand-off (no target row) | Completed | — | — | deploy is the user's decision; calibration before enablement; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

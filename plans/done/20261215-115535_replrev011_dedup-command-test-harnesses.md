@@ -137,7 +137,7 @@ N/A: no release unit
 | 2 | Phase 2: shared stubs (rows 1-3) | Completed | — | 20261215-191818 |  |
 | 3 | Phase 3: config display tests (rows 4-5) | Completed | — | 20261215-191818 |  |
 | 4 | Phase 4: token label test (row 6) | Completed | — | 20261215-191818 |  |
-| 5 | Phase 5: verification (no target row) | Pending | — | — | tests are not deployed |
+| 5 | Phase 5: verification (no target row) | Completed | — | — | tests are not deployed; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

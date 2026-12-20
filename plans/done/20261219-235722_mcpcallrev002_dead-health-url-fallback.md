@@ -103,7 +103,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Core logic: delete the fallback and constant, enforce the contract, update docstring in `scripts/agent/http_lifecycle_health_checker.py` | Completed | — | 20261220-093656 |  |
 | 2 | Tests: contract test in `tests/agent/test_http_lifecycle_health_check.py` | Completed | — | 20261220-093656 |  |
-| 3 | Deployment & verification: targeted pytest, gates, deploy hand-off | Pending | — | — | |
+| 3 | Deployment & verification: targeted pytest, gates, deploy hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

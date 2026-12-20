@@ -178,7 +178,7 @@ N/A: no release unit
 | 1 | The rule | Completed | — | — | batch landed and validated 20261218 |
 | 2 | Replace the ingestion sites | Completed | — | — | batch landed and validated 20261218 |
 | 3 | Documentation | Completed | — | — | batch landed and validated 20261218 |
-| 4 | Verification and deployment hand-off | Pending | — | — | |
+| 4 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -136,7 +136,7 @@ N/A: no release unit
 | 1 | Core logic: new class and retargeted falsy branch | Completed | — | 20261220-102659 |  |
 | 2 | Tests: retargeted falsy tests, new warn-and-continue test | Completed | — | 20261220-102659 |  |
 | 3 | Documentation: config-isolation doc and class listing | Completed | — | 20261220-102659 |  |
-| 4 | Deployment & verification: targeted tests, gates, deploy hand-off | Pending | — | — | |
+| 4 | Deployment & verification: targeted tests, gates, deploy hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

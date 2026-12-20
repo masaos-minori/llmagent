@@ -140,7 +140,7 @@ N/A: no release unit
 | 1 | Phase 1: add the shared helper and its tests (rows 1-2) | Completed | — | 20261215-183847 |  |
 | 2 | Phase 2: migrate `HttpServerLifecycleManager` and its tests (rows 3-4) | Completed | — | 20261215-183847 |  |
 | 3 | Phase 3: migrate `McpServerStarter` and its tests (rows 5-6) | Completed | — | 20261215-183847 |  |
-| 4 | Phase 4: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 4 | Phase 4: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

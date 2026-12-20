@@ -137,7 +137,7 @@ N/A: no release unit
 | 1 | Direct tests | Completed | 20261219-120153 | 20261219-120153 | Helpers added and call sites converted; no .tmp literal remains in scripts/rag/ingestion/. |
 | 2 | Helpers and call sites | Completed | 20261219-120153 | 20261219-120153 | Docs edited per procedure row 4. |
 | 3 | Documentation | Completed | 20261219-120154 | 20261219-120154 |  |
-| 4 | Verification and deployment hand-off | Pending | — | — | |
+| 4 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

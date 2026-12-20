@@ -149,7 +149,7 @@ N/A: no release unit
 | 2 | Phase 2: wiring (row 4) | Completed | — | 20261215-183915 |  |
 | 3 | Phase 3: deletion (rows 1-2) | Completed | — | 20261215-183915 |  |
 | 4 | Phase 4: documentation and generated files (rows 5-7) | Completed | — | 20261215-183915 |  |
-| 5 | Phase 5: verification and deployment hand-off (no target row) | Pending | — | — | rsynced; deploy is the user's decision |
+| 5 | Phase 5: verification and deployment hand-off (no target row) | Completed | — | — | rsynced; deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

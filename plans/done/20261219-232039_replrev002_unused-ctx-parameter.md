@@ -114,7 +114,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Remove the `ctx` parameter from the signature and the call-site argument (row 1) | Completed | — | 20261220-082635 |  |
 | 2 | Run the REPL test modules, the signature confirmation, the coverage sequence, and the validation gates (row 1) | Completed | 20261220-082018 | 20261220-082635 | REPL modules 170 passed; mypy/ruff clean; coverage suite 20206 passed; diff-cover 100%; gates Pass |
-| 3 | Hand off the `scripts/` deployment to `skills/deploy/SKILL.md` after commit and push (row 1) | Pending | — | — | |
+| 3 | Hand off the `scripts/` deployment to `skills/deploy/SKILL.md` after commit and push (row 1) | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

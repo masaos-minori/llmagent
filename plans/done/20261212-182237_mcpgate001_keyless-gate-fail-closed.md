@@ -150,7 +150,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Make the gate fail closed (`scripts/mcp_servers/server.py`, `tests/mcp_servers/test_server_idempotency_boundary.py`) | Completed | — | 20261213-120727 | procedure documents generated |
-| 2 | Deployment hand-off and verification | Pending | — | — | |
+| 2 | Deployment hand-off and verification | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

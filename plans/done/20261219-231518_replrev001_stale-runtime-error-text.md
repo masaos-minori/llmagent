@@ -130,7 +130,7 @@ N/A: no release unit
 | 1 | Add the guard tests and message assertions in `tests/agent/test_repl.py` and record the red state (row 3) | Completed | — | 20261220-081930 |  |
 | 2 | Replace the three message strings in `scripts/agent/repl_input_loop.py` and the docstring sentence in `scripts/agent/factory.py` (rows 1 and 2) | Completed | — | 20261220-081930 |  |
 | 3 | Run the REPL test modules, the text and guard confirmations, the coverage sequence, and the validation gates (rows 1, 2 and 3) | Completed | 20261220-080818 | 20261220-081500 | REPL modules 170 passed; rg text/guard confirmations done; coverage suite 20206 passed; diff-cover 100%; gates Pass |
-| 4 | Hand off the `scripts/` deployment to `skills/deploy/SKILL.md` after commit and push (rows 1 and 2) | Pending | — | — | |
+| 4 | Hand off the `scripts/` deployment to `skills/deploy/SKILL.md` after commit and push (rows 1 and 2) | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

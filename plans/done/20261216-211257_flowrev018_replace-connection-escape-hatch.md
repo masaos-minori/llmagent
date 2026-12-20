@@ -200,7 +200,7 @@ Low
 | 3 | Retarget the store test and the two integration child scripts onto `store._db` (`tests/agent/workflow/test_state_store.py`, `tests/integration/test_replay_directive_across_restart.py`, `tests/integration/test_call_state_crash_injection_across_processes.py`) | Completed | — | 20261218-201628 |  |
 | 4 | Add `StateStore.interrupt_when()`, delete `get_connection()` and register the store in `repl.py` (`scripts/agent/workflow/state_store.py`, `scripts/agent/repl.py`) | Completed | — | 20261218-201628 |  |
 | 5 | Retarget the flowrev008 helpers, add the capability tests and the registration pin (`tests/agent/workflow/test_workflow_state_store.py`, `tests/agent/workflow/test_workflow_engine.py`, `tests/agent/test_repl.py`) | Completed | — | 20261218-201628 |  |
-| 6 | Deployment and verification (all target files; hand-off to `skills/deploy/SKILL.md`) | Pending | — | — | |
+| 6 | Deployment and verification (all target files; hand-off to `skills/deploy/SKILL.md`) | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

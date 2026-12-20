@@ -104,7 +104,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Core logic: result cache and docstring in `scripts/agent/http_lifecycle.py` | Completed | — | 20261220-092817 |  |
 | 2 | Tests: three-call regression case in `tests/agent/test_http_lifecycle.py` | Completed | — | 20261220-092817 |  |
-| 3 | Deployment & verification: targeted pytest, gates, deploy hand-off | Pending | — | — | |
+| 3 | Deployment & verification: targeted pytest, gates, deploy hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

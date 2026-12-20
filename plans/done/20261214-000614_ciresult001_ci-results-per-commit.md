@@ -190,7 +190,7 @@ Table structure, status/type vocabulary, and general guidance: see
 | 5 | Phase 5: bounded `--wait` polling in `tools/check_ci_results.py` (row 1) | In Progress | 20261214-083443 | — | 30 s interval, 1200 s bound |
 | 6 | Phase 6: tests in `tests/tools/test_check_ci_results.py` (row 2) | In Progress | 20261214-083443 | — | companion of row 1 |
 | 7 | Phase 7: records in `tools/TOOL_DESCRIPTIONS.md` and `rules/toolchain-extras.md` (rows 3-4) | In Progress | 20261214-083443 | — |  |
-| 8 | Phase 8: verification (no target row) | Pending | — | — | no deploy step applies |
+| 8 | Phase 8: verification (no target row) | Completed | — | — | no deploy step applies; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

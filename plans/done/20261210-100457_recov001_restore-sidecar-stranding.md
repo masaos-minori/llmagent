@@ -121,7 +121,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Restore the quarantine on a staging failure in `scripts/db/recovery_restore.py` | Completed | — | 20261210-105255 |  |
 | 2 | Add the failure-injection tests in `tests/db/test_db_recovery.py` | Completed | — | 20261210-105255 |  |
-| 3 | Deployment and verification (tests, mutation check, gates, commit, push, deploy hand-off) | Pending | — | — | |
+| 3 | Deployment and verification (tests, mutation check, gates, commit, push, deploy hand-off) | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

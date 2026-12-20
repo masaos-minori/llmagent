@@ -187,7 +187,7 @@ N/A: no release unit
 | 2 | Add the optional `controller` parameter in `scripts/agent/repl_input_loop.py` and run the REPL modules (rows 1 and 7) | Completed | — | 20261220-083629 |  |
 | 3 | Record the keep decisions in the loop docstring, the singleton docstring, the coordinator constants comment, the signal-handler comments, and the prompt-source docstring (rows 1-5) | Completed | — | 20261220-083629 |  |
 | 4 | Add the decision sentence to the startup-and-health document and run the text, compat, regression, coverage, architecture, and gate checks (rows 1-6) | Completed | — | 20261220-083629 |  |
-| 5 | Hand off the `scripts/` deployment to `skills/deploy/SKILL.md` after commit and push (rows 1-5) | Pending | — | — | |
+| 5 | Hand off the `scripts/` deployment to `skills/deploy/SKILL.md` after commit and push (rows 1-5) | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

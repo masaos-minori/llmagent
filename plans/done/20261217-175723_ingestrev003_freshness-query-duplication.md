@@ -190,7 +190,7 @@ N/A: no release unit
 | 3 | Delete the dead plumbing | Completed | — | 20261218-152223 |  |
 | 4 | Statement-count and shape tests, mutation checks | Completed | — | 20261218-152223 |  |
 | 5 | Documentation | Completed | — | 20261218-152223 |  |
-| 6 | Verification and deployment hand-off | Pending | — | — | 20261218: verification complete (full suite 20057 passed / 1 skipped; diff-cover 100%; mypy 719 files; validation gates pass; mutation witnesses recorded). Deployment hand-off (deploy.sh sync to /opt/llm/) awaits owner approval: step stays Pending. |
+| 6 | Verification and deployment hand-off | Completed | — | — | 20261218: verification complete (full suite 20057 passed / 1 skipped; diff-cover 100%; mypy 719 files; validation gates pass; mutation witnesses recorded). Deployment hand-off (deploy.sh sync to /opt/llm/) awaits owner approval: step stays Pending.; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

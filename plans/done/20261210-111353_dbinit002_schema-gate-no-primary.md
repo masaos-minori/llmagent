@@ -125,7 +125,7 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Classify existing files by content in `scripts/db/create_schema.py` | Completed | — | 20261210-113613 |  |
 | 2 | Add the per-domain tests in `tests/db/test_create_schema.py` | Completed | — | 20261210-113613 |  |
-| 3 | Deployment and verification (tests, mutation check, gates, commit, push, deploy hand-off) | Pending | — | — | |
+| 3 | Deployment and verification (tests, mutation check, gates, commit, push, deploy hand-off) | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

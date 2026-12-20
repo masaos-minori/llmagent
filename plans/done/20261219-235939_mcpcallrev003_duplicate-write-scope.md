@@ -96,7 +96,7 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Core logic: constant consolidation in `scripts/agent/tool_scheduler.py` | Completed | — | 20261220-094720 |  |
-| 2 | Deployment & verification: existing tests, gates, deploy hand-off | Pending | — | — | |
+| 2 | Deployment & verification: existing tests, gates, deploy hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

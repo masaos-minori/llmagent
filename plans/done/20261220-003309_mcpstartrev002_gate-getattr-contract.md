@@ -150,7 +150,7 @@ N/A: no release unit
 | 1 | Core logic: canonical docstring convergence for the ten wrappers | Completed | — | 20261220-104218 |  |
 | 2 | Tests: fail-closed no-gate test | Completed | — | 20261220-104218 |  |
 | 3 | Documentation: gate contract statement | Completed | — | 20261220-104218 |  |
-| 4 | Deployment & verification: targeted tests, gates, deploy hand-off | Pending | — | — | |
+| 4 | Deployment & verification: targeted tests, gates, deploy hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -131,7 +131,7 @@ N/A: no release unit
 | 1 | Pinning tests | Completed | 20261219-120152 | 20261219-120152 | Phase 1 pins green against unchanged code; mutation recorded. |
 | 2 | Ownership move | Completed | 20261219-120152 | 20261219-120152 | Counters moved to instance state with the single reset boundary; boundary test fails when the reset is removed. |
 | 3 | Documentation | Completed | 20261219-120153 | 20261219-120153 | Docs edited per procedure row 4. |
-| 4 | Verification and deployment hand-off | Pending | — | — | |
+| 4 | Verification and deployment hand-off | Completed | — | — | deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

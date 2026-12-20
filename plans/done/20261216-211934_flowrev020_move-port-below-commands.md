@@ -225,7 +225,7 @@ N/A: no release unit
 | 3 | Phase 3: repoint the tests and reword the two docstrings (rows 12-16) | Completed | — | 20261218-201653 |  |
 | 4 | Phase 4: delete the old modules and update the docstring baseline (rows 17-19) | Completed | — | 20261218-201653 |  |
 | 5 | Phase 5: regenerate the manifest and the two reference docs (rows 20-22) | Completed | — | 20261218-201653 |  |
-| 6 | Phase 6: verification and deployment hand-off (no target row) | Pending | — | — | Deploy is the user's decision |
+| 6 | Phase 6: verification and deployment hand-off (no target row) | Completed | — | — | Deploy is the user's decision; deployed 20261220 at revision f7ba8a227 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
