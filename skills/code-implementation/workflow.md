@@ -12,6 +12,8 @@ See `rules/pipeline.md` 'Document workflow directories'.
 
 Unlike the two upstream phases, this is not document-only (see Allowed file operations).
 
+A Step that says to read a section of `workflow-edge.md` means: use the section-read command of `SKILL.md` with that section's full heading line.
+
 ## Toolchain
 
 Tools this workflow's Steps use, satisfying `rules/ai-execution.md` Repository Tool
@@ -90,11 +92,11 @@ call discipline, and Progress Reporting (Base) for the per-step report cadence.
 
 ### Batch mode (plan batch)
 
-Applies only when one run covers two or more procedures with the same `Source plan` that are not members of a declared release unit: read the "Batch mode (plan batch)" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`). A run holding one procedure of a Plan keeps the per-cycle gate and per-file archival.
+Applies only when one run covers two or more procedures with the same `Source plan` that are not members of a declared release unit: read the "Batch mode (plan batch)" section of `skills/code-implementation/workflow-edge.md`. A run holding one procedure of a Plan keeps the per-cycle gate and per-file archival.
 
 ### Batch mode (release unit)
 
-Applies only when the procedures of one `Source plan` carry the same unit name on the `Release unit` line of `## Scope`: read the "Batch mode (release unit)" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`).
+Applies only when the procedures of one `Source plan` carry the same unit name on the `Release unit` line of `## Scope`: read the "Batch mode (release unit)" section of `skills/code-implementation/workflow-edge.md`.
 
 ### Progress recording during Steps 3-6
 
@@ -189,7 +191,7 @@ Apply `rules/ai-execution.md`, section 'Required File Validation'.
 Apply `rules/workflow-lifecycle.md` Target Validation (Step 1) — target files are
 `implementations/{filename}.md`, one path per file; archive directory is
 `implementations/done/`.
-- **Edge cases of Step 1** (every row is `Completed`, some rows are `Completed`, or the user decided not to implement the procedure): read the "Step 1 edge cases" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`).
+- **Edge cases of Step 1** (every row is `Completed`, some rows are `Completed`, or the user decided not to implement the procedure): read the "Step 1 edge cases" section of `skills/code-implementation/workflow-edge.md`.
 - **Gated check**: get the procedure's `Source plan` (the `plans/` or `plans/done/` path) from
   `uv run python tools/view_workitem.py list --kind implementation-procedure --prefix {timestamp}
   --format json` (the entry for this file; no whole-file read) and run `uv run python tools/compute_plan_dependency_order.py --plan {plan_path}`. If the Plan is
@@ -545,11 +547,11 @@ Correction-and-Recheck Cycle Bound (Step 3b); its Archival Move and Plan Freeze 
   candidate steps and changes none. The executor decides which steps modify files and
   passes only those: a check-only step can cite the same files, so the command verifies the
   mechanical condition and the executor keeps the judgment the mapping rule below describes.
-- **Manual path** (the command is unavailable or refused, or the procedure was already moved with `close-implementation`): read the "Plan Execution Status update: manual path" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`).
+- **Manual path** (the command is unavailable or refused, or the procedure was already moved with `close-implementation`): read the "Plan Execution Status update: manual path" section of `skills/code-implementation/workflow-edge.md`.
 
 ## Rollback on Failure
 
-Applies only when implementation breaks existing functionality, a validator or test reaches the Attempt Limit, or the procedure's `## Rollback considerations` apply: read the "Rollback on Failure" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`).
+Applies only when implementation breaks existing functionality, a validator or test reaches the Attempt Limit, or the procedure's `## Rollback considerations` apply: read the "Rollback on Failure" section of `skills/code-implementation/workflow-edge.md`.
 
 ## Final Report
 
@@ -567,4 +569,4 @@ as in the full form); `Validation:` the stale check, the validators, the targete
 the full-suite or documentation-only result, and the documentation outcome; and `Next
 steps:` the commit through `git-commit-and-sync` (mention `deploy` when `scripts/` files
 were added, removed, or renamed). Every other fact stays in its persisted place. Any
-deviation requires the full form: read the "Final Report: full form" section of `skills/code-implementation/workflow-edge.md` (read command: `SKILL.md`).
+deviation requires the full form: read the "Final Report: full form" section of `skills/code-implementation/workflow-edge.md`.

@@ -20,6 +20,8 @@ skill produces the `implementations/` step.
 This phase produces the **implementation procedure**, not an architecture design
 document — there is no separate design phase.
 
+A Step that says to read a section of `workflow-edge.md` means: use the section-read command of `SKILL.md` with that section's full heading line.
+
 ## Allowed file operations
 
 This is a document-only phase. Allowed operations:
@@ -98,8 +100,7 @@ Apply `rules/ai-execution.md`, section 'Required File Validation'.
 
 ## Step 1: Identify the Target Plan File(s)
 
-Apply `rules/workflow-lifecycle.md` Target Validation (Step 1) and Current-Target
-Loading in full. This workflow's target files: `plans/{filename}.md`; archive
+Apply `rules/workflow-lifecycle.md` Target Validation (Step 1). This workflow's target files: `plans/{filename}.md`; archive
 directory: `plans/done/`.
 
 ---
@@ -157,7 +158,7 @@ simultaneously.
 
 ### Non-conforming Plan structure
 
-Applies only when the structure check reports `missing-section` findings: read the "Non-conforming Plan structure" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
+Applies only when the structure check reports `missing-section` findings: read the "Non-conforming Plan structure" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
 
 ---
 
@@ -237,7 +238,7 @@ the pass timestamp itself via a marker in the Plan file (see Allowed file operat
 so every invocation against the same `--source-plan` reuses the same value regardless
 of invocation order or a resumed session.
 
-If `plans/{filename}.md` is reverted during an active Step 3 pass: read the "Step 3b: reverted Plan timestamp marker" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
+If `plans/{filename}.md` is reverted during an active Step 3 pass: read the "Step 3b: reverted Plan timestamp marker" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
 
 **Completed when**: one timestamp value is set (manually or via the tool's marker
 mechanism) and will be reused for every document this pass creates.
@@ -311,16 +312,16 @@ For each row in `Implementation Target Files`, in the order they appear in that 
   - After writing it, run `uv run python tools/detect_stale_references.py {document_path}` (the
     check `code-implementation` runs before executing a procedure). For each mismatch, or
     for the whole Plan at once with `uv run python tools/finalize_procedures.py {plan_path}`:
-    read the "Step 3c: stale mismatch classification" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
-  - If the resulting path already exists (an interrupted cycle is being resumed): read the "Step 3c: existing output path" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
+    read the "Step 3c: stale mismatch classification" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
+  - If the resulting path already exists (an interrupted cycle is being resumed): read the "Step 3c: existing output path" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
 - Classify each evidence gap encountered while investigating a row as Blocking or
   Non-blocking:
   - Blocking: a safe, concrete procedure cannot be written without this evidence. Stop
     and report `Blocked: {specific row}`.
   - Non-blocking: a procedure can still be written with a noted caveat. Report
     `Needs confirmation` and proceed — MUST NOT skip the row.
-- If investigation reveals that implementing this row requires modifying a file not listed in `Implementation Target Files` (an additional target file discovery): read the "Step 3c: additional target file discovery" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
-- If investigation instead reveals that this row's approach needs to change but no additional file is involved (a Plan Gap): read the "Step 3c: Plan Gap" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
+- If investigation reveals that implementing this row requires modifying a file not listed in `Implementation Target Files` (an additional target file discovery): read the "Step 3c: additional target file discovery" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
+- If investigation instead reveals that this row's approach needs to change but no additional file is involved (a Plan Gap): read the "Step 3c: Plan Gap" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
 - Apply `rules/workflow-lifecycle.md` Requirement Reference Format in the generated
   document (see `templates/implementation-procedure.md`).
 - Fill the `Release unit` line of `## Scope`: take the Plan's `Implementation steps` entry that
@@ -331,7 +332,7 @@ For each row in `Implementation Target Files`, in the order they appear in that 
   (`templates/implementation-procedure.md` Notes) and shrink the optional-detail sections
   accordingly. This changes only the section bodies — it never merges rows, drops
   headings, or skips the Blocked/Plan Gap checks above.
-- When the user chose to proceed with a gated Plan in Step 2: read the "Step 3c: gated Plan marker" section of `skills/plan-to-implementation-procedure/workflow-edge.md` (read command: `SKILL.md`).
+- When the user chose to proceed with a gated Plan in Step 2: read the "Step 3c: gated Plan marker" section of `skills/plan-to-implementation-procedure/workflow-edge.md`.
 
 **Completed when**: every row has been classified and assigned exactly one outcome —
 skipped (`Already implemented`), a scoped document created (`Partially implemented` or
@@ -402,7 +403,7 @@ document and fails. Check by hand only what no tool reads:
 - each caveat from a non-blocking `Needs confirmation` is recorded in its document's
   `Assumptions`.
 Without the tools, read the "Step 4: append_plan_work_items.py" and "Step 4:
-manual verification" sections of `workflow-edge.md` (read command: `SKILL.md`); a manual `Work Items Created` row has Item ID = the document's path,
+manual verification" sections of `workflow-edge.md`; a manual `Work Items Created` row has Item ID = the document's path,
 Related Step = the mapped step number(s), Type `Procedure`, Status `Pending`, Owner and Due
 Date `—`.
 

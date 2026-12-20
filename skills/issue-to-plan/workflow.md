@@ -15,6 +15,8 @@ See `rules/pipeline.md` 'Document workflow directories', for the full pipeline.
 No standalone requirement document (`requires/*.md`) is produced. Evidence verification
 and planning happen in one continuous cycle, Steps 1-10 below.
 
+A Step that says to read a section of `workflow-edge.md` means: use the section-read command of `SKILL.md` with that section's full heading line.
+
 ## Allowed file operations
 
 This is a document-only phase. Allowed operations:
@@ -236,9 +238,9 @@ Step 2's same-cycle dedup rule and depth ceiling apply to this step.
   the same target without a changed input (`rules/ai-execution.md` Tool Usage). This
   does not change `workflow-path-b.md`'s "once all four analyses are complete" gate.
 
-- **Consumer scan** (a change to a persisted schema, a public API, or a shared constant, or the removal or rename of a symbol that other modules call or read): read the "Step 3: consumer scan" section of `skills/issue-to-plan/workflow-edge.md` (read command: `SKILL.md`).
+- **Consumer scan** (a change to a persisted schema, a public API, or a shared constant, or the removal or rename of a symbol that other modules call or read): read the "Step 3: consumer scan" section of `skills/issue-to-plan/workflow-edge.md`.
 
-- **Predictable fallout check** (any Plan that adds code to a file, changes a list or inventory, adds or removes a tool, or adds text to a covered instruction file): read the "Step 3: predictable fallout check" section of `skills/issue-to-plan/workflow-edge.md` (read command: `SKILL.md`).
+- **Predictable fallout check** (any Plan that adds code to a file, changes a list or inventory, adds or removes a tool, or adds text to a covered instruction file): read the "Step 3: predictable fallout check" section of `skills/issue-to-plan/workflow-edge.md`.
 
 Read only the section(s) located via `rg`/grep for the target symbol or claim, unless
 that section alone omits context the claim depends on — in that case read the full file.
@@ -304,7 +306,7 @@ Using the Path A/B classification from Step 3:
 - **Path B**: load `workflow-path-b.md` now and perform all four of its analyses
   (architecture, dependency graphing, historical, operational dependency inspection)
   before creating the Plan.
-- **Design decisions (Path B only)**: when the Issue leaves a design choice open: read the "Step 5: design decisions (Path B only)" section of `skills/issue-to-plan/workflow-edge.md` (read command: `SKILL.md`).
+- **Design decisions (Path B only)**: when the Issue leaves a design choice open: read the "Step 5: design decisions (Path B only)" section of `skills/issue-to-plan/workflow-edge.md`.
 
 #### Validation quality analysis (baseline — run regardless of Path A/B)
 
@@ -426,7 +428,7 @@ raising it to the threshold defined in `rules/toolchain.md` section 7.
 
 ## Step 6: Analyze Unknowns and Risks
 
-- Standalone `issues/{timestamp}_unknowns.md` / `issues/{timestamp}_risks.md` files, only when a Blocking Unknown or an incomplete mitigation needs one: read the "Step 6: unknown and risk issue files" section of `skills/issue-to-plan/workflow-edge.md` (read command: `SKILL.md`).
+- Standalone `issues/{timestamp}_unknowns.md` / `issues/{timestamp}_risks.md` files, only when a Blocking Unknown or an incomplete mitigation needs one: read the "Step 6: unknown and risk issue files" section of `skills/issue-to-plan/workflow-edge.md`.
 - Include the items carried forward from Step 2's `Needs confirmation` classifications
   as Unknowns, in addition to any Unknowns identified during Steps 3-5.
 - Check every Issue `Dependencies` entry that names another Issue or Plan: find it with
@@ -552,7 +554,7 @@ After marking the section `Frozen`, check it against the other active Plans: run
 `check_plan_target_overlaps.py --plan`). It is report-only (exit 0) and lists
 a file that appears in more than one `Frozen` Plan under `plans/`, this Plan included, so
 it only sees this Plan once it is `Frozen`. For each finding that names this Plan (applies
-only when one is listed): read the "Step 8b: overlap judgment" section of `skills/issue-to-plan/workflow-edge.md` (read command: `SKILL.md`)
+only when one is listed): read the "Step 8b: overlap judgment" section of `skills/issue-to-plan/workflow-edge.md`
 (compatible, sequencing dependency, or conflict; a conflict returns the Plan to `Draft`).
 
 ### Step 8c: Report the outcome and re-entry
@@ -565,7 +567,7 @@ If reaching `Pass` requires more than 3 consecutive correction-and-recheck cycle
 Step 2's cycle bound above), stop and report `Blocked` per that bound rather than
 cycling through Step 2/Step 8 indefinitely.
 
-Applies only when Step 8 reports `Fail`, `Partial`, or `Blocked` (the re-entry table, the not-`Frozen` rule, and the Plan-document correction pointer): read the "Step 8c: re-entry after a failed Step 8" section of `skills/issue-to-plan/workflow-edge.md` (read command: `SKILL.md`).
+Applies only when Step 8 reports `Fail`, `Partial`, or `Blocked` (the re-entry table, the not-`Frozen` rule, and the Plan-document correction pointer): read the "Step 8c: re-entry after a failed Step 8" section of `skills/issue-to-plan/workflow-edge.md`.
 
 Before delivering, cross-check (MUST NOT re-derive): goal is one sentence and verifiable;
 scope has explicit in/out boundaries; assumptions are falsifiable; no blocking Unknowns
@@ -584,7 +586,7 @@ Requirements, number of `Implementation Target Files` rows, Path A or B, `Frozen
 Issue pending move); a validation line (information completeness and traceability
 results, unresolved items `None`); and the next steps (`git-commit-and-sync` commits the
 Plan and the staged Issue rename, then `plan-to-implementation-procedure` takes the Plan).
-Any deviation or either of those cases requires the full report: read the "Step 9: full report" section of `skills/issue-to-plan/workflow-edge.md` (read command: `SKILL.md`).
+Any deviation or either of those cases requires the full report: read the "Step 9: full report" section of `skills/issue-to-plan/workflow-edge.md`.
 
 Per `rules/ai-execution.md` Progress Reporting (Base), read every value above back from
 where it was recorded rather than re-deriving it, unless the source is known to have changed.

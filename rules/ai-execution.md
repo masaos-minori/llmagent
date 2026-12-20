@@ -121,15 +121,7 @@ record-and-continue) has been taken.
 - Batch independent tool calls into one request instead of issuing them one at a time.
   Independent Read, Grep, Glob, and read-only state-check calls MUST be issued as one parallel batch.
 - Use verbose, debug, or trace output only when diagnosing a problem.
-- Do not repeat a command when neither its input nor the environment has changed, across
-  target-file cycles too: a side-effect-free command against a file confirmed unchanged (same
-  path, same git blob hash or bytes, same command string) MAY be skipped, and a Read, or a
-  read-only `git status`/`git diff`/`git log`/`git show`, whose underlying state cannot have
-  changed MUST NOT be re-issued (a re-run needed as independent evidence per Repository Tool
-  Usage item 8 stays allowed). Only the command execution may be skipped: a workflow's
-  cycle-isolation rule (e.g. `skills/issue-to-plan/workflow.md` Multi-file processing) still
-  forbids reusing a prior cycle's conclusion, and the output must still be re-verified as
-  evidence per item 8, not trusted from a stale cache.
+- Do not repeat a command when neither its input nor the environment has changed, across target-file cycles too: a side-effect-free command on a file confirmed unchanged (same path, same git blob hash or bytes, same command string) MAY be skipped, and a Read or read-only `git status`/`diff`/`log`/`show` whose state cannot have changed MUST NOT be re-issued (a re-run as independent evidence per Repository Tool Usage item 8 stays allowed). Only the execution may be skipped: a workflow's cycle-isolation rule still forbids reusing a prior cycle's conclusion, and an output is still verified as evidence per item 8.
 
 **Completed when**: no available information already answers the question, calls
 have been batched where independent, and no unchanged command was re-run against the
@@ -248,14 +240,7 @@ verified`.
   delivers a background command's completion, report its result in one line (exit status
   and the outcome that matters); this line replaces, and is not added to, the step's own
   report.
-- Every reported value is read back from where the workflow already recorded it (e.g. a
-  Plan document, an earlier Step's decision, a validation result) by default — not
-  recomputed for the report. This is the same default as `Context Reading`'s "reuse a
-  verified fact only while its source file is unchanged" principle, applied to
-  end-of-workflow reporting specifically. Re-derive a value only when its source is known
-  to have changed since it was recorded.
-- Keep start/end progress reports to one or two lines; do not restate full document
-  content.
+- Read every reported value back from where the workflow already recorded it (a Plan, an earlier Step's decision, a validation result); re-derive it only when its source changed since (see Context Reading).
 - Include all failures, blocking issues, and important validation results even in
   concise reports.
 - For a workflow cycle's final report, use this structure where appropriate:
@@ -264,7 +249,6 @@ verified`.
   - `Validation: {result and reason when needed}`
   - `Unresolved items: {items or None}`
   - `Pending move: {path or None}`
-- Do not repeat the same result as a summary, detail, and conclusion.
 
 ## Sequential Target Processing (Base)
 
