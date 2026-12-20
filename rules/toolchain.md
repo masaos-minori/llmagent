@@ -12,10 +12,6 @@ rg -l '\bSymbolName\b' tests/ | wc -l   # files that could be affected
 rg -c '\bSymbolName\b' tests/           # per-file reference counts
 ```
 
-Motivated by: a single commit made `ProductionConfigValidator`'s validation
-unconditionally strict. The change was correct in isolation, but its blast radius
-was never measured before landing, and it broke ~231 tests across 12 files — a
-scale that was only discovered after the fact, via a full-suite run.
 
 - Run the `rg` count above (or equivalent) before changing a broadly-referenced
   symbol's behavior in a way existing callers/tests may rely on.
@@ -39,7 +35,7 @@ uv run ruff check scripts/ --fix
 uv run ruff check scripts/       # confirm clean
 ```
 
-The fast-mode local gate (added by lintgate001) runs the same two checks on the changed
+The fast-mode local gate runs the same two checks on the changed
 Python files under `scripts/`, `tests/`, or `tools/` only, before a commit:
 
 ```bash
@@ -144,11 +140,10 @@ sections from that run's JUnit XML through the checker's report mode, so coverag
 fragmented. A characterization failure is report-only in CI; a contract failure blocks (governance approval,
 2026-11-27).
 
-Full-suite runs use `-n logical` (`pytest-xdist`; each worker has its own isolation root). `-n auto` counts physical cores only, so on a hyper-threaded host it starts half as many workers; this suite spends much of its time waiting on timeouts, subprocesses, and I/O, so the extra threads pay off. Measured on a 2-core, 4-thread host: `-n logical` took about 20% less wall time than `-n auto`, and 8 workers was slower than 4. Serial execution (no `-n`, or `-n 0`) stays the mode for flaky-test investigation and mutation runs. Coverage runs are parallel too, through `pytest --cov` (section 7), which measures worker processes; plain `coverage run` does not.
+Full-suite runs use `-n logical` (`pytest-xdist`; each worker has its own isolation root). `-n auto` counts physical cores only, so on a hyper-threaded host it starts half as many workers; this suite spends much of its time waiting on timeouts, subprocesses, and I/O, so the extra threads pay off. Serial execution (no `-n`, or `-n 0`) stays the mode for flaky-test investigation and mutation runs. Coverage runs are parallel too, through `pytest --cov` (section 7), which measures worker processes; plain `coverage run` does not.
 
 The `repo_scan` marker labels tests that scan the whole repository with a checker (the compatibility-checker scans, the docs-tree regression, and the five tests that run `tools/check_workitem_structure.py` over the archive, `tools/generate_reference_table.py` over the tree, and `tools/check_db_separation.py` over the repository: about 113 s of worker time, growing with the archive). Local full-suite runs deselect them with `-m "not repo_scan"`: the same checkers already run as pre-commit hooks or gates (`check_archived_status`, `generate_reference_table_check`, `check_db_separation`), and CI runs every test, including these. Run them locally (`-m repo_scan`) when the change touches one of those checkers (`tools/check_compat_shims.py`, `tools/_compat_leftover_phrases.py`, `tools/check_docs_quality.py`, `tools/check_workitem_structure.py`, `tools/generate_reference_table.py`, `tools/check_db_separation.py`) or its tests, or when the user asks.
 
-The five slowest tests, measured at HEAD `9072a3dff` on 2026-12-14 on a 4-thread `Intel(R) N100` host by the section 7 coverage command with `--durations=25` added, with the row 1 cancellation change applied: `tests/mcp_servers/mdq/test_mdq_benchmark.py::test_refresh[chunk_length-4000]` 27.10 s, `tests/mcp_servers/mdq/test_mdq_benchmark.py::test_refresh[chunk_count-200]` 26.90 s, `tests/db/test_recovery_drill.py::test_drill_reports_a_schema_mismatch_for_the_other_mode` 26.35 s (setup), `tests/mcp_servers/mdq/test_mdq_benchmark.py::test_index[concurrency-32]` 24.64 s, `tests/mcp_servers/mdq/test_mdq_benchmark.py::test_rebuild[chunk_count-200]` 13.48 s; the cancellation node `tests/mcp_servers/mdq/test_mdq_search_cancellation.py::TestStopEventAndBoundedDrain::test_caller_waits_for_the_worker_inside_the_bounded_drain` measures 12.24 s in the same run, seventh, no longer among the five slowest.
 
 ### 7. Diff-scoped coverage (diff-cover)
 
@@ -160,7 +155,7 @@ uv run coverage xml
 
 `uv run tox -e cov` runs the first two commands; pytest paths and options go after `--` (without a path it runs `tests/`). The `tests` environment stays a plain serial `uv run pytest`.
 
-Coverage is measured only for `scripts/`, and `diff-cover` reads only changed lines of it, so a change with no `scripts/` Python file has nothing to measure: `tools/run_validation_gates.py --full` then runs the suite without `--cov` and skips `diff-cover` (measured on one host with 8 logical CPUs: 243 s without and 429 s with `--cov`), and `--coverage always` forces the coverage run. The coverage run is parallel through `pytest-cov`, which measures and combines worker processes. Measured at HEAD `6004242a7` on 2026-12-13 on a 4-thread `Intel(R) N100` host, using the command above with `--durations=25` added: 260.15 s pytest time (268.31 s wall), 4 failed / 19485 passed / 1 skipped, the four failures registered in `tools/known_test_failures_baseline.txt`. That figure is not comparable with the CI timings recorded below, because the recorded command deselects `repo_scan` and CI does not. The same command at `b8f2ccf25` on 2026-12-12 measured 433.60 s with `--durations=25` and 327.90 s without it (22 failed / 19416 passed / 1 skipped in both runs); the 105.7 s difference between those two runs is not attributed to the `--durations=25` reporting flag. An earlier measurement on a 2-core, 4-thread host, which is not this host: 340 s serial, 165 s with `-n logical`, 139 s with `repo_scan` also deselected; the line coverage and the diff-cover result were the same. Do not use `coverage run -m pytest -n ...`: `coverage run` does not measure worker processes. The filter only removes tests, so it can miss coverage but never add it: a pass here also passes in CI, while a miss here may pass in CI (CI runs `uv run pytest -v -n logical --cov=scripts --cov-report= tests/` over all tests, then `coverage xml` and `diff-cover`; measured on a 4-CPU runner: the test job took 3 min 6 s in parallel against 7 min 51 s serial). `tools/run_validation_gates.py --full --ci-parity` is an opt-in run of the command above with the filter removed, so this filter stays the documented default and the run also executes the 149 tests it deselects; the extra cost is host- and day-dependent (297 s filtered against 394 s CI-parity on 2026-12-14 on this host at 19,825 collected, against 322.38 s filtered and 302.83-348.24 s CI-parity on 2026-12-15 on the same host, with no measurement on the CI runner).
+Coverage is measured only for `scripts/`, and `diff-cover` reads only changed lines of it, so a change with no `scripts/` Python file has nothing to measure: `tools/run_validation_gates.py --full` then runs the suite without `--cov` and skips `diff-cover` (`--coverage always` forces the coverage run; `--cov` adds roughly 75% wall time). The coverage run is parallel through `pytest-cov`, which measures and combines worker processes; do not use `coverage run -m pytest -n ...`, which does not. The filter only removes tests, so it can miss coverage but never add it: a pass here also passes in CI, while a miss here may pass in CI (CI runs `uv run pytest -v -n logical --cov=scripts --cov-report= tests/` over all tests, then `coverage xml` and `diff-cover`). `tools/run_validation_gates.py --full --ci-parity` is an opt-in run with the filter removed. Full-suite time is host-dependent (about 260 s filtered on a 4-thread host).
 
 ### 8. Pre-commit (final gate)
 

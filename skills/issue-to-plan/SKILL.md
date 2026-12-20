@@ -45,7 +45,7 @@ Step 3 determined Path B).
 ## Routing (AI Task Size Assessment)
 
 Before any analysis step, execute **Step 3's classification** (this skill's task-size
-assessment, carried forward unchanged from its predecessor). Assess the current Issue
+assessment). Assess the current Issue
 against the following criteria to determine the execution path.
 
 The classification is provisional until Step 5: decide it from the Issue's

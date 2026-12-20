@@ -206,7 +206,7 @@ git commit -m "<type>[(<scope>)]: <summary>" -m "<body>" -m "<trailer>"
 Omit the `-m` parts that are not needed (each `-m` adds one paragraph). The trailer goes
 last, as its own `-m`, so it stays separated from the body by a blank line.
 
-Run `git commit` in the foreground with the longest command timeout the environment allows (600000 ms in Claude Code): hooks measured 66 s on this host on 2026-12-13. Use a background run only when that limit is exceeded.
+Run `git commit` in the foreground with the longest command timeout the environment allows (600000 ms in Claude Code): hooks take about a minute on this host. Use a background run only when that limit is exceeded.
 
 Then verify:
 
@@ -263,10 +263,6 @@ first commit. Nothing is unstaged and no command forbidden by `SKILL.md` Core ru
    committed by pathspec; it needs an explicit `git add` first, after which the next
    classifier run places it in a group.
 
-Verified 2026-11-02 in a scratch repository with the pre-commit framework installed inside
-it: a pathspec commit left the other staged group (a rename) and another session's unstaged
-edit intact across a hook run that modified a file and failed and across the passing re-run,
-and the rename was committed as a rename by naming both paths.
 
 ---
 

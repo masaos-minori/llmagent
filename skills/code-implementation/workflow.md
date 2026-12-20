@@ -116,7 +116,7 @@ procedure's own row number from the mapping below, not this workflow's Step numb
 timestamps from
 `date +%Y%m%d-%H%M%S`, per `templates/execution-status.md` Notes) rather than editing
 the table's Markdown directly — a manual Edit risks corrupting the row/column
-structure `close-implementation`'s Pending-row check parses. Also update the final
+structure `close-implementation`'s Pending-row check parses. Rows 2 and 4 skip In Progress: each goes Pending to Completed in one call (`--started` and `--completed`). Also update the final
 report's Execution Status table.
 
 **Reduced cadence (short documentation-only procedure).** When the procedure's own table has at most two rows and the cycle is the documentation-only case of Step 4, write the Execution Status twice instead of at every transition: at the start of Step 3d, `set-step-status ... --step 1 "In Progress" --started {timestamp} --notes "Files: {every file the procedure changes}"`, and after Step 6 passes, `uv run python tools/manage_workitem_stage.py set-status implementation-procedure {procedure_path} Completed --date {timestamp}` with a `--note` for the outcome. The Notes file list is what a resumed run reads as this cycle's earlier edits (Step 3d). Every other procedure keeps the per-transition writes.
@@ -127,9 +127,9 @@ report's Execution Status table.
 | Row | Description (template) | In Progress when | Completed when |
 |---|---|---|---|
 | 1 | Implement the change | Step 3d starts | Step 3d's change is applied and its file list recorded |
-| 2 | Add or update tests | tests are first written or run (Step 3d or 4) | targeted tests pass (Step 4); `N/A: no test change needed` in Notes if none, or the documentation-only case of Step 4 applies (Notes as there) |
+| 2 | Add or update tests | no In Progress write | targeted tests pass (Step 4); `N/A: no test change needed` in Notes if none, or the documentation-only case of Step 4 applies (Notes as there) |
 | 3 | Run the validation sequence | Step 3e starts | Step 3e passes and Step 4's full-suite run passes, or, in the documentation-only case, the replacement checkers pass |
-| 4 | Update documentation | Step 5 starts | Step 6 passes, or `N/A` in Notes when no row matched |
+| 4 | Update documentation | no In Progress write | Step 6 passes, or `N/A` in Notes when no row matched |
 
 Steps 1, 2, and 7 have no procedure row; the full-form Final Report's seven-row table records them.
 If a document's rows differ from the template, match by Description text and mention the mismatch in the Final Report.
@@ -420,9 +420,7 @@ failure's cause is not immediately obvious, load and apply
 - Run the test commands the procedure's `## Validation plan` lists too (a listed test
   that cannot be run is `Not run: {reason}` in Notes).
 - Make the full-suite run feed the coverage gate, so the suite still runs once, parallel through `pytest --cov` (`coverage run` does not measure worker processes); one cycle's full run is the coverage run or the plain parallel run, not both:
-  `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan"`, then `uv run coverage xml` and
-  `uv run diff-cover coverage.xml --compare-branch=master --fail-under=90`
-  (`rules/toolchain.md` section 7). diff-cover reads the report; it does not run tests.
+  the `rules/toolchain.md` section 7 commands (parallel `--cov` run with the documented filter, `coverage xml`, `diff-cover --fail-under=90`). diff-cover reads the report; it does not run tests.
   It passes only at 90% on changed lines with every changed source file in the report;
   with no `scripts/` Python change, skip `--cov` and diff-cover: `N/A`.
 - Continue to documentation only after required tests pass.

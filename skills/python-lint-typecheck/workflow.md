@@ -253,13 +253,7 @@ A hunk with no corresponding finding is reverted by hand (no stash/reset).
 Diff-scoped coverage (`rules/toolchain.md` §7) applies only when a fix changed runtime behavior
 (for example a type fix that altered a branch or a conversion). A formatting, import, annotation,
 or suppression change has no new behavior to cover: record `diff-cover: not applicable` and do not
-add tests. When it applies, generate the report first, then check:
-
-```bash
-uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan"
-uv run coverage xml
-uv run diff-cover coverage.xml --compare-branch=master --fail-under=90
-```
+add tests. When it applies, generate the report first, then check: run the `rules/toolchain.md` section 7 commands (coverage run, `coverage xml`, `diff-cover --fail-under=90`).
 
 (Threshold per `rules/toolchain.md` §7; run the tests only after the production-isolation check in
 `python-test-and-fix` Core rules. CI measures without the marker filter, so a pass here also passes in CI, while a miss here may pass in CI; report it as measured with the filter.) If changed lines are uncovered: identify them, add targeted

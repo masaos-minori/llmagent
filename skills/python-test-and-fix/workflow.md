@@ -330,13 +330,7 @@ test under investigation is not deselected.
 ## Step 11: Regression Quality Analysis
 
 See `rules/toolchain.md` section 7 for the diff-cover sequence, and Step 4 above for the mutmut
-commands. diff-cover needs a coverage report from a full run, which it takes from:
-
-```bash
-uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan"
-uv run coverage xml
-uv run diff-cover coverage.xml --compare-branch=master --fail-under=90
-```
+commands. diff-cover needs a coverage report from a full run, which `rules/toolchain.md` section 7 produces (coverage run, `coverage xml`, `diff-cover --fail-under=90`).
 
 The Step 11 coverage run uses `pytest --cov` with `-n logical`; do not replace it with `coverage run -m pytest -n ...`, which does not measure worker processes and would report 0% for them.
 
