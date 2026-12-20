@@ -14,12 +14,6 @@ from agent.commands.exceptions import CommandValidationError
 
 logger = logging.getLogger(__name__)
 
-__all__ = [
-    "ParsedArgs",
-    "parse_command_args",
-    "parse_int_arg",
-]
-
 
 @dataclass
 class ParsedArgs:
@@ -28,7 +22,6 @@ class ParsedArgs:
     subcommand: str | None = None
     positional: list[str] = field(default_factory=list)
     flags: dict[str, str | bool] = field(default_factory=dict)
-    error: str | None = None  # None = parse success
 
 
 def parse_command_args(tokens: list[str]) -> ParsedArgs:

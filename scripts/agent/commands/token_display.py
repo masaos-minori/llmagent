@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from agent.output_port import OutputPort
-    from agent.services.models import ContextStateView
+from agent.commands.mixin_base import MixinBase
 
-# TokenDisplay is a mixin that provides token count display methods.
+if TYPE_CHECKING:
+    from agent.services.models import ContextStateView
 
 
 def _token_source_label(token_is_exact: bool, tokenize_configured: bool) -> str:
@@ -20,10 +19,8 @@ def _token_source_label(token_is_exact: bool, tokenize_configured: bool) -> str:
     return "category-aware estimate"
 
 
-class TokenDisplay:
+class TokenDisplay(MixinBase):
     """Provides token count display methods."""
-
-    _out: OutputPort  # provided by MixinBase via MRO
 
     def _print_token_line(self, state: ContextStateView) -> None:
         """Print token count / estimate with source label and optional limit info."""

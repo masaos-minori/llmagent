@@ -100,7 +100,9 @@ class _ConfigStatsMixin(MixinBase):
         )
 
     def _cmd_stats(self) -> None:
-        """Print session statistics: turns, tool calls, cache hits, latency."""
+        """Print session statistics rows for the groups the method prints: turns,
+        tool calls, error counts, token counts, memory embedding state, Repository
+        Context aggregate state."""
         stats = self._collect_stats()
 
         def _fmt_tokens(v: int | None) -> str:

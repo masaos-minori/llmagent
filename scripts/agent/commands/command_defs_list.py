@@ -48,7 +48,8 @@ _COMMANDS: list[CommandDef] = [
         prefix=False,
         is_async=False,
         handler="_cmd_stats",
-        help="Session statistics (turns, tool calls, RAG hits, error counts)",
+        help="Session statistics (turns, tool calls, error counts, token counts, "
+        "memory embedding state, Repository Context aggregate state)",
     ),
     CommandDef(
         name="/context",

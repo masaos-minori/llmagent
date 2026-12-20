@@ -40,7 +40,7 @@ CONTEXT_PREVIEW_LENGTH = 120
 _DIFF_HEADER_RE = re.compile(r"^diff --git a/(.+?) b/(.+)$", re.MULTILINE)
 
 
-class _ContextMixin(MixinBase, TokenDisplay):
+class _ContextMixin(TokenDisplay, MixinBase):
     """Context, history, and database slash-command handlers."""
 
     def _cmd_context(self) -> None:

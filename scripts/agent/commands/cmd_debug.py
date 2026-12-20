@@ -34,9 +34,12 @@ class _DebugMixin(MixinBase):
 
         if sub == "verbose":
             self._set_log_level(logging.DEBUG, "DEBUG", "Log level set to DEBUG")
-            # Aggregate counters only, read through the read-only accessor: stage
-            # names and counts, never a content excerpt, path, or secret value
-            # (REQ-004). The block is skipped before the first turn builds one.
+            # Aggregate counters only, read through the read-only accessor: candidates,
+            # selected, and exclusions print stage names and counts, never a content excerpt,
+            # path, or secret value (REQ-004). The block is skipped before the first turn builds
+            # one, and no other reason group prints a row: no aggregate source records a scope,
+            # dedup, fallback, or budget count, so a number for them would be invented. Neither
+            # configuration, the database, nor content is read (REQ-010).
             snapshot = ctx.repository_context
             if snapshot is not None:
                 self._out.write(
@@ -45,28 +48,14 @@ class _DebugMixin(MixinBase):
                 self._out.write(f"  Repo context selected  : {snapshot.selected_count}")
                 reasons = ", ".join(snapshot.exclusion_reasons) or "none"
                 self._out.write(f"  Repo context exclusions: {reasons}")
-            # One line per reason group, in the order the requirement names them: selection and
-            # exclusion are the lines above, the remaining groups are here. A group with no
-            # aggregate source prints "not tracked" instead of an unmeasured zero, because a scope
-            # count, a dedup count, the last budget evaluation result and the retrieval counters
-            # are not recorded anywhere; printing a number for them would be invented. The fallback
-            # group lost its aggregate source when the memory service slot was removed, so it reads
-            # the same stable form as the groups without a source, and this block still reads
-            # neither configuration, the database, nor content (REQ-010).
-            for label, value in (
-                ("scope", "not tracked"),
-                ("duplicate", "not tracked"),
-                ("fallback", "not tracked"),
-                ("budget", "not tracked"),
-            ):
-                self._out.write(f"  reason {label:<9}: {value}")
             return
 
         if sub == "normal":
             self._set_log_level(logging.INFO, "INFO", "Log level restored to INFO")
             return
 
-        # No subcommand — toggle RAG pipeline step debug output
+        # No subcommand — toggle the debug flag: display-only state that no pipeline step
+        # reads and that /stats displays
         if not sub:
             ctx.conv.debug_mode = not ctx.conv.debug_mode
             state = "ON" if ctx.conv.debug_mode else "OFF"
