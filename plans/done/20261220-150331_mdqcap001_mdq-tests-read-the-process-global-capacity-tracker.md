@@ -83,7 +83,7 @@ None expected. One recorded difference, not rewritten here: `tests/mcp_servers/m
 - The reported failures at report time required a `critical` recorded level (all four symptoms together cannot come from `warning` alone), so the report-time host state was either free disk below 5000 MB at the isolation root's filesystem or an integrity failure for the isolated mdq store; this cycle cannot re-establish which, recorded in `UNK-01`.
 - The change is test-only, so `rules/persisted-schema-change.md` is not applicable, and no production service reads or restarts are involved; `fuser /opt/llm/db/mdq.sqlite` reported no holding process at check time, and no port is involved.
 - Citation drift from the Issue, reported not adopted: the Issue names six target areas, of which three become verify-only rows in this Plan; the cause field it records as `Needs confirmation` is resolved to the fixture gap by this cycle's demonstration.
-- Citation drift from this Plan (`tools/check_plan_citations.py --drift`, report-only, not adopted): 2 far (`tests/mcp_servers/test_mdq_audit.py:148`, `:171`, symbol `mdq` attributed to fixture lines, while the cited lines are the verified assertions); 5 near (`scripts/shared/capacity_metrics.py:210` offset +5, `scripts/shared/capacity_metrics.py:77` offset -7, `scripts/mcp_servers/health_response.py:70-75` offset -6, `tests/conftest.py:49` offset -2, `config/mdq_mcp_server.toml:36-37` offset -2); 1 absent (`tests/mcp_servers/mdq/_startup.py:8`, symbol `critical` attributed to the convention sentence, which does not contain the word); 5 unchecked citations carry no symbol.
+- Citation drift from this Plan (`tools/check_plan_citations.py --drift`, report-only, not adopted), re-run in this procedure cycle on 2026-12-20 at HEAD `c7e9b686e`: 35 citations, at 15, near 10, far 4, absent 1, unchecked 5. The planning run recorded 2 far, 5 near, 1 absent, 5 unchecked; the current run adds one far (`tests/conftest.py:49`, symbol `critical`, offset +574) and re-resolves the duplicate-attribution lines, so the counts differ. All findings are symbol-attribution artifacts, not citation errors: each cited line was re-read against current source in this cycle and holds the claimed assertion or definition, for example `tests/mcp_servers/test_mdq_audit.py:148` is the audited count assertion while the symbol `mdq` appears in the surrounding sentence, and `tests/conftest.py:49` is the production db-dir definition while `critical` belongs to the guard's docstring far below. No citation is changed.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -115,12 +115,16 @@ None expected. One recorded difference, not rewritten here: `tests/mcp_servers/m
    - [ ] Add the autouse capacity-seam fixture to `tests/mcp_servers/mdq/test_mdq_health.py`, `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`, and `tests/mcp_servers/test_mdq_audit.py` (REQ-002; the three target test files).
 3. **Phase 3: Host-independence pins**
    - [ ] Add the `critical`-host health pin in `tests/mcp_servers/mdq/test_mdq_health.py` and the `critical`-host audit pin in `tests/mcp_servers/test_mdq_audit.py` (REQ-004; the two test files).
-4. **Phase 4: Validation & Deployment**
+4. **Phase 4: Verify-only rows**
+   - [ ] Verify that the sampler contract in `scripts/mcp_servers/mdq/mdq_capacity.py` is unchanged: construction performs no measurement, `refresh()` measures only when unmeasured or past the window, and `tracker` reports the recorded level for store `mdq` (REQ-001; row 4).
+   - [ ] Verify that the handler wiring in `scripts/mcp_servers/mdq/mdq_server.py` is the intended `f57033105` behavior and stays unchanged, with the import-layer contract unchanged (REQ-001, REQ-007; row 5).
+   - [ ] Verify that the capability composition and the documented `ok`-to-`degraded` mapping in `scripts/mcp_servers/mdq/health_check.py` are unchanged, which is what the injection demonstration confirmed (REQ-001; row 6).
+5. **Phase 5: Validation & Deployment**
    - [ ] Run the three files alone with `-p no:randomly`, the three-file run plus `tests/mcp_servers/mdq/test_mdq_capacity_wiring.py`, the default full selection once, and `tools/compare_test_baseline.py` on its junitxml; then `ruff`, `mypy`, `bandit` on the changed files (REQ-006, REQ-007; `AC-002`, `AC-004`).
    - [ ] Re-run the three files in a clean worktree of the fixing commit to satisfy the Issue's second acceptance criterion (REQ-006; `AC-002`). Test-only change; no deploy hand-off applies.
 
 ### Release units
-**Unit**: seam and pins | **Phases**: 2, 3 | **Reason**: the pins assert the behavior the seam provides, so Phase 2 alone would add files without the host-independence proof; the test-only change lands in one commit.
+**Unit**: seam and pins | **Phases**: 2, 3 | **Reason**: the pins assert the behavior the seam provides, so Phase 2 alone would add files without the host-independence proof; the test-only change lands in one commit. Phase 4 cites the verify-only rows and is outside the unit, so its documents record `N/A: not part of a release unit`.
 
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
@@ -144,9 +148,10 @@ None expected. One recorded difference, not rewritten here: `tests/mcp_servers/m
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Record the fixture-gap cause (`REQ-001`) | Pending | — | — | N/A: decision recorded in this Plan's Background and Design sections |
-| 2 | Add the autouse capacity-seam fixtures (`REQ-002`) | Pending | — | — | `tests/mcp_servers/mdq/test_mdq_health.py`, `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`, `tests/mcp_servers/test_mdq_audit.py` |
-| 3 | Add the two host-independence pins (`REQ-004`) | Pending | — | — | the two test files |
-| 4 | Run targeted suites, full selection, baseline, gates, and the worktree re-run (`REQ-006`, `REQ-007`; `AC-002`, `AC-004`) | Pending | — | — | test-only; no deploy hand-off |
+| 2 | Add the autouse capacity-seam fixtures (`REQ-002`) | In Progress | — | — | `tests/mcp_servers/mdq/test_mdq_health.py`, `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`, `tests/mcp_servers/test_mdq_audit.py` |
+| 3 | Add the two host-independence pins (`REQ-004`) | In Progress | — | — | the two test files |
+| 4 | Verify the three verify-only rows (REQ-001, REQ-007) | Pending | — | — | no file change; unmapped by the Step 4 mapping rule (runs checks only). Per-row verification was performed in this cycle's Step 3a; the recorded results are in the three procedure documents. |
+| 5 | Run targeted suites, full selection, baseline, gates, and the worktree re-run (`REQ-006`, `REQ-007`; `AC-002`, `AC-004`) | Pending | — | — | test-only; no deploy hand-off |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -156,10 +161,17 @@ None expected. One recorded difference, not rewritten here: `tests/mcp_servers/m
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | N/A: no separate Unknown or Risk issue filed; UNK-01 and UNK-02 are non-blocking | — | — | — | — |
+| implementations/20261220-153420_01_tests_mcp_servers_mdq_test_mdq_health.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261220-153420_02_tests_mcp_servers_mdq_test_mdq_health_endpoint.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261220-153420_03_tests_mcp_servers_test_mdq_audit.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261220-153420_04_scripts_mcp_servers_mdq_mdq_capacity.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261220-153420_05_scripts_mcp_servers_mdq_mdq_server.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261220-153420_06_scripts_mcp_servers_mdq_health_check.py.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
 - **Source issue**: `issues/20261220-110343_mdqcap001_mdq-capacity-test-failures.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-153420 -->

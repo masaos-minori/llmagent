@@ -54,7 +54,7 @@ Add one autouse fixture in `tests/eventbus/conftest.py`, next to the existing pe
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
-| `tests/conftest.py` | The isolation root and path guard the changed tests must keep working with (`:49`, `:66`, `:200`, `:534`); `LLMAGENT_ISOLATED_RUN` (`:59`) is the mode the unknown run record turns on | REQ-005, REQ-006 |
+| `tests/conftest.py` | The isolation root and path guard the changed tests must keep working with (`:49`, `:66`, `:200`, `:534`); `LLMAGENT_ISOLATED_RUN` (`:58`, corrected in this cycle from `:59`, which is a blank line) is the mode the unknown run record turns on | REQ-005, REQ-006 |
 | `scripts/eventbus/config.py` | The default gates the assertions inherit (`:149-150`), unchanged | REQ-003, REQ-007 |
 | `config/eventbus.toml` | The configured gates and the retention flag (`:59`, `:63-64`, `:66-67`, `:70-71`, `:74-75`), unchanged | REQ-007 |
 | `tests/eventbus/eventbus_helpers.py` | `make_eventbus_client` (`:140-162`) builds the `monitoring_client` app under the same conftest, so the fixture reaches it | REQ-002 |
@@ -84,7 +84,7 @@ None expected. One recorded difference, not rewritten here: the Issue's `Documen
 - The single post-run 503 is treated as a load-path observation, not as evidence for the recorded cause, because a single-read test cannot gain a window reason under the per-test reset; recorded in `UNK-02`.
 - The change is test-only, so `rules/persisted-schema-change.md` is not applicable and no service read or restart is involved.
 - Citation drift from the Issue, reported not adopted: the Issue names five target areas, of which the eventbus endpoint row is a candidate that becomes a verify-only row in this Plan; the cause field it records as `Needs confirmation` is resolved to the fixture gap by this cycle's demonstration. Its `tests/eventbus/conftest.py` row records that existence as `Needs confirmation`; the file exists (148 lines) and is a Modify row here.
-- Citation drift from this Plan (`tools/check_plan_citations.py --drift`, report-only, not adopted): 31 citations, at 14, near 6, far 2, absent 6, unchecked 3. The findings are symbol-attribution artifacts, not citation errors: each cited line was read in Step 2 and holds the claimed assertion or definition. The far and absent findings name symbols that appear in the surrounding sentence rather than on the cited line, for example `test_free_disk_unmeasurable_reads_ok` attributed to the `_T` pair line and to the config rows, `degraded_reasons` attributed to the status-code assertions in the phase1 and app-isolation rows, and `TestClient` attributed to the `port=8015` line. Recorded here so the report is not mistaken for a citation defect; no citation is changed.
+- Citation drift from this Plan (`tools/check_plan_citations.py --drift`, report-only, not adopted), re-run in this procedure cycle on 2026-12-20 at HEAD `c7e9b686e`: 24 citations, at 12, near 2, far 2, absent 5, unchecked 3 (the planning run reported 31, at 14, near 6, far 2, absent 6, unchecked 3; the difference is the tool resolving duplicate attributions, not a change in the cited lines). The findings are symbol-attribution artifacts, not citation errors: each cited line was re-read against current source in this cycle and holds the claimed assertion or definition. The far and absent findings name symbols that appear in the surrounding sentence rather than on the cited line, for example `test_free_disk_unmeasurable_reads_ok` attributed to the `_T` pair line and to the config rows, `degraded_reasons` attributed to the status-code assertions in the phase1 and app-isolation rows, and `TestClient` attributed to the `port=8015` line. One citation was corrected in this cycle, not by drift: `tests/conftest.py`'s `LLMAGENT_ISOLATED_RUN` is at `:58`; the plan cited `:59`, a blank line. No other citation is changed.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -117,12 +117,17 @@ None expected. One recorded difference, not rewritten here: the Issue's `Documen
    - [ ] Add the autouse free-disk fixture to `tests/eventbus/conftest.py` (REQ-002; the conftest target row).
 3. **Phase 3: Regression pin**
    - [ ] Add the free-disk pin in `TestCapacityRetentionSignals` in `tests/eventbus/test_eventbus_health.py` (REQ-004; the health-file target row).
-4. **Phase 4: Validation & Deployment**
+4. **Phase 4: Verify-only rows**
+   - [ ] Verify that `test_health_returns_ok` in `tests/eventbus/test_eventbus_phase1.py` becomes host-independent through the shared fixture and keeps its `200` assertion unchanged (REQ-003, REQ-006; row 3).
+   - [ ] Verify that `test_two_clients_different_db` in `tests/eventbus/test_eventbus_app_isolation.py` stays green through the shared fixture and remains the control that the single-read window path cannot explain the reported set (REQ-003, REQ-006; row 4).
+   - [ ] Verify that `scripts/eventbus/health_route.py` classifies, composes reasons, and flips readiness as documented, including the unmeasurable-disk branch, and changes no code (REQ-001; row 5).
+   - [ ] Verify that `scripts/eventbus/route_helpers.py` reaches the health route through the conftest's per-test reset and changes no code (REQ-001; row 6).
+5. **Phase 5: Validation & Deployment**
    - [ ] Run the three named files alone, the three-file `-n logical` group from the Issue's Background, the whole `tests/eventbus/` selection, and `ruff`, `mypy`, `bandit` on the changed files (REQ-003, REQ-006, REQ-007; `AC-002`, `AC-004`).
    - [ ] Run the default selection twice with two different recorded `pytest-randomly` seeds and `tools/compare_test_baseline.py` on the second run's junitxml; record the seeds, the command, and the worker count (REQ-006; `AC-002`, `AC-004`). Test-only change; no deploy hand-off applies.
 
 ### Release units
-**Unit**: fixture and pin | **Phases**: 2, 3 | **Reason**: the pin asserts the behavior the fixture supplies, so Phase 2 alone would add a fixture without the host-independence proof; the test-only change lands in one commit.
+**Unit**: fixture and pin | **Phases**: 2, 3 | **Reason**: the pin asserts the behavior the fixture supplies, so Phase 2 alone would add a fixture without the host-independence proof; the test-only change lands in one commit. Phase 4 cites the verify-only rows and is outside the unit, so its documents record `N/A: not part of a release unit`.
 
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
@@ -147,9 +152,10 @@ None expected. One recorded difference, not rewritten here: the Issue's `Documen
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Record the fixture-gap cause (`REQ-001`) | Pending | — | — | N/A: decision recorded in this Plan's Background and Design sections |
-| 2 | Add the autouse free-disk fixture (`REQ-002`) | Pending | — | — | `tests/eventbus/conftest.py` |
-| 3 | Add the free-disk pin (`REQ-004`) | Pending | — | — | `tests/eventbus/test_eventbus_health.py` |
-| 4 | Run targeted suites, the two seeded full runs, baseline, and gates (`REQ-006`, `REQ-007`; `AC-002`, `AC-004`) | Pending | — | — | test-only; no deploy hand-off |
+| 2 | Add the autouse free-disk fixture (`REQ-002`) | In Progress | — | — | `tests/eventbus/conftest.py` |
+| 3 | Add the free-disk pin (`REQ-004`) | In Progress | — | — | `tests/eventbus/test_eventbus_health.py` |
+| 4 | Verify the four verify-only rows (`REQ-001`, `REQ-003`, `REQ-006`) | Pending | — | — | no file change; unmapped by the Step 4 mapping rule (runs checks only). Per-row verification was performed in this cycle's Step 3a; the recorded results are in the four procedure documents. |
+| 5 | Run targeted suites, the two seeded full runs, baseline, and gates (`REQ-006`, `REQ-007`; `AC-002`, `AC-004`) | Pending | — | — | test-only; no deploy hand-off |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -159,10 +165,17 @@ None expected. One recorded difference, not rewritten here: the Issue's `Documen
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | N/A: no separate Unknown or Risk issue filed; UNK-01, UNK-02, UNK-03 are non-blocking | — | — | — | — |
+| implementations/20261220-155531_01_tests_eventbus_conftest.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261220-155531_02_tests_eventbus_test_eventbus_health.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261220-155531_03_tests_eventbus_test_eventbus_phase1.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261220-155531_04_tests_eventbus_test_eventbus_app_isolation.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261220-155531_05_scripts_eventbus_health_route.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261220-155531_06_scripts_eventbus_route_helpers.py.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
 - **Source issue**: `issues/20261220-110414_ebhealth001_eventbus-health-flaky.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-155531 -->
