@@ -83,6 +83,7 @@ None expected. One recorded difference, not rewritten here: the Issue's `Documen
 - The reported 27 required a filesystem reading below the 512 MB warning gate, so the report-time test-root filesystem was in that band; the current host reports about 298,089 MB free, so the reported failures do not reproduce here. This cannot be re-established, recorded in `UNK-01`.
 - The single post-run 503 is treated as a load-path observation, not as evidence for the recorded cause, because a single-read test cannot gain a window reason under the per-test reset; recorded in `UNK-02`.
 - The change is test-only, so `rules/persisted-schema-change.md` is not applicable and no service read or restart is involved.
+- Tool finding, report-only: `tools/detect_stale_references.py` reads backticked absolute paths as source citations, so it reports `source_missing` for `/opt/llm` in `Dependencies`, `REQ-005`, and `AC-003` and for `/tmp/opencode` in this Assumptions section. Both are prose mentions of paths outside the repository (the production path the tests must not touch, and the throwaway demonstration directory), not citations of a repository source file, so no path is changed.
 - Citation drift from the Issue, reported not adopted: the Issue names five target areas, of which the eventbus endpoint row is a candidate that becomes a verify-only row in this Plan; the cause field it records as `Needs confirmation` is resolved to the fixture gap by this cycle's demonstration. Its `tests/eventbus/conftest.py` row records that existence as `Needs confirmation`; the file exists (148 lines) and is a Modify row here.
 - Citation drift from this Plan (`tools/check_plan_citations.py --drift`, report-only, not adopted), re-run in this procedure cycle on 2026-12-20 at HEAD `c7e9b686e`: 24 citations, at 12, near 2, far 2, absent 5, unchecked 3 (the planning run reported 31, at 14, near 6, far 2, absent 6, unchecked 3; the difference is the tool resolving duplicate attributions, not a change in the cited lines). The findings are symbol-attribution artifacts, not citation errors: each cited line was re-read against current source in this cycle and holds the claimed assertion or definition. The far and absent findings name symbols that appear in the surrounding sentence rather than on the cited line, for example `test_free_disk_unmeasurable_reads_ok` attributed to the `_T` pair line and to the config rows, `degraded_reasons` attributed to the status-code assertions in the phase1 and app-isolation rows, and `TestClient` attributed to the `port=8015` line. One citation was corrected in this cycle, not by drift: `tests/conftest.py`'s `LLMAGENT_ISOLATED_RUN` is at `:58`; the plan cited `:59`, a blank line. No other citation is changed.
 
@@ -151,11 +152,11 @@ None expected. One recorded difference, not rewritten here: the Issue's `Documen
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the fixture-gap cause (`REQ-001`) | Pending | — | — | N/A: decision recorded in this Plan's Background and Design sections |
-| 2 | Add the autouse free-disk fixture (`REQ-002`) | In Progress | — | — | `tests/eventbus/conftest.py` |
-| 3 | Add the free-disk pin (`REQ-004`) | In Progress | — | — | `tests/eventbus/test_eventbus_health.py` |
-| 4 | Verify the four verify-only rows (`REQ-001`, `REQ-003`, `REQ-006`) | Pending | — | — | no file change; unmapped by the Step 4 mapping rule (runs checks only). Per-row verification was performed in this cycle's Step 3a; the recorded results are in the four procedure documents. |
-| 5 | Run targeted suites, the two seeded full runs, baseline, and gates (`REQ-006`, `REQ-007`; `AC-002`, `AC-004`) | Pending | — | — | test-only; no deploy hand-off |
+| 1 | Record the fixture-gap cause (`REQ-001`) | Completed | — | — | N/A: decision recorded in this Plan's Background and Design sections cycle 2026-12-20: fixture-gap cause re-confirmed against current source; the reported 27 still do not reproduce at the current host state (the test root reports about 298,089 MB free, above the 512 MB gate), so the mechanism was re-demonstrated through the throwaway host stand-in in /tmp/opencode rather than by re-running report-time state, and no production file changed |
+| 2 | Add the autouse free-disk fixture (`REQ-002`) | Completed | — | 20261220-181544 | `tests/eventbus/conftest.py` |
+| 3 | Add the free-disk pin (`REQ-004`) | Completed | — | 20261220-181544 | `tests/eventbus/test_eventbus_health.py` |
+| 4 | Verify the four verify-only rows (`REQ-001`, `REQ-003`, `REQ-006`) | Completed | — | 20261220-181544 | no file change; unmapped by the Step 4 mapping rule (runs checks only). Per-row verification was performed in this cycle's Step 3a; the recorded results are in the four procedure documents. |
+| 5 | Run targeted suites, the two seeded full runs, baseline, and gates (`REQ-006`, `REQ-007`; `AC-002`, `AC-004`) | Completed | — | — | test-only; no deploy hand-off cycle 2026-12-20 validation: the three named files alone green (55 passed) and green as the -n logical group under the below-gate host condition (300 MB stand-in, 55 passed); whole eventbus selection green (747 passed, interop control test_eventbus_route_helpers_metrics.py included); two default-selection runs with recorded seeds 4711 and 20202 green (20201 passed, 1 skipped each), compare_test_baseline.py on the second junitxml reports 0 known failures and the baseline is unchanged; clean worktree re-run at ee22c9315 green under the same below-gate condition (55 passed alone, 747 passed in the selection); ruff format/check, mypy --no-namespace-packages, bandit (-ll) clean on the two changed files; pin red when the fixture is removed under the below-gate condition. Recorded observation: seed 10101 first attempt failed tests/audit_store/test_writer_main.py::TestServe::test_serves_until_sigterm_then_drains_and_removes_the_socket, not reproducible on the rerun with the same seed nor on that file alone, outside this Plan's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -165,12 +166,12 @@ None expected. One recorded difference, not rewritten here: the Issue's `Documen
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-155531_01_tests_eventbus_conftest.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261220-155531_02_tests_eventbus_test_eventbus_health.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261220-155531_03_tests_eventbus_test_eventbus_phase1.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261220-155531_04_tests_eventbus_test_eventbus_app_isolation.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261220-155531_05_scripts_eventbus_health_route.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261220-155531_06_scripts_eventbus_route_helpers.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261220-155531_01_tests_eventbus_conftest.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-155531_02_tests_eventbus_test_eventbus_health.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261220-155531_03_tests_eventbus_test_eventbus_phase1.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261220-155531_04_tests_eventbus_test_eventbus_app_isolation.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261220-155531_05_scripts_eventbus_health_route.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261220-155531_06_scripts_eventbus_route_helpers.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
