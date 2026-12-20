@@ -122,11 +122,10 @@ class MemoryInjectionService:
         self._repo = repo
         self._branch = branch
 
-    def _snippet_text(self, text: str, log_method_name: str) -> str:
+    def _snippet_text(self, text: str) -> str:
         """Apply the redaction and size rules to one snippet text.
 
-        `log_method_name` is embedded in warning logs to preserve the exact
-        message text previously emitted by each of this method's two callers.
+        Warning logs name this method when redaction or truncation fires.
         The size rule bounds the content, not the label that frames it.
         """
         filtered = filter_pii(text)
@@ -134,13 +133,12 @@ class MemoryInjectionService:
         truncated = truncate_snippet(text, self._policy.max_snippet_length)
         if filtered.was_filtered:
             logger.warning(
-                "MemoryInjectionService.%s: redacted PII from 1 snippet",
-                log_method_name,
+                "MemoryInjectionService._snippet_text: redacted PII from 1 snippet"
             )
         if truncated.was_truncated:
             logger.warning(
-                "MemoryInjectionService.%s: truncated snippet from %d chars to %d chars",
-                log_method_name,
+                "MemoryInjectionService._snippet_text: truncated snippet from %d "
+                "chars to %d chars",
                 truncated.original_length,
                 self._policy.max_snippet_length,
             )
@@ -149,7 +147,6 @@ class MemoryInjectionService:
     def _build_snippets_from_hits(
         self,
         hits: Sequence[EpisodicHit],
-        source: str,
     ) -> list[MemorySnippet]:
         """Build MemorySnippet list from ranked canonical events.
 
@@ -163,10 +160,8 @@ class MemoryInjectionService:
                         hit.event.summary
                         if hit.event.summary
                         else hit.event.content[:100],
-                        "_build_snippets_from_hits",
                     )
                 ),
-                source=source,
                 score=hit.score,
             )
             for hit in hits
@@ -202,7 +197,6 @@ class MemoryInjectionService:
         )
         snippets = self._build_snippets_from_hits(
             _exclude_current_session(hits, session_id),
-            "episodic",
         )
         stage = trim_to_budget(snippets, budget_allowance, exact_count=exact_count)
         if stage.trimmed_count:

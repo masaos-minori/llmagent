@@ -85,10 +85,10 @@ Single-file reduction: after step 1-2 the file contains a module docstring and n
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the new scan test as the behavior lock (companion, Phase 2) | Pending | — | — | Red until step 2 lands; same commit |
-| 2 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and record the post-change graph counts (`REQ-007`) | Pending | — | — | Report only; no merge executed |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No documentation row in this Plan |
+| 1 | Add the new scan test as the behavior lock (companion, Phase 2) | Completed | 20261220-175017 | 20261220-175043 | Red until step 2 lands; same commit scan test created; confirmed red pre-change (3 failed) |
+| 2 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-175043 | 20261220-175915 | import block and __all__ deleted; docstring lists the 16 sub-modules with retrieval_helpers-aligned colons |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and record the post-change graph counts (`REQ-007`) | Completed | — | 20261220-175915 | Report only; no merge executed scan test 3 passed; lint-imports 10 KEPT; ref-table no drift; REQ-005 control pair 17 passed; tests/agent/memory+tests/tools 4115 passed; graph: agent.memory fan-in 0 fan-out 0 (was fan-out 12), types fan-in 1 (was 2) crosses ADR-019 single-importer threshold - report only, no merge; unit-end full filtered suite + diff-cover Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261220-175915 | No documentation row in this Plan N/A: no docs target; rg docs/ finds no package-surface claims |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

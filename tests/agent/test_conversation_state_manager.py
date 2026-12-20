@@ -294,7 +294,7 @@ class TestEpisodicMemoryInjection:
 
     @staticmethod
     def _memory(*texts: str) -> SimpleNamespace:
-        snippets = [MemorySnippet(text=t, source="episodic") for t in texts]
+        snippets = [MemorySnippet(text=t) for t in texts]
         return SimpleNamespace(on_user_prompt=AsyncMock(return_value=snippets))
 
     @staticmethod

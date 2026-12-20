@@ -78,10 +78,10 @@ Private-method edit only: `_snippet_text` has exactly one caller (verified 2026-
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the T-1/T-2 behavior lock in the companion test file (Phase 1) | Pending | — | — | Runs before step 2; T-1 is red until step 2 lands |
-| 2 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No docs target in this Plan; operator-facing wording change recorded in Compatibility |
+| 1 | Add the T-1/T-2 behavior lock in the companion test file (Phase 1) | Completed | 20261220-172123 | 20261220-172219 | Runs before step 2; T-1 is red until step 2 lands T-1/T-2 added to companion test; confirmed red pre-change (signature TypeError) |
+| 2 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-172219 | 20261220-173022 | Files: scripts/agent/memory/injection.py, tests/agent/memory/test_memory_injection_security.py |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-172920 | 20261220-172920 | ruff/mypy(target)/lint-imports 10 KEPT/bandit Pass; gates exit 0; select_cycle_tests escalated to full filtered suite 20200 passed 1 skipped; mypy 20 pre-existing findings in the security test file recorded not fixed |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261220-173022 | 20261220-173022 | N/A: no docs/00_index.md task-scope mapping for injection.py; log labels not quoted in docs; Step 6 content checks skipped |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -63,9 +63,9 @@ def _hit(
     return EpisodicHit(event=_event(event_id, summary, session_id), score=score)
 
 
-def _snippet(text: str, score: float, source: str = "episodic") -> MemorySnippet:
+def _snippet(text: str, score: float) -> MemorySnippet:
     """One snippet as the stage receives it, carrying the score the retrieval gave it."""
-    return MemorySnippet(text=text, source=source, score=score)
+    return MemorySnippet(text=text, score=score)
 
 
 def _retriever(hits: list[EpisodicHit]) -> MagicMock:

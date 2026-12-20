@@ -120,8 +120,8 @@ No `docs/*.md` content change: the claim lives in the source docstring, which is
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the docstring and delete the baseline row (`REQ-001`, `REQ-002`) | In Progress | — | — | `scripts/agent/memory/types.py`, `tools/check_docstrings_baseline.txt` |
-| 2 | Run checker, tests, gates, and the post-dependency graph report (`REQ-004`, `REQ-005`) | In Progress | — | — | `scripts/agent/memory/types.py` |
+| 1 | Rewrite the docstring and delete the baseline row (`REQ-001`, `REQ-002`) | Completed | — | 20261220-180709 | `scripts/agent/memory/types.py`, `tools/check_docstrings_baseline.txt` |
+| 2 | Run checker, tests, gates, and the post-dependency graph report (`REQ-004`, `REQ-005`) | Completed | — | 20261220-180709 | `scripts/agent/memory/types.py` |
 | 3 | Deploy hand-off | Pending | — | — | `scripts/agent/memory/types.py` |
 
 ### Blocker Log
@@ -132,8 +132,8 @@ No `docs/*.md` content change: the claim lives in the source docstring, which is
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-165106_01_scripts_agent_memory_types.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261220-165106_02_tools_check_docstrings_baseline.txt.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261220-165106_01_scripts_agent_memory_types.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261220-165106_02_tools_check_docstrings_baseline.txt.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

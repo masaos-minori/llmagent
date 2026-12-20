@@ -136,9 +136,9 @@ No `docs/*.md` content change: no documentation page cites the summary length nu
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the decision and add the shared definition (`REQ-001`, `REQ-002`, `REQ-003`) | In Progress | — | — | `scripts/shared/memory_defaults.py` |
-| 2 | Align the two readers and the comment (`REQ-002`, `REQ-003`) | In Progress | — | — | `scripts/agent/memory/models.py`, `scripts/agent/memory/extract.py` |
-| 3 | Update the test and add the contract test (`REQ-004`) | In Progress | — | — | `tests/agent/memory/test_memory_docs_examples.py` |
+| 1 | Record the decision and add the shared definition (`REQ-001`, `REQ-002`, `REQ-003`) | Completed | — | 20261220-181749 | `scripts/shared/memory_defaults.py` |
+| 2 | Align the two readers and the comment (`REQ-002`, `REQ-003`) | Completed | — | 20261220-181749 | `scripts/agent/memory/models.py`, `scripts/agent/memory/extract.py` |
+| 3 | Update the test and add the contract test (`REQ-004`) | Completed | — | 20261220-181749 | `tests/agent/memory/test_memory_docs_examples.py` |
 | 4 | Run tests, contract checks, gates, and deploy hand-off (`REQ-005`, `REQ-006`, `AC-5`) | Pending | — | — | `scripts/agent/memory/models.py` |
 
 ### Blocker Log
@@ -149,10 +149,10 @@ No `docs/*.md` content change: no documentation page cites the summary length nu
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-165520_01_scripts_shared_memory_defaults.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261220-165520_02_scripts_agent_memory_models.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261220-165520_03_scripts_agent_memory_extract.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261220-165520_04_tests_agent_memory_test_memory_docs_examples.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261220-165520_01_scripts_shared_memory_defaults.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261220-165520_02_scripts_agent_memory_models.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261220-165520_03_scripts_agent_memory_extract.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261220-165520_04_tests_agent_memory_test_memory_docs_examples.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

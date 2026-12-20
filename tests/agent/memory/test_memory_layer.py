@@ -124,7 +124,6 @@ class TestOnUserPrompt:
         mock_embed.fetch = _disabled_embed()
         snippets = await svc.on_user_prompt("some query", session_id=99)
         assert len(snippets) == 2
-        assert {s.source for s in snippets} == {"episodic"}
         assert all(s.text.startswith(PAST_OBSERVATION_LABEL) for s in snippets)
 
     @pytest.mark.asyncio

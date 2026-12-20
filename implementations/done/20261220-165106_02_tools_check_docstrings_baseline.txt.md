@@ -68,8 +68,8 @@ One-line deletion in a sorted, tab-separated exception list read by `tools/check
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the exception row for `scripts/agent/memory/types.py` | Pending | — | — | Same commit as seq 01 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the exception row for `scripts/agent/memory/types.py` | Completed | 20261220-180120 | 20261220-180700 | Same commit as seq 01 baseline row deleted by hand (sort and note blocks intact); 239 to 238 entries |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261220-180700 | check_docstrings exit 0 no types.py finding; test_check_docstrings 7 passed; unit-end full filtered suite + diff-cover Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

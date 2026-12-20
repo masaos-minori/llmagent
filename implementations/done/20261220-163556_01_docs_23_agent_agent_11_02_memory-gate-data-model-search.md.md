@@ -66,8 +66,8 @@ New first sentence: `A `MemorySnippet` carries the formatted text and its score,
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the closed field-set sentence to the `MemorySnippet` paragraph | Pending | — | — | Lands before the Phase-3 test rewrite |
-| 2 | Run the documentation checkers named in the Validation plan | Pending | — | — | |
+| 1 | Apply the closed field-set sentence to the `MemorySnippet` paragraph | Completed | 20261220-173205 | 20261220-173250 | docs-only edit landed; check_docs_consistency --domain agent: No issues; run_validation_gates fast: Pass |
+| 2 | Run the documentation checkers named in the Validation plan | Completed | 20261220-173250 | 20261220-173250 | N/A: documentation-only change; replaced by run_validation_gates.py |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

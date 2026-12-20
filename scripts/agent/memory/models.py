@@ -8,15 +8,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from shared.memory_defaults import MEMORY_MAX_CONTENT_CHARS
+from shared.memory_defaults import MEMORY_MAX_CONTENT_CHARS, MEMORY_MAX_SUMMARY_CHARS
 
 from agent.memory.enums import EventType, ResolutionState
 
-# Length rules the canonical DTO enforces. The same values are the extraction rule
-# (`extract.py` `_make_summary`: 120 chars) and the persisted content limit (500 chars);
-# they are restated here because the canonical path must not import from the legacy
-# `types.py`.
-SUMMARY_MAX_CHARS = 120
+# Length rules the canonical DTO enforces: the content limit is the schema bound
+# (`MEMORY_MAX_CONTENT_CHARS`) and the summary limit is the shared memory default.
+SUMMARY_MAX_CHARS = MEMORY_MAX_SUMMARY_CHARS
 CONTENT_MAX_CHARS = MEMORY_MAX_CONTENT_CHARS
 
 
@@ -109,6 +107,5 @@ class HistoryMessage:
 class MemorySnippet:
     """One memory snippet ready for LLM context injection."""
 
-    text: str  # formatted string (includes prefix like "[Semantic memory]")
-    source: str = ""  # "semantic" or "episodic"
+    text: str  # formatted text, prefixed by [Past observation] (snippet_filter.py)
     score: float = 0.0

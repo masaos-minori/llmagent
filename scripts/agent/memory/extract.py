@@ -25,7 +25,10 @@ import re
 import uuid
 from dataclasses import dataclass
 
-from shared.memory_defaults import MEMORY_MAX_EVENTS_PER_SESSION
+from shared.memory_defaults import (
+    MEMORY_MAX_EVENTS_PER_SESSION,
+    MEMORY_MAX_SUMMARY_CHARS,
+)
 
 from agent.memory.enums import EventType
 from agent.memory.models import CONTENT_MAX_CHARS, EpisodicEvent, HistoryMessage
@@ -162,7 +165,7 @@ def _importance_from_content(content: str, event_type: EventType) -> float:
     return max(0.0, min(score, 1.0))
 
 
-def _make_summary(content: str, max_chars: int = 120) -> str:
+def _make_summary(content: str, max_chars: int = MEMORY_MAX_SUMMARY_CHARS) -> str:
     """Return the first sentence or first max_chars characters."""
     first_line = content.split("\n", maxsplit=1)[0].strip()
     if len(first_line) <= max_chars:

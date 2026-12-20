@@ -7,6 +7,8 @@ the system actually does today, not what it ought to do tomorrow.
 
 from __future__ import annotations
 
+import inspect
+import logging
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -455,6 +457,33 @@ class TestCanonicalInjectionPath:
         )
         return EpisodicHit(event=event, score=0.8)
 
+    def test_snippet_text_takes_only_the_text(self) -> None:
+        """Behavior lock (memrev011): the single-text signature is the contract."""
+        params = inspect.signature(MemoryInjectionService._snippet_text).parameters
+        assert list(params) == ["self", "text"]
+
+    def test_both_warnings_render_the_method_owned_label(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Both warnings name the owning method, not a caller-supplied label."""
+        service, _ = self._service(max_episodic=3, max_snippet_length=20)
+        with caplog.at_level(logging.WARNING, logger="agent.memory.injection"):
+            service._snippet_text("Contact admin@example.com for help")
+            service._snippet_text("note " * 30)
+        messages = [
+            record.getMessage()
+            for record in caplog.records
+            if record.name == "agent.memory.injection"
+        ]
+        assert (
+            "MemoryInjectionService._snippet_text: redacted PII from 1 snippet"
+            in messages
+        )
+        assert (
+            "MemoryInjectionService._snippet_text: truncated snippet from "
+            "150 chars to 20 chars" in messages
+        )
+
     @pytest.mark.asyncio
     async def test_count_limit_is_requested_from_the_canonical_read(self) -> None:
         """The per-turn budget is the count the canonical read is asked for."""
@@ -490,7 +519,6 @@ class TestCanonicalInjectionPath:
         retriever.search.side_effect = [[self._hit("the deploy failed")]]
         snippets = await service.on_user_prompt("query", session_id=1)
         assert snippets[0].text == f"{PAST_OBSERVATION_LABEL} the deploy failed"
-        assert snippets[0].source == "episodic"
 
     @pytest.mark.asyncio
     async def test_canonical_path_does_not_reuse_the_policy_prefix(self) -> None:

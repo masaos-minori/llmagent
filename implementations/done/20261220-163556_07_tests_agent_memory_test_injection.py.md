@@ -68,8 +68,8 @@ Helper-signature edit only. Verified: `rg -n "_snippet\(" tests/agent/memory/tes
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Drop the `source` parameter and keyword from the `_snippet` helper | Pending | — | — | Lands with seq 02-04, 08 in the same commit |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Drop the `source` parameter and keyword from the `_snippet` helper | Completed | 20261220-173916 | 20261220-173937 | Lands with seq 02-04, 08 in the same commit _snippet helper now (text, score); 12 call occurrences unchanged |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-173937 | 20261220-174619 | ruff Pass; test_injection 13 passed; tests/agent/memory/ 352 passed (green); rg AC-4 clean end-of-unit run passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

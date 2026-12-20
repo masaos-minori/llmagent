@@ -40,7 +40,7 @@ Default-value substitution inside one file. The evaluated default changes from t
 
 ## Compatibility considerations
 
-- No importer of `_make_summary` outside `scripts/agent/memory/extract.py` exists in `scripts/` or `tools/` (verified 2026-12-20); `tests/agent/memory/test_extract.py` exercises extraction through public entry points, and its summaries are unaffected because the value is identical.
+- No importer of `_make_summary` outside `scripts/agent/memory/extract.py` exists in `scripts/` or `tools/` (verified 2026-12-20); `tests/agent/memory/test_memory_extract.py` exercises extraction through public entry points, and its summaries are unaffected because the value is identical.
 - seq 04's contract test reads this default through `inspect.signature`; the parameter name `max_chars` (`:165`) must not be renamed by any later edit.
 
 ## Security considerations
@@ -53,7 +53,7 @@ Default-value substitution inside one file. The evaluated default changes from t
 
 ## Validation plan
 
-1. `uv run pytest tests/agent/memory/test_extract.py tests/agent/memory/test_memory_docs_examples.py -q`
+1. `uv run pytest tests/agent/memory/test_memory_extract.py tests/agent/memory/test_memory_docs_examples.py -q`
 2. `rg "120" scripts/agent/memory/models.py scripts/agent/memory/extract.py` finds no summary rule (`AC-2`)
 3. `uv run lint-imports` stays 10 contracts KEPT, 0 broken (`REQ-006`)
 4. `uv run ruff check scripts/agent/memory/extract.py` and `uv run mypy scripts/agent/memory/extract.py`
@@ -72,8 +72,8 @@ Default-value substitution inside one file. The evaluated default changes from t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Lands after or with seq 01 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-180915 | 20261220-181017 | Lands after or with seq 01 default now MEMORY_MAX_SUMMARY_CHARS; import wrapped by ruff format (single line would be 90 cols), sorted order kept; :225 call untouched |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-181017 | 20261220-181735 | ruff/mypy/lint-imports Pass; test_memory_extract+docs_examples 52 passed; rg 120 in both consumers: no match (AC-2). Procedure corrected in Step 3b: the companion file is test_memory_extract.py, not test_extract.py end-of-unit run passed: full filtered suite + diff-cover Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

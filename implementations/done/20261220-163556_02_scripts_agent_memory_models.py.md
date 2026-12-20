@@ -75,10 +75,10 @@ Public-contract removal in one dataclass body. The class is re-exported by `scri
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the `source` field and rewrite the `text` comment | Pending | — | — | Ship with seq 03-08 in one release unit |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Covered by seq 04, 07, 08 documents |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is seq 01 |
+| 1 | Delete the `source` field and rewrite the `text` comment | Completed | 20261220-173537 | 20261220-173627 | Ship with seq 03-08 in one release unit source field deleted; text comment names [Past observation] (snippet_filter.py) |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261220-173627 | Covered by seq 04, 07, 08 documents no new tests in this member; covered by seq 04, 07, 08 documents |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-173627 | 20261220-174619 | member gates Pass (ruff/mypy models.py/lint-imports 10 KEPT/bandit); targeted tests/agent/memory/: 25 failed 327 passed - allowed red in release unit: TypeError MemorySnippet(source=...) from injection.py:166 pending seq 03, field-set asserts pending seq 04 end-of-unit run passed: full filtered suite + diff-cover Pass (fail-under 90) |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261220-173627 | Documentation row is seq 01 N/A: documentation row is seq 01 (already landed); no docs targets in this document |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -114,8 +114,8 @@ No `docs/*.md` update is required: no document quotes these warning strings (`rg
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the label-source and signature test (`REQ-004`) | In Progress | — | — | `tests/agent/memory/test_memory_injection_security.py` |
-| 2 | Remove the parameter, render the labels as literals, rewrite the docstring (`REQ-001`, `REQ-002`, `REQ-003`) | In Progress | — | — | `scripts/agent/memory/injection.py` |
+| 1 | Add the label-source and signature test (`REQ-004`) | Completed | — | 20261220-173048 | `tests/agent/memory/test_memory_injection_security.py` |
+| 2 | Remove the parameter, render the labels as literals, rewrite the docstring (`REQ-001`, `REQ-002`, `REQ-003`) | Completed | — | 20261220-173048 | `scripts/agent/memory/injection.py` |
 | 3 | Run targeted, package, static, and coverage checks; hand off deploy (`AC-5`) | Pending | — | — | `scripts/agent/memory/injection.py` |
 
 ### Blocker Log
@@ -126,7 +126,7 @@ No `docs/*.md` update is required: no document quotes these warning strings (`rg
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-162833_2_scripts_agent_memory_injection.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261220-162833_2_scripts_agent_memory_injection.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -66,8 +66,8 @@ Single-line edit. Verified 2026-12-20: this is the only `MemorySnippet` construc
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the `source` keyword from the `_memory` helper construction | Pending | — | — | Lands with seq 02-04, 07 in the same commit |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Remove the `source` keyword from the `_memory` helper construction | Completed | 20261220-173953 | 20261220-174619 | Lands with seq 02-04, 07 in the same commit source keyword dropped from _memory helper; message-append source= occurrences untouched |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261220-174619 | ruff Pass; conversation_state_manager 18 passed; end-of-unit run passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -139,8 +139,8 @@ No `docs/*.md` content change: no documentation page states that the memory pack
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Record the non-contract decision (`REQ-001`) | Pending | — | — | N/A: decision recorded in this Plan's Design section |
-| 2 | Add the scan-pattern regression test (`REQ-006`) | In Progress | — | — | `tests/tools/test_memory_package_surface_scan.py` |
-| 3 | Remove `__all__` and the import block, rewrite the docstring list (`REQ-002`, `REQ-003`, `REQ-004`) | In Progress | — | — | `scripts/agent/memory/__init__.py` |
+| 2 | Add the scan-pattern regression test (`REQ-006`) | Completed | — | 20261220-175938 | `tests/tools/test_memory_package_surface_scan.py` |
+| 3 | Remove `__all__` and the import block, rewrite the docstring list (`REQ-002`, `REQ-003`, `REQ-004`) | Completed | — | 20261220-175938 | `scripts/agent/memory/__init__.py` |
 | 4 | Run tests, gates, graph re-scan, and deploy hand-off (`REQ-007`, `AC-4`, `AC-5`) | Pending | — | — | `scripts/agent/memory/__init__.py` |
 
 ### Blocker Log
@@ -151,7 +151,7 @@ No `docs/*.md` content change: no documentation page states that the memory pack
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-164640_01_scripts_agent_memory___init__.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261220-164640_01_scripts_agent_memory___init__.py.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

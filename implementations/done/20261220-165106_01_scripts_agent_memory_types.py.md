@@ -86,10 +86,10 @@ result and `EmbeddingErrorKind` names why an attempt produced no vector.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Same commit as seq 02 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | No new test in this Plan; seq 02's checker run is the gate |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No docs row in this Plan; report the post-change `ADR-019` count (`REQ-004`) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-180020 | 20261220-180057 | Same commit as seq 02 docstring rewritten to path — description naming EmbeddingResult/EmbeddingErrorKind; 71/83-column lines; no semantic wording left; diff 3+/2- docstring-only (AC-3) |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261220-180057 | No new test in this Plan; seq 02's checker run is the gate no new test in this Plan; seq 02's checker run is the gate |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-180057 | 20261220-180700 | ruff/mypy Pass; tests/agent/memory 352 passed; check_docs_consistency --domain agent No issues; check_docstrings exit 1 solely from the stale baseline row attributed to seq 02; unit-end full run pending end-of-unit run passed: full filtered suite + diff-cover Pass; check_docstrings exit 0 after seq 02 |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261220-180057 | No docs row in this Plan; report the post-change `ADR-019` count (`REQ-004`) N/A docs; REQ-019 count report: agent.memory.types fan-in 1 (was 2) after memrev013 landed - below ADR-019 merge floor only as report input, no merge executed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

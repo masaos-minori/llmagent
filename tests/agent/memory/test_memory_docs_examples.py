@@ -8,10 +8,12 @@ Covers: activation gate, data model schema, RRF formula, embedding disabled beha
 from __future__ import annotations
 
 import dataclasses
+import inspect
 
 import pytest
 from agent.memory.embedding_client import EmbeddingClient, EmbeddingClientConfig
 from agent.memory.enums import EventType, ResolutionState
+from agent.memory.extract import _make_summary
 from agent.memory.models import (
     CONTENT_MAX_CHARS,
     SUMMARY_MAX_CHARS,
@@ -24,6 +26,7 @@ from agent.memory.types import (
     EmbeddingErrorKind,
     EmbeddingResult,
 )
+from shared.memory_defaults import MEMORY_MAX_SUMMARY_CHARS
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -103,6 +106,11 @@ class TestEpisodicEventSchema:
         assert len(event.summary) == SUMMARY_MAX_CHARS + 1
         assert len(event.content) == CONTENT_MAX_CHARS + 1
 
+    def test_summary_rule_has_one_definition(self):
+        default = inspect.signature(_make_summary).parameters["max_chars"].default
+        assert SUMMARY_MAX_CHARS == MEMORY_MAX_SUMMARY_CHARS
+        assert default == MEMORY_MAX_SUMMARY_CHARS
+
     def test_no_legacy_jsonl_shape_fields(self):
         field_names = {f.name for f in dataclasses.fields(EpisodicEvent)}
         assert (
@@ -126,13 +134,12 @@ class TestMemorySnippetSchema:
     """Documented MemorySnippet fields match the actual dataclass."""
 
     def test_fields_present(self):
-        expected = {"text", "source", "score"}
+        expected = {"text", "score"}
         field_names = {f.name for f in dataclasses.fields(MemorySnippet)}
         assert expected == field_names
 
     def test_default_values(self):
         s = MemorySnippet(text="hello")
-        assert s.source == ""
         assert s.score == 0.0
 
     def test_score_is_float(self):

@@ -41,7 +41,6 @@ agent/memory/mapper.py	missing separator
 agent/memory/models.py	missing separator
 agent/memory/retriever.py	empty description
 agent/memory/store.py	missing separator
-agent/memory/types.py	missing separator
 agent/orchestrator.py	empty description
 agent/output_port.py	missing separator
 agent/output_tags.py	missing separator

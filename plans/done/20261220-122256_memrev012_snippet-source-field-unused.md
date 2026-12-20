@@ -150,9 +150,9 @@ Documentation update required. The target doc is the memory data model and searc
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the ownership decision and update the documentation paragraph (`REQ-001`, `REQ-006`) | In Progress | — | — | `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` |
-| 2 | Remove the field and the value comment, rewrite the `text` comment, drop the call-site argument (`REQ-002`, `REQ-003`, `REQ-004`) | In Progress | — | — | `scripts/agent/memory/models.py`, `scripts/agent/memory/injection.py` |
-| 3 | Align the field-set test and the four test readers (`REQ-005`) | In Progress | — | — | `tests/agent/memory/test_memory_docs_examples.py`, `tests/agent/memory/test_memory_layer.py`, `tests/agent/memory/test_memory_injection_security.py`, `tests/agent/memory/test_injection.py` |
+| 1 | Record the ownership decision and update the documentation paragraph (`REQ-001`, `REQ-006`) | Completed | — | 20261220-173312 | `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` |
+| 2 | Remove the field and the value comment, rewrite the `text` comment, drop the call-site argument (`REQ-002`, `REQ-003`, `REQ-004`) | Completed | — | 20261220-174701 | `scripts/agent/memory/models.py`, `scripts/agent/memory/injection.py` |
+| 3 | Align the field-set test and the four test readers (`REQ-005`) | Completed | — | 20261220-174717 | `tests/agent/memory/test_memory_docs_examples.py`, `tests/agent/memory/test_memory_layer.py`, `tests/agent/memory/test_memory_injection_security.py`, `tests/agent/memory/test_injection.py` |
 | 4 | Run targeted tests, documentation consistency, gates, and deploy hand-off (`AC-5`) | Pending | — | — | `scripts/agent/memory/models.py` |
 
 ### Blocker Log
@@ -163,12 +163,12 @@ Documentation update required. The target doc is the memory data model and searc
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-163556_01_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261220-163556_02_scripts_agent_memory_models.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261220-163556_03_scripts_agent_memory_injection.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261220-163556_04_tests_agent_memory_test_memory_docs_examples.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261220-163556_07_tests_agent_memory_test_injection.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261220-163556_08_tests_agent_test_conversation_state_manager.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261220-163556_01_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-163556_02_scripts_agent_memory_models.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261220-163556_03_scripts_agent_memory_injection.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261220-163556_04_tests_agent_memory_test_memory_docs_examples.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261220-163556_07_tests_agent_memory_test_injection.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261220-163556_08_tests_agent_test_conversation_state_manager.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

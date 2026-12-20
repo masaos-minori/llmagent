@@ -78,8 +78,8 @@ MEMORY_MAX_SUMMARY_CHARS = 120
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Same release unit as seq 02-04 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-180759 | 20261220-180808 | Same release unit as seq 02-04 MEMORY_MAX_SUMMARY_CHARS = 120 inserted with single-definition comment after the content limit |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-180808 | 20261220-181735 | ruff/mypy Pass; lint-imports 10 KEPT; docs_examples still green (contract test gate lands at seq 04); unit-end full run pending end-of-unit run passed: full filtered suite + diff-cover Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -6,11 +6,11 @@ Stop the production path from supplying a `source` value: remove the `source` pa
 **Release unit**: field removal and its test alignment
 
 - In scope: `_build_snippets_from_hits` (`scripts/agent/memory/injection.py:149-172`) and its call site in `on_user_prompt` (`:203-206`).
-- Out of this document: the dataclass field itself (`scripts/agent/memory/models.py`, seq 02), the field-set test (seq 04), `tests/agent/memory/test_injection.py` (seq 07), `tests/agent/test_conversation_state_manager.py` (seq 08), and `_snippet_text`'s `log_method_name` parameter (`plans/20261220-121459_memrev011_snippet-text-compat-param.md`, archived Plan).
+- Out of this document: the dataclass field itself (`scripts/agent/memory/models.py`, seq 02), the field-set test (seq 04), `tests/agent/memory/test_injection.py` (seq 07), `tests/agent/test_conversation_state_manager.py` (seq 08), and the compatibility parameter of `_snippet_text` (removed from the source by the archived memrev011 Plan; `plans/20261220-121459_memrev011_snippet-text-compat-param.md`).
 
 ## Assumptions
 
-- Cross-plan overlap on this file, reported by `tools/check_plan_target_overlaps.py`: the archived memrev011 Plan's procedure `implementations/20261220-162833_2_scripts_agent_memory_injection.py.md` removes the `log_method_name` argument from the `_snippet_text` call at `:162-167`, which sits inside this document's edit region. The designs are compatible, not a conflict; `tools/compute_plan_dependency_order.py` recommends memrev011 first, and this document follows that order. Line numbers below are the pre-change positions at HEAD `7a1e0d968`; after memrev011 lands, identify each target by construct name rather than by line number.
+- Cross-plan overlap on this file, reported by `tools/check_plan_target_overlaps.py`: the archived memrev011 Plan's procedure `implementations/20261220-162833_2_scripts_agent_memory_injection.py.md` removed the compatibility-name argument from the `_snippet_text` call that sits inside this document's edit region. The designs are compatible, not a conflict; `tools/compute_plan_dependency_order.py` recommends memrev011 first, and this document follows that order (verified 2026-12-20: memrev011 landed and its procedure is archived in `implementations/done/`). Line numbers below are the pre-change positions at HEAD `7a1e0d968`; targets were re-identified by construct name after memrev011 landed.
 - `check_evidence_freshness.py check` reported the source Issue as `changed` because it moved to `issues/done/`; its content was re-read and the Plan's claims hold.
 
 ## Design decisions
@@ -80,10 +80,10 @@ Private-method signature change with one internal caller (verified 2026-12-20: `
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | After the memrev011 procedure of the same file |
-| 2 | Update the two companion test files per Implementation > Companion test files | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is seq 01 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-173742 | 20261220-173817 | After the memrev011 procedure of the same file source param, field write, and episodic argument removed; targets re-identified by construct name after memrev011 (stale finding corrected in Assumptions/Scope) |
+| 2 | Update the two companion test files per Implementation > Companion test files | Completed | — | 20261220-173817 | companion assertions deleted in test_memory_layer.py and test_memory_injection_security.py |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-173817 | 20261220-174619 | member gates Pass (ruff/mypy injection.py/lint-imports/bandit); companion pair 106 passed; tests/agent/memory/ still red pending seq 04 (field-set test) and seq 07 (test_injection constructor); conversation_state_manager red pending seq 08 end-of-unit run passed; AC-4 rg clean; companion pair 106 passed |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261220-173817 | Documentation row is seq 01 N/A: documentation row is seq 01 (already landed) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

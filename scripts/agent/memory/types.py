@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""scripts/agent/memory/types.py
+"""scripts/agent/memory/types.py — Embedding result and failure-kind types.
 
-Data types for the persistent semantic memory layer.
+The embedding path's own outcome vocabulary: `EmbeddingResult` carries one attempt's
+result and `EmbeddingErrorKind` names why an attempt produced no vector.
 """
 
 from __future__ import annotations

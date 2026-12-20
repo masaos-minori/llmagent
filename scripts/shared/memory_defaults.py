@@ -8,6 +8,8 @@ memory package. The module imports nothing.
 MEMORY_MAX_INJECT_EPISODIC = 3
 # Schema limit of one stored event's content; the configured bound cannot exceed it.
 MEMORY_MAX_CONTENT_CHARS = 500
+# Summary length rule; the DTO enforcement and the extraction default both read it.
+MEMORY_MAX_SUMMARY_CHARS = 120
 MEMORY_EMBED_TIMEOUT_SEC = 5.0
 MEMORY_FTS_LIMIT = 50
 MEMORY_RRF_K = 60

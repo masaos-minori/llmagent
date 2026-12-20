@@ -60,7 +60,7 @@ Storage ownership (SQLite as source of truth, FTS/vector as derived indexes, no 
 
 ### MemorySnippet (Injected into LLM Context)
 
-A `MemorySnippet` is the formatted text and its score. The score follows the mode that produced the hit (Key Constraints): the RRF merge rank in hybrid mode, the rescored FTS5 BM25 rank in FTS-only mode.
+A `MemorySnippet` carries the formatted text and its score, and no other field. The score follows the mode that produced the hit (Key Constraints): the RRF merge rank in hybrid mode, the rescored FTS5 BM25 rank in FTS-only mode.
 
 ## Search Strategies
 

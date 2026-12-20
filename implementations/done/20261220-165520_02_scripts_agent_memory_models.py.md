@@ -82,8 +82,8 @@ SUMMARY_MAX_CHARS = MEMORY_MAX_SUMMARY_CHARS
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Lands after or with seq 01 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-180842 | 20261220-180900 | Lands after or with seq 01 import extended, comment rewritten to current rule only, binding now MEMORY_MAX_SUMMARY_CHARS (new); truncation calls untouched |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-180900 | 20261220-181735 | ruff/mypy/lint-imports Pass; docs_examples+memory_layer+config_dataclasses 165 passed; rg 120 in models.py: no match (extract.py pending seq 03); unit-end full run pending end-of-unit run passed: full filtered suite + diff-cover Pass; rg 120 clean in both consumers |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

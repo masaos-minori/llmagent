@@ -81,8 +81,8 @@ New method:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the contract test per Implementation > Procedure/Details | Pending | — | — | Same commit as seq 01-03 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the contract test per Implementation > Procedure/Details | Completed | 20261220-181118 | 20261220-181735 | Same commit as seq 01-03 inspect+_make_summary+MEMORY_MAX_SUMMARY_CHARS imports added per ruff I grouping; contract test added after test_summary_and_content_use_the_length_rule; :103 untouched |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261220-181735 | ruff format/check + mypy Pass; docs_examples 18 passed (17+1 new); AC-5 memory+config_dataclasses 456 passed; unit-end full filtered suite + diff-cover Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

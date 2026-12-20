@@ -70,8 +70,8 @@ Assertion-level edit inside one test class; the module already imports `dataclas
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the pinned field set and drop the `source` default assertion | Pending | — | — | Lands with seq 02-03 in the same commit |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Rewrite the pinned field set and drop the `source` default assertion | Completed | 20261220-173842 | 20261220-173857 | Lands with seq 02-03 in the same commit field set pinned to {text, score}; source default assertion dropped, score default assertion kept |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-173857 | 20261220-174619 | ruff Pass; docs_examples 17 passed; rg: only test_injection.py:68 pending seq 07; gates run at end-of-unit end-of-unit run passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
