@@ -62,8 +62,9 @@ The target doc is the ADR itself, already the single `Implementation Target File
 
 ## Assumptions
 - No test pins the ADR's candidate content (no `ADR-019` citation under `tests/` at the evidence revision); the ADR-file-count pins are content-insensitive, so adding a reference note does not move a pin.
+- All citations for this row were re-verified 2026-12-20 at HEAD `f55371bfd` and confirmed: ADR inventory row `:233` (`agent/commands/token_display.py` (1685 B), 1, target `agent/commands/cmd_context.py`), module 1685 B, target 9669 B, importer import `scripts/agent/commands/cmd_context.py:25`, composition `:43`, test import `tests/agent/commands/test_cmd_context_refactor.py:12`, manifest row `registry/manifests/agent_api.yaml:129`, generated reference row `docs/23_agent/agent_14_reference-api-subpackages-generated.md:56`, MRO comment at `scripts/agent/commands/token_display.py:26`; graph at HEAD matches the Plan's scan revision `bc8a76223`: fan-in 1, fan-out 2 (`agent.output_port`, `agent.services.models`), no cycle, `mixin_base` fan-in 7. The two "absent symbol" findings on the manifest and generated rows are artifacts: those rows name the module path, not the private name `_token_source_label`, as the Plan states. The `cmdrev004` recommended branch (the recorded inheritance decision, plan 4 of this batch, archived 2026-12-20) has not landed in code yet, so the current reading stays fan-out 2 and fan-in 7; the figures 3 and 8 apply only after that procedure executes. The 30-day churn count for the ADR file is 2 at HEAD, not the recorded 1; the second commit added the memrev016 re-verification note after this Plan's evidence revision, which does not affect the claim.
 - The recommended branch for the base-class decision is `MixinBase` inheritance (the `cmdrev004` Plan in this batch); the fan-out 3 and fan-in 8 figures are recorded only as the consequence of that branch, not as current counts, and the base-free branch remains open there.
-- Overlap judgment (Step 8b): the ADR target row is shared with the `memrev016`, `cmdrev007`, and `cmdrev008` Plans in this batch; judged compatible — each Plan appends its own per-candidate note to the Implementation References, no design contradiction on the file.
+- Overlap judgment (Step 8b): the ADR target row is shared with the `cmdrev010` Plan still Frozen in this batch (`cmdrev007`, `cmdrev008`, and `cmdrev009`'s predecessors in memo order were archived after their procedures were generated, and their per-candidate notes are not yet written to the ADR); judged compatible — each Plan appends its own per-candidate note to the Implementation References, no design contradiction on the file, execute in memo filename order (this Plan next after plan 8), each note appended without editing another plan's note. The memrev016 contribution is already in the file at HEAD.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -74,7 +75,7 @@ The target doc is the ADR itself, already the single `Implementation Target File
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
 |---|---|---|---|---|---|
-| `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | Modify | Documentation-only; read by the ADR structure/reference gates | 1 | 1 | None: documentation-only, no deployed file affected |
+| `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | Modify | Documentation-only; read by the ADR structure/reference gates | 2 | 1 | None: documentation-only, no deployed file affected |
 
 ## Design
 Path A (single documentation row, direct verification of the candidate and its immediate dependencies). The record is appended to the ADR's Implementation References as a per-candidate re-confirmation, in the form the ADR already uses for its inventory (count with scan revision), plus the consequence list the ADR row lacks (test import, manifest row, generated reference row) and an explicit statement that the base-class decision is a graph change landing before any merge: the recorded fan-out 2 and `mixin_base` fan-in 7 are the current reading, and the `cmdrev004` recommended branch would make them 3 and 8, so the approval count must be re-read after that decision lands. The candidate table itself is not adjusted because the count matches. A future merge plan is written from this record and must keep `skills/DESIGN.md` at 10 kept contracts, 0 broken, re-run at the approved merge.
@@ -108,7 +109,7 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Re-run scan at landing commit, confirm match | Pending | — | — | Match already recorded at `bc8a76223` |
-| 2 | Add re-confirmation note, consequence list, and base-class consequence to Implementation References | Pending | — | — | |
+| 2 | Add re-confirmation note, consequence list, and base-class consequence to Implementation References | In Progress | — | — |  |
 | 3 | Run validation gates on the changed ADR file | Pending | — | — | |
 
 ### Blocker Log
@@ -119,7 +120,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261220-211630_01_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1,2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -138,3 +139,5 @@ N/A: no release unit
 | REQ-002 | Background (test import `:12`, manifest row `:129`, generated row `:56`); Required Changes | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 2 | AC-002 | recorded citations in this Plan; no behavior test | Explicit in code / Confirmed by repository evidence |
 | REQ-003 | Background (MRO comment, base decision); Acceptance Criteria; Dependencies (`cmdrev004`) | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 2 | AC-003 | ADR structure gate | Explicit in code |
 | REQ-004 | Constraints, Testing Expectations (`lint-imports` baseline), Unresolved Questions, size measurements | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 2, 3 | AC-004 | `uv run lint-imports` (10 kept, 0 broken); ADR gates | Needs confirmation |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-211630 -->
