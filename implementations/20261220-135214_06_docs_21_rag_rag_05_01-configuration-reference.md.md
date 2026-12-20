@@ -77,7 +77,7 @@ N/A: documentation-only edit.
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Gated through the Plan Blocker Log: the embed host answers 501 on the embedding endpoint because the running llama.cpp process carries no embedding flag (re-probed 2026-12-20, `/v1/models` reports capabilities `[completion]` only); the recorded decision needs the Phase 2 record plus the owner's verbatim reason (UNK-02), and no local action can lift the gate (ssh to the host is refused from this workstation, `skills/deploy/workflow.md` Phase 3 excludes LLM inference servers from restart outcomes) | No | — |
+| 1 | Gated through the Plan Blocker Log: the embed host answers 501 on the embedding endpoint because the running llama.cpp process carries no embedding flag (re-probed 2026-12-20, `/v1/models` reports capabilities `[completion]` only); the recorded decision needs the Phase 2 record plus the owner's verbatim reason (UNK-02), and no local action can lift the gate (ssh to the host is refused from this workstation, `skills/deploy/workflow.md` Phase 3 excludes LLM inference servers from restart outcomes) Re-probe 2026-12-20 (this cycle): host answers 200 on /v1/models, 501 on POST /v1/embeddings; no llama-server binary on this workstation and /opt/llm/models is on the remote host, so no local instance can run the Phase 2 benchmark. Gate still open; operator restart with --embeddings required. | No | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
