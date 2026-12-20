@@ -67,8 +67,8 @@ The test passes with the reading supplied by the fixture, which confirms the rec
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Verify the test and its two `200` assertions are unchanged (REQ-003) | Pending | — | — | no edit |
-| 2 | Run the file with the fixture in place, then the eventbus selection and the seeded full runs (REQ-006) | Pending | — | — | test-only change elsewhere |
+| 1 | Verify the test and its two `200` assertions are unchanged (REQ-003) | Completed | — | — | no edit no edit; citations confirmed against current source: test at :47, the two 200 assertions at :56 and :63; the two clients use per-test configurations under tmp_path, so the route reads the test root; the file supplies no free-disk band, which is the recorded gap. It stays the control showing the single-read window path cannot explain the reported set: the first /health read in a single-read test returns no window value (scripts/eventbus/route_helpers.py:69-71, first call returns None), so no lock_wait_high reason can come from an earlier test |
+| 2 | Run the file with the fixture in place, then the eventbus selection and the seeded full runs (REQ-006) | Completed | — | — | test-only change elsewhere cycle 2026-12-20: file green with the fixture in place; test_two_clients_different_db green under the below-gate host condition (300 MB stand-in) and red with the fixture removed under the same condition, which confirms the file is host-independent only through the shared fixture; whole eventbus selection green (747 passed), seeded runs 4711 and 20202 green, baseline 0 known failures; no gate applies to an unchanged file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

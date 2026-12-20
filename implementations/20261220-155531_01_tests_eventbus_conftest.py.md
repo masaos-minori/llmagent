@@ -71,8 +71,8 @@ Every eventbus test reads the free-disk level from the supplied reading, and the
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the autouse `free_disk_band` (new) fixture (REQ-002; Plan Phase 2) | Pending | — | — | `tests/eventbus/conftest.py` |
-| 2 | Run the three files, the whole eventbus selection, the two seeded full runs, baseline, and the gates (REQ-003, REQ-006, REQ-007) | Pending | — | — | no docs change: `Documentation Impact` is None |
+| 1 | Add the autouse `free_disk_band` (new) fixture (REQ-002; Plan Phase 2) | Completed | — | — | `tests/eventbus/conftest.py` cycle 2026-12-20: autouse free_disk_band added at the end of the file's autouse group (after _fast_sse_poll) so the Step 3a citation lines :18, :37, :52, :98, :116, :138 stay valid; stand-in supplies 900 MB via types.SimpleNamespace inside the fixture, so no module-level import was added and the existing registration helper and autouse fixtures are unchanged |
+| 2 | Run the three files, the whole eventbus selection, the two seeded full runs, baseline, and the gates (REQ-003, REQ-006, REQ-007) | Completed | — | — | no docs change: `Documentation Impact` is None cycle 2026-12-20: three-file group green (55 passed), whole eventbus selection green (747 passed); two seeded default-selection runs green on recorded seeds 4711 and 20202 (20201 passed, 1 skipped each); tools/compare_test_baseline.py on the second run's junitxml reports 0 known failures; ruff format/check, mypy --no-namespace-packages, bandit (-ll gate mode) clean on this file; check_conftest_integrity and check_mock_patch_targets pass. Recorded observation: seed 10101 first attempt reported one failure in tests/audit_store/test_writer_main.py::TestServe::test_serves_until_sigterm_then_drains_and_removes_the_socket, not reproducible on the rerun with the same seed nor on that file alone (26 passed), so it is classified flaky and outside this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -66,8 +66,8 @@ The test passes with the reading supplied by the fixture, which confirms the rec
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Verify the test and its `200` assertion are unchanged (REQ-003) | Pending | — | — | no edit |
-| 2 | Run the file with the fixture in place, then the eventbus selection and the seeded full runs (REQ-006) | Pending | — | — | test-only change elsewhere |
+| 1 | Verify the test and its `200` assertion are unchanged (REQ-003) | Completed | — | — | no edit no edit; citations confirmed against current source: test at :50, the 200 assertion at :52, client fixture at :17, db_path under tmp_path at :23; the file supplies no free-disk band, which is the recorded gap |
+| 2 | Run the file with the fixture in place, then the eventbus selection and the seeded full runs (REQ-006) | Completed | — | — | test-only change elsewhere cycle 2026-12-20: file green with the fixture in place; test_health_returns_ok green under a below-gate host condition (300 MB stand-in) because the supplied reading decides the level, and red with the fixture removed under the same condition (assert 503 == 200), which confirms the file is host-independent only through the shared fixture; whole eventbus selection green (747 passed), seeded runs 4711 and 20202 green, baseline 0 known failures; no gate applies to an unchanged file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

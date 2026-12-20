@@ -69,8 +69,8 @@ The helper passes unchanged against the changed tests, which confirms the record
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Verify the collectors, window state, helper, reset, and observation sites are unchanged (REQ-001) | Pending | — | — | no edit |
-| 2 | Run `lint-imports`, the helper control, and the eventbus selection (REQ-002, REQ-006) | Pending | — | — | test-only change elsewhere |
+| 1 | Verify the collectors, window state, helper, reset, and observation sites are unchanged (REQ-001) | Completed | — | — | no edit no edit; citations confirmed against current source: collectors :19-30, _window_state :34, get_window_avg :56-76 (baseline read :69, write :70, first call returns None at :71), reset_window_state :79-85, observation sites :183-195; the per-test reset is the conftest autouse fixture at :37, which the row-1 fixture does not touch. Re-run demonstration: after reset_window_state the first get_window_avg returns None, so a single-read test such as test_two_clients_different_db cannot inherit a window value; the load path stays a recorded risk, not the cause |
+| 2 | Run `lint-imports`, the helper control, and the eventbus selection (REQ-002, REQ-006) | Completed | — | — | test-only change elsewhere cycle 2026-12-20: the interop control tests/eventbus/test_eventbus_route_helpers_metrics.py stayed green with the new fixture (its :129, :143, :161 re-registration calls unchanged); whole eventbus selection green (747 passed), seeded runs 4711 and 20202 green, baseline 0 known failures; scan_import_graph reports eventbus.route_helpers fan-in 10 fan-out 2, no cycle, unchanged; the fixture changes no window or registry state, it only patches shutil.disk_usage; no gate applies to an unchanged file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

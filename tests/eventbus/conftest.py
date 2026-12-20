@@ -146,3 +146,32 @@ def _fast_sse_poll(monkeypatch: pytest.MonkeyPatch) -> None:
     import eventbus.subscribe_route as subscribe_route
 
     monkeypatch.setattr(subscribe_route, "SSE_POLL_INTERVAL_SEC", 0.1)
+
+
+@pytest.fixture(autouse=True)
+def free_disk_band(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Supply the free-disk reading the health route classifies from.
+
+    scripts/eventbus/health_route.py:229-233 calls shutil.disk_usage on the
+    directory of the test configuration's db_path, so a host filesystem below the
+    512 MB warning gate decides whether free_disk_low is ok or degraded for every
+    test that does not override the gates, and the asserted result then depends on
+    the machine (Plan ebhealth001, REQ-002). The stand-in ignores its path
+    argument, so the fixture reads no filesystem, and monkeypatch restores the real
+    function after the test; a test that patches disk_usage itself, such as
+    tests/eventbus/test_eventbus_health.py::test_free_disk_unmeasurable_reads_ok,
+    applies its patch after this fixture and keeps its own reading, so the
+    `except OSError` branch stays exercised. The supplied reading, 900 MB, is above
+    the configured warning gate (scripts/eventbus/config.py:149) and inside every
+    band of the parametrized family (tests/eventbus/test_eventbus_health.py:158).
+    """
+    import shutil
+    from types import SimpleNamespace
+
+    mb = 1024 * 1024
+    supplied = SimpleNamespace(total=2000 * mb, used=1100 * mb, free=900 * mb)
+
+    def _supplied_disk_usage(path: object) -> SimpleNamespace:
+        return supplied
+
+    monkeypatch.setattr(shutil, "disk_usage", _supplied_disk_usage)

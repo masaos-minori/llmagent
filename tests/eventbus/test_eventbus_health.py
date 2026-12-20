@@ -642,6 +642,44 @@ class TestCapacityRetentionSignals:
             assert resp.status_code == 503
             assert body["degraded_reasons"] == ["free_disk_low"]
 
+    def test_supplied_free_disk_reading_is_host_independent(
+        self, monitoring_client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """REQ-004: `free_disk_low` is classified from the reading the test supplies.
+
+        Part 1 reads through the conftest `free_disk_band` fixture (900 MB, above
+        the default gates at `scripts/eventbus/config.py:149-150`) with no
+        test-level patch, so the result does not depend on the machine's
+        filesystem. Part 2 replaces the supplied reading with 300 MB, below the
+        warning gate, and the same assertions follow that value: `warning`, 503,
+        the exact reason list, and readiness true, because only a critical
+        shortage flips it (`scripts/eventbus/health_route.py:324-330`). Without
+        the fixture, part 1 is red on a host below the gate.
+        """
+        import shutil
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+        assert resp.status_code == 200
+        assert body["signals"]["free_disk_low"] == "ok"
+        assert body["degraded_reasons"] == []
+        assert body["readiness"] is True
+        assert body["liveness"] is True
+
+        mb = 1024 * 1024
+        below_gate = types.SimpleNamespace(
+            total=2_000 * mb, used=1_700 * mb, free=300 * mb
+        )
+        monkeypatch.setattr(shutil, "disk_usage", lambda path: below_gate)
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+        assert resp.status_code == 503
+        assert body["signals"]["free_disk_low"] == "warning"
+        assert body["degraded_reasons"] == ["free_disk_low"]
+        assert body["readiness"] is True
+        assert body["liveness"] is True
+
     @pytest.mark.parametrize("level", ["ok", "warning", "critical"])
     def test_purge_lag_signal(self, monitoring_client: TestClient, level: str) -> None:
         warning, critical = _T["purge_lag"][level]
