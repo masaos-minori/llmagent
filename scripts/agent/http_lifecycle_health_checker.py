@@ -45,7 +45,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 HEALTH_RECHECK_INTERVAL_SEC = 10.0
-_DEFAULT_HEALTH_URL = "http://localhost:8080/health"
 
 
 async def _terminate_for_startup_failure(
@@ -248,8 +247,8 @@ class HealthChecker:
     ) -> bool:
         """Verify that the server identified by *server_key* is reachable.
 
-        Uses the ``health_url`` attribute on *cfg* when available; falls back
-        to ``_DEFAULT_HEALTH_URL``.
+        The ``url`` argument is required; no default URL is applied. A call
+        without ``url`` raises ``ValueError`` (caller-supplied endpoint contract).
 
         The request timeout is the server's effective health timeout
         (`get_effective_health_timeout(cfg)`) unless the caller supplies one, and the
@@ -260,14 +259,17 @@ class HealthChecker:
         Args:
             server_key: Unique identifier for the server.
             cfg: Server configuration.
-            url: Optional override URL for the health check endpoint.
+            url: Required health check endpoint URL supplied by the caller.
             timeout: Optional per-request timeout override; the effective per-server
                 health timeout is used when it is not supplied.
             **client_kwargs: Additional keyword arguments passed to httpx.AsyncClient().
         """
-        target_url = url or getattr(cfg, "health_url", _DEFAULT_HEALTH_URL)
-        if target_url is None:
-            target_url = _DEFAULT_HEALTH_URL
+        if url is None:
+            raise ValueError(
+                "the url argument is required: callers must supply the health "
+                "endpoint URL explicitly"
+            )
+        target_url = url
         # REQ-003 (AC-2): the request keeps the real endpoint; only the logged form is
         # redacted, and redaction happens before any truncation of the logged value.
         logged_url = redact_url(target_url)

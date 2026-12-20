@@ -116,7 +116,7 @@ Recorded decision (see Design): keep the documented private-name convention and 
 
 ## Implementation steps
 1. **Phase 1: Core Logic Implementation**
-   - [ ] Converge the ten wrapper docstrings to the canonical form in `scripts/mcp_servers/git/git_server.py`, `scripts/mcp_servers/cicd/cicd_server.py`, `scripts/mcp_servers/mdq/mdq_server.py`, `scripts/mcp_servers/github/github_server.py`, `scripts/mcp_servers/web_search/web_search_server.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py`, `scripts/mcp_servers/file/read_server.py`, `scripts/mcp_servers/file/write_server.py`, `scripts/mcp_servers/file/delete_server.py`, `scripts/mcp_servers/shell/shell_server.py` (REQ-001; rows 1-10). No executable line changes; the single call line is already the canonical body.
+   - [ ] Update the ten `_enforce_posture_gate` wrapper docstrings to the canonical form in `scripts/mcp_servers/git/git_server.py`, `scripts/mcp_servers/cicd/cicd_server.py`, `scripts/mcp_servers/mdq/mdq_server.py`, `scripts/mcp_servers/github/github_server.py`, `scripts/mcp_servers/web_search/web_search_server.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py`, `scripts/mcp_servers/file/read_server.py`, `scripts/mcp_servers/file/write_server.py`, `scripts/mcp_servers/file/delete_server.py`, `scripts/mcp_servers/shell/shell_server.py` (REQ-001; rows 1-10). No executable line changes; the single call line is already the canonical body.
 2. **Phase 2: Tests**
    - [ ] Add the fail-closed no-gate module test to `tests/mcp_servers/test_posture_gate_characterization.py` (REQ-003; row 11).
 3. **Phase 3: Documentation**
@@ -147,9 +147,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: canonical docstring convergence for the ten wrappers | Pending | — | — | |
-| 2 | Tests: fail-closed no-gate test | Pending | — | — | |
-| 3 | Documentation: gate contract statement | Pending | — | — | |
+| 1 | Core logic: canonical docstring convergence for the ten wrappers | Completed | — | 20261220-104218 |  |
+| 2 | Tests: fail-closed no-gate test | Completed | — | 20261220-104218 |  |
+| 3 | Documentation: gate contract statement | Completed | — | 20261220-104218 |  |
 | 4 | Deployment & verification: targeted tests, gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -160,7 +160,18 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261220-081430_01_scripts_mcp_servers_git_git_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-081430_02_scripts_mcp_servers_cicd_cicd_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-081430_03_scripts_mcp_servers_mdq_mdq_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-081430_04_scripts_mcp_servers_github_github_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-081430_05_scripts_mcp_servers_web_search_web_search_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-081430_06_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-081430_07_scripts_mcp_servers_file_read_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-081430_08_scripts_mcp_servers_file_write_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-081430_09_scripts_mcp_servers_file_delete_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-081430_10_scripts_mcp_servers_shell_shell_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-081430_11_tests_mcp_servers_test_posture_gate_characterization.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-081430_12_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -190,3 +201,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Testing Expectations; getattr contract test gap confirmed in Step 3 | `tests/mcp_servers/test_posture_gate_characterization.py` | 2 | AC-1 | `tests/mcp_servers/test_posture_gate_characterization.py` | Derived from confirmed evidence |
 | REQ-002 | Documentation Impact | `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` | 3 | AC-1, AC-2 | N/A | Explicit in issue |
 | REQ-004 | Constraints; fail-closed branch and socket-order confirmed in Step 3 | N/A: verification only, no file row | 4 | AC-3 | `tests/mcp_servers/test_posture_gate_characterization.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-081430 -->

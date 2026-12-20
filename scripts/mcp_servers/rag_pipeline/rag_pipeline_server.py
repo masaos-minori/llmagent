@@ -359,15 +359,10 @@ class RagPipelineMCPServer(MCPServer):
 
 
 def _enforce_posture_gate() -> None:
-    """Refuse to start when the posture is not validated (AC-003).
+    """Refuse HTTP bind when the posture is not validated; the one copy of the gate rule is in
+    `shared.security.startup_flow.enforce_posture_gate`.
 
-    Called at the start of the server lifespan (every launch path) and again before
-    `run_http()` in the direct start path.
-
-    The gate reads only `validated`: the payload `ready` is derived in
-    `make_health_response()` from dependencies plus `validated`, so this module never
-    invents its own Ready rule. The log line carries check ids and reason codes only;
-    database paths, the extension path, and the internal service hosts are excluded.
+    This wrapper supplies only its posture, logger, and label "rag-pipeline-mcp".
     """
     enforce_posture_gate(_security_posture, logger, "rag-pipeline-mcp")
 

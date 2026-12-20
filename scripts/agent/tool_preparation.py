@@ -80,9 +80,9 @@ class PreparedToolCall:
     args: dict[str, Any]
     spec: ToolSpec
     original_call: dict
-    # Logical-call identity generated once here; None only in legacy fixtures —
-    # execution and the gateway deny side-effecting calls without it.
-    context: ToolExecutionContext | None = None
+    # Logical-call identity generated once here; execution and the gateway deny
+    # side-effecting calls without it.
+    context: ToolExecutionContext
     # Approval grant issued by run_approval_checks (mcpdl001 REQ-006): set via
     # dataclasses.replace on every approved non-READ call; None for READ calls
     # and for calls that never reach execution.

@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
+import time
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import agent.http_lifecycle as hl_module
@@ -460,6 +461,32 @@ class TestHealthAndRestartTrackingCharacterization:
             assert await mgr.verify_running_async("test", cfg) is False
 
         assert "test" in mgr._last_health_check
+
+    @pytest.mark.asyncio
+    @pytest.mark.characterization
+    async def test_verify_running_async_returns_cached_failure_within_window(
+        self, mgr: HttpServerLifecycleManager
+    ) -> None:
+        cfg = _make_cfg()
+        mgr._records["test"] = _make_record(Mock(pid=1, poll=Mock(return_value=None)))
+
+        checker = AsyncMock(side_effect=[True, httpx.ConnectError("boom")])
+        with patch.object(hl_module.HealthChecker, "verify_running_async", checker):
+            # Call 1: the observation succeeds and its result is cached.
+            assert await mgr.verify_running_async("test", cfg) is True
+
+            # Call 2: rewind the window so a fresh observation runs and fails.
+            mgr._last_health_check["test"] = (
+                time.monotonic() - hl_module.HEALTH_RECHECK_INTERVAL_SEC - 1
+            )
+            assert await mgr.verify_running_async("test", cfg) is False
+            assert time.monotonic() - mgr._last_health_check["test"] < (
+                hl_module.HEALTH_RECHECK_INTERVAL_SEC
+            )
+
+            # Call 3: inside the window the cached failure is returned without a new request.
+            assert await mgr.verify_running_async("test", cfg) is False
+            assert checker.call_count == 2
 
     @pytest.mark.asyncio
     @pytest.mark.characterization

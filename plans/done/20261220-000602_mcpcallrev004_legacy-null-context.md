@@ -128,8 +128,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Tests: fixture and denial-test retarget (`tests/agent/test_tool_runner.py`, `test_tool_approval_preflight.py`, `test_tool_run_recorder.py`) | Pending | — | — | |
-| 2 | Core logic: required field, identity branch deletion, runner guard deletion | Pending | — | — | |
+| 1 | Tests: fixture and denial-test retarget (`tests/agent/test_tool_runner.py`, `test_tool_approval_preflight.py`, `test_tool_run_recorder.py`) | Completed | — | 20261220-095921 |  |
+| 2 | Core logic: required field, identity branch deletion, runner guard deletion | Completed | — | 20261220-095921 |  |
 | 3 | Deployment & verification: tool-runtime group, transport invariant tests, full suite, gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -140,7 +140,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261220-080504_01_scripts_agent_tool_preparation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-080504_02_scripts_agent_tool_call_identity.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-080504_03_scripts_agent_tool_runner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-080504_04_tests_agent_test_tool_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-080504_05_tests_agent_test_tool_approval_preflight.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-080504_06_tests_agent_test_tool_run_recorder.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -166,3 +171,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Unresolved Questions resolved in Step 3 (fixture scan: 9 sites, 7 files, 3 files depend on the default) | `tests/agent/test_tool_runner.py` | 1 | AC-2 | `tests/agent/test_tool_runner.py` | Derived from confirmed evidence |
 | REQ-004 | Unresolved Questions resolved in Step 3 (fixture scan) | `tests/agent/test_tool_approval_preflight.py` | 1 | AC-2 | `tests/agent/test_tool_approval_preflight.py` | Derived from confirmed evidence |
 | REQ-004 | Unresolved Questions resolved in Step 3 (fixture scan) | `tests/agent/test_tool_run_recorder.py` | 1 | AC-2 | `tests/agent/test_tool_run_recorder.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-080504 -->

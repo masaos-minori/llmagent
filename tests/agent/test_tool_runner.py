@@ -219,8 +219,9 @@ def _pc(
 
     mcpdl001 shape: the fixture carries the execution context and approval
     grant the real pipeline produces — the context call_id equals call_id so
-    state-row keys stay deterministic. context=False / grant=False build the
-    id-less / ungranted shapes the fail-closed gates deny (REQ-003/REQ-006).
+    state-row keys stay deterministic. context=False builds an empty-call_id
+    context and grant=False the ungranted shape the fail-closed gates deny
+    (REQ-003/REQ-006).
     execution_mode carries the mode resolved at preparation (mcpai005 REQ-009).
     """
     resolved_call_id = call_id or f"call_{name}"
@@ -235,16 +236,12 @@ def _pc(
             "id": resolved_call_id,
             "function": {"name": name, "arguments": "{}"},
         },
-        context=(
-            ToolExecutionContext(
-                call_id=resolved_call_id,
-                tool=name,
-                args_hash=_canonical_args_hash(args),
-                operation="call_tool",
-                execution_mode=execution_mode,
-            )
-            if context
-            else None
+        context=ToolExecutionContext(
+            call_id="" if not context else resolved_call_id,
+            tool=name,
+            args_hash=_canonical_args_hash(args),
+            operation="call_tool",
+            execution_mode=execution_mode,
         ),
         grant=(
             ApprovalGrant(

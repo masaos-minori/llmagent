@@ -344,7 +344,7 @@ class TestMCPServerFalsyOwnConfigFile:
     def test_falsy_own_config_file_raises(self) -> None:
         """Assert that MCPServer.run_http() raises when own_config_file is falsy."""
         from mcp_servers.server import MCPServer
-        from shared.config_errors import ConfigPermissionError
+        from shared.config_errors import ConfigIsolationError
 
         # MCPServer has no __init__ args; use a minimal subclass to override class attrs
         class _TestServer(MCPServer):
@@ -355,8 +355,8 @@ class TestMCPServerFalsyOwnConfigFile:
 
         server = _TestServer()
 
-        # run_http() is synchronous (not async); raises ConfigPermissionError
-        with pytest.raises(ConfigPermissionError):
+        # run_http() is synchronous (not async); raises ConfigIsolationError
+        with pytest.raises(ConfigIsolationError):
             server.run_http()
 
 

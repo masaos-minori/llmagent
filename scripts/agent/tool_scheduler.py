@@ -34,18 +34,13 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from shared.resource_scope import _scopes_conflict
+from shared.resource_scope import _FALLBACK_WRITE_SCOPE, _scopes_conflict
 from shared.tool_spec import ToolSpec
 
 logger = logging.getLogger(__name__)
 
-# Synthetic scope assigned (defensively, within this module) to a write call whose
-# resource_scopes is empty, so scope-less writes conflict with each other instead of
-# racing. shared.resource_scope.resolve_resource_scopes() already applies this same
-# fallback when building a ToolSpec from a live RuntimeTool; this constant exists here
-# only so a directly-constructed ToolSpec (e.g. in tests, or any future caller that
-# builds ToolSpec without going through the registry) behaves the same way.
-_GLOBAL_WRITE_SCOPE = "global:write"
+# Synthetic fallback scope for scope-less writes; single-sourced from
+# shared.resource_scope._FALLBACK_WRITE_SCOPE.
 
 
 class MissingToolSpecError(Exception):
@@ -116,9 +111,9 @@ class ExecutionPlan:
 def _effective_scopes(spec: ToolSpec) -> tuple[str, ...]:
     """Return spec.resource_scopes, substituting the synthetic global:write scope
 
-    for a write call whose resource_scopes is empty (see _GLOBAL_WRITE_SCOPE)."""
+    for a write call whose resource_scopes is empty (see _FALLBACK_WRITE_SCOPE)."""
     if spec.is_write and not spec.resource_scopes:
-        return (_GLOBAL_WRITE_SCOPE,)
+        return (_FALLBACK_WRITE_SCOPE,)
     return spec.resource_scopes
 
 
@@ -130,7 +125,7 @@ def _classify_conflict_reason(
     must serialize: the global:write fallback, a read/write overlap, or a
     write/write overlap on an explicit shared scope."""
     union_scopes = {scope for m in members for scope in effective[m.call_id]}
-    if union_scopes == {_GLOBAL_WRITE_SCOPE}:
+    if union_scopes == {_FALLBACK_WRITE_SCOPE}:
         return "global_write_scope"
     if any(not m.is_write for m in members):
         return "resource_read_write_conflict"

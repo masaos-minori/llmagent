@@ -495,12 +495,10 @@ class CiCdMCPServer(MCPServer):
 
 
 def _enforce_posture_gate() -> None:
-    """Refuse HTTP bind when the posture is not validated (AC-003).
+    """Refuse HTTP bind when the posture is not validated; the one copy of the gate rule is in
+    `shared.security.startup_flow.enforce_posture_gate`.
 
-    The gate reads only `validated`: the payload `ready` is derived in
-    `make_health_response()` from dependencies plus `validated`, so this module never
-    invents its own Ready rule. The log line carries check ids and reason codes only;
-    repository and workflow names are allowlist entries.
+    This wrapper supplies only its posture, logger, and label "cicd-mcp".
     """
     enforce_posture_gate(_security_posture, logger, "cicd-mcp")
 

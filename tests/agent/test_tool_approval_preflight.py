@@ -1236,6 +1236,13 @@ def _pc(name: str, args: dict, call_id: str = "call_1") -> PreparedToolCall:
         args=args,
         spec=ToolSpec(call_id=call_id, name=name, args=args),
         original_call={"id": call_id, "function": {"name": name, "arguments": "{}"}},
+        context=ToolExecutionContext(
+            call_id=call_id,
+            tool=name,
+            args_hash=_canonical_args_hash(args),
+            operation="call_tool",
+            execution_mode="applied",
+        ),
     )
 
 

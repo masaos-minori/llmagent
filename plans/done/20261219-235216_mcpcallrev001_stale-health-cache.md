@@ -102,8 +102,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: result cache and docstring in `scripts/agent/http_lifecycle.py` | Pending | — | — | |
-| 2 | Tests: three-call regression case in `tests/agent/test_http_lifecycle.py` | Pending | — | — | |
+| 1 | Core logic: result cache and docstring in `scripts/agent/http_lifecycle.py` | Completed | — | 20261220-092817 |  |
+| 2 | Tests: three-call regression case in `tests/agent/test_http_lifecycle.py` | Completed | — | 20261220-092817 |  |
 | 3 | Deployment & verification: targeted pytest, gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -114,7 +114,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261220-075720_01_scripts_agent_http_lifecycle.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261220-075720_02_tests_agent_test_http_lifecycle.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -134,3 +135,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Summary; Problem (Confirmed by repository evidence) | `scripts/agent/http_lifecycle.py` | 1, 3 | AC-1, AC-3 | `tests/agent/test_http_lifecycle.py` | Confirmed by repository evidence |
 | REQ-003 | Documentation Impact; location corrected to the `verify_running_async` method docstring | `scripts/agent/http_lifecycle.py` | 1, 3 | AC-1, AC-3 | `tests/agent/test_http_lifecycle.py` | Derived from confirmed evidence |
 | REQ-002 | Required Changes; Testing Expectations | `tests/agent/test_http_lifecycle.py` | 2 | AC-2 | `tests/agent/test_http_lifecycle.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-075720 -->

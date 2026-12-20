@@ -57,11 +57,11 @@ def test_falsy_own_config_file_blocks_cross_server_access(tmp_path) -> None:
     """Cross-server permission test for new fail-closed behavior (REQ-003).
 
     When an MCP server starts with a falsy own_config_file, it should raise
-    ConfigPermissionError rather than running unrestricted, preventing
+    ConfigIsolationError rather than running unrestricted, preventing
     cross-server Config Isolation bypass.
     """
     from mcp_servers.server import MCPServer
-    from shared.config_errors import ConfigPermissionError
+    from shared.config_errors import ConfigIsolationError
 
     # MCPServer has no __init__ args; use a minimal subclass to override class attrs
     class _TestServer(MCPServer):
@@ -73,7 +73,7 @@ def test_falsy_own_config_file_blocks_cross_server_access(tmp_path) -> None:
 
     server = _TestServer()
 
-    # Should raise ConfigPermissionError instead of running unrestricted
+    # Should raise ConfigIsolationError instead of running unrestricted
     # run_http() is synchronous (not async)
-    with pytest.raises(ConfigPermissionError):
+    with pytest.raises(ConfigIsolationError):
         server.run_http()

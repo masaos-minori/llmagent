@@ -934,6 +934,16 @@ class TestSingleAuthPath:
         )
 
 
+class TestUrlRequiredContract:
+    """Contract tests for the url-required enforcement (no default URL path)."""
+
+    @pytest.mark.asyncio
+    async def test_verify_running_async_raises_without_url(self) -> None:
+        cfg = _make_cfg()
+        with pytest.raises(ValueError):
+            await HealthChecker.verify_running_async("test", cfg)
+
+
 class TestRedactBeforeTruncate:
     """REQ-003 (AC-2): the exited-early log masks before truncating, so a secret that
     crosses the truncation boundary is never cut open."""

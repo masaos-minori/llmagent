@@ -225,14 +225,14 @@ def _record_pending_state(ctx: AgentContext, pc: PreparedToolCall) -> str | None
     effect, so workflow state must not report it as an applied write. The audit
     record is still emitted by the caller.
     """
-    if pc.context is not None and pc.context.execution_mode == "preview":
+    if pc.context.execution_mode == "preview":
         return None
     key = _logical_call_id(pc)
     side_effecting = _side_effecting(pc.name)
     recorder = ctx.workflow.tool_call_recorder
     task_id = ctx.workflow.current_task_id
     context = pc.context
-    if not key or context is None or recorder is None or task_id is None:
+    if not key or recorder is None or task_id is None:
         if side_effecting:
             raise IntentRecordUnavailableError(
                 f"cannot record tool_call_state for side-effecting tool {pc.name!r}: "
@@ -332,9 +332,9 @@ async def _execute_prepared_call(
     if op != OperationType.READ:
         # A preview is not an applied side effect (REQ-009): the flag that blocks
         # retry is set only for a call that actually ran for real.
-        if pc.context is not None and pc.context.execution_mode != "preview":
+        if pc.context.execution_mode != "preview":
             ctx.turn.attempt_side_effect = True
-        if pc.grant is None or pc.context is None:
+        if pc.grant is None:
             # AC-3/AC-4: an ungranted or id-less side-effecting call never
             # reaches any executor, gatewayed or not.
             logger.warning("tool_runner.grant_denied tool=%r", name)

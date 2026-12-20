@@ -95,7 +95,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: constant consolidation in `scripts/agent/tool_scheduler.py` | Pending | — | — | |
+| 1 | Core logic: constant consolidation in `scripts/agent/tool_scheduler.py` | Completed | — | 20261220-094720 |  |
 | 2 | Deployment & verification: existing tests, gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -106,7 +106,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261220-080345_01_scripts_agent_tool_scheduler.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -126,3 +126,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Summary; Required Changes; duplication confirmed in Step 2 | `scripts/agent/tool_scheduler.py` | 1, 2 | AC-1, AC-2, AC-3 | `tests/agent/test_tool_scheduler.py`, `tests/agent/test_tool_scheduler_serialization.py` | Confirmed by repository evidence |
 | REQ-002 | Constraints | `scripts/agent/tool_scheduler.py` | 1, 2 | AC-1, AC-2, AC-3 | `tests/agent/test_tool_scheduler.py`, `tests/agent/test_tool_scheduler_serialization.py` | Explicit in issue |
 | REQ-003 | Documentation Impact (in-code comment) | `scripts/agent/tool_scheduler.py` | 1, 2 | AC-1, AC-2, AC-3 | `tests/agent/test_tool_scheduler.py`, `tests/agent/test_tool_scheduler_serialization.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-080345 -->

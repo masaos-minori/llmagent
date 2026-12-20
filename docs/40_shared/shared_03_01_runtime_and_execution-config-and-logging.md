@@ -28,7 +28,7 @@ Documents the runtime infrastructure and utilities within `shared/`: configurati
 
 ## 2. `ConfigLoader` (`shared/config_loader.py`)
 
-`ConfigLoader` reads TOML/JSON files sequentially and performs a shallow merge using `dict.update`. Keys prefixed with `_` are excluded. `ConfigMissingError`, `ConfigParseError`, and `ConfigReadError` are all subclasses of `ValueError`. If `restrict_to()` is called, any attempt to access files outside the permitted set raises a `ConfigPermissionError`. `load_all()` targets only `agent.toml` and raises an error if mandatory files are missing when `strict=True`.
+`ConfigLoader` reads TOML/JSON files sequentially and performs a shallow merge using `dict.update`. Keys prefixed with `_` are excluded. `ConfigMissingError`, `ConfigParseError`, and `ConfigReadError` are all subclasses of `ValueError`. If `restrict_to()` is called, any attempt to access files outside the permitted set raises a `ConfigPermissionError`. `ConfigIsolationError`, also a `RuntimeError`, is raised by `MCPServer.run_http()` when `own_config_file` is falsy. `load_all()` targets only `agent.toml` and raises an error if mandatory files are missing when `strict=True`.
 
 `restrict_to()` authorization and path resolution share one normalization rule (the basename, with `.toml` appended when the name carries no `.toml` or `.json` suffix), so the file a name is authorized for is the file a read reaches.
 

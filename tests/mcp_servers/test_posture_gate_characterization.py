@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import importlib
 import logging
+import sys
 from types import ModuleType, SimpleNamespace
 
 import pytest
+from mcp_servers.dispatch import DispatchResult
+from mcp_servers.server import MCPServer
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
     REASON_CONFIG_INVALID,
@@ -167,3 +170,31 @@ def test_helper_joins_only_failed_checks(
     assert _gate_lines(caplog) == [
         _expected_line("unit-mcp", f"{_PIN_CHECK_ID}:{REASON_CONFIG_INVALID}")
     ]
+
+
+class _NoGateServer(MCPServer):
+    """Minimal server whose app_module points at a gated-namespace module with no gate."""
+
+    server_name = "gate-characterization-test"
+    server_version = "1.0"
+    http_host = "127.0.0.1"
+    http_port = 9999
+    app_module = "mcp_servers.gate_characterization_no_gate:app"
+    mcp_tools: list[dict[str, object]] = []
+
+    async def dispatch(self, name: str, args: dict) -> DispatchResult:
+        return DispatchResult("noop", False)
+
+
+def test_module_without_gate_refuses_startup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A module in the gated namespace that defines no gate is refused fail-closed."""
+    monkeypatch.setitem(
+        sys.modules,
+        "mcp_servers.gate_characterization_no_gate",
+        ModuleType("mcp_servers.gate_characterization_no_gate"),
+    )
+
+    with pytest.raises(RuntimeError, match="defines no _enforce_posture_gate"):
+        _NoGateServer()._enforce_startup_posture_gate()

@@ -351,9 +351,9 @@ class MCPServer:
             except ConfigMissingError:
                 own_data = None
         else:
-            from shared.config_errors import ConfigPermissionError
+            from shared.config_errors import ConfigIsolationError
 
-            raise ConfigPermissionError(
+            raise ConfigIsolationError(
                 "Config Isolation: own_config_file is falsy — "
                 "cannot start without config isolation"
             )

@@ -78,6 +78,7 @@ Recorded decision (see Design): a dedicated startup error, `ConfigIsolationError
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
 | UNK-01 | Whether `ConfigPermissionError` was deliberately chosen as the startup-refusal class (the Issue's `Needs confirmation`) | Author intent is not inspectable; the class contract contradicts the role the tests treat it as | Resolved for planning by the recorded decision (dedicated class); the contradiction evidence is recorded in Background and Implementation Intent | False |
+| UNK-02 | Plan Gap found at batch close (end-of-batch run, 2 failed): REQ-004's "two existing falsy tests" undercounts the falsy-branch pins — `tests/agent/test_startup.py::TestMCPServerFalsyOwnConfigFile::test_falsy_own_config_file_raises` and `tests/agent/test_config_permission_cross_server.py::test_falsy_own_config_file_blocks_cross_server_access` also assert `ConfigPermissionError` on the falsy branch; T-03's "keep passing" claim was false for the latter | The two files are outside the frozen target table; the plan-time consumer scan listed `test_config_permission_cross_server.py` only as a `restrict_to()` consumer, missing its falsy-branch test | Resolved per the memo instruction (proceed with the recommended option): the two assertions and their class-naming comments/docstrings retargeted to `ConfigIsolationError`; test names unchanged (neither is cited by ADR-002); executed at batch 5 close | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -132,9 +133,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: new class and retargeted falsy branch | Pending | — | — | |
-| 2 | Tests: retargeted falsy tests, new warn-and-continue test | Pending | — | — | |
-| 3 | Documentation: config-isolation doc and class listing | Pending | — | — | |
+| 1 | Core logic: new class and retargeted falsy branch | Completed | — | 20261220-102659 |  |
+| 2 | Tests: retargeted falsy tests, new warn-and-continue test | Completed | — | 20261220-102659 |  |
+| 3 | Documentation: config-isolation doc and class listing | Completed | — | 20261220-102659 |  |
 | 4 | Deployment & verification: targeted tests, gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -145,7 +146,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261220-080803_01_scripts_shared_config_errors.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-080803_02_scripts_mcp_servers_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-080803_03_tests_mcp_servers_test_mcp_server_base.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-080803_04_tests_mcp_servers_test_config_isolation_fail_closed.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-080803_05_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261220-080803_06_docs_40_shared_shared_03_01_runtime_and_execution-config-and-logging.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -172,3 +178,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Documentation Impact; Process Isolation Policy section confirmed in Step 3 | `docs/22_mcp/mcp_06_01_configuration-file-inventory.md` | 3 | AC-2 | `tests/mcp_servers/test_config_isolation_fail_closed.py` | Confirmed by repository evidence |
 | REQ-004 | Testing Expectations | `docs/22_mcp/mcp_06_01_configuration-file-inventory.md` | 3 | AC-2 | `tests/mcp_servers/test_config_isolation_fail_closed.py` | Explicit in issue |
 | REQ-003 | Documentation Impact; class listing confirmed in Step 3 (line 31) | `docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md` | 3 | AC-2 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-080803 -->

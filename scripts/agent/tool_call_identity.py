@@ -21,7 +21,7 @@ def _logical_call_id(pc: PreparedToolCall) -> str:
     (mcpdl001 REQ-003): the same uuid7 the transport sends as
     X-Idempotency-Key. Nothing is derived — the old key derivations collided.
     """
-    return pc.context.call_id if pc.context else ""
+    return pc.context.call_id
 
 
 def _side_effecting(tool_name: str) -> bool:

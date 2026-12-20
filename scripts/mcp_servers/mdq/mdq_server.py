@@ -598,13 +598,10 @@ attach_auth_middleware(app, _cfg.auth_token)
 
 
 def _enforce_posture_gate() -> None:
-    """Refuse HTTP bind when the MDQ posture is not validated (fail-closed).
+    """Refuse HTTP bind when the posture is not validated; the one copy of the gate rule is in
+    `shared.security.startup_flow.enforce_posture_gate`.
 
-    Reads only `_security_posture.validated`; the payload `ready` is derived in
-    `make_health_response()` from dependencies plus `validated`, so this module never
-    invents its own Ready rule. Logs failed check ids and reason codes only (no auth
-    tokens or allow-list entries) and raises SystemExit(1) when not validated. Runs in
-    __main__ only, so importing this module in tests never triggers SystemExit.
+    This wrapper supplies only its posture, logger, and label "mdq-mcp".
     """
     enforce_posture_gate(_security_posture, logger, "mdq-mcp")
 

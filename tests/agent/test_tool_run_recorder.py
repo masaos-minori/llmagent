@@ -13,7 +13,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-from agent.tool_preparation import PreparedToolCall
+from agent.tool_preparation import PreparedToolCall, _canonical_args_hash
 from agent.tool_run_recorder import (
     _record_round_exec,
     _record_serialization_stats,
@@ -22,6 +22,7 @@ from agent.tool_run_recorder import (
 )
 from agent.tool_scheduler import build_execution_groups
 from shared.tool_spec import ToolSpec
+from shared.transport_dto import ToolExecutionContext
 
 
 def _call(
@@ -41,7 +42,18 @@ def _call(
     )
     original = {"id": call_id, "function": {"name": name, "arguments": "{}"}}
     return PreparedToolCall(
-        call_id=call_id, name=name, args={}, spec=spec, original_call=original
+        call_id=call_id,
+        name=name,
+        args={},
+        spec=spec,
+        original_call=original,
+        context=ToolExecutionContext(
+            call_id=call_id,
+            tool=name,
+            args_hash=_canonical_args_hash({}),
+            operation="call_tool",
+            execution_mode="applied",
+        ),
     )
 
 

@@ -16,14 +16,15 @@ from mcp_servers import dispatch as dispatch_module
 from mcp_servers.dispatch import DispatchResult
 from mcp_servers.server import MCPServer
 from shared.config_errors import (
+    ConfigIsolationError,
     ConfigMissingError,
     ConfigParseError,
-    ConfigPermissionError,
 )
+from shared.config_loader import ConfigLoader
 from shared.mcp_dedup_config import _config_fingerprint, load_dedup_section
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Fail-closed: falsy own_config_file raises ConfigPermissionError
+# Fail-closed: falsy own_config_file raises ConfigIsolationError
 # ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -56,9 +57,40 @@ def test_falsy_own_config_file_raises_config_permission_error(
     assert server.own_config_file == ""
 
     with pytest.raises(
-        ConfigPermissionError, match="Config Isolation: own_config_file is falsy"
+        ConfigIsolationError, match="Config Isolation: own_config_file is falsy"
     ):
         server.run_http()
+
+
+def test_truthy_own_config_file_missing_warns_and_continues(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Truthy own_config_file with a missing file warns and continues.
+
+    The dispatcher stays unconfigured (fail-closed at dispatch).
+    """
+    import uvicorn
+
+    def _fake_run(self: object) -> None:
+        self.started = True  # type: ignore[attr-defined] — uvicorn.Server.started set at runtime
+
+    monkeypatch.setattr(uvicorn.Server, "run", _fake_run)
+
+    def _raise_missing(self: ConfigLoader, *args: object, **kwargs: object) -> None:
+        raise ConfigMissingError("own config file not found")
+
+    monkeypatch.setattr(ConfigLoader, "load", _raise_missing)
+    monkeypatch.setattr(dispatch_module, "_dedup_store", None)
+    monkeypatch.setattr(dispatch_module, "_dedup_config", None)
+
+    server = _NoConfigFileServer()
+    server.own_config_file = "absent_mcp_server.toml"
+
+    server.run_http()
+
+    assert "event=dedup_bootstrap_missing_config" in caplog.text
+    assert dispatch_module._dedup_store is None
+    assert dispatch_module._dedup_config is None
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -117,9 +117,9 @@ class TestConfigIsolationValidation:
     def test_falsy_own_config_file_raises_error(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """A falsy own_config_file must raise ConfigPermissionError at startup."""
+        """A falsy own_config_file must raise ConfigIsolationError at startup."""
         import uvicorn
-        from shared.config_errors import ConfigPermissionError
+        from shared.config_errors import ConfigIsolationError
 
         class _NoConfigServer(MCPServer):
             server_name = "no-config-mcp"
@@ -133,7 +133,7 @@ class TestConfigIsolationValidation:
                 return DispatchResult("noop", False)
 
         monkeypatch.setattr(uvicorn.Server, "run", self._fake_run)
-        with pytest.raises(ConfigPermissionError, match="Config Isolation"):
+        with pytest.raises(ConfigIsolationError, match="Config Isolation"):
             _NoConfigServer().run_http()
 
     def test_truthy_own_config_file_calls_restrict_to(

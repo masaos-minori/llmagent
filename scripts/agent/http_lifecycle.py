@@ -100,6 +100,7 @@ class HttpServerLifecycleManager:
         self._records: dict[str, ManagedProcessRecord] = {}
         self._stderr_files: dict[str, IO[bytes]] = {}
         self._last_health_check: dict[str, float] = {}
+        self._last_health_result: dict[str, bool] = {}
         self._subprocess_launcher = subprocess_launcher or SubprocessLauncher(
             command_validator=self._command_validator,
             stderr_log_manager=self._stderr_log_manager,
@@ -121,12 +122,16 @@ class HttpServerLifecycleManager:
         return True
 
     async def verify_running_async(self, server_key: str, cfg: McpServerConfig) -> bool:
-        """Check liveness via HTTP /health endpoint, rate-limited by re-check interval."""
+        """Check liveness via HTTP /health endpoint, rate-limited by re-check interval.
+
+        Within HEALTH_RECHECK_INTERVAL_SEC of the last observation, return the last
+        cached observation result instead of an unconditional success.
+        """
         if not self.verify_running(server_key):
             return False
         last_check = self._last_health_check.get(server_key, 0.0)
         if time.monotonic() - last_check < HEALTH_RECHECK_INTERVAL_SEC:
-            return True
+            return self._last_health_result.get(server_key, True)
         url = cfg.url.rstrip("/") + "/health"
         try:
             result = await HealthChecker.verify_running_async(
@@ -136,10 +141,12 @@ class HttpServerLifecycleManager:
                 timeout=get_effective_health_timeout(cfg),
             )
             self._mark_health_checked(server_key)
+            self._last_health_result[server_key] = result
             return result
         except (httpx.HTTPError, OSError) as exc:
             logger.error("Health check failed for %s: %s", cfg.url, exc)
             self._mark_health_checked(server_key)
+            self._last_health_result[server_key] = False
             return False
 
     def _mark_health_checked(self, server_key: str) -> None:
@@ -156,6 +163,7 @@ class HttpServerLifecycleManager:
                 pass
         self._stderr_log_manager.forget(server_key)
         self._last_health_check.pop(server_key, None)
+        self._last_health_result.pop(server_key, None)
 
     def _cleanup_server_resources(self, server_key: str) -> str:
         """Read stderr tail, close stderr file handle, and remove tracking data for a server."""

@@ -112,6 +112,8 @@ Exempt by definition: 15 `__init__.py` package-identity files; `agent/__main__.p
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
 | UNK-01 | Whether `agent/__main__.py` and `mcp_servers/mdq/__main__.py` are exempt as entry points (the Issue's `Needs confirmation`) | Author intent is not inspectable | Resolved for planning by the recorded decision: recommended exemption, supported by the `python -m`/runpy launch evidence in Background; recorded in ADR-019 | False |
+| UNK-02 | Plan Gap found at implementation (2026-12-20, HEAD `074e87502`): the plan-time AST scan undercounts `mcp_servers/github/github_models_base.py` (recorded 1, scan gives 4), so under the candidate rule it is a rejected candidate, not an approved one; `agent/output_tags.py` (15 -> 10) and `agent/session_lifecycle.py` (5 -> 3) keep their rejected conclusion | No commit between `67112f4fe` and HEAD touches `scripts/mcp_servers/github/`, so the difference is a plan-time scan error rather than drift | Resolved by writing the implementation-time counts in ADR-019: 11 approved rows, 5 rejected rows, 15 leaves with 0-1 production importers; recorded in ADR-019 Implementation Notes | False |
+| UNK-03 | Plan Gap found at implementation: the row-1 front-matter design cannot name ADR files (`adr_02_07_016`, `adr_02_02_003`) because `tools/check_adr_reference.py` (GV-024) requires every ADR-file front-matter edge to exist in `config/adr_authority.toml`, and ADR-019 is not registered there | Whether ADR-019 should be registered in the authority model is a decision outside the Plan's frozen target table | Resolved without editing the model: front matter carries only governance-doc entries, and the ADR-003/ADR-016 mentions stay informational body references; `check_adr_reference.py` and `check_adr_structure.py` pass | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -133,7 +135,7 @@ Exempt by definition: 15 `__init__.py` package-identity files; `agent/__main__.p
 2. **Phase 2: Tests**
    - [ ] No new test (per the Issue's Testing Expectations). Validation gates only (`REQ-004`; AC-4).
 3. **Phase 3: Documentation**
-   - [ ] Register ADR-019 in `docs/10_adr/adr_01_index.md` (front-matter `related` list and the ADR list table) (`REQ-003`; row 2).
+   - [ ] Add ADR-019 to `docs/10_adr/adr_01_index.md` (front-matter `related` list and the ADR list table) (`REQ-003`; row 2).
 4. **Phase 4: Deployment & Verification**
    - [ ] Run `git add -N` for the new ADR file, then `uv run python tools/run_validation_gates.py` (docs checker for the new ADR, front matter, and index registration) and `uv run lint-imports` (`REQ-004`; AC-4).
 
@@ -157,9 +159,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: ADR-019 decision record | Pending | — | — | |
+| 1 | Core logic: ADR-019 decision record | Completed | — | 20261220-104843 |  |
 | 2 | Tests: none; gates only | Pending | — | — | |
-| 3 | Documentation: ADR index registration | Pending | — | — | |
+| 3 | Documentation: ADR index registration | Completed | — | 20261220-104843 |  |
 | 4 | Deployment & verification: gates and lint-imports | Pending | — | — | |
 
 ### Blocker Log
@@ -170,7 +172,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261220-082417_01_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-082417_02_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -191,3 +194,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Required Changes; import-graph scan confirmed in Step 3 | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 1 | AC-1, AC-2 | `uv run python tools/run_validation_gates.py` | Derived from confirmed evidence |
 | REQ-003 | Documentation Impact; index registration convention confirmed in Step 3 | `docs/10_adr/adr_01_index.md` | 3 | AC-3 | `uv run python tools/run_validation_gates.py` | Explicit in issue |
 | REQ-004 | Constraints; lint-imports baseline confirmed in Step 3 | N/A: verification only, no file row | 2, 4 | AC-4 | `uv run lint-imports` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-082417 -->

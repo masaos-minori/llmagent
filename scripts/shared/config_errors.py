@@ -39,6 +39,14 @@ class ConfigPermissionError(RuntimeError):
     """
 
 
+class ConfigIsolationError(RuntimeError):
+    """Process started with a falsy own_config_file, so config isolation cannot be enforced.
+
+    Raised by:
+        MCPServer.run_http()
+    """
+
+
 class ConfigLoadError(RuntimeError):
     """Raised when configuration files cannot be loaded.
 
