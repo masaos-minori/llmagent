@@ -280,13 +280,15 @@ correct the procedure on a finding (3b), check for cross-file conflicts (3c), im
 
 ### Step 3a: Verify the procedure's claims (adversarial verification)
 
-Before implementing, apply `rules/ai-execution.md` Adversarial Verification (Base) to
+First action: run `uv run python tools/check_evidence_freshness.py check {procedure_path}` and act on its exit code as `rules/ai-execution.md` Adversarial Verification (Base) states (exit 0: MUST NOT re-verify; 1: only the files it lists; 2: all).
+
+Before implementing, apply that section to
 the procedure's claims about current source: MUST NOT assume its Procedure/Method/Details
 are still accurate. Step 2's stale detector already aborted on a missing symbol, import, or cited line range,
 so this step covers what pattern matching cannot — check via `rg`/Read whether the
 behavior, call path, and dependencies the procedure describes still match current source,
 and whether any assumption or scope boundary is stale or inconsistent with a sibling
-procedure or the source Plan. See `rules/ai-execution.md`, section "Tool Usage". Unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {procedure_path}` and act on its exit code as `rules/ai-execution.md` Adversarial Verification (Base) states (exit 0: MUST NOT re-verify).
+procedure or the source Plan.
 
 **Completed when**: the target file, its specific symbol/line/call-path claims, and its
 stated dependencies have each been checked once against current source.

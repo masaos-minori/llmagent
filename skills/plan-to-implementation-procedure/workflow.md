@@ -181,13 +181,15 @@ and 3d (record progress), in that order.
 
 ### Step 3a: Verify the Plan's claims (adversarial verification)
 
+First action: run `uv run python tools/check_evidence_freshness.py check {plan_path}` and act on its exit code as `rules/ai-execution.md` Adversarial Verification (Base) states (exit 0: MUST NOT re-verify; 1: only the files it lists; 2: all). For `path:LINE` claims, then run `uv run python tools/check_plan_citations.py {plan_path} --drift`: it reports each citation as `at`, `near`, `far`, `absent`, or `unchecked` by the symbol in its cell and exits 1 on drift.
+
 Treat the Plan's descriptions of current source-code behavior as claims (they may have gone
 stale since approval). Apply `rules/ai-execution.md` Adversarial Verification (Base) before
 writing Procedure/Method/Details for a row: look for reasons the Plan's claims about the
 target file, symbol, call path, or test might be wrong — shifted line numbers, an
 already renamed/removed symbol, a dependency the Plan did not account for, a
 Requirement duplicating/contradicting another Plan, or a code path the Plan's
-Background never checked — verifying each via `rg`/Read. Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}` and act on its exit code as `rules/ai-execution.md` Adversarial Verification (Base) states (exit 0: MUST NOT re-verify). For claims cited as `path:LINE`, run `uv run python tools/check_plan_citations.py {plan_path} --drift` first: it reports each citation as `at`, `near`, `far`, `absent`, or `unchecked` by the symbol in its cell and exits 1 on drift (without it, read the lines).
+Background never checked — verifying each via `rg`/Read.
 
 If adversarial verification finds an unconfirmed item or an inconsistency (a stale
 claim, a missing Requirement, a newly discovered dead-code reference, a duplicate or
