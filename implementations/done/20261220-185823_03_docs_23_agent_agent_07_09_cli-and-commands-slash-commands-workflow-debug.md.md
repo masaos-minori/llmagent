@@ -75,8 +75,8 @@ Keep the table-row shape (single line, Command/Form/Effect columns). Do not touc
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | — |
-| 3 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | — |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-213038 | 20261220-213038 | Files: docs/23_agent/agent_07_09_cli-and-commands-slash-commands-workflow-debug.md (row :41 rewritten to the aggregate counts the command prints; the SHARED-003 cross-reference removed). Release-unit member of the cmdrev001 unit. |
+| 3 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261220-213038 | 20261220-213038 | N/A: documentation-only change; replaced by run_validation_gates.py (Pass) plus check_docs_consistency.py --domain agent (No issues found); release-unit full run with diff-cover Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

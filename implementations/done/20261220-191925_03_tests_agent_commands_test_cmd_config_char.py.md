@@ -64,13 +64,13 @@ Three tests, all through the existing `_Config` wrapper and the existing fixture
 
       def _help_groups(self) -> list[str]:
           inner = self._stats_command().help.split("(", 1)[1].rstrip(")")
-          return [group.strip() for group in inner.split(",")]
+          return [" ".join(group.split()) for group in inner.split(",")]
 
       def _docstring_groups(self) -> list[str]:
           doc = _Config._cmd_stats.__doc__
           assert doc is not None
           named = doc.split(":", 1)[1].strip().rstrip(".")
-          return [group.strip() for group in named.split(",")]
+          return [" ".join(group.split()) for group in named.split(",")]
 
       def _stats_ctx_with_memory(self) -> Any:
           """The `/stats` fixture with live counters so the memory rows print."""
@@ -113,6 +113,7 @@ Three tests, all through the existing `_Config` wrapper and the existing fixture
   ```
 
 - The class runs after the sibling documents write the new strings; on the pre-change strings it fails on the help group `RAG hits` and on the docstring group `cache hits`, which is the intended failure mode (`AC-4`).
+- Correction recorded this cycle: the docstring wraps `Repository Context aggregate state` across source lines, so both group parsers fold the whitespace each group carries (`" ".join(group.split())`) instead of only stripping the ends; a plain strip would leave the wrapped name unmatched against the mapping key.
 
 ## Compatibility considerations
 
@@ -159,9 +160,9 @@ Three tests, all through the existing `_Config` wrapper and the existing fixture
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes |
-| 2 | Add or update tests per Validation plan | Pending | — | — | The class is written when the sibling strings land in the same commit |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-214137 | 20261220-215113 | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes Files: `tests/agent/commands/test_cmd_config_char.py` _COMMANDS import added after the cmd_config import; TestStatsHelpNamesPrintedRows appended after TestStatsRepositoryContextLine; group parsers fold whitespace per the recorded correction. |
+| 2 | Add or update tests per Validation plan | Completed | 20261220-215113 | 20261220-215113 | The class is written when the sibling strings land in the same commit Three tie tests appended as written in the corrected class block; no skip, no baseline entry. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-215113 | 20261220-215113 | tests/agent/commands/: 472 passed (19 in this file); release-unit full run pytest+diff-cover Pass. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: test-only change, the documentation row is already correct and is not edited |
 
 ### Blocker Log

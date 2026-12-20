@@ -135,10 +135,10 @@ Module size notes:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the keep-as-display-only decision (`REQ-001`) | Pending | — | — | N/A: decision recorded in this Plan's Design section |
-| 2 | Rewrite the documentation row and the comment (`REQ-002`, `REQ-003`) | In Progress | — | — | `docs/23_agent/agent_07_09_cli-and-commands-slash-commands-workflow-debug.md`, `scripts/agent/commands/cmd_debug.py` |
-| 3 | Confirm pins pass unchanged (`REQ-004`) | Pending | — | — | `tests/agent/commands/test_cmd_debug.py` |
-| 4 | Run tests, consistency check, gates, and deploy hand-off (`REQ-005`, `REQ-006`) | Pending | — | — | `scripts/agent/commands/cmd_debug.py` |
+| 1 | Record the keep-as-display-only decision (`REQ-001`) | Completed | 20261220-214008 | 20261220-214008 | N/A: decision recorded in this Plan's Design section Keep-as-display-only decision recorded in this Plan's Design section (UNK-01 recommended option). |
+| 2 | Rewrite the documentation row and the comment (`REQ-002`, `REQ-003`) | Completed | — | 20261220-214008 | `docs/23_agent/agent_07_09_cli-and-commands-slash-commands-workflow-debug.md`, `scripts/agent/commands/cmd_debug.py` |
+| 3 | Confirm pins pass unchanged (`REQ-004`) | Completed | 20261220-214008 | 20261220-214008 | `tests/agent/commands/test_cmd_debug.py` tests/agent/commands/test_cmd_debug.py pins pass unchanged: 16 passed, no test file edited. |
+| 4 | Run tests, consistency check, gates, and deploy hand-off (`REQ-005`, `REQ-006`) | In Progress | 20261220-214008 | — | `scripts/agent/commands/cmd_debug.py` Targeted tests, docs consistency, and gates Pass; deploy hand-off awaits the user's request (Plan Phase 4 approval gate). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -148,8 +148,8 @@ Module size notes:
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-191130_01_docs_23_agent_agent_07_09_cli-and-commands-slash-commands-workflow-debug.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261220-191130_02_scripts_agent_commands_cmd_debug.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261220-191130_01_docs_23_agent_agent_07_09_cli-and-commands-slash-commands-workflow-debug.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-191130_02_scripts_agent_commands_cmd_debug.py.md | 2,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

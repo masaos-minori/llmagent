@@ -40,7 +40,7 @@ Change only the docstring. Keep the module's existing docstring style and keep e
   - `"""Print session statistics rows for the groups the method prints: turns,`
   - `tool calls, error counts, token counts, memory embedding state, Repository`
   - `Context aggregate state."""`
-- The comment block at `:135-137` (aggregate state only, read-only accessor) is not part of the docstring and stays unchanged.
+- The comment block at `:136-138` (aggregate state only, read-only accessor; cited as `:135-137` at generation, off by one line, corrected this cycle) is not part of the docstring and stays unchanged.
 
 ## Compatibility considerations
 
@@ -49,7 +49,7 @@ Change only the docstring. Keep the module's existing docstring style and keep e
 
 ## Security considerations
 
-- N/A: docstring change; the read-only accessor path and the aggregate-only rule at `:135-137` are untouched.
+- N/A: docstring change; the read-only accessor path and the aggregate-only rule at `:136-138` are untouched.
 
 ## Rollback considerations
 
@@ -86,9 +86,9 @@ Change only the docstring. Keep the module's existing docstring style and keep e
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-214137 | 20261220-215101 | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes Files: `scripts/agent/commands/cmd_config_stats.py` Docstring :103 replaced with the six groups; method body and the comment block :138-140 untouched. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | N/A: the tie test is sibling document seq 03; this row is docstring only |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-215101 | 20261220-215101 | Same sequence as sibling seq 01; existing /stats characterization tests pass unchanged. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: the documentation row is already correct and is not edited |
 
 ### Blocker Log

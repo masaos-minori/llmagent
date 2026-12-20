@@ -72,7 +72,7 @@ Deletions only. `ParsedArgs` keeps three fields, so `repr`, equality, and constr
       flags: dict[str, str | bool] = field(default_factory=dict)
   ```
 
-- The module docstring, the two function docstrings, and the `# None = parse success` comment removals are the only textual changes; no doc, tool, or manifest row quotes the comment text.
+- The `__all__` block and the `error` field line (which carries the `# None = parse success` comment) are the only textual changes; the module docstring and both function docstrings are untouched. No doc, tool, or manifest row quotes the comment text.
 
 ### Companion test files
 - `tests/agent/commands/test_command_arg_parsing.py`
@@ -124,9 +124,9 @@ Deletions only. `ParsedArgs` keeps three fields, so `repr`, equality, and constr
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the raise-path test and the field-set regression test in the companion file, before the removals (REQ-004) | Pending | — | — | Plan Phase 2 order: the field-set test defines the target shape the removal then satisfies |
-| 2 | Remove the `error` field line and the `__all__` block in the target file (REQ-002, REQ-003) | Pending | — | — | Companion of Plan row 1; covered by this document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) including the gates named in the Validation plan | Pending | — | — | Decision record lands in the Plan's Design section before this step (REQ-001) |
+| 1 | Add the raise-path test and the field-set regression test in the companion file, before the removals (REQ-004) | Completed | 20261220-222532 | 20261220-222532 | Plan Phase 2 order: the field-set test defines the target shape the removal then satisfies Files: tests/agent/commands/test_command_arg_parsing.py Two tests appended before the removals; the field-set test failed against the pre-change module (1 failed, 31 passed), defining the target shape; raise-path test passed pre-change. |
+| 2 | Remove the `error` field line and the `__all__` block in the target file (REQ-002, REQ-003) | Completed | 20261220-222532 | 20261220-222532 | Companion of Plan row 1; covered by this document Both tests green after the removals: 32 passed in this file. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) including the gates named in the Validation plan | Completed | 20261220-222532 | 20261220-222532 | Decision record lands in the Plan's Design section before this step (REQ-001) __all__ block and error field line removed; ruff Pass, mypy Success 713 files, lint-imports 10 kept 0 broken, commands suite 474 passed, reference-table check no drift, docs consistency No issues found, fast gates Pass, end-of-unit full run pytest+diff-cover Pass. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no documentation content change; derived artifacts are re-checked, not hand-edited (REQ-005) |
 
 ### Blocker Log

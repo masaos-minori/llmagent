@@ -130,10 +130,10 @@ Record the decision first, then act on the recommended branch: remove the four l
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the removal decision (`REQ-001`) | Pending | — | — | N/A: decision recorded in this Plan's Design section |
-| 2 | Remove the four rows and rewrite the comment (`REQ-002`, `REQ-005`) | In Progress | — | — | `scripts/agent/commands/cmd_debug.py` |
-| 3 | Rewrite the test class and the documentation row (`REQ-003`, `REQ-004`, `REQ-005`) | In Progress | — | — | `tests/agent/commands/test_cmd_debug.py`, `docs/23_agent/agent_07_09_cli-and-commands-slash-commands-workflow-debug.md` |
-| 4 | Run tests, consistency check, gates, and deploy hand-off (`REQ-006`) | Pending | — | — | `scripts/agent/commands/cmd_debug.py` |
+| 1 | Record the removal decision (`REQ-001`) | Completed | 20261220-213055 | 20261220-213055 | N/A: decision recorded in this Plan's Design section Removal decision recorded in this Plan's Design section (Alternative path rejected: keep the rows with a source). |
+| 2 | Remove the four rows and rewrite the comment (`REQ-002`, `REQ-005`) | Completed | — | 20261220-213100 | `scripts/agent/commands/cmd_debug.py` |
+| 3 | Rewrite the test class and the documentation row (`REQ-003`, `REQ-004`, `REQ-005`) | Completed | — | 20261220-213100 | `tests/agent/commands/test_cmd_debug.py`, `docs/23_agent/agent_07_09_cli-and-commands-slash-commands-workflow-debug.md` |
+| 4 | Run tests, consistency check, gates, and deploy hand-off (`REQ-006`) | In Progress | 20261220-213055 | — | `scripts/agent/commands/cmd_debug.py` Tests, consistency check, and gates Pass; deploy hand-off awaits the user's request (Plan Phase 4 approval gate). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -143,8 +143,8 @@ Record the decision first, then act on the recommended branch: remove the four l
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-185823_01_scripts_agent_commands_cmd_debug.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261220-185823_03_docs_23_agent_agent_07_09_cli-and-commands-slash-commands-workflow-debug.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261220-185823_01_scripts_agent_commands_cmd_debug.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261220-185823_03_docs_23_agent_agent_07_09_cli-and-commands-slash-commands-workflow-debug.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

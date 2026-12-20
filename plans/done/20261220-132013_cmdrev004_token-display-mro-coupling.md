@@ -132,10 +132,10 @@ Module size notes:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the inheritance decision (`REQ-001`) | Pending | — | — | N/A: decision recorded in this Plan's Design section |
-| 2 | Add the base, remove the comment, annotation, and type-only import (`REQ-002`) | Pending | — | — | `scripts/agent/commands/token_display.py` |
-| 3 | Run lint-imports and the graph scan, record output (`REQ-004`) | Pending | — | — | N/A: verification only, no file row |
-| 4 | Run tests, mypy, ruff, gates, and deploy hand-off (`REQ-005`, `REQ-006`) | Pending | — | — | `scripts/agent/commands/token_display.py` |
+| 1 | Record the inheritance decision (`REQ-001`) | Completed | 20261220-221631 | 20261220-221631 | N/A: decision recorded in this Plan's Design section Inheritance branch recorded as the decision in this Plan's Design section (REQ-001, UNK-01). |
+| 2 | Add the base, remove the comment, annotation, and type-only import (`REQ-002`) | Completed | — | 20261220-221631 | `scripts/agent/commands/token_display.py` |
+| 3 | Run lint-imports and the graph scan, record output (`REQ-004`) | Completed | 20261220-221631 | 20261220-221631 | N/A: verification only, no file row lint-imports 10 kept 0 broken; graph scan recorded in the procedure's Step 3 notes; fan-out stayed 2 (REQ-004). |
+| 4 | Run tests, mypy, ruff, gates, and deploy hand-off (`REQ-005`, `REQ-006`) | In Progress | 20261220-221631 | — | `scripts/agent/commands/token_display.py` Commands suite 472 passed, mypy Success, ruff Pass, end-of-unit full run pytest+diff-cover Pass (one earlier gate pytest Fail was not reproducible across two reruns of the identical command). Plan target-table deviation: the base-order swap at scripts/agent/commands/cmd_context.py:43 was required by the inheritance; deploy hand-off awaits the user's request. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -145,7 +145,7 @@ Module size notes:
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-194304_01_scripts_agent_commands_token_display.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261220-194304_01_scripts_agent_commands_token_display.py.md | 2,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

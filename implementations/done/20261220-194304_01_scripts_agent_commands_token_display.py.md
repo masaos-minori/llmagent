@@ -5,7 +5,7 @@ Make `TokenDisplay`'s dependency on the shared mixin base part of the type struc
 ## Scope
 **Release unit**: decision, the single module change, and the verification output
 
-Frozen row 1 of `plans/20261220-132013_cmdrev004_token-display-mro-coupling.md`. One file is modified: this module. The Plan has no test row and no documentation row, so this is the only document of the pass; the graph and `lint-imports` outputs are recorded as execution evidence in the same commit.
+Frozen row 1 of `plans/20261220-132013_cmdrev004_token-display-mro-coupling.md`. Two files are modified: this module, plus the base-order swap at `scripts/agent/commands/cmd_context.py:43` that the inheritance makes necessary (correction recorded in Assumptions). The Plan has no test row and no documentation row, so this is the only document of the pass; the graph and `lint-imports` outputs are recorded as execution evidence in the same commit.
 
 ## Assumptions
 
@@ -17,6 +17,7 @@ Frozen row 1 of `plans/20261220-132013_cmdrev004_token-display-mro-coupling.md`.
 - `.importlinter` re-read: 10 contracts, all `type = forbidden`, all cross-package (`shared`, `db`, `rag`, `mcp_servers`, `eventbus`, `audit_store` sources, plus three `agent` forbidden-module rules); no contract governs an intra-`agent` edge, so `uv run lint-imports` is expected at 10 kept, 0 broken and must be confirmed by the run, not assumed.
 - The ADR-file-count pins changed after the recorded revision (`tests/tools/test_check_adr_structure.py:299` 17 to 18, `:755` 19 to 20, verified 2026-12-20) because an unrelated ADR file was added by another plan; this row touches no ADR file, so the claim holds, and the run reads the current pins.
 - One consequence to record: after inheritance a standalone `TokenDisplay()` no longer raises `AttributeError` on `_print_token_line`, because it resolves to `MixinBase`'s default `CliOutputPort()` instead of having no value. `REQ-003` covers the composed path, where `CommandRegistry.__init__` still supplies the value; no test constructs `TokenDisplay` standalone, so nothing pins the old failure.
+- Correction recorded at implementation (2026-12-20): the generated text claimed `cmd_context.py` is not edited, but `scripts/agent/commands/cmd_context.py:43` declares `class _ContextMixin(MixinBase, TokenDisplay)`. With `TokenDisplay` inheriting `MixinBase`, Python raises `TypeError: Cannot create a consistent method resolution order` at import, confirmed by the first attempt's six collection errors. The base order must be swapped to `(TokenDisplay, MixinBase)`, which produces exactly the Method section's expected linearization `_ContextMixin, TokenDisplay, MixinBase, object`; the edit is that one line.
 
 ## Design decisions
 
@@ -35,11 +36,11 @@ Frozen row 1 of `plans/20261220-132013_cmdrev004_token-display-mro-coupling.md`.
 
 ### Procedure
 
-Add `from agent.commands.mixin_base import MixinBase` as a runtime import, change the class declaration to `class TokenDisplay(MixinBase):`, delete the annotation-with-comment line at `:26`, delete the mixin comment at `:11`, and delete the `OutputPort` line at `:8` from the `TYPE_CHECKING` block. No other line changes; `cmd_context.py` and `mixin_base.py` are not edited.
+Add `from agent.commands.mixin_base import MixinBase` as a runtime import, change the class declaration to `class TokenDisplay(MixinBase):`, delete the annotation-with-comment line at `:26`, delete the mixin comment at `:11`, and delete the `OutputPort` line at `:8` from the `TYPE_CHECKING` block. Swap the base order at `scripts/agent/commands/cmd_context.py:43` to `class _ContextMixin(TokenDisplay, MixinBase)`: with `TokenDisplay` inheriting `MixinBase`, Python cannot linearize `class _ContextMixin(MixinBase, TokenDisplay)` (TypeError: cannot create a consistent MRO), and the Method section's expected linearization is exactly what the swapped order produces. `mixin_base.py` is not edited.
 
 ### Method
 
-Comment and annotation removal plus one import and one base. The C3 linearization of `_ContextMixin(MixinBase, TokenDisplay)` becomes `_ContextMixin, TokenDisplay, MixinBase, object`, so `self._out` resolves through `MixinBase` and is overridden by `CommandRegistry.__init__` exactly as before; the printed lines are byte-identical.
+Comment and annotation removal plus one import and one base. The C3 linearization of `_ContextMixin(TokenDisplay, MixinBase)` (the swapped order the inheritance requires) becomes `_ContextMixin, TokenDisplay, MixinBase, object`, so `self._out` resolves through `MixinBase` and is overridden by `CommandRegistry.__init__` exactly as before; the printed lines are byte-identical.
 
 ### Details
 
@@ -100,7 +101,7 @@ Comment and annotation removal plus one import and one base. The C3 linearizatio
 ## Completion criteria
 
 - `TokenDisplay` inherits `MixinBase` and declares no attribute it cannot provide; no comment claims a base it does not inherit; `_out` is declared in exactly one place (AC-2).
-- The output-port value and the printed lines are identical and `cmd_context.py` is not edited (AC-3).
+- The output-port value and the printed lines are identical; `cmd_context.py` carries only the base-order swap required by the inheritance (AC-3).
 - `uv run lint-imports` reports 10 kept, 0 broken and the post-change graph scan output is recorded; the `ADR-019` candidate row is unchanged and no approval is written (AC-4).
 - The commands suite is green with no test edit and no new mypy finding appears in the module (AC-5).
 - ruff, mypy, and the validation gates pass for the changed module (AC-6).
@@ -117,9 +118,9 @@ Comment and annotation removal plus one import and one base. The C3 linearizatio
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Inheritance decision recorded in the Plan's Design section (`REQ-001`) before this step executes |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-215224 | 20261220-221618 | Inheritance decision recorded in the Plan's Design section (`REQ-001`) before this step executes Files: scripts/agent/commands/token_display.py Files: scripts/agent/commands/token_display.py, scripts/agent/commands/cmd_context.py (base-order swap at :43, the discovered requirement recorded in Assumptions). |
 | 2 | Add or update tests per Validation plan | N/A | — | — | N/A: no test edit is expected; existing tests are the regression check |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | `lint-imports` and the graph scan output are recorded with this commit (REQ-004) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-221618 | 20261220-221618 | `lint-imports` and the graph scan output are recorded with this commit (REQ-004) lint-imports 10 kept 0 broken; graph scan: token_display fan-in 1 fan-out 2 (mixin_base, services.models), mixin_base fan-in 8, cmd_context fan-out 10, no cycles; commands suite 472 passed; single-module mypy clean; repo mypy Success 713 files; docs consistency No issues found; fast gates Pass. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no documentation content change; the ADR candidate row keeps its recorded count |
 
 ### Blocker Log

@@ -135,10 +135,10 @@ Module size notes:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the two decisions (`REQ-001`) | Pending | — | — | N/A: decisions recorded in this Plan's Design section |
-| 2 | Add the raise-path and field-set tests (`REQ-004`) | In Progress | — | — | `tests/agent/commands/test_command_arg_parsing.py` |
-| 3 | Remove the field and the declared surface (`REQ-002`, `REQ-003`) | In Progress | — | — | `scripts/agent/commands/utils.py` |
-| 4 | Run tests, checks, gates, and deploy hand-off (`REQ-005`, `REQ-006`) | Pending | — | — | `scripts/agent/commands/utils.py` |
+| 1 | Record the two decisions (`REQ-001`) | Completed | 20261220-222541 | 20261220-222541 | N/A: decisions recorded in this Plan's Design section Both decisions recorded in this Plan's Design section (REQ-001). |
+| 2 | Add the raise-path and field-set tests (`REQ-004`) | Completed | — | 20261220-222541 | `tests/agent/commands/test_command_arg_parsing.py` |
+| 3 | Remove the field and the declared surface (`REQ-002`, `REQ-003`) | Completed | — | 20261220-222541 | `scripts/agent/commands/utils.py` |
+| 4 | Run tests, checks, gates, and deploy hand-off (`REQ-005`, `REQ-006`) | In Progress | 20261220-222541 | — | `scripts/agent/commands/utils.py` Tests, checks, and gates Pass; derived artifacts re-checked without hand edits; deploy hand-off awaits the user's request (Plan Phase 4 approval gate). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -148,7 +148,7 @@ Module size notes:
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-195514_01_scripts_agent_commands_utils.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261220-195514_01_scripts_agent_commands_utils.py.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

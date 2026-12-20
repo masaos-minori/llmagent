@@ -85,9 +85,9 @@ Keep the `CommandDef(...)` entry shape and the `handler="_cmd_stats"` wiring; on
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-214137 | 20261220-215101 | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes Files: `scripts/agent/commands/command_defs_list.py` Help string :51 replaced with the six printed groups (two concatenated literals, both under 88 chars). |
 | 2 | Add or update tests per Validation plan | N/A | — | — | N/A: the tie test is sibling document seq 03 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-215101 | 20261220-215101 | ruff Pass, mypy Success (713 files), lint-imports 10 kept 0 broken, targeted pytest 472 passed, check_docs_consistency --domain agent No issues found, fast gates Pass. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: the documentation row is already correct and is not edited |
 
 ### Blocker Log

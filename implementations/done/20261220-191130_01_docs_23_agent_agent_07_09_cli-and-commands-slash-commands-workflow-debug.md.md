@@ -78,8 +78,8 @@ Keep the table-row shape (single line, Command/Form/Effect columns). Do not touc
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes |
-| 3 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | — |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-213353 | 20261220-213949 | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes Files: docs/23_agent/agent_07_09_cli-and-commands-slash-commands-workflow-debug.md Row :40 rewritten to the display-only fact; row :41 and the Responsibility Boundary row :54 untouched. |
+| 3 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261220-213949 | 20261220-213949 | N/A: documentation-only change; replaced by run_validation_gates.py (Pass) plus check_docs_consistency.py --domain agent (No issues found). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

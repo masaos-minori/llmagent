@@ -137,10 +137,10 @@ Module size notes:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the commands-suite-test decision (`REQ-001`) | Pending | — | — | N/A: decision recorded in this Plan's Design section |
-| 2 | Change the help string and the docstring (`REQ-002`, `REQ-003`) | In Progress | — | — | `scripts/agent/commands/command_defs_list.py`, `scripts/agent/commands/cmd_config_stats.py` |
-| 3 | Add the tie test, confirm documentation unchanged (`REQ-004`, `REQ-005`) | Pending | — | — | `tests/agent/commands/test_cmd_config_char.py` |
-| 4 | Run tests, consistency check, gates, and deploy hand-off (`REQ-006`) | Pending | — | — | `scripts/agent/commands/command_defs_list.py` |
+| 1 | Record the commands-suite-test decision (`REQ-001`) | Completed | 20261220-215122 | 20261220-215122 | N/A: decision recorded in this Plan's Design section Commands-suite-test decision recorded in this Plan's Design section (REQ-001). |
+| 2 | Change the help string and the docstring (`REQ-002`, `REQ-003`) | Completed | — | 20261220-215122 | `scripts/agent/commands/command_defs_list.py`, `scripts/agent/commands/cmd_config_stats.py` |
+| 3 | Add the tie test, confirm documentation unchanged (`REQ-004`, `REQ-005`) | Completed | — | 20261220-215122 | `tests/agent/commands/test_cmd_config_char.py` |
+| 4 | Run tests, consistency check, gates, and deploy hand-off (`REQ-006`) | In Progress | 20261220-215122 | — | `scripts/agent/commands/command_defs_list.py` Tests, consistency check, and gates Pass; documentation rows confirmed unchanged; deploy hand-off awaits the user's request (Plan Phase 4 approval gate). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -150,9 +150,9 @@ Module size notes:
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-191925_01_scripts_agent_commands_command_defs_list.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261220-191925_02_scripts_agent_commands_cmd_config_stats.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261220-191925_03_tests_agent_commands_test_cmd_config_char.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261220-191925_01_scripts_agent_commands_command_defs_list.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261220-191925_02_scripts_agent_commands_cmd_config_stats.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261220-191925_03_tests_agent_commands_test_cmd_config_char.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

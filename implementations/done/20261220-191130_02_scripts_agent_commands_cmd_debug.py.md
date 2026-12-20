@@ -9,10 +9,10 @@ Frozen row 2 of `plans/20261220-130728_cmdrev002_debug-mode-unused-flag.md`. One
 
 ## Assumptions
 
-- Step 3a re-verified the Plan's citations for this row against current source: the comment is at `scripts/agent/commands/cmd_debug.py:69` and the toggle branch at `:70-76` (the writer lines `:71-72`), the `else` branch at `:77`; module size 3608 B, headroom 29160 B, outside the `ADR-019` 2 KB candidate rule. The Issue cited the comment at `:68`; at HEAD it is at `:69`.
+- Step 3a re-verified the Plan's citations for this row against current source: the comment is at `scripts/agent/commands/cmd_debug.py:57` and the toggle branch at `:58-64` (the writer lines `:59-60`), the `else` branch at `:65`; module size 2870 B, headroom 29898 B, outside the `ADR-019` 2 KB candidate rule. The Issue cited the comment at `:68` and the generation pass cited `:69`; the cmdrev001 procedure that landed first in this batch shortened the verbose branch above it, so the citations were re-taken at this cycle.
 - Graph re-verified 2026-12-20 with `tools/scan_import_graph.py`: `agent.commands.cmd_debug` fan-in 1, fan-out 2 (`agent.commands.exceptions`, `agent.commands.mixin_base`), no cycle; the change adds no edge and removes none, so no `ADR-019` candidate status changes and `scripts/agent/commands/models.py` (1046 B, fan-in 1, fan-out 0, leaf, gated candidate at `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md:231`) stays gated pending its own owner decision.
-- Citation correction recorded in the Plan this cycle: the test pin ranges in `tests/agent/commands/test_cmd_debug.py` are `:61-66`, `:86-90`, `:92-97`; the fixture initialization line is `:23`. No test file is edited (REQ-004).
-- Overlap judgment (report-only, `check_plan_target_overlaps.py`): this file is also targeted by `plans/20261220-125947_cmdrev001_debug-placeholder-reason-rows.md`, whose procedure document removes the reason-row loop at `:56-62` and rewrites the comment at `:48-55`. This document touches `:69`, a different region reached after the verbose branch returns, so this is sequencing, not conflict; cmdrev001 executes first in the recommended order.
+- Citation correction recorded in the Plan this cycle: the test pin ranges in `tests/agent/commands/test_cmd_debug.py` are `:60-65`, `:85-89`, `:91-96`; the fixture initialization line is `:22`. No test file is edited (REQ-004). The re-taken numbers are one lower than the generation pass because the cmdrev001 companion test dropped one import line above these pins.
+- Overlap judgment (report-only, `check_plan_target_overlaps.py`): this file is also targeted by `plans/20261220-125947_cmdrev001_debug-placeholder-reason-rows.md`, whose procedure document removed the reason-row loop at `:56-62` and rewrote the comment at `:48-55`. That procedure executed first in this batch; this document touches `:57`, a different region reached after the verbose branch returns, so this is sequencing, not conflict.
 
 ## Design decisions
 
@@ -30,11 +30,11 @@ Frozen row 2 of `plans/20261220-130728_cmdrev002_debug-mode-unused-flag.md`. One
 
 ### Procedure
 
-Replace the comment line at `:69` with the display-only fact: the branch toggles the debug flag, which is display-only state that no pipeline step reads and that `/stats` displays.
+Replace the comment line at `:57` with the display-only fact: the branch toggles the debug flag, which is display-only state that no pipeline step reads and that `/stats` displays.
 
 ### Method
 
-Change only the comment line; the `if not sub:` block `:70-76` and the `else` branch `:77-79` stay as they are. The replacement must keep `ruff format` line length (max 88 chars including the 8-space indent) and stay English (`rules/coding.md`), and it must not read as a future-tense promise of pipeline behavior.
+Change only the comment line; the `if not sub:` block `:58-64` and the `else` branch `:65-67` stay as they are. The replacement must keep `ruff format` line length (max 88 chars including the 8-space indent) and stay English (`rules/coding.md`), and it must not read as a future-tense promise of pipeline behavior.
 
 ### Details
 
@@ -43,7 +43,7 @@ Change only the comment line; the `if not sub:` block `:70-76` and the `else` br
 
 ## Compatibility considerations
 
-- No observable behavior change: the command still toggles the flag and prints ON or OFF, so no consumer of the removed string exists outside the comment; the existing pins assert exactly the kept behavior (`tests/agent/commands/test_cmd_debug.py:61-66`, `:86-90`, `:92-97`).
+- No observable behavior change: the command still toggles the flag and prints ON or OFF, so no consumer of the removed string exists outside the comment; the existing pins assert exactly the kept behavior (`tests/agent/commands/test_cmd_debug.py:60-65`, `:85-89`, `:91-96`).
 - `deploy.sh` impact: not applicable (rsynced file), per the Plan's Affected areas.
 
 ## Security considerations
@@ -84,9 +84,9 @@ Change only the comment line; the `if not sub:` block `:70-76` and the `else` br
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-213353 | 20261220-213949 | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes Files: scripts/agent/commands/cmd_debug.py (comment line :57 rewritten) Comment :57 rewritten to the display-only fact; toggle block and else branch untouched. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | N/A: no test change under the keep branch (`REQ-004`); the pins are re-run unchanged |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-213949 | 20261220-213949 | ruff Pass, mypy Success (713 files), lint-imports 10 kept 0 broken, targeted pytest 32 passed, run_validation_gates Pass, release-unit full run pytest+diff-cover Pass. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: the documentation row is sibling document seq 01 |
 
 ### Blocker Log

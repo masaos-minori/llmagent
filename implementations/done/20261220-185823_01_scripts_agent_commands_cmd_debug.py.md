@@ -40,7 +40,7 @@ Delete the `for label, value in (...)` block including its literal entries; noth
 
 ### Companion test files
 - `tests/agent/commands/test_cmd_debug.py`
-  - Procedure: in `TestDebugVerboseReasonGroups` (`:174-252`), replace the four literal `"not tracked"` pins (`:203-206`, `:212-215`, `:249-252`) with an assertion that no reason row prints; keep the `"none"` empty-form case (`:217-228`), the content/path/hash assertion (`:230-242`), and align the before-first-turn case (`:244-252`) to assert only the log-level message prints; the `_reason_value` helper (`:168-171`) has no remaining caller after the rewrite and is removed with the pins.
+  - Procedure: in `TestDebugVerboseReasonGroups` (`:174-252`), replace the four literal `"not tracked"` pins (`:203-206`, `:212-215`, `:249-252`) with an assertion that no reason row prints; in the codes-and-counts case drop its per-label regex loop (`:234-236`) and keep the joined content/path/hash assertions (`:239-242`) as the no-leak check; keep the `"none"` empty-form case (`:217-228`), align the before-first-turn case (`:244-252`) to assert only the log-level message prints, adapt the class docstring (`:175`) to the no-reason-row behavior, rename the cases whose names state the removed behavior, and drop the now-unused `re` import; the reason-value helper (`:168-171`) has no remaining caller after these rewrites and is removed with the pins.
   - Validation: `uv run pytest tests/agent/commands/test_cmd_debug.py` green; code, tests, and documentation name the same groups (REQ-004).
 
 ## Compatibility considerations
@@ -84,10 +84,10 @@ Delete the `for label, value in (...)` block including its literal entries; noth
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion `tests/agent/commands/test_cmd_debug.py` |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: the documentation row is sibling document seq 03 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261220-210053 | 20261220-212418 | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes Files: scripts/agent/commands/cmd_debug.py, tests/agent/commands/test_cmd_debug.py Removed the four literal reason rows and rewrote the aggregate-only comment; companion test rewritten (helper and unused re import dropped, two cases renamed to the no-row behavior). Final shape: the verbose block keeps one aggregate-only comment (the pre-existing REQ-004 comment and the rewritten REQ-010 sentence merged) to avoid duplicating the same rule in one block. |
+| 2 | Add or update tests per Validation plan | Completed | 20261220-212418 | 20261220-212418 | Companion `tests/agent/commands/test_cmd_debug.py` test_cmd_debug.py: 16 passed; select_cycle_tests.py escalated to the filtered full suite (20207 passed, 1 skipped). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261220-212418 | 20261220-213015 | ruff, mypy (713 files), lint-imports 10 kept 0 broken, run_validation_gates fast Pass after the procedure citation fix; end-of-unit full run with diff-cover pending. End-of-unit full run: pytest Pass, diff-cover Pass (fail-under 90). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261220-213015 | 20261220-213015 | N/A: the documentation row is sibling document seq 03 N/A for this member: the documentation row is sibling document seq 03 of the same release unit. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
