@@ -283,6 +283,26 @@ as the mixin class name and `_cmd_plan` as the handler, and the module name
 approval and a passing `uv run lint-imports` run (10 kept, 0 broken) remain
 mandatory before any merge.
 
+Re-verified 2026-12-21 at HEAD `4a55b0d88` with `tools/scan_import_graph.py`
+(Plan scan `bc8a76223` at `f55371bfd`): `agent.commands.token_display` fan-in
+1, fan-out 2 (`agent.commands.mixin_base`, `agent.services.models`), no cycle,
+1575 B; the single production importer is `agent.commands.cmd_context`
+(`scripts/agent/commands/cmd_context.py:25`), composing at `cmd_context.py:43`
+(`class _ContextMixin(TokenDisplay, MixinBase)`). This confirms the importer
+count of the row above without adjusting it; the row size is the inventory
+reading at `074e87502` (Plan `cmdrev009: token-display-merge-candidate`). A
+merge must update the test import
+`tests/agent/commands/test_cmd_context_refactor.py:12` (the private name
+`_token_source_label`, a test-only consumer, not a contract), the manifest row
+`registry/manifests/agent_api.yaml:124`, and the generated reference row
+`docs/23_agent/agent_14_reference-api-subpackages-generated.md:55` through
+`tools/generate_reference_table.py`, not hand edits. The `cmdrev004`
+recommended branch landed at `2a7b753a6` — `class TokenDisplay(MixinBase)` at
+`token_display.py:22` — so `mixin_base` fan-in 8 is the current reading and the
+approval count must be read after that edge. Per-candidate owner approval and
+a passing `uv run lint-imports` run (10 kept, 0 broken) remain mandatory before
+any merge.
+
 ### Rejected as candidates (graph count exceeds one production importer)
 
 | Module | Prod importers | Reason |
