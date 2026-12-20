@@ -51,7 +51,10 @@ sqlite_timeout = 30
 # SQLite busy timeout (milliseconds)
 sqlite_busy_timeout_ms = 30000
 
-embed_url = "http://192.168.11.228:8081/v1/embeddings"
+# Base URL only: shared/llm_client.py::build_embed_url appends the /embedding
+# path. The "/v1/embeddings" suffix carried here since 2026-08-02 composed a
+# 404 URL; aligned with config/agent.toml and config/rag_pipeline_mcp_server.toml (2026-12-20).
+embed_url = "http://192.168.11.228:8081"
  
 embed_retry = 3
 embed_workers = 1

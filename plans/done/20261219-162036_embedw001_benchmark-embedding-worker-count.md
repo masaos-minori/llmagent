@@ -126,7 +126,7 @@ Validation quality baseline (Step 5): `scripts/rag/ingestion/ingester.py` alread
    - [ ] Create `tools/run_embed_workers_benchmark.py` implementing REQ-001 (probe-first abort, seeded scratch corpus, worker counts 1/4/8 through `ChunkFactory`/`EmbeddingService` unchanged, per-count record, `/opt/llm` scratch guard, no store opened), `tests/tools/test_run_embed_workers_benchmark.py` implementing REQ-003, and the `tools/TOOL_DESCRIPTIONS.md` entry implementing REQ-002.
    - [ ] Modify: add the WEAK_VERB_TOOLS entry for the renamed row 1 tool so the naming gate accepts it (REQ-002; `tools/check_tool_descriptions_sync.py`) — amendment 2026-12-20
 2. **Phase 2: Run the live benchmark (gated on UNK-01)**
-   - [ ] Run `tools/run_embed_workers_benchmark.py` against the configured endpoint (its probe-first abort against `POST /v1/embeddings` is the gate, not the health endpoint; see Blocker Log) and store the benchmark record (per-count wall time, failure counts, endpoint, date) under `/tmp/opencode/`, referencing it in this Plan's Execution Status notes (REQ-004). Stop and report if the probe fails.
+   - [ ] Run `tools/run_embed_workers_benchmark.py` against the configured endpoint (its probe-first abort against the composed embedding URL — `build_embed_url` appends `/embedding` to the config base — is the gate, not the health endpoint; see Blocker Log) and store the benchmark record (per-count wall time, failure counts, endpoint, date) under `/tmp/opencode/`, referencing it in this Plan's Execution Status notes (REQ-004). Stop and report if the probe fails.
 3. **Phase 3: Write the approved value**
    - [ ] Write the owner-approved `embed_workers` value into `config/ingester.toml` (REQ-005) and align the fallback default in `scripts/rag/ingestion/ingester.py` to the same value (REQ-006, Decision D1; the key-required alternative revalidates REQ-008 expectations).
 4. **Phase 4: Record the decision and re-run the affected tests**
@@ -160,7 +160,7 @@ Validation quality baseline (Step 5): `scripts/rag/ingestion/ingester.py` alread
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Phase 1: Build the benchmark tool, its tests, and its registration | Completed | — | 20261220-152744 |  |
-| 2 | Phase 2: Run the live benchmark (gated on UNK-01) | Pending | — | — | Gate not lifted: 2026-12-20 deploy verification found `POST /v1/embeddings` answering 501 (see Blocker Log); the run waits on the Phase 1 tool and an operator restart with embeddings enabled |
+| 2 | Phase 2: Run the live benchmark (gated on UNK-01) | Pending | — | — | Gate not lifted: 2026-12-20 deploy verification found 501 (see Blocker Log); the same day the `config/ingester.toml` `embed_url` suffix defect was fixed, and the tool probe now aborts with the named 501 reason (exit 1, `error: probe abort: embeddings not supported`); the run waits on an operator restart with embeddings enabled |
 | 3 | Phase 3: Write the approved value | In Progress | — | — | Requires the Phase 2 record |
 | 4 | Phase 4: Record the decision and re-run the affected tests | In Progress | — | — | Requires Phase 3 |
 
@@ -169,6 +169,7 @@ Validation quality baseline (Step 5): `scripts/rag/ingestion/ingester.py` alread
 |------|---------------------|----------|-----------------|
 | 2 | embed-llm endpoint `192.168.11.228:8081` connection-refused (probed 20261219); remote operator must restore it | Yes | 2026-12-20 |
 | 2 | embed-llm `/health` answers ok but `POST /v1/embeddings` answers 501 `This server does not support embeddings. Start it with --embeddings` (observed 2026-12-20, deploy verification at revision f7ba8a227); operator must restart the service with embeddings enabled | No | — |
+| 2 | `config/ingester.toml` `embed_url` carried the `/v1/embeddings` suffix while `86e6a3018` (2026-07-12) moved the endpoint path to code (`EMBEDDING_PATH = "/embedding"`, appended by `build_embed_url`), so the composed production URL answered 404 (live-probed 2026-12-20); the suffix carried in was introduced by `72939b553` (2026-08-02), which never touched the code contract | Yes | 2026-12-20: value corrected to the base `http://192.168.11.228:8081` (aligned with `config/agent.toml` and `config/rag_pipeline_mcp_server.toml`); the composed probe now answers 501, matching the remaining blocker above. The deployed copy `/opt/llm/config/ingester.toml` still carries the old value until the next deploy (deploy.sh line 175 `cp` syncs it) |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
