@@ -147,11 +147,11 @@ None expected. One recorded difference, not rewritten here: `tests/mcp_servers/m
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the fixture-gap cause (`REQ-001`) | Pending | — | — | N/A: decision recorded in this Plan's Background and Design sections |
-| 2 | Add the autouse capacity-seam fixtures (`REQ-002`) | In Progress | — | — | `tests/mcp_servers/mdq/test_mdq_health.py`, `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`, `tests/mcp_servers/test_mdq_audit.py` |
-| 3 | Add the two host-independence pins (`REQ-004`) | In Progress | — | — | the two test files |
-| 4 | Verify the three verify-only rows (REQ-001, REQ-007) | Pending | — | — | no file change; unmapped by the Step 4 mapping rule (runs checks only). Per-row verification was performed in this cycle's Step 3a; the recorded results are in the three procedure documents. |
-| 5 | Run targeted suites, full selection, baseline, gates, and the worktree re-run (`REQ-006`, `REQ-007`; `AC-002`, `AC-004`) | Pending | — | — | test-only; no deploy hand-off |
+| 1 | Record the fixture-gap cause (`REQ-001`) | Completed | — | — | N/A: decision recorded in this Plan's Background and Design sections decision recorded at planning (fixture gap, injection demonstration as evidence); re-confirmed in this cycle: the three production rows verified unchanged against current source, and the pins are red when the seam is removed |
+| 2 | Add the autouse capacity-seam fixtures (`REQ-002`) | Completed | — | 20261220-171720 | `tests/mcp_servers/mdq/test_mdq_health.py`, `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`, `tests/mcp_servers/test_mdq_audit.py` |
+| 3 | Add the two host-independence pins (`REQ-004`) | Completed | — | 20261220-171720 | the two test files |
+| 4 | Verify the three verify-only rows (REQ-001, REQ-007) | Completed | — | 20261220-171720 | no file change; unmapped by the Step 4 mapping rule (runs checks only). Per-row verification was performed in this cycle's Step 3a; the recorded results are in the three procedure documents. |
+| 5 | Run targeted suites, full selection, baseline, gates, and the worktree re-run (`REQ-006`, `REQ-007`; `AC-002`, `AC-004`) | Completed | 2026-12-20 | 2026-12-20 | test-only; no deploy hand-off validation 2026-12-20: three files plus the wiring control green in the clean worktree re-run at `d119d5f2b` (58 passed); default full selection green (20200 passed, 1 skipped); compare_test_baseline.py reports 0 known failures; gates clean on the three changed files; baseline and thresholds unchanged |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -161,12 +161,12 @@ None expected. One recorded difference, not rewritten here: `tests/mcp_servers/m
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-153420_01_tests_mcp_servers_mdq_test_mdq_health.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261220-153420_02_tests_mcp_servers_mdq_test_mdq_health_endpoint.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261220-153420_03_tests_mcp_servers_test_mdq_audit.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261220-153420_04_scripts_mcp_servers_mdq_mdq_capacity.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261220-153420_05_scripts_mcp_servers_mdq_mdq_server.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261220-153420_06_scripts_mcp_servers_mdq_health_check.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261220-153420_01_tests_mcp_servers_mdq_test_mdq_health.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261220-153420_02_tests_mcp_servers_mdq_test_mdq_health_endpoint.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-153420_03_tests_mcp_servers_test_mdq_audit.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261220-153420_04_scripts_mcp_servers_mdq_mdq_capacity.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261220-153420_05_scripts_mcp_servers_mdq_mdq_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261220-153420_06_scripts_mcp_servers_mdq_health_check.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
