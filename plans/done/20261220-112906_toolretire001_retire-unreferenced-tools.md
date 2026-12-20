@@ -219,9 +219,9 @@ Rules applied: `R1` finished one-shot with archived Plan and verified tree state
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: confirm the dispositions, retire the two finished one-shots and their description rows | In Progress | — | — |  |
-| 2 | Phase 2: retire the Phase 4 taxonomy family, its six tests, and their description rows | In Progress | — | — |  |
-| 3 | Phase 3: correct the stale reason, record the new inventory run, verify the whole change | In Progress | — | — |  |
+| 1 | Phase 1: confirm the dispositions, retire the two finished one-shots and their description rows | Completed | — | 20261220-115749 |  |
+| 2 | Phase 2: retire the Phase 4 taxonomy family, its six tests, and their description rows | Completed | — | 20261220-115749 |  |
+| 3 | Phase 3: correct the stale reason, record the new inventory run, verify the whole change | Completed | — | 20261220-115749 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -231,16 +231,16 @@ Rules applied: `R1` finished one-shot with archived Plan and verified tree state
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-113807_01_tools_close_memo3_docs.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261220-113807_02_tools_apply_gate_docstring_convergence.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261220-113807_03_tools_close_phase4_cycles.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261220-113807_05_tools_apply_phase4_cycle.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261220-113807_07_tools_fix_procedure_records.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261220-113807_09_tools_build_taxonomy_records.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261220-113807_11_tools_apply_test_taxonomy_markers.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261220-113807_13_tools_render_template.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261220-113807_15_tools_TOOL_DESCRIPTIONS.md.md | 1,2,3 | Procedure | Pending | — | — |
-| implementations/20261220-113807_16_tools_check_tool_descriptions_sync.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261220-113807_01_tools_close_memo3_docs.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-113807_02_tools_apply_gate_docstring_convergence.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-113807_03_tools_close_phase4_cycles.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-113807_05_tools_apply_phase4_cycle.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-113807_07_tools_fix_procedure_records.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-113807_09_tools_build_taxonomy_records.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-113807_11_tools_apply_test_taxonomy_markers.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-113807_13_tools_render_template.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-113807_15_tools_TOOL_DESCRIPTIONS.md.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261220-113807_16_tools_check_tool_descriptions_sync.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

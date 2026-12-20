@@ -68,9 +68,9 @@ Revert the retirement commit: one `git revert` restores the script, its tests, a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the description rows and the prose mentions of the deleted tools; run the sync check (`REQ-005`) | Pending | — | — | Located by tool name |
-| 2 | Re-run the three-stage inventory and rewrite the `Tool lifecycle` run line (`REQ-005`) | Pending | — | — | Counts measured after the deletions |
-| 3 | Run the whole-unit verification: whole-word search, drift, skill checks, gates, full-suite comparison (`REQ-007`, `REQ-008`) | Pending | — | — | Compare with the baseline of document 01 |
+| 1 | Remove the description rows and the prose mentions of the deleted tools; run the sync check (`REQ-005`) | Completed | 20261220-115732 | 20261220-115732 | Located by tool name Removed 13 rows (7 Index, 6 detail) and the two prose mentions at the atomic-write list; sync check: no issues. Files: tools/TOOL_DESCRIPTIONS.md |
+| 2 | Re-run the three-stage inventory and rewrite the `Tool lifecycle` run line (`REQ-005`) | Completed | 20261220-115732 | 20261220-115732 | Counts measured after the deletions Three-stage inventory re-run: 126 public tools, 45 unnamed by the instruction files, 16 listed by stage 3 (13 kept + apply_audit_test_conversion_loop, check_import_cycles, fix_rebase_notes_union); run line updated |
+| 3 | Run the whole-unit verification: whole-word search, drift, skill checks, gates, full-suite comparison (`REQ-007`, `REQ-008`) | Completed | 20261220-115732 | 20261220-115732 | Compare with the baseline of document 01 End-of-unit validation passed: full default selection 7 failed/20148 passed, failing set identical to the baseline (same 7); check_tool_descriptions_sync, run_validation_gates drift, check_skill_size, check_skills_references, check_module_size (tools) clean; AC-7 search: no live reference |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -1,10 +1,10 @@
 ## Goal
-Retire `tools/fix_procedure_records.py` (corrector of a procedure's marker record) as a member of the closed Phase 4 taxonomy family, together with its test module `tests/tools/test_fix_procedure_records.py` (`REQ-004`: remove the family and its six tests as one unit).
+Retire `tools/apply_phase4_cycle.py` (driver of one Phase 4 cycle) as a member of the closed Phase 4 taxonomy family, together with its test module `tests/tools/test_apply_phase4_cycle.py` (`REQ-004`: remove the family and its six tests as one unit).
 
 ## Scope
 **Release unit**: tool-retirement
 
-In scope: delete `tools/fix_procedure_records.py` and `tests/tools/test_fix_procedure_records.py`. Not in scope: the other family members (their own documents) and the description rows (document 15).
+In scope: delete `tools/apply_phase4_cycle.py` and `tests/tools/test_apply_phase4_cycle.py`. Not in scope: the other family members (their own documents) and the description rows (document 15).
 
 ## Assumptions
 - Release unit `tool-retirement` (Plan `### Release units`): the sync check `tools/check_tool_descriptions_sync.py` reports a description row whose script is gone until document 15 (`tools/TOOL_DESCRIPTIONS.md`) is done, so this document is validated with the whole unit and the pass is committed once.
@@ -22,24 +22,24 @@ N/A: disposition fixed by the Plan (rule R1, closed family); keeping only part o
 
 ## Implementation
 ### Target file
-`tools/fix_procedure_records.py` (delete)
+`tools/apply_phase4_cycle.py` (delete)
 
 ### Procedure
-1. Confirm the family's closure still holds: `uv run python tools/check_test_taxonomy.py` reports no findings and every `tests/mcp_servers/mdq/test_*.py` module carries `pytestmark` (`rg -L pytestmark tests/mcp_servers/mdq --glob 'test_*.py'` prints nothing).
-2. Run `rg -lw fix_procedure_records tools tests --glob '*.py'` and confirm every hit is a family member removed earlier in this pass (documents 03 and 05), or `tools/TOOL_DESCRIPTIONS.md`.
-3. Run `git rm -- tools/fix_procedure_records.py tests/tools/test_fix_procedure_records.py`.
+1. Confirm the family's closure still holds: `uv run python tools/check_test_taxonomy.py` reports no findings and every `tests/mcp_servers/mdq/test_*.py` module carries `pytestmark` (`rg --files-without-match pytestmark tests/mcp_servers/mdq --glob 'test_*.py'` prints nothing).
+2. Run `rg -lw apply_phase4_cycle tools tests --glob '*.py'` and confirm every hit is a family member already removed in document 03, or `tools/TOOL_DESCRIPTIONS.md`.
+3. Run `git rm -- tools/apply_phase4_cycle.py tests/tools/test_apply_phase4_cycle.py`.
 
 ### Method
 Removal only. The consumer search is read-only evidence required by `rules/pipeline.md` "Retiring a tool".
 
 ### Details
-- The test module `tests/tools/test_fix_procedure_records.py` has no other subject; other family test modules that also name this tool leave in their own documents.
+- The test module `tests/tools/test_apply_phase4_cycle.py` has no other subject; other family test modules that also name this tool leave in their own documents.
 - A hit that is a member of this family removed in a later document is expected and not a blocker; a hit anywhere else is an additional-target discovery: stop and report `Blocked`.
 
 ### Companion test files
-- `tests/tools/test_fix_procedure_records.py`
-  - Procedure: Delete the module with `git rm`; it tests only `tools/fix_procedure_records.py`.
-  - Validation: `test ! -e tests/tools/test_fix_procedure_records.py`; `uv run pytest tests/tools -n logical` collects no error from a missing module.
+- `tests/tools/test_apply_phase4_cycle.py`
+  - Procedure: Delete the module with `git rm`; it tests only `tools/apply_phase4_cycle.py`.
+  - Validation: `test ! -e tests/tools/test_apply_phase4_cycle.py`; `uv run pytest tests/tools -n logical` collects no error from a missing module.
 
 ## Compatibility considerations
 One command disappears. No skill, rule, hook, CI job, or live tool outside this family names it.
@@ -51,13 +51,13 @@ N/A: deletes a developer script; no input, credential, or runtime path is involv
 Revert the retirement commit: one `git revert` restores the script, its tests, and its description rows together (`Tool lifecycle` of `tools/TOOL_DESCRIPTIONS.md`).
 
 ## Validation plan
-- `test ! -e tools/fix_procedure_records.py` and `test ! -e tests/tools/test_fix_procedure_records.py` after the removal.
+- `test ! -e tools/apply_phase4_cycle.py` and `test ! -e tests/tools/test_apply_phase4_cycle.py` after the removal.
 - `uv run python tools/check_test_taxonomy.py` still reports no findings (it does not use this tool).
 - `uv run pytest tests/tools -n logical` and `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` after the whole unit.
 - The sync check and the description-file part are validated in document 15; until then `uv run python tools/check_tool_descriptions_sync.py` is expected to name this script's stale description rows.
 
 ## Completion criteria
-- `tools/fix_procedure_records.py` and `tests/tools/test_fix_procedure_records.py` are deleted and the deletion is staged.
+- `tools/apply_phase4_cycle.py` and `tests/tools/test_apply_phase4_cycle.py` are deleted and the deletion is staged.
 - No live file outside the family names the tool except the description file handled in document 15.
 
 ## Out of Scope
@@ -69,9 +69,9 @@ Revert the retirement commit: one `git revert` restores the script, its tests, a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-verify the closure evidence and the consumers of `tools/fix_procedure_records.py` (``REQ-004``) | Pending | — | — |  |
-| 2 | `git rm` `tools/fix_procedure_records.py` and its companion test `tests/tools/test_fix_procedure_records.py` (``REQ-004``) | Pending | — | — | Importers are removed first, so no import dangles |
-| 3 | Run the validation sequence for the release unit (`rules/toolchain.md`) | Pending | — | — | Sync check passes only after document 15 |
+| 1 | Re-verify the closure evidence and the consumers of `tools/apply_phase4_cycle.py` (``REQ-004``) | Completed | 20261220-115246 | 20261220-115246 | Closure re-verified (0 of 53 mdq modules without pytestmark, taxonomy clean); consumers: only tools/apply_phase4_cycle.py and tests/tools/test_apply_phase4_cycle.py; command corrected to rg --files-without-match (Step 3b) |
+| 2 | `git rm` `tools/apply_phase4_cycle.py` and its companion test `tests/tools/test_apply_phase4_cycle.py` (``REQ-004``) | Completed | 20261220-115246 | 20261220-115246 | Importers are removed first, so no import dangles Files: tools/apply_phase4_cycle.py, tests/tools/test_apply_phase4_cycle.py (deleted) |
+| 3 | Run the validation sequence for the release unit (`rules/toolchain.md`) | Completed | 20261220-115246 | 20261220-115732 | Sync check passes only after document 15 Sync check red until document 15: allowed red state of the release unit End-of-unit validation passed: full default selection 7 failed/20148 passed, failing set identical to the baseline (same 7); check_tool_descriptions_sync, run_validation_gates drift, check_skill_size, check_skills_references, check_module_size (tools) clean; AC-7 search: no live reference |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -91,4 +91,4 @@ Revert the retirement commit: one `git revert` restores the script, its tests, a
 - **Source plan**: plans/20261220-112906_toolretire001_retire-unreferenced-tools.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261220-113807
-- **Related target files**: `tools/fix_procedure_records.py`, `tests/tools/test_fix_procedure_records.py`
+- **Related target files**: `tools/apply_phase4_cycle.py`, `tests/tools/test_apply_phase4_cycle.py`

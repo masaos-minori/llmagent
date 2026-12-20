@@ -65,10 +65,10 @@ Revert the retirement commit: one `git revert` restores the script, its tests, a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm the Dispositions table with the maintainer; stop the pass if not confirmed (`REQ-002`) | Pending | — | — | Gate for every deletion of the pass |
-| 2 | Record the pre-change full-suite baseline XML (`REQ-002`) | Pending | — | — | Compared in document 15 (`AC-8`) |
-| 3 | Re-verify the closure evidence and `git rm` `tools/close_memo3_docs.py` (`REQ-003`) | Pending | — | — |  |
-| 4 | Run the validation sequence for the release unit (`rules/toolchain.md`) | Pending | — | — | Sync check passes only after document 15 |
+| 1 | Confirm the Dispositions table with the maintainer; stop the pass if not confirmed (`REQ-002`) | Completed | 20261220-115204 | 20261220-115204 | Gate for every deletion of the pass User confirmed all 8 deletions and no further taxonomy pass (AskUserQuestion, 2026-12-20) |
+| 2 | Record the pre-change full-suite baseline XML (`REQ-002`) | Completed | 20261220-115204 | 20261220-115204 | Compared in document 15 (`AC-8`) Baseline junit /tmp/claude-1000/s/317954507238/scratchpad/toolretire_before.xml: 7 failed, 20208 passed (list in toolretire_before_failed.txt) |
+| 3 | Re-verify the closure evidence and `git rm` `tools/close_memo3_docs.py` (`REQ-003`) | Completed | 20261220-115204 | 20261220-115204 | Dry run: 4 of 4 source procedures not found; names only in description file and procedures. Files: tools/close_memo3_docs.py (deleted) |
+| 4 | Run the validation sequence for the release unit (`rules/toolchain.md`) | Completed | 20261220-115204 | 20261220-115732 | Sync check passes only after document 15 Gates select nothing for a deletion; sync check red (stale rows) until document 15: allowed red state of the release unit End-of-unit validation passed: full default selection 7 failed/20148 passed, failing set identical to the baseline (same 7); check_tool_descriptions_sync, run_validation_gates drift, check_skill_size, check_skills_references, check_module_size (tools) clean; AC-7 search: no live reference |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

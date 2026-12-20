@@ -55,7 +55,7 @@ WEAK_VERB_TOOLS = {
     "manage_binaries.py": "umbrella over several binary-file subcommands; widely referenced",
     "manage_frontmatter.py": "umbrella over several frontmatter subcommands; widely referenced",
     "manage_workitem_stage.py": "umbrella over the work item stage subcommands; widely referenced",
-    "run_refactor_validation.py": "runs a fixed validation sequence; referenced by the skills",
+    "run_refactor_validation.py": "runs the fixed per-file refactor validation sequence of rules/toolchain.md; named by tests, not by a skill",
     "run_validation_gates.py": "runs the gates a change needs; referenced by rules and hooks",
     "run_tests_at_ref.py": "runs named test node IDs in a temporary worktree at a ref; ad hoc baseline check",
     "run_tests_isolated.py": "ad hoc: runs the documented selection in its own namespace",

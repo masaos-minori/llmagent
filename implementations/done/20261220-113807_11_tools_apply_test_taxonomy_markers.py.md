@@ -25,7 +25,7 @@ N/A: disposition fixed by the Plan (rule R1, closed family); keeping only part o
 `tools/apply_test_taxonomy_markers.py` (delete)
 
 ### Procedure
-1. Confirm the family's closure still holds: `uv run python tools/check_test_taxonomy.py` reports no findings and every `tests/mcp_servers/mdq/test_*.py` module carries `pytestmark` (`rg -L pytestmark tests/mcp_servers/mdq --glob 'test_*.py'` prints nothing).
+1. Confirm the family's closure still holds: `uv run python tools/check_test_taxonomy.py` reports no findings and every `tests/mcp_servers/mdq/test_*.py` module carries `pytestmark` (`rg --files-without-match pytestmark tests/mcp_servers/mdq --glob 'test_*.py'` prints nothing).
 2. Run `rg -lw apply_test_taxonomy_markers tools tests --glob '*.py'` and confirm every hit is a family member removed earlier in this pass (documents 03, 05, 07, and 09), or `tools/TOOL_DESCRIPTIONS.md`.
 3. Run `git rm -- tools/apply_test_taxonomy_markers.py tests/tools/test_apply_test_taxonomy_markers.py`.
 
@@ -69,9 +69,9 @@ Revert the retirement commit: one `git revert` restores the script, its tests, a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-verify the closure evidence and the consumers of `tools/apply_test_taxonomy_markers.py` (``REQ-004``) | Pending | — | — |  |
-| 2 | `git rm` `tools/apply_test_taxonomy_markers.py` and its companion test `tests/tools/test_apply_test_taxonomy_markers.py` (``REQ-004``) | Pending | — | — | Importers are removed first, so no import dangles |
-| 3 | Run the validation sequence for the release unit (`rules/toolchain.md`) | Pending | — | — | Sync check passes only after document 15 |
+| 1 | Re-verify the closure evidence and the consumers of `tools/apply_test_taxonomy_markers.py` (``REQ-004``) | Completed | 20261220-115246 | 20261220-115246 | Closure re-verified (0 of 53 mdq modules without pytestmark, taxonomy clean); consumers: only tools/apply_test_taxonomy_markers.py and tests/tools/test_apply_test_taxonomy_markers.py; command corrected to rg --files-without-match (Step 3b) |
+| 2 | `git rm` `tools/apply_test_taxonomy_markers.py` and its companion test `tests/tools/test_apply_test_taxonomy_markers.py` (``REQ-004``) | Completed | 20261220-115246 | 20261220-115246 | Importers are removed first, so no import dangles Files: tools/apply_test_taxonomy_markers.py, tests/tools/test_apply_test_taxonomy_markers.py (deleted) |
+| 3 | Run the validation sequence for the release unit (`rules/toolchain.md`) | Completed | 20261220-115246 | 20261220-115732 | Sync check passes only after document 15 Sync check red until document 15: allowed red state of the release unit End-of-unit validation passed: full default selection 7 failed/20148 passed, failing set identical to the baseline (same 7); check_tool_descriptions_sync, run_validation_gates drift, check_skill_size, check_skills_references, check_module_size (tools) clean; AC-7 search: no live reference |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

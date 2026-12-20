@@ -62,9 +62,9 @@ Revert the commit; the string returns to its previous value.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-verify that no skill, rule, prompt, or doc names `run_refactor_validation.py` (`REQ-006`) | Pending | — | — |  |
-| 2 | Edit the reason string in `WEAK_VERB_TOOLS` (`REQ-006`) | Pending | — | — |  |
-| 3 | Run ruff, mypy, and `tests/tools/test_check_tool_descriptions_sync.py` (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Re-verify that no skill, rule, prompt, or doc names `run_refactor_validation.py` (`REQ-006`) | Completed | 20261220-115732 | 20261220-115732 | rg over skills, rules, prompts, templates, docs, routing, AGENTS, CLAUDE: no file names run_refactor_validation |
+| 2 | Edit the reason string in `WEAK_VERB_TOOLS` (`REQ-006`) | Completed | 20261220-115732 | 20261220-115732 | WEAK_VERB_TOOLS reason replaced. Files: tools/check_tool_descriptions_sync.py |
+| 3 | Run ruff, mypy, and `tests/tools/test_check_tool_descriptions_sync.py` (`rules/toolchain.md`) | Completed | 20261220-115732 | 20261220-115732 | ruff format/check, mypy, tests/tools/test_check_tool_descriptions_sync.py (9 passed), sync check: all pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
