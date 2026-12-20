@@ -12,10 +12,12 @@ second output file is a usage error.
 
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 from agent.commands.cmd_session import _SessionMixin
 from agent.commands.exceptions import CommandValidationError
-from agent.commands.utils import parse_int_arg
+from agent.commands.utils import ParsedArgs, parse_command_args, parse_int_arg
 
 
 class _Raises:
@@ -120,3 +122,18 @@ def test_parse_export_args(args: str, expected: object) -> None:
         assert expected.usage in str(excinfo.value)
     else:
         assert cmd._parse_export_args(args) == expected
+
+
+def test_invalid_numeric_argument_reaches_the_caller_as_a_raise() -> None:
+    # The parser's only failure mechanism is the raise; a parsed result carries no error value.
+    parsed = parse_command_args(["purge", "abc"])
+    assert parsed.subcommand == "purge"
+    assert parsed.positional == ["abc"]
+    with pytest.raises(CommandValidationError):
+        parse_int_arg(parsed.positional[0], usage="/session purge [n]", minimum=1)
+
+
+def test_parsed_args_declares_exactly_the_three_fields_the_parser_fills() -> None:
+    # Field-set pin: the `error` field is removed, so a returned-field parse result form fails here.
+    names = [f.name for f in dataclasses.fields(ParsedArgs)]
+    assert names == ["subcommand", "positional", "flags"]

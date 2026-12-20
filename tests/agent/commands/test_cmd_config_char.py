@@ -11,6 +11,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 from agent.commands.cmd_config import _ConfigMixin
+from agent.commands.command_defs_list import _COMMANDS
 from agent.config_dataclasses import (
     ApprovalConfig,
     LLMConfig,
@@ -280,3 +281,69 @@ class TestStatsRepositoryContextLine:
         assert "  Repo context  : enabled (sources=1, chars=120)" in out
         assert "private-note.md" not in out
         assert "token-shaped" not in out
+
+
+class TestStatsHelpNamesPrintedRows:
+    """Help and docstring name only groups the handler prints (REQ-004)."""
+
+    # Group name in the help string or the docstring -> the printed row marker.
+    _GROUP_ROWS = {
+        "turns": "  Turns         :",
+        "tool calls": "  Tool calls    :",
+        "error counts": "  Tool errors   :",
+        "token counts": "  Input tokens  :",
+        "memory embedding state": "  Memory mode   :",
+        "Repository Context aggregate state": "  Repo context  :",
+    }
+
+    def _stats_command(self) -> Any:
+        return next(cmd for cmd in _COMMANDS if cmd.name == "/stats")
+
+    def _help_groups(self) -> list[str]:
+        inner = self._stats_command().help.split("(", 1)[1].rstrip(")")
+        return [" ".join(group.split()) for group in inner.split(",")]
+
+    def _docstring_groups(self) -> list[str]:
+        doc = _Config._cmd_stats.__doc__
+        assert doc is not None
+        named = doc.split(":", 1)[1].strip().rstrip(".")
+        return [" ".join(group.split()) for group in named.split(",")]
+
+    def _stats_ctx_with_memory(self) -> Any:
+        """The `/stats` fixture with live counters so the memory rows print."""
+        from agent.memory.services import MemoryCounters
+
+        ctx = _make_stats_ctx(enabled=True, snapshot=None)
+        ctx.services_required.memory = MagicMock()
+        ctx.services_required.memory.get_counters.return_value = MemoryCounters(
+            mode="vector",
+            circuit_open=False,
+            fts_fallback_count=0,
+            embed_skip_count=0,
+        )
+        return ctx
+
+    def _printed_output(self, capsys: Any) -> str:
+        cmd = _Config(self._stats_ctx_with_memory())
+        cmd._cmd_stats()
+        return capsys.readouterr().out
+
+    def test_help_groups_all_have_printed_rows(self, capsys: Any) -> None:
+        out = self._printed_output(capsys)
+        for group in self._help_groups():
+            marker = self._GROUP_ROWS.get(group)
+            assert marker is not None, f"{group!r} is not a printed group"
+            assert marker in out, f"{group!r} has no printed row {marker!r}"
+
+    def test_docstring_groups_all_have_printed_rows(self, capsys: Any) -> None:
+        out = self._printed_output(capsys)
+        for group in self._docstring_groups():
+            marker = self._GROUP_ROWS.get(group)
+            assert marker is not None, f"{group!r} is not a printed group"
+            assert marker in out, f"{group!r} has no printed row {marker!r}"
+
+    def test_no_unprinted_group_is_named(self) -> None:
+        texts = [self._stats_command().help, _Config._cmd_stats.__doc__ or ""]
+        for text in texts:
+            assert "RAG hits" not in text
+            assert "cache hits" not in text

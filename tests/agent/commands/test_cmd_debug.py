@@ -5,7 +5,6 @@ Tests for _DebugMixin._cmd_debug() CLI behavior after /debug audit removal.
 
 from __future__ import annotations
 
-import re
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
@@ -165,14 +164,8 @@ def _run_verbose(mixin: Any, msgs: list[str]) -> None:
         mixin._cmd_debug("verbose")
 
 
-def _reason_value(msgs: list[str], label: str) -> str:
-    """Return the printed value of one reason group."""
-    line = next(m for m in msgs if f"reason {label}" in m)
-    return line.split(": ", 1)[1]
-
-
 class TestDebugVerboseReasonGroups:
-    """REQ-009, REQ-010 / AC-4: each reason group prints a code and a count, never content."""
+    """REQ-009, REQ-010 / AC-4: the verbose block prints aggregate counts and codes only."""
 
     @staticmethod
     def _snapshot() -> RepositoryContextSnapshot:
@@ -191,28 +184,24 @@ class TestDebugVerboseReasonGroups:
             exclusion_reasons=("no-match:4", "budget:1"),
         )
 
-    def test_all_six_reason_groups_print(self) -> None:
+    def test_the_measured_groups_print_and_the_others_do_not(self) -> None:
         mixin, msgs = _make_mixin()
         mixin._ctx.repository_context = self._snapshot()
         _run_verbose(mixin, msgs)
-        # Selection and exclusion are the existing lines; the other four groups are the added ones.
+        # Selection and exclusion are the measured lines; every other group prints no row.
         assert any("Repo context candidates: 7" in m for m in msgs), msgs
         assert any(
             "Repo context exclusions: no-match:4, budget:1" in m for m in msgs
         ), msgs
-        assert [
-            _reason_value(msgs, label)
-            for label in ("scope", "duplicate", "fallback", "budget")
-        ] == ["not tracked"] * 4
+        assert not any("reason " in m for m in msgs), msgs
 
-    def test_a_group_with_no_source_prints_not_tracked_not_a_zero(self) -> None:
+    def test_groups_with_no_aggregate_source_print_no_row(self) -> None:
         mixin, msgs = _make_mixin()
         mixin._ctx.repository_context = self._snapshot()
         _run_verbose(mixin, msgs)
         for label in ("scope", "duplicate", "fallback", "budget"):
-            value = _reason_value(msgs, label)
-            assert value == "not tracked", value
-            assert "0" not in value, value
+            assert not any(f"reason {label}" in m for m in msgs), msgs
+        assert not any("not tracked" in m for m in msgs), msgs
 
     def test_an_empty_group_prints_none(self) -> None:
         mixin, msgs = _make_mixin()
@@ -223,30 +212,22 @@ class TestDebugVerboseReasonGroups:
             exclusion_reasons=(),
         )
         _run_verbose(mixin, msgs)
-        # The group with no entries prints "none"; a group with no aggregate source prints
-        # "not tracked", so this case still pins the empty form.
+        # The exclusion group with no entries prints "none"; no other group prints a row.
         assert any("Repo context exclusions: none" in m for m in msgs), msgs
 
-    def test_reason_values_are_codes_and_counts_only(self) -> None:
+    def test_printed_lines_carry_no_content_path_or_hash(self) -> None:
         mixin, msgs = _make_mixin()
         mixin._ctx.repository_context = self._snapshot()
         _run_verbose(mixin, msgs)
-        for label in ("scope", "duplicate", "fallback", "budget"):
-            value = _reason_value(msgs, label)
-            assert re.fullmatch(r"[A-Za-z0-9_:, x-]+", value), value
-        # The stand-in carries a path, a content string and a hash that the reason lines do not
-        # print, so prohibited content would appear here if the block read it.
+        # The stand-in carries a path, a content string and a hash the printed lines must not
+        # show, so prohibited content would appear here if the block read it.
         joined = "\n".join(msgs)
         assert "episodic content" not in joined, joined
         assert "/opt/llm/AGENTS.md" not in joined, joined
         assert "a1b2c3" not in joined, joined
 
-    def test_the_group_lines_print_before_the_first_turn_without_raising(self) -> None:
+    def test_only_the_log_level_message_prints_before_the_first_turn(self) -> None:
         mixin, msgs = _make_mixin()
         _run_verbose(mixin, msgs)
-        # The snapshot block is still skipped, so the group lines print the stable form.
-        assert not any("Repo context" in m for m in msgs), msgs
-        assert [
-            _reason_value(msgs, label)
-            for label in ("scope", "duplicate", "fallback", "budget")
-        ] == ["not tracked"] * 4
+        # The snapshot block is skipped and no group prints without it.
+        assert msgs == ["Log level: DEBUG"], msgs
