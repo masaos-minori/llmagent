@@ -94,7 +94,8 @@ No `docs/*.md` content change: no documentation page cites the summary length nu
 - Architecture analysis: `scripts/shared/memory_defaults.py` imports nothing and must keep importing nothing (`REQ-006`); `agent.memory.models` and `agent.memory.extract` already import `shared.memory_defaults`, so no new module-level edge is added, `uv run lint-imports` reports 10 contracts KEPT and 0 broken at HEAD `7a1e0d968`, and reading a new name inside the existing edge cannot break a contract.
 - Dependency graphing (`tools/scan_import_graph.py` at HEAD `7a1e0d968`): `agent.memory.models` fan-in 12, fan-out 2; `shared.memory_defaults` fan-in 10, fan-out 0; `agent.memory.extract` fan-in 3, fan-out 4; no cycle touches any of them. The change adds no edge, so no module's candidate status changes, and `models.py` stays outside `ADR-019`'s 2 KB rule at 3978 B.
 - Consumer scan (`uv run python tools/scan_change_consumers.py --seed SUMMARY_MAX_CHARS --seed scripts/shared/memory_defaults.py`, testmon state 0.1 days old): target rows are the four above; `scripts/agent/config_dataclasses.py`, `scripts/agent/config_section_builders.py`, `scripts/agent/memory/embedding_client.py`, `scripts/agent/memory/ingestion.py`, `scripts/agent/memory/injection.py`, `scripts/agent/memory/retrieval_helpers.py`, `scripts/agent/memory/retriever.py`, `scripts/agent/services/config_validators.py` import other entries of the module and are `not affected: they read no summary-rule name`; `docs/23_agent/agent_08_03_configuration-tools-memory.md` and `docs/23_agent/agent_11_03_memory-module-reference.md` are documentation hits stating the single-definition rule without entries, `not affected: no entry list to update`; the ADR index citations are test-ownership records for episodic table ownership, `not affected: they do not read the constant`.
-- Predictable fallout check: module size — no recorded size baseline row for these modules, and `shared/memory_defaults.py` (682 B) is outside the `scripts/agent/` candidate rule; skill size — no covered instruction file changes; pinned counts — no test pins the summary number as a literal; the pin at `tests/agent/memory/test_memory_docs_examples.py:103` is already a target row, and `tests/agent/test_config_dataclasses.py:491-501` pins the content rule and stays unchanged as the control; tool inventory — no tool added or removed; generated blocks — `uv run python tools/generate_reference_table.py --check` reports no drift at HEAD, and the generated reference names `validate_memory_max_content_chars`, a content-limit validator untouched here.
+- Predictable fallout check: module size — no recorded size baseline row for these modules, and `shared/memory_defaults.py` (682 B) is outside the `scripts/agent/` candidate rule; skill size — no covered instruction file changes; pinned counts — no test pins the summary number as a literal; the pin at `tests/agent/memory/test_memory_docs_examples.py:103` is already a target row, and `tests/agent/test_config_dataclasses.py:491-501` pins the content rule and stays unchanged as the control; tool inventory — no tool added or removed; generated blocks — `uv run python tools/generate_reference_table.py --check` reports no drift at HEAD.
+- Generated reference control: the generated reference names `validate_memory_max_content_chars` at `docs/23_agent/agent_14_reference-api-subpackages-generated.md:117`, defined at `scripts/agent/services/config_validators.py:326`, a content-limit validator untouched here.
 - Design decision (`REQ-001`, alternatives): shared-defaults ownership was chosen over an extraction-module-local rule because the module already exists with the single-definition pattern, the memory package can read it without touching the config layer, and an extraction-local rule would keep the DTO enforcement reading across the package boundary or restate the value. The extraction branch remains the alternative if the owner overrides.
 - Naming: `MEMORY_MAX_SUMMARY_CHARS` follows the existing `MEMORY_MAX_CONTENT_CHARS` form, keeping the `MEMORY_MAX_*` entry vocabulary.
 
@@ -135,9 +136,9 @@ No `docs/*.md` content change: no documentation page cites the summary length nu
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the decision and add the shared definition (`REQ-001`, `REQ-002`, `REQ-003`) | Pending | — | — | `scripts/shared/memory_defaults.py` |
-| 2 | Align the two readers and the comment (`REQ-002`, `REQ-003`) | Pending | — | — | `scripts/agent/memory/models.py`, `scripts/agent/memory/extract.py` |
-| 3 | Update the test and add the contract test (`REQ-004`) | Pending | — | — | `tests/agent/memory/test_memory_docs_examples.py` |
+| 1 | Record the decision and add the shared definition (`REQ-001`, `REQ-002`, `REQ-003`) | In Progress | — | — | `scripts/shared/memory_defaults.py` |
+| 2 | Align the two readers and the comment (`REQ-002`, `REQ-003`) | In Progress | — | — | `scripts/agent/memory/models.py`, `scripts/agent/memory/extract.py` |
+| 3 | Update the test and add the contract test (`REQ-004`) | In Progress | — | — | `tests/agent/memory/test_memory_docs_examples.py` |
 | 4 | Run tests, contract checks, gates, and deploy hand-off (`REQ-005`, `REQ-006`, `AC-5`) | Pending | — | — | `scripts/agent/memory/models.py` |
 
 ### Blocker Log
@@ -148,7 +149,10 @@ No `docs/*.md` content change: no documentation page cites the summary length nu
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | N/A: no separate Unknown or Risk issue filed; UNK-01 is non-blocking | — | — | — | — |
+| implementations/20261220-165520_01_scripts_shared_memory_defaults.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261220-165520_02_scripts_agent_memory_models.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261220-165520_03_scripts_agent_memory_extract.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261220-165520_04_tests_agent_memory_test_memory_docs_examples.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -173,3 +177,5 @@ No `docs/*.md` content change: no documentation page cites the summary length nu
 | REQ-004 | Testing Expectations; `tests/agent/memory/test_memory_docs_examples.py:17`, `:103` (checked in Step 2) | `tests/agent/memory/test_memory_docs_examples.py` | Phase 3 | AC-4 | T-1, T-2 | Confirmed by repository evidence |
 | REQ-005 | Constraints; `scripts/agent/memory/models.py:80-81`, `tests/agent/test_config_dataclasses.py:491-501` (checked in Step 2) | `scripts/agent/memory/models.py` | Phase 4 | AC-5 | T-3 | Confirmed by repository evidence |
 | REQ-006 | Constraints; `scripts/shared/memory_defaults.py` imports nothing, `uv run lint-imports` 10 kept at HEAD `7a1e0d968` (checked in Step 2) | `scripts/shared/memory_defaults.py` | Phase 4 | AC-5 | T-4 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-165520 -->

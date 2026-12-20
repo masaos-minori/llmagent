@@ -114,8 +114,8 @@ No `docs/*.md` update is required: no document quotes these warning strings (`rg
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the label-source and signature test (`REQ-004`) | Pending | — | — | `tests/agent/memory/test_memory_injection_security.py` |
-| 2 | Remove the parameter, render the labels as literals, rewrite the docstring (`REQ-001`, `REQ-002`, `REQ-003`) | Pending | — | — | `scripts/agent/memory/injection.py` |
+| 1 | Add the label-source and signature test (`REQ-004`) | In Progress | — | — | `tests/agent/memory/test_memory_injection_security.py` |
+| 2 | Remove the parameter, render the labels as literals, rewrite the docstring (`REQ-001`, `REQ-002`, `REQ-003`) | In Progress | — | — | `scripts/agent/memory/injection.py` |
 | 3 | Run targeted, package, static, and coverage checks; hand off deploy (`AC-5`) | Pending | — | — | `scripts/agent/memory/injection.py` |
 
 ### Blocker Log
@@ -126,7 +126,7 @@ No `docs/*.md` update is required: no document quotes these warning strings (`rg
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | N/A: no separate Unknown or Risk issue filed; UNK-01 is non-blocking | — | — | — | — |
+| implementations/20261220-162833_2_scripts_agent_memory_injection.py.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,3 +146,5 @@ No `docs/*.md` update is required: no document quotes these warning strings (`rg
 | REQ-002 | Constraints; `scripts/agent/memory/injection.py:136-147` (checked in Step 2) | `scripts/agent/memory/injection.py` | Phase 2 | AC-2 | T-2 | Confirmed by repository evidence |
 | REQ-003 | Required Changes; `scripts/agent/memory/injection.py:126-131` (checked in Step 2) | `scripts/agent/memory/injection.py` | Phase 2 | AC-3 | T-1 | Confirmed by repository evidence |
 | REQ-004 | Required Changes and Testing Expectations; no `caplog` assertion found in `tests/agent/memory/test_memory_injection_security.py` (checked in Step 3) | `tests/agent/memory/test_memory_injection_security.py` | Phase 1 | AC-4 | T-1, T-2 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-162833 -->

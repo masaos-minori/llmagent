@@ -38,6 +38,7 @@ Record the ownership decision first, then act on the recommended branch: `source
 
 ## Implementation Target Files
 **Freeze status**: Frozen
+Amended 2026-12-20 (fallout): added tests/agent/test_conversation_state_manager.py — Remove the source keyword from the MemorySnippet constructor call in the _memory helper, which breaks when the field is deleted.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -48,6 +49,7 @@ Record the ownership decision first, then act on the recommended branch: `source
 | `tests/agent/memory/test_memory_layer.py` | Modify | Remove the assertion that reads the field. | `REQ-005` | `tests/agent/memory/test_memory_layer.py:127` (checked in Step 2). | itself | Verified |
 | `tests/agent/memory/test_memory_injection_security.py` | Modify | Remove the assertion that reads the field. | `REQ-005` | `tests/agent/memory/test_memory_injection_security.py:493` (checked in Step 2). | itself | Verified |
 | `tests/agent/memory/test_injection.py` | Modify | Remove the `source` parameter and keyword from the `_snippet` helper used by 12 call sites; its existing budget-stage tests are the `REQ-007` control. | `REQ-005`, `REQ-007` | `tests/agent/memory/test_injection.py:66-68`, found by `tools/scan_change_consumers.py --seed MemorySnippet` (checked in Step 3). | itself | Verified |
+| `tests/agent/test_conversation_state_manager.py` | Modify | Remove the source keyword from the MemorySnippet constructor call in the _memory helper, which breaks when the field is deleted. | REQ-005 / AC-3 | tests/agent/test_conversation_state_manager.py:297 passes source="episodic" (found in Step 3a verification of row 2). | itself | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -98,6 +100,7 @@ Documentation update required. The target doc is the memory data model and searc
 | `tests/agent/memory/test_memory_layer.py` | Modify | Low | — | — | not applicable (rsynced) |
 | `tests/agent/memory/test_memory_injection_security.py` | Modify | Low | — | — | not applicable (rsynced) |
 | `tests/agent/memory/test_injection.py` | Modify | Low | — | — | not applicable (rsynced) |
+| `tests/agent/test_conversation_state_manager.py` | Modify | Not assessed (amendment 2026-12-20) | N/A | N/A | Not assessed (amendment 2026-12-20) |
 
 ## Design
 - Path B classification: 7 target rows, and the change removes a field of a public dataclass read by tests through the package export, which is a runtime-facing contract change.
@@ -118,6 +121,7 @@ Documentation update required. The target doc is the memory data model and searc
    - [ ] Remove the field readers (`REQ-005`; `tests/agent/memory/test_memory_layer.py`).
    - [ ] Remove the field reader (`REQ-005`; `tests/agent/memory/test_memory_injection_security.py`).
    - [ ] Remove the `source` parameter and keyword from the `_snippet` helper (`REQ-005`; `tests/agent/memory/test_injection.py`).
+   - [ ] Modify (REQ-005; `tests/agent/test_conversation_state_manager.py`) — amendment 2026-12-20
 4. **Phase 4: Validation & Deployment**
    - [ ] Run `uv run pytest tests/agent/memory/`, `uv run python tools/check_docs_consistency.py` for the memory domain, and `uv run python tools/run_validation_gates.py`; the unchanged `tests/agent/memory/test_injection.py` budget-stage tests confirm `REQ-007` (`AC-5`; `scripts/agent/memory/models.py`, `scripts/agent/memory/injection.py`, the four test rows).
    - [ ] Hand off to `skills/deploy/SKILL.md` for the `scripts/agent/memory/` changes; prerequisite: the change is committed and pushed first, and deploying is the user's decision (approval gate) (`AC-5`; `scripts/agent/memory/models.py`).
@@ -146,9 +150,9 @@ Documentation update required. The target doc is the memory data model and searc
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the ownership decision and update the documentation paragraph (`REQ-001`, `REQ-006`) | Pending | — | — | `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` |
-| 2 | Remove the field and the value comment, rewrite the `text` comment, drop the call-site argument (`REQ-002`, `REQ-003`, `REQ-004`) | Pending | — | — | `scripts/agent/memory/models.py`, `scripts/agent/memory/injection.py` |
-| 3 | Align the field-set test and the four test readers (`REQ-005`) | Pending | — | — | `tests/agent/memory/test_memory_docs_examples.py`, `tests/agent/memory/test_memory_layer.py`, `tests/agent/memory/test_memory_injection_security.py`, `tests/agent/memory/test_injection.py` |
+| 1 | Record the ownership decision and update the documentation paragraph (`REQ-001`, `REQ-006`) | In Progress | — | — | `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` |
+| 2 | Remove the field and the value comment, rewrite the `text` comment, drop the call-site argument (`REQ-002`, `REQ-003`, `REQ-004`) | In Progress | — | — | `scripts/agent/memory/models.py`, `scripts/agent/memory/injection.py` |
+| 3 | Align the field-set test and the four test readers (`REQ-005`) | In Progress | — | — | `tests/agent/memory/test_memory_docs_examples.py`, `tests/agent/memory/test_memory_layer.py`, `tests/agent/memory/test_memory_injection_security.py`, `tests/agent/memory/test_injection.py` |
 | 4 | Run targeted tests, documentation consistency, gates, and deploy hand-off (`AC-5`) | Pending | — | — | `scripts/agent/memory/models.py` |
 
 ### Blocker Log
@@ -159,7 +163,12 @@ Documentation update required. The target doc is the memory data model and searc
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | N/A: no separate Unknown or Risk issue filed; UNK-01 and UNK-02 are non-blocking | — | — | — | — |
+| implementations/20261220-163556_01_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261220-163556_02_scripts_agent_memory_models.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261220-163556_03_scripts_agent_memory_injection.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261220-163556_04_tests_agent_memory_test_memory_docs_examples.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261220-163556_07_tests_agent_memory_test_injection.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261220-163556_08_tests_agent_test_conversation_state_manager.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -169,7 +178,7 @@ Documentation update required. The target doc is the memory data model and searc
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261220-122256
 - **Evidence revision**: 7a1e0d9688cb945091149e5622fd3478c5b80657
-- **Related target files**: `docs/23_agent/agent_11_02_memory-gate-data-model-search.md`, `scripts/agent/memory/models.py`, `scripts/agent/memory/injection.py`, `tests/agent/memory/test_memory_docs_examples.py`, `tests/agent/memory/test_memory_layer.py`, `tests/agent/memory/test_memory_injection_security.py`, `tests/agent/memory/test_injection.py`
+- **Related target files**: `docs/23_agent/agent_11_02_memory-gate-data-model-search.md`, `scripts/agent/memory/models.py`, `scripts/agent/memory/injection.py`, `tests/agent/memory/test_memory_docs_examples.py`, `tests/agent/memory/test_memory_layer.py`, `tests/agent/memory/test_memory_injection_security.py`, `tests/agent/memory/test_injection.py`, `tests/agent/test_conversation_state_manager.py`
 
 ### Requirement Traceability
 
@@ -185,3 +194,6 @@ Documentation update required. The target doc is the memory data model and searc
 | REQ-005 | Consumer scan candidate `tests/agent/memory/test_injection.py:66-68` (checked in Step 3); the Issue's Target Files list omits this file | `tests/agent/memory/test_injection.py` | Phase 3 | AC-3, AC-5 | T-2, T-3 | Confirmed by repository evidence |
 | REQ-006 | Documentation Impact; `docs/23_agent/agent_11_02_memory-gate-data-model-search.md:61-63` (checked in Step 2) | `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` | Phase 1 | AC-3 | T-4 | Confirmed by repository evidence |
 | REQ-007 | Constraints; `scripts/agent/memory/injection.py:43` `TrimResult` and `:51-60` `trim_to_budget` read `text` and `score` only (checked in Step 2); `tests/agent/memory/test_injection.py` budget-stage tests are the control | `tests/agent/memory/test_injection.py` | Phase 4 | AC-5 | T-3 | Confirmed by repository evidence |
+| REQ-005 | Amendment 2026-12-20: Remove the source keyword from the MemorySnippet constructor call in the _memory helper, which breaks when the field is deleted. | tests/agent/test_conversation_state_manager.py | Phase 3 | AC-3 | itself | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-163556 -->

@@ -15,7 +15,7 @@ Low
 - The module defines `EmbeddingErrorKind` (`:12-22`) and `EmbeddingResult` (`:26-29`; the Issue cites `:25-29` counting the `@dataclass` decorator, which is correct), both used by the embedding path: `scripts/agent/memory/embedding_client.py:19` imports them, and the package re-exports them through `scripts/agent/memory/__init__.py:35` (checked in Step 2).
 - `scripts/agent/memory/types.py` is 780 B; `tools/scan_import_graph.py` at HEAD `7a1e0d968` reports `agent.memory.types` fan-in 2, the package itself plus `embedding_client.py`, so it is outside `ADR-019`'s exactly-one-production-importer candidate rule at the current count (checked in Step 2).
 - `tools/check_docstrings_baseline.txt:44` carries `agent/memory/types.py | missing separator` as a checker exception: the current docstring is a two-line block without the `path — description` separator required by `tools/check_docstrings.py` (checked in Step 2). Rewriting the docstring in the required form removes the reason for the exception, so the baseline row must be deleted in the same change.
-- Correction to the Issue's claim: the Issue states the docstring is the only place in the memory package describing a semantic layer as current. Verified false at HEAD `7a1e0d968`: `scripts/agent/memory/models.py:113` also documents a semantic value as current (`source: "semantic" or "episodic"`), and it is handled by the snippet-source Plan; outside the package, `scripts/agent/config_dataclasses.py:239` carries "Persistent semantic memory layer settings." as the `MemoryConfig` docstring, which the generated reference reproduces at `docs/23_agent/agent_13_reference-api-generated.md:52`. Within the memory package the claim holds only after the snippet-source Plan lands; this Plan changes neither file.
+- Correction to the Issue's claim: the Issue states the docstring is the only place in the memory package describing a semantic layer as current. Verified false at HEAD `7a1e0d968`: `scripts/agent/memory/models.py:113` documents a semantic value as current, and that field is removed by the snippet-source Plan. Outside the package, `scripts/agent/config_dataclasses.py:239` carries "Persistent semantic memory layer settings." as the MemoryConfig docstring, which the generated reference reproduces at `docs/23_agent/agent_13_reference-api-generated.md:52`. Within the memory package the claim holds only after the snippet-source Plan lands; this Plan changes neither file.
 
 ## Problem
 The docstring names a layer that no longer exists, so the module's owner and purpose read as a legacy artifact, and it is one of two places inside the memory package that still describe the semantic layer as current, the other being the `MemorySnippet.source` comment tracked by the snippet-source Plan. The docstring is also the only memory-module docstring without the repository's `path — description` form, held on the checker exception list.
@@ -64,7 +64,7 @@ Rewrite the module docstring as a one-line responsibility statement in the `path
 - `T-3` (`REQ-004`): `uv run python tools/scan_import_graph.py agent.memory.types` run after the package-surface Plan lands; the count is recorded in the implementation report.
 
 ## Documentation Impact
-No `docs/*.md` content change: the claim lives in the source docstring, which is the place to fix. The generated reference table is a derived artifact and is re-checked with `uv run python tools/generate_reference_table.py --check`, not hand-edited. No documentation page restates the memory package module list with the semantic-layer wording; the only generated occurrence (`agent_13_reference-api-generated.md:52`) comes from a `MemoryConfig` docstring outside this Plan's target set.
+No `docs/*.md` content change: the claim lives in the source docstring, which is the place to fix. The generated reference table is a derived artifact and is re-checked with `uv run python tools/generate_reference_table.py --check`, not hand-edited. No documentation page restates the memory package module list with the semantic-layer wording; the only generated occurrence (`docs/23_agent/agent_13_reference-api-generated.md:52`) comes from a `MemoryConfig` docstring outside this Plan's target set.
 
 ## Assumptions
 - The docstring rewrite uses the one-line `path — description` form already used by every other memory module, so the checker exception is the only consequence beyond wording.
@@ -120,8 +120,8 @@ No `docs/*.md` content change: the claim lives in the source docstring, which is
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the docstring and delete the baseline row (`REQ-001`, `REQ-002`) | Pending | — | — | `scripts/agent/memory/types.py`, `tools/check_docstrings_baseline.txt` |
-| 2 | Run checker, tests, gates, and the post-dependency graph report (`REQ-004`, `REQ-005`) | Pending | — | — | `scripts/agent/memory/types.py` |
+| 1 | Rewrite the docstring and delete the baseline row (`REQ-001`, `REQ-002`) | In Progress | — | — | `scripts/agent/memory/types.py`, `tools/check_docstrings_baseline.txt` |
+| 2 | Run checker, tests, gates, and the post-dependency graph report (`REQ-004`, `REQ-005`) | In Progress | — | — | `scripts/agent/memory/types.py` |
 | 3 | Deploy hand-off | Pending | — | — | `scripts/agent/memory/types.py` |
 
 ### Blocker Log
@@ -132,7 +132,8 @@ No `docs/*.md` content change: the claim lives in the source docstring, which is
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | N/A: no separate Unknown or Risk issue filed; UNK-01 and UNK-02 are non-blocking | — | — | — | — |
+| implementations/20261220-165106_01_scripts_agent_memory_types.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261220-165106_02_tools_check_docstrings_baseline.txt.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -154,3 +155,5 @@ No `docs/*.md` content change: the claim lives in the source docstring, which is
 | REQ-003 | Required Changes; no symbol, import, or file placement change (checked in Step 2) | N/A: verification only, no file row | Phase 2 | AC-3 | — | Confirmed by repository evidence |
 | REQ-004 | Required Changes and Acceptance Criteria; `agent.memory.types` fan-in 2 at HEAD `7a1e0d968` (checked in Step 2); depends on the package-surface Plan | N/A: verification only, no file row | Phase 2 | AC-4 | T-3 | Confirmed by repository evidence |
 | REQ-005 | Testing Expectations; memory suite and checker (checked in Step 2) | `scripts/agent/memory/types.py` | Phase 2 | AC-5 | T-2 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-165106 -->

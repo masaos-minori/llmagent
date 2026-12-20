@@ -6,7 +6,8 @@ Low
 
 ## Scope
 - **In-Scope**: one factual correction inside `SHARED-003`'s "Observed Implementation" statement: the `scripts/agent/memory/` module count, 19 replaced by the current count.
-- **Out-of-Scope**: the record's status, severity, area, type, target, resolution target, and open question; the `vec0` enablement condition itself; the stale `vec0` evidence claim found during verification, reported as an observation for a separate finding; citation line numbers in the same statement, including the `scripts/db/models.py:190` drift; the memory package's compatibility findings and its `ADR-019` candidate status; any change to `scripts/db/helper.py`.
+- **Out-of-Scope**: the record's status, severity, area, type, target, resolution target, and open question; the `vec0` enablement condition itself; the stale `vec0` evidence claim found during verification, reported as an observation for a separate finding.
+- **Out-of-Scope, citations**: citation line numbers in the same statement, including the `scripts/db/models.py:190` citation drift (fields currently at `scripts/db/models.py:216`); the memory package's compatibility findings and its `ADR-019` candidate status; any change to `scripts/db/helper.py`.
 - **Dependencies**: `ADR-019` (`docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md`) governs the package's merge policy; this Plan requests no merge. No ordering dependency on another Plan: the count reflects the directory, which no plan in this batch changes at the file level. N/A.
 
 ## Background
@@ -78,7 +79,7 @@ One factual correction inside an open uncertainty record: the kind of informatio
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
 | UNK-01 | Whether the record should carry a module count at all, since counts go stale without a checker. | No repository record decides it; it is a maintainer decision. | Recommended option recorded in Assumptions: keep the corrected number this Plan applies; replace with a responsibility statement only by owner decision, which would reopen the target row. | False |
-| UNK-02 | Whether the stale `vec0` claim inside the same `SHARED-003` statement, and the `scripts/db/models.py:190` citation drift, should be corrected in a separate finding; the claim's substance may already be resolved at code level. | No repository record decides whether an open item whose code half is implemented should be re-scoped; the Issue forbids changing other claims by assumption. | Recommended option: file a separate finding that re-verifies the `vec0` half against `scripts/db/helper.py:153`, `:167-170` and `tests/db/test_session_vector_mode.py`, and fixes the citation; the owner decides whether the record closes. Not acted on here. | False |
+| UNK-02 | Whether the stale `vec0` claim inside the same `SHARED-003` statement, and the citation drift recorded in the Analysis section, should be corrected in a separate finding; the claim's substance may already be resolved at code level. | No repository record decides whether an open item whose code half is implemented should be re-scoped; the Issue forbids changing other claims by assumption. | Recommended option: file a separate finding that re-verifies the `vec0` half against `scripts/db/helper.py:153`, `:167-170` and `tests/db/test_session_vector_mode.py`, and fixes the citation; the owner decides whether the record closes. Not acted on here. | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -124,8 +125,8 @@ One factual correction inside an open uncertainty record: the kind of informatio
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-verify claims, correct the count, report observations (`REQ-001`, `REQ-003`) | Pending | — | — | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` |
-| 2 | Run gates, quality check, freshness check, and unchanged regressions (`REQ-004`) | Pending | — | — | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` |
+| 1 | Re-verify claims, correct the count, report observations (`REQ-001`, `REQ-003`) | In Progress | — | — | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` |
+| 2 | Run gates, quality check, freshness check, and unchanged regressions (`REQ-004`) | In Progress | — | — | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` |
 | 3 | Deploy hand-off | Pending | — | — | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` |
 
 ### Blocker Log
@@ -136,7 +137,7 @@ One factual correction inside an open uncertainty record: the kind of informatio
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | N/A: no separate Unknown or Risk issue filed; UNK-01 and UNK-02 are non-blocking | — | — | — | — |
+| implementations/20261220-170705_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -156,3 +157,5 @@ One factual correction inside an open uncertainty record: the kind of informatio
 | REQ-002 | Constraints and Acceptance Criteria; no other claim changes, record stays open (checked in Step 2) | N/A: verification only, no file row | Phase 1 | AC-2 | — | Confirmed by repository evidence |
 | REQ-003 | Required Changes and AI Implementation Instruction; verification findings outside the count reported not absorbed (`scripts/db/helper.py:153`, `:167-170`, `scripts/db/models.py:216`) (checked in Step 3) | N/A: verification only, no file row | Phase 1 | AC-3 | — | Confirmed by repository evidence |
 | REQ-004 | Testing Expectations; documentation gates and evidence freshness for the changed file (checked in Step 2) | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Phase 2 | AC-4 | T-1, T-3 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-170705 -->
