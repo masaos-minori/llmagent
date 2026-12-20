@@ -33,7 +33,6 @@ def _make_ctx() -> MagicMock:
     ctx.conv.llm_url = "http://llm-test"
     ctx.conv.history = []
     ctx.stats.stat_turns = 1
-    ctx.stats.stat_latency = {}
     ctx.stats.stat_input_tokens = None
     ctx.stats.stat_output_tokens = None
     ctx.stats.stat_tool_errors = 0

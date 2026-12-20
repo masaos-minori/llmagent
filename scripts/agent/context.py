@@ -283,8 +283,6 @@ class RuntimeStats:
     stat_turns: int = 0
     stat_tool_calls: int = 0
     stat_tool_errors: int = 0
-    # Per-step latency samples (seconds); keyed by step name
-    stat_latency: dict[str, list[float]] = field(default_factory=dict)
     # LLM token usage accumulated across turns; None = endpoint did not return usage
     stat_input_tokens: int | None = None
     stat_output_tokens: int | None = None
@@ -304,7 +302,6 @@ class RuntimeStats:
         self.stat_turns = 0
         self.stat_tool_calls = 0
         self.stat_tool_errors = 0
-        self.stat_latency = {}
         self.stat_input_tokens = None
         self.stat_output_tokens = None
         self.stat_serialization_events = []

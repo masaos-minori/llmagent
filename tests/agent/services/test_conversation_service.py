@@ -31,7 +31,6 @@ def _make_ctx(
         stat_turns=5,
         stat_tool_calls=3,
         stat_tool_errors=1,
-        stat_latency={"llm": [0.1, 0.2]},
     )
     ctx.services_required.llm = None
     return ctx
@@ -83,11 +82,6 @@ class TestClearConversation:
         ctx = _make_ctx()
         await clear_conversation(ctx)
         assert ctx.stats.stat_tool_errors == 0
-
-    async def test_resets_stat_latency_to_empty_dict(self) -> None:
-        ctx = _make_ctx()
-        await clear_conversation(ctx)
-        assert ctx.stats.stat_latency == {}
 
     async def test_new_session_goes_through_the_transition_service(self) -> None:
         ctx = _make_ctx()

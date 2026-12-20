@@ -151,7 +151,6 @@ def _make_ctx() -> MagicMock:
     ctx.stats.stat_turns = (
         1  # keep > 0 so create_task is not called in first handle_turn
     )
-    ctx.stats.stat_latency = {}
     ctx.stats.stat_input_tokens = None
     ctx.stats.stat_output_tokens = None
     ctx.stats.stat_tool_errors = 0

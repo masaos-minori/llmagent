@@ -16,7 +16,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from agent.commands.mixin_base import MixinBase
-from agent.commands.models import LatencySnapshot, StatsViewModel
+from agent.commands.models import StatsViewModel
 from agent.memory.services import MemoryCounters
 from agent.services.context_view import _int_safe, format_repository_context_status
 
@@ -95,7 +95,6 @@ class _ConfigStatsMixin(MixinBase):
             input_tokens=ctx.stats.stat_input_tokens,
             output_tokens=ctx.stats.stat_output_tokens,
             debug_mode=ctx.conv.debug_mode,
-            latency=LatencySnapshot(data=ctx.stats.stat_latency),
             rag_db_configured=_get_rag_db_configured(),
         )
 
@@ -147,14 +146,3 @@ class _ConfigStatsMixin(MixinBase):
             self._out.write(
                 "  Hint          : Run /session rag-consistency for index integrity status"
             )
-        if stats.latency:
-            self._out.write("Latency (mean / max, N samples):")
-            for step in ["llm"]:
-                samples = stats.latency.data.get(step)
-                if not samples:
-                    continue
-                mean = sum(samples) / len(samples)
-                mx = max(samples)
-                self._out.write(
-                    f"  {step:<12}: {mean:.2f}s / {mx:.2f}s ({len(samples)} samples)"
-                )

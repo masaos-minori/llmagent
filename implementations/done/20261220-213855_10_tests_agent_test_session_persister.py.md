@@ -9,7 +9,7 @@ Frozen row 10 of `plans/20261220-141553_cmdrev011_latency-stats-no-producer.md`.
 
 ## Assumptions
 
-- Re-verified 2026-12-20 at HEAD `7dd780828`: `EXPECTED_KEYS` `:314-334` with `latency_summary` at `:328`, round-trip `test_latency_summary_floats_survive_round_trip` `:368-384` (sets state at `:370`, asserts the parsed summary at `:380`), empty-summary assertion `:876`, fixture `:98`, helper patch `:219` in `test_payload_defect_warning_carries_the_type_name` `:212`, per-test assignment `:390` in `test_capture_copies_state_once` (`TestSessionPersistenceSnapshot` at `:386`), stats construction `:846` in `TestSessionResetSummaryContract` (`:827`); the whole-document reader `:338-341` is unchanged (checked in Step 3).
+- Re-verified 2026-12-20 at HEAD `7dd780828`: `EXPECTED_KEYS` `:314-334` with latency_summary at `:328`, round-trip test_latency_summary_floats_survive_round_trip `:368-384` (sets state at `:370`, asserts the parsed summary at `:380`), empty-summary assertion `:876`, fixture `:98`, helper patch `:219` in `test_payload_defect_warning_carries_the_type_name` `:212`, per-test assignment `:390` in `test_capture_copies_state_once` (`TestSessionPersistenceSnapshot` at `:386`), stats construction `:846` in `TestSessionResetSummaryContract` (`:827`); the whole-document reader `:338-341` is unchanged (checked in Step 3).
 - The pins move in the same commit as the builder change (row 4); a partial change leaves the suite red.
 - The helper-patch case must keep its security point (write failure stays contained): retarget the patch to a helper or builder path that still exists, or fold its assertion into the containment coverage that remains.
 
@@ -39,7 +39,7 @@ Pin moves in the same commit as the source change; no new assertion is invented.
 
 ## Compatibility considerations
 
-- `tests/agent/test_diagnostic_store_security.py` does not patch this helper; its `TestLatencySummarySensitivity` name is a name-level claim handled by row 11 as a rename; this document does not change that file.
+- `tests/agent/test_diagnostic_store_security.py` does not patch this helper; its TestLatencySummarySensitivity name is a name-level claim handled by row 11 as a rename; this document does not change that file.
 
 ## Security considerations
 
@@ -71,8 +71,8 @@ Pin moves in the same commit as the source change; no new assertion is invented.
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | N/A: the producer decision is recorded at plan level (recommended removal, In Progress, UNK-01 open) | N/A | — | — | N/A: plan-level step |
-| 8 | Move the pins and retarget the helper-patch case per Procedure (REQ-006) | Pending | — | — | Same commit as row 4 |
-| 9 | Run the validation sequence including this document's gates (REQ-006, REQ-008) | Pending | — | — | Runs at the landing commit with the whole pass |
+| 8 | Move the pins and retarget the helper-patch case per Procedure (REQ-006) | Completed | 2026-12-20 | 2026-12-21 | Pins verified at HEAD `7dd780828` and moved in the same commit as row 4: `EXPECTED_KEYS` latency_summary `:328` removed, test_latency_summary_floats_survive_round_trip `:368-384` removed, empty-summary assertion `:876` removed (the builder no longer writes the key; the surrounding counter assertions in that case stay), fixture `:98`, per-test assignment `:390`, stats construction `:846`, whole-document reader `:338-341` unchanged. Deviation recorded at execution: the helper patch at `:219` in `test_payload_defect_warning_carries_the_type_name` `:212` is retargeted to `agent.session_persister._deadline_spent`, a surviving helper, so the write-failure point still runs (the patch call lands at `:218`); the read-only-mapping assertion in `test_snapshot_is_frozen` `:415` (`snap.stats.latency["x"] = ()`) was an unlisted pin the procedure did not name and it is removed because row 4 makes it false, so that case lands at `:393` |
+| 9 | Run the validation sequence including this document's gates (REQ-006, REQ-008) | Completed | 2026-12-21 | 2026-12-21 | `uv run pytest tests/agent/test_session_persister.py` green; `mock.patch` targets reach the code under test (no patched helper name remains for a removed symbol); no test in this file names the removed persisted summary |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

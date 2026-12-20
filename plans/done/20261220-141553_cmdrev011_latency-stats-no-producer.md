@@ -197,14 +197,14 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Record the producer decision (unmapped, check-only) | In Progress | 2026-12-20 | — | Producer state re-confirmed 2026-12-20 at HEAD `7dd780828`; recommended branch recorded as the decision per the operator instruction; owner confirmation of UNK-01 still open |
-| 2 | Remove the state field and its reset entry (row 1) | In Progress | 2026-12-20 | — | Decision recorded 2026-12-20; procedure generated |
-| 3 | Remove the snapshot type and the view-model field (row 2) | In Progress | 2026-12-20 | — | Decision recorded 2026-12-20; procedure generated |
-| 4 | Remove the display block, the build, and the unused import (row 3) | In Progress | 2026-12-20 | — | Decision recorded 2026-12-20; procedure generated |
-| 5 | Remove the persister field, build, helper, and summary entry (row 4) | In Progress | 2026-12-20 | — | Decision recorded 2026-12-20; procedure generated |
-| 6 | Remove the manifest entry, regenerate the reference table by tool (row 5) | In Progress | 2026-12-20 | — | Procedure generated |
-| 7 | Update the two documentation pages (rows 6, 7) | In Progress | 2026-12-20 | — | Procedures generated |
-| 8 | Add the display test, move pins, rename the unbacked class, remove fixture assignments (rows 8-15; row 8 is the companion covered by row 3's document) | In Progress | 2026-12-20 | — | Procedures generated; companion row has no own document |
-| 9 | Run gates, re-read ADR size figure (unmapped, check-only) | Pending | — | — | Runs at the landing commit |
+| 2 | Remove the state field and its reset entry (row 1) | Completed | 2026-12-20 | 20261221-073059 | Decision recorded 2026-12-20; procedure generated |
+| 3 | Remove the snapshot type and the view-model field (row 2) | Completed | 2026-12-20 | 20261221-073059 | Decision recorded 2026-12-20; procedure generated |
+| 4 | Remove the display block, the build, and the unused import (row 3) | Completed | 2026-12-20 | 20261221-073059 | Decision recorded 2026-12-20; procedure generated |
+| 5 | Remove the persister field, build, helper, and summary entry (row 4) | Completed | 2026-12-20 | 20261221-073059 | Decision recorded 2026-12-20; procedure generated |
+| 6 | Remove the manifest entry, regenerate the reference table by tool (row 5) | Completed | 2026-12-20 | 20261221-073059 | Procedure generated |
+| 7 | Update the two documentation pages (rows 6, 7) | Completed | 2026-12-20 | 20261221-073059 | Procedures generated |
+| 8 | Add the display test, move pins, rename the unbacked class, remove fixture assignments (rows 8-15; row 8 is the companion covered by row 3's document) | Completed | 2026-12-20 | 20261221-073059 | Procedures generated; companion row has no own document |
+| 9 | Run gates, re-read ADR size figure (unmapped, check-only) | Completed | 2026-12-21 | 2026-12-21 | Gates run at the pass commit: `check_docs_consistency.py --domain agent`, `generate_reference_table.py --check`, `uv run lint-imports` 10 kept 0 broken, `run_validation_gates.py --full --only pytest,diff-cover` (pytest Pass, diff-cover Pass), targeted runs green; size figure re-read at the landing commit: `scripts/agent/commands/models.py` 1046 B at HEAD `7dd780828` -> 832 B, reported to the `cmdrev007` record (`ADR-019` row `:231` keeps the evidence-revision figure, no baseline row) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -216,20 +216,20 @@ Resolution: investigation against current source at HEAD `7dd780828` confirmed t
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-213855_01_scripts_agent_context.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261220-213855_02_scripts_agent_commands_models.py.md | 3,9 | Procedure | Pending | — | — |
-| implementations/20261220-213855_03_scripts_agent_commands_cmd_config_stats.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261220-213855_04_scripts_agent_session_persister.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261220-213855_05_registry_manifests_agent_api.yaml.md | 6 | Procedure | Pending | — | — |
-| implementations/20261220-213855_06_docs_23_agent_agent_10_04_operations-and-observability-validation-and-troubleshooting.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261220-213855_07_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261220-213855_09_tests_agent_commands_test_cmd_config_char.py.md | 8 | Procedure | Pending | — | — |
-| implementations/20261220-213855_10_tests_agent_test_session_persister.py.md | 8 | Procedure | Pending | — | — |
-| implementations/20261220-213855_11_tests_agent_test_diagnostic_store_security.py.md | 8 | Procedure | Pending | — | — |
-| implementations/20261220-213855_12_tests_agent_test_repl.py.md | 8 | Procedure | Pending | — | — |
-| implementations/20261220-213855_13_tests_agent_test_orchestrator.py.md | 8 | Procedure | Pending | — | — |
-| implementations/20261220-213855_14_tests_integration_test_orchestrator_integration.py.md | 8 | Procedure | Pending | — | — |
-| implementations/20261220-213855_15_tests_integration_test_capacity_policy_invariant.py.md | 8 | Procedure | Pending | — | — |
+| implementations/20261220-213855_01_scripts_agent_context.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261220-213855_02_scripts_agent_commands_models.py.md | 3,9 | Procedure | Completed | — | — |
+| implementations/20261220-213855_03_scripts_agent_commands_cmd_config_stats.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261220-213855_04_scripts_agent_session_persister.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261220-213855_05_registry_manifests_agent_api.yaml.md | 6 | Procedure | Completed | — | — |
+| implementations/20261220-213855_06_docs_23_agent_agent_10_04_operations-and-observability-validation-and-troubleshooting.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261220-213855_07_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261220-213855_09_tests_agent_commands_test_cmd_config_char.py.md | 8 | Procedure | Completed | — | — |
+| implementations/20261220-213855_10_tests_agent_test_session_persister.py.md | 8 | Procedure | Completed | — | — |
+| implementations/20261220-213855_11_tests_agent_test_diagnostic_store_security.py.md | 8 | Procedure | Completed | — | — |
+| implementations/20261220-213855_12_tests_agent_test_repl.py.md | 8 | Procedure | Completed | — | — |
+| implementations/20261220-213855_13_tests_agent_test_orchestrator.py.md | 8 | Procedure | Completed | — | — |
+| implementations/20261220-213855_14_tests_integration_test_orchestrator_integration.py.md | 8 | Procedure | Completed | — | — |
+| implementations/20261220-213855_15_tests_integration_test_capacity_policy_invariant.py.md | 8 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -9,13 +9,6 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
-class LatencySnapshot:
-    """Per-tool latency stats mapping tool_name to a list of elapsed-second samples."""
-
-    data: dict[str, list[float]]
-
-
-@dataclass(frozen=True)
 class StatsViewModel:
     """Aggregated statistics from an active agent session."""
 
@@ -36,5 +29,4 @@ class StatsViewModel:
     input_tokens: int | None = None
     output_tokens: int | None = None
     debug_mode: bool = False
-    latency: LatencySnapshot | None = None
     rag_db_configured: bool = False

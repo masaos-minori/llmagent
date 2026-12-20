@@ -95,7 +95,6 @@ def _ctx(session_id: int | None) -> MagicMock:
     ctx.session.session_id = session_id
     ctx.session.generation = 4
     ctx.turn.current_turn_id = "turn-1"
-    ctx.stats.stat_latency = {}
     ctx.stats.stat_turns = 3
     ctx.stats.stat_tool_calls = 1
     ctx.stats.stat_tool_errors = 0
@@ -216,7 +215,7 @@ class TestPersistSessionDiagnosticsErrorText:
         )
 
         with patch(
-            "agent.session_persister._latency_summary",
+            "agent.session_persister._deadline_spent",
             side_effect=sqlite3.OperationalError(self._FAIL),
         ):
             await persister.persist_session_diagnostics()
@@ -325,7 +324,6 @@ class TestPersistSessionDiagnosticsRoundTrip:
         "output_tokens",
         "compress_count",
         "fallback_truncate_count",
-        "latency_summary",
         "workflow_count",
         "task_count",
         "retry_count",
@@ -364,30 +362,11 @@ class TestPersistSessionDiagnosticsRoundTrip:
         assert parsed["input_tokens"] == ctx.stats.stat_input_tokens
         assert parsed["output_tokens"] == ctx.stats.stat_output_tokens
 
-    @pytest.mark.asyncio
-    async def test_latency_summary_floats_survive_round_trip(self, db) -> None:
-        ctx = _ctx(1)
-        ctx.stats.stat_latency = {"tool_a": [1.5, 0.5], "tool_b": [2.0]}
-        persister = SessionPersister(
-            ctx,
-            DiagnosticStore(DiagnosticsConfig(), db_config=MIN_DB_CONFIG),
-            MagicMock(),
-        )
-
-        await persister.persist_session_diagnostics()
-
-        parsed = orjson.loads(self._stored_content(db))
-        assert parsed["latency_summary"] == {
-            "tool_a": {"count": 2, "mean_ms": 1000.0, "max_ms": 1500.0},
-            "tool_b": {"count": 1, "mean_ms": 2000.0, "max_ms": 2000.0},
-        }
-
 
 class TestSessionPersistenceSnapshot:
     def test_capture_copies_state_once(self) -> None:
         ctx = _ctx(7)
         ctx.conv.history = [{"role": "user", "content": "hello"}]
-        ctx.stats.stat_latency = {"llm": [0.5, 1.5]}
         persister = SessionPersister(ctx, MagicMock(), MagicMock())
 
         snap = persister.capture_snapshot()
@@ -396,7 +375,6 @@ class TestSessionPersistenceSnapshot:
         assert snap.generation == 4
         assert snap.turn_id == "turn-1"
         assert snap.stats.turns == 3
-        assert snap.stats.latency["llm"] == (0.5, 1.5)
         assert snap.history == ({"role": "user", "content": "hello"},)
 
     def test_history_mutation_after_capture_does_not_change_snapshot(self) -> None:
@@ -417,8 +395,6 @@ class TestSessionPersistenceSnapshot:
         snap = persister.capture_snapshot()
         with pytest.raises(AttributeError):
             snap.generation = 1  # type: ignore[misc] — frozen dataclass write is the assertion
-        with pytest.raises(TypeError):
-            snap.stats.latency["x"] = ()  # type: ignore[index] — read-only mapping write is the assertion
 
     @pytest.mark.asyncio
     async def test_persist_step_uses_the_snapshot_state(self, db) -> None:
@@ -843,7 +819,6 @@ class TestSessionResetSummaryContract:
             stat_turns=11,
             stat_tool_calls=12,
             stat_tool_errors=13,
-            stat_latency={"llm": [1.5]},
             stat_input_tokens=101,
             stat_output_tokens=202,
             stat_partial_completions=7,
@@ -873,7 +848,6 @@ class TestSessionResetSummaryContract:
         assert summary["partial_completions"] == 0
         assert summary["input_tokens"] is None
         assert summary["output_tokens"] is None
-        assert summary["latency_summary"] == {}
         # ...while the process-lifetime counters keep their carried values (AC-4).
         assert summary["parse_errors"] == 2
         assert summary["heartbeat_timeouts"] == 1
@@ -895,7 +869,6 @@ class TestSessionResetSummaryContract:
             stat_turns=1,
             stat_tool_calls=1,
             stat_tool_errors=1,
-            stat_latency={"x": [1.0]},
             stat_input_tokens=1,
             stat_output_tokens=1,
             stat_partial_completions=1,

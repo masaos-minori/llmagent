@@ -43,7 +43,6 @@ def _make_ctx(**overrides: Any) -> MagicMock:
     ctx.stats.stat_turns = 5
     ctx.stats.stat_tool_calls = 10
     ctx.stats.stat_tool_errors = 2
-    ctx.stats.stat_latency = {}
     ctx.stats.stat_input_tokens = 1000
     ctx.stats.stat_output_tokens = 500
     ctx.conv.debug_mode = False
@@ -249,6 +248,29 @@ class TestCmdStats:
         assert "Memory mode" not in out
         assert "Memory embed" not in out
         assert "Embed skips" not in out
+
+    def test_cmd_stats_prints_no_latency_section_for_an_empty_or_absent_mapping(
+        self, capsys: Any
+    ) -> None:
+        """REQ-005: without a producer the display cannot present a latency report.
+
+        The fixture leaves the mapping absent; the empty form is checked too so both
+        shapes are covered at the display boundary.
+        """
+        ctx = _make_ctx()
+        cmd = _FakeCmd(ctx)
+        view = cmd._collect_stats()
+        cmd._cmd_stats()
+        out = capsys.readouterr().out
+        assert not hasattr(view, "latency")
+        assert "Latency" not in out
+
+        ctx.stats.stat_latency = {}
+        view = cmd._collect_stats()
+        cmd._cmd_stats()
+        out = capsys.readouterr().out
+        assert not hasattr(view, "latency")
+        assert "Latency" not in out
 
     def test_cmd_stats_survives_a_failing_counter_read(self, capsys: Any) -> None:
         ctx = _make_ctx()

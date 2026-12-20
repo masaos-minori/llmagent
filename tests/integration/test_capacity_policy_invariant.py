@@ -360,7 +360,6 @@ class TestAgentMonitorEntryPoint:
                 stat_partial_completions=0,
                 stat_input_tokens=0,
                 stat_output_tokens=0,
-                stat_latency={},
             ),
             services=services,
         )

@@ -69,9 +69,7 @@ def ctx(conn: sqlite3.Connection) -> Generator[SimpleNamespace]:
         conv.system_prompt_content = SYSTEM["content"]
         conv.history = [dict(m) for m in OLD_HISTORY]
         conv.undo_floor = 2
-        stats = RuntimeStats(
-            stat_turns=4, stat_tool_calls=2, stat_latency={"llm": [1.0]}
-        )
+        stats = RuntimeStats(stat_turns=4, stat_tool_calls=2)
         tools = MagicMock()
         yield SimpleNamespace(
             session=session,
@@ -111,7 +109,6 @@ def _state_of(ctx: SimpleNamespace) -> tuple:
         ctx.conv.undo_floor,
         ctx.stats.stat_turns,
         ctx.stats.stat_tool_calls,
-        {k: list(v) for k, v in ctx.stats.stat_latency.items()},
     )
 
 
@@ -122,12 +119,11 @@ def _service(ctx: SimpleNamespace, order: list[str] | None = None):
 
 
 def _seed_all_stats(ctx: SimpleNamespace) -> None:
-    """Seed all nine RuntimeStats counters with distinct nonzero values."""
+    """Seed all eight RuntimeStats counters with distinct nonzero values."""
     stats = ctx.stats
     stats.stat_turns = 11
     stats.stat_tool_calls = 12
     stats.stat_tool_errors = 13
-    stats.stat_latency = {"llm": [1.5]}
     stats.stat_input_tokens = 101
     stats.stat_output_tokens = 202
     stats.stat_serialization_events = [{"step": "serialize", "ms": 2.0}]
@@ -140,7 +136,6 @@ def _assert_stats_fresh(stats: RuntimeStats) -> None:
     assert stats.stat_turns == 0
     assert stats.stat_tool_calls == 0
     assert stats.stat_tool_errors == 0
-    assert stats.stat_latency == {}
     assert stats.stat_input_tokens is None
     assert stats.stat_output_tokens is None
     assert stats.stat_serialization_events == []
@@ -167,7 +162,6 @@ class TestLoad:
         assert ctx.conv.undo_floor == 0
         assert ctx.stats.stat_turns == 0
         assert ctx.stats.stat_tool_calls == 0
-        assert ctx.stats.stat_latency == {}
         ctx.services.tools.set_session_id.assert_called_once_with("200")
 
     async def test_old_session_is_finalized_before_the_switch(
@@ -324,10 +318,10 @@ class TestLoad:
 
         assert excinfo.value is original
 
-    async def test_all_nine_stat_fields_are_fresh_after_load(
+    async def test_all_eight_stat_fields_are_fresh_after_load(
         self, ctx: SimpleNamespace
     ) -> None:
-        """Regression (sessrev007 REQ-008): load resets all nine RuntimeStats fields."""
+        """Regression (sessrev007 REQ-008): load resets all eight RuntimeStats fields."""
         _seed_all_stats(ctx)
         service, _, _ = _service(ctx)
 
@@ -432,10 +426,10 @@ class TestClearNew:
 
         assert _state_of(ctx) == before
 
-    async def test_all_nine_stat_fields_are_fresh_after_clear_new(
+    async def test_all_eight_stat_fields_are_fresh_after_clear_new(
         self, ctx: SimpleNamespace
     ) -> None:
-        """Regression (sessrev007 REQ-008): clear_new resets all nine RuntimeStats fields."""
+        """Regression (sessrev007 REQ-008): clear_new resets all eight RuntimeStats fields."""
         _seed_all_stats(ctx)
         service, _, _ = _service(ctx)
 

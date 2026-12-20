@@ -61,7 +61,6 @@ def _make_stats_ctx(*, enabled: bool, snapshot: Any) -> Any:
     ctx.stats.stat_parse_errors = 0
     ctx.stats.stat_input_tokens = None
     ctx.stats.stat_output_tokens = None
-    ctx.stats.stat_latency = {}
     ctx.conv.debug_mode = False
     ctx.services_required.memory = None
     ctx.services_required.llm.stat_reconnects = 0

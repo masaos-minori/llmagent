@@ -119,7 +119,7 @@ In addition to `session_summary` and `mid_turn_error`, the following `kind` valu
 
 ### Session Summary
 
-`session_summary` is a JSON document of per-session counters: turns, tool calls and errors, LLM transport counters (partial completions, parse errors, heartbeat timeouts, reconnects), token totals, compression and fallback-truncation counts, latency, and workflow counts (workflows, tasks, retries, artifact URIs). The field set is defined by the summary builder in code, not here.
+`session_summary` is a JSON document of per-session counters: turns, tool calls and errors, LLM transport counters (partial completions, parse errors, heartbeat timeouts, reconnects), token totals, compression and fallback-truncation counts and workflow counts (workflows, tasks, retries, artifact URIs). The field set is defined by the summary builder in code, not here.
 
 - The workflow fields fall back to zero or an empty list if querying the workflow DB fails.
 - `partial_sections` names the sections the summary does not assert: `workflow_counts` when the workflow read group was skipped by the deadline or its read failed.

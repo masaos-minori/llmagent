@@ -9,7 +9,7 @@ Frozen row 14 of `plans/20261220-141553_cmdrev011_latency-stats-no-producer.md`.
 
 ## Assumptions
 
-- Re-verified 2026-12-20 at HEAD `7dd780828`: fixture assignment `:67`; `test_handle_turn_records_latency_on_success` at `:318` asserting at `:330`, `test_handle_turn_records_latency_on_error` at `:333` asserting at `:342`; both assertions are `is not None` only and cannot detect a missing producer — the assertion gap that let the mapping survive without a producer (checked in Step 3).
+- Re-verified 2026-12-20 at HEAD `7dd780828`: fixture assignment `:67`; test_handle_turn_records_latency_on_success at `:318` asserting at `:330`, test_handle_turn_records_latency_on_error at `:333` asserting at `:342`; both assertions are `is not None` only and cannot detect a missing producer — the assertion gap that let the mapping survive without a producer (checked in Step 3).
 - On the recommended branch the names claim recording no code performs, so the cases are removed, not left unbacked; on the producer branch they would be retargeted to assert a recorded sample.
 
 ## Design decisions
@@ -69,8 +69,8 @@ Unbacked name-level claims removed in the same commit as the field removal (row 
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | N/A: the producer decision is recorded at plan level (recommended removal, In Progress, UNK-01 open) | N/A | — | — | N/A: plan-level step |
-| 8 | Remove the fixture assignment and the two unbacked cases per Procedure (REQ-005, REQ-006) | Pending | — | — | Runs only on the recorded branch |
-| 9 | Run the validation sequence (REQ-006, REQ-008) | Pending | — | — | Runs at the landing commit with the whole pass |
+| 8 | Remove the fixture assignment and the two unbacked cases per Procedure (REQ-005, REQ-006) | Completed | 2026-12-20 | 2026-12-21 | Pins verified at HEAD `7dd780828`; fixture `:67` assignment removed in the same commit as the state field (row 1), and test_handle_turn_records_latency_on_success `:318-331` and test_handle_turn_records_latency_on_error `:333-343` removed — their names claimed recording no code performs, backed only by the `is not None` assertions at `:330` and `:342` |
+| 9 | Run the validation sequence (REQ-006, REQ-008) | Completed | 2026-12-21 | 2026-12-21 | `uv run pytest tests/integration/test_orchestrator_integration.py` green (integration marker excluded by the default filter, so the file was run directly); no name-level recording claim remains in this file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

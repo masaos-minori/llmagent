@@ -10,7 +10,7 @@ Frozen row 7 of `plans/20261220-141553_cmdrev011_latency-stats-no-producer.md`. 
 ## Assumptions
 
 - Re-verified 2026-12-20 at HEAD `7dd780828`: `:122` lists latency among the persisted counters of `session_summary` and states that the field set is defined by the summary builder in code (checked in Step 3).
-- On the recorded branch the builder no longer writes `latency_summary` (row 4), so the list is false and must drop the name; the field set itself is not restated.
+- On the recorded branch the builder no longer writes latency_summary (row 4), so the list is false and must drop the name; the field set itself is not restated.
 
 ## Design decisions
 
@@ -68,8 +68,8 @@ Documentation-only edit under the document-quality and consistency gates.
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | N/A: the producer decision is recorded at plan level (recommended removal, In Progress, UNK-01 open) | N/A | — | — | N/A: plan-level step |
-| 7 | Remove latency from the persisted-counter list at `:122` per Procedure (REQ-004) | Pending | — | — | Runs only on the recorded branch |
-| 9 | Run the documentation gates for this page (REQ-004) | Pending | — | — | Runs at the landing commit with the whole pass |
+| 7 | Remove latency from the persisted-counter list at `:122` per Procedure (REQ-004) | Completed | 2026-12-20 | 2026-12-21 | Pin verified at HEAD `7dd780828` and edited: the `session_summary` counter list no longer names latency; the sentence stating that the field set is defined by the summary builder in code is kept, and the field set is not restated. No historical note about the retired recording path |
+| 9 | Run the documentation gates for this page (REQ-004) | Completed | 2026-12-21 | 2026-12-21 | `uv run python tools/check_docs_consistency.py --domain agent` Pass; `uv run python tools/run_validation_gates.py` Pass. Coverage gate for this row alone is `N/A: documentation-only change; replaced by run_validation_gates.py` (the whole pass included `scripts/` changes, so the coverage run executed once for the pass) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

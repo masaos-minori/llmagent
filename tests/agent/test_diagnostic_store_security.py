@@ -147,7 +147,7 @@ class TestRAGOutcomeMasking:
         assert _stored_content(conn) == "not valid json at all"
 
 
-class TestLatencySummarySensitivity:
+class TestEventContentNoSecretLeakage:
     """Convenience event methods persist without leaking secrets."""
 
     def test_partial_completion_content_structure(self) -> None:

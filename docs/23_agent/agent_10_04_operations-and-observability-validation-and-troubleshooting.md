@@ -152,14 +152,13 @@ times out.
 
 ## `/stats` Interpretation
 
-`/stats` reports turn, tool-call and error counts, LLM transport counters (reconnects, heartbeat timeouts, partial completions, parse errors), compression count, token totals and latency.
+`/stats` reports turn, tool-call and error counts, LLM transport counters (reconnects, heartbeat timeouts, partial completions, parse errors), compression count and token totals.
 
 - **Partial completions:** LLM responses interrupted during streaming are recorded. See [agent_03 Partial-Completion Model](agent_03_03_turn-processing-flow-workflow-engine.md) for details.
 - **HB timeouts:** SSE heartbeat timeouts (potential LLM overload).
 
 **Implementation Notes:**
 - `/stats` adds conditional lines for a memory consistency failure, an open memory embedding circuit (`[DEGRADED]`), and a hint to run `/session rag-consistency` when a RAG DB is configured.
-- `Latency (mean/max)` aggregates only the `"llm"` samples of `ctx.stats.stat_latency`; tool-call latencies are not included.
 
 ## Keywords
 

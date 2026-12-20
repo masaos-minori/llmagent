@@ -1,6 +1,6 @@
 ## Goal
 
-Remove the persisted latency surface: the `SessionStatsSnapshot.latency` field, its build, the `_latency_summary` helper, and the `latency_summary` entry in `session_summary` (REQ-002, REQ-008; recommended branch recorded 2026-12-20, UNK-01 open with the owner).
+Remove the persisted latency surface: the `SessionStatsSnapshot.latency` field, its build, the _latency_summary helper, and the latency_summary entry in `session_summary` (REQ-002, REQ-008; recommended branch recorded 2026-12-20, UNK-01 open with the owner).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -10,8 +10,8 @@ Frozen row 4 of `plans/20261220-141553_cmdrev011_latency-stats-no-producer.md`. 
 ## Assumptions
 
 - Re-verified 2026-12-20 at HEAD `7dd780828`: class `:94`, field `:103`, helper `:126-131`, build `:207-208`, entry `:425`, module 18625 B, graph fan-in 3 fan-out 10 matching the plan's scan revision `bc8a76223`.
-- `rules/persisted-schema-change.md` is not applicable (plan Assumptions): no DDL, no schema version, no migration; existing `session_summary` rows keep `latency_summary` and no code reads it (the only access is the whole-document reader at `tests/agent/test_session_persister.py:338-341`).
-- The pins this moves are covered by row 10's document (`EXPECTED_KEYS` `:314-334`, round-trip `:368-384`, empty-summary `:876`, fixture `:98`) and by row 11 (`TestLatencySummarySensitivity` `:150`) plus the helper-patch case at `tests/agent/test_session_persister.py:212` found during re-verification.
+- `rules/persisted-schema-change.md` is not applicable (plan Assumptions): no DDL, no schema version, no migration; existing `session_summary` rows keep latency_summary and no code reads it (the only access is the whole-document reader at `tests/agent/test_session_persister.py:338-341`).
+- The pins this moves are covered by row 10's document (`EXPECTED_KEYS` `:314-334`, round-trip `:368-384`, empty-summary `:876`, fixture `:98`) and by row 11 (TestLatencySummarySensitivity `:150`) plus the helper-patch case at `tests/agent/test_session_persister.py:212` found during re-verification.
 - No row in `tools/check_module_size_baseline.txt`; the module shrinks.
 
 ## Design decisions
@@ -72,8 +72,8 @@ Field, helper, and entry deletion in the builder; newly written rows lose the ke
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | N/A: the producer decision is recorded at plan level (recommended removal, In Progress, UNK-01 open) | N/A | — | — | N/A: plan-level step |
-| 5 | Remove the field, build, helper, and summary entry per Procedure (REQ-002) | Pending | — | — | Runs only on the recorded branch |
-| 9 | Run the validation sequence including this document's gates (REQ-004, REQ-008) | Pending | — | — | Runs at the landing commit with the whole pass |
+| 5 | Remove the field, build, helper, and summary entry per Procedure (REQ-002) | Completed | 2026-12-20 | 2026-12-21 | Landed at the pass commit as pinned at HEAD `7dd780828`: `SessionStatsSnapshot.latency` `:103`, build `:207-208`, helper _latency_summary `:126-131`, summary entry `:425`. The procedure's import check applied: `Mapping` and `MappingProxyType` became unused by the remaining code and were dropped; a stray blank line left by the removal was removed by `ruff format`. Module 18625 B at HEAD, 17780 B at landing, shrinking, no baseline row |
+| 9 | Run the validation sequence including this document's gates (REQ-004, REQ-008) | Completed | 2026-12-21 | 2026-12-21 | Newly written `session_summary` rows no longer carry latency_summary; no DDL, schema version, or migration, and the checklist is recorded as not applicable. `uv run pytest tests/agent/test_session_persister.py tests/agent/test_diagnostic_store_security.py` green after the row 10 pins moved in the same pass, including the read-only-mapping assertion in `test_snapshot_is_frozen` (`:415`) that the removed field made false and the helper-patch case retargeted from `agent.session_persister._latency_summary` `:219` to `agent.session_persister._deadline_spent` so the write-failure point still runs |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

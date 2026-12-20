@@ -25,10 +25,8 @@ from __future__ import annotations
 import logging
 import sqlite3
 import time
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Protocol, cast
 
 import orjson
@@ -100,7 +98,6 @@ class SessionStatsSnapshot:
     partial_completions: int
     input_tokens: int | None
     output_tokens: int | None
-    latency: Mapping[str, tuple[float, ...]]
 
 
 @dataclass(frozen=True)
@@ -121,21 +118,6 @@ class SessionPersistenceSnapshot:
 def _deadline_spent(deadline: float | None) -> bool:
     """Return True when a monotonic deadline has already passed (None is no deadline)."""
     return deadline is not None and time.monotonic() >= deadline
-
-
-def _latency_summary(
-    latency: Mapping[str, tuple[float, ...]],
-) -> dict[str, dict[str, float | int]]:
-    """Return per-step count, mean and max latency in milliseconds."""
-    summary: dict[str, dict[str, float | int]] = {}
-    for step, samples in latency.items():
-        if samples:
-            summary[step] = {
-                "count": len(samples),
-                "mean_ms": round(sum(samples) / len(samples) * 1000, 2),
-                "max_ms": round(max(samples) * 1000, 2),
-            }
-    return summary
 
 
 class SessionPersister:
@@ -204,9 +186,6 @@ class SessionPersister:
                 partial_completions=stats.stat_partial_completions,
                 input_tokens=stats.stat_input_tokens,
                 output_tokens=stats.stat_output_tokens,
-                latency=MappingProxyType(
-                    {k: tuple(v) for k, v in stats.stat_latency.items()}
-                ),
             ),
         )
 
@@ -422,7 +401,6 @@ class SessionPersister:
                 "fallback_truncate_count": (
                     hist_mgr.stat_fallback_truncate_count if hist_mgr is not None else 0
                 ),
-                "latency_summary": _latency_summary(stats.latency),
                 "workflow_count": workflow_count,
                 "task_count": task_count,
                 "retry_count": retry_count,

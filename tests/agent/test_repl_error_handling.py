@@ -34,7 +34,6 @@ async def test_repl_handles_diagnostic_save_error():
     stats.stat_output_tokens = 20
     stats.stat_heartbeat_timeouts = 0
     stats.stat_reconnects = 0
-    stats.stat_latency = {}
     ctx.stats = stats
 
     ctx.services = MagicMock()

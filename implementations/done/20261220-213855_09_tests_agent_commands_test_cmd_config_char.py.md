@@ -5,11 +5,11 @@ Update the fixture helper so the removed mapping is no longer set as state, keep
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-Frozen row 9 of `plans/20261220-141553_cmdrev011_latency-stats-no-producer.md`. One file is modified: this test file, the fixture assignment at `:63`.
+Frozen row 9 of `plans/20261220-141553_cmdrev011_latency-stats-no-producer.md`. One file is modified: this test file, the fixture assignment at `:64` (the row cites `:63`; corrected 2026-12-21).
 
 ## Assumptions
 
-- Re-verified 2026-12-20 at HEAD `7dd780828`: fixture assignment `:63` sets the mapping as state only; the output tests at `:254,260,278` do not assert latency (checked in Step 3).
+- Re-verified 2026-12-20 at HEAD `7dd780828`: fixture assignment `:64` (corrected 2026-12-21; the recorded `:63` was stale) sets the mapping as state only; the output tests at `:254,260,278` do not assert latency (checked in Step 3).
 - The added display test belongs to the companion row 3's document, not here.
 - The fixture must change in the same commit as the state field removal (row 1), otherwise the fixture assigns a removed attribute.
 
@@ -27,7 +27,7 @@ Frozen row 9 of `plans/20261220-141553_cmdrev011_latency-stats-no-producer.md`. 
 
 ### Procedure
 
-Remove the fixture assignment at `:63`. No test assertions change.
+Remove the fixture assignment at `:64` (corrected 2026-12-21 from the recorded `:63`). No test assertions change.
 
 ### Method
 
@@ -70,8 +70,8 @@ Fixture cleanup in the same commit as the field removal.
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | N/A: the producer decision is recorded at plan level (recommended removal, In Progress, UNK-01 open) | N/A | — | — | N/A: plan-level step |
-| 8 | Remove the fixture assignment at `:63` per Procedure (REQ-006) | Pending | — | — | Same commit as row 1 |
-| 9 | Run the validation sequence including this document's gates (REQ-006, REQ-008) | Pending | — | — | Runs at the landing commit with the whole pass |
+| 8 | Remove the fixture assignment at `:64` per Procedure (REQ-006) (corrected 2026-12-21 from `:63`) | Completed | 2026-12-20 | 2026-12-21 | Assignment removed in the same commit as the state field (row 1); the output tests at `:254,260,278` stayed green |
+| 9 | Run the validation sequence including this document's gates (REQ-006, REQ-008) | Completed | 2026-12-21 | 2026-12-21 | `uv run pytest tests/agent/commands/test_cmd_config_char.py` green; ruff format and check pass on the file; the full filtered suite ran once for the plan group |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

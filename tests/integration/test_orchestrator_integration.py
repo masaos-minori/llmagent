@@ -64,7 +64,6 @@ def _make_ctx() -> MagicMock:
     ctx.cfg.tool.tool_unavailable_repeat_max_repeats = 0
     ctx.conv = ConversationState(llm_url="http://llm-test")
     ctx.stats.stat_turns = 1
-    ctx.stats.stat_latency = {}
     ctx.stats.stat_input_tokens = None
     ctx.stats.stat_output_tokens = None
     ctx.stats.stat_tool_errors = 0
@@ -313,33 +312,6 @@ class TestCompleteTurnExecution:
             await orch.handle_turn("test")
 
         assert ctx.stats.stat_turns >= 1
-
-    @pytest.mark.asyncio
-    async def test_handle_turn_records_latency_on_success(self) -> None:
-        """Successful turns record latency in stats."""
-        ctx = _make_ctx()
-        orch = _make_orchestrator(ctx)
-
-        with patch.object(
-            orch._llm_executor,
-            "handle_llm_turn",
-            AsyncMock(return_value=TurnResult(action="continue", answer="ok")),
-        ):
-            await orch.handle_turn("test")
-
-        assert ctx.stats.stat_latency is not None
-
-    @pytest.mark.asyncio
-    async def test_handle_turn_records_latency_on_error(self) -> None:
-        """Failed turns also record latency in stats."""
-        ctx = _make_ctx()
-        orch = _make_orchestrator(ctx)
-        err = _make_err(kind="CONNECT_ERROR", partial_text="")
-
-        ctx.services_required.llm.stream = AsyncMock(side_effect=err)
-        await orch.handle_turn("test")
-
-        assert ctx.stats.stat_latency is not None
 
     @pytest.mark.asyncio
     async def test_handle_turn_stores_diagnostic_on_transport_error(self) -> None:

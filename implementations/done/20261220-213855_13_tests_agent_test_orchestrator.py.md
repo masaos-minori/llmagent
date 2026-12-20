@@ -1,20 +1,20 @@
 ## Goal
 
-Update the fixture assignments so the removed mapping is no longer set as state (REQ-006, AC-004; recommended branch recorded 2026-12-20, UNK-01 open with the owner).
+Update the fixture assignment so the removed mapping is no longer set as state (REQ-006, AC-004; recommended branch recorded 2026-12-20, UNK-01 open with the owner).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-Frozen row 12 of `plans/20261220-141553_cmdrev011_latency-stats-no-producer.md`. One file is modified: this test file, two fixture assignments.
+Frozen row 13 of `plans/20261220-141553_cmdrev011_latency-stats-no-producer.md`. One file is modified: this test file, one fixture assignment at `:154`.
 
 ## Assumptions
 
-- Re-verified 2026-12-20 at HEAD `7dd780828`: fixture assignment `:81`; `TestPersistSessionDiagnostics` at `:681` with the assignment at `:692` carrying a `"compress"` key the display cannot print and belonging to persistence, not output (checked in Step 3).
-- Persistence assertions in this file read stored content, not the mapping, so they stay green after the assignment is dropped; the pins in `tests/agent/test_session_persister.py` are row 10.
+- Re-verified 2026-12-20 at HEAD `7dd780828`: fixture assignment `:154` sets the mapping as state only; no assertion in this file names the mapping (checked in Step 3).
+- The ADR-cited cases in this file (`TestSingleLlmTurnExecutorOwnership`, `TestNoServerSideSafetyReimplementation`, `TestWorkflowLoadFailureIsFatal` in `docs/10_adr/adr_01_index.md:192,250,251`) do not read the mapping and stay green.
 
 ## Design decisions
 
-- Deletion on the recorded branch; on the producer branch the assignment would set a recorded sample instead.
+- Deletion on the recorded branch; no assertion changes.
 
 ## Alternatives considered
 
@@ -22,11 +22,11 @@ Frozen row 12 of `plans/20261220-141553_cmdrev011_latency-stats-no-producer.md`.
 
 ## Implementation
 ### Target file
-`tests/agent/test_repl.py`
+`tests/agent/test_orchestrator.py`
 
 ### Procedure
 
-Remove the mapping assignments at `:81` and `:692`. No other fixture line or assertion changes.
+Remove the mapping assignment at `:154`. No other fixture line or assertion changes.
 
 ### Method
 
@@ -34,11 +34,11 @@ Fixture cleanup in the same commit as the field removal (row 1).
 
 ### Details
 
-- The `"compress"` key question resolves with the removal; no key-domain statement remains (REQ-003).
+- Existing tests stay green.
 
 ## Compatibility considerations
 
-- No other file reads these fixtures.
+- No other file reads this fixture.
 
 ## Security considerations
 
@@ -52,7 +52,7 @@ Fixture cleanup in the same commit as the field removal (row 1).
 
 | Check | Command | Expected |
 |---|---|---|
-| Persistence tests | `uv run pytest tests/agent/test_repl.py` | Green after the fixture change |
+| Existing tests | `uv run pytest tests/agent/test_orchestrator.py` | Green after the fixture change |
 
 ## Completion criteria
 
@@ -60,7 +60,7 @@ Fixture cleanup in the same commit as the field removal (row 1).
 
 ## Out of Scope
 
-- The state field removal (row 1); the persisted pins (row 10).
+- The state field removal (row 1); the ADR-cited cases read by the ADR reference gate.
 
 ## Execution Status
 
@@ -68,8 +68,8 @@ Fixture cleanup in the same commit as the field removal (row 1).
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | N/A: the producer decision is recorded at plan level (recommended removal, In Progress, UNK-01 open) | N/A | — | — | N/A: plan-level step |
-| 8 | Remove the fixture assignments at `:81` and `:692` per Procedure (REQ-006) | Pending | — | — | Same commit as row 1 |
-| 9 | Run the validation sequence (REQ-006, REQ-008) | Pending | — | — | Runs at the landing commit with the whole pass |
+| 8 | Remove the fixture assignment at `:154` per Procedure (REQ-006) | Completed | 2026-12-20 | 2026-12-21 | Pin verified at HEAD `7dd780828`; assignment removed in the same commit as the state field (row 1) |
+| 9 | Run the validation sequence (REQ-006, REQ-008) | Completed | 2026-12-21 | 2026-12-21 | `uv run pytest tests/agent/test_orchestrator.py` green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -89,4 +89,4 @@ Fixture cleanup in the same commit as the field removal (row 1).
 - **Source plan**: `plans/20261220-141553_cmdrev011_latency-stats-no-producer.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261220-213855
-- **Related target files**: `tests/agent/test_repl.py`
+- **Related target files**: `tests/agent/test_orchestrator.py`

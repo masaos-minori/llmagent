@@ -103,11 +103,6 @@ entries:
   summary: Shared annotation base for CommandRegistry mixins.
 - file: scripts/agent/commands/models.py
   kind: class
-  name: LatencySnapshot
-  signature: class LatencySnapshot
-  summary: Per-tool latency stats mapping tool_name to a list of elapsed-second samples.
-- file: scripts/agent/commands/models.py
-  kind: class
   name: StatsViewModel
   signature: class StatsViewModel
   summary: Aggregated statistics from an active agent session.

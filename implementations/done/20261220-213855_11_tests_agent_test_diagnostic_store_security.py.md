@@ -1,6 +1,6 @@
 ## Goal
 
-Rename `TestLatencySummarySensitivity`: the class body tests that convenience event content persists without leaking secrets and never touches latency, so after the helper is removed the name is a name-level claim no code can back and is renamed rather than left in place (REQ-005, REQ-006; recommended branch recorded 2026-12-20, UNK-01 open with the owner).
+Rename TestLatencySummarySensitivity: the class body tests that convenience event content persists without leaking secrets and never touches latency, so after the helper is removed the name is a name-level claim no code can back and is renamed rather than left in place (REQ-005, REQ-006; recommended branch recorded 2026-12-20, UNK-01 open with the owner).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -69,8 +69,8 @@ Name-level cleanup in the same commit as the helper removal (row 4).
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | N/A: the producer decision is recorded at plan level (recommended removal, In Progress, UNK-01 open) | N/A | — | — | N/A: plan-level step |
-| 8 | Rename the class at `:150` per Procedure (REQ-005, REQ-006) | Pending | — | — | Name-level claim cleanup |
-| 9 | Run the validation sequence including this document's gates (REQ-006, REQ-008) | Pending | — | — | Runs at the landing commit with the whole pass |
+| 8 | Rename the class at `:150` per Procedure (REQ-005, REQ-006) | Completed | 2026-12-20 | 2026-12-21 | TestLatencySummarySensitivity `:150` renamed to `TestEventContentNoSecretLeakage` at the landing commit; rename only, the body and the docstring "Convenience event methods persist without leaking secrets" are unchanged, and the file contains no latency patch |
+| 9 | Run the validation sequence including this document's gates (REQ-006, REQ-008) | Completed | 2026-12-21 | 2026-12-21 | `uv run pytest tests/agent/test_diagnostic_store_security.py` green; the write-failure path stays covered (the real helper pin is `tests/agent/test_session_persister.py:212`, retargeted by row 10) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

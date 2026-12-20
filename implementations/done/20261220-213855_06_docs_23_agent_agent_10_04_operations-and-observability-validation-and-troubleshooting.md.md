@@ -70,8 +70,8 @@ Documentation-only edit under the document-quality and consistency gates.
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | N/A: the producer decision is recorded at plan level (recommended removal, In Progress, UNK-01 open) | N/A | — | — | N/A: plan-level step |
-| 7 | Remove the latency name at `:155` and the note at `:162` per Procedure (REQ-004) | Pending | — | — | Runs only on the recorded branch |
-| 9 | Run the documentation gates for this page (REQ-004) | Pending | — | — | Runs at the landing commit with the whole pass |
+| 7 | Remove the latency name at `:155` and the note at `:162` per Procedure (REQ-004) | Completed | 2026-12-20 | 2026-12-21 | Both pins verified at HEAD `7dd780828` and edited: the `/stats` reports sentence no longer names latency, and the `Latency (mean/max)` implementation note line is deleted. Behavior level only, no historical note (plan Documentation Impact) |
+| 9 | Run the documentation gates for this page (REQ-004) | Completed | 2026-12-21 | 2026-12-21 | `uv run python tools/check_docs_consistency.py --domain agent` Pass; `uv run python tools/run_validation_gates.py` Pass. Coverage gate for this row alone is `N/A: documentation-only change; replaced by run_validation_gates.py` (the full-suite coverage run was executed once for the whole pass because `scripts/` changed) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

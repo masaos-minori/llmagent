@@ -68,8 +68,8 @@ Fixture cleanup in the same commit as the field removal (row 1).
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | N/A: the producer decision is recorded at plan level (recommended removal, In Progress, UNK-01 open) | N/A | — | — | N/A: plan-level step |
-| 8 | Remove the fixture keyword argument at `:363` per Procedure (REQ-006) | Pending | — | — | Same commit as row 1 |
-| 9 | Run the validation sequence (REQ-006, REQ-008) | Pending | — | — | Runs at the landing commit with the whole pass |
+| 8 | Remove the fixture keyword argument at `:363` per Procedure (REQ-006) | Completed | 2026-12-20 | 2026-12-21 | Pin verified at HEAD `7dd780828`; `stat_latency={}` removed from the stats fixture in the same commit as the state field (row 1) |
+| 9 | Run the validation sequence (REQ-006, REQ-008) | Completed | 2026-12-21 | 2026-12-21 | `uv run pytest tests/integration/test_capacity_policy_invariant.py` green; the ADR-cited case `docs/10_adr/adr_01_index.md:234` (ADR-008 INV-23, `TestInvariantPerOwningPath`) stays passing, 9 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
