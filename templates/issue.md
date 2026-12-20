@@ -91,7 +91,7 @@ Concise constraints for an AI coding agent implementing this issue.
   definition and carries no Unknown.
 - `Traceability` uses `templates/traceability.md`'s full field structure, unlike the
   narrower subset `templates/unknowns-issue.md`/`templates/risks-issue.md` use — an
-  Issue is usually the pipeline's entry point (see `routing.md` "Document workflow
+  Issue is usually the pipeline's entry point (see `rules/pipeline.md` "Document workflow
   directories"), so `Source issue` and `Source requirement` are almost always `N/A`.
   Fill `Source plan` / `Source implementation procedure` only when this issue was
   filed as a follow-up discovered during a later pipeline phase (e.g. a Plan Gap found

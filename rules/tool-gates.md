@@ -3,12 +3,12 @@
 Maps a change to the checkers that must run before a task is finished. `AGENTS.md` Global Rule 9
 requires them for any `docs/` or `tools/` change; `tools/run_validation_gates.py` runs the
 path-keyed rows below automatically and its `drift` mode fails when this table and the tool's
-mapping diverge. Load this file at the end of a task that changed files, not at the start:
-`routing.md` Tools lists only the tools themselves.
+mapping diverge. Load this file only when the gate tool is unavailable, reports `Not available`,
+or omits a gate (`routing.md` Conditional load).
 
 ### When to run which tool
 
-Run the applicable checker below instead of relying on manual review alone — these scripts already
+Run the applicable checker below, not manual review alone — these scripts already
 encode the project's structural/consistency rules. Run before finishing the task, not only when a
 problem is suspected; several of these gaps (stale claims, unregistered NC markers, drifted
 descriptions) are invisible from reading the changed file alone.

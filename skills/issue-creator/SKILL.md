@@ -15,7 +15,7 @@ implementation only when the user explicitly asks for it.
 
 Exception to `rules/skill-runtime.md` Output language: write issue bodies in English, unless the user requests another language. If the target design or documentation must be Japanese, state that inside the issue.
 
-Output: one Markdown file per issue under `issues/` (see `routing.md` Document workflow
+Output: one Markdown file per issue under `issues/` (see `rules/pipeline.md` Document workflow
 directories). This skill does not post to GitHub or run `gh issue create`; filing on GitHub is
 a separate step the user must request. Markdown-safety rules: `workflow.md` Step 9b.
 

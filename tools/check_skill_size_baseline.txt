@@ -16,7 +16,7 @@
 # Re-recorded at 21269 (2026-12-19, cigat001 cycle): the ruff row states the tests/ and tools/ scope, the ids-only
 # clause, and the hook-rev SHOULD-track policy. The file was at its ceiling with 0 B headroom, so the growth must be
 # re-recorded in the same change; the ceiling equals the accepted size.
-rules/tool-gates.md	21269
+rules/tool-gates.md	21255
 # testsel001 row 9 (2026-12-15): both rows move with the text, so both were re-recorded after the moves landed --
 # code-implementation workflow.md 41471 -> 41462 B, python-test-and-fix workflow.md 27812 -> 27804 B. The Step 4 and
 # Step 10 sentences gained the tool reference and the decision detail moved to the edge files, each named Cycle scope.
@@ -26,8 +26,8 @@ rules/tool-gates.md	21269
 # Re-recorded at 40840 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
 # Re-recorded at 41135 (2026-12-19, wfopt002): Step 0 loads coding and toolchain only for a code change and the lifecycle rules by section. The ceiling equals the accepted size.
 # Re-recorded at 41055 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
-skills/code-implementation/workflow.md	41055
-skills/git-commit-and-sync/workflow.md	22914
+skills/code-implementation/workflow.md	41020
+skills/git-commit-and-sync/workflow.md	22906
 # Re-recorded at 22831 (2026-12-12, issuecite001 row 5): the Step 9c checklist gains the citation-check item
 # (REQ-004), which is one line of 79 B. The file was already at 22807 B against a 55 B headroom, so any addition
 # exceeds it and the item cannot be moved to an edge-case file -- the checklist is what every filing cycle walks.
@@ -38,7 +38,7 @@ skills/issue-creator/workflow.md	22831
 # Re-recorded at 39836 (2026-12-19, wfopt003): Step 6 states the criterion for an open ordering dependency. The ceiling equals the accepted size.
 # Re-recorded at 39953 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
 # Re-recorded at 39956 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
-skills/issue-to-plan/workflow.md	39956
+skills/issue-to-plan/workflow.md	39949
 # Re-recorded at 33891 (2026-12-18, wfimp003): Step 3c gains one bullet that names the names checklist of
 # templates/implementation-procedure.md and tools/mark_procedure_new_symbols.py (REQ-002). The file had 17 B of
 # headroom, so the sentence cannot fit. The ceiling equals the accepted size.
@@ -52,12 +52,12 @@ skills/issue-to-plan/workflow.md	39956
 # Re-recorded at 31054 (2026-12-19, wfload001): Step 0 names the quickref card and the by-Step load rule; the ceiling equals the accepted size.
 # Re-recorded at 31208 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
 # Re-recorded at 31069 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
-skills/plan-to-implementation-procedure/workflow.md	31069
-skills/python-debug-root-cause/workflow.md	30767
+skills/plan-to-implementation-procedure/workflow.md	31062
+skills/python-debug-root-cause/workflow.md	30707
 skills/python-design/workflow.md	22436
 skills/python-documentation/workflow.md	25145
 skills/python-implementation/workflow.md	24926
-skills/python-refactoring/workflow.md	20895
+skills/python-refactoring/workflow.md	20890
 # Re-recorded at 27812 (2026-11-27, cliplc012 row 11): the Test structure section gains the taxonomy
 # classification obligation (REQ-002, REQ-003), which is three lines of rule text. The file was already at its
 # 27339 B ceiling, so any addition exceeds it and the rule cannot be moved to an edge-case file -- the

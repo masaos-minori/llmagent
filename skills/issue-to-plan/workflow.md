@@ -2,7 +2,7 @@
 
 ## Workflow position
 
-See `routing.md`, section 'Document workflow directories', for the full pipeline.
+See `rules/pipeline.md` 'Document workflow directories', for the full pipeline.
 
 - Input: `issues/{filename}.md`
 - Output: `plans/{timestamp}_{id}_{slug}.md` (the Issue naming convention; `{id}` and `{slug}` are
@@ -72,8 +72,8 @@ Report an interim update only when a sub-investigation's outcome is Blocking (se
 
 ## Step 0: Load Required Instructions
 
-Read, if not already loaded this session: `routing.md`,
-`rules/ai-execution.md`, `rules/workflow-lifecycle.md`, `templates/issue.md`,
+Read, if not loaded yet: `routing.md`,
+`rules/ai-execution.md` (core load), `rules/workflow-lifecycle.md`, `templates/issue.md`,
 `rules/skill-runtime.md` (Output language, Change-impact table, Out-of-scope paths, Tool
 availability guard), `SKILL.md` and `quickref.md` (this skill); load `workflow.md` by
 Step as reached (`rules/skill-runtime.md` Pipeline skill loading order), not in full.

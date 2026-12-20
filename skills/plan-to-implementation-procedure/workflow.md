@@ -2,7 +2,7 @@
 
 ## Workflow position
 
-See `routing.md`, section 'Document workflow directories' for this pipeline; this
+See `rules/pipeline.md` 'Document workflow directories' for this pipeline; this
 skill produces the `implementations/` step.
 
 - Input: `plans/{filename}.md`
@@ -75,7 +75,7 @@ cadence, using this line format:
 
 ## Step 0: Load Required Instructions
 
-Read, if not already loaded this session: `routing.md`, `rules/ai-execution.md`,
+Read, if not loaded yet: `routing.md`, `rules/ai-execution.md` (core load),
 `rules/workflow-lifecycle.md`, `rules/skill-runtime.md` (Output language, Out-of-scope
 paths), `templates/traceability.md`, `templates/plan.md`,
 `templates/implementation-procedure.md`, `templates/execution-status.md`,

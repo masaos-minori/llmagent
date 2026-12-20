@@ -43,7 +43,7 @@ Maximum 3 attempts for the same error. After 3 failures, stop executing and repo
 
 ### Hypothesis Before Action (Think Before Act)
 
-Before editing a file or running a command, state in 1–2 sentences: why this is considered a solution and what impact scope is expected.
+Before a first attempt at a non-trivial fix, a retry after a failure, or a destructive operation, state in 1–2 sentences: why this is considered a solution and what impact scope is expected. Routine reads, searches, and edits that follow an approved procedure need no statement.
 
 ### Failure Log
 
@@ -77,7 +77,7 @@ Task → routing.md → skill + shared rules → relevant docs → execute
 ## Environment
 
 - **OS:** Linux
-- **Python:** 3.13 (`uv run`/build 実態・`requires-python`・ruff/mypy はすべて 3.13)。production venv: `/opt/llm/.venv/` (uv 管理)、dev venv: `.venv/` (リトリルート、uv 管理)。システム既定 (`uv python find`) は 3.14
+- **Python:** 3.13 (`uv run`/build 実態・`requires-python`・ruff/mypy はすべて 3.13)。production venv: `/opt/llm/.venv/` (uv 管理)、dev venv: `.venv/` (リポジトリルート、uv 管理)。システム既定 (`uv python find`) は 3.14
 - **DB:** SQLite + `sqlite-vec` extension at `/opt/llm/sqlite-vec/vec0.so`
 
 Full details (schema, config reference, service ports): `rules/env.md`

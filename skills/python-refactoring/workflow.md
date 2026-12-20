@@ -333,7 +333,7 @@ selects the gates the changed files need). At minimum:
 - When a module was split, merged, or grew: `uv run python tools/check_module_size.py`
   (`rules/tool-gates.md`). When the code under a generated-reference domain changed:
   `uv run python tools/generate_reference_table.py --check`.
-- When the target is under `tools/` rather than `scripts/`, use `routing.md` "Adding a new
+- For a target under `tools/` (not `scripts/`), use `rules/pipeline.md` "Adding a new
   tool" validation (pass the file path explicitly to `mypy`) instead of the `scripts/`
   scoped commands above.
 - Review changes with `git log` and `git diff`.

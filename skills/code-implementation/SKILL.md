@@ -20,20 +20,9 @@ tests, and (where the routing table calls for it) documentation updates. Final p
 of the issue → plan → implementation-procedure → code pipeline. Unlike the two
 upstream phases, this phase legitimately modifies source code and `docs/*.md`.
 
-## Phase overview
+## Loading order
 
-| Step | Name | Goal / AI Action |
-|---|---|---|
-| 0 | Load required instructions | Read routing, rules, and templates; the Python skills load at the end of Step 2, for code changes only. |
-| 1 | Identify the target implementation procedure file(s) | Confirm every specified path exists. |
-| 2 | Read the current implementation procedure file | Read in full, extract its Traceability values, then run pre-execution stale detection (abort if stale). |
-| 3 | Implement the feature | Verify the procedure's claims, implement, and fix all validation errors. |
-| 4 | Test the feature | Targeted tests, then the full suite once; a documentation-only cycle follows `workflow.md` Step 4. |
-| 5 | Update documentation | Only the `docs/*.md` sections `docs/00_index.md` maps to a changed file. |
-| 6 | Validate documentation | Check the Step 5 edits, or skip if none. |
-| 7 | Move the completed implementation procedure file | `git mv` only, once Steps 2-6 pass. |
-
-Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 7 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/code-implementation/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). Read a `workflow-edge.md` section the same way, with `--section` set to its full heading line (`### ...`, or `## ...` where the edge file uses it). `workflow.md` holds the full per-step procedure and multi-file processing rules and wins over the card on any difference.
+Load `quickref.md` first: it lists the ordered commands, stop conditions, and prohibitions of Steps 0 to 7 on one page. Then load a `workflow.md` Step only when it is reached, with `uv run python tools/view_md_sections.py skills/code-implementation/workflow.md --section "## Step N: {title}"` (the exact heading of the Step). A `workflow-edge.md` section is read the same way (`rules/skill-runtime.md` Pipeline skill loading order). `workflow.md` wins over the card on any difference.
 See `templates/implementation-procedure.md` for the input document's structure.
 
 ## Core Execution Rules

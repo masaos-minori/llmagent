@@ -42,7 +42,7 @@ changes already in the working tree are not this task's (Step 10).
 When the failure is in `tools/` or `tests/`, scope the commands to those paths explicitly:
 `mypy`'s configured `files` covers `scripts/`, `tests/eventbus`, and `tools` (the pre-commit mypy hook uses the
 same `files`), while CI's `ruff`/`bandit` steps run on `scripts/` only, so a bare `ruff` or `bandit` run says
-nothing about `tools/` (use `routing.md` "Adding a new tool" for a `tools/` file) or the other `tests/`
+nothing about `tools/` (use `rules/pipeline.md` "Adding a new tool" for a `tools/` file) or the other `tests/`
 directories.
 
 **Map a failing CI step to a Step** (the `lint` job in `.github/workflows/ci.yml` is the

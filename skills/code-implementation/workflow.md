@@ -2,7 +2,7 @@
 
 ## Workflow position
 
-See `routing.md`, section 'Document workflow directories'.
+See `rules/pipeline.md` 'Document workflow directories'.
 
 - Input: `implementations/{filename}.md`
 - Output: code changes, tests, and `docs/*.md` updates; the input file moved to `implementations/done/`
@@ -21,7 +21,7 @@ below still requires the full inspection that rule describes):
 | Tool | Step | Role |
 |---|---|---|
 | `tools/manage_workitem_stage.py close-implementation` | 1, 7 | `git mv`-based archival move (see below for its refusal condition) |
-| `tools/manage_workitem_stage.py set-step-status` (`set-status` for every row) | 3-6, 7 | Update the rows a step list (`--step 1,4`) or a description selects: Status, Started/Completed (`--date` fills an empty Started and sets Completed), Notes (`--notes` appends once, `--note STEP:TEXT` replaces). It refuses a malformed table row or an unknown step and writes nothing, and it overwrites the status of every selected row, so select only rows that were carried out; close the procedure afterwards with `close-implementation` (stages the rename, no commit) |
+| `tools/manage_workitem_stage.py set-step-status` (`set-status` for every row) | 3-6, 7 | Update the rows a step list (`--step 1,4`) or a description selects: Status, Started/Completed (`--date`), Notes (`--notes` appends, `--note STEP:TEXT` replaces). It writes nothing on a malformed row or unknown step, and overwrites the status of every selected row, so select only rows carried out |
 | `tools/build_batch_close_records.py`, `tools/set_step_status_batch.py` | 7 | Batch close: build the records, then set every member's rows (`workflow-edge.md` Batch mode) |
 | `tools/close_procedures_batch.py` | 7 | Verified batch close: archive with renames staged, update the Plan's `Work Items Created` rows, mark named Plan steps `Completed` on verified evidence (Step 7 "Plan Execution Status update") |
 | `tools/compute_plan_dependency_order.py` | 1 | Report-only ready or gated state of the procedure's Source plan |
@@ -67,8 +67,6 @@ move) if the target's `### Execution Status` table still has a `Pending` row, wi
   `plan-to-implementation-procedure` before that file is edited.
 - MUST NOT edit documentation before Step 5, or make code or behavior changes while
   performing Steps 5-6.
-- `rules/ai-execution.md` Global Safety Restrictions (Base) also apply (no moving existing
-  documentation files, no changing the workflow directory structure).
 
 ## Multi-file processing
 
@@ -162,7 +160,7 @@ This policy changes only when to ask the user, not what needs confirmation.
 If not already loaded, read the following before starting:
 - `routing.md`
 - `rules/workflow-lifecycle.md`, only the sections `## Global Safety Restrictions`, `## Target Validation (Step 1)`, `### Correction-and-Recheck Cycle Bound`, and `### Plan Amendment Approval Classes`, each read with `uv run python tools/view_md_sections.py rules/workflow-lifecycle.md --section "<full heading line>"`
-- `rules/ai-execution.md`
+- `rules/ai-execution.md` (core load)
 - `templates/implementation-procedure.md`
 - `templates/execution-status.md`
 - `SKILL.md`, `quickref.md` (this skill), and `rules/skill-runtime.md` (Pipeline skill loading order).
@@ -300,6 +298,8 @@ implementation procedure document itself (`implementations/{filename}.md`, via E
 before proceeding, and note the correction in the Execution Status table's Notes. MUST NOT implement around a stale description — implement against the corrected,
 source-verified understanding.
 
+This Step corrects only findings of Step 3a. A mismatch from Step 2's stale detector is never corrected here: Step 2 aborts.
+
 Apply `rules/workflow-lifecycle.md` Correction-and-Recheck Cycle Bound (re-running
 Step 3a against the corrected document); the `{artifact}` in that bound's `Blocked`
 message is "implementation procedure".
@@ -329,7 +329,7 @@ shows as modified there, and was not changed by an earlier cycle of this batch, 
 changes that are not this cycle's: stop and report
 `Blocked: {path} has uncommitted changes not from this cycle`. Another session's
 `pre-commit` run can stash unstaged files for a short time
-(`skills/git-commit-and-sync/workflow.md` Phase 6), so re-check before deciding. A path
+(`skills/git-commit-and-sync/workflow.md` Phase 6), so re-run `git status --short` once after 30 seconds; report `Blocked` only if the path still shows as modified. A path
 listed in the Notes of a member of the same Plan whose row 3 is `In Progress` counts as
 changed by an earlier cycle of this batch, including a cycle of an earlier session
 (Multi-file processing > Batch mode (plan batch), Resume). A path in the `Files:` note of this procedure's own row 1 (Progress recording, reduced cadence) counts the same way.
@@ -353,12 +353,10 @@ Also run each non-test check the procedure's `## Validation plan` lists that the
 repository-defined set above does not already cover. A listed check that cannot be run is
 recorded as `Not run: {reason}` in the row's Notes, never dropped silently.
 
-Also, for every changed non-`docs/` file, apply the rows of `rules/tool-gates.md` "When to
-run which tool" its type triggers (e.g. `tools/*.py`, `scripts/**/*.py`,
-`skills/*.md`/`rules/*.md`/`prompts/*.md`, `tests/`) — Step 6 covers `docs/*.md` only.
-A changed `tools/*.py` file also follows `routing.md` "Adding a new tool": pass the file
+The gate tool below applies the `rules/tool-gates.md` rows each changed non-`docs/` file triggers (Step 6 covers `docs/*.md`).
+A changed `tools/*.py` file follows `rules/pipeline.md` "Adding a new tool": pass the file
 path to `uv run mypy` explicitly as the narrowest check (a bare `uv run mypy` also covers `tools/` but reports every file's findings).
-Run `uv run python tools/run_validation_gates.py` (fast mode, the default) once: it selects
+Run `uv run python tools/run_validation_gates.py` (fast mode, the default) once, not the table by hand (exceptions below): it selects
 the `rules/tool-gates.md` checkers for every changed file, `docs/*.md` included (Step 4's
 documentation-only case and Step 6 reuse this run); it never sees an untracked file, so run
 `git add -N <path>` for each new file first. Run a row by hand
@@ -387,11 +385,11 @@ failure's cause is not immediately obvious, load and apply
   plus the files Step 5 edits) lies under `docs/`, `issues/`, `plans/`, or
   `implementations/`, and no file under `scripts/`, `tests/`, `tools/`, `config/`, or any
   other path changed, no test run applies (the coverage gate is recorded `N/A`). Run
-  instead `tools/run_validation_gates.py` (Step 3e's run already covers Step 3d's files; do
-  not repeat it, and Step 6 runs it once more for the files Step 5 edits), and record `N/A:
+  instead `tools/run_validation_gates.py` (Step 3e's run covers Step 3d's files; Step 6 runs it again for Step 5's edits), and record `N/A:
   documentation-only change; replaced by run_validation_gates.py` in the Notes of procedure
   row 3. A cycle whose
   changed files include any other path follows the bullets below unchanged.
+- By run unit: targeted = `select_cycle_tests.py`; full suite once (`--cov` only if `scripts/` Python changed); documentation-only = no tests; a second full run only for the cross-file conflict below.
 - Determine the targeted test scope with `tools/select_cycle_tests.py`, which delegates the run
   with the documented filter of `rules/toolchain.md` section 6. Only when the tool cannot run, use
   tests under the same module path as each changed file, plus any test found via `rg` to import a
