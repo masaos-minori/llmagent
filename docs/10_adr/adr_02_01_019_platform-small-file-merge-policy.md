@@ -303,6 +303,14 @@ approval count must be read after that edge. Per-candidate owner approval and
 a passing `uv run lint-imports` run (10 kept, 0 broken) remain mandatory before
 any merge.
 
+Re-verified 2026-12-21 at HEAD `4a55b0d88` with `tools/scan_import_graph.py`
+(Plan scan `bc8a76223` at `e15baa8d7`): `agent.commands.mixin_base` (823 B)
+has no candidate row because it is outside the candidate rule; fan-in 8, no
+cycle. The Plan recorded fan-in 7 with fan-in 8 as the consequence of the
+`cmdrev004` recommended branch; that branch landed at `2a7b753a6`, adding the
+eighth producer `token_display`, so 8 is the count at this note. The base is
+not mergeable into any mixin. (Plan `cmdrev010: mixin-base-helper-claim`.)
+
 ### Rejected as candidates (graph count exceeds one production importer)
 
 | Module | Prod importers | Reason |

@@ -10,15 +10,15 @@ Frozen row 1 of `plans/20261220-140136_cmdrev010_mixin-base-helper-claim.md`. On
 ## Assumptions
 
 - Step 3a re-verified the Plan's citations for this row against current source at HEAD `e15baa8d7`: module docstring claims at `scripts/agent/commands/mixin_base.py:3` ("all CommandRegistry mixin classes") and `:5` ("Each mixin inherits MixinBase"), class at `:19`, class docstring `:20-25` with the helper claim at `:24`, body annotations at `:27-28` (checked 2026-12-20).
-- Module 823 B, outside the `ADR-019` candidate rule by fan-in 7 (graph at HEAD, matches the Plan's scan revision `bc8a76223`); the seven inheriting modules confirmed by grep: `cmd_config_display.py`, `cmd_config_stats.py`, `cmd_context.py`, `cmd_debug.py`, `cmd_mcp.py`, `cmd_session.py`, `cmd_tooling.py`; `TokenDisplay` names the base only in a comment at `scripts/agent/commands/token_display.py:26` and does not inherit it. No row for this file exists in `tools/check_module_size_baseline.txt`, so no baseline row change.
+- Module 823 B, outside the `ADR-019` candidate rule by importer count (graph at the landing HEAD `4a55b0d88`: fan-in 8, no cycle); the eight importing modules confirmed by grep: `cmd_config_display.py`, `cmd_config_stats.py`, `cmd_context.py`, `cmd_debug.py`, `cmd_mcp.py`, `cmd_session.py`, `cmd_tooling.py`, `token_display.py`. The Plan-time reading was fan-in 7 with `TokenDisplay` named only in a comment; that comment was removed when the `cmdrev004` recommended branch landed at `2a7b753a6` and `TokenDisplay` now inherits the base at `scripts/agent/commands/token_display.py:22`, so all classes that import the base inherit it and the module docstring claims at `:3` and `:5` are true at the landing commit. All eight mixin classes of the registry mixin map inherit the base, directly or through a mixin subclass (`_ConfigMixin` through `_ConfigStatsMixin` and `_ConfigDisplayMixin`). No row for this file exists in `tools/check_module_size_baseline.txt`, so no baseline row change.
 - No test pins either docstring; the only test reference is the comment at `tests/agent/commands/test_command_blocking_offload.py:74`, which is not a pin, so the harness comment stays valid without a change.
-- The module docstring format gate is baseline-gated and the first line stays the module path, so the rewrite keeps the gate shape; the generated reference row `docs/23_agent/agent_14_reference-api-subpackages-generated.md:51` already states only the annotation-base responsibility, so it is re-checked, not edited, and the manifest rows `registry/manifests/agent_api.yaml:104-107` are regenerated, not hand-edited.
+- The module docstring format gate is baseline-gated (`tools/check_docstrings_baseline.txt:16`) and the first line stays the module path, so the change keeps the gate shape; the generated reference row `docs/23_agent/agent_14_reference-api-subpackages-generated.md:50` already states only the annotation-base responsibility, so it is re-checked, not edited, and the manifest rows `registry/manifests/agent_api.yaml:99-103` are regenerated, not hand-edited; the class docstring first line is unchanged, so both stay byte-identical.
 - The wording states the exception so it holds under both branches of the open `cmdrev004` decision (Plan Assumptions); the `CliOutputPort()` default and its override by `CommandRegistry.__init__` are unchanged.
 
 ## Design decisions
 
 - Execute the recommended removal branch (`UNK-01`): remove the claim, do not implement helpers; the class body is untouched (Plan Implementation Intent, AC-004).
-- The module docstring states the rule for the classes that inherit the base and names the exception, so the wording is decision-independent while the `cmdrev004` decision is open (REQ-002, AC-002).
+- The `cmdrev004` decision landed in code at `2a7b753a6`, so the exception the Plan wording prepared for does not exist at the landing commit: all eight importing classes inherit the base. The module docstring already states the single-declaration rule for the classes that inherit it, so only the false helper claim is removed; no wording change is added (REQ-002 satisfied by the existing rule statement).
 
 ## Alternatives considered
 
@@ -31,20 +31,7 @@ Frozen row 1 of `plans/20261220-140136_cmdrev010_mixin-base-helper-claim.md`. On
 
 ### Procedure
 
-Rewrite the module docstring lines `:3-6` and the class docstring lines `:20-25`; no other line changes, the class body at `:27-28` is untouched. Resulting module docstring:
-
-```python
-"""scripts/agent/commands/mixin_base.py
-
-Common type-annotation base for the CommandRegistry mixin classes that inherit
-it. Each class that inherits MixinBase declares the _ctx: AgentContext
-annotation once here rather than repeating it in every mixin body; the composed
-TokenDisplay does not inherit the base, so the rule is stated for the inheriting
-classes only.
-"""
-```
-
-Resulting class docstring:
+Remove the helper-claim line `:24` ("Provides shared helpers used across multiple mixins.") from the class docstring; no other line changes. The module docstring at `:1-7` stays as is because its rule statement is true at the landing commit, and the class body at `:27-28` is untouched. Resulting class docstring:
 
 ```python
     """Shared annotation base for CommandRegistry mixins.
@@ -61,11 +48,11 @@ Docstring-only change; no code line changes, so no behavior can change and the c
 ### Details
 
 - The helper claim at `:24` is the line removed from the class docstring; the remaining class docstring states only what the class declares (AC-001).
-- The exception sentence names `TokenDisplay` as the composed class that does not inherit, so the composition reads as an exception, not as a violation (Reason for Change).
+- The Plan's exception wording named `TokenDisplay` as a composed class that does not inherit; that wording is superseded at the landing commit because `class TokenDisplay(MixinBase)` at `scripts/agent/commands/token_display.py:22` came from the `cmdrev004` branch landing at `2a7b753a6`, so no exception sentence is written (full-verification revision of AC-002).
 
 ## Compatibility considerations
 
-- The seven inheriting modules read the base as annotations only; the change cannot affect them (Blast Radius).
+- The eight importing modules read the base as annotations only; the change cannot affect them (Blast Radius).
 - The comment at `tests/agent/commands/test_command_blocking_offload.py:74` describes the harness relying on the base annotation, which stays true; no test change.
 - No documentation content change; the generated reference row and the manifest rows are re-checked and regenerated, not edited (Documentation Impact). The `ADR-019` status record is carried by row 2's document in the same pass.
 
@@ -83,12 +70,12 @@ Docstring-only change; no code line changes, so no behavior can change and the c
 |---|---|---|
 | Commands suite unchanged | `uv run pytest tests/agent/commands/` | Green (REQ-004, AC-004) |
 | Gate check on the changed source file | `uv run python tools/run_validation_gates.py`; `uv run python tools/check_docs_consistency.py`; `uv run python tools/generate_reference_table.py --check` | Pass; no new lint or type-check findings; generated row `:51` stays consistent |
-| Graph unchanged | `uv run python tools/scan_import_graph.py agent.commands.mixin_base` | fan-in 7, matching the status recorded in the ADR by row 2's document (REQ-003 cross-check) |
+| Graph unchanged | `uv run python tools/scan_import_graph.py agent.commands.mixin_base` | fan-in 8 at the landing commit, matching the status recorded in the ADR by row 2's document (REQ-003 cross-check) |
 
 ## Completion criteria
 
 - No claim in the module names behavior the module does not provide (AC-001).
-- The annotation rule matches the classes that inherit the base, including the one that does not (AC-002).
+- The annotation rule matches the classes that inherit the base; at the landing commit all eight importing classes inherit it, so no exception wording is needed (AC-002, revised by full verification).
 - No source behavior changes and the commands suite stays green (AC-004).
 
 ## Out of Scope
@@ -103,9 +90,9 @@ Docstring-only change; no code line changes, so no behavior can change and the c
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | N/A: no refactoring; the docstring state was verified at the evidence revision and re-checked 2026-12-20 at HEAD `e15baa8d7` (Plan Phase 1) | N/A | — | — | N/A: preparation step |
-| 2 | Rewrite the module and class docstrings per Implementation > Procedure (REQ-001, REQ-002) | Pending | — | — | Decision recorded in the Plan's Design section before this step executes |
+| 2 | Rewrite the module and class docstrings per Implementation > Procedure (REQ-001, REQ-002) | Completed | 2026-12-21 | 2026-12-21 | Per the revised procedure: removed the helper-claim line; the module docstring stays as is because the rule statement is true at the landing commit |
 | 3 | N/A: the plan's step 3 is the ADR record (row 2, document seq 02) | N/A | — | — | N/A: the other target row's document |
-| 4 | Run the validation sequence (`rules/toolchain.md`) including the gates named in the Validation plan (REQ-004, REQ-003 cross-check) | Pending | — | — | Land with the row 2 ADR record in the same pass |
+| 4 | Run the validation sequence (`rules/toolchain.md`) including the gates named in the Validation plan (REQ-004, REQ-003 cross-check) | Completed | 2026-12-21 | 2026-12-21 | Commands suite 475 passed; `check_docstrings.py` Pass (baseline row `check_docstrings_baseline.txt:16` unchanged); `generate_reference_table.py --check` no drift; `check_docs_consistency.py --domain agent` clean; `check_adr_structure.py` clean for this file; scan fan-in 8; `lint-imports` 10 kept, 0 broken. Full-suite gate exited 1 on the first run with no failure list; two re-runs green (20213 passed), treated as a one-off incident, not reproducible |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

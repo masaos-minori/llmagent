@@ -21,7 +21,6 @@ class MixinBase:
 
     Declares _ctx so all mixin subclasses satisfy the type checker without
     each repeating 'if TYPE_CHECKING: _ctx: AgentContext'.
-    Provides shared helpers used across multiple mixins.
     """
 
     _ctx: AgentContext
