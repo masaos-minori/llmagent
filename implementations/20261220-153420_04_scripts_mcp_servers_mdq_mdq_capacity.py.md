@@ -9,7 +9,7 @@ Frozen row 4 of `plans/20261220-150331_mdqcap001_mdq-tests-read-the-process-glob
 
 ## Assumptions
 
-- Step 3a re-checked the row against current source: the tracker property is at `scripts/mcp_servers/mdq/mdq_capacity.py:66`, the freshness-gated `refresh()` at `:71`, and the measurement call at `:86`; construction performs no measurement, which the docstring at `:44` states and `tests/mcp_servers/mdq/test_mdq_capacity_wiring.py` pins.
+- Step 3a re-checked the row against current source: the tracker property is at `scripts/mcp_servers/mdq/mdq_capacity.py:66` (`@property`; the `def tracker` line is `:67`), the freshness-gated `refresh()` at `:71` with the gate test at `:80-81`, and the measurement call at `:86`; construction performs no measurement, which the docstring at `:44` states and `tests/mcp_servers/mdq/test_mdq_capacity_wiring.py` pins.
 - The integrity branch that reports `critical` at once is at `scripts/shared/capacity_metrics.py:220`, and `worst_level` contributes only measured-and-configured metrics (`scripts/db/maintenance.py:664`), so in a test run the only measured configured metric is `free_disk` (`scripts/shared/capacity_metrics.py:77`, low-water direction). This is the path the three test files read without supplying an input, and it is the fixture gap, not a defect here.
 - Report-only citation-drift findings are recorded in the Plan's Assumptions.
 
@@ -65,8 +65,8 @@ The seam and the pins (rows 1-3), `config/mdq_mcp_server.toml` thresholds, the k
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Verify the tracker and freshness-gate contract (REQ-001) | Pending | — | — | no edit |
-| 2 | Run the wiring control (REQ-006) | Pending | — | — | test-only change elsewhere |
+| 1 | Verify the tracker and freshness-gate contract (REQ-001) | Completed | — | — | no edit cycle 2026-12-20: citations confirmed (:66 @property / :67 def tracker, :71 refresh, gate at :80-81, measurement at :86, no measurement at construction, docstring :44); capacity_metrics.py:220 integrity branch and :77 low_water, maintenance.py:664 worst_level confirmed; wiring control green (11 passed); no edit |
+| 2 | Run the wiring control (REQ-006) | Completed | — | — | test-only change elsewhere cycle 2026-12-20: citations confirmed (:66 @property / :67 def tracker, :71 refresh, gate at :80-81, measurement at :86, no measurement at construction, docstring :44); capacity_metrics.py:220 integrity branch and :77 low_water, maintenance.py:664 worst_level confirmed; wiring control green (11 passed); no edit |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

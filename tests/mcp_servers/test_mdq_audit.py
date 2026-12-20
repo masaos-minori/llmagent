@@ -3,7 +3,10 @@
 Regression tests for mdq_server.py's structured audit-detail block. Verifies
 that audit `detail`/`error_type` fields are sourced from the metadata each
 `MdqService` method now returns (search_docs, index_paths, refresh_index,
-grep_docs) rather than inferred by parsing the tool's formatted output text.
+grep_docs) rather than inferred by parsing the tool's formatted output text. The
+capacity level is supplied by this file's own seam fixture rather than read from the
+process-global sampler, so no test here classifies a host measurement (REQ-002); the
+added pin states that explicitly (REQ-004).
 """
 
 from __future__ import annotations
@@ -12,11 +15,13 @@ import asyncio
 import dataclasses
 import json
 import os
+import shutil
 import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from tempfile import mkstemp
-from unittest.mock import AsyncMock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import mcp_servers.mdq.mdq_server as mdq_server_module
@@ -26,10 +31,62 @@ from mcp_servers.audit import hash_query_value, path_identifier
 from mcp_servers.mdq.indexer import index_paths
 from mcp_servers.mdq.mdq_models import IndexPathsRequest
 from mcp_servers.mdq.mdq_service import MdqService
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 from tests.mcp_servers.mdq._startup import make_startup
+
+# The host condition the pin supplies: free disk below the critical gate
+# `config/mdq_mcp_server.toml:37` declares (5000 MB), the severity that produced the
+# reported refusal. Only the pin's patched `disk_usage` returns it, so no assertion in
+# this file depends on the host filesystem.
+_CRITICAL_HOST_FREE_MB = 4_000
+_BYTES_PER_MB = 1024 * 1024
+
+
+class _SeamSampler:
+    """The capacity input this file's tests read, with no measurement (REQ-002).
+
+    `refresh()` performs no measurement, so a handler call cannot record a level from a host
+    reading inside the freshness window (`scripts/mcp_servers/mdq/mdq_capacity.py:80-81`).
+    `tracker` is this test's own tracker, pinned `ok` for store `mdq` through `record()`, which
+    records the supplied level directly on a fresh tracker
+    (`scripts/shared/capacity_metrics.py:237`). Built per test, never reused.
+    """
+
+    def __init__(self) -> None:
+        self._tracker = RevalidationTracker()
+        # Store key `mdq` (`scripts/mcp_servers/mdq/mdq_capacity.py:34`).
+        self._tracker.record("mdq", CapacityLevel.OK, True)
+
+    @property
+    def tracker(self) -> RevalidationTracker:
+        return self._tracker
+
+    def refresh(self) -> None:
+        """No measurement: the level stays the one this test supplied."""
+
+
+@pytest.fixture(autouse=True)
+def capacity_seam() -> Iterator[None]:
+    """Replace the process-global sampler for the duration of each test (REQ-002).
+
+    The guarded write handlers read only `refresh()` and `tracker`
+    (`scripts/mcp_servers/mdq/mdq_server.py:290`, `:302`), so the stand-in is the whole seam. The
+    module attribute is restored after the test, so no capacity state crosses tests inside a worker.
+    """
+    with patch.object(mdq_server_module, "_capacity", _SeamSampler()):
+        yield
+
+
+def _critical_host_free_disk() -> SimpleNamespace:
+    """The patched `shutil.disk_usage` reading a host below the critical gate would report."""
+    return SimpleNamespace(
+        total=0,
+        free=_CRITICAL_HOST_FREE_MB * _BYTES_PER_MB,
+        used=0,
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -147,6 +204,37 @@ class TestIndexPathsAudit:
         detail = _only_record(persisted_records)["details_json"]
         assert detail["indexed_count"] == "1"
         assert detail["skipped_count"] == "2"
+        assert detail["failed_count"] == "0"
+
+    def test_host_disk_condition_does_not_change_the_write_counts(
+        self,
+        service: MdqService,
+        tmp_path: Path,
+        persisted_records: Callable[[], list[dict[str, object]]],
+        client: httpx.Client,
+    ) -> None:
+        """REQ-004: the asserted counts are the shape the pinned level allows, not a host reading.
+
+        The supplied reading would classify `critical` through the real sampler and refuse the write
+        before the audit detail is built (`scripts/mcp_servers/mdq/mdq_service.py:158-176`), so this
+        test is red when the seam is absent; with the seam the write completes and the persisted
+        detail carries the counts as `test_mixed_scenario_counts` reads them.
+        """
+        valid_md = tmp_path / "valid.md"
+        valid_md.write_text("# Title\n\nBody.", encoding="utf-8")
+
+        with patch.object(
+            shutil, "disk_usage", return_value=_critical_host_free_disk()
+        ):
+            response = client.post(
+                "/v1/call_tool",
+                json={"name": "index_paths", "args": {"paths": [str(valid_md)]}},
+                headers={"x-idempotency-key": str(uuid.uuid4())},
+            )
+        assert response.status_code == 200
+        detail = _only_record(persisted_records)["details_json"]
+        assert detail["indexed_count"] == "1"
+        assert detail["skipped_count"] == "0"
         assert detail["failed_count"] == "0"
 
 

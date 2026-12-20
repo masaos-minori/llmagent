@@ -6,12 +6,15 @@ Tests against the current production schema: chunks/chunks_fts/documents/index_s
 httpx.ASGITransport for FastAPI app testing, and supplies the shared startup-configuration result
 for the test DB path instead of patching a configuration read (REQ-007). The body assertions pin
 the closed state and reason vocabularies: no absolute database path, no database-wide count, no
-database-wide timestamp, and no configuration path (REQ-003).
+database-wide timestamp, and no configuration path (REQ-003). The capacity level is supplied by
+this file's own seam fixture rather than read from the process-global sampler, so no test here
+classifies a host measurement (REQ-002).
 """
 
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterator
 from pathlib import Path
 from types import MappingProxyType
 from unittest.mock import patch
@@ -20,6 +23,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from mcp_servers.mdq import mdq_server
 from mcp_servers.mdq.startup_config import StartupConfig
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.mcp_health_contract import (
     HEALTH_REASON_SERVER_UNAVAILABLE,
     parse_health_body,
@@ -37,6 +41,47 @@ from shared.mdq_schema import (
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 
 pytestmark = pytest.mark.contract
+
+# The capacity level this file's tests read comes from its own seam, not from the
+# process-global sampler, so the ready-state assertion cannot be decided by a host
+# measurement (REQ-002).
+
+
+class _SeamSampler:
+    """The capacity input this file's tests read, with no measurement (REQ-002).
+
+    `refresh()` performs no measurement, so a handler call cannot record a level from a host
+    reading inside the freshness window (`scripts/mcp_servers/mdq/mdq_capacity.py:80-81`).
+    `tracker` is this test's own tracker, pinned `ok` for store `mdq` through `record()`, which
+    records the supplied level directly on a fresh tracker
+    (`scripts/shared/capacity_metrics.py:237`). Built per test, never reused.
+    """
+
+    def __init__(self) -> None:
+        self._tracker = RevalidationTracker()
+        # Store key `mdq` (`scripts/mcp_servers/mdq/mdq_capacity.py:34`).
+        self._tracker.record("mdq", CapacityLevel.OK, True)
+
+    @property
+    def tracker(self) -> RevalidationTracker:
+        return self._tracker
+
+    def refresh(self) -> None:
+        """No measurement: the level stays the one this test supplied."""
+
+
+@pytest.fixture(autouse=True)
+def capacity_seam() -> Iterator[None]:
+    """Replace the process-global sampler for the duration of each test (REQ-002).
+
+    The endpoint handler reads only `refresh()` and `tracker`
+    (`scripts/mcp_servers/mdq/mdq_server.py:547`, `:549`), so the stand-in is the whole seam.
+    The module attribute is restored after the test, so no capacity state crosses tests inside a
+    worker.
+    """
+    with patch.object(mdq_server, "_capacity", _SeamSampler()):
+        yield
+
 
 # The statements are the canonical source, not a copy, so a fixture cannot pass readiness on a
 # shape the canonical definitions do not define.

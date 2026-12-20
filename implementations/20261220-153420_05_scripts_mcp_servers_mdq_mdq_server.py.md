@@ -65,8 +65,8 @@ The seam and the pins (rows 1-3), `config/mdq_mcp_server.toml` thresholds, the k
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Verify the handler wiring and the import-layer contract (REQ-001, REQ-007) | Pending | — | — | no edit |
-| 2 | Run `lint-imports` and the wiring control (REQ-006) | Pending | — | — | test-only change elsewhere |
+| 1 | Verify the handler wiring and the import-layer contract (REQ-001, REQ-007) | Completed | — | — | no edit cycle 2026-12-20: call sites confirmed (:42 import, :84 and :90 module state, :290, :302, :547, :549 refresh-then-pass); lint-imports 10 kept 0 broken; graph fan-in 1 fan-out 20 no cycle; wiring control green; no edit |
+| 2 | Run `lint-imports` and the wiring control (REQ-006) | Completed | — | — | test-only change elsewhere cycle 2026-12-20: call sites confirmed (:42 import, :84 and :90 module state, :290, :302, :547, :549 refresh-then-pass); lint-imports 10 kept 0 broken; graph fan-in 1 fan-out 20 no cycle; wiring control green; no edit |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

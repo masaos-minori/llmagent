@@ -7,14 +7,18 @@ the aligned fixture passing the definition comparison rather than an accident of
 (REQ-001, AC-1). The ordinary health body reports non-sensitive state only, so these tests assert the
 state codes the body carries and that no configuration path, database path, or database-wide count
 reaches it (REQ-003). The startup result is supplied by the test rather than read from the production
-configuration, so no test depends on a host path.
+configuration, so no test depends on a host path. The capacity level is supplied by this file's own
+seam fixture rather than read from the process-global sampler, so no test here classifies a host
+measurement (REQ-002); the added pin states that explicitly (REQ-004).
 """
 
 from __future__ import annotations
 
+import shutil
 import sqlite3
+from collections.abc import Iterator
 from pathlib import Path
-from types import MappingProxyType
+from types import MappingProxyType, SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -22,6 +26,7 @@ from httpx import ASGITransport, AsyncClient
 from mcp_servers.mdq import mdq_server
 from mcp_servers.mdq.health_check import READY_CONDITION_HEALTHY
 from mcp_servers.mdq.startup_config import StartupConfig
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.mcp_health_contract import parse_health_body
 from shared.mdq_schema import MDQ_CREATE_STATEMENTS
 
@@ -30,6 +35,58 @@ from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 pytestmark = pytest.mark.contract
 
 SECRET_DIR = "/secret/path"
+
+# The host condition the pin supplies: free disk below the critical gate
+# `config/mdq_mcp_server.toml:37` declares (5000 MB), the severity that produced the
+# reported failure. Only the pin's patched `disk_usage` returns it, so no assertion in
+# this file depends on the host filesystem.
+_CRITICAL_HOST_FREE_MB = 4_000
+_BYTES_PER_MB = 1024 * 1024
+
+
+class _SeamSampler:
+    """The capacity input this file's tests read, with no measurement (REQ-002).
+
+    `refresh()` performs no measurement, so a handler call cannot record a level from a host
+    reading inside the freshness window (`scripts/mcp_servers/mdq/mdq_capacity.py:80-81`).
+    `tracker` is this test's own tracker, pinned `ok` for store `mdq` through `record()`, which
+    records the supplied level directly on a fresh tracker
+    (`scripts/shared/capacity_metrics.py:237`). Built per test, never reused.
+    """
+
+    def __init__(self) -> None:
+        self._tracker = RevalidationTracker()
+        # Store key `mdq` (`scripts/mcp_servers/mdq/mdq_capacity.py:34`).
+        self._tracker.record("mdq", CapacityLevel.OK, True)
+
+    @property
+    def tracker(self) -> RevalidationTracker:
+        return self._tracker
+
+    def refresh(self) -> None:
+        """No measurement: the level stays the one this test supplied."""
+
+
+@pytest.fixture(autouse=True)
+def capacity_seam() -> Iterator[None]:
+    """Replace the process-global sampler for the duration of each test (REQ-002).
+
+    The health handler reads only `refresh()` and `tracker`
+    (`scripts/mcp_servers/mdq/mdq_server.py:547`, `:549`), so the stand-in is the whole seam.
+    The module attribute is restored after the test, so no capacity state crosses tests inside a
+    worker.
+    """
+    with patch.object(mdq_server, "_capacity", _SeamSampler()):
+        yield
+
+
+def _critical_host_free_disk() -> SimpleNamespace:
+    """The patched `shutil.disk_usage` reading a host below the critical gate would report."""
+    return SimpleNamespace(
+        total=0,
+        free=_CRITICAL_HOST_FREE_MB * _BYTES_PER_MB,
+        used=0,
+    )
 
 
 def _create_test_db(tmp_path: Path) -> str:
@@ -119,6 +176,25 @@ class TestHealthReportsStateCodes:
     ) -> None:
         startup = _startup(_create_test_db(tmp_path), {"allowed_dirs": [str(tmp_path)]})
         _, body = await _get_health(startup)
+        report = parse_health_body(body)
+        assert report.ready is True
+        assert report.capabilities["mdq.corpus"].state == "ok"
+        assert report.degraded_reasons == ()
+
+    async def test_host_disk_condition_does_not_change_the_ready_state(
+        self, tmp_path: Path
+    ) -> None:
+        """REQ-004: the asserted result is the level the seam supplies, not a host reading.
+
+        The supplied reading would classify `critical` through the real sampler, so this test is
+        red when the seam is absent; with the seam it asserts the same shape as
+        `test_ready_body_reports_the_corpus_capability_as_ok`.
+        """
+        startup = _startup(_create_test_db(tmp_path), {"allowed_dirs": [str(tmp_path)]})
+        with patch.object(
+            shutil, "disk_usage", return_value=_critical_host_free_disk()
+        ):
+            _, body = await _get_health(startup)
         report = parse_health_body(body)
         assert report.ready is True
         assert report.capabilities["mdq.corpus"].state == "ok"

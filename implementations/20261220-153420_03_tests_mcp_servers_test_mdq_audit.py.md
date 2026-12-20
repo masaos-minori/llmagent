@@ -68,8 +68,8 @@ The three production mdq files, `config/mdq_mcp_server.toml` thresholds, the kno
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the autouse `capacity_seam` (new) fixture and the host-independence pin (REQ-002, REQ-004; Plan Phase 2 and Phase 3) | Pending | — | — | `tests/mcp_servers/test_mdq_audit.py` |
-| 2 | Run the file and the gates (REQ-003, REQ-006, REQ-007) | Pending | — | — | no docs change: `Documentation Impact` is None |
+| 1 | Add the autouse `capacity_seam` (new) fixture and the host-independence pin (REQ-002, REQ-004; Plan Phase 2 and Phase 3) | Completed | — | — | `tests/mcp_servers/test_mdq_audit.py` cycle 2026-12-20: seam and pin added; file green (17 passed), pin red when the seam is removed (mutation check shows the refusal shape); ruff format/check, bandit clean; mypy on this file reports its pre-existing object-index pattern (21 at baseline, 24 with the pin) and tests/mcp_servers is outside the mypy gate scope (files = scripts/, tests/eventbus, tools), which is clean at 713 source files |
+| 2 | Run the file and the gates (REQ-003, REQ-006, REQ-007) | Completed | — | — | no docs change: `Documentation Impact` is None cycle 2026-12-20: seam and pin added; file green (17 passed), pin red when the seam is removed (mutation check shows the refusal shape); ruff format/check, bandit clean; mypy on this file reports its pre-existing object-index pattern (21 at baseline, 24 with the pin) and tests/mcp_servers is outside the mypy gate scope (files = scripts/, tests/eventbus, tools), which is clean at 713 source files |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

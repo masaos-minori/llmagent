@@ -11,13 +11,14 @@ Frozen row 1 of `plans/20261220-150331_mdqcap001_mdq-tests-read-the-process-glob
 
 - The Plan's cause decision (fixture gap, not a code regression) is recorded in the Plan's Background with the injection demonstration as evidence; this document implements only the test side.
 - Step 3a re-verified the Plan's citations for this row against current source: `_get_health` patches only `mdq_server._cfg` (`tests/mcp_servers/mdq/test_mdq_health.py:62`), the ready assertion is at `:124`, the unchanged pin is at `:125`, and the health handler consults the module-level sampler at `scripts/mcp_servers/mdq/mdq_server.py:547` before passing `_capacity.tracker` at `:549`. No Plan correction was needed; the report-only citation-drift findings are recorded in the Plan's Assumptions.
+- Step 3a correction in this cycle (2026-12-20): the freshness-window citation below was `mdq_capacity.py:71`, which is `def refresh`; the gate itself is the `self._last_sample is not None and now - self._last_sample <= _FRESHNESS_WINDOW_SECONDS` test at `scripts/mcp_servers/mdq/mdq_capacity.py:80-81`. Corrected citation, same claim.
 - The pin is mutation-sensitive because a missing seam leaves a real sampler, and the patched host reading supplied by the pin is what that sampler would classify as `critical`; the pin stays red when the seam is removed.
 - The patched reading is classified against the thresholds `config/mdq_mcp_server.toml:36-37` declares (warning 20000 MB, critical 5000 MB), which this Plan does not change (REQ-007), so the pin's host condition is defined against the configured pair, not against a test-supplied pair.
 
 ## Design decisions
 
 - The seam is an autouse fixture restored after each test, matching the audit file's autouse convention, so xdist workers and the full selection see no cross-test capacity state (Plan Design, decision D1).
-- The stand-in supplies a level rather than pinning the existing global tracker, because a no-op `refresh` cannot be silently re-measured inside the freshness window (`scripts/mcp_servers/mdq/mdq_capacity.py:71`).
+- The stand-in supplies a level rather than pinning the existing global tracker, because a no-op `refresh` cannot be silently re-measured inside the freshness window (`scripts/mcp_servers/mdq/mdq_capacity.py:80-81`).
 
 ## Alternatives considered
 
@@ -72,8 +73,8 @@ The three production mdq files, `config/mdq_mcp_server.toml` thresholds, the kno
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the autouse `capacity_seam` (new) fixture and the host-independence pin (REQ-002, REQ-004; Plan Phase 2 and Phase 3) | Pending | — | — | `tests/mcp_servers/mdq/test_mdq_health.py` |
-| 2 | Run the file and the wiring control, then the gates (REQ-003, REQ-006, REQ-007) | Pending | — | — | no docs change: `Documentation Impact` is None |
+| 1 | Add the autouse `capacity_seam` (new) fixture and the host-independence pin (REQ-002, REQ-004; Plan Phase 2 and Phase 3) | Completed | — | — | `tests/mcp_servers/mdq/test_mdq_health.py` cycle 2026-12-20: fixture and pin added; file green with seam, pin red when seam removed (mutation check); wiring control green; ruff format/check, mypy --no-namespace-packages, bandit pass |
+| 2 | Run the file and the wiring control, then the gates (REQ-003, REQ-006, REQ-007) | Completed | — | — | no docs change: `Documentation Impact` is None cycle 2026-12-20: fixture and pin added; file green with seam, pin red when seam removed (mutation check); wiring control green; ruff format/check, mypy --no-namespace-packages, bandit pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

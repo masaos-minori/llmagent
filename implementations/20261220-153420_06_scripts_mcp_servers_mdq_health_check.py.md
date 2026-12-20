@@ -9,8 +9,8 @@ Frozen row 6 of `plans/20261220-150331_mdqcap001_mdq-tests-read-the-process-glob
 
 ## Assumptions
 
-- Step 3a re-checked the row against current source: `_corpus_capability` is at `scripts/mcp_servers/mdq/health_check.py:95`, the documented `ok`-to-`degraded` mapping sentence is at `:111`, and the mapping is applied at `:124` through `capability_state_for_level`, defined at `scripts/mcp_servers/health_response.py:56` and documented at `:70-75`. The injection demonstration confirmed the mapping behaves as documented: a supplied `critical` level reports `degraded` with the capacity reason code, an `ok` level reports `ok` with no code.
-- The observed condition stays authoritative when it already reports more than `ok` (`scripts/mcp_servers/mdq/health_check.py:112`), so the degraded and unavailable tests in the changed test files keep their existing pins unchanged (REQ-003).
+- Step 3a re-checked the row against current source: `_corpus_capability` is at `scripts/mcp_servers/mdq/health_check.py:95`, the documented `ok`-to-`degraded` mapping sentence is at `:111`, and the mapping is applied at `:124` through `capability_state_for_level`, defined at `scripts/mcp_servers/health_response.py:56`. Step 3a correction in this cycle (2026-12-20): the document cited the mapping as "documented at `:70-75`"; `:70-75` is the branch code, the docstring is at `:57-69`. Corrected citation, same claim. The injection demonstration was re-run in this cycle and behaves as documented: a supplied `critical` level reports `degraded` with the capacity reason code, `warning` reports `degraded` with no code, an `ok` or `None` level reports `ok` with no code.
+- The observed condition stays authoritative when it already reports more than `ok` (the docstring sentence at `scripts/mcp_servers/mdq/health_check.py:112`, the code at `:125-127`), so the degraded and unavailable tests in the changed test files keep their existing pins unchanged (REQ-003).
 - Report-only citation-drift findings are recorded in the Plan's Assumptions.
 
 ## Design decisions
@@ -66,8 +66,8 @@ The seam and the pins (rows 1-3), `config/mdq_mcp_server.toml` thresholds, the k
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Verify the capability composition and the documented mapping (REQ-001) | Pending | — | — | no edit |
-| 2 | Run the health tests and the mapping control (REQ-006) | Pending | — | — | test-only change elsewhere |
+| 1 | Verify the capability composition and the documented mapping (REQ-001) | Completed | — | — | no edit cycle 2026-12-20: citations confirmed with one correction (:70-75 is the branch code, the docstring is :57-69); mapping demonstration re-run: critical -> degraded + capacity_critical, warning -> degraded no code, ok/None -> ok; health test files green, wiring control green; graph fan-in 1 fan-out 11 no cycle; no edit |
+| 2 | Run the health tests and the mapping control (REQ-006) | Completed | — | — | test-only change elsewhere cycle 2026-12-20: citations confirmed with one correction (:70-75 is the branch code, the docstring is :57-69); mapping demonstration re-run: critical -> degraded + capacity_critical, warning -> degraded no code, ok/None -> ok; health test files green, wiring control green; graph fan-in 1 fan-out 11 no cycle; no edit |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

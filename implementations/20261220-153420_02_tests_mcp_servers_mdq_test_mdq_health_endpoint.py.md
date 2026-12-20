@@ -65,8 +65,8 @@ The three production mdq files, `config/mdq_mcp_server.toml` thresholds, the kno
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the autouse `capacity_seam` (new) fixture (REQ-002; Plan Phase 2) | Pending | — | — | `tests/mcp_servers/mdq/test_mdq_health_endpoint.py` |
-| 2 | Run the file and the gates (REQ-003, REQ-006, REQ-007) | Pending | — | — | no docs change: `Documentation Impact` is None |
+| 1 | Add the autouse `capacity_seam` (new) fixture (REQ-002; Plan Phase 2) | Completed | — | — | `tests/mcp_servers/mdq/test_mdq_health_endpoint.py` cycle 2026-12-20: autouse seam added, no assertion changed; file green (21 passed); full selection green (20200 passed, 1 skipped); ruff format/check, mypy --no-namespace-packages, bandit clean |
+| 2 | Run the file and the gates (REQ-003, REQ-006, REQ-007) | Completed | — | — | no docs change: `Documentation Impact` is None cycle 2026-12-20: autouse seam added, no assertion changed; file green (21 passed); full selection green (20200 passed, 1 skipped); ruff format/check, mypy --no-namespace-packages, bandit clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
