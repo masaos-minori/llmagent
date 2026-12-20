@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified document quality checker — merges check_docs_consistency.py + check_mcp_docs_consistency.py.
+"""Docs structure and format checker (claims versus source: check_docs_consistency.py).
 
 Checks are split into two categories:
     Core checks   — domain-independent structural/formatting checks

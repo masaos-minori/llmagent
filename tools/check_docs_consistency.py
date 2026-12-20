@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""check_docs_consistency.py — Unified docs consistency checker for all domains.
+"""check_docs_consistency.py — Docs-versus-source consistency checker for all domains.
 
-Consolidated from:
-  - tools/check_agent_docs_consistency.py
-  - tools/check_mcp_docs_consistency.py
-  - tools/check_rag_docs_consistency.py
-  - tools/check_deployment_docs_consistency.py
-  - tools/check_overview_docs_consistency.py
+Checks the claims of docs/*.md (ports, config keys, symbol references, command contracts)
+against config/agent.toml and scripts/. Structure and formatting of the documents are checked
+by tools/check_docs_quality.py, not here.
 
 Shares its Issue dataclass and generic checks
 (broken links, removed-file references, slash-command drift, file-path refs,

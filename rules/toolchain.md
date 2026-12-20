@@ -145,6 +145,16 @@ Full-suite runs use `-n logical` (`pytest-xdist`; each worker has its own isolat
 The `repo_scan` marker labels tests that scan the whole repository with a checker (the compatibility-checker scans, the docs-tree regression, and the five tests that run `tools/check_workitem_structure.py` over the archive, `tools/generate_reference_table.py` over the tree, and `tools/check_db_separation.py` over the repository: about 113 s of worker time, growing with the archive). Local full-suite runs deselect them with `-m "not repo_scan"`: the same checkers already run as pre-commit hooks or gates (`check_archived_status`, `generate_reference_table_check`, `check_db_separation`), and CI runs every test, including these. Run them locally (`-m repo_scan`) when the change touches one of those checkers (`tools/check_compat_shims.py`, `tools/_compat_leftover_phrases.py`, `tools/check_docs_quality.py`, `tools/check_workitem_structure.py`, `tools/generate_reference_table.py`, `tools/check_db_separation.py`) or its tests, or when the user asks.
 
 
+#### Which test tool to use
+
+| Need | Tool |
+|---|---|
+| Test scope of one implementation cycle | `tools/select_cycle_tests.py` |
+| Full suite with its coverage check, once per run unit | `tools/run_validation_gates.py --full --only pytest,diff-cover` |
+| Classify the failures of a run against the known-failure baseline | `tools/compare_test_baseline.py <junit>` (`--rerun-alone`, `--at-ref` print the verdicts) |
+| Run the selection with private writable state roots, so a test cannot touch `/opt/llm` state | `tools/run_tests_isolated.py` |
+| Run named tests at another ref (a baseline check) | `tools/compare_test_baseline.py --at-ref`; `tools/run_tests_at_ref.py <ref> <node ids>` for tests outside a run |
+
 ### 7. Diff-scoped coverage (diff-cover)
 
 ```bash
