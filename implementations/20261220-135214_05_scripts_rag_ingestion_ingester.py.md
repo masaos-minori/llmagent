@@ -80,7 +80,7 @@ N/A: no boundary or secret changes.
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 1 | Gated through the Plan Blocker Log: the embed host answers 501 on the embedding endpoint because the running llama.cpp process carries no embedding flag (re-probed 2026-12-20, `/v1/models` reports capabilities `[completion]` only); the alignment target is the value only the Phase 2 record can produce, and no local action can lift the gate (ssh to the host is refused from this workstation, `skills/deploy/workflow.md` Phase 3 excludes LLM inference servers from restart outcomes) | No | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
