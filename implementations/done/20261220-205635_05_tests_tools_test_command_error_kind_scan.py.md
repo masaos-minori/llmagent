@@ -29,10 +29,11 @@ Frozen row 5 of `plans/20261220-133103_cmdrev006_command-parse-error-unused.md`.
 
 ### Procedure
 
-Create the module following the pattern's structure: module docstring with the requirement citation (`REQ-005`, plan `plans/20261220-133103_cmdrev006_command-parse-error-unused.md`), `REPO_ROOT` from `Path(__file__).resolve().parents[2]`, `SCAN_ROOTS` as the four roots, the single scan name `CommandParseError`, and two `repo_scan` tests:
+Create the module following the pattern's structure: module docstring with the requirement citation (`REQ-005`, plan `plans/20261220-133103_cmdrev006_command-parse-error-unused.md`), `REPO_ROOT` from `Path(__file__).resolve().parents[2]`, `SCAN_ROOTS` as the four roots, the single scan name `CommandParseError`, and three `repo_scan` tests, following the pattern module's split of the repository scan from the docs scan:
 
-1. Absence scan: walk the scan roots for text files, skip cache directories, and assert no line carries the retired name; scan `docs/` separately with `is_historical_line` skips, as the pattern's `find_retired_name_hits_in_docs` does.
-2. Producer check: read the `[usage]` row at `docs/23_agent/agent_07_03_cli-and-commands-command-registry.md:83`, collect the error-kind names it lists, and assert each name has a `raise` site under `scripts/agent/commands/`; the retired name must not appear in the row.
+1. Absence scan: walk the scan roots for text files, skip cache directories, and assert no line carries the retired name.
+2. Docs absence scan: scan `docs/` separately with `is_historical_line` skips, as the pattern's `find_retired_name_hits_in_docs` does.
+3. Producer check: read the `[usage]` row, collect the error-kind names it lists, and assert each name has a `raise` site under `scripts/agent/commands/` through the `exceptions.py` class hierarchy, so a listed base class is satisfied by a raised subclass (`CommandDispatchError` through `UnknownSubcommandError`); the retired name must not appear in the row. The row is located by its list-item prefix rather than by line number, so the pin does not break when the row moves.
 
 The test reads repository text only and imports nothing from `scripts/`.
 
@@ -81,9 +82,9 @@ Read-only repository scan test, `repo_scan` marked, no imports from `scripts/`, 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the scan test module per Implementation > Procedure (REQ-005) | Pending | — | — | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes |
+| 1 | Create the scan test module per Implementation > Procedure (REQ-005) | Completed | 20261220-235440 | 20261221-000143 | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes; three `repo_scan` tests as recorded in Implementation > Procedure |
 | 2 | Tests per Validation plan | N/A | — | — | N/A: this document is the test itself |
-| 3 | Run the validation sequence (`rules/toolchain.md`) including the gates named in the Validation plan | Pending | — | — | Single-commit release unit with rows 1, 2, 3, 4 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) including the gates named in the Validation plan | Completed | — | 20261221-000143 | Scan module green when run directly (3 passed); docs consistency green; gates pass including taxonomy (no baseline entry needed); full filtered suite + diff-cover pass once for the plan group |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no documentation content change; the docs row is handled by the row 3 document |
 
 ### Blocker Log

@@ -44,8 +44,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `SubcommandSpec` | `class SubcommandSpec` | Declarative metadata for one subcommand. |
 |  | `CommandDef` | `class CommandDef` | Declarative metadata for one slash command. |
 | `scripts/agent/commands/db_session_ops.py` | `DbSessionOps` | `class DbSessionOps` | Handles session database operations: health, checkpoint, vacuum, purge, recover, retention. |
-| `scripts/agent/commands/exceptions.py` | `CommandParseError` | `class CommandParseError` | Raised when a command line cannot be parsed into a valid command. |
-|  | `CommandValidationError` | `class CommandValidationError` | Raised when parsed command arguments fail domain validation. |
+| `scripts/agent/commands/exceptions.py` | `CommandValidationError` | `class CommandValidationError` | Raised when parsed command arguments fail domain validation. |
 |  | `CommandDispatchError` | `class CommandDispatchError` | Raised when a command cannot be dispatched (e.g. unknown command name). |
 |  | `UnknownSubcommandError` | `class UnknownSubcommandError` | Raised when a slash-command subcommand name is not recognized. |
 | `scripts/agent/commands/mixin_base.py` | `MixinBase` | `class MixinBase` | Shared annotation base for CommandRegistry mixins. |

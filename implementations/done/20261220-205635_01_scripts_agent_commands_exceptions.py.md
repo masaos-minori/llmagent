@@ -89,9 +89,9 @@ Deletion only. The three retained exception classes are unchanged, the module do
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the class block per Implementation > Procedure (REQ-002) | Pending | — | — | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes |
+| 1 | Delete the class block per Implementation > Procedure (REQ-002) | Completed | 20261220-235247 | 20261221-000143 | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes; lines `:9-12` deleted, module 921 B (estimate 919 B), no baseline row change |
 | 2 | Tests per Validation plan | N/A | — | — | N/A: this row's test is the row 5 scan test, which is not a companion (named by two rows) and has its own document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) including the gates named in the Validation plan | Pending | — | — | Single-commit release unit with rows 2-5 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) including the gates named in the Validation plan | Completed | — | 20261221-000143 | Commands suite green; retired-name scan green; gates pass; mypy CI invocation clean; lint-imports 10 kept 0 broken; full filtered suite + diff-cover pass once for the plan group |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: the docs row is handled by the row 3 document; derived artifacts are regenerated, not hand-edited |
 
 ### Blocker Log

@@ -149,9 +149,9 @@ Module size notes:
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Record the removal decision (`REQ-001`) | Pending | — | — | N/A: decision recorded in this Plan's Design section |
-| 2 | Remove the class and align the rendering list (`REQ-002`, `REQ-003`) | In Progress | — | — | `scripts/agent/commands/exceptions.py`, `scripts/agent/commands/registry.py` |
-| 3 | Add the two tests and update the docs row (`REQ-004`, `REQ-005`) | In Progress | — | — | `tests/agent/commands/test_command_registry_consistency.py`, `tests/tools/test_command_error_kind_scan.py`, `docs/23_agent/agent_07_03_cli-and-commands-command-registry.md` |
-| 4 | Regenerate artifacts, run tests, checks, gates, and deploy hand-off (`REQ-006`) | Pending | — | — | `scripts/agent/commands/exceptions.py` |
+| 2 | Remove the class and align the rendering list (`REQ-002`, `REQ-003`) | Completed | — | 20261221-000340 | `scripts/agent/commands/exceptions.py`, `scripts/agent/commands/registry.py` |
+| 3 | Add the two tests and update the docs row (`REQ-004`, `REQ-005`) | Completed | — | 20261221-000340 | `tests/agent/commands/test_command_registry_consistency.py`, `tests/tools/test_command_error_kind_scan.py`, `docs/23_agent/agent_07_03_cli-and-commands-command-registry.md` |
+| 4 | Regenerate artifacts, run tests, checks, gates, and deploy hand-off (`REQ-006`) | In Progress | 20261220-235811 | — | `scripts/agent/commands/exceptions.py` Regeneration and `--check` green; targeted tests, docs checkers, fast gates, mypy CI invocation, lint-imports, full filtered suite + diff-cover pass; deploy hand-off awaits the user's request (Plan Phase 4 approval gate). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -161,10 +161,10 @@ Module size notes:
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-205635_01_scripts_agent_commands_exceptions.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261220-205635_02_scripts_agent_commands_registry.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261220-205635_03_docs_23_agent_agent_07_03_cli-and-commands-command-registry.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261220-205635_05_tests_tools_test_command_error_kind_scan.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261220-205635_01_scripts_agent_commands_exceptions.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261220-205635_02_scripts_agent_commands_registry.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261220-205635_03_docs_23_agent_agent_07_03_cli-and-commands-command-registry.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261220-205635_05_tests_tools_test_command_error_kind_scan.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

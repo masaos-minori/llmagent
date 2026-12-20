@@ -102,9 +102,9 @@ Three single-name deletions in one module; the isinstance branch and the `[usage
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the import name, the docstring name, and the tuple entry per Implementation > Procedure (REQ-003) | Pending | — | — | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes |
-| 2 | Add the tuple-content contract test in the companion file per the Companion test files section (REQ-005) | Pending | — | — | Companion of Plan row 2; covered by this document |
-| 3 | Run the validation sequence (`rules/toolchain.md`) including the gates named in the Validation plan | Pending | — | — | Single-commit release unit with rows 1, 3, 4, 5 |
+| 1 | Delete the import name, the docstring name, and the tuple entry per Implementation > Procedure (REQ-003) | Completed | 20261220-235252 | 20261221-000143 | Decision recorded in the Plan's Design section (`REQ-001`) before this step executes; `:42`, `:146`, `:152` rewritten, module 7533 B (estimate 7536 B), no baseline row change |
+| 2 | Add the tuple-content contract test in the companion file per the Companion test files section (REQ-005) | Completed | 20261220-235531 | 20261221-000143 | Companion `tests/agent/commands/test_command_registry_consistency.py`; one method added to `TestCommandErrorContract`; existing pins pass unchanged; no taxonomy baseline change |
+| 3 | Run the validation sequence (`rules/toolchain.md`) including the gates named in the Validation plan | Completed | — | 20261221-000143 | Rendering pins green; commands suite green with the added test; lint-imports 10 kept 0 broken; gates pass; full filtered suite + diff-cover pass once for the plan group |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: the docs row is handled by the row 3 document |
 
 ### Blocker Log

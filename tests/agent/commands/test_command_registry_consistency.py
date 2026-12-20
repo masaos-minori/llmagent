@@ -4,8 +4,10 @@ Validate CommandDef/handler consistency for all built-in slash commands.
 
 from __future__ import annotations
 
+import ast
 import dataclasses
 import inspect
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -266,3 +268,26 @@ class TestCommandErrorContract:
 
         assert "usage" in rendered, f"rendered as {rendered}"
         assert "error" not in rendered
+
+    def test_usage_tuple_names_only_classes_with_a_raise_site(self) -> None:
+        """REQ-005: the [usage] tuple names only error kinds with a raise site."""
+        source_path = inspect.getsourcefile(CommandRegistry) or ""
+        source = Path(source_path).read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        func = next(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "_emit_command_error"
+        )
+        tuple_literal = next(
+            node.args[1]
+            for node in ast.walk(func)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "isinstance"
+            and isinstance(node.args[1], ast.Tuple)
+        )
+        assert [elt.id for elt in tuple_literal.elts] == [
+            "CommandValidationError",
+            "CommandDispatchError",
+        ], tuple_literal

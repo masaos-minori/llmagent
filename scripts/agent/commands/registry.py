@@ -39,7 +39,6 @@ from agent.commands.command_defs import CommandDef
 from agent.commands.command_defs_list import _COMMANDS, REPL_RESERVED_COMMAND_HELP
 from agent.commands.exceptions import (
     CommandDispatchError,
-    CommandParseError,
     CommandValidationError,
 )
 from agent.context import AgentContext
@@ -143,13 +142,13 @@ class CommandRegistry(
     def _emit_command_error(self, cmd: CommandDef, exc: Exception) -> None:
         """Render and log a handler exception as a command-scoped error.
 
-        ``CommandValidationError``/``CommandParseError``/``CommandDispatchError`` (and
+        ``CommandValidationError``/``CommandDispatchError`` (and
         subclasses) render as ``[usage]``; ``sqlite3.Error`` and any other exception render
         as ``[error]`` with an explicit partial-effect note for the database case.
         """
         if isinstance(
             exc,
-            (CommandValidationError, CommandParseError, CommandDispatchError),
+            (CommandValidationError, CommandDispatchError),
         ):
             self._out.write_validation_error(str(exc))
         elif isinstance(exc, sqlite3.Error):

@@ -6,10 +6,6 @@ Domain exceptions for built-in slash-command handlers.
 from __future__ import annotations
 
 
-class CommandParseError(ValueError):
-    """Raised when a command line cannot be parsed into a valid command."""
-
-
 class CommandValidationError(ValueError):
     """Raised when parsed command arguments fail domain validation."""
 

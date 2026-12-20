@@ -83,11 +83,6 @@ entries:
     recover, retention.'
 - file: scripts/agent/commands/exceptions.py
   kind: class
-  name: CommandParseError
-  signature: class CommandParseError
-  summary: Raised when a command line cannot be parsed into a valid command.
-- file: scripts/agent/commands/exceptions.py
-  kind: class
   name: CommandValidationError
   signature: class CommandValidationError
   summary: Raised when parsed command arguments fail domain validation.
