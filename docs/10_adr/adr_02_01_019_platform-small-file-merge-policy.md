@@ -255,6 +255,20 @@ would additionally update the test import paths
 `docs/23_agent/agent_11_04_memory-module-reference-generated.md:67`, which
 `tools/generate_reference_table.py` regenerates and no one hand-edits.
 
+Re-verified 2026-12-21 at HEAD `4a55b0d88` with `tools/scan_import_graph.py`,
+matching the Plan scan `59a475fe1` (Plan `cmdrev007: commands-models-merge-candidate`):
+`agent.commands.models` fan-in 1, fan-out 0, no cycle, 1046 B; the single
+production importer is `agent.commands.cmd_config_stats`
+(`scripts/agent/commands/cmd_config_stats.py:19`). This confirms the row above
+without adjusting it. No test or tool imports the module, so a merge updates
+only the manifest rows `registry/manifests/agent_api.yaml:104,109`, the
+generated reference row
+`docs/23_agent/agent_14_reference-api-subpackages-generated.md:51`, and the
+docstring baseline row `tools/check_docstrings_baseline.txt:17` through
+regeneration, and needs no test import change. Per-candidate owner approval and
+a passing `uv run lint-imports` run (10 kept, 0 broken) remain mandatory before
+any merge.
+
 ### Rejected as candidates (graph count exceeds one production importer)
 
 | Module | Prod importers | Reason |

@@ -100,9 +100,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-run scan at landing commit, confirm match | Pending | — | — | Match already recorded at `bc8a76223` |
-| 2 | Add re-confirmation note and consequence list to Implementation References | In Progress | — | — |  |
-| 3 | Run validation gates on the changed ADR file | Pending | — | — | |
+| 1 | Re-run scan at landing commit, confirm match | Completed | — | 20261221-002256 | Match already recorded at `bc8a76223` |
+| 2 | Add re-confirmation note and consequence list to Implementation References | Completed | — | 20261221-002256 |  |
+| 3 | Run validation gates on the changed ADR file | Completed | — | 20261221-002256 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -112,7 +112,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-210550_01_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261220-210550_01_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1,2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
