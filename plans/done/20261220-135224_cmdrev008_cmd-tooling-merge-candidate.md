@@ -57,9 +57,9 @@ Record the re-verified graph reading with its scan revision in the ADR's Impleme
 The target doc is the ADR itself, already the single `Implementation Target Files` row (`docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md`, Implementation References), driven by REQ-001 and REQ-002. The command documentation describes `/plan` behavior and does not name the module, so it needs no change; the mixin map in the source docstring is the place that names the file and is part of the merge consequence list (source change, out of this Plan's scope).
 
 ## Assumptions
-- No test pins the ADR's candidate content (no `ADR-019` citation under `tests/` at the evidence revision); the ADR-file-count pins are content-insensitive, so adding a reference note does not move a pin.
+- The recorded grep claims were re-verified 2026-12-20 at HEAD `6c4f9b523` and all citations for this row are confirmed: ADR inventory row `:231` is `agent/commands/models.py` and row `:232` is `agent/commands/cmd_tooling.py` (1349 B); `cmd_tooling` fan-in 1, fan-out 1 (`agent.commands.mixin_base`), no cycle; importer import at `scripts/agent/commands/registry.py:37`, mixin map entry at `:15` (map block `:10-17`), composition block `:52-59`; test import `tests/agent/commands/test_agent_cmd_tooling.py:12`; baseline row `tools/test_taxonomy_baseline.txt:12` records the test module. The two "absent symbol" citation findings on the baseline row are artifacts: the row names the test file, not the symbols, as the Plan states. The graph reading matches the Plan's scan revision `bc8a76223`, so the record stays a confirmation. The 30-day churn count for the ADR file is 2 at HEAD, not the recorded 1; the second commit added the memrev016 re-verification note after this Plan's evidence revision, which does not affect the claim.
 - Nothing in the repository states whether other tool-related handlers are intended to join this module; the name question is left to the owner (see UNK-02), and the recommended branch is to keep the current name until the gated merge decision is made.
-- Overlap judgment (Step 8b): the ADR target row is shared with the `memrev016` and `cmdrev007` Plans in this batch; judged compatible — each Plan appends its own per-candidate note to the Implementation References (`agent/memory/retrieval_helpers.py`, `agent/commands/models.py`, `agent/commands/cmd_tooling.py`), no design contradiction on the file.
+- Overlap judgment (Step 8b): the ADR target row is shared with the `cmdrev009` and `cmdrev010` Plans still Frozen in this batch (`cmdrev007` was archived after its procedures were generated, and its per-candidate note is not yet written to the ADR); judged compatible — each Plan appends its own per-candidate note to the Implementation References (`agent/commands/cmd_tooling.py`, `agent/commands/token_display.py`, `agent/commands/mixin_base.py`), no design contradiction on the file, execute in memo filename order (this Plan next after `cmdrev007`, each note appended without editing another plan's note). The memrev016 contribution is already in the file at HEAD.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -70,7 +70,7 @@ The target doc is the ADR itself, already the single `Implementation Target File
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
 |---|---|---|---|---|---|
-| `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | Modify | Documentation-only; read by the ADR structure/reference gates | 1 | 1 | None: documentation-only, no deployed file affected |
+| `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | Modify | Documentation-only; read by the ADR structure/reference gates | 2 | 1 | None: documentation-only, no deployed file affected |
 
 ## Design
 Path A (single documentation row, direct verification of the candidate and its immediate dependencies). The record is appended to the ADR's Implementation References as a per-candidate re-confirmation, in the form the ADR already uses for its inventory (count with scan revision), plus the consequence list the ADR row lacks: the mixin map line, the test import path, the taxonomy baseline row, and the surviving names after a merge (`_ToolingMixin`, `_cmd_plan`; the module name itself disappears with the file). The candidate table itself is not adjusted because the count matches. A future merge plan is written from this record and must keep `skills/DESIGN.md` at 10 kept contracts, 0 broken, re-run at the approved merge.
@@ -103,7 +103,7 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Re-run scan at landing commit, confirm match | Pending | — | — | Match already recorded at `bc8a76223` |
-| 2 | Add re-confirmation note and consequence list to Implementation References | Pending | — | — | |
+| 2 | Add re-confirmation note and consequence list to Implementation References | In Progress | — | — |  |
 | 3 | Run validation gates on the changed ADR file | Pending | — | — | |
 
 ### Blocker Log
@@ -114,7 +114,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261220-211320_01_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1,2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -132,3 +132,5 @@ N/A: no release unit
 | REQ-001 | Background, Acceptance Criteria (scan output at landing commit); `scan_import_graph.py` output at `bc8a76223` | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 1, 2 | AC-001 | scan re-run at landing commit | Confirmed by repository evidence |
 | REQ-002 | Background (mixin map `:15`, test import `:12`, taxonomy row `:12`, handler `:16-38`); Required Changes | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 2 | AC-002 | recorded citations in this Plan; no behavior test | Explicit in code / Confirmed by repository evidence |
 | REQ-003 | Constraints, Testing Expectations (`lint-imports` baseline), Unresolved Questions, registry size measurement | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 2, 3 | AC-003 | `uv run lint-imports` (10 kept, 0 broken); ADR gates | Needs confirmation |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261220-211320 -->
