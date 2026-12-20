@@ -64,8 +64,8 @@ Extend existing cases in place; no new reader helper.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Test-file row: cases are the change itself |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-20 | 2026-12-20 | Files: `tests/mcp_servers/shell/test_readiness_agreement.py` |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-20 | 2026-12-20 | Targeted agreement + posture-gate runs green (53); unit full suite Pass (rc=0), diff-cover Pass. Assumption line 14 corrected: `classify_capabilities` reads the published entries, so a probe querying a prerequisite name lists `shell.execution` in `degraded_optional`; production queries pass the catalog capability (excluded), so no production decision moved (AC-4) — assertion updated with that comment |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

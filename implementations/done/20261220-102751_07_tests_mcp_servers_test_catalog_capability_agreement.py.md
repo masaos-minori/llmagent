@@ -11,7 +11,7 @@ Create the catalog-and-server agreement test: read every `[server.*]` entry of `
 ## Assumptions
 
 - This document executes after rows 1 and 2 land (Plan Phase 3 follows Phase 1), so the shell pairing (`SHELL_CAPABILITY` plus the `declared_capabilities` argument) is present in the source it reads.
-- The publishers' pairings are the shipped ones: `MDQ_CAPABILITY` at `scripts/mcp_servers/mdq/health_check.py:54` passed at line 148, and `_github_capabilities` at `scripts/mcp_servers/github/github_server.py:153` passing `capabilities=capabilities` at line 218.
+- The publishers' pairings are the shipped ones: `MDQ_CAPABILITY` at `scripts/mcp_servers/mdq/health_check.py:54` passed on the handler's `make_health_response` call, and `_github_capabilities` at `scripts/mcp_servers/github/github_server.py:153` passing `capabilities=capabilities` on its health handler's call.
 
 ## Design decisions
 
@@ -26,7 +26,7 @@ Create the catalog-and-server agreement test: read every `[server.*]` entry of `
 
 ## Implementation
 ### Target file
-`tests/mcp_servers/test_catalog_capability_agreement.py` (new)
+`tests/mcp_servers/test_catalog_capability_agreement.py`
 ### Procedure
 Module-level: load `config/tool_catalog.toml` with the standard-library tomllib reader; define `PUBLISHERS` (new) and `EXEMPTIONS` (new) covering exactly the ten catalog keys (`file_read`, `file_write`, `file_delete`, `rag_pipeline`, `cicd`, `mdq`, `git`, `shell`, `github`, `web_search`); mark the module `pytest.mark.contract` like `tests/mcp_servers/shell/test_readiness_agreement.py`.
 ### Method
@@ -58,7 +58,7 @@ Cases, each asserting one pairing invariant:
 |---|---|---|
 | Contract as shipped | `uv run pytest tests/mcp_servers/test_catalog_capability_agreement.py` | All cases pass for the ten shipped entries |
 | Rename tripwire (AC-4) | edit `config/tool_catalog.toml:111` to a perturbed name, rerun the file, then `git checkout -- config/tool_catalog.toml` | The publisher case for shell fails with the perturbed name, and the file is byte-identical after the revert |
-| Drop tripwire | temporarily remove the `capabilities=` line at `scripts/mcp_servers/github/github_server.py:218`, rerun, revert | The publisher case for github fails |
+| Drop tripwire | temporarily remove the `capabilities=capabilities` argument from the health handler's `make_health_response` call in `scripts/mcp_servers/github/github_server.py`, rerun, revert | The publisher case for github fails |
 
 ## Completion criteria
 
@@ -73,8 +73,8 @@ Cases, each asserting one pairing invariant:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Includes the two named perturbation checks, each reverted immediately |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-20 | 2026-12-20 | New file `tests/mcp_servers/test_catalog_capability_agreement.py` (13 cases: classification, catalog self-consistency, 3 publishers, shell constant tripwire, 7 exemptions) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-20 | 2026-12-20 | Shipped-state run 13 passed; 3 perturbation checks each failed exactly the named case and reverted byte-clean: perturbed `required_capability` (shell publisher + catalog self-consistency), dropped github `capabilities=` (github publisher), appended unclassified `[server.dummy]` (classification case); fast gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

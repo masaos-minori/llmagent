@@ -333,10 +333,10 @@ class TestCheckUniqueAdrIds:
     def test_real_adr_files_give_unique_ids(self) -> None:
         adr_dir = Path(__file__).resolve().parents[2] / "docs" / "10_adr"
         files = sorted(adr_dir.glob("adr_02_*.md"))
-        assert len(files) == 17
+        assert len(files) == 18
         ids = [m.group(1) for f in files if (m := ADR_ID_RE.match(f.name))]
-        assert len(ids) == 17
-        assert len(set(ids)) == 17
+        assert len(ids) == 18
+        assert len(set(ids)) == 18
         assert check_unique_adr_ids(files) == []
 
     def test_non_adr_files_are_ignored(self, tmp_path: Path) -> None:

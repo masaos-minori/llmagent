@@ -335,7 +335,41 @@ class TestPrerequisiteReadiness:
             for entry in body["capabilities"].values()
         )
         assert isinstance(body["counts"], dict)
-        assert body["counts"][READINESS_COUNT_PROVEN] == len(body["capabilities"])
+        # The declared capability name (mcpready001 row 2) is not a prerequisite, so the proven
+        # count is compared with the prerequisite entries and the declared name is asserted
+        # as its own entry.
+        prerequisite_entries = set(body["capabilities"]) - {
+            shell_server.SHELL_CAPABILITY
+        }
+        assert body["counts"][READINESS_COUNT_PROVEN] == len(prerequisite_entries)
+        assert shell_server.SHELL_CAPABILITY in body["capabilities"]
+
+    def test_a_ready_body_publishes_the_declared_capability_ok(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The catalog name `shell.execution` is published beside the prerequisite entries
+        with the derivation's proven state (Plan AC-1, AC-3)."""
+        monkeypatch.setattr(shell_server, "audit_client_available", lambda: True)
+        body = _health_body(client)
+        entry = _capability_entry(body, shell_server.SHELL_CAPABILITY)
+
+        assert entry is not None
+        assert entry["state"] == CAPABILITY_STATE_OK
+        assert entry["reason_code"] is None
+        # The prerequisite entries are unchanged next to it.
+        assert _capability_entry(body, "audit_writer_readiness") is not None
+
+    def test_a_refused_prerequisite_reports_the_declared_capability_as_unavailable(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The declared name carries the derivation's own state and first code (Decision D2):
+        a refused prerequisite yields `unavailable` for the name, not `ok` (Plan AC-3)."""
+        body = _observed_body(client, monkeypatch, shell_cwd_allowed_dirs=[])
+        entry = _capability_entry(body, shell_server.SHELL_CAPABILITY)
+
+        assert entry is not None
+        assert entry["state"] == CAPABILITY_STATE_UNAVAILABLE
+        assert entry["reason_code"] == REASON_CWD_NOT_VALIDATED
 
     def test_sh_absence_does_not_change_readiness(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch

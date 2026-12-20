@@ -93,6 +93,15 @@ tools provide, and the Agent derives which one is required from the catalog entr
 declares no capabilities at all keeps the reading rule for bodies without a capability block: its
 `ready` flag is the proof of readiness.
 
+Current production state: a required server whose catalog `required_capability` must be proven
+publishes that exact name in its own health capability block — shell (`shell.execution`), mdq
+(`mdq.corpus`), and github (`github.operations`, beside the optional `github.api`) — while the
+remaining seven servers (the three file servers, rag_pipeline, cicd, git, web_search) publish no
+capability block today and stay legacy-read. The pairing between the catalog names and the server
+modules is enforced by the contract test `tests/mcp_servers/test_catalog_capability_agreement.py`:
+a new server must either publish its catalog name there or be recorded as exempt in that test with
+a reason.
+
 ## Capability Health States
 
 Each entry of the capability block carries one of three states, a closed vocabulary:

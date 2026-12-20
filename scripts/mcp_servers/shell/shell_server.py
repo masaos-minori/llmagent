@@ -87,6 +87,9 @@ logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 SHELL_SERVER_KEY = "shell"
 SHELL_OWN_CONFIG_FILE = "shell_mcp_server.toml"
+# The capability the tool catalog names for shell (`config/tool_catalog.toml`), so the state the
+# server reports is the state the Agent's startup proof reads.
+SHELL_CAPABILITY = "shell.execution"
 
 _cfg: ShellConfig = ShellConfig.load()
 _service: ShellService = build_service(load_shell_policy())
@@ -289,6 +292,7 @@ async def health() -> JSONResponse:
         security=_security_posture,
         prerequisites=_shell_prerequisites(_cfg, dedup_details),
         counts=_shell_counts(_cfg),
+        declared_capabilities=(SHELL_CAPABILITY,),
     )
     return result
 

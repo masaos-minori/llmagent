@@ -61,8 +61,8 @@ One inserted paragraph; do not restate the rule that already sits above it.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-20 | 2026-12-20 | One status paragraph inserted after the reading-rule paragraph in `docs/22_mcp/mcp_08_tool_capability_naming_convention.md`; test path referenced in plain text |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 2026-12-20 | 2026-12-20 | `detect_stale_references` on the doc: not stale; `run_validation_gates.py`: all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

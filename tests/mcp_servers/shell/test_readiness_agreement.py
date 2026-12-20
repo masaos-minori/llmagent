@@ -56,6 +56,12 @@ pytestmark = pytest.mark.contract
 
 PREREQUISITE_NAMES: tuple[str, ...] = tuple(sorted(READINESS_PREREQUISITE_NAMES))
 
+# The capability name the shell server publishes: its module constant `SHELL_CAPABILITY`, matching
+# `required_capability = "shell.execution"` in `config/tool_catalog.toml`. A literal here on purpose:
+# importing the shell server module for the constant would run its bootstrap (config load, auth
+# attach) inside pytest (mcpready001 row 6).
+DECLARED_CAPABILITY = "shell.execution"
+
 # The two names the dispatch boundary can decide from its own observation (plan row 13).
 GATE_NAMES: tuple[str, ...] = ("dedup_readiness", "audit_writer_readiness")
 
@@ -128,7 +134,10 @@ def _health_payload(
         lambda: state if name == "audit_writer_readiness" else CAPABILITY_STATE_OK,
     )
     response = health_response.make_health_response(
-        {}, prerequisites=results, counts=counts
+        {},
+        prerequisites=results,
+        counts=counts,
+        declared_capabilities=(DECLARED_CAPABILITY,),
     )
     return cast(dict[str, object], json.loads(cast(bytes, response.body).decode()))
 
@@ -221,6 +230,13 @@ class TestReadersReportOneResultForOnePrerequisiteState:
             assert expected_code in SECURITY_REASON_CODES
             assert cast(list[str], payload["degraded_reasons"]) == [expected_code]
 
+        # The declared capability name joins the prerequisite entries with the derivation
+        # aggregate (mcpready001 row 6): the same state and code the input produces.
+        declared = capabilities[DECLARED_CAPABILITY]
+        assert cast(str, declared["state"]) == state
+        assert declared["reason_code"] == expected_code
+        assert len(capabilities) == len(PREREQUISITE_NAMES) + 1
+
         # Reader 2: the display's own row for the same body.
         row = await _display_row(payload)
         assert row.health_reason == ("" if expected_code is None else expected_code)
@@ -237,9 +253,17 @@ class TestReadersReportOneResultForOnePrerequisiteState:
             else PREREQUISITE_NAMES[1]
         )
         naming = classify_capabilities(_gate(report), other)
-        assert naming.degraded_optional == (
-            tuple() if state == CAPABILITY_STATE_OK else (name,)
+        # The optional-loss list is read from the published entries (mcp_health.py's decision),
+        # so the declared name joins it when this probe queries a prerequisite name and the
+        # derivation is not proven. Production queries for this server pass the catalog
+        # capability (`config/tool_catalog.toml`), which the list excludes, so no production
+        # decision moves (Plan AC-4).
+        expected_optional = (
+            ()
+            if state == CAPABILITY_STATE_OK
+            else tuple(sorted((name, DECLARED_CAPABILITY)))
         )
+        assert naming.degraded_optional == expected_optional
 
         # Reader 4: the dispatch boundary, for the names it can observe.
         if name in GATE_NAMES:
@@ -332,6 +356,12 @@ class TestReadyReportCarriesNoCode:
                 dict[str, dict[str, object]], payload["capabilities"]
             ).values()
         )
+        # The declared name is part of the ready report: proven, no code (mcpready001 row 6).
+        ready_entry = cast(dict[str, dict[str, object]], payload["capabilities"])[
+            DECLARED_CAPABILITY
+        ]
+        assert ready_entry["state"] == CAPABILITY_STATE_OK
+        assert ready_entry["reason_code"] is None
 
         row = await _display_row(payload)
         assert row.health_reason == ""
@@ -454,6 +484,15 @@ class TestNoPathOrUsernameInAnyReaderOutput:
         counts = cast(Mapping[str, int], payload[HEALTH_FIELD_COUNTS])
         assert all(isinstance(number, int) for number in counts.values())
         assert all(isinstance(count_name, str) for count_name in counts)
+        # The declared entry is inside the scanned capability block: it carries a vocabulary
+        # state and code, which is what the scan above just cleared (mcpready001 row 6).
+        declared = cast(dict[str, dict[str, object]], payload["capabilities"])[
+            DECLARED_CAPABILITY
+        ]
+        assert declared == {
+            "state": CAPABILITY_STATE_UNAVAILABLE,
+            "reason_code": REASON_CAPABILITY_UNAVAILABLE,
+        }
 
 
 class TestRecoveryRequirementIsRecordedForEveryUnavailableState:

@@ -157,10 +157,10 @@ Path classification: Path B (ten modified/created files; cross-module contract c
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Producer change (health_response + shell_server) with unit and regression tests | In Progress | — | — |  |
-| 2 | Phase 2: Startup reason companion with agent tests | In Progress | — | — |  |
-| 3 | Phase 3: Agreement contract test and documentation | In Progress | — | — |  |
-| 4 | Phase 4: Full suite and gates | Pending | — | — | |
+| 1 | Phase 1: Producer change (health_response + shell_server) with unit and regression tests | Completed | — | 20261220-122512 |  |
+| 2 | Phase 2: Startup reason companion with agent tests | Completed | — | 20261220-122533 |  |
+| 3 | Phase 3: Agreement contract test and documentation | Completed | — | 20261220-122540 |  |
+| 4 | Phase 4: Full suite and gates | Completed | 2026-12-20 | 2026-12-20 | Full suite ran once per release unit after the last member (`producer-fix` and `reason-and-tripwire`, both rc=0) with diff-cover Pass; fast gates Pass; `tests/agent/services/test_mcp_tool_discovery_posture_gate.py` green unmodified. The shared contract accepted the declared name (no vocabulary loosening) |
 | 5 | Phase 5: Production verification (requires explicit deploy approval) | Pending | — | — | Blocks the archived deploy-hand-off Plans' remaining rows |
 
 ### Blocker Log
@@ -171,13 +171,13 @@ Path classification: Path B (ten modified/created files; cross-module contract c
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261220-102751_01_scripts_mcp_servers_health_response.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261220-102751_02_scripts_mcp_servers_shell_shell_server.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261220-102751_03_scripts_agent_http_lifecycle_health_checker.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261220-102751_06_tests_mcp_servers_shell_test_readiness_agreement.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261220-102751_07_tests_mcp_servers_test_catalog_capability_agreement.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261220-102751_09_docs_22_mcp_mcp_08_tool_capability_naming_convention.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261220-102751_10_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261220-102751_01_scripts_mcp_servers_health_response.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-102751_02_scripts_mcp_servers_shell_shell_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-102751_03_scripts_agent_http_lifecycle_health_checker.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261220-102751_06_tests_mcp_servers_shell_test_readiness_agreement.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261220-102751_07_tests_mcp_servers_test_catalog_capability_agreement.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261220-102751_09_docs_22_mcp_mcp_08_tool_capability_naming_convention.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261220-102751_10_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

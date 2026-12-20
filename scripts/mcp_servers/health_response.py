@@ -117,6 +117,8 @@ def make_health_response(
     degraded_reasons: Sequence[str] | None = None,
     prerequisites: Mapping[str, SecurityCheckResult] | None = None,
     counts: Mapping[str, int] | None = None,
+    *,
+    declared_capabilities: Sequence[str] | None = None,
 ) -> JSONResponse:
     """Build a standard MCP /health JSONResponse.
 
@@ -138,14 +140,32 @@ def make_health_response(
             passes no prerequisites is unaffected (decision recorded 2026-12-09).
         counts: Optional per-prerequisite counts. The derivation adds `prerequisites_proven` and
             the payload carries the counts as numbers next to `degraded_reasons` (AC-5).
+        declared_capabilities: Optional capability names the handler's catalog declares, supplied
+            alongside `prerequisites`. A declared name gains the state and reason the same
+            `derive_readiness()` call produced, appended after the sorted prerequisite entries, so
+            the body proves the names the catalog entry lists (see the capability-naming convention
+            in docs/22_mcp/mcp_08_tool_capability_naming_convention.md).
 
     Returns:
         A JSONResponse with status 200 (healthy) or 503 (degraded).
 
     Raises:
-        ValueError: A capability state or a reason code is outside the contract vocabulary, or a
-            prerequisite name, value, or count is not as `derive_readiness()` defines it.
+        ValueError: A capability state or a reason code is outside the contract vocabulary, a
+            prerequisite name, value, or count is not as `derive_readiness()` defines it, a
+            declared name is not a non-empty str, a declared name collides with a prerequisite
+            key, or declared names are supplied on a body that carries no prerequisites.
     """
+    if declared_capabilities is not None:
+        for name in declared_capabilities:
+            if not isinstance(name, str) or not name:
+                raise ValueError(
+                    f"declared_capabilities: {name!r} is not a non-empty str"
+                )
+        if prerequisites is None:
+            raise ValueError(
+                "declared_capabilities is only accepted alongside prerequisites: a body "
+                "without prerequisites publishes its names through capabilities"
+            )
     if prerequisites is not None:
         derivation = derive_readiness(prerequisites, counts)
         ready = (
@@ -153,7 +173,7 @@ def make_health_response(
             and (security is None or security.validated)
             and derivation.state == CAPABILITY_STATE_OK
         )
-        reported: Mapping[str, CapabilityState] | None = {
+        entries: dict[str, CapabilityState] = {
             name: CapabilityState(
                 PREREQUISITE_STATE_BY_STATUS[result.status],
                 None if result.status is SecurityCheckStatus.OK else result.reason_code,
@@ -161,6 +181,25 @@ def make_health_response(
             for name, result in sorted(prerequisites.items())
             if result.status in PREREQUISITE_STATE_BY_STATUS
         }
+        if declared_capabilities is not None:
+            collision = sorted(set(declared_capabilities) & set(prerequisites))
+            if collision:
+                raise ValueError(
+                    "declared_capabilities: "
+                    f"{', '.join(collision)} is a prerequisite name, not a declared one"
+                )
+            # A declared name carries the state and reason this same derivation produced (D2):
+            # no second predicate, and the code is the derivation's first, which is its own
+            # name-ordered degraded reason.
+            declared_state = CapabilityState(
+                derivation.state,
+                derivation.codes[0]
+                if derivation.state != CAPABILITY_STATE_OK
+                else None,
+            )
+            for name in declared_capabilities:
+                entries[name] = declared_state
+        reported: Mapping[str, CapabilityState] | None = entries
         reason_codes: Sequence[str] = derivation.codes
     else:
         derivation = None

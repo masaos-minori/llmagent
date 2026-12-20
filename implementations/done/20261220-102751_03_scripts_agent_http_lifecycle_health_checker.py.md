@@ -73,10 +73,10 @@ Extend the existing loop and reason construction in place; no change to the term
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No docs row belongs to this document |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-20 | 2026-12-20 | Files: `scripts/agent/http_lifecycle_health_checker.py` (`last_report` tracker, `_startup_timeout_reason` helper); reason shape per Decision D4 byte-checked in the tests |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-20 | 2026-12-20 | `TestTimeoutReasonNamesTheRequiredCapability` (5 cases) added; `tests/agent/test_startup_mcp_lifecycle.py` green unmodified (58 passed together) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-20 | 2026-12-20 | Release unit `reason-and-tripwire`: unit full suite Pass (rc=0) and diff-cover Pass after row 10. ruff/mypy clean; fast gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | 2026-12-20 | No docs row belongs to this document |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

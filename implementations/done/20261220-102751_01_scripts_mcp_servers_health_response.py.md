@@ -77,10 +77,10 @@ Edit the existing branches in place. Keep the single `derive_readiness(prerequis
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No docs row belongs to this document |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-20 | 2026-12-20 | Files: `scripts/mcp_servers/health_response.py`, `tests/mcp_servers/test_health_response.py` |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-20 | 2026-12-20 | `TestDeclaredCapabilities` (8 cases) added; targeted run 44 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-20 | 2026-12-20 | Release unit `producer-fix`: unit full suite Pass (rc=0) and diff-cover Pass after row 6. Targeted `tests/mcp_servers/test_health_response.py` + `tests/mcp_servers/shell/` green (409); mypy Success; fast gates Pass. Incidental repair on the same run: three pre-existing red pinned-count tests (`tests/tools/test_check_adr_structure.py` x2, `tests/tools/test_check_docs_structure.py` x1) bumped 17->18 / 19->20 to match `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` added by commit c3ed60da0; unrelated to this plan, recorded in the Final Report |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | 2026-12-20 | No docs row belongs to this document |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

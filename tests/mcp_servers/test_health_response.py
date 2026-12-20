@@ -2,7 +2,9 @@
 
 Tests for scripts/mcp_servers/health_response.py: the payload is unchanged when no posture is
 supplied, and the Security Posture contract is published verbatim when one is. The read-only dedup
-metrics block is published only when a store and its config are wired (mcpdl005 REQ-004).
+metrics block is published only when a store and its config are wired (mcpdl005 REQ-004). On the
+prerequisites path the builder also publishes the capability names the handler declares, carrying
+the state and reason the same derivation produced (mcpready001 REQ-001).
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from pathlib import Path
 import mcp_servers.dispatch as dispatch
 import pytest
 from fastapi.responses import JSONResponse
+from mcp_servers import health_response
 from mcp_servers.health_response import (
     HEALTH_STATUS_DEGRADED,
     HEALTH_STATUS_OK,
@@ -36,11 +39,14 @@ from shared.mcp_health_contract import (
     HEALTH_REASON_CONFIG_MISSING,
     HEALTH_SCHEMA_VERSION,
     CapabilityState,
+    ReadinessDerivation,
     parse_health_body,
+    prerequisite_result,
 )
 from shared.security.posture_contract import SECURITY_CONTRACT_VERSION, SecurityPosture
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
+    REASON_CAPABILITY_UNAVAILABLE,
     REASON_OK,
     SecurityCheckResult,
     SecurityCheckStatus,
@@ -299,6 +305,155 @@ class TestCapabilityBlock:
         with pytest.raises(ValueError, match="capabilities"):
             make_health_response(
                 {}, {}, capabilities={"github.api": CapabilityState("broken")}
+            )
+
+
+def _prerequisites(
+    varied: SecurityCheckStatus, reason: str
+) -> dict[str, SecurityCheckResult]:
+    """Two proven prerequisite results, one varied to the requested status (mcpready001 row 1)."""
+    return {
+        "sandbox_contract": prerequisite_result(
+            "sandbox_contract", SecurityCheckStatus.OK, REASON_OK
+        ),
+        "cwd_policy": prerequisite_result("cwd_policy", varied, reason),
+    }
+
+
+class TestDeclaredCapabilities:
+    """The prerequisites path publishes the names the handler's catalog declares, carrying the
+    state and reason the same derivation produced (mcpready001 REQ-001, Decision D2)."""
+
+    def test_a_proven_derivation_publishes_the_declared_name_as_ok(self) -> None:
+        body = _body(
+            make_health_response(
+                {},
+                {"service": "shell-mcp"},
+                prerequisites=_prerequisites(SecurityCheckStatus.OK, REASON_OK),
+                declared_capabilities=["shell.execution"],
+            )
+        )
+
+        assert body["ready"] is True
+        assert body["capabilities"]["shell.execution"] == {
+            "state": CAPABILITY_STATE_OK,
+            "reason_code": None,
+        }
+
+    def test_a_failed_prerequisite_publishes_the_declared_name_as_unavailable(
+        self,
+    ) -> None:
+        body = _body(
+            make_health_response(
+                {},
+                {"service": "shell-mcp"},
+                prerequisites=_prerequisites(
+                    SecurityCheckStatus.FAILED, REASON_CAPABILITY_UNAVAILABLE
+                ),
+                declared_capabilities=["shell.execution"],
+            )
+        )
+
+        assert body["ready"] is False
+        assert body["capabilities"]["shell.execution"] == {
+            "state": CAPABILITY_STATE_UNAVAILABLE,
+            "reason_code": REASON_CAPABILITY_UNAVAILABLE,
+        }
+        # The prerequisite entries stay next to the declared name (REQ-001).
+        assert body["capabilities"]["cwd_policy"]["state"] == (
+            CAPABILITY_STATE_UNAVAILABLE
+        )
+
+    def test_a_warning_prerequisite_publishes_the_declared_name_as_degraded(
+        self,
+    ) -> None:
+        body = _body(
+            make_health_response(
+                {},
+                {"service": "shell-mcp"},
+                prerequisites=_prerequisites(
+                    SecurityCheckStatus.WARNING, REASON_CAPABILITY_UNAVAILABLE
+                ),
+                declared_capabilities=["shell.execution"],
+            )
+        )
+
+        assert body["capabilities"]["shell.execution"] == {
+            "state": CAPABILITY_STATE_DEGRADED,
+            "reason_code": REASON_CAPABILITY_UNAVAILABLE,
+        }
+
+    def test_declared_name_adds_nothing_to_the_prerequisite_entries_or_counts(
+        self,
+    ) -> None:
+        prerequisites = _prerequisites(SecurityCheckStatus.OK, REASON_OK)
+        counts = {"sandbox_contract": 2, "cwd_policy": 3}
+        proven_entries = {
+            "cwd_policy": {"state": CAPABILITY_STATE_OK, "reason_code": None},
+            "sandbox_contract": {"state": CAPABILITY_STATE_OK, "reason_code": None},
+        }
+        without = _body(
+            make_health_response({}, {}, prerequisites=prerequisites, counts=counts)
+        )
+        with_declared = _body(
+            make_health_response(
+                {},
+                {},
+                prerequisites=prerequisites,
+                counts=counts,
+                declared_capabilities=["shell.execution"],
+            )
+        )
+
+        assert without["capabilities"] == proven_entries
+        assert with_declared["capabilities"] == {
+            **proven_entries,
+            "shell.execution": {"state": CAPABILITY_STATE_OK, "reason_code": None},
+        }
+        assert with_declared["counts"] == without["counts"]
+        assert with_declared["degraded_reasons"] == without["degraded_reasons"]
+
+    def test_a_declared_name_equal_to_a_prerequisite_raises(self) -> None:
+        with pytest.raises(ValueError, match="declared_capabilities"):
+            make_health_response(
+                {},
+                {},
+                prerequisites=_prerequisites(SecurityCheckStatus.OK, REASON_OK),
+                declared_capabilities=["cwd_policy"],
+            )
+
+    def test_declared_names_without_prerequisites_raise(self) -> None:
+        with pytest.raises(ValueError, match="declared_capabilities"):
+            make_health_response({}, {}, declared_capabilities=["shell.execution"])
+
+    def test_a_declared_name_that_is_not_a_non_empty_str_raises(self) -> None:
+        with pytest.raises(ValueError, match="declared_capabilities"):
+            make_health_response(
+                {},
+                {},
+                prerequisites=_prerequisites(SecurityCheckStatus.OK, REASON_OK),
+                declared_capabilities=[""],
+            )
+
+    def test_an_out_of_vocabulary_declared_state_fails_through_the_parser(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The merged block still passes the contract parser, so a bad state fails at the
+        producer, not at comparison time."""
+
+        def _bogus(prerequisites: object, counts: object = None) -> ReadinessDerivation:
+            code = REASON_CAPABILITY_UNAVAILABLE
+            return ReadinessDerivation(
+                state="broken", codes=(code,), counts={}, statuses={}
+            )
+
+        monkeypatch.setattr(health_response, "derive_readiness", _bogus)
+        with pytest.raises(ValueError, match="capabilities"):
+            make_health_response(
+                {},
+                {},
+                prerequisites=_prerequisites(SecurityCheckStatus.OK, REASON_OK),
+                declared_capabilities=["shell.execution"],
             )
 
 

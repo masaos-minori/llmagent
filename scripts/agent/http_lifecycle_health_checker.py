@@ -72,6 +72,32 @@ async def _terminate_for_startup_failure(
         return TerminationOutcome.EXIT_UNCONFIRMED
 
 
+def _startup_timeout_reason(
+    base: str,
+    required_capability: str | None,
+    last_report: HealthReport | None,
+) -> str:
+    """Extend the startup timeout reason with the capability the proof refused (REQ-004).
+
+    The base string stays byte-identical as the prefix. The appended clause carries the
+    catalog capability name plus a closed-vocabulary state name, or the name's absence from
+    the last capability block, so nothing unmasked enters the reason. A legacy last body,
+    an unresolved capability, or no successful parse yields the base alone.
+    """
+    if required_capability is None or last_report is None or last_report.is_legacy:
+        return base
+    entry = last_report.capabilities.get(required_capability)
+    if entry is None:
+        return (
+            f"{base}; required capability {required_capability} "
+            "absent from the last capability block"
+        )
+    return (
+        f"{base}; required capability {required_capability} "
+        f"last reported state {entry.state}"
+    )
+
+
 class HealthChecker:
     """Performs HTTP health checks against a running server."""
 
@@ -163,6 +189,7 @@ class HealthChecker:
             timeout=httpx.Timeout(timeout=request_timeout_sec),
             headers=cfg.auth_headers(),
         ) as client:
+            last_report: HealthReport | None = None
             while time.monotonic() < deadline:
                 if proc.poll() is not None:
                     stderr_full = manager._cleanup_server_resources(server_key)
@@ -188,6 +215,8 @@ class HealthChecker:
                         ),
                     )
                     report = HealthChecker.parse_report(resp)
+                    if report is not None:
+                        last_report = report
                     if report is not None and HealthChecker.is_ready(
                         report, required_capability
                     ):
@@ -224,7 +253,11 @@ class HealthChecker:
             outcome = await _terminate_for_startup_failure(
                 manager, server_key, proc, terminate_timeout_sec
             )
-            timeout_reason = f"did not become healthy within {cfg.startup_timeout_sec}s"
+            timeout_reason = _startup_timeout_reason(
+                f"did not become healthy within {cfg.startup_timeout_sec}s",
+                required_capability,
+                last_report,
+            )
             if outcome.confirmed:
                 stderr_full = manager._cleanup_server_resources(server_key)
                 manager._raise_startup_failure(server_key, timeout_reason, stderr_full)

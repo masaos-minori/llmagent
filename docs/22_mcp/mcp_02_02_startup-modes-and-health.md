@@ -38,6 +38,8 @@ Readiness is decided from the parsed `/health` report, not from the HTTP status 
 - `liveness` alone is never proof.
 - A body that is not JSON, is not an object, or violates the contract is not proof: the poll keeps running instead of failing startup on an unreadable response.
 
+- When the poll times out for a server whose catalog `required_capability` was resolved and whose last parsed body carried a capability block, the refusal reason names the refused capability with its last observed state, or states that the name was absent from the last capability block, so the log line alone says what the proof could not prove; a legacy body or an unresolved `required_capability` keeps the plain timeout report.
+
 ### Health Check Timeout Rules
 
 - Each request timeout is the server's effective health timeout capped by the time left to the startup deadline, so a single check cannot outlive the deadline.

@@ -41,7 +41,9 @@ from agent.http_lifecycle_errors import TerminationOutcome
 from agent.http_lifecycle_health_checker import HealthChecker
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.mcp_health_contract import (
+    CAPABILITY_STATE_DEGRADED,
     CAPABILITY_STATE_OK,
+    CAPABILITY_STATE_UNAVAILABLE,
     HEALTH_SCHEMA_VERSION,
     LEGACY_HEALTH_SCHEMA_VERSION,
     READINESS_COUNT_PROVEN,
@@ -638,6 +640,176 @@ class TestReportBasedReadiness:
             )
 
         _assert_no_shutdown_budget(term)
+
+
+class TestTimeoutReasonNamesTheRequiredCapability:
+    """REQ-004 (mcpready001 row 3): the timeout reason names the capability the proof refused.
+
+    The reason half of Plan AC-4: the proof rule, the timeout and retry values, and the
+    raise sites are untouched; only the timeout string carries the capability clause, and
+    only for a resolved capability over a non-legacy last body. The legacy, unresolved, and
+    never-parsed branches keep the base string byte-identical.
+    """
+
+    @staticmethod
+    async def _timeout_reason(
+        mgr: HttpServerLifecycleManager,
+        router_response: object,
+        required_capability: str | None,
+    ) -> str:
+        """Run one timed-out poll and return the raised failure's reason string."""
+        import time
+
+        import respx
+
+        cfg = _make_cfg()
+        proc = Mock(pid=1234, poll=Mock(return_value=None))
+        with (
+            respx.mock as router,
+            patch.object(
+                hl_module,
+                "required_capability_or_none",
+                return_value=required_capability,
+            ),
+            patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
+            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(
+                mgr._process_terminator,
+                "terminate_with_timeout",
+                AsyncMock(return_value=TerminationOutcome.EXITED),
+            ),
+            pytest.raises(HttpStartupError) as excinfo,
+        ):
+            router.get("http://localhost:8080/health").mock(
+                return_value=router_response
+            )
+            await mgr._health_poll_until_ready(
+                "srv", cfg, proc, deadline=time.monotonic() + 0.05, shutdown_event=None
+            )
+        return str(excinfo.value.failure.reason)
+
+    async def _connect_error_reason(self, mgr: HttpServerLifecycleManager) -> str:
+        """Timed-out poll whose every request raised: no report was ever parsed."""
+        import time
+
+        import respx
+
+        cfg = _make_cfg()
+        proc = Mock(pid=1234, poll=Mock(return_value=None))
+        with (
+            respx.mock as router,
+            patch.object(
+                hl_module, "required_capability_or_none", return_value="shell.execution"
+            ),
+            patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
+            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(
+                mgr._process_terminator,
+                "terminate_with_timeout",
+                AsyncMock(return_value=TerminationOutcome.EXITED),
+            ),
+            pytest.raises(HttpStartupError) as excinfo,
+        ):
+            router.get("http://localhost:8080/health").mock(
+                side_effect=httpx.ConnectError("refused")
+            )
+            await mgr._health_poll_until_ready(
+                "srv", cfg, proc, deadline=time.monotonic() + 0.05, shutdown_event=None
+            )
+        return str(excinfo.value.failure.reason)
+
+    @pytest.mark.asyncio
+    async def test_a_non_legacy_body_with_the_capability_names_its_last_state(
+        self, mgr: HttpServerLifecycleManager
+    ) -> None:
+        """The refused name and the vocabulary state appear in the reason (AC-4 reason half)."""
+        reason = await self._timeout_reason(
+            mgr,
+            _json_response(
+                503,
+                {
+                    "health_schema_version": HEALTH_SCHEMA_VERSION,
+                    "liveness": True,
+                    "capabilities": {
+                        "shell.execution": {
+                            "state": CAPABILITY_STATE_DEGRADED,
+                            "reason_code": REASON_CAPABILITY_UNAVAILABLE,
+                        }
+                    },
+                },
+            ),
+            "shell.execution",
+        )
+        assert reason == (
+            "did not become healthy within 30s; required capability shell.execution "
+            "last reported state degraded"
+        )
+
+    @pytest.mark.asyncio
+    async def test_a_prerequisite_only_body_names_the_capability_as_absent(
+        self, mgr: HttpServerLifecycleManager
+    ) -> None:
+        """Today's shell shape: prerequisite entries only, so the clause names the absence."""
+        reason = await self._timeout_reason(
+            mgr,
+            _json_response(
+                503,
+                {
+                    "health_schema_version": HEALTH_SCHEMA_VERSION,
+                    "liveness": True,
+                    "capabilities": {
+                        "cwd_policy": {
+                            "state": CAPABILITY_STATE_UNAVAILABLE,
+                            "reason_code": REASON_CAPABILITY_UNAVAILABLE,
+                        }
+                    },
+                },
+            ),
+            "shell.execution",
+        )
+        assert reason == (
+            "did not become healthy within 30s; required capability shell.execution "
+            "absent from the last capability block"
+        )
+
+    @pytest.mark.asyncio
+    async def test_a_legacy_last_body_keeps_the_base_string(
+        self, mgr: HttpServerLifecycleManager
+    ) -> None:
+        """The rag-style legacy body keeps the pre-change reason byte-for-byte."""
+        reason = await self._timeout_reason(
+            mgr,
+            _json_response(503, {"status": "degraded", "ready": False}),
+            "rag.pipeline",
+        )
+        assert reason == "did not become healthy within 30s"
+
+    @pytest.mark.asyncio
+    async def test_an_unresolved_capability_keeps_the_base_string(
+        self, mgr: HttpServerLifecycleManager
+    ) -> None:
+        """No catalog name resolved: the reason names nothing (out of the clause's condition)."""
+        reason = await self._timeout_reason(
+            mgr,
+            _json_response(
+                503,
+                {
+                    "health_schema_version": HEALTH_SCHEMA_VERSION,
+                    "liveness": True,
+                    "capabilities": {"cwd_policy": "ok"},
+                },
+            ),
+            None,
+        )
+        assert reason == "did not become healthy within 30s"
+
+    @pytest.mark.asyncio
+    async def test_a_poll_where_every_request_failed_keeps_the_base_string(
+        self, mgr: HttpServerLifecycleManager
+    ) -> None:
+        """No successful parse: the reason cannot name a report that never existed."""
+        reason = await self._connect_error_reason(mgr)
+        assert reason == "did not become healthy within 30s"
 
 
 class TestCallerResolvesRequiredCapability:

@@ -73,10 +73,10 @@ Two localized edits; no signature or control-flow change elsewhere in the module
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Run the suite first to enumerate pinned-set assertions (UNK-03) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No docs row belongs to this document |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-20 | 2026-12-20 | Files: `scripts/mcp_servers/shell/shell_server.py`, `tests/mcp_servers/shell/test_shell_health_posture.py` |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-20 | 2026-12-20 | Suite run first: pinned-set failure list revealed only `test_a_ready_body_carries_no_prerequisite_code` (UNK-03); updated it plus added 2 regression cases; `test_published_check_ids_cover_shell_s_own_rules` stayed green unmodified |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-20 | 2026-12-20 | Release unit `producer-fix`: unit full suite Pass (rc=0) and diff-cover Pass after row 6. Targeted `tests/mcp_servers/shell/` + `tests/mcp_servers/test_health_response.py` green (411); mypy Success; fast gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | 2026-12-20 | No docs row belongs to this document |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
