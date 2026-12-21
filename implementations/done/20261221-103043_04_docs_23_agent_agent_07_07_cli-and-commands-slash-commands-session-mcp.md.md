@@ -53,8 +53,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the rejection-before-job clause to the purge row | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the rejection-before-job clause to the purge row | Completed | 20261221-183000 | 20261221-183518 | Changed: docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md line 66 row clause; docs/00_index.md confirmed not to list this page (no index edit) |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261221-183000 | 20261221-183518 | Doc gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -58,8 +58,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Strengthen the invalid-form purge tests | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Strengthen the invalid-form purge tests | Completed | 20261221-183000 | 20261221-183518 | Changed: tests/agent/commands/test_agent_cmd_session.py; red-first verified against the pre-change dispatcher (6 failed with the new assertions), green after documents 01/02 landed (11 purge tests passed) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-183000 | 20261221-183518 | Gates Pass; 88 passed; batch-end full suite 20302 passed / 1 skipped, diff coverage 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

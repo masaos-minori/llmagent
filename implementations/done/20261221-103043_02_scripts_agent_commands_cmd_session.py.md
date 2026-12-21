@@ -60,9 +60,9 @@ N/A: revert the commit together with the `db_session_ops.py` change.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `_session_purge` (new) and point the `purge` dispatch entry at it | Pending | — | — | Implement after the `db_session_ops.py` document |
-| 2 | Tests are updated by the row-3 document (`test_agent_cmd_session.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `_session_purge` (new) and point the `purge` dispatch entry at it | Completed | 20261221-183000 | 20261221-183518 | Changed: scripts/agent/commands/cmd_session.py; _session_purge added after _run_maintenance_job, purge dispatch entry replaced; executed after document 01 |
+| 2 | Tests are updated by the row-3 document (`test_agent_cmd_session.py`) | Completed | 20261221-183000 | 20261221-183518 | Executed through document 03 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-183000 | 20261221-183518 | Gates Pass; 88 passed; batch-end full suite 20302 passed / 1 skipped, diff coverage 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

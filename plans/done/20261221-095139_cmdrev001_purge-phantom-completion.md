@@ -119,9 +119,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: parse step and dispatcher validation | In Progress | — | — |  |
-| 2 | Tests: no registration for invalid forms | In Progress | — | — |  |
-| 3 | Documentation, deployment, and verification | In Progress | — | — |  |
+| 1 | Core logic: parse step and dispatcher validation | Completed | — | 20261221-183518 | Documents 01/02 executed as one change set; CommandValidationError import removed as ruff reported it unused. |
+| 2 | Tests: no registration for invalid forms | Completed | — | 20261221-183518 | Document 03 executed; red-first verified against the pre-change dispatcher (6 failed), green after landing. |
+| 3 | Documentation, deployment, and verification | Completed | — | 20261221-183518 | Document 04 executed; targeted 88 passed; batch-end full suite 20302 passed / 1 skipped, diff coverage 100%; gates Pass; no deploy.sh change. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -131,10 +131,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-103043_01_scripts_agent_commands_db_session_ops.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-103043_02_scripts_agent_commands_cmd_session.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-103043_03_tests_agent_commands_test_agent_cmd_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-103043_04_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-103043_01_scripts_agent_commands_db_session_ops.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-103043_02_scripts_agent_commands_cmd_session.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-103043_03_tests_agent_commands_test_agent_cmd_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-103043_04_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -63,9 +63,9 @@ N/A: revert the commit together with the dispatcher change.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `parse_purge_args` (new) and reduce `purge` to the service call | Pending | — | — | Change together with the dispatcher document |
-| 2 | Tests are updated by the row-3 document (`test_agent_cmd_session.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `parse_purge_args` (new) and reduce `purge` to the service call | Completed | 20261221-183000 | 20261221-183518 | Changed: scripts/agent/commands/db_session_ops.py; CommandValidationError import removed because ruff reported it unused after the branch deletion; landed with document 02 in one change set |
+| 2 | Tests are updated by the row-3 document (`test_agent_cmd_session.py`) | Completed | 20261221-183000 | 20261221-183518 | Executed through document 03 (three invalid-argument tests strengthened) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-183000 | 20261221-183518 | Gates Pass (ruff, mypy, lint-imports); targeted files 88 passed; batch-end full suite 20302 passed / 1 skipped, diff coverage 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
