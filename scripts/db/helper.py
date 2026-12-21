@@ -617,6 +617,7 @@ class SQLiteHelper:
         table's row shape, so a consumer that needs typed rows narrows each element
         itself, as the agent workflow mappers do with `dict(r)`.
         """
+        self._ensure_statement_allowed("fetchall", sql)
         conn = self._require_conn()
         return conn.execute(sql, params).fetchall()
 

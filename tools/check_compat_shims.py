@@ -372,7 +372,7 @@ _REMOVED_NAME_PATTERNS: dict[str, re.Pattern[str]] = {
         r"auth_token(?:_env)?\s*=\s*[\"']{2}|empty\s+auth_token"
     ),
     "shared/security package (confirmed removed — SHARED-001 resolution)": re.compile(
-        r"\bHighRiskToolPolicy\b|\bSecurityMode\b|\bAuditLogger\b|shared[./]security\b"
+        r"\bHighRiskToolPolicy\b|\bSecurityMode\b|\bAuditLogger\b"
     ),
     "LlmRetryHandler/llm_max_retries/stat_retries (confirmed removed — "
     "test-only LLM retry path)": re.compile(

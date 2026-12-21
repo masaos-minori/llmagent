@@ -281,6 +281,23 @@ class TestHelperWriteEntryPoints:
         with pytest.raises(WriteGateClosed):
             helper.executescript("INSERT INTO probe (val) VALUES ('a');")
 
+    def test_fetchall_of_a_write_is_refused_and_counted_when_closed(
+        self, gate: WriteGate, helper: SQLiteHelper
+    ) -> None:
+        gate.close_now()
+        with pytest.raises(WriteGateClosed):
+            helper.fetchall("DELETE FROM probe WHERE val = ? RETURNING val", ("x",))
+        assert gate.refused_count == 1
+
+    def test_fetchall_of_a_write_is_refused_and_counted_while_closing(
+        self, gate: WriteGate, helper: SQLiteHelper
+    ) -> None:
+        gate.close()
+        assert gate.state is WriteGateState.CLOSING
+        with pytest.raises(WriteGateClosed):
+            helper.fetchall("DELETE FROM probe WHERE val = ? RETURNING val", ("x",))
+        assert gate.refused_count == 1
+
     def test_commit_of_an_open_transaction_is_refused(
         self, gate: WriteGate, helper: SQLiteHelper
     ) -> None:

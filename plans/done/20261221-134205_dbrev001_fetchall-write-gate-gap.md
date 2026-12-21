@@ -107,9 +107,9 @@ N/A: no release unit — each phase passes validation alone (Phase 1 breaks no e
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: gate `fetchall` in the helper | In Progress | — | — |  |
-| 2 | Phase 2: `fetchall` refusal/count regression tests | In Progress | — | — |  |
-| 3 | Phase 3: docs sentence, verification, deploy hand-off | In Progress | — | — |  |
+| 1 | Phase 1: gate `fetchall` in the helper | Completed | — | 20261221-220550 |  |
+| 2 | Phase 2: `fetchall` refusal/count regression tests | Completed | — | 20261221-220550 |  |
+| 3 | Phase 3: docs sentence, verification, deploy hand-off | Completed | — | 20261221-220550 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -119,8 +119,8 @@ N/A: no release unit — each phase passes validation alone (Phase 1 breaks no e
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-200110_01_scripts_db_helper.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-200110_03_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-200110_01_scripts_db_helper.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-200110_03_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
