@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from tools.detect_stale_references import (
+    _SCOPED_PATH_RE,
     StaleResult,
     _check_before_blocks,
     _check_import_refs,
@@ -1677,3 +1678,82 @@ class TestFixHints:
         result = StaleResult.with_mismatches([("symbol_missing", "detail")])
         assert result.mismatches == [{"type": "symbol_missing", "detail": "detail"}]
         assert "hint" not in str(result.to_dict())
+
+
+# ── single-line spans and unusable names (stalebt001) ────────────────────────
+
+
+class TestSingleLineSpansAndNameGuards:
+    """Pins for the cross-line capture fix and the over-long / unusable name guards."""
+
+    @staticmethod
+    def _run_main(tmp_path: Path, body: str) -> int:
+        proc = tmp_path / "procedure.md"
+        proc.write_text(body, encoding="utf-8")
+        return int(main([str(proc), "--source-dir", str(tmp_path), "--no-siblings"]))
+
+    @staticmethod
+    def _findings(out: str) -> list[str]:
+        return [ln for ln in out.splitlines() if ln.startswith("  - source_missing:")]
+
+    def test_cross_line_pairing_is_not_captured(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The Issue's misfire shape (slash after a closing backtick, opening backtick
+        on a later line) yields no target and exit 0 (AC-001)."""
+        (tmp_path / "tools").mkdir()
+        (tmp_path / "tools" / "target_mod.py").write_text(
+            "def existing_function():\n    return 1\n", encoding="utf-8"
+        )
+        code = self._run_main(
+            tmp_path,
+            "## Implementation\n### Target file\n- `tools/target_mod.py`\n\n"
+            "### Procedure\n- Mark `[warn`/ text) hold. Keep the\n"
+            "- `tools/target_mod.py` stable.\n",
+        )
+        assert code == 0
+        assert self._findings(capsys.readouterr().out) == []
+
+    def test_overlong_name_reports_shortened_finding(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """A 300-byte final component reports one shortened source_missing (AC-002)."""
+        long_name = "ab" * 150
+        code = self._run_main(
+            tmp_path,
+            f"## Implementation\n### Procedure\n- See `/{long_name}` for details.\n",
+        )
+        out = capsys.readouterr().out
+        findings = self._findings(out)
+        assert code == 1
+        assert len(findings) == 1
+        assert "too long to exist" in findings[0]
+        assert f"{long_name[:40]}..." in findings[0]
+
+    def test_scoped_path_suffix_cannot_cross_a_line(self) -> None:
+        """`_SCOPED_PATH_RE` rejects a section suffix that crosses a line break and
+        still matches the single-line shape (REQ-001, REQ-003)."""
+        cross = "`rag_pipeline_service.py::RagPipelineMCPService.start(\n    ctx)`"
+        assert _SCOPED_PATH_RE.search(cross) is None
+        single = "`rag_pipeline_service.py::RagPipelineMCPService.start(ctx)`"
+        match = _SCOPED_PATH_RE.search(single)
+        assert match is not None
+        assert match.group(1) == "rag_pipeline_service.py"
+
+    def test_genuine_missing_single_line_path_still_reports(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """A real single-line absolute citation keeps its finding and exit 1 (AC-003)."""
+        code = self._run_main(
+            tmp_path,
+            "## Implementation\n### Procedure\n- See `/tools/gone.py` for details.\n",
+        )
+        findings = self._findings(capsys.readouterr().out)
+        assert code == 1
+        assert len(findings) == 1
+        assert "does not exist: /tools/gone.py" in findings[0]
+
+    def test_unusable_names_load_as_not_found(self, tmp_path: Path) -> None:
+        """NUL bytes and absolute-style garbage return None, never an exception."""
+        assert _load_scoped_source(tmp_path, "bad\x00name.py", {}) is None
+        assert _load_scoped_source(tmp_path, "/" + "x" * 300 + ".py", {}) is None

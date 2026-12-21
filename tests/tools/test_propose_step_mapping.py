@@ -255,3 +255,125 @@ def test_steps_and_cited_paths_equal_parse_plan_steps(tmp_path: Path) -> None:
     expected = parse_plan_steps(text, [row.path for row in target_rows(text)])
     got = tool.propose(plan, tmp_path).steps
     assert [(s.number, s.cited) for s in expected] == [(s.step, s.cited) for s in got]
+
+
+GONE = "tools/gone.py"
+
+TOOLRETIRE_ROWS = (
+    "| `tools/one_shot.py` | Delete: one-shot closer | r | `REQ-001` | e | N/A: none | Verified |\n"
+    "| `tools/writer.py` | Delete: marker writer | r | `REQ-002` | e | `tests/tools/test_writer.py` | Verified |\n"
+    "| `tests/tools/test_writer.py` | Delete: the test of the writer | r | `REQ-002` | e | itself | Verified |\n"
+    "| `tools/sync_checker.py` | Modify | r | `REQ-003` | e | N/A: none | Verified |\n"
+    "| `tools/TOOL_DESCRIPTIONS.md` | Modify | r | `REQ-003` | e | N/A: docs | Verified |"
+)
+
+TOOLRETIRE_STEPS = (
+    "1. **Phase 1**\n"
+    "   - [ ] Present the table and record the confirmation (`REQ-001`;"
+    " `tools/one_shot.py`)\n"
+    "   - [ ] Re-run the search and `git rm` `tools/one_shot.py` and"
+    " `tools/writer.py` (`REQ-001`; `tools/one_shot.py`, `tools/writer.py`)\n"
+    "   - [ ] Remove the rows from `tools/TOOL_DESCRIPTIONS.md` in the same change"
+    " (`REQ-001`; `tools/TOOL_DESCRIPTIONS.md`)\n"
+    "2. **Phase 2**\n"
+    "   - [ ] Ask the maintainer whether a wider pass is planned (`UNK-01`;"
+    " `tools/writer.py`)\n"
+    "   - [ ] `git rm` the script and its test (`REQ-002`; `tools/writer.py`,"
+    " `tests/tools/test_writer.py`)\n"
+    "3. **Phase 3**\n"
+    "   - [ ] Replace the stale reason in `tools/sync_checker.py` (`REQ-003`;"
+    " `tools/sync_checker.py`)\n"
+    "   - [ ] Re-run the inventory and write the new counts into the lifecycle line"
+    " (`REQ-003`; `tools/TOOL_DESCRIPTIONS.md`)\n"
+    "   - [ ] Run the whole-word search and the gates (`REQ-003`;"
+    " `tools/TOOL_DESCRIPTIONS.md`)\n"
+)
+
+
+def _delete_plan(steps: str) -> str:
+    return (
+        "# Plan\n\n## Implementation Target Files\n"
+        "| File Path | Change | Reason | Req | Evidence | Related Tests | Status |\n"
+        "|---|---|---|---|---|---|---|\n"
+        f"| `{GONE}` | Delete | r | `REQ-006` | e | N/A: none | Verified |\n\n"
+        "## Implementation steps\n" + steps + "\n### Release units\nN/A\n"
+    )
+
+
+def _toolretire_plan() -> str:
+    return (
+        "# Plan\n\n## Implementation Target Files\n"
+        "| File Path | Change | Reason | Req | Evidence | Related Tests | Status |\n"
+        "|---|---|---|---|---|---|---|\n" + TOOLRETIRE_ROWS + "\n\n"
+        "## Implementation steps\n" + TOOLRETIRE_STEPS + "\n### Release units\nN/A\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("item", "kind"),
+    [
+        (f"Retire `{GONE}` and its row", "modify"),
+        ("Present the dispositions table", "check"),
+        ("Ask the maintainer about the pass", "check"),
+        (f"Re-run the search for `{GONE}`", "check"),
+        (f"`git rm` remove `{GONE}`", "modify"),
+    ],
+)
+def test_verb_and_tokenizer_decisions(item: str, kind: str) -> None:
+    assert tool._item_kind(item) == kind
+
+
+def test_delete_citation_maps_a_check_only_step_and_closes_the_gap(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    steps = (
+        "1. **Phase 1**\n   - [ ] Run the search and confirm the hits"
+        f" (`REQ-006`; `{GONE}`)\n"
+    )
+    plan = _write(tmp_path, _delete_plan(steps))
+    steps_map = _by_step(tool.propose(plan, tmp_path))
+    assert steps_map[1].verdict == "mapped"
+    assert tool.main([str(plan), "--root", str(tmp_path)]) == 0
+    assert "gap Plan Gap candidate" not in capsys.readouterr().out
+
+
+def test_delete_row_cited_by_no_step_stays_a_gap(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _write(
+        tmp_path, _delete_plan("1. **Phase 1**\n   - [ ] Wait for the review\n")
+    )
+    assert tool.main([str(plan), "--root", str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert f"gap Plan Gap candidate: no Implementation step modifies {GONE}" in out
+
+
+def test_check_named_modify_row_stays_uncertain(tmp_path: Path) -> None:
+    steps = (
+        f"1. **Phase 1**\n   - [ ] Edit `{CODE}` (`{CODE}`)\n"
+        f"   - [ ] Run the gate on `{DOC}` (`{DOC}`)\n"
+    )
+    plan = _write(tmp_path, _plan(steps))
+    assert _by_step(tool.propose(plan, tmp_path))[1].verdict == "uncertain"
+
+
+def test_check_only_step_never_maps_an_ordinary_row(tmp_path: Path) -> None:
+    steps = (
+        f"1. **Phase 1**\n   - [ ] Run the gate (`{CODE}`)\n"
+        f"2. **Phase 2**\n   - [ ] Confirm the output (`{DOC}`)\n"
+    )
+    plan = _write(tmp_path, _plan(steps))
+    assert _by_step(tool.propose(plan, tmp_path))[2].verdict == "unmapped"
+
+
+def test_toolretire_shape_maps_every_step(tmp_path: Path) -> None:
+    plan = _write(tmp_path, _toolretire_plan())
+    proposal = tool.propose(plan, tmp_path)
+    deleted = (
+        "tools/one_shot.py",
+        "tools/writer.py",
+        "tests/tools/test_writer.py",
+    )
+    assert all(item.verdict == "mapped" for item in proposal.steps)
+    assert not (set(deleted) & set(proposal.gaps))
+    assert tool.main([str(plan), "--root", str(tmp_path)]) == 0

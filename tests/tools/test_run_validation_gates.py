@@ -884,9 +884,10 @@ def test_ruff_gate_fails_on_i001_changed_file() -> None:
     assert "bad.py" in result.detail or "exit code 1" in result.detail
 
 
-def test_ruff_gate_scopes_argv_to_changed_paths() -> None:
+def test_ruff_gate_scopes_argv_to_changed_paths(_tmp_repo_cwd) -> None:
     """The ruff argv carries the changed scripts/ paths, not a bare scripts/ directory."""
     gate = _ruff_gate()
+    _tmp_repo_cwd("scripts/a.py", "scripts/sub/b.py")
     captured: dict[str, list[str]] = {}
 
     def _capture(argv: list[str], env: dict[str, str] | None):
@@ -951,10 +952,12 @@ def test_ruff_gate_selects_changed_tests_and_tools_python_files(
 
 
 def test_ruff_gate_fails_on_reformatted_changed_tests_file(
-    _fixture_repo_file: str,
+    _fixture_repo_file: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The fixture path yields Fail and the argv carries only that path (AC-004, AC-002)."""
     gate = _ruff_gate()
+    # The expansion keeps only paths that exist, so the fixture-repo cwd makes it exist.
+    monkeypatch.chdir(tmp_path)
     captured: dict[str, list[str]] = {}
 
     def _capture(argv: list[str], env: dict[str, str] | None):
@@ -1133,10 +1136,14 @@ def test_ci_parity_adaptation_drops_the_second_command_and_keeps_the_other_gates
 
 
 def test_ci_parity_summary_names_the_selection(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    _tmp_repo_cwd, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The header names the selection; the default header keeps its pinned bytes (REQ-003)."""
     import tools.run_validation_gates as rvg
+
+    _tmp_repo_cwd(
+        "scripts/a.py"
+    )  # existing changed path: no deleted count in the header
 
     def fake_run_gates(gates: list[Gate], **_: object) -> list[rvg.GateResult]:
         return []
@@ -1575,8 +1582,9 @@ def test_stale_gate_selects_open_procedures_only() -> None:
         }
 
 
-def test_stale_gate_runs_once_per_changed_procedure() -> None:
+def test_stale_gate_runs_once_per_changed_procedure(_tmp_repo_cwd) -> None:
     gate = _gate_named("detect_stale_references")
+    _tmp_repo_cwd("implementations/a.md", "implementations/b.md")
     seen, runner = _recording_runner(0)
     changed = ["implementations/a.md", "implementations/b.md", "plans/p.md"]
     assert run_gate(gate, changed_files=changed, runner=runner).status == "Pass"
@@ -1586,8 +1594,11 @@ def test_stale_gate_runs_once_per_changed_procedure() -> None:
     ]
 
 
-def test_stale_gate_failure_names_the_stale_file_and_stops() -> None:
+def test_stale_gate_failure_names_the_stale_file_and_stops(_tmp_repo_cwd) -> None:
     gate = _gate_named("detect_stale_references")
+    _tmp_repo_cwd(
+        "implementations/a.md", "implementations/b.md", "implementations/c.md"
+    )
     seen, runner = _recording_runner(0, 1, 0)
     changed = ["implementations/a.md", "implementations/b.md", "implementations/c.md"]
     result = run_gate(gate, changed_files=changed, runner=runner)
@@ -1638,9 +1649,13 @@ def test_only_option_rejects_missing_full_or_unknown_gate(argv: list[str]) -> No
 
 
 def test_only_option_runs_just_the_named_gates(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    _tmp_repo_cwd, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     import tools.run_validation_gates as rvg
+
+    _tmp_repo_cwd(
+        "scripts/a.py"
+    )  # existing changed path: no deleted count in the header
 
     seen: list[str] = []
 
@@ -1656,4 +1671,109 @@ def test_only_option_runs_just_the_named_gates(
     assert capsys.readouterr().out.splitlines()[0] == (
         "Validation gates — mode: full (only: pytest,diff-cover), base: master, "
         "changed files: 1"
+    )
+
+
+# --- deletion-aware changed-file handling (gatesdel001 REQ-001..REQ-004, AC-005) --
+
+
+@pytest.fixture
+def _tmp_repo_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Materialize the given relative paths under tmp_path and make it the cwd.
+
+    Sentinel and per-file expansion keep only paths that exist in the working
+    directory, so a test inspecting expanded argv needs its changed paths to
+    exist somewhere deterministic (a fixture repo, never the repository tree).
+    """
+
+    def _make(*rels: str) -> Path:
+        for rel in rels:
+            path = tmp_path / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("x\n", encoding="utf-8")
+        monkeypatch.chdir(tmp_path)
+        return tmp_path
+
+    return _make
+
+
+def test_changed_files_includes_a_deleted_path_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A staged deletion joins the changed list exactly once (REQ-001)."""
+    import tools.run_validation_gates as rvg
+
+    def fake_git(extra_args: list[str]) -> list[str]:
+        return ["tools/gone.py"] if "--staged" in extra_args else []
+
+    monkeypatch.setattr(rvg, "_git_diff_name_only", fake_git)
+    assert rvg._changed_files("master") == ["tools/gone.py"]
+
+
+def test_changed_files_keeps_one_entry_for_a_shared_path(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Both queries naming the same path (a rename's single R entry) yield one entry (REQ-001)."""
+    import tools.run_validation_gates as rvg
+
+    def fake_git(extra_args: list[str]) -> list[str]:
+        return ["tools/renamed.py"]
+
+    monkeypatch.setattr(rvg, "_git_diff_name_only", fake_git)
+    assert rvg._changed_files("master") == ["tools/renamed.py"]
+
+
+def test_deleted_paths_still_select_their_gates() -> None:
+    """Selection matches patterns, not existence: deleted tools/ and skills/ select (REQ-001)."""
+    assert "check_tool_descriptions_sync" in {
+        g.name for g in select_gates(["tools/x.py"], MODE_FAST)
+    }
+    assert "check_skills_references" in {
+        g.name for g in select_gates(["skills/x.md"], MODE_FAST)
+    }
+
+
+def test_ruff_gate_expansion_omits_a_deleted_path(_tmp_repo_cwd) -> None:
+    """The sentinel expansion carries only the existing changed path (REQ-003)."""
+    gate = _ruff_gate()
+    _tmp_repo_cwd("scripts/live.py")
+    captured: list[list[str]] = []
+
+    def _capture(argv: list[str], env: dict[str, str] | None):
+        captured.append(argv)
+        return subprocess.CompletedProcess(args=argv, returncode=0)
+
+    result = run_gate(
+        gate,
+        runner=_capture,
+        changed_files=["scripts/gone.py", "scripts/live.py"],
+    )
+    assert result.status == "Pass"
+    assert captured  # the gate's commands still ran
+    for argv in captured:
+        assert "scripts/gone.py" not in argv
+        assert "scripts/live.py" in argv
+
+
+def test_summary_header_prints_the_deleted_count(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """render_summary joins ``deleted files: M`` after the changed count, and main threads a
+    nonzero count through; a zero count stays absent (REQ-004, AC-005)."""
+    import tools._validation_gate_report as report
+    import tools.run_validation_gates as rvg
+
+    report.render_summary([], ["tools/live.py"], "fast", "master", deleted_count=1)
+    assert capsys.readouterr().out.splitlines()[0] == (
+        "Validation gates — mode: fast, base: master, changed files: 1, deleted files: 1"
+    )
+
+    def fake_run_gates(gates: list[Gate], **_: object) -> list[rvg.GateResult]:
+        return []
+
+    monkeypatch.setattr(rvg, "_changed_files", lambda base: ["scripts/gone.py"])
+    monkeypatch.setattr(rvg, "run_gates", fake_run_gates)
+    assert rvg.main([]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == (
+        "Validation gates — mode: fast, base: master, changed files: 1, deleted files: 1"
     )
