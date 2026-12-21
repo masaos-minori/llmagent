@@ -108,9 +108,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: `stats()` passthrough and rerouting | In Progress | — | — |  |
-| 2 | Tests: patch target and construct-once assertion | In Progress | — | — |  |
-| 3 | Deployment and verification | Pending | — | — | |
+| 1 | Core logic: `stats()` passthrough and rerouting | Completed | — | 20261221-194131 | Documents 01/02 executed in order; import deleted after rg confirmed no other use. |
+| 2 | Tests: patch target and construct-once assertion | Completed | — | 20261221-194131 | Document 03 executed; red-first verified (construct-once case failed against the pre-change code), green after landing. |
+| 3 | Deployment and verification | Completed | — | 20261221-194131 | No deploy.sh change. Generated-reference check reported drift from the class docstring summary; manifest and generated page regenerated per the procedure's Verification plan. Targeted 4 passed; batch-end full suite 20304 passed, diff coverage 100%; gates Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,9 +120,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-103709_01_scripts_agent_commands_db_session_ops.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-103709_02_scripts_agent_commands_cmd_session.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-103709_03_tests_agent_commands_test_agent_cmd_session.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-103709_01_scripts_agent_commands_db_session_ops.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-103709_02_scripts_agent_commands_cmd_session.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-103709_03_tests_agent_commands_test_agent_cmd_session.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

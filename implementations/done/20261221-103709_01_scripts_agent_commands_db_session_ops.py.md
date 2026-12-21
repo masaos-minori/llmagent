@@ -60,8 +60,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `stats()` passthrough and the `DbStats` import | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the `stats()` passthrough and the `DbStats` import | Completed | 20261221-193800 | 20261221-194131 | Changed: scripts/agent/commands/db_session_ops.py; stats() added next to health, DbStats inserted sorted in the models import, class docstring enumerates stats; citations re-verified at HEAD 1d8f105b8 (freshness exit 1, no shifts). Reference-table gate reported drift from the class docstring summary and the manifest plus generated page were regenerated per the procedure's Verification plan (unplanned fallout, committed). |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261221-193800 | 20261221-194131 | Gates Pass (ruff, mypy); targeted stats tests 4 passed; batch-end full suite 20304 passed, diff coverage 100%; two calls build one DbMaintenanceService confirmed by the construct-once test |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -58,8 +58,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Route `_db_session_stats` through `DbSessionOps` and delete the import | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Route `_db_session_stats` through `DbSessionOps` and delete the import | Completed | 20261221-193800 | 20261221-194131 | Changed: scripts/agent/commands/cmd_session.py; _db_session_stats routes through self._db_session_ops.stats(), import deleted after rg confirmed no other use; regions located by text (line numbers shifted by the cmdrev001/004 landings); print pairs unchanged |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261221-193800 | 20261221-194131 | Gates Pass; rg for DbMaintenanceService in cmd_session.py returns nothing; lint-imports 10 kept; batch-end full suite 20304 passed, diff coverage 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

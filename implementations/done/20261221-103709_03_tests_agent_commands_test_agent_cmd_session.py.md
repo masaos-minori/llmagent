@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the patch target and add the construct-once test | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Move the patch target and add the construct-once test | Completed | 20261221-193800 | 20261221-194131 | Changed: tests/agent/commands/test_agent_cmd_session.py; two patch targets moved, test_stats_reuses_the_cached_service added; red-first verified against the pre-change code (construct-once case failed), green after landing (4 passed) |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261221-193800 | 20261221-194131 | Gates Pass; batch-end full suite 20304 passed, diff coverage 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
