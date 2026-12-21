@@ -21,13 +21,14 @@ from agent.services.models import (
     DbHealth,
     DbPurgeResult,
     DbRecoverResult,
+    DbStats,
     DbVacuumResult,
     RetentionRunResult,
 )
 
 
 class DbSessionOps:
-    """Handles session database operations: health, checkpoint, vacuum, purge, recover, retention."""
+    """Handles session database operations: health, stats, checkpoint, vacuum, purge, recover, retention."""
 
     def __init__(self, ctx: AgentContext, out: OutputPort) -> None:
         """Initialize the database session operations handler with context and output port."""
@@ -46,6 +47,10 @@ class DbSessionOps:
     def health(self) -> DbHealth:
         """Return DB health metrics: integrity, size. Read-only, no writer slot."""
         return self._service_for_call().health()
+
+    def stats(self) -> DbStats:
+        """Return session and message counts. Read-only, no writer slot."""
+        return self._service_for_call().stats()
 
     def checkpoint(
         self, mode: str | None, *, stop: threading.Event | None = None

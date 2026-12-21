@@ -34,7 +34,6 @@ from agent.repl_input_controller import (
     PromptKind,
     get_input_controller,
 )
-from agent.services.db_maintenance_service import DbMaintenanceService
 from agent.services.export_formatter import render_export, write_export
 from agent.services.maintenance_jobs import (
     ApprovalLevel,
@@ -139,9 +138,7 @@ class _SessionMixin(MixinBase):
 
     def _db_session_stats(self) -> None:
         """Print session/message counts from the Session database."""
-        result = DbMaintenanceService(
-            self._ctx.cfg.db, self._ctx.cfg.maintenance
-        ).stats()
+        result = self._db_session_ops.stats()
         self._out.write_kv(
             [
                 ("sessions", f"{result.sessions:,}"),

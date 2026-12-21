@@ -79,8 +79,8 @@ entries:
   kind: class
   name: DbSessionOps
   signature: class DbSessionOps
-  summary: 'Handles session database operations: health, checkpoint, vacuum, purge,
-    recover, retention.'
+  summary: 'Handles session database operations: health, stats, checkpoint, vacuum,
+    purge, recover, retention.'
 - file: scripts/agent/commands/exceptions.py
   kind: class
   name: CommandValidationError

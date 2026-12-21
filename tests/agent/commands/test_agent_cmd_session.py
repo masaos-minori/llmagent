@@ -1469,7 +1469,7 @@ class TestCmdSessionStats:
         from agent.services.models import DbStats
 
         cmd = _make_cmd()
-        with patch("agent.commands.cmd_session.DbMaintenanceService") as MockSvc:
+        with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
             mock_svc = MagicMock()
             mock_svc.stats.return_value = DbStats(
                 docs=0, chunks=0, sessions=5, messages=100
@@ -1489,7 +1489,7 @@ class TestCmdSessionStats:
         from agent.services.models import DbStats
 
         cmd = _make_cmd()
-        with patch("agent.commands.cmd_session.DbMaintenanceService") as MockSvc:
+        with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
             mock_svc = MagicMock()
             mock_svc.stats.return_value = DbStats(
                 docs=0, chunks=0, sessions=5, messages=100
@@ -1499,6 +1499,29 @@ class TestCmdSessionStats:
             out = capsys.readouterr().out
             assert "sessions" in out
             assert "messages" in out
+
+    @pytest.mark.asyncio
+    async def test_stats_reuses_the_cached_service(
+        self, capsys: pytest.CaptureFixture
+    ) -> None:
+        """Two /session stats calls build one DbMaintenanceService (REQ-004)."""
+        from unittest.mock import patch
+
+        from agent.services.models import DbStats
+
+        cmd = _make_cmd()
+        with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
+            mock_svc = MagicMock()
+            mock_svc.stats.return_value = DbStats(
+                docs=0, chunks=0, sessions=5, messages=100
+            )
+            MockSvc.return_value = mock_svc
+            await cmd._cmd_session("stats")
+            await cmd._cmd_session("stats")
+            MockSvc.assert_called_once()
+            assert mock_svc.stats.call_count == 2
+            out = capsys.readouterr().out
+            assert "sessions" in out
 
     @pytest.mark.asyncio
     async def test_stats_no_subcmd_shows_usage(
