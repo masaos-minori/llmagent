@@ -18,11 +18,11 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from shared.config_field_types import ConfigFieldTypeError  # noqa: E402
+from shared.config_field_types import ConfigFieldTypeError
 
-from agent.commands.cmd_config_display import _ConfigDisplayMixin  # noqa: E402
-from agent.commands.cmd_config_stats import _ConfigStatsMixin  # noqa: E402
-from agent.services.exceptions import ConfigReloadError  # noqa: E402
+from agent.commands.cmd_config_display import _ConfigDisplayMixin
+from agent.commands.cmd_config_stats import _ConfigStatsMixin
+from agent.services.exceptions import ConfigReloadError
 
 if TYPE_CHECKING:
     from agent.services.config_reload import ConfigReloadOutcome
