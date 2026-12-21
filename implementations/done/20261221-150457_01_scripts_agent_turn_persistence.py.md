@@ -72,8 +72,10 @@ One statement added to the branch; the docstring sentence added to the existing 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 2 | Add the `mark_degraded()` call and the docstring semantics per Procedure (REQ-001, REQ-002) | Pending | — | — | UNK-01 open with owner (recommended: keep boolean, attempted semantics) |
-| 3 | Run the validation sequence including this document's gates (AC-5) | Pending | — | — | |
+| 2 | Add the `mark_degraded()` call and the docstring semantics per Procedure (REQ-001, REQ-002) | Completed | 20261221-164035 | 20261221-164035 | Files changed: `scripts/agent/turn_persistence.py` (one `self.session.mark_degraded()` added inside the `except sqlite3.Error` branch, before the error log; one sentence added to the Returns paragraph of the `rollback_partial_turn` docstring). Full re-verification at HEAD `86f287e75` confirmed all branch/mirror citations accurate (`:329-348`, `:341-344`, mirror `:317-318`, `session.py:98`). UNK-01 executed per the recorded recommended proposal (keep the boolean, attempted semantics). `_compensate`, the `finally` restore, the early return, `_fail_from_error` unchanged (REQ-003). |
+| 3 | Run the validation sequence including this document's gates (AC-5) | Completed | 20261221-164035 | 20261221-164910 | Gates fast mode Pass (ruff format/check, mypy, docstrings, module size, mock patch targets, reference table, ADR checks). Targeted run green: `tests/agent/test_turn_persistence.py` + `tests/agent/test_repl_error_handling.py` 31 passed; existing `was_compensated == "true"` pins unaffected (REQ-005). New case lands via document 02. End-of-batch full suite: 20237 passed, 1 skipped; diff-cover 100% on changed lines. |
+| 5 | Documentation update per `docs/00_index.md` task-scope mapping | Completed | 20261221-164035 | 20261221-164035 | N/A: no docs/00_index.md task-scope mapping for `scripts/agent/turn_persistence.py` |
+| 6 | Validate documentation | Completed | 20261221-164035 | 20261221-164035 | N/A: no documentation changes to validate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

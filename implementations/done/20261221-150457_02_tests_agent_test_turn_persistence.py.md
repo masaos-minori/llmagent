@@ -69,8 +69,10 @@ Mirror the injection pattern at `:363` for the failing compensation and the comm
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the new failing-compensation case per Procedure; confirm red against current code (REQ-004, REQ-003) | Pending | — | — | |
-| 3 | Run the validation sequence including this document's gates (AC-5) | Pending | — | — | |
+| 1 | Add the new failing-compensation case per Procedure; confirm red against current code (REQ-004, REQ-003) | Completed | 20261221-164910 | 20261221-164910 | Files changed: `tests/agent/test_turn_persistence.py` (one new case, `test_compensation_failure_marks_degraded`, in `TestRollbackPartialTurn`). Red-first verified: failed against the pre-row-1 code (`git stash`), green after. Injection uses the `wired` fixture's `fail_next` guard at the failing compensation; the undo-floor restore is asserted by setting the turn-start floor before the boundary and mutating it during the turn, matching the existing pattern in `TestRewriteCompensation`. File 28 passed. |
+| 3 | Run the validation sequence including this document's gates (AC-5) | Completed | 20261221-164910 | 20261221-164910 | Gates fast mode Pass (test taxonomy, mock patch targets, ruff format/check). End-of-batch full suite: 20237 passed, 1 skipped; diff-cover 100% on changed lines (`scripts/agent/turn_persistence.py`). Existing True/False pair and `TestCompensationStatus` green (REQ-005). |
+| 5 | Documentation update per `docs/00_index.md` task-scope mapping | Completed | 20261221-164910 | 20261221-164910 | N/A: no docs/00_index.md task-scope mapping for `tests/agent/test_turn_persistence.py` |
+| 6 | Validate documentation | Completed | 20261221-164910 | 20261221-164910 | N/A: no documentation changes to validate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

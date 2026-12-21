@@ -115,8 +115,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Add the failing compensation-failure case in `tests/agent/test_turn_persistence.py` (REQ-004, REQ-003) | In Progress | 2026-12-21 | — | Newly generated procedure document this cycle; step mapping decided by owner (test row with its own document) |
-| 2 | Phase 2: Add `mark_degraded()` to the failing branch and the docstring semantics (REQ-001, REQ-002) | In Progress | 2026-12-21 | — | Newly generated procedure document this cycle |
+| 1 | Phase 1: Add the failing compensation-failure case in `tests/agent/test_turn_persistence.py` (REQ-004, REQ-003) | Completed | 2026-12-21 | 20261221-164910 | Newly generated procedure document this cycle; step mapping decided by owner (test row with its own document). Completed via procedure document 02: red-first verified, file green 28 passed. |
+| 2 | Phase 2: Add `mark_degraded()` to the failing branch and the docstring semantics (REQ-001, REQ-002) | Completed | 2026-12-21 | 20261221-164910 | Newly generated procedure document this cycle. Completed via procedure document 01. |
 | 3 | Phase 3: Run targeted pytest and validation gates (REQ-005, AC-5) | Pending | — | — | Unmapped, check-only: carried out by code-implementation |
 
 ### Blocker Log
@@ -127,8 +127,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-150457_01_scripts_agent_turn_persistence.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-150457_02_tests_agent_test_turn_persistence.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261221-150457_01_scripts_agent_turn_persistence.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-150457_02_tests_agent_test_turn_persistence.py.md | 1,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
