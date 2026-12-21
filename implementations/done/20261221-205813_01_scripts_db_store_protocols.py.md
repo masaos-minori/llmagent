@@ -61,8 +61,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-074956 | 20261222-074956 | Files: scripts/db/store_protocols.py (line replaced with the procedure sentence; citations drifted after batch 4: docstring line :15 -> :11, baseline entry :101 -> :100). AC-001 interpretation: the only rg hit is the new prohibition sentence itself, which states the current spec; no import directive remains |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-074956 | 20261222-074956 | tests/tools/test_check_compat_shims.py + tests/db 954 passed; check_docstrings Pass, baseline entry :100 keeps the empty-description state; gates Pass; end-of-batch filtered full suite with coverage Pass, diff-cover Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

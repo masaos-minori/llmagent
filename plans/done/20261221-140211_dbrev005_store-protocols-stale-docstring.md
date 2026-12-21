@@ -98,7 +98,7 @@ N/A: no release unit — one phase plus verification passes validation alone.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: docstring replacement | In Progress | — | — |  |
+| 1 | Phase 1: docstring replacement | Completed | — | 20261222-074956 |  |
 | 2 | Phase 2: verification, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -109,7 +109,7 @@ N/A: no release unit — one phase plus verification passes validation alone.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-205813_01_scripts_db_store_protocols.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261221-205813_01_scripts_db_store_protocols.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -8,7 +8,7 @@ Embedding helpers (used by implementations and callers):
   get_embedding_bytes()    — return expected float32 BLOB byte size
   validate_embedding_blob(blob) — raises TypeError/ValueError on wrong size
 
-Stable import surface: use db/store.py for all imports.
+Import surface: embedding helpers are imported directly from `db/store_protocols.py`; there is no `db/store.py` facade — do not add one.
 """
 
 from shared.vector_validation import VectorFault, blob_violation
