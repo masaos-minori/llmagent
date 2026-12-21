@@ -62,9 +62,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Confirm `tests/db/test_db_maintenance.py` stays green (no new tests per Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-071946 | 20261222-071946 | Files: scripts/db/maintenance.py (docstring lines :16/:17 label reworded to Operator-scheduled, table shape and alignment kept, :14/:15 untouched, no executable line changed). Host measurements re-run at implementation: user crontab has no entry, no matching systemd timers or cron directories, config/agent.toml:24 archive dir confirmed; caller inventory re-verified |
+| 2 | Confirm `tests/db/test_db_maintenance.py` stays green (no new tests per Validation plan) | Completed | 20261222-071946 | 20261222-071946 | 135 passed; file unchanged |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-071946 | 20261222-071946 | check_docstrings Pass; check_module_size Pass; ruff Pass; awaiting end-of-batch full suite |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

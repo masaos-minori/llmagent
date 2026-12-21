@@ -63,8 +63,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-071946 | 20261222-071946 | Files: docs/41_db/db_06 (relative clause at :58 reworded; the paragraph keeps the six config keys, rule order, *_corrupt_* exclusion, never-delete-the-newest, one-day rule; :82 Note untouched; one consistent rotation-archive claim confirmed) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-071946 | 20261222-071946 | N/A: documentation-only change; replaced by run_validation_gates.py. check_docs_consistency --domain db, check_docs_structure, check_docs_quality, check_docs_content_policy --strict Pass; awaiting end-of-batch full suite |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

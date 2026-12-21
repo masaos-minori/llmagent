@@ -62,8 +62,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-071946 | 20261222-071946 | Files: docs/41_db/db_07 (:168 and :204 name the operator/external-job runner inside the existing sentences; bounds, db_06 section 7 reference, and the UNK-01 marker kept; implemented after row 1) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-071946 | 20261222-071946 | N/A: documentation-only change; replaced by run_validation_gates.py. check_docs_consistency --domain db, check_docs_structure, check_docs_quality, check_docs_content_policy --strict, check_needs_confirmation_inventory Pass; awaiting end-of-batch full suite |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

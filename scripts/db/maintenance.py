@@ -13,8 +13,8 @@ Typical maintenance schedule:
   After large ingestion : checkpoint_wal(db, "TRUNCATE")
   Weekly                : vacuum_db(db)
   Weekly                : purge_old_sessions(db, cfg)
-  Weekly                : purge_corrupt_archives(cfg, db_cfg)
-  Weekly                : purge_archive_artifacts()
+  Operator-scheduled    : purge_corrupt_archives(cfg, db_cfg)
+  Operator-scheduled    : purge_archive_artifacts()
   Before schema change  : rotate_all_dbs(db_cfg, maintenance)  # rag, session, workflow
   On startup warning    : recover_corruption(db_config, backup_path)
 """

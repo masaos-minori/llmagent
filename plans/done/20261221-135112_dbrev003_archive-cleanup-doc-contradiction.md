@@ -108,9 +108,9 @@ N/A: no release unit — all changes are claim text with no behavior change; one
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: db_06 and db_07 restatement | In Progress | — | — |  |
-| 2 | Phase 2: maintenance.py cadence-table docstring | In Progress | — | — |  |
-| 3 | Phase 3: verification, deploy hand-off | In Progress | — | — |  |
+| 1 | Phase 1: db_06 and db_07 restatement | Completed | — | 20261222-071946 |  |
+| 2 | Phase 2: maintenance.py cadence-table docstring | Completed | — | 20261222-071946 |  |
+| 3 | Phase 3: verification, deploy hand-off | Completed | — | 20261222-071946 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,9 +120,9 @@ N/A: no release unit — all changes are claim text with no behavior change; one
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-202023_01_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-202023_02_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-202023_03_scripts_db_maintenance.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261221-202023_01_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-202023_02_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-202023_03_scripts_db_maintenance.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
