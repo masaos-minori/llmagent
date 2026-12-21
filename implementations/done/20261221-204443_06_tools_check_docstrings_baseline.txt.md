@@ -54,8 +54,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-073735 | 20261222-073735 | Files: tools/check_docstrings_baseline.txt (line :100 deleted; surrounding tab-separated format unchanged) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-073735 | 20261222-073735 | check_docstrings Pass, no stale baseline entries; gates Pass; end-of-batch full suite Pass, diff-cover Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

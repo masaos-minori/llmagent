@@ -63,9 +63,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Delete the companion test file per the Companion test files entry | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-073735 | 20261222-073735 | Files: scripts/db/store_impl.py deleted via git rm (166 lines; classes at :37/:75; no stub, no re-export) |
+| 2 | Delete the companion test file per the Companion test files entry | Completed | 20261222-073735 | 20261222-073735 | tests/db/test_db_store_impl.py deleted via git rm (817 lines; all tests targeted only the deleted classes) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-073735 | 20261222-073735 | rg scan: remaining hits are only the decision-record entries (Plan rows 11/12 outputs) and the ADR-009 body reference at adr_02_06_009:262, which row 12 declares out of scope; tests/db 744 passed with the file gone; lint-imports 10 contracts kept, 0 broken; gates Pass; end-of-batch full suite Pass, diff-cover Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -22,11 +22,11 @@ To document the `SQLiteHelper` behavior contract, the protocol groups and implem
 
 ## 1a. DB Store Module Boundaries
 
-The DB store layer is split into modules with clear import boundaries. `db/store_protocols.py` holds the protocol definitions for storage contracts and the embedding helpers (`get_embedding_dims`, `get_embedding_bytes`, `validate_embedding_blob`) — import contracts and helpers from here. The embedding vector contract itself (element count, numeric element type rejecting booleans, finiteness, float32 range) lives in `shared/vector_validation.py`, because `db` must not import `rag` and `shared` is the leaf layer both may import; the dimension stays defined only here and is passed to the shared helper as an argument. `db/store_impl.py` provides the concrete SQLite implementations — import implementations from here. **Rule:** Contracts and helpers come from `db.store_protocols`; SQLite implementations come from `db.store_impl`. The `db/store.py` re-export facade was deleted (2026-11-07) and must not be reintroduced.
+The DB store layer is split into modules with clear import boundaries. `db/store_protocols.py` holds the embedding helpers (`get_embedding_dims`, `get_embedding_bytes`, `validate_embedding_blob`) — import helpers from here. The embedding vector contract itself (element count, numeric element type rejecting booleans, finiteness, float32 range) lives in `shared/vector_validation.py`, because `db` must not import `rag` and `shared` is the leaf layer both may import; the dimension stays defined only here and is passed to the shared helper as an argument. **Rule:** Helpers come from `db.store_protocols`. The `db/store.py` re-export facade was deleted (2026-11-07) and must not be reintroduced.
 
 ### How to extend the DB store
 
-Add the `Protocol` to `db/store_protocols.py` and implement it in `db/store_impl.py`. Caller code imports contracts and helpers from `db.store_protocols` and implementations from `db.store_impl`.
+The documents/chunks storage path stays in `scripts/rag/ingestion/`. Add embedding helpers to `db/store_protocols.py` only, without recreating a protocol/implementation pair. Caller code imports helpers from `db.store_protocols`.
 
 ---
 

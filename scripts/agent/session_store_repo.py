@@ -59,7 +59,7 @@ class SessionStoreRepository:
         code/name/message trio to :class:`SchemaMissingError`. Unrelated
         ``sqlite3.OperationalError`` instances propagate unchanged. Raises
         ``RuntimeError`` if the INSERT produces no row id (the store's
-        ``-> int`` contract; precedent: ``scripts/db/store_impl.py``).
+        ``-> int`` contract).
         """
         with self._open(write_mode=True) as db:
             try:

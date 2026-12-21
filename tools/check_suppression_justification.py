@@ -77,7 +77,6 @@ DEFAULT_ALLOWLIST = {
     ROOT_DIR / "tests" / "agent" / "test_repl.py",
     ROOT_DIR / "tests" / "db" / "test_db_maintenance.py",
     ROOT_DIR / "tests" / "db" / "test_db_public_api.py",
-    ROOT_DIR / "tests" / "db" / "test_db_store_impl.py",
     ROOT_DIR / "tests" / "db" / "test_rag_consistency.py",
     ROOT_DIR / "tests" / "eventbus" / "test_eventbus_dlq.py",
     ROOT_DIR / "tests" / "eventbus" / "test_eventbus_dlq_promotion.py",

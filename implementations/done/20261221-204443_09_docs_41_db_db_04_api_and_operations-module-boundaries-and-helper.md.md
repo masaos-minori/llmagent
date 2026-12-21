@@ -61,8 +61,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-073735 | 20261222-073735 | Files: docs/41_db/db_04 (:25 split description and **Rule:** reworded to helpers only; shared/vector_validation delegation paragraph kept as written; no-facade rule sentence unchanged; :29 add-a-store guidance replaced with the remaining surface per the Design decision). Implemented after Plan rows 1 and 3 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-073735 | 20261222-073735 | check_docs_consistency --domain db, check_docs_structure, check_docs_quality, check_docs_content_policy --strict Pass; gates Pass; end-of-batch full suite Pass, diff-cover Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

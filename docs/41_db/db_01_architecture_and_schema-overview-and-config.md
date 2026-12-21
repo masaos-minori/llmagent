@@ -27,7 +27,7 @@ Describes the `db/` layer responsibilities, DB file separation, `DbConfig` bound
 
 ## 2. DB Layer Overall Structure
 
-`db/` separates connection lifecycle (`helper.py`), idempotent DDL creation (`create_schema.py`), store protocols and their SQLite implementations (`store_protocols.py`, `store_impl.py`), and maintenance operations (`maintenance.py`: WAL checkpoint, VACUUM, purge, rotate, recover).
+`db/` separates connection lifecycle (`helper.py`), idempotent DDL creation (`create_schema.py`), embedding helpers (`store_protocols.py`), and maintenance operations (`maintenance.py`: WAL checkpoint, VACUUM, purge, rotate, recover). The documents/chunks storage path lives in `scripts/rag/ingestion/`.
 
 The `workflow` database is validated against the current schema at startup and health check; `eventbus.sqlite` is created and validated by the EventBus service and its own tool (`eventbus_06_persistence_schema_and_replay.md`). A database that does not match the current schema (shape mismatch against the canonical DDL by the shared fingerprint) is refused with an explicit error and never modified, archived, or deleted automatically; the operator archives the file and recreates it from the current canonical DDL. Automatic migration is not supported.
 
@@ -35,7 +35,7 @@ Four platform databases exist in the sense [db_08](db_08_active_databases.md) de
 
 Two derived or disposable stores live outside these platform databases. `mcp_dedup.sqlite` (the dispatcher's `dedup_call_state` dedup ledger, with `store_meta` and `call_attempt_history`; `scripts/shared/mcp_dedup.py` `DedupStore`) is a disposable cache owned by the shared MCP dispatcher: it carries operational state (owner leases) and reconciliation evidence (`call_attempt_history`), and that evidence is archive-only, because the store is never rebuilt from a source. Its identity stamp (a `store_meta` row, `PRAGMA user_version`, and an external installation marker) is stated once in [db_08](db_08_active_databases.md), and a lost, replaced, or drifted file is refused at open and archived and recreated by the operator rather than silently recreated. It is not backed up or served by `SQLiteHelper`; `mdq.sqlite` is the derived store for the MDQ MCP server (`scripts/mcp_servers/mdq/`), rebuilt from the Markdown files when its shape drifts. Their schema/dependency overview and lifecycle are in `db_09` and [db_08](db_08_active_databases.md).
 
-**Import Boundaries:** For complete import rules, see [db_04 section 1a](db_04_api_and_operations-module-boundaries-and-helper.md#1a-db-store-module-boundaries). Callers import contracts and helpers from `db.store_protocols` and SQLite implementations from `db.store_impl`; there is no `db.store` re-export module; do not add one.
+**Import Boundaries:** For complete import rules, see [db_04 section 1a](db_04_api_and_operations-module-boundaries-and-helper.md#1a-db-store-module-boundaries). Callers import helpers from `db.store_protocols`; there is no `db.store` re-export module; do not add one.
 
 ---
 

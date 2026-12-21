@@ -65,8 +65,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-073735 | 20261222-073735 | Files: scripts/db/store_protocols.py (mapping block removed; protocol section header comment and both protocol classes removed incl. the chunk_insert sync note; unused typing and DocumentRow imports removed; helpers byte-identical; import-surface line :15 left untouched for the dbrev005 sibling procedure) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-073735 | 20261222-073735 | test_embedding_dimension green; tests/db green; lint-imports 10 kept, 0 broken; ruff no unused imports; check_docstrings Pass; gates Pass; end-of-batch full suite Pass, diff-cover Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -59,8 +59,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-073735 | 20261222-073735 | Files: registry/manifests/invariant_coverage.yaml (:476 rewritten to the recorded decision; entry shape and indentation kept; INV-06 entry unchanged), implemented after rows 8-10 wording agreed with Plan row 12 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-073735 | 20261222-073735 | check_adr_invariant_matrix Pass; manifest and index agree on the same decision sentence; gates Pass; end-of-batch full suite Pass, diff-cover Pass. Deviation recorded: the decision sentence was reworded to current-spec phrasing and the YAML value quoted to satisfy check_docs_quality history-phrasing rule and the manifest YAML parser (pre-commit failed on 'was removed by deletion' and on an unquoted scalar containing ': ') |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

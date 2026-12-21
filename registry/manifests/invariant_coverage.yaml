@@ -473,7 +473,8 @@ entries:
   check_type: Unit Test
   cited:
   - tests/rag/ingestion/test_ingester.py::TestEmptyNormalizedContent::test_empty_normalized_content_stored_as_null
-  expected_evidence: a maintainer decision on scripts/db/store_impl.py.
+  expected_evidence: plans/20261221-135740_dbrev004_store-impl-unused-surface.md and
+    its commit.
   gate: Non-Blocking
   invariant: INV-11
   status: Partial

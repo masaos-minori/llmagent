@@ -5,8 +5,7 @@ Public API (import from db.* submodules directly for clarity):
   - db.config:     DbConfig, build_db_config
   - db.helper:     SQLiteHelper
   - db.models:     DTO dataclasses
-  - db.store_protocols: Protocol definitions + embedding helpers
-  - db.store_impl:  SQLite-backed implementations
+  - db.store_protocols: Embedding helpers
   - db.maintenance: WAL checkpoint, vacuum, purge, rotation, recovery
   - db.artifact_retention: bounded retention sweeps for non-corrupt artifacts
   - db.episodic_retention: state-aware Episodic eligibility and the bounded delete
@@ -57,13 +56,7 @@ from db.rotation import (
     rotate_session_db,
     rotate_workflow_db,
 )
-from db.store_impl import (
-    SQLiteDocumentStore,
-    SQLiteVectorStore,
-)
 from db.store_protocols import (
-    DocumentStore,
-    VectorStore,
     get_embedding_bytes,
     get_embedding_dims,
     validate_embedding_blob,
@@ -76,7 +69,6 @@ __all__ = [
     "DbConfig",
     "DbHealthMetrics",
     "DocumentRow",
-    "DocumentStore",
     "EpisodicRetentionPolicy",
     "EpisodicRetentionResult",
     "MessageRow",
@@ -85,10 +77,7 @@ __all__ = [
     "RecoveryResult",
     "RetentionConfig",
     "SessionRow",
-    "SQLiteDocumentStore",
     "SQLiteHelper",
-    "SQLiteVectorStore",
-    "VectorStore",
     "WalCheckpointCounts",
     "WriteGate",
     "WriteGateClosed",

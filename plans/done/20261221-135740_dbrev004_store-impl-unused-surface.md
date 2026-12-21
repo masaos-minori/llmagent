@@ -152,9 +152,9 @@ Delete the surface (recommended route, UNK-01). No consumer exists or is recorde
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: code deletion + tests/lint-imports | In Progress | — | — |  |
-| 2 | Phase 2: inventory and precedent-citation cleanup | In Progress | — | — |  |
-| 3 | Phase 3: docs and invariant decision record | In Progress | — | — |  |
+| 1 | Phase 1: code deletion + tests/lint-imports | Completed | — | 20261222-073735 |  |
+| 2 | Phase 2: inventory and precedent-citation cleanup | Completed | — | 20261222-073735 |  |
+| 3 | Phase 3: docs and invariant decision record | Completed | — | 20261222-073735 |  |
 | 4 | Phase 4: verification, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -165,17 +165,17 @@ Delete the surface (recommended route, UNK-01). No consumer exists or is recorde
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-204443_01_scripts_db_store_impl.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261221-204443_03_scripts_db_store_protocols.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-204443_04_scripts_db___init__.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-204443_05_scripts_agent_session_store_repo.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-204443_06_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-204443_07_tools_check_suppression_justification.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261221-204443_08_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261221-204443_09_docs_41_db_db_04_api_and_operations-module-boundaries-and-helper.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261221-204443_10_docs_41_db_db_05_api_and_operations-protocol-and-backend.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261221-204443_11_registry_manifests_invariant_coverage.yaml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261221-204443_12_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-204443_01_scripts_db_store_impl.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261221-204443_03_scripts_db_store_protocols.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-204443_04_scripts_db___init__.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-204443_05_scripts_agent_session_store_repo.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-204443_06_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-204443_07_tools_check_suppression_justification.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261221-204443_08_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261221-204443_09_docs_41_db_db_04_api_and_operations-module-boundaries-and-helper.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261221-204443_10_docs_41_db_db_05_api_and_operations-protocol-and-backend.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261221-204443_11_registry_manifests_invariant_coverage.yaml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261221-204443_12_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
