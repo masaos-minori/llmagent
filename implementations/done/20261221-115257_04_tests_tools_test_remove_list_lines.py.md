@@ -45,6 +45,8 @@
 
 - The tests import the module through the package path `tools.remove_list_lines`, matching how the file's sibling tests import their tool modules.
 - pytest marker policy: unit tests under `tests/tools/` run in the default selection; no network or production-path access is used.
+- Deviation recorded at implementation: the test annotations use the sibling idiom `tmp_path: Path` (`from pathlib import Path`) rather than `pytest.TempPathFactory`, because mypy rejects the `/` operator on the stub type (`Unsupported left operand type`); the static-check row of the Validation plan then passes.
+- Deviation recorded at implementation: the "or with more than one" half of the trailing-newline shape does not hold against the implementation — `splitlines` keeps the blank lines a multi-newline tail creates and `"\n".join(lines) + "\n"` restores them, so the tool appends one newline rather than collapsing existing blank lines. The tests pin the actual behavior: a missing trailing newline gains exactly one (`test_missing_trailing_newline_gains_exactly_one`), and tail blank lines survive a removal run as preserved content (`test_blank_lines_are_preserved_content`). No tool code path changes, per the Plan wording-only decision.
 
 ## Security considerations
 
@@ -73,10 +75,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
+| 2 | Add or update tests per Validation plan | Completed | — | — |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

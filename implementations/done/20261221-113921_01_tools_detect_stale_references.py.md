@@ -15,7 +15,7 @@
 
 - Tighten the capture classes at their definition sites (lines 151, 155, 234) rather than post-filtering matches after the fact: the patterns are the only source of cross-line spans (Plan Design, REQ-001).
 - Guard unusable names before any filesystem call (Plan Design): the 255-byte check and its shortened detail live in the document-parsing code (lines 600-607 and 703-704), and the `_load_scoped_source` block (lines 311-315) is wrapped in a broad not-found handler as defense in depth. A new tiny module-level constant and helper (below, both marked (new)) carry the shared threshold and shortened text so the two guard sites stay identical.
-- Pay the size budget inside the touched code only: compress the docstring of `_load_scoped_source` (lines 298-307) and the extraction comment (line 587) (Plan REQ-004; `rules/tool-gates.md:22` records the tools baseline as shrink-only, so the baseline row is not raised).
+- Pay the size budget inside the touched code only: compress the docstring of `_load_scoped_source` (lines 298-307) and the extraction comment (line 587) (Plan REQ-004; `rules/tool-gates.md:22` records the tools baseline as shrink-only, so the baseline row is not raised). Deviation applied at implementation: the cited docstring compression alone left the file at 43305 B, so the remaining redundant narration comments inside the same method block (extraction and per-check "Check ..." comments) were also dropped as the same comment-only category; final size 43027 B, size gate exit 0.
 
 ## Alternatives considered
 
@@ -34,7 +34,7 @@
 5. Scratch verification (AC-001, AC-002): re-run the two scratch documents under `/tmp/opencode` (never inside the repository tree): the misfire document must exit 0 with no finding; the long-span document must exit 1 with one `source_missing` finding naming the shortened text and no traceback.
 
 ### Method
-- The name check uses the byte length of the final path component (`PurePosixPath(path).name` encoded as UTF-8), matching the Linux NAME_MAX reasoning in the Plan Assumptions; 255 is compared with `>`, so a 255-byte name is still probed as before.
+- The name check uses the byte length of the final path component, matching the Linux NAME_MAX reasoning in the Plan Assumptions; 255 is compared with `>`, so a 255-byte name is still probed as before. Deviation applied at implementation: the helper takes the component with `path.rsplit("/", 1)[-1]` instead of `PurePosixPath(path).name` — identical for the slash-separated citations these patterns capture, and it avoids constructing a Path that raises on embedded NUL bytes.
 - The guard returns a result containing the mismatch, exactly like the existing not-exists branch, so exit-code behavior is untouched (REQ-003).
 - Keep the first-seen single-match semantics: the guard changes only how unusable names are reported, not which span is considered. The 255 threshold is the module constant added in Procedure step 2.
 
@@ -48,6 +48,7 @@
 
 - Exit codes and the `source_missing` / `Not available` vocabulary are unchanged (REQ-003); a genuine single-line missing path still reports exactly as today.
 - Behavior-preservation risk recorded in the Plan (single-line fix loses accidental cross-line fallback matches): the fast gate on the current tree runs clean, so no live procedure document relies on a cross-line target match.
+- Observed at implementation: a mispair confined to a single line (`` word`/ text) words `path` ``) still produces a `source_missing` finding, because a legitimate single-line `` `/(path` `` citation has the identical span shape and the pattern-level fix cannot distinguish them. The Issue's Required Changes (single-line classes, guarded existence checks) are met; AC-001 pins the Issue's cross-line shape, which no longer misfires.
 - The gate row for this tool (`rules/tool-gates.md`) is not edited; the tool keeps its invocation.
 
 ## Security considerations
@@ -80,10 +81,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261221-153024 | 20261221-153024 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261221-153024 | 20261221-153024 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-153024 | 20261221-153024 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Plan: documentation N/A; docstring note shipped in the tool change |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

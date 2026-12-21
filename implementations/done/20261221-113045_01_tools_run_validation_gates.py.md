@@ -10,6 +10,7 @@
 - Verified at HEAD `d4342e9ef`: `_changed_files` queries git with `--diff-filter=AMRC` at `tools/run_validation_gates.py:137` and `:138`; `run_gate` computes the expansion inputs at `:303` and calls the expansion at `:308`; `main` computes the changed list at `:394` and calls `report.render_summary` at `:405`.
 - The overlap report against the other Frozen Plans finds no shared target file for this Plan (`tools/check_plan_target_overlaps.py` run at Step 2 of this cycle): no cross-Plan ordering or conflict judgment is needed for these three files.
 - `git diff --name-only` detects renames by default on this host's git, so adding `D` does not double-count a rename (Plan Assumptions; pinned by the rename test in the tests row document).
+- Re-verification 2026-12-21 (memo3 batch): two `tools/TOOL_DESCRIPTIONS.md` rows (the `run_validation_gates.py` Index row at line 243 and the gate-reference row at line 403) state "untracked and deleted files never seen" — the claim goes stale under REQ-001. Both rows are corrected in the same change (the frozen Plan's target table omits the descriptions file; this is the only stale claim the change produces). `render_summary`'s zero deleted count is passed as absent so runs without deletions keep today's header bytes (pinned by the ci-parity and only-option header tests).
 
 ## Design decisions
 
@@ -73,10 +74,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261221-151144 | 20261221-151144 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261221-151144 | 20261221-151144 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-151144 | 20261221-151144 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261221-151144 | 20261221-151144 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

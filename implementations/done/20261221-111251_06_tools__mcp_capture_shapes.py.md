@@ -1,18 +1,18 @@
 ## Goal
 
-- Delete `tools/_audit_capture_views.py`, the dict-view rules helper read only by the retired conversion family (Plan REQ-003: remove the four private helper modules).
+- Delete `tools/_mcp_capture_shapes.py`, the MCP capture-shape rewrite helper used only by the retired conversion family (Plan REQ-003: remove the four private helper modules).
 
 ## Scope
 **Release unit**: RU-01
 
 ## Assumptions
 
-- Verified at HEAD `d4342e9ef`: imported only by the retired normalizer and the retired shapes module; its own import of `_audit_capture_rules` goes to a module deleted by row 9 in the same commit.
+- Verified at HEAD `d4342e9ef`: its only importer is the retired normalizer; it imports only retired family modules; no live consumer exists outside the family.
 - The only file of this Plan shared with another Frozen Plan is `tools/TOOL_DESCRIPTIONS.md` (row 10): judged compatible with the procaid001 Plan (disjoint rows); recorded in full in the row 10 document.
 
 ## Design decisions
 
-- Deletion position: after both its importers (rows 5, 6) and before the base importee `tools/_audit_capture_rules.py` (row 9), per the importer-before-importee order in the Plan Design.
+- Deletion position: after its importer `tools/normalize_audit_capture_tests.py` (row 5) and before the two modules it imports (rows 7-8), per the importer-before-importee order in the Plan Design.
 
 ## Alternatives considered
 
@@ -20,16 +20,16 @@
 
 ## Implementation
 ### Target file
-`tools/_audit_capture_views.py`
+`tools/_mcp_capture_shapes.py`
 
 ### Procedure
-- `git rm tools/_audit_capture_views.py` inside the single RU-01 commit (row 10's document removes its `tools/TOOL_DESCRIPTIONS.md` row).
+- `git rm tools/_mcp_capture_shapes.py` inside the single RU-01 commit (row 10's document removes its `tools/TOOL_DESCRIPTIONS.md` row).
 
 ### Method
-- No cleanup beyond deletion: both importers are deleted in the same commit (rows 5, 6).
+- No cleanup beyond deletion: its only importer is deleted by row 5's document in the same commit.
 
 ### Details
-- Imported at `tools/normalize_audit_capture_tests.py:88` and `tools/_mcp_capture_shapes.py:25`; it imports the base module at `tools/_audit_capture_views.py:15`.
+- Imported at `tools/normalize_audit_capture_tests.py:103`; its own imports of the retired helpers are at `tools/_mcp_capture_shapes.py:25` (`_audit_capture_views`) and `:26` (`_mcp_capture_rules`). Its docstring names the retired normalizer at line 3.
 
 ## Compatibility considerations
 
@@ -47,24 +47,24 @@
 
 | Target | Strategy | Command | Expected outcome |
 |---|---|---|---|
-| `tools/_audit_capture_views.py` | Post-unit check | `uv run python tools/check_tool_descriptions_sync.py` | exit `0` |
+| `tools/_mcp_capture_shapes.py` | Post-unit check | `uv run python tools/check_tool_descriptions_sync.py` | exit `0` |
 | Repository | Static gate | `uv run python tools/run_validation_gates.py drift` | exit `0` |
 
 ## Completion criteria
 
-- The file no longer exists; a whole-word search for `_audit_capture_views` finds only historical records; the sync check exits `0` after the RU-01 commit.
+- The file no longer exists; a whole-word search for `_mcp_capture_shapes` finds only historical records; the sync check exits `0` after the RU-01 commit.
 
 ## Out of Scope
 
-- Removal of this helper's `tools/TOOL_DESCRIPTIONS.md` row (row 10's document). Deletion of its importers and importee (rows 5, 6, 9's documents).
+- Removal of this helper's `tools/TOOL_DESCRIPTIONS.md` row (row 10's document). Deletion of its importer and its importees (rows 5, 7, 8's documents).
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | `git rm tools/_audit_capture_views.py` (Procedure) | Pending | — | — | Part of the RU-01 commit |
-| 2 | Run the Validation plan checks after the RU-01 unit commit completes | Pending | — | — | |
+| 1 | `git rm tools/_mcp_capture_shapes.py` (Procedure) | Completed | — | — | Part of the RU-01 commit |
+| 2 | Run the Validation plan checks after the RU-01 unit commit completes | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -84,4 +84,4 @@
 - **Source plan**: plans/20261221-072800_auditret001_audit-tools-retire.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261221-111251
-- **Related target files**: `tools/_audit_capture_views.py`
+- **Related target files**: `tools/_mcp_capture_shapes.py`

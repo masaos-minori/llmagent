@@ -133,9 +133,9 @@ Path A classification: three target rows, direct verification in Step 3 with the
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Before-change measurement capture (loop + toolretire001 baseline) | Pending | — | — | |
-| 2 | Structured-data mapping and verbs (tool + companion tests, RU-01) | In Progress | — | — |  |
-| 3 | Skill sentence, measurement diff, and verification runs | In Progress | — | — |  |
+| 1 | Before-change measurement capture (loop + toolretire001 baseline) | Completed | — | — |  |
+| 2 | Structured-data mapping and verbs (tool + companion tests, RU-01) | Completed | — | 20261221-160243 |  |
+| 3 | Skill sentence, measurement diff, and verification runs | Completed | — | 20261221-160243 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -145,9 +145,9 @@ Path A classification: three target rows, direct verification in Step 3 with the
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-114656_01_tools_propose_step_mapping.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-114656_02_tests_tools_test_propose_step_mapping.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-114656_03_skills_plan-to-implementation-procedure_workflow.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-114656_01_tools_propose_step_mapping.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-114656_02_tests_tools_test_propose_step_mapping.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-114656_03_skills_plan-to-implementation-procedure_workflow.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

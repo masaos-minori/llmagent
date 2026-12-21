@@ -123,9 +123,9 @@ Path A classification: three target rows, direct verification in Step 3; the cha
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Summary count plumbing (report + report tests) | In Progress | — | — |  |
-| 2 | Deletion-aware selection and existence-filtered expansion (runner + tests) | In Progress | — | — |  |
-| 3 | Verification: targeted runs, repository fast gate, scratch clone | Pending | — | — | |
+| 1 | Summary count plumbing (report + report tests) | Completed | — | 20261221-151204 |  |
+| 2 | Deletion-aware selection and existence-filtered expansion (runner + tests) | Completed | — | 20261221-151204 |  |
+| 3 | Verification: targeted runs, repository fast gate, scratch clone | Completed | 20261221-151144 | 20261221-151144 | targeted runs, repo fast gate, scratch clone |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -135,9 +135,9 @@ Path A classification: three target rows, direct verification in Step 3; the cha
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-113045_01_tools_run_validation_gates.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-113045_02_tools__validation_gate_report.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-113045_03_tests_tools_test_run_validation_gates.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261221-113045_01_tools_run_validation_gates.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-113045_02_tools__validation_gate_report.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-113045_03_tests_tools_test_run_validation_gates.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

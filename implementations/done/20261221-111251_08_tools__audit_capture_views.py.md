@@ -1,35 +1,35 @@
 ## Goal
 
-- Delete `tools/rename_audit_slot_tests.py`, the test-side slot-rename tool of the closed audit conversion pass (Plan REQ-002: remove the five public audit conversion tools).
+- Delete `tools/_audit_capture_views.py`, the dict-view rules helper read only by the retired conversion family (Plan REQ-003: remove the four private helper modules).
 
 ## Scope
 **Release unit**: RU-01
 
 ## Assumptions
 
-- Verified at HEAD `d4342e9ef`: invoked only by the retired driver; no test file names it (whole-word search over `tests/` found nothing); no live consumer exists under `scripts/`, `skills/`, `rules/`, `prompts/`, or `docs/`.
+- Verified at HEAD `d4342e9ef`: imported only by the retired normalizer and the retired shapes module; its own import of `_audit_capture_rules` goes to a module deleted by row 9 in the same commit.
 - The only file of this Plan shared with another Frozen Plan is `tools/TOOL_DESCRIPTIONS.md` (row 10): judged compatible with the procaid001 Plan (disjoint rows); recorded in full in the row 10 document.
 
 ## Design decisions
 
-- Retire rather than keep: the slot rename it performs is already applied in the test files; the tool only served the closed pass (Plan REQ-001).
+- Deletion position: after both its importers (rows 5, 6) and before the base importee `tools/_audit_capture_rules.py` (row 9), per the importer-before-importee order in the Plan Design.
 
 ## Alternatives considered
 
-- N/A: no keep proposal exists; the maintainer statement approved the nine-file retirement.
+- N/A: a helper of retired tools has no standalone keep rationale (`rules/pipeline.md` "Retiring a tool").
 
 ## Implementation
 ### Target file
-`tools/rename_audit_slot_tests.py`
+`tools/_audit_capture_views.py`
 
 ### Procedure
-- `git rm tools/rename_audit_slot_tests.py` inside the single RU-01 commit (row 10's document removes its `tools/TOOL_DESCRIPTIONS.md` row).
+- `git rm tools/_audit_capture_views.py` inside the single RU-01 commit (row 10's document removes its `tools/TOOL_DESCRIPTIONS.md` row).
 
 ### Method
-- No cleanup beyond deletion: it imports nothing from `tools/` and is invoked only as a driver subprocess.
+- No cleanup beyond deletion: both importers are deleted in the same commit (rows 5, 6).
 
 ### Details
-- Invoked by the driver at `tools/apply_audit_test_conversion_loop.py:73`. The test-side rename it performed (`audit_logger` to `audit_client`) is already committed in the test files; deleting the tool does not affect them.
+- Imported at `tools/normalize_audit_capture_tests.py:88` and `tools/_mcp_capture_shapes.py:25`; it imports the base module at `tools/_audit_capture_views.py:15`.
 
 ## Compatibility considerations
 
@@ -47,24 +47,24 @@
 
 | Target | Strategy | Command | Expected outcome |
 |---|---|---|---|
-| `tools/rename_audit_slot_tests.py` | Post-unit check | `uv run python tools/check_tool_descriptions_sync.py` | exit `0` |
+| `tools/_audit_capture_views.py` | Post-unit check | `uv run python tools/check_tool_descriptions_sync.py` | exit `0` |
 | Repository | Static gate | `uv run python tools/run_validation_gates.py drift` | exit `0` |
 
 ## Completion criteria
 
-- The file no longer exists; a whole-word search for `rename_audit_slot_tests` finds only historical records; the sync check exits `0` after the RU-01 commit.
+- The file no longer exists; a whole-word search for `_audit_capture_views` finds only historical records; the sync check exits `0` after the RU-01 commit.
 
 ## Out of Scope
 
-- Removal of this tool's `tools/TOOL_DESCRIPTIONS.md` row (row 10's document). The already-converted test files (Plan Out-of-Scope).
+- Removal of this helper's `tools/TOOL_DESCRIPTIONS.md` row (row 10's document). Deletion of its importers and importee (rows 5, 6, 9's documents).
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | `git rm tools/rename_audit_slot_tests.py` (Procedure) | Pending | — | — | Part of the RU-01 commit |
-| 2 | Run the Validation plan checks after the RU-01 unit commit completes | Pending | — | — | |
+| 1 | `git rm tools/_audit_capture_views.py` (Procedure) | Completed | — | — | Part of the RU-01 commit |
+| 2 | Run the Validation plan checks after the RU-01 unit commit completes | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -78,10 +78,10 @@
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-002 (remove the five public audit conversion tools)
+- **Requirement ID**: REQ-003 (remove the four private helper modules)
 - **Source issue**: issues/20261220-122354_auditret001_audit-tools-retire.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261221-072800_auditret001_audit-tools-retire.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261221-111251
-- **Related target files**: `tools/rename_audit_slot_tests.py`
+- **Related target files**: `tools/_audit_capture_views.py`

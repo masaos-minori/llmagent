@@ -135,9 +135,9 @@ N/A: no release unit (each phase validates alone: Phase 1 by the sync and drift 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retirement (file + row + sync/drift) | In Progress | — | — |  |
-| 2 | Kept-tool wording and test (`remove_list_lines.py` + companion) | In Progress | — | — |  |
-| 3 | Disposition records and verification (lifecycle paragraph + gates) | In Progress | — | — |  |
+| 1 | Retirement (file + row + sync/drift) | Completed | — | 20261221-164138 |  |
+| 2 | Kept-tool wording and test (`remove_list_lines.py` + companion) | Completed | — | 20261221-164138 |  |
+| 3 | Disposition records and verification (lifecycle paragraph + gates) | Completed | — | 20261221-164138 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -147,10 +147,10 @@ N/A: no release unit (each phase validates alone: Phase 1 by the sync and drift 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-115257_01_tools_check_procedure_target_existence.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-115257_02_tools_remove_list_lines.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-115257_03_tools_TOOL_DESCRIPTIONS.md.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-115257_04_tests_tools_test_remove_list_lines.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-115257_01_tools_check_procedure_target_existence.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-115257_02_tools_remove_list_lines.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-115257_03_tools_TOOL_DESCRIPTIONS.md.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-115257_04_tests_tools_test_remove_list_lines.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

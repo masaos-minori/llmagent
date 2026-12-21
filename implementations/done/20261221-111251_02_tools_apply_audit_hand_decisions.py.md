@@ -63,8 +63,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | `git rm tools/apply_audit_hand_decisions.py` (Procedure) | Pending | — | — | Part of the RU-01 commit |
-| 2 | Run the Validation plan checks after the RU-01 unit commit completes | Pending | — | — | |
+| 1 | `git rm tools/apply_audit_hand_decisions.py` (Procedure) | Completed | — | — | Part of the RU-01 commit |
+| 2 | Run the Validation plan checks after the RU-01 unit commit completes | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

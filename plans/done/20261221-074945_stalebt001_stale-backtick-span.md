@@ -129,9 +129,9 @@ N/A: no release unit (each phase validates alone: the pattern changes are testab
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Single-line patterns (tool patterns + scratch check) | In Progress | — | — |  |
-| 2 | Guards with size budget (tool guards + size confirmation) | In Progress | — | — |  |
-| 3 | Tests and verification (companion tests + gate runs) | In Progress | — | — |  |
+| 1 | Single-line patterns (tool patterns + scratch check) | Completed | — | 20261221-153341 |  |
+| 2 | Guards with size budget (tool guards + size confirmation) | Completed | — | 20261221-153341 |  |
+| 3 | Tests and verification (companion tests + gate runs) | Completed | — | 20261221-153341 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -141,8 +141,8 @@ N/A: no release unit (each phase validates alone: the pattern changes are testab
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-113921_01_tools_detect_stale_references.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261221-113921_02_tests_tools_test_detect_stale_references.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-113921_01_tools_detect_stale_references.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261221-113921_02_tests_tools_test_detect_stale_references.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

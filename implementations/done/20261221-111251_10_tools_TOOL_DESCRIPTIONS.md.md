@@ -8,7 +8,7 @@
 ## Assumptions
 
 - Row positions verified at HEAD `d4342e9ef`: rows `336-340` (the five public tools), `84-85` (`_audit_capture_rules.py`, `_audit_capture_views.py`), `98-99` (`_mcp_capture_rules.py`, `_mcp_capture_shapes.py`); the `Tool lifecycle` run record naming the driver is at line 75.
-- Overlap judgment (Step 2 overlap report): `tools/TOOL_DESCRIPTIONS.md` is also targeted by the procaid001 Plan (`plans/20261221-080115_procaid001_procedure-aid-overlap.md`). Judged compatible: procaid001 removes the `check_procedure_target_existence.py` row, aligns the `remove_list_lines.py` row, and appends its own `Tool lifecycle` disposition record; this document touches only the nine audit-conversion rows and appends an inventory run record. The row sets are disjoint and both lifecycle additions are appended records, so either landing order is safe. procaid001's own Scope states the two file sets are disjoint with no ordering dependency.
+- Overlap judgment (Step 2 overlap report): `tools/TOOL_DESCRIPTIONS.md` is also targeted by the procaid001 Plan (`plans/done/20261221-080115_procaid001_procedure-aid-overlap.md`; path re-verified 2026-12-21, the Plan moved to `plans/done/` after this document was generated). Judged compatible: procaid001 removes the `check_procedure_target_existence.py` row, aligns the `remove_list_lines.py` row, and appends its own `Tool lifecycle` disposition record; this document touches only the nine audit-conversion rows and appends an inventory run record. The row sets are disjoint and both lifecycle additions are appended records, so either landing order is safe. procaid001's own Scope states the two file sets are disjoint with no ordering dependency.
 - The `Tool lifecycle` paragraph ends with "If a later triage runs the same inventory a third time, extract it into a tool then". This Plan's re-run is the retirement-verification run required by REQ-005, not a later triage; if the owner instead counts it as the third inventory run, the extraction is a separate follow-up work item outside this Plan's scope.
 
 ## Design decisions
@@ -38,6 +38,8 @@
 ## Compatibility considerations
 
 - `tests/tools/test_check_tool_descriptions_sync.py` and `tests/tools/test_find_tool.py` build their own fixtures and pin no repo-wide tool count (Plan predictable-fallout check), so no test text needs editing — only the run against the edited file must pass.
+- Fact recorded at implementation: the sync check only accepts the historical `Tool lifecycle` mentions when they carry no backticks (it flags backticked names of deleted files as stale), so the two mentions of `apply_audit_test_conversion_loop.py` inside the historical run records were de-backticked; the audit conversion row text and its backticked mentions were removed as planned.
+- Fact recorded at implementation: `tools/detect_stale_references.py` exits 1 on `tools/TOOL_DESCRIPTIONS.md` at the pristine HEAD before this change too (a false-positive `source_missing` reading of a backtick span in the `check_db_separation.py` row), so its AC-004 re-run passes by showing no new mismatch, one before and one after, neither naming a retired tool. The false positive is a stale-checker limitation outside this Plan, for a future stale-checker Plan to carry.
 
 ## Security considerations
 
@@ -70,9 +72,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the nine Index rows bottom to top (Procedure step 1) | Pending | — | — | Part of the RU-01 commit |
-| 2 | Re-run the recorded inventory and append the dated run record (Procedure step 2) | Pending | — | — | Same commit |
-| 3 | Run the Validation plan checks after the RU-01 unit commit completes | Pending | — | — | |
+| 1 | Remove the nine Index rows bottom to top (Procedure step 1) | Completed | — | — | Part of the RU-01 commit |
+| 2 | Re-run the recorded inventory and append the dated run record (Procedure step 2) | Completed | — | — | Same commit |
+| 3 | Run the Validation plan checks after the RU-01 unit commit completes | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

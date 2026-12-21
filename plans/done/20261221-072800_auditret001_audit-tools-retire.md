@@ -144,9 +144,9 @@ Path B classification: ten target rows, nine of them deletions, exceeding the Pa
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Baseline capture: maintainer-answer check, default suite selection, sync check, drift gate | Pending | — | — | |
-| 2 | Retire the nine tools and their rows (release unit RU-01) | In Progress | — | — |  |
-| 3 | Verification and inventory record | In Progress | — | — |  |
+| 1 | Baseline capture: maintainer-answer check, default suite selection, sync check, drift gate | Completed | — | — |  |
+| 2 | Retire the nine tools and their rows (release unit RU-01) | Completed | — | 20261221-163711 |  |
+| 3 | Verification and inventory record | Completed | — | 20261221-163711 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -156,16 +156,16 @@ Path B classification: ten target rows, nine of them deletions, exceeding the Pa
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-111251_01_tools_apply_audit_test_conversion_loop.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-111251_02_tools_apply_audit_hand_decisions.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-111251_03_tools_write_audit_hand_decisions.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-111251_04_tools_rename_audit_slot_tests.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-111251_05_tools_normalize_audit_capture_tests.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-111251_06_tools__mcp_capture_shapes.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-111251_07_tools__mcp_capture_rules.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-111251_08_tools__audit_capture_views.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-111251_09_tools__audit_capture_rules.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-111251_10_tools_TOOL_DESCRIPTIONS.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261221-111251_01_tools_apply_audit_test_conversion_loop.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-111251_02_tools_apply_audit_hand_decisions.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-111251_03_tools_write_audit_hand_decisions.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-111251_04_tools_rename_audit_slot_tests.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-111251_05_tools_normalize_audit_capture_tests.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-111251_06_tools__mcp_capture_shapes.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-111251_07_tools__mcp_capture_rules.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-111251_08_tools__audit_capture_views.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-111251_09_tools__audit_capture_rules.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-111251_10_tools_TOOL_DESCRIPTIONS.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

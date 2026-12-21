@@ -36,6 +36,7 @@
 ## Compatibility considerations
 
 - `tools/check_skills_references.py` and `tools/check_skill_size.py` gate this change (AC-004); the added sentence (~150 B) keeps the file well under 32768 B.
+- Deviation recorded at implementation: `check_skill_size.py` also enforces the shrink-only ceiling in `tools/check_skill_size_baseline.txt` (the Plan's Assumptions cited only the 32768 B limit), so the entry was re-recorded 30904 -> 31110 with a dated note in the baseline file, matching the established re-record precedents (for example the crawlrev005 note).
 - The fast gate selects the skills-reference gate for `skills/**` changes; no new gate registration is needed.
 
 ## Security considerations
@@ -65,10 +66,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
+| 2 | Add or update tests per Validation plan | N/A | — | — |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -41,6 +41,7 @@
 
 - `tools/check_tool_descriptions_sync.py` and the drift gate must pass in the same commit as the deletion (AC-001); the descriptions-file row document lands the row removal and the lifecycle paragraph, so the two documents execute as one commit.
 - Archived Plan and issue records naming the tool are never edited (Plan Out-of-Scope).
+- Fact recorded at implementation: after the change, a whole-word search over `tools/ scripts/ rules/ skills/ docs/ tests/` hits only `tools/TOOL_DESCRIPTIONS.md`, where the sole mention is the `Tool lifecycle` disposition paragraph the same Plan requires (REQ-004); the name inside that paragraph carries no backticks because `check_tool_descriptions_sync.py` flags a backticked mention of a deleted file as stale. The Plan's AC-001 search condition is read as the absence of a live code or gate reference, matching the same-Plan requirement to record the disposition.
 
 ## Security considerations
 
@@ -69,10 +70,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
+| 2 | Add or update tests per Validation plan | N/A | — | — |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

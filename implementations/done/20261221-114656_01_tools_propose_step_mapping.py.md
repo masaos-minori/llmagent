@@ -11,6 +11,7 @@
 - The reproduction run on `plans/done/20261220-112906_toolretire001_retire-unreferenced-tools.md` re-confirmed at HEAD `d4342e9ef`: `uncertain=3 gaps=10` (Plan Background).
 - The archived `Delete`-row population is 207 at the Plan's Step 3 measurement and 208 at this cycle's HEAD (a Plan archived earlier in this batch joined the population; Plan Assumptions 2 says new archived Plans only join it).
 - The overlap report for this Plan finds no shared target file (`tools/check_plan_target_overlaps.py` run at Step 2 of this cycle).
+- Re-verification 2026-12-21 (memo3 batch): `tools/check_tool_descriptions_sync.py` reports every `tools/*.py` file not backticked anywhere in `tools/TOOL_DESCRIPTIONS.md` (`_EXEMPT` covers only `__init__.py`), so the new `tools/_stepmap_delete_measurement.py` must be backticked in that file. Decision: satisfy this with one sentence at the end of the `## Tool lifecycle` section naming the helper and its Plan; no Index row, keeping the Plan's no-inventory decision (the underscore already keeps it out of the stage-1 inventory loop).
 
 ## Design decisions
 
@@ -50,6 +51,7 @@
 
 - `tools/finish_plan_procedures.py` (importer of `Proposal`/`propose`) keeps its API; its suite runs in validation (AC-004).
 - Tokenizer change risk (Plan Risks): the 16 existing companion tests plus the 207/208-Plan measurement diff surface any classification shift on archived Plans.
+- Measurement executed at implementation: the pre-change run over the archived `plans/done/` population (75 Delete-row Plans, pre-change tool from a `git archive` scratch clone at `/tmp/opencode/stepmap_pre_114656`, output `/tmp/opencode/stepmap_measure_pre.txt`) re-confirmed the toolretire001 line `uncertain=3 gaps=10`; the post-change run (`/tmp/opencode/stepmap_measure_post.txt`) moved 28 Plans, every shift resolving `uncertain` verdicts and shrinking `gaps` (none reversed). The lifecycle sentence in `tools/TOOL_DESCRIPTIONS.md` backticks the bare file name because `check_tool_descriptions_sync.py` matches `` `name.py` `` without a path separator.
 - The skill-file sentence this Plan adds is the skill row document's job, not this document's.
 
 ## Security considerations
@@ -83,10 +85,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — |  |
+| 2 | Add or update tests per Validation plan | Completed | — | — |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
