@@ -24,7 +24,7 @@ Replace line 15 after the dependency resolves. Under the recommended delete outc
 
 ## Requirements
 - `REQ-001`: No surviving text in `scripts/db` directs imports to `db.store`: the docstring line at `scripts/db/store_protocols.py:15` is replaced with the dependency-consistent wording described in Implementation Intent, and no other `scripts/db` file introduces such a directive.
-- `REQ-002`: The compat-shim prohibition (`tests/tools/test_check_compat_shims.py` `TestDbStoreCompat`-section tests at `:1332-1337`) and the `db` helper import consumers (`scripts/db/config.py`, `create_schema.py`, `rag_consistency.py`, `rag_consistency_queries.py`, `agent/factory.py`, `agent/memory/mapper.py`, `agent/memory/embedding_client.py`, `rag/llm_client.py`, `rag/ingestion/embedding.py`) stay unchanged and green.
+- `REQ-002`: The compat-shim prohibition (`tests/tools/test_check_compat_shims.py` `TestRemovedStoreImportsStillFlagged::test_db_store_import_still_flagged` at `:1333-1336`, class at `:1330`; corrected at verification 2026-12-21 — the Issue's "TestDbStoreCompat" section name does not exist at HEAD) and the `db` helper import consumers (`scripts/db/config.py`, `create_schema.py`, `rag_consistency.py`, `rag_consistency_queries.py`, `agent/factory.py`, `agent/memory/mapper.py`, `agent/memory/embedding_client.py`, `rag/llm_client.py`, `rag/ingestion/embedding.py`) stay unchanged and green.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
@@ -77,7 +77,7 @@ N/A: no docs page changes; the module docstring is the document being fixed (per
    - [ ] Replace `scripts/db/store_protocols.py:15` with the dependency-consistent wording from Implementation Intent (REQ-001; `scripts/db/store_protocols.py`)
 2. **Phase 2: Verification, deploy hand-off**
    - [ ] Run `rg "db/store.py" scripts/db`, `uv run pytest tests/tools/test_check_compat_shims.py tests/db -q`, and `uv run python tools/check_docstrings.py` (REQ-001, REQ-002; `tests/tools/test_check_compat_shims.py`)
-   - [ ] Deploy hand-off per `skills/deploy/SKILL.md`: `scripts/` changed, so deploy after the change is committed and pushed; deploying is the user's decision (approval gate) (REQ-001; `scripts/db/store_protocols.py`)
+   - [ ] Deploy hand-off per `skills/deploy/SKILL.md`: `scripts/db/store_protocols.py` is touched by Phase 1, so deploy after the commit is pushed; deploying is the user's decision (approval gate) (REQ-001; `scripts/db/store_protocols.py`; Step 4 mapping decision 2026-12-21: check-only, left unmapped)
 
 ### Release units
 N/A: no release unit — one phase plus verification passes validation alone.
@@ -98,7 +98,7 @@ N/A: no release unit — one phase plus verification passes validation alone.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: docstring replacement | Pending | — | — | |
+| 1 | Phase 1: docstring replacement | In Progress | — | — |  |
 | 2 | Phase 2: verification, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -109,11 +109,11 @@ N/A: no release unit — one phase plus verification passes validation alone.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-205813_01_scripts_db_store_protocols.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261221-055133_dbrev005_store-protocols-stale-docstring.md`
+- **Source issue**: `issues/done/20261221-055133_dbrev005_store-protocols-stale-docstring.md` (archived at verification 2026-12-21; the Plan cited `issues/`, which is empty for this issue at HEAD)
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -127,4 +127,6 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
 | REQ-001 | Summary / Required Changes; `scripts/db/store_protocols.py:15` | `scripts/db/store_protocols.py` | 1, 2 | AC-001 | `tests/tools/test_check_compat_shims.py` | Explicit in issue |
-| REQ-002 | Constraints; `tests/tools/test_check_compat_shims.py:1332-1337` | `scripts/db/store_protocols.py` | 1, 2 | AC-002 | `tests/tools/test_check_compat_shims.py` | Explicit in issue |
+| REQ-002 | Constraints; `tests/tools/test_check_compat_shims.py:1333-1336` (`TestRemovedStoreImportsStillFlagged`, class at `:1330`; corrected at verification 2026-12-21) | `scripts/db/store_protocols.py` | 1, 2 | AC-002 | `tests/tools/test_check_compat_shims.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-205813 -->

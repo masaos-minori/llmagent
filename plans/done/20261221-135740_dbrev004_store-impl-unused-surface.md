@@ -10,7 +10,7 @@ Medium
 - **Dependencies**: N/A: none (the landed 2026-11-07 facade deletion and the landed ragrem009 embedding move are the policy background, not ordering blocks; the sibling Plan of the same batch that depends on this Plan's decision is handled by that Plan's `Depends on` bullet).
 
 ## Background
-`scripts/db/store_impl.py` (166 lines) defines `SQLiteVectorStore` and `SQLiteDocumentStore`; `scripts/db/store_protocols.py` (145 lines) defines the two `Protocol` bodies plus the widely used embedding helpers. A `rg` inventory (re-run 2026-12-21): `db.store_impl` is imported only by `scripts/db/__init__.py` (re-export, `__all__` at `:88`/`:90`); `SQLiteVectorStore`/`SQLiteDocumentStore` appear only in those files and `tests/db/test_db_store_impl.py` (817 lines); production imports of `db.store_protocols` are limited to `get_embedding_dims`/`validate_embedding_blob` in five files (`agent/memory/mapper.py`, `agent/memory/embedding_client.py`, `agent/factory.py`, `rag/llm_client.py`, `rag/ingestion/embedding.py`); no production or test site imports the two protocols as contracts. The live documents/chunks writer is `scripts/rag/ingestion/document_manager.py::DocumentStore` (class at `:171`), constructed per-ingest in `ingester.py` and used by `transaction_commit.py`. `store_protocols.chunk_insert` carries the manual-sync note (`:138-139`). History: the `db/store.py` facade was deleted 2026-11-07 and must not be reintroduced (`db_04` section 1a); `store_impl.py`'s last touch was 2026-12-10 in the ragrem010 count-parameter work — the unused surface already incurs real maintenance cost. `registry/manifests/invariant_coverage.yaml` (ADR-009 INV-11, `:476`) and `docs/10_adr/adr_01_index.md` (`:238`, `:240`) mark "the scripts/db/store_impl.py insert path" as an unverified scope whose "expected evidence: a maintainer decision on scripts/db/store_impl.py" — this Issue is that decision.
+`scripts/db/store_impl.py` (166 lines) defines `SQLiteVectorStore` and `SQLiteDocumentStore`; `scripts/db/store_protocols.py` (145 lines) defines the two `Protocol` bodies plus the widely used embedding helpers. A `rg` inventory (re-run 2026-12-21): `db.store_impl` is imported only by `scripts/db/__init__.py` (re-export, `__all__` at `:88`/`:90`); `SQLiteVectorStore`/`SQLiteDocumentStore` appear only in those files and `tests/db/test_db_store_impl.py` (817 lines); production imports of `db.store_protocols` are limited to `get_embedding_dims`/`validate_embedding_blob` in five files (`agent/memory/mapper.py`, `agent/memory/embedding_client.py`, `agent/factory.py`, `rag/llm_client.py`, `rag/ingestion/embedding.py`); no production or test site imports the two protocols as contracts. The live documents/chunks writer is `scripts/rag/ingestion/document_manager.py::DocumentStore` (class at `:171`), constructed per-ingest in `ingester.py` and used by `transaction_commit.py`. `store_protocols.chunk_insert` carries the manual-sync note (`:138-139`). History: the `db/store.py` facade was deleted 2026-11-07 and must not be reintroduced (`db_04` section 1a); `store_impl.py`'s last touch was 2026-12-10 in the ragrem010 count-parameter work — the unused surface already incurs real maintenance cost. `registry/manifests/invariant_coverage.yaml` (ADR-009 INV-11, `:476`) and `docs/10_adr/adr_01_index.md` (`:238`, `:240`) mark "the scripts/db/store_impl.py insert path" as an unverified scope; the "expected evidence: a maintainer decision on scripts/db/store_impl.py" wording is the manifest's INV-11 entry (`:476`) and the index's INV-11 row (`:240`), while the index's INV-06 row (`:238`) carries the store_impl scope with a rebuild-comparison expected evidence and the manifest's INV-06 entry names no store_impl scope at all (corrected at verification 2026-12-21) — this Issue is that decision.
 
 ## Problem
 Two parallel storage surfaces for one responsibility: 166 implementation lines plus an 817-line test file guard classes nothing in production constructs, and the `chunk_insert` note asks humans to police drift against the live RAG write path with no automated check. `db_04` section 1a and `db_01` section 3 still direct callers to import implementations from a module with no consumers.
@@ -22,7 +22,7 @@ The facade split of 2026-11-07 left `store_impl.py` in place, and the subsequent
 Delete the surface (recommended route, UNK-01). No consumer exists or is recorded, and the keep route's precondition — "a reserved surface for a planned consumer" — fails because no plan, requirement, or doc names a future consumer. Execute exactly the deletion list: implementation module, protocol bodies (helpers stay), tests, re-exports, doc import-rule rows, baseline/inventory entries, precedent citation, and the ADR-009 decision record. The `db`-must-not-import-`rag` contract makes a field-set drift test pointless here: after deletion there is exactly one chunk-INSERT field set (the live one in `transaction_commit.py`), so there is nothing to keep in sync.
 
 ## Requirements
-- `REQ-001`: `scripts/db/store_impl.py` and `tests/db/test_db_store_impl.py` are deleted; `scripts/db/__init__.py` no longer imports, re-exports, or lists `SQLiteDocumentStore`/`SQLiteVectorStore`; `rg "SQLiteDocumentStore|SQLiteVectorStore|db\.store_impl"` yields nothing outside archived records.
+- `REQ-001`: `scripts/db/store_impl.py` and `tests/db/test_db_store_impl.py` are deleted; `scripts/db/__init__.py` no longer imports, re-exports, or lists `SQLiteDocumentStore`/`SQLiteVectorStore` or the `DocumentStore`/`VectorStore` protocol entries (import block `:65-66`, `__all__` `:79`/`:91`; corrected at verification 2026-12-21); `rg "SQLiteDocumentStore|SQLiteVectorStore|db\.store_impl"` yields nothing outside archived records.
 - `REQ-002`: `scripts/db/store_protocols.py` keeps `get_embedding_dims`, `get_embedding_bytes`, `validate_embedding_blob` and its `shared/vector_validation` delegation unchanged, and no longer defines `VectorStore`/`DocumentStore` or claims an implementation mapping.
 - `REQ-003`: No live import-rule or protocol text directs callers to `db.store_impl`: `db_01` section 3, `db_04` section 1a (including its "how to add a store" guidance), `db_05`'s protocol/backend sections, and the `scripts/agent/session_store_repo.py` docstring precedent citation reflect the remaining surface (contracts and helpers from `db.store_protocols`).
 - `REQ-004`: Repository inventories stop referencing the deleted files: the `db/store_impl.py` line is removed from `tools/check_docstrings_baseline.txt` (stale baseline entries fail) and the `tests/db/test_db_store_impl.py` entry from the `tools/check_suppression_justification.py` allowlist.
@@ -35,8 +35,8 @@ Delete the surface (recommended route, UNK-01). No consumer exists or is recorde
 |---|---|---|---|---|---|---|
 | `scripts/db/store_impl.py` | Delete | Contract surface with no consumer outside its own package and tests | REQ-001 | `rg` inventory: only `scripts/db/__init__.py:60-62` imports it (checked in Step 2) | `tests/db/test_db_store_impl.py` | Verified |
 | `tests/db/test_db_store_impl.py` | Delete | Tests guard only the deleted classes | REQ-001 | 817 lines targeting `SQLiteVectorStore`/`SQLiteDocumentStore` only (checked in Step 2) | itself | Verified |
-| `scripts/db/store_protocols.py` | Modify: remove the `VectorStore`/`DocumentStore` protocol bodies (`:60-145`) and the mapping block of the module docstring (`:6-8`); embedding helpers unchanged | The protocol bodies exist only for the deleted implementations | REQ-002 | `scripts/db/store_protocols.py` protocol section and `:6-8` mapping; production imports of it are helpers only (checked in Step 2) | `tests/db/test_embedding_dimension.py` (helper coverage stays green) | Verified |
-| `scripts/db/__init__.py` | Modify: remove the `db.store_impl` import block (`:60-63`), its `__all__` entries (`:88`, `:90`), and the `db.store_impl` package-layout docstring line (`:9`) | Re-exports of deleted symbols would break `import db` | REQ-001 | `scripts/db/__init__.py` `:9`, `:60-63`, `:88`, `:90` (checked in Step 2) | `tests/db/test_db_public_api.py` (dynamic `__all__` check, no name pinning) | Verified |
+| `scripts/db/store_protocols.py` | Modify: remove the `VectorStore`/`DocumentStore` protocol bodies (`:60-145`) and the mapping block of the module docstring (`:6-8`), and the imports that become unused once the protocol bodies are gone (`typing.Protocol`/`runtime_checkable` at `:18` and `db.models.DocumentRow` at `:22`, both used only by the protocol bodies; corrected at verification 2026-12-21); embedding helpers unchanged | The protocol bodies exist only for the deleted implementations | REQ-002 | `scripts/db/store_protocols.py` protocol section and `:6-8` mapping; production imports of it are helpers only (checked in Step 2) | `tests/db/test_embedding_dimension.py` (helper coverage stays green) | Verified |
+| `scripts/db/__init__.py` | Modify: remove the `db.store_impl` import block (`:60-63`), its `__all__` entries (`:88`, `:90`), and the `db.store_impl` package-layout docstring line (`:9`); also remove the two protocol names from the `db.store_protocols` import block (`:65-66`) and their `__all__` entries (`:79`, `:91`) — `import db` breaks on names no longer defined after row 3 (corrected at verification 2026-12-21) — and reword the `db.store_protocols` package-layout docstring line (`:8`), which claims "Protocol definitions + embedding helpers" and no longer holds once the protocol bodies are gone | Re-exports of deleted symbols would break `import db` | REQ-001 | `scripts/db/__init__.py` `:8`, `:9`, `:60-63`, `:65-66`, `:79`, `:88`, `:90`, `:91` (checked in Step 2; protocol entries added at verification 2026-12-21) | `tests/db/test_db_public_api.py` (dynamic `__all__` check, no name pinning) | Verified |
 | `scripts/agent/session_store_repo.py` | Modify: drop the stale `store_impl.py` precedent citation from the docstring | A docstring citing a deleted file is a dangling reference | REQ-003 | `scripts/agent/session_store_repo.py:62` (checked in Step 2) | N/A: docstring text | Verified |
 | `tools/check_docstrings_baseline.txt` | Modify: remove the `db/store_impl.py` baseline line | A baseline entry whose file is gone is stale and fails its checker | REQ-004 | `tools/check_docstrings_baseline.txt:100` (checked in Step 2) | N/A: validated by `tools/check_docstrings.py` in the gates | Verified |
 | `tools/check_suppression_justification.py` | Modify: remove the `tests/db/test_db_store_impl.py` allowlist entry | The allowlist names a deleted file | REQ-004 | `tools/check_suppression_justification.py:80` (checked in Step 2) | `tests/tools/` suppression-tool tests | Verified |
@@ -69,7 +69,7 @@ Delete the surface (recommended route, UNK-01). No consumer exists or is recorde
 - `T-003` (all REQs): the release gates of `rules/toolchain.md` at the implementation gate (full suite).
 
 ## Documentation Impact
-`docs/41_db/db_01`, `docs/41_db/db_04`, `docs/41_db/db_05` (the `docs/00_index.md` task rows for db architecture/boundaries/protocol-and-backend): import-boundary and protocol text aligns with the remaining surface. `docs/10_adr/adr_01_index.md`: ADR-009 status rows record the decision. Driven by REQ-003 and REQ-005.
+`docs/41_db/db_01`, `docs/41_db/db_04`, `docs/41_db/db_05` (corrected at verification 2026-12-21: `docs/00_index.md` maps task rows for `db_01` and `db_04` only, none for `db_05`, so the `db_05` change is on this Plan's own task scope and no index row is touched): import-boundary and protocol text aligns with the remaining surface. `docs/10_adr/adr_01_index.md`: ADR-009 status rows record the decision. Driven by REQ-003 and REQ-005.
 
 ## Assumptions
 - Plan approval is the maintainer decision the invariant registry expects: the Issue's instruction "do not start with deletion: obtain the keep-or-remove decision first" is satisfied by this Plan recording the reasoned recommendation and the owner approving (or amending) it before any implementation procedure runs; no code is deleted by planning.
@@ -122,10 +122,10 @@ Delete the surface (recommended route, UNK-01). No consumer exists or is recorde
    - [ ] Drop the stale `store_impl.py` precedent citation from `scripts/agent/session_store_repo.py`'s docstring (REQ-003; `scripts/agent/session_store_repo.py`)
 3. **Phase 3: Documentation and invariant decision record**
    - [ ] Update `docs/41_db/db_01` section 3, `docs/41_db/db_04` section 1a (rule and add-a-store guidance), and `docs/41_db/db_05` protocol/backend sections to the remaining surface (REQ-003; `docs/41_db/db_01_architecture_and_schema-overview-and-config.md`, `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md`, `docs/41_db/db_05_api_and_operations-protocol-and-backend.md`)
-   - [ ] Record the maintainer decision in the ADR-009 INV-06/INV-11 entries of `registry/manifests/invariant_coverage.yaml` and `docs/10_adr/adr_01_index.md` (scope removed by deletion, evidence: this Plan and its commit) (REQ-005; `registry/manifests/invariant_coverage.yaml`, `docs/10_adr/adr_01_index.md`)
+   - [ ] Update the ADR-009 INV-06/INV-11 entries of `registry/manifests/invariant_coverage.yaml` and `docs/10_adr/adr_01_index.md` to record the maintainer decision (scope removed by deletion, evidence: this Plan and its commit) (REQ-005; `registry/manifests/invariant_coverage.yaml`, `docs/10_adr/adr_01_index.md`; Step 4 mapping decision 2026-12-21: mapped — both items modify the cited rows, the original check-verb wording read as check-only)
 4. **Phase 4: Verification, deploy hand-off**
    - [ ] Run `tools/check_docs_consistency.py --domain db`, `tools/check_docs_structure.py`, `tools/check_docstrings.py`, `tools/check_suppression_justification.py`, `tools/check_adr_invariant_matrix.py` (REQ-003, REQ-004, REQ-005)
-   - [ ] Deploy hand-off per `skills/deploy/SKILL.md`: `scripts/` and `tools/` changed, so deploy after the change is committed and pushed; deploying is the user's decision (approval gate) (REQ-001; `scripts/db/store_impl.py`)
+   - [ ] Deploy hand-off per `skills/deploy/SKILL.md`: `scripts/` and `tools/` files are touched by Phases 1-2, so deploy after the commit is pushed; deploying is the user's decision (approval gate) (REQ-001; `scripts/db/store_impl.py`; Step 4 mapping decision 2026-12-21: check-only, left unmapped)
 
 ### Release units
 **Unit**: Code and inventory deletion | **Phases**: 1, 2 | **Reason**: after Phase 1 deletes files, only the Phase 2 inventory entries keep `tools/check_docstrings.py`, `tools/check_suppression_justification.py`, and `tests/db` green; the unit validates alone.
@@ -152,9 +152,9 @@ Delete the surface (recommended route, UNK-01). No consumer exists or is recorde
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: code deletion + tests/lint-imports | Pending | — | — | |
-| 2 | Phase 2: inventory and precedent-citation cleanup | Pending | — | — | |
-| 3 | Phase 3: docs and invariant decision record | Pending | — | — | |
+| 1 | Phase 1: code deletion + tests/lint-imports | In Progress | — | — |  |
+| 2 | Phase 2: inventory and precedent-citation cleanup | In Progress | — | — |  |
+| 3 | Phase 3: docs and invariant decision record | In Progress | — | — |  |
 | 4 | Phase 4: verification, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -165,7 +165,17 @@ Delete the surface (recommended route, UNK-01). No consumer exists or is recorde
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-204443_01_scripts_db_store_impl.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261221-204443_03_scripts_db_store_protocols.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-204443_04_scripts_db___init__.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-204443_05_scripts_agent_session_store_repo.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-204443_06_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-204443_07_tools_check_suppression_justification.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261221-204443_08_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-204443_09_docs_41_db_db_04_api_and_operations-module-boundaries-and-helper.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-204443_10_docs_41_db_db_05_api_and_operations-protocol-and-backend.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-204443_11_registry_manifests_invariant_coverage.yaml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-204443_12_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -174,7 +184,7 @@ Delete the surface (recommended route, UNK-01). No consumer exists or is recorde
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-135740
-- **Evidence revision**: <RECORD-LINE>
+- **Evidence revision**: eb302c61e2b68fa3ac915d413bcb3ac478ec13f7
 - **Related target files**: `scripts/db/store_impl.py`, `scripts/db/store_protocols.py`, `scripts/db/__init__.py`, `tests/db/test_db_store_impl.py`, `scripts/agent/session_store_repo.py`, `tools/check_docstrings_baseline.txt`, `tools/check_suppression_justification.py`, `docs/41_db/db_01_architecture_and_schema-overview-and-config.md`, `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md`, `docs/41_db/db_05_api_and_operations-protocol-and-backend.md`, `registry/manifests/invariant_coverage.yaml`, `docs/10_adr/adr_01_index.md`
 
 ### Requirement Traceability
@@ -194,3 +204,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Step 2 verification: `docs/41_db/db_05_api_and_operations-protocol-and-backend.md:22,28` documents the removed surface | `docs/41_db/db_05_api_and_operations-protocol-and-backend.md` | 3 | AC-003 | N/A | Derived from Step 2 verification |
 | REQ-005 | Step 2 verification; `registry/manifests/invariant_coverage.yaml:476` expects this maintainer decision | `registry/manifests/invariant_coverage.yaml` | 3 | AC-005 | `tests/tools/test_check_adr_invariant_matrix.py` | Derived from Step 2 verification |
 | REQ-005 | Step 2 verification; `docs/10_adr/adr_01_index.md:238,240` unverified-scope rows | `docs/10_adr/adr_01_index.md` | 3 | AC-005 | `tests/tools/test_check_adr_invariant_matrix.py` | Derived from Step 2 verification |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-204443 -->

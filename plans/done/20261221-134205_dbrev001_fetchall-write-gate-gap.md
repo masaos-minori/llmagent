@@ -107,9 +107,9 @@ N/A: no release unit — each phase passes validation alone (Phase 1 breaks no e
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: gate `fetchall` in the helper | Pending | — | — | |
-| 2 | Phase 2: `fetchall` refusal/count regression tests | Pending | — | — | |
-| 3 | Phase 3: docs sentence, verification, deploy hand-off | Pending | — | — | |
+| 1 | Phase 1: gate `fetchall` in the helper | In Progress | — | — |  |
+| 2 | Phase 2: `fetchall` refusal/count regression tests | In Progress | — | — |  |
+| 3 | Phase 3: docs sentence, verification, deploy hand-off | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -119,7 +119,8 @@ N/A: no release unit — each phase passes validation alone (Phase 1 breaks no e
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-200110_01_scripts_db_helper.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261221-200110_03_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,3 +140,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Required Changes; `scripts/db/helper.py` `fetchall` `:609-621` | `scripts/db/helper.py` | 1, 3 | AC-001 | `tests/db/test_write_gate.py` | Explicit in issue |
 | REQ-002 | Required Changes / Testing Expectations; `tests/db/test_write_gate.py` `:360` | `tests/db/test_write_gate.py` | 2, 3 | AC-002 | `tests/db/test_write_gate.py` | Explicit in issue |
 | REQ-003 | Documentation Impact; `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` `:52` | `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` | 3 | AC-003 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-200110 -->

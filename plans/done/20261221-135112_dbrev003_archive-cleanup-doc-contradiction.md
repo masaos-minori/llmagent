@@ -51,7 +51,7 @@ Docs-only route (recommended proposal, UNK-01): restate one consistent claim in 
 - `T-001` (all REQs): `uv run python tools/check_docs_consistency.py --domain db` and `uv run python tools/check_docs_structure.py`. No behavior tests: the wiring route was not chosen, so no pytest target beyond keeping `tests/db/test_db_maintenance.py` green (docstring-only change).
 
 ## Documentation Impact
-`docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` and `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` (the `docs/00_index.md` task rows for db maintenance/rotation and recovery/reference): cadence claims restated to the operator-scheduled story. The `scripts/db/maintenance.py` module docstring is the code-side document of the same change. Driven by REQ-001, REQ-002, REQ-003.
+`docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` and `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` (`docs/00_index.md` records no task row mapping either file at HEAD, corrected at Step 3a 2026-12-21: the index's `41_db` task rows cover `db_01`, `db_04`, and `db_10` only, so the `docs/00_index.md` task-scope mapping does not apply to this change and the two files are changed on this Plan's own task scope): cadence claims restated to the operator-scheduled story. The `scripts/db/maintenance.py` module docstring is the code-side document of the same change. Driven by REQ-001, REQ-002, REQ-003.
 
 ## Assumptions
 - The dbreview008 decision stands: scheduling stays operator-side until the owner chooses wiring; this Plan changes claims, not sweep behavior.
@@ -108,9 +108,9 @@ N/A: no release unit — all changes are claim text with no behavior change; one
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: db_06 and db_07 restatement | Pending | — | — | |
-| 2 | Phase 2: maintenance.py cadence-table docstring | Pending | — | — | |
-| 3 | Phase 3: verification, deploy hand-off | Pending | — | — | |
+| 1 | Phase 1: db_06 and db_07 restatement | In Progress | — | — |  |
+| 2 | Phase 2: maintenance.py cadence-table docstring | In Progress | — | — |  |
+| 3 | Phase 3: verification, deploy hand-off | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +120,9 @@ N/A: no release unit — all changes are claim text with no behavior change; one
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-202023_01_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-202023_02_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-202023_03_scripts_db_maintenance.py.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -140,3 +142,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Background; `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` `:58` vs `:82` | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | 1 | AC-001 | N/A | Explicit in issue |
 | REQ-003 | Background / Required Changes; `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` `:168`, `:204` | `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | 1 | AC-003 | N/A | Explicit in issue |
 | REQ-002 | Required Changes; `scripts/db/maintenance.py` `:16-17` | `scripts/db/maintenance.py` | 2, 3 | AC-002 | `tests/db/test_db_maintenance.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-202023 -->
