@@ -154,6 +154,8 @@ The `repo_scan` marker labels tests that scan the whole repository with a checke
 | Classify the failures of a run against the known-failure baseline | `tools/compare_test_baseline.py <junit>` (`--rerun-alone`, `--at-ref` print the verdicts) |
 | Run the selection with private writable state roots, so a test cannot touch `/opt/llm` state | `tools/run_tests_isolated.py` |
 | Run named tests at another ref (a baseline check) | `tools/compare_test_baseline.py --at-ref`; `tools/run_tests_at_ref.py <ref> <node ids>` for tests outside a run |
+| Per-test duration of a scoped serial run | `uv run pytest <dirs> -n 0 --durations=10` — one or more tests/ directories or an explicit file set per run; never the whole suite serially (measured ~50 s for tests/deploy plus tests/eventbus/test_eventbus_subscribe_transition.py, 70 tests) |
+Per-test times in a parallel run's JUnit XML include worker contention; do not use them to select slow tests — use the serial row above.
 
 ### 7. Diff-scoped coverage (diff-cover)
 
