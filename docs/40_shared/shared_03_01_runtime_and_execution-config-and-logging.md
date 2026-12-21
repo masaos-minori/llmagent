@@ -14,6 +14,7 @@ related:
   - shared_03_04_runtime_and_execution-caching-and-reference.md
   - security_01_architecture-and-trust-boundaries.md
   - agent_08_04_configuration-mcp-approval-obs.md
+  - agent_10_01_operations-and-observability-startup-and-health.md
 ---
 
 # Shared Runtime and Execution
@@ -75,6 +76,15 @@ The production configuration validator (`ProductionConfigValidator`) lives in th
 - **Residual gap:** an unregistered secret embedded in a tool response body (for example an API key returned in a JSON payload) is written to the log file unmasked. This is an inherent limitation of value-based redaction, not a code defect.
 - **Why tool results are not regex-masked:** tool results must reach the LLM intact, so they cannot be masked in the log path without also corrupting what the LLM sees.
 - **Extending coverage:** registering additional high-value secrets via `register_secret()` extends redaction coverage.
+
+### Logging-port decision (2026-12-21)
+
+`Logger` is the entry-point logging port and the port for modules whose records must persist in that process's log file; construct it with the shared path constants (`AGENT_LOG_PATH` for the agent process, `server_log_path` for MCP servers). Library modules that do not own a process log file use `logging.getLogger(__name__)`. This section is the contract the repository follows; recording it here rather than as an ADR is itself revisable by an owner decision (no governed decision target for logging exists in `config/adr_authority.toml` today).
+
+- **No root handler:** the agent process configures no root logging handler, and this decision adds none. A `logging.getLogger`-side record in the agent process therefore propagates to a handler-less root: the standard library `lastResort` handler emits WARNING-or-higher on stderr and INFO records are dropped, so only `Logger`-side records reach `agent.log`. This is why the startup and runtime modules in the inventory below are on the `Logger` side and are not interchangeable with `logging.getLogger` without a separate root-logging owner decision.
+- **Exempt classes:** process entry scripts (`if __name__ == "__main__":` server and pipeline scripts, which construct the process's `Logger`), and tools that own their own log file (MCP server entry scripts under their own `server_log_path`). The event bus and MCP server process logging ports are outside this record.
+- **Migration constraints:** any later per-module conversion is an owner-reviewed change, keeps `AGENT_LOG_PATH` as the single agent-log path literal (no new path literals), and creates no new destination for secrets or secrets-masked content: the value-based redaction model above does not scrub arbitrary log bodies, so routing third-party library logs into `agent.log` through a future root handler requires its own decision.
+- **Inventory:** measured 2026-12-21 at HEAD `6177a79e267a311f7fed86a0394bd9ac8350ca78` by AST classification of every `scripts/**/*.py` import statement (not text grep). `scripts/agent/`: 171 modules — 13 import `shared.logger` (`agent/bg_task_monitor.py`, `agent/capacity_monitor.py`, `agent/orchestrator.py`, `agent/services/mcp_health.py`, `agent/services/routing_drift.py`, `agent/services/tool_validation.py`, `agent/services/workflow_schema.py`, `agent/shared/retry_helper.py`, `agent/startup.py`, `agent/startup_component_init.py`, `agent/startup_mcp_starter.py`, `agent/startup_reporter.py`, `agent/startup_validation.py`), 74 call `logging.getLogger` only (example: `agent/startup_banner.py`), 84 use neither port, 0 use both, and 0 receive a logger by injection. `scripts/mcp_servers/`: 10 of the 12 `__main__` entry scripts use `Logger` (`mcp_servers/mdq/__main__.py` logs neither way); the shared runtime library `mcp_servers/server.py` and 39 helper modules use `logging.getLogger`. `scripts/rag/`: 11 modules import `shared.logger`, 20 use `logging.getLogger` only. Elsewhere: `scripts/shared/security/startup_flow.py` imports `shared.logger` for `AGENT_LOG_PATH`; 23 non-agent modules import `shared.logger` in total. The numbers are a dated measurement, not figures a tool maintains.
 
 ---
 

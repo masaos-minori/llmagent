@@ -20,6 +20,7 @@ related:
   - mcp_06_01_configuration-file-inventory.md
   - mcp_06_09_startup-validation-behavior-tool_definitions_strict.md
   - agent_11_01_memory-overview-and-modes.md
+  - shared_03_01_runtime_and_execution-config-and-logging.md
 ---
 
 # Agent Operations and Observability
@@ -52,6 +53,7 @@ SIGTERM/SIGINT signals can be fired even during the startup sequence. The MCP st
 - Embedding dimension mismatches are treated as startup failures to prevent vector search data corruption.
 - LLM tool exposure reports a single runtime authority, `RuntimeToolRegistry` (ADR-003, sole routing authority). When the registry is absent after startup, `LLMTurnRunner._stream_llm()` fails closed by raising a typed configuration/wiring error instead of returning the static `ctx.cfg.tool.tool_definitions` list; an empty registry (constructed with zero tools) remains a valid no-tools surface where component mandatoriness permits.
 - During rolling upgrades for session startup, the new process's startup is verified before the old process is shut down; if issues arise, the old process is maintained.
+- Agent diagnostics land in different places depending on the logging port: the agent process configures no root logging handler, so records written through `Logger` (the startup sequence modules `startup.py`, `startup_validation.py`, `startup_mcp_starter.py`, `startup_component_init.py`, `startup_reporter.py`, `services/routing_drift.py`, and the other `Logger`-side modules in the recorded inventory) reach `/opt/llm/logs/agent.log`, while modules using `logging.getLogger` (for example `agent/startup_banner.py`) reach only stderr at WARNING or higher and drop INFO records. The port contract is recorded in `shared_03_01_runtime_and_execution-config-and-logging.md`.
 
 ## Operational Notes
 
@@ -108,6 +110,8 @@ A corrupted `workflow.sqlite` or `eventbus.sqlite` is recovered by the operator:
 - Every shutdown step shares one deadline, `shutdown_deadline_seconds` (default 45.0, configurable in `config/agent.toml`); a step that runs out of time is abandoned, recorded on its step record with its outcome (`timed_out`, or `not_started` when it never got a window), and reported by the `report` step. An abandoned checkpoint still leaves the WAL to be replayed or checkpointed on the next open ("timed out" means "not rolled back", never "left clean") (Explicit in code — `scripts/agent/resource_shutdown_coordinator.py`, `scripts/agent/wal_checkpoint_manager.py`).
 - The rollback `shutdown_all()` is bounded by the remaining shutdown deadline when one is armed. Its failure, or a server whose stop it could not confirm, is logged and shown on the console with the rollback error or the unconfirmed server keys and outcomes and the startup cause; an unconfirmed server keeps its process-group and stderr-log tracking for manual cleanup, and the shutdown sequence's `terminate_lifecycles` step never attempts the same server twice because the rollback already removed its process entry. The original startup exception is still the one re-raised (Explicit in code — `scripts/agent/startup.py`, `StartupOrchestrator._rollback_servers`).
 - Secret masking of MCP subprocess output is incomplete (see Secret Masking in MCP Subprocess Failure Reports).
+- Whether the agent process should configure a root logging handler so `logging.getLogger` diagnostics reach `agent.log` is an open owner decision; the recorded logging-port contract (`shared_03_01_runtime_and_execution-config-and-logging.md`) adds no root handler, and the value-based redaction model limits what such a handler would capture.
+- The destination owners want for banner-stage diagnostics (`agent/startup_banner.py`, today stderr-only at WARNING or higher) is an open owner preference; the recorded logging-port decision changes no module, so the banner stays on `logging.getLogger` until that decision is taken.
 
 ## Keywords
 
