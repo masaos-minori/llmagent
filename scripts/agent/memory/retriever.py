@@ -287,6 +287,11 @@ class HybridRetriever:
 
         Falls back to FTS-only when embedding is None or the vec table is unavailable.
         When embedding is supplied, merges FTS5 and KNN results via RRF.
+
+        When `session_id` is given, rows whose provenance `session_id` equals it are excluded
+        inside the query, before `limit` is applied, so they never consume the result cap;
+        rows with no session are kept. `session_id=None` adds no clause. This is the single
+        owner of the current-session exclusion: callers pass the id and do not post-filter.
         """
 
         fts_hits = self._fts.search(query, limit, repo, branch, session_id)

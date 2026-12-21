@@ -87,7 +87,11 @@ def _refuse_if_critical(operation: str, capacity: RevalidationTracker | None) ->
 
 
 def _build_event_params(event: EpisodicEvent) -> tuple[object, ...]:
-    """Return the param tuple for a canonical event INSERT statement."""
+    """Return the param tuple for a canonical event INSERT statement.
+
+    The tuple carries `event_time`, `created_at`, and `updated_at` exactly as the event holds
+    them; stamping them is the caller's job (the extractor stamps one value at construction).
+    """
     return (
         event.event_id,
         event.event_type.value,
@@ -121,6 +125,9 @@ def save_event(
 
     The Vector entry is optional: without an embedding, or in the vector-disabled
     session mode, the FTS-only event is still saved.
+    On a conflicting `event_id` the upsert refreshes `updated_at` together with the event type,
+    resolution state, content, summary, entities, recurrence, and importance, and preserves the
+    stored `event_time` and `created_at`.
     Uses BEGIN IMMEDIATE for atomicity across episodic_events + episodic_events_fts, and the
     postcondition is measured on the canonical tables.
     `capacity` is the revalidation tracker; the write is refused with `MemoryStorageError` when the

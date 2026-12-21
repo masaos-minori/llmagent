@@ -26,19 +26,6 @@ from agent.memory.snippet_filter import (
 logger = logging.getLogger(__name__)
 
 
-def _exclude_current_session(
-    hits: Sequence[EpisodicHit], session_id: int | None
-) -> list[EpisodicHit]:
-    """Drop hits extracted from the session whose history is already in context.
-
-    Deduplication belongs to injection, not to the session layer: the restored
-    history already carries the same information.
-    """
-    if session_id is None:
-        return list(hits)
-    return [hit for hit in hits if hit.event.session_id != session_id]
-
-
 @dataclass(frozen=True)
 class TrimResult:
     """What one Episodic Memory reduction stage decided: the kept set and one aggregate count."""
@@ -178,7 +165,9 @@ class MemoryInjectionService:
         """Perform query-based retrieval for canonical event injection.
 
         Memories whose provenance `session_id` equals the current session are
-        excluded because that session's history is already in context.
+        excluded because that session's history is already in context. The exclusion is
+        requested from the retriever, which applies it before the result cap, so a
+        current-session row never consumes one of the `max_episodic` slots.
 
         The canonical event set is the reduction stage's candidate set, so an absent
         `budget_allowance` or `exact_count` leaves it untouched.
@@ -194,10 +183,9 @@ class MemoryInjectionService:
             embedding=embedding,
             repo=self._repo,
             branch=self._branch,
+            session_id=session_id,
         )
-        snippets = self._build_snippets_from_hits(
-            _exclude_current_session(hits, session_id),
-        )
+        snippets = self._build_snippets_from_hits(hits)
         stage = trim_to_budget(snippets, budget_allowance, exact_count=exact_count)
         if stage.trimmed_count:
             logger.debug(

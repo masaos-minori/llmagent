@@ -306,7 +306,9 @@ class SessionPersister:
         finalized, or ``deadline`` (a monotonic instant) has already passed, in which
         case the skip is reported rather than started. The write is refused when the
         Session store reports `critical` capacity. A failure is contained as a warning
-        and the finalized record is written only after success.
+        and the finalized record is written only after success. A run that the deadline
+        stopped part way (the memory call reports it did not complete) is reported as a
+        warning and is not recorded as finalized.
         """
         snap = snapshot if snapshot is not None else self.capture_snapshot()
         if snap.session_id is None:
@@ -332,11 +334,23 @@ class SessionPersister:
         if services is None or services.memory is None:
             return
         try:
-            await services.memory.on_session_stop(
+            completed = await services.memory.on_session_stop(
                 session_id=snap.session_id,
                 history=self._history_messages(snap),
                 turn_id=snap.turn_id,
+                deadline_spent=lambda: _deadline_spent(deadline),
             )
+            if not completed:
+                logger.warning(
+                    "Session memories were only partially persisted: the persist step "
+                    "deadline of %s was spent",
+                    deadline,
+                )
+                self._view.write_warning(
+                    f"{OutputTag.NON_FATAL} Session memories were only partially "
+                    "persisted: the shutdown deadline was spent"
+                )
+                return
             self._ctx.session.record_memory_finalized(
                 snap.session_id, len(snap.history)
             )

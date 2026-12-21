@@ -25,12 +25,13 @@ import re
 import uuid
 from dataclasses import dataclass
 
+from shared.json_utils import now_iso
 from shared.memory_defaults import (
     MEMORY_MAX_EVENTS_PER_SESSION,
     MEMORY_MAX_SUMMARY_CHARS,
 )
 
-from agent.memory.enums import EventType
+from agent.memory.enums import EventType, ResolutionState
 from agent.memory.models import CONTENT_MAX_CHARS, EpisodicEvent, HistoryMessage
 from agent.memory.snippet_filter import PII_PATTERNS, filter_pii, truncate_snippet
 
@@ -215,7 +216,19 @@ def _make_event(
     repo: str,
     branch: str,
 ) -> EpisodicEvent:
-    """Build a canonical event with its provenance and the redacted content."""
+    """Build a canonical event with its provenance and the redacted content.
+
+    The three timestamps are stamped once here, so the retention age clock, the recency
+    boost, and the `iter_events` ordering see a real canonical value on extracted rows.
+    """
+    now = now_iso()
+    # Only a resolution statement is stored resolved; the extractor never infers that any
+    # other type has been concluded.
+    state = (
+        ResolutionState.RESOLVED
+        if event_type is EventType.RESOLUTION
+        else ResolutionState.UNRESOLVED
+    )
     return EpisodicEvent(
         event_id=str(uuid.uuid4()),
         event_type=event_type,
@@ -228,6 +241,10 @@ def _make_event(
         summary=_make_summary(content),
         entities=entities,
         importance=importance,
+        resolution_state=state,
+        event_time=now,
+        created_at=now,
+        updated_at=now,
     )
 
 

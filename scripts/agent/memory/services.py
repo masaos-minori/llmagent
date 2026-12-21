@@ -95,9 +95,16 @@ class MemoryServices:
         session_id: int | None,
         history: list[HistoryMessage],
         turn_id: str | None = None,
-    ) -> None:
-        """Extract and persist memories from session history."""
-        await self.ingestion.on_session_stop(session_id, history, turn_id)
+        deadline_spent: Callable[[], bool] | None = None,
+    ) -> bool:
+        """Extract and persist memories from session history.
+
+        Returns whether every extracted event was processed; `False` means `deadline_spent`
+        stopped the remaining events.
+        """
+        return await self.ingestion.on_session_stop(
+            session_id, history, turn_id, deadline_spent
+        )
 
     async def on_user_prompt(
         self,

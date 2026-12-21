@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from collections.abc import Callable
 
 from db.config import DbConfig
 from shared.capacity_metrics import RevalidationTracker
@@ -23,6 +24,7 @@ from agent.memory.embedding_client import (
 )
 from agent.memory.enums import (
     DedupPolicy,
+    EventType,
     RelationType,
 )
 from agent.memory.exceptions import MemoryStorageError
@@ -91,10 +93,16 @@ class MemoryIngestionService:
         session_id: int | None,
         history: list[HistoryMessage],
         turn_id: str | None = None,
-    ) -> None:
+        deadline_spent: Callable[[], bool] | None = None,
+    ) -> bool:
         """Extract canonical events from history and persist them with dedup.
 
-        Exact-hash dedup runs before the embedding similarity check.
+        Exact-hash dedup runs before the embedding similarity check. The stored events of the
+        scope are walked once per call into an index keyed by (event type, normalized hash), and
+        each saved event is added to it, so a batch costs one scan and intra-batch duplicates are
+        still found. `deadline_spent` is checked before each event; an event already started is
+        not interrupted. Returns `True` when every extracted event was processed (or none was
+        extracted) and `False` when the deadline stopped the remaining events.
         """
         events = extract_memories(
             history=history,
@@ -107,24 +115,41 @@ class MemoryIngestionService:
         )
         if not events:
             logger.debug("MemoryIngestionService.on_session_stop: no events extracted")
-            return
-        for event in events:
-            await self._persist_event_with_dedup(event)
+            return True
+        index = self._build_dedup_index(self._repo, self._branch)
+        for processed, event in enumerate(events):
+            if deadline_spent is not None and deadline_spent():
+                logger.warning(
+                    "MemoryIngestionService.on_session_stop: deadline spent after "
+                    "%d of %d events; the remaining events were not persisted",
+                    processed,
+                    len(events),
+                )
+                return False
+            await self._persist_event_with_dedup(event, index)
         logger.info(
             "MemoryIngestionService.on_session_stop: processed %d events; %d embed_skipped",
             len(events),
             self.stat_embed_skip,
         )
+        return True
 
     # ── Canonical pipeline (REQ-008) ──────────────────────────────────────────
 
-    async def _persist_event_with_dedup(self, event: EpisodicEvent) -> None:
+    async def _persist_event_with_dedup(
+        self,
+        event: EpisodicEvent,
+        index: dict[tuple[EventType, str], EpisodicEvent] | None = None,
+    ) -> None:
         """Exact-hash dedup, then embed and persist one canonical event.
 
-        An identical normalized content increments recurrence on the existing event instead of
-        creating a second one, so the pipeline does not duplicate the same failure.
+        An identical normalized content of the same event type increments recurrence on the
+        existing event instead of creating a second one, so the pipeline does not duplicate the
+        same statement. Identical content of a different type persists as its own event, so a
+        multi-evidence message keeps one row per classified type. `recurrence` therefore means
+        the same statement of the same type repeated (route A of the dedup decision).
         """
-        existing = self._find_exact_hash_duplicate(event)
+        existing = self._find_exact_hash_duplicate(event, index)
         if existing is not None:
             increment_recurrence(existing.event_id, db_config=self._db_config)
             logger.debug(
@@ -137,6 +162,9 @@ class MemoryIngestionService:
             event.content, event.event_id
         )
         await self._persist_event_with_embedding(event, embed_result)
+        if index is not None:
+            # An older stored candidate keeps precedence, as in the first-match walk.
+            index.setdefault((event.event_type, _normalized_hash(event.content)), event)
 
     async def _persist_event_with_embedding(
         self, event: EpisodicEvent, embed_result: EmbeddingResult
@@ -159,21 +187,43 @@ class MemoryIngestionService:
             event.importance,
         )
 
-    def _find_exact_hash_duplicate(self, event: EpisodicEvent) -> EpisodicEvent | None:
-        """Return the in-scope canonical event whose normalized content hashes identically.
+    def _build_dedup_index(
+        self, repository: str, branch: str, exclude_event_id: str | None = None
+    ) -> dict[tuple[EventType, str], EpisodicEvent]:
+        """Walk the stored events of the scope once into a first-match dedup index.
 
-        The candidate rows come from the store's batched full-scope accessor, so this method owns
-        only the hash comparison; the candidate window is the whole repository and branch scope,
-        not an accessor's default limit.
+        The key is (`event_type`, normalized content hash) and the value is the first stored
+        event in `iter_events` order, so the result of a lookup equals the first match of a
+        linear walk. `exclude_event_id` skips one candidate (the event being checked).
         """
-        key = _normalized_hash(event.content)
-        for candidate in self._store.iter_events(event.repository, event.branch):
-            if (
-                candidate.event_id != event.event_id
-                and _normalized_hash(candidate.content) == key
-            ):
-                return candidate
-        return None
+        index: dict[tuple[EventType, str], EpisodicEvent] = {}
+        for candidate in self._store.iter_events(repository, branch):
+            if candidate.event_id == exclude_event_id:
+                continue
+            index.setdefault(
+                (candidate.event_type, _normalized_hash(candidate.content)), candidate
+            )
+        return index
+
+    def _find_exact_hash_duplicate(
+        self,
+        event: EpisodicEvent,
+        index: dict[tuple[EventType, str], EpisodicEvent] | None = None,
+    ) -> EpisodicEvent | None:
+        """Return the in-scope canonical event with the same normalized content hash and type.
+
+        The match key is the pair (`event_type`, normalized content hash): a failure and a
+        resolution with identical text are different statements and never match each other.
+        With no `index` a single-use index is built from the store's batched full-scope
+        accessor, skipping the event's own id; the candidate window is the whole repository and
+        branch scope, not an accessor's default limit. A caller that checks several events
+        passes one shared index so the store is walked once.
+        """
+        if index is None:
+            index = self._build_dedup_index(
+                event.repository, event.branch, exclude_event_id=event.event_id
+            )
+        return index.get((event.event_type, _normalized_hash(event.content)))
 
     def _canonical_dedup_threshold(self) -> float:
         """Return the near-duplicate threshold the canonical path uses.
