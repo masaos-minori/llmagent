@@ -46,6 +46,11 @@ from shared.tool_spec import ToolSpec
 
 logger = logging.getLogger(__name__)
 
+# The closed disablement-status vocabulary `diagnostics()`'s status fallback
+# understands: only these `status` values are read as a disablement reason.
+# Server maturity labels (e.g. `production`) are never reasons (REQ-003).
+_DISABLEMENT_STATUSES: frozenset[str] = frozenset({"inactive"})
+
 
 class RuntimeToolRegistry:
     """In-memory `{name: RuntimeTool}` registry.
@@ -329,8 +334,9 @@ class RuntimeToolRegistry:
         disabled_reason, enabled_for_llm. Sorted by name.
 
         `disabled_reason` prefers the discovery-time reason a server sent in its
-        /v1/tools entry (`raw_definition["disabled_reason"]`), falling back to a
-        status-derived value for tools whose entry never carried that key.
+        /v1/tools entry (`raw_definition["disabled_reason"]`), falling back to the
+        status string only for the disablement vocabulary `_DISABLEMENT_STATUSES`;
+        a maturity label (`production` and any future label) is never a reason.
 
         `config_dependent` is the value the producer declared on the entry (REQ-007), read from the
         explicit `RuntimeTool` field rather than derived from `status`. A tool excluded at
@@ -338,7 +344,7 @@ class RuntimeToolRegistry:
         through `exclusion_reason()`, which is the excluded-or-registered state.
 
         `enabled` is derived from `disabled_reason` to preserve the invariant
-        documented in docs/04_mcp_03_06_tool-runtime-availability-metadata.md:
+        documented in docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md:
         `enabled=True` iff `disabled_reason == ""`.
         """
         rows: list[dict[str, Any]] = []
@@ -348,7 +354,7 @@ class RuntimeToolRegistry:
             disabled_reason = (
                 str(raw_reason)
                 if isinstance(raw_reason, str) and raw_reason
-                else ("" if tool.status == "active" else tool.status)
+                else ("" if tool.status not in _DISABLEMENT_STATUSES else tool.status)
             )
             rows.append(
                 {

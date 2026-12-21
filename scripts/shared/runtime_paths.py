@@ -22,7 +22,6 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
-from typing import Literal
 
 # A Nuitka ``--onefile`` binary lives at ``/opt/llm/bin/<binary>`` (two levels
 # below the install root), so the adjacent ``config/`` root is ``sys.argv[0]``'s
@@ -124,24 +123,28 @@ def resolve_repo_root(repo_root: str | Path | None = None) -> Path:
 
 def resolve_sudachi_dict_path(
     dict_path: str | None = None,
-) -> Path | Literal["core"]:
+) -> str:
     """Resolve the Sudachi dictionary argument for ``Dictionary(...)``.
 
     Precedence: ``dict_path`` argument > ``LLMAGENT_SUDACHI_DICT`` (must exist)
     > compiled default ``/opt/llm/dict/system.dic`` (only when ``__compiled__``
     is present) > the literal ``"core"`` for ``uv run`` development.
 
+    Returns:
+        A dictionary path string or the literal ``"core"``. sudachipy's
+        ``Dictionary`` accepts only strings; a ``Path`` raises ``TypeError``.
+
     Raises:
         FileNotFoundError: If ``LLMAGENT_SUDACHI_DICT`` or the compiled default
             points at a missing file.
     """
     if dict_path is not None:
-        return Path(dict_path)
+        return str(dict_path)
     if env := os.environ.get("LLMAGENT_SUDACHI_DICT"):
-        return _assert_env_path(env, must_be_dir=False)
+        return str(_assert_env_path(env, must_be_dir=False))
     if "__compiled__" in globals():
         default = Path(_COMPILED_SUDACHI_DICT)
         if not default.is_file():
             raise FileNotFoundError(f"Sudachi dictionary not found: {default}")
-        return default
+        return str(default)
     return "core"

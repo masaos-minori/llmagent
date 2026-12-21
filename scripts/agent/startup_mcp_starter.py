@@ -151,7 +151,14 @@ class McpServerStarter:
                 )
             try:
                 await self._verify_single_health(server_key, cfg, after_retry=False)
-            except Exception:  # noqa: BLE001 — any health-check failure triggers retry rather than aborting startup
+            except Exception as e:  # noqa: BLE001 — any health-check failure triggers retry rather than aborting startup
+                # Mirror the spawn path: the helper logs nothing under skip_first_attempt,
+                # so name the first failure here, once, with the reason masked.
+                logger.warning(
+                    "First attempt failed for MCP subprocess %r health check: %s",
+                    server_key,
+                    mask_secrets(str(e)),
+                )
                 # Use retry helper instead of inline retry
                 await retry_once_with_delay(
                     lambda: self._verify_single_health(server_key, cfg),

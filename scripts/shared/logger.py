@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """scripts/shared/logger.py
 
-Shared logging setup for entry-point scripts.
+Shared logging setup. `Logger` is the entry-point logging port and the port
+for modules whose records must persist in that process's log file; construct
+it with the shared path constants (`AGENT_LOG_PATH` for the agent process,
+`server_log_path` for MCP servers). The agent process configures no root
+logging handler. Library modules that do not own a process log file use
+`logging.getLogger(__name__)`. The decision record is
+docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md.
 
-Usage (entry-point scripts only):
-    logger = Logger(__name__, "/opt/llm/logs/xxx.log")
+Usage (entry points and log-file-owning modules):
+    logger = Logger(__name__, AGENT_LOG_PATH)
 
-Library modules should use:
+Library modules that do not own a process log file:
     logger = logging.getLogger(__name__)
 
 Structured log (JSON-lines):

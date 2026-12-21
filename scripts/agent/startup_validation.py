@@ -285,8 +285,8 @@ class StartupValidationPipeline:
                         pipeline.add_fatal("mcp_tool_discovery", outcome.message)
                     elif outcome.status == StartupCheckStatus.WARNING:
                         pipeline.add_warning("mcp_tool_discovery", outcome.message)
-        except Exception as exc:  # noqa: BLE001 — a broad catch prevents one failing MCP server discovery from aborting the whole startup sequence
-            msg = f"MCP tool discovery failed: {exc}. No MCP tools will be available this session."
+        except Exception as exc:  # noqa: BLE001 — an unexpected discovery-stage error must be captured and converted into a classified pipeline fatal rather than escaping the validation stage unreported
+            msg = f"MCP tool discovery failed: {exc}. Startup is aborted; no session is created."
             pipeline.add_fatal(
                 "mcp_tool_discovery",
                 msg,
