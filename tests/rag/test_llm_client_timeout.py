@@ -150,6 +150,24 @@ async def test_get_embedding_rejects_out_of_float32_range() -> None:
 
 
 @pytest.mark.asyncio
+async def test_get_embedding_accepts_list_shape_response() -> None:
+    """The pooled list shape of the live endpoint returns the flat vector."""
+    body = orjson.dumps([{"index": 0, "embedding": [_VALID_EMBEDDING]}])
+    client = _make_fake_client(7.5, body)
+    result = await get_embedding("text", client, "http://localhost:8000/embeddings")
+    assert result == _VALID_EMBEDDING
+
+
+@pytest.mark.asyncio
+async def test_get_embedding_rejects_unrecognized_shape() -> None:
+    """Two objects in a list are not a recognized shape and raise ValueError."""
+    two = [{"embedding": _VALID_EMBEDDING}, {"embedding": _VALID_EMBEDDING}]
+    client = _make_fake_client(7.5, orjson.dumps(two))
+    with pytest.raises(ValueError, match="missing or empty 'embedding' field"):
+        await get_embedding("text", client, "http://localhost:8000/embeddings")
+
+
+@pytest.mark.asyncio
 async def test_get_embedding_rejects_non_numeric_element() -> None:
     """REQ-001: an element that is not numeric (inf serialized as null) is rejected."""
     client = _make_fake_client(7.5, _INF_EMBED_BODY)

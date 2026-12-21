@@ -5,7 +5,9 @@ Defines the rules an embedding vector must satisfy, once, for every layer:
   - the element count (when the caller knows the expected dimension),
   - the element type (a real number; booleans, strings and null are rejected),
   - finiteness (no NaN or Infinity),
-  - the float32 range.
+  - the float32 range,
+and, for the embed endpoint response, the wrapper that carries the vector
+(`embedding_from_payload`).
 
 The expected dimension is supplied by the caller and is never imported here: `shared`
 is the leaf layer, so the single definition of the dimension stays in
@@ -19,6 +21,7 @@ import struct
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 FLOAT32_MAX = 3.4028234663852886e38
 
@@ -27,6 +30,7 @@ __all__ = [
     "VectorFault",
     "VectorViolation",
     "blob_violation",
+    "embedding_from_payload",
     "first_element_violation",
 ]
 
@@ -71,6 +75,32 @@ def _element_fault(value: object) -> VectorFault | None:
         # An int too large to convert to float is out of the float32 range.
         return VectorFault.OUT_OF_RANGE
     return None
+
+
+def embedding_from_payload(payload: object) -> list[Any] | None:
+    """Return the flat candidate vector of a decoded embed endpoint response.
+
+    Applies to the embed endpoint response only. Accepted shapes: the object
+    `{"embedding": [v, ...]}` and a list holding exactly one such object, where
+    `embedding` is a flat vector or holds exactly one inner vector (the pooled
+    form `[{"index": 0, "embedding": [[v, ...]]}]`). Any other shape returns None.
+    Element and length rules are not checked here; see `first_element_violation`.
+    """
+    if isinstance(payload, list):
+        if len(payload) != 1:
+            return None
+        payload = payload[0]
+    if not isinstance(payload, dict):
+        return None
+    embedding = payload.get("embedding")
+    if not isinstance(embedding, list) or not embedding:
+        return None
+    if isinstance(embedding[0], list):
+        inner = embedding[0]
+        if len(embedding) != 1 or not inner:
+            return None
+        return inner
+    return embedding
 
 
 def first_element_violation(

@@ -26,6 +26,7 @@ from shared.json_utils import (
 from shared.json_utils import (
     extract_llm_content,
     parse_http_json,
+    parse_http_json_value,
 )
 from shared.llm_client import build_embed_url, build_llm_url
 from shared.types import (
@@ -33,7 +34,11 @@ from shared.types import (
     RagConfig,
     RagHit,
 )
-from shared.vector_validation import VectorFault, first_element_violation
+from shared.vector_validation import (
+    VectorFault,
+    embedding_from_payload,
+    first_element_violation,
+)
 
 from rag.exceptions import RagExpansionError, RagRerankError
 from rag.llm_prompts import (
@@ -289,8 +294,8 @@ async def get_embedding(
         timeout=client.timeout,
     )
     resp.raise_for_status()
-    embedding = parse_http_json(resp).get("embedding")
-    if not isinstance(embedding, list) or not embedding:
+    embedding = embedding_from_payload(parse_http_json_value(resp))
+    if embedding is None:
         raise ValueError("missing or empty 'embedding' field in embed response")
     violation = first_element_violation(embedding, get_embedding_dims())
     if violation is not None:

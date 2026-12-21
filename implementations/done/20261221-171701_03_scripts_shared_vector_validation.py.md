@@ -28,7 +28,7 @@ Add the one shape normalizer that turns a decoded embed response into the flat c
 3. Update the module docstring's rule list with one line: the response wrapper (the object shape and the one-object-list shape with a flat or singly nested vector) is unwrapped here.
 
 ### Method
-- Signature: `def embedding_from_payload(payload: object) -> list[object] | None`.
+- Signature: `def embedding_from_payload(payload: object) -> list[Any] | None` (corrected during implementation: `list[object]` fails mypy at the three consumers that return the vector as `list[float]`; `Any` matches the old untyped `dict.get` result).
 - Rule D3: (a) if `payload` is a `list`, require `len == 1` and `payload[0]` a `dict`, else return `None`, then use that object; (b) if `payload` is a `dict`, use it; otherwise `None`. (c) `embedding = obj.get("embedding")`; not a `list` or empty returns `None`. (d) If `embedding[0]` is a `list`: require `len(embedding) == 1` and a non-empty inner list, return the inner list; else `None`. (e) Otherwise return `embedding` unchanged (the flat vector).
 
 ### Details
@@ -67,9 +67,9 @@ N/A: revert the commit; no persisted state.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update the companion tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261221-173728 | 20261221-173728 | Files: scripts/shared/vector_validation.py, tests/shared/test_vector_validation.py. Stale check clean (Step 2). |
+| 2 | Add or update the companion tests per Validation plan | Completed | 20261221-173728 | 20261221-173728 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-173728 | 20261221-173728 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

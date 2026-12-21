@@ -167,6 +167,28 @@ def parse_http_json(resp: Response) -> dict[str, Any]:
     return data
 
 
+def parse_http_json_value(resp: Response) -> Any:
+    """Parse an HTTP response body as JSON and return the value of any type.
+
+    Same decoding and error contract as :func:`parse_http_json`, without the
+    dict check: use it where the body may be a list (for example an embed
+    response), so the caller can decide which shapes it accepts.
+
+    Args:
+        resp: An object with a ``content`` attribute (e.g. httpx.Response).
+
+    Returns:
+        The decoded JSON value (dict, list, or scalar).
+
+    Raises:
+        ValueError: If the body is invalid JSON.
+    """
+    try:
+        return orjson.loads(resp.content)
+    except orjson.JSONDecodeError as exc:
+        raise ValueError(f"Invalid JSON: {exc}") from exc
+
+
 def extract_llm_content(data: dict[str, Any]) -> str:
     """Extract and validate content text from an OpenAI-compatible chat completion response.
 

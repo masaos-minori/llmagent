@@ -13,6 +13,7 @@ from shared.vector_validation import (
     FLOAT32_MAX,
     VectorFault,
     blob_violation,
+    embedding_from_payload,
     first_element_violation,
 )
 
@@ -114,3 +115,39 @@ class TestBlobViolation:
 
     def test_finiteness_scan_can_be_disabled(self):
         assert blob_violation(_blob(1.0, math.inf, 3.0), 3, check_finite=False) is None
+
+
+class TestEmbeddingFromPayload:
+    """The embed response wrapper: both accepted shapes and every rejected one."""
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"embedding": [1.0, 2.0]},
+            {"embedding": [[1.0, 2.0]]},
+            [{"embedding": [1.0, 2.0]}],
+            [{"index": 0, "embedding": [[1.0, 2.0]]}],
+        ],
+    )
+    def test_accepted_shapes_return_the_flat_vector(self, payload: object) -> None:
+        assert embedding_from_payload(payload) == [1.0, 2.0]
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            [],
+            [{"embedding": [1.0]}, {"embedding": [2.0]}],
+            [1.0],
+            {"embedding": [[1.0], [2.0]]},
+            {"embedding": [[]]},
+            {},
+            {"embedding": "x"},
+            {"embedding": None},
+            {"embedding": []},
+            "x",
+            3,
+            None,
+        ],
+    )
+    def test_rejected_shapes_return_none(self, payload: object) -> None:
+        assert embedding_from_payload(payload) is None

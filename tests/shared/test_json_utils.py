@@ -19,6 +19,7 @@ from shared.json_utils import (
     now_iso,
     now_iso_raw,
     parse_http_json,
+    parse_http_json_value,
     parse_iso_utc,
     serialized_length,
     tool_call_serialized_length,
@@ -1160,3 +1161,35 @@ class TestParseHttpJson:
         resp.headers = {"content-type": "application/json"}
         result = parse_http_json(resp)
         assert isinstance(result, dict)
+
+
+class TestParseHttpJsonValue:
+    """Verify parse_http_json_value() returns any JSON value."""
+
+    @staticmethod
+    def _resp(mocker: Any, content: bytes) -> Any:
+        resp = mocker.Mock()
+        resp.content = content
+        return resp
+
+    def test_object_body(self, mocker: Any) -> None:
+        assert parse_http_json_value(self._resp(mocker, b'{"a": 1}')) == {"a": 1}
+
+    def test_list_body(self, mocker: Any) -> None:
+        resp = self._resp(mocker, b'[{"index": 0, "embedding": [[0.5]]}]')
+        assert parse_http_json_value(resp) == [{"index": 0, "embedding": [[0.5]]}]
+
+    def test_scalar_body(self, mocker: Any) -> None:
+        assert parse_http_json_value(self._resp(mocker, b"3")) == 3
+
+    def test_invalid_json_raises_value_error(self, mocker: Any) -> None:
+        with pytest.raises(ValueError, match="Invalid JSON"):
+            parse_http_json_value(self._resp(mocker, b"not json"))
+
+    def test_empty_body_raises_value_error(self, mocker: Any) -> None:
+        with pytest.raises(ValueError):
+            parse_http_json_value(self._resp(mocker, b""))
+
+    def test_parse_http_json_still_rejects_list(self, mocker: Any) -> None:
+        with pytest.raises(ValueError, match="Expected JSON dict"):
+            parse_http_json(self._resp(mocker, b"[1]"))

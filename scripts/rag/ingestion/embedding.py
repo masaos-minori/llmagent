@@ -19,9 +19,9 @@ from pathlib import Path
 
 import httpx
 from db.store_protocols import validate_embedding_blob
-from shared.json_utils import parse_http_json
+from shared.json_utils import parse_http_json_value
 from shared.logger import Logger
-from shared.vector_validation import first_element_violation
+from shared.vector_validation import embedding_from_payload, first_element_violation
 
 from rag.enums import IngestionFailureReason
 from rag.exceptions import ChunkFormatError
@@ -64,9 +64,8 @@ class EmbeddingService:
                     json={"content": text},
                 )
                 resp.raise_for_status()
-                data = parse_http_json(resp)
-                embedding = data.get("embedding")
-                if not isinstance(embedding, list) or not embedding:
+                embedding = embedding_from_payload(parse_http_json_value(resp))
+                if embedding is None:
                     raise ValueError("missing or empty 'embedding' field in response")
                 # Element rules only: the length is checked after this call by
                 # validate_embedding_blob (the same shared contract), which keeps a

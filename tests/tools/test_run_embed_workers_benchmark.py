@@ -53,6 +53,32 @@ def test_probe_passes_on_the_production_response_shape() -> None:
     assert result.reason == "ok"
 
 
+def test_probe_passes_on_the_pooled_list_response_shape() -> None:
+    """The live endpoint answers [{"index": 0, "embedding": [[...]]}]; it must pass."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = [{"index": 0, "embedding": [[0.5] * EMBEDDING_DIMS]}]
+        return httpx.Response(200, json=body)
+
+    with _mock_client(handler) as client:
+        result = probe_endpoint(client, "http://embed.test:8081/embedding")
+    assert result.ok
+    assert result.reason == "ok"
+
+
+def test_probe_aborts_on_a_list_with_two_objects() -> None:
+    """More than one object is not a recognized shape and keeps the named reason."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        one = {"embedding": [0.5] * EMBEDDING_DIMS}
+        return httpx.Response(200, json=[one, one])
+
+    with _mock_client(handler) as client:
+        result = probe_endpoint(client, "http://embed.test:8081/embedding")
+    assert not result.ok
+    assert "malformed" in result.reason
+
+
 def test_probe_aborts_on_connect_failure() -> None:
     """AC-3 basis: a connect failure names the reason 'endpoint unreachable'."""
 

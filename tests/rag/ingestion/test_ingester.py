@@ -257,6 +257,13 @@ def _fake_embed_resp(embedding: list[float] = _FAKE_EMBEDDING) -> MagicMock:
     return resp
 
 
+def _fake_embed_resp_body(body: object) -> MagicMock:
+    resp = MagicMock()
+    resp.raise_for_status.return_value = None
+    resp.content = orjson.dumps(body)
+    return resp
+
+
 def _make_ingester_with_retry(tmp_path: Path, embed_retry: int) -> RagIngester:
     (tmp_path / "chunk").mkdir(parents=True, exist_ok=True)
     (tmp_path / "registered").mkdir(parents=True, exist_ok=True)
@@ -520,6 +527,39 @@ class TestEmbedAndStore:
 
         assert isinstance(result, PreparedChunk)
         assert result.chunk_index == 0
+
+    def test_list_shape_response_succeeds(self, tmp_path: Path) -> None:
+        conn, fake_db = _make_db()
+        doc_id = self._insert_parent_doc(conn)
+        path = _write_chunk(tmp_path / "chunk", "c.json")
+        ingester = _make_ingester_with_retry(tmp_path, embed_retry=1)
+        resp = _fake_embed_resp_body([{"index": 0, "embedding": [_FAKE_EMBEDDING]}])
+
+        with (
+            patch.object(ingester._client, "post", return_value=resp),
+            patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+        ):
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
+
+        assert isinstance(result, PreparedChunk)
+
+    def test_unrecognized_shape_ends_as_embedding_failure(self, tmp_path: Path) -> None:
+        conn, fake_db = _make_db()
+        doc_id = self._insert_parent_doc(conn)
+        path = _write_chunk(tmp_path / "chunk", "c.json")
+        ingester = _make_ingester_with_retry(tmp_path, embed_retry=2)
+        two = [{"embedding": _FAKE_EMBEDDING}, {"embedding": _FAKE_EMBEDDING}]
+
+        with (
+            patch("rag.ingestion.embedding.time.sleep"),
+            patch.object(
+                ingester._client, "post", return_value=_fake_embed_resp_body(two)
+            ),
+            patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+        ):
+            result = ingester._embedding_service.embed_and_store(doc_id, path)
+
+        assert result == IngestionFailureReason.EMBEDDING_FAILED
 
     def test_all_retries_exhausted(self, tmp_path: Path) -> None:
         conn, fake_db = _make_db()

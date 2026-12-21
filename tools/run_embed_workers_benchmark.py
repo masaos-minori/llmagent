@@ -44,6 +44,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 from rag.ingestion.embedding import ChunkFactory, EmbeddingService  # noqa: E402
 from shared.config_loader import ConfigLoader  # noqa: E402
 from shared.llm_client import build_embed_url  # noqa: E402
+from shared.vector_validation import embedding_from_payload  # noqa: E402
 
 PRODUCTION_ROOT = Path("/opt/llm")
 SCRATCH_ROOT = Path("/tmp/opencode")  # nosec B108 — fixed repository scratch root, not a world-writable temp file; the scratch guard rejects /opt/llm paths
@@ -205,8 +206,7 @@ def probe_endpoint(client: httpx.Client, endpoint: str) -> ProbeResult:
         payload = orjson.loads(response.content)
     except orjson.JSONDecodeError:
         return ProbeResult(False, "probe response malformed: body is not JSON")
-    embedding = payload.get("embedding") if isinstance(payload, dict) else None
-    if not isinstance(embedding, list) or not embedding:
+    if embedding_from_payload(payload) is None:
         return ProbeResult(
             False, "probe response malformed: missing or empty 'embedding' field"
         )

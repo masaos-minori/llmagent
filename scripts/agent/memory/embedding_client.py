@@ -12,9 +12,9 @@ from dataclasses import dataclass
 
 import httpx
 from db.store_protocols import get_embedding_dims
-from shared.json_utils import parse_http_json
+from shared.json_utils import parse_http_json_value
 from shared.memory_defaults import MEMORY_EMBED_TIMEOUT_SEC
-from shared.vector_validation import first_element_violation
+from shared.vector_validation import embedding_from_payload, first_element_violation
 
 from agent.memory.types import EmbeddingErrorKind, EmbeddingResult
 
@@ -62,9 +62,8 @@ async def _fetch_embedding(
     try:
         resp = await http.post(embed_url, json={"content": text})
         resp.raise_for_status()
-        data = parse_http_json(resp)
-        embedding = data.get("embedding")
-        if isinstance(embedding, list):
+        embedding = embedding_from_payload(parse_http_json_value(resp))
+        if embedding is not None:
             violation = first_element_violation(
                 embedding, expected_dims=get_embedding_dims()
             )

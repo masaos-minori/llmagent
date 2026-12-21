@@ -195,13 +195,13 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Decode helper | In Progress | — | — |  |
-| 2 | Phase 2: Shape normalizer | In Progress | — | — |  |
-| 3 | Phase 3: Ingestion embedder | In Progress | — | — |  |
-| 4 | Phase 4: RAG query embedder | In Progress | — | — |  |
-| 5 | Phase 5: Memory embedding client | In Progress | — | — |  |
-| 6 | Phase 6: Benchmark probe | In Progress | — | — |  |
-| 7 | Phase 7: Documentation | In Progress | — | — |  |
+| 1 | Phase 1: Decode helper | Completed | — | 20261221-173737 |  |
+| 2 | Phase 2: Shape normalizer | Completed | — | 20261221-173737 |  |
+| 3 | Phase 3: Ingestion embedder | Completed | — | 20261221-173737 |  |
+| 4 | Phase 4: RAG query embedder | Completed | — | 20261221-173737 |  |
+| 5 | Phase 5: Memory embedding client | Completed | — | 20261221-173737 |  |
+| 6 | Phase 6: Benchmark probe | Completed | — | 20261221-173737 |  |
+| 7 | Phase 7: Documentation | Completed | — | 20261221-173737 |  |
 | 8 | Phase 8: Verification and deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -212,14 +212,14 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-171701_01_scripts_shared_json_utils.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-171701_03_scripts_shared_vector_validation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-171701_05_scripts_rag_ingestion_embedding.py.md | 3,8 | Procedure | Pending | — | — |
-| implementations/20261221-171701_07_scripts_rag_llm_client.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261221-171701_09_scripts_agent_memory_embedding_client.py.md | 5,8 | Procedure | Pending | — | — |
-| implementations/20261221-171701_11_tools_run_embed_workers_benchmark.py.md | 6,8 | Procedure | Pending | — | — |
-| implementations/20261221-171701_13_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261221-171701_14_docs_40_shared_shared_01_overview.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261221-171701_01_scripts_shared_json_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-171701_03_scripts_shared_vector_validation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-171701_05_scripts_rag_ingestion_embedding.py.md | 3,8 | Procedure | Completed | — | — |
+| implementations/20261221-171701_07_scripts_rag_llm_client.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261221-171701_09_scripts_agent_memory_embedding_client.py.md | 5,8 | Procedure | Completed | — | — |
+| implementations/20261221-171701_11_tools_run_embed_workers_benchmark.py.md | 6,8 | Procedure | Completed | — | — |
+| implementations/20261221-171701_13_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261221-171701_14_docs_40_shared_shared_01_overview.md.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

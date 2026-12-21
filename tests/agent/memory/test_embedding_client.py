@@ -154,6 +154,41 @@ class TestSuccessfulEmbedding:
         assert result.embedding == _VALID_EMBEDDING
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("body", "success"),
+        [
+            ([{"index": 0, "embedding": [_VALID_EMBEDDING]}], True),
+            (
+                [
+                    {"embedding": _VALID_EMBEDDING},
+                    {"embedding": _VALID_EMBEDDING},
+                ],
+                False,
+            ),
+            ({"embedding": [_VALID_EMBEDDING, _VALID_EMBEDDING]}, False),
+        ],
+    )
+    async def test_list_shape_and_unrecognized_shapes(
+        self, config: EmbeddingClientConfig, body: object, success: bool
+    ) -> None:
+        config.max_retries = 0
+        client = EmbeddingClient(config)
+        mock_resp = MagicMock()
+        mock_resp.content = orjson.dumps(body)
+        mock_resp.raise_for_status.return_value = None
+        mock_http = AsyncMock(spec=httpx.AsyncClient)
+        mock_http.post = AsyncMock(return_value=mock_resp)
+        client._http = mock_http
+        client._enabled = True
+
+        result = await client.fetch("hello")
+        assert result.success is success
+        if success:
+            assert result.embedding == _VALID_EMBEDDING
+        else:
+            assert result.error_kind == "invalid_response"
+
+    @pytest.mark.asyncio
     async def test_response_with_non_list_embedding_returns_error(
         self,
         config: EmbeddingClientConfig,
