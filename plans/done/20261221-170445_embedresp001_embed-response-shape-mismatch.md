@@ -146,16 +146,16 @@ High
    - [ ] Add the normalizer and export it (`REQ-002`; `scripts/shared/vector_validation.py`).
    - [ ] Add the cases for both accepted shapes and every rejected shape (`REQ-002`; `tests/shared/test_vector_validation.py`).
 3. **Phase 3: Ingestion embedder**
-   - [ ] Read the vector through the helpers in `EmbeddingService.get_embedding` (`REQ-003`; `scripts/rag/ingestion/embedding.py`).
-   - [ ] Add the list-shape and rejected-shape cases (`REQ-003`; `tests/rag/ingestion/test_ingester.py`).
+   - [ ] Update `EmbeddingService.get_embedding` to take the vector from the helpers (`REQ-003`; `scripts/rag/ingestion/embedding.py`).
+   - [ ] Add the list-shape and rejected-shape test cases (`REQ-003`; `tests/rag/ingestion/test_ingester.py`).
 4. **Phase 4: RAG query embedder**
-   - [ ] Read the vector through the helpers in `get_embedding` (`REQ-004`; `scripts/rag/llm_client.py`).
-   - [ ] Add the list-shape and rejected-shape cases (`REQ-004`; `tests/rag/test_llm_client_timeout.py`).
+   - [ ] Update `get_embedding` to take the vector from the helpers (`REQ-004`; `scripts/rag/llm_client.py`).
+   - [ ] Add the list-shape and rejected-shape test cases (`REQ-004`; `tests/rag/test_llm_client_timeout.py`).
 5. **Phase 5: Memory embedding client**
-   - [ ] Read the vector through the helpers in `_fetch_embedding` (`REQ-005`; `scripts/agent/memory/embedding_client.py`).
-   - [ ] Add the list-shape and rejected-shape cases (`REQ-005`; `tests/agent/memory/test_embedding_client.py`).
+   - [ ] Update `_fetch_embedding` to take the vector from the helpers (`REQ-005`; `scripts/agent/memory/embedding_client.py`).
+   - [ ] Add the list-shape and rejected-shape test cases (`REQ-005`; `tests/agent/memory/test_embedding_client.py`).
 6. **Phase 6: Benchmark probe**
-   - [ ] Read the vector through the normalizer in `probe_endpoint` (`REQ-006`; `tools/run_embed_workers_benchmark.py`).
+   - [ ] Update `probe_endpoint` to take the vector from the normalizer (`REQ-006`; `tools/run_embed_workers_benchmark.py`).
    - [ ] Add the probe-passes case for the list shape (`REQ-006`; `tests/tools/test_run_embed_workers_benchmark.py`).
 7. **Phase 7: Documentation**
    - [ ] State both accepted shapes in the response contract (`REQ-007`; `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`).
@@ -195,13 +195,13 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Decode helper | Pending | — | — | |
-| 2 | Phase 2: Shape normalizer | Pending | — | — | |
-| 3 | Phase 3: Ingestion embedder | Pending | — | — | |
-| 4 | Phase 4: RAG query embedder | Pending | — | — | |
-| 5 | Phase 5: Memory embedding client | Pending | — | — | |
-| 6 | Phase 6: Benchmark probe | Pending | — | — | |
-| 7 | Phase 7: Documentation | Pending | — | — | |
+| 1 | Phase 1: Decode helper | In Progress | — | — |  |
+| 2 | Phase 2: Shape normalizer | In Progress | — | — |  |
+| 3 | Phase 3: Ingestion embedder | In Progress | — | — |  |
+| 4 | Phase 4: RAG query embedder | In Progress | — | — |  |
+| 5 | Phase 5: Memory embedding client | In Progress | — | — |  |
+| 6 | Phase 6: Benchmark probe | In Progress | — | — |  |
+| 7 | Phase 7: Documentation | In Progress | — | — |  |
 | 8 | Phase 8: Verification and deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -212,7 +212,14 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-171701_01_scripts_shared_json_utils.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-171701_03_scripts_shared_vector_validation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-171701_05_scripts_rag_ingestion_embedding.py.md | 3,8 | Procedure | Pending | — | — |
+| implementations/20261221-171701_07_scripts_rag_llm_client.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261221-171701_09_scripts_agent_memory_embedding_client.py.md | 5,8 | Procedure | Pending | — | — |
+| implementations/20261221-171701_11_tools_run_embed_workers_benchmark.py.md | 6,8 | Procedure | Pending | — | — |
+| implementations/20261221-171701_13_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261221-171701_14_docs_40_shared_shared_01_overview.md.md | 7 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -244,3 +251,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Issue Documentation Impact (response contract in the ingestion documentation) | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | 7 | AC-8 | `uv run python tools/run_validation_gates.py` | Explicit in issue |
 | REQ-007 | Issue Documentation Impact (response contract in the ingestion documentation) | `docs/40_shared/shared_01_overview.md` | 7 | AC-8 | `uv run python tools/run_validation_gates.py` | Explicit in issue |
 | REQ-008 | Issue Acceptance Criteria and Testing Expectations (gates, diff coverage, manual live probe) | N/A: verification only, no file row | 8 | AC-9 | `uv run python tools/run_validation_gates.py --full --only pytest,diff-cover`; manual smoke run of `tools/run_embed_workers_benchmark.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-171701 -->
