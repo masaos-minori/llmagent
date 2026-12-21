@@ -7,16 +7,20 @@ repository-root fallback, the compiled-adjacent branch, and the Sudachi
 ``"core"`` literal vs compiled default.
 """
 
+import json
 import sys
 from pathlib import Path
 
 import pytest
 import shared.runtime_paths as rp
+import sudachipy
 from shared.runtime_paths import (
     resolve_config_dir,
     resolve_registry_dir,
     resolve_sudachi_dict_path,
 )
+from sudachipy import Dictionary
+from sudachipy.sudachipy import build_system_dic
 
 
 @pytest.fixture(autouse=True)
@@ -121,14 +125,68 @@ class TestResolveRegistryDir:
         assert result.name == "registry"
 
 
+# Mini-dictionary fixture for the sudachipy-acceptance tests (REQ-004/REQ-005).
+# Shape verified against the installed sudachipy 0.6.11 and the upstream v0.6.11
+# test resources: headerless 19-column lexicon rows and a ``10 10`` cost matrix.
+_MINI_DICT_MATRIX = (
+    "10 10\n" + "\n".join(f"{i} {j} 0" for i in range(10) for j in range(10)) + "\n"
+)
+_MINI_DICT_LEXICON = (
+    "\n".join(
+        (
+            "京都,1,1,8729,京都,名詞,固有名詞,地名,一般,*,*,キョウト,京都,*,A,*,*,*,*",
+            "東,1,1,8729,東,名詞,普通名詞,一般,*,*,*,ヒガシ,東,*,A,*,*,*,*",
+            "千,1,1,8729,千,名詞,数詞,*,*,*,*,セン,千,*,A,*,*,*,*",
+        )
+    )
+    + "\n"
+)
+
+
+def _build_mini_system_dic(tmp_path: Path) -> Path:
+    """Build the mini system.dic and return its path."""
+    dic = tmp_path / "system.dic"
+    build_system_dic(
+        _MINI_DICT_MATRIX.encode(), [_MINI_DICT_LEXICON.encode()], str(dic)
+    )
+    return dic
+
+
+def _mini_dict_config_path(tmp_path: Path) -> Path:
+    """sudachi.json replacing MeCabOovPlugin with mini-grammar-id SimpleOovPlugin."""
+    resources = Path(sudachipy.__file__).parent / "resources"
+    config = {
+        "systemDict": None,
+        "characterDefinitionFile": str(resources / "char.def"),
+        "oovProviderPlugin": [
+            {
+                "class": "com.worksap.nlp.sudachi.SimpleOovPlugin",
+                "oovPOS": ["名詞", "普通名詞", "一般", "*", "*", "*"],
+                "leftId": 9,
+                "rightId": 9,
+                "cost": 0,
+            }
+        ],
+        "pathRewritePlugin": [
+            {
+                "class": "com.worksap.nlp.sudachi.JoinNumericPlugin",
+                "enableNormalize": True,
+            }
+        ],
+    }
+    config_path = tmp_path / "sudachi.json"
+    config_path.write_text(json.dumps(config, ensure_ascii=False))
+    return config_path
+
+
 class TestResolveSudachiDictPath:
     def test_env_existing_file_is_used(self, monkeypatch, tmp_path) -> None:
         dic = tmp_path / "system.dic"
         dic.write_text("x")
         monkeypatch.setenv("LLMAGENT_SUDACHI_DICT", str(dic))
         result = resolve_sudachi_dict_path()
-        assert result == dic
-        assert isinstance(result, Path)
+        assert result == str(dic)
+        assert isinstance(result, str)
 
     def test_env_missing_file_raises_naming_path(self, monkeypatch, tmp_path) -> None:
         missing = tmp_path / "missing.dic"
@@ -145,7 +203,7 @@ class TestResolveSudachiDictPath:
         dic.write_text("x")
         monkeypatch.setattr(rp, "_COMPILED_SUDACHI_DICT", str(dic))
         rp.__dict__["__compiled__"] = True
-        assert resolve_sudachi_dict_path() == dic
+        assert resolve_sudachi_dict_path() == str(dic)
 
     def test_compiled_raises_when_default_missing(self, monkeypatch, tmp_path) -> None:
         missing = tmp_path / "missing.dic"
@@ -158,8 +216,8 @@ class TestResolveSudachiDictPath:
         dic = tmp_path / "custom.dic"
         dic.write_text("x")
         result = resolve_sudachi_dict_path(dict_path=str(dic))
-        assert result == dic
-        assert isinstance(result, Path)
+        assert result == str(dic)
+        assert isinstance(result, str)
 
     def test_dict_path_argument_beats_environment(self, monkeypatch, tmp_path) -> None:
         arg_file = tmp_path / "arg.dic"
@@ -168,4 +226,31 @@ class TestResolveSudachiDictPath:
         env_file.write_text("y")
         monkeypatch.setenv("LLMAGENT_SUDACHI_DICT", str(env_file))
         result = resolve_sudachi_dict_path(dict_path=str(arg_file))
-        assert result == arg_file
+        assert result == str(arg_file)
+
+    def test_compiled_branch_dictionary_loads_through_sudachipy(
+        self, monkeypatch, tmp_path
+    ) -> None:
+        """Compiled-branch regression (REQ-004): the resolved str loads via sudachipy.
+
+        The explicit config is required: the default sudachi.json uses
+        MeCabOovPlugin, which demands full-grammar ids a 10x10 mini dictionary
+        cannot provide (verified failure: "max grammar left_id is 10, was 5968");
+        production's full system.dic satisfies it. SimpleOovPlugin with ids inside
+        the mini grammar stands in for the test load.
+        """
+        dic = _build_mini_system_dic(tmp_path)
+        monkeypatch.setattr(rp, "_COMPILED_SUDACHI_DICT", str(dic))
+        rp.__dict__["__compiled__"] = True
+        value = resolve_sudachi_dict_path()
+        assert isinstance(value, str)
+        config_path = str(_mini_dict_config_path(tmp_path))
+        tokenizer = Dictionary(dict=value, config_path=config_path).create()
+        assert [m.surface() for m in tokenizer.tokenize("京都")] == ["京都"]
+
+    def test_sudachipy_rejects_path_dict(self, tmp_path) -> None:
+        """Negative control (REQ-005): the installed sudachipy rejects a Path dict."""
+        dic = _build_mini_system_dic(tmp_path)
+        with pytest.raises(TypeError) as exc_info:
+            Dictionary(dict=dic)
+        assert "cannot be cast as 'str'" in str(exc_info.value)

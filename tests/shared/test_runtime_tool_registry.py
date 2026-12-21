@@ -316,6 +316,38 @@ class TestRuntimeToolRegistry:
         assert row["enabled"] is True
         assert row["server_key"] == "s"
 
+    def test_diagnostics_production_status_with_no_raw_reason_is_enabled(self) -> None:
+        """REQ-001: a server maturity label is not a disablement reason."""
+        tool = build_fixture_runtime_tool(
+            name="prod_tool",
+            server_key="s",
+            status="production",
+            raw_definition={},
+            enabled_for_llm=True,
+        )
+        reg = _registry_with(tool)
+        row = reg.diagnostics()[0]
+        assert row["disabled_reason"] == ""
+        assert row["enabled"] is True
+        assert row["enabled_for_llm"] is True
+
+    def test_diagnostics_unknown_status_label_with_no_raw_reason_is_enabled(
+        self,
+    ) -> None:
+        """REQ-004: an unknown label is lifecycle (enabled), not a guessed reason."""
+        tool = build_fixture_runtime_tool(
+            name="experimental_tool",
+            server_key="s",
+            status="experimental",
+            raw_definition={},
+            enabled_for_llm=True,
+        )
+        reg = _registry_with(tool)
+        row = reg.diagnostics()[0]
+        assert row["disabled_reason"] == ""
+        assert row["enabled"] is True
+        assert row["enabled_for_llm"] is True
+
     def test_diagnostics_reads_the_explicit_config_dependent_field(self) -> None:
         """T-07 (REQ-007): a declared value and a non-active status no longer agree by construction."""
         declared = build_fixture_runtime_tool(

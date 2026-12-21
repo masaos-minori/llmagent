@@ -609,6 +609,9 @@ async def test_verify_health_first_attempt_pass_logs_plain_message() -> None:
     messages = _info_messages(patched_logger)
     assert "Post-startup health check passed for %r" in messages
     assert not any("(after retry)" in m for m in messages)
+    assert not [c for c in patched_logger.warning.call_args_list if c.args], (
+        "a clean startup must log no first-failure warning"
+    )
 
 
 @pytest.mark.asyncio
@@ -635,3 +638,11 @@ async def test_verify_health_first_fail_then_retry_pass_logs_after_retry(
         await starter.verify_health()
     assert route.call_count == 2
     assert any("(after retry)" in m for m in _info_messages(patched_logger))
+    warning_calls = [c for c in patched_logger.warning.call_args_list if c.args]
+    assert warning_calls, "first health failure must be logged at WARNING"
+    assert len(warning_calls) == 1, "the first failure must be logged exactly once"
+    first_call = warning_calls[0]
+    assert "First attempt failed" in first_call.args[0]
+    joined = " ".join(str(a) for a in first_call.args)
+    assert "srv" in joined
+    assert "refused" in joined

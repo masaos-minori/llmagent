@@ -57,16 +57,17 @@ class TestMdqToolMetadataConsistency:
         for tool in TOOL_LIST:
             assert "status" in tool, f"Tool '{tool['name']}' is missing 'status' field"
 
-    def test_status_string_fallback_reports_disabled_reason(
+    def test_production_status_rows_align_with_server_availability(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        """Pin the two readings of availability for the 7 mdq-mcp tools (REQ-002).
+        """Pin the aligned availability readings for the 7 mdq-mcp tools (REQ-002).
 
         Each `TOOL_LIST` entry declares `status` `"production"` and no `disabled_reason`, so
-        `diagnostics()` falls back to the status string and reports `enabled` False. The server's
-        availability rule reports the same tool enabled for a service with an authorized root, so
-        the registry row and the server-side rule disagree. The pin names the disagreement; it does
-        not assert either side is the corrected value.
+        `diagnostics()` reads the maturity label as lifecycle: `disabled_reason` is empty and
+        `enabled` is True. The server's availability rule reports the same tool enabled for a
+        service with an authorized root, so the registry row and the server-side rule agree.
+        Before the mcpstat001 fix this test pinned the opposite reading (the status string as
+        the reason); that named disagreement is now resolved.
         """
         from mcp_servers.mdq import mdq_server
         from mcp_servers.mdq.mdq_service import MdqService
@@ -111,16 +112,15 @@ class TestMdqToolMetadataConsistency:
         )
         for tool in TOOL_LIST:
             row = rows[tool["name"]]
-            assert row["disabled_reason"] == tool["status"], (
-                f"Tool '{tool['name']}': diagnostics() must report the status string"
+            assert row["disabled_reason"] == "", (
+                f"Tool '{tool['name']}': a maturity label is never a disabled reason"
             )
-            assert row["enabled"] is False, (
-                f"Tool '{tool['name']}': a non-empty disabled_reason means enabled is False"
+            assert row["enabled"] is True, (
+                f"Tool '{tool['name']}': an empty disabled_reason means enabled is True"
             )
             enabled, reason = mdq_server._mdq_tool_availability(tool["name"])
             assert enabled is True and reason == "", (
-                f"Tool '{tool['name']}': the server rule reports it enabled, "
-                f"so the disagreement is with the registry row"
+                f"Tool '{tool['name']}': the server rule and the registry row agree"
             )
 
 
