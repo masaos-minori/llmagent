@@ -110,7 +110,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Corrections: the two docstrings and the reference bullet | Pending | — | — | |
+| 1 | Corrections: the two docstrings and the reference bullet | In Progress | — | — |  |
 | 2 | Deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -121,7 +121,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-102538_01_scripts_agent_memory_store.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261221-102538_02_scripts_agent_memory___init__.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-102538_03_docs_23_agent_agent_11_03_memory-module-reference.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -142,3 +144,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Background bullet 2 | `scripts/agent/memory/__init__.py` | 1 | AC-2 | N/A | Confirmed by repository evidence |
 | REQ-003 | Background bullet 3 | `docs/23_agent/agent_11_03_memory-module-reference.md` | 1, 2 | AC-3 | N/A | Confirmed by repository evidence |
 | REQ-004 | Required Changes 2; Acceptance Criteria | N/A: verification only, no file row | 2 | AC-4 |  | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-102538 -->

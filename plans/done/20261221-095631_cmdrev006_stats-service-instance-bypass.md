@@ -108,8 +108,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: `stats()` passthrough and rerouting | Pending | — | — | |
-| 2 | Tests: patch target and construct-once assertion | Pending | — | — | |
+| 1 | Core logic: `stats()` passthrough and rerouting | In Progress | — | — |  |
+| 2 | Tests: patch target and construct-once assertion | In Progress | — | — |  |
 | 3 | Deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -120,7 +120,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-103709_01_scripts_agent_commands_db_session_ops.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261221-103709_02_scripts_agent_commands_cmd_session.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261221-103709_03_tests_agent_commands_test_agent_cmd_session.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -142,3 +144,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Required Changes 2; Constraints (output unchanged) | `scripts/agent/commands/cmd_session.py` | 1, 3 | AC-2, AC-3 | `tests/agent/commands/test_agent_cmd_session.py` | Explicit in issue |
 | REQ-004 | Target Files (tests); consequence of REQ-002 | `tests/agent/commands/test_agent_cmd_session.py` | 2 | AC-3, AC-4 | `tests/agent/commands/test_agent_cmd_session.py` | Derived from confirmed evidence |
 | REQ-003 | Required Changes 2; Constraints (output unchanged) | `tests/agent/commands/test_agent_cmd_session.py` | 2 | AC-3, AC-4 | `tests/agent/commands/test_agent_cmd_session.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-103709 -->

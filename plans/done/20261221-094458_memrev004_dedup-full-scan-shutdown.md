@@ -134,9 +134,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: batch index, deadline guard, completion result, facade, persister | Pending | — | — | |
-| 2 | Tests: ingestion and persister cases | Pending | — | — | |
-| 3 | Documentation, deployment, and verification | Pending | — | — | |
+| 1 | Core logic: batch index, deadline guard, completion result, facade, persister | In Progress | — | — |  |
+| 2 | Tests: ingestion and persister cases | In Progress | — | — |  |
+| 3 | Documentation, deployment, and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -146,7 +146,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-101805_01_scripts_agent_memory_ingestion.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261221-101805_02_scripts_agent_memory_services.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-101805_03_scripts_agent_session_persister.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261221-101805_04_tests_agent_memory_test_memory_layer.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-101805_06_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -175,3 +179,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Required Changes 2 (call path through the facade) | `tests/agent/memory/test_memory_layer.py` | 2 | AC-1, AC-2, AC-3, AC-5 | `tests/agent/memory/test_memory_layer.py` | Derived from confirmed evidence |
 | REQ-004 | Required Changes 2 (partial-summary posture); persister docstring | `tests/agent/test_session_persister.py` | 2 | AC-4 | `tests/agent/test_session_persister.py` | Derived from confirmed evidence |
 | REQ-006 | Documentation Impact | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 3 | AC-6 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-101805 -->

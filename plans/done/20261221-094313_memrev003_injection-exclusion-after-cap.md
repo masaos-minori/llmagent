@@ -126,9 +126,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: exclusion contract in `search`, `session_id` forwarded, helper deleted | Pending | — | — | |
-| 2 | Tests: injection double and cases, retriever cap case | Pending | — | — | |
-| 3 | Documentation, deployment, and verification | Pending | — | — | |
+| 1 | Core logic: exclusion contract in `search`, `session_id` forwarded, helper deleted | In Progress | — | — |  |
+| 2 | Tests: injection double and cases, retriever cap case | In Progress | — | — |  |
+| 3 | Documentation, deployment, and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -138,7 +138,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-101543_01_scripts_agent_memory_retriever.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-101543_02_scripts_agent_memory_injection.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261221-101543_05_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-101543_06_docs_23_agent_agent_11_03_memory-module-reference.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -164,3 +167,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Required Changes 2; Documentation Impact; Acceptance Criteria 2 | `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` | 3 | AC-5 | N/A | Confirmed by repository evidence |
 | REQ-004 | Constraints (cap semantics stated for other callers) | `docs/23_agent/agent_11_03_memory-module-reference.md` | 3 | AC-5 | N/A | Confirmed by repository evidence |
 | REQ-005 | Required Changes 2; Documentation Impact; Acceptance Criteria 2 | `docs/23_agent/agent_11_03_memory-module-reference.md` | 3 | AC-5 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-101543 -->

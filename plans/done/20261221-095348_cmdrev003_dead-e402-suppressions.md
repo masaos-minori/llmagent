@@ -105,7 +105,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Suppression cleanup: four directives and the comment | Pending | — | — | |
+| 1 | Suppression cleanup: four directives and the comment | In Progress | — | — |  |
 | 2 | Deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -116,7 +116,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-103354_01_scripts_agent_commands_cmd_config.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261221-103354_02_pyproject.toml.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -137,3 +138,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Acceptance Criteria 1 and 2 | `scripts/agent/commands/cmd_config.py` | 1, 2 | AC-1, AC-3 | N/A | Explicit in issue |
 | REQ-002 | Required Changes 2; Implementation Intent (tools/ sites added from re-measurement) | `pyproject.toml` | 1 | AC-2 | N/A | Derived from confirmed evidence |
 | REQ-003 | Constraints; Out of Scope | `pyproject.toml` | 1 | AC-2 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-103354 -->

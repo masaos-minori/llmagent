@@ -25,7 +25,7 @@ The repository already removes this class of surface (the earlier deletion of a 
 Delete the two unused accessors and their tests, keep `iter_events` and its coverage (moving the repository and branch hard-filter assertions to it), delete the header, drop the waiver after a bandit run without it, and make three docs describe the single remaining accessor.
 
 ## Requirements
-- `REQ-001`: `get_event` and `search_events` no longer exist in `scripts/agent/memory/store.py`, and its module docstring lists only `iter_events`; `iter_events` is unchanged.
+- `REQ-001`: `get_event` and `search_events` no longer exist in `scripts/agent/memory/store.py`, and its module docstring lists only `iter_events`; `iter_events` is unchanged in behavior, and its docstring no longer names the deleted `search_events` (wording only).
 - `REQ-002`: The `# ── Manual write ──` header no longer exists in `scripts/agent/memory/ingestion.py`.
 - `REQ-003`: No `nosec B608` waiver remains in `store.py` unless bandit reports a finding without it; `uv run bandit -q -r scripts/agent/memory -c pyproject.toml` reports no finding and no "nosec encountered" warning for `store.py`.
 - `REQ-004`: `tests/agent/memory/test_memory_store.py` no longer calls the deleted methods; the repository and branch hard-filter behavior stays asserted through `iter_events`, and the 25-row batch test no longer relies on `search_events` for its "not bounded" assertion.
@@ -37,7 +37,7 @@ Delete the two unused accessors and their tests, keep `iter_events` and its cove
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/memory/store.py` | Delete `get_event` and `search_events`, trim the module docstring list, and remove the remaining `nosec B608` waiver. | The two methods have no production caller and the waivers are unneeded. | REQ-001, REQ-003; AC-1, AC-3 | `scripts/agent/memory/store.py` `get_event` line 51, `search_events` line 63, docstring lines 9-10, `# nosec B608` lines 58, 100, 143; callers only in `tests/agent/memory/test_memory_store.py` (checked in Step 3) | `tests/agent/memory/test_memory_store.py` | Verified |
+| `scripts/agent/memory/store.py` | Delete `get_event` and `search_events`, trim the module docstring list, reword the `iter_events` docstring that cites `search_events`, and remove the remaining `nosec B608` waivers. | The two methods have no production caller and the waivers are unneeded. | REQ-001, REQ-003; AC-1, AC-3 | `scripts/agent/memory/store.py` `get_event` line 51, `search_events` line 63, docstring lines 9-10, `# nosec B608` lines 58, 100, 143; callers only in `tests/agent/memory/test_memory_store.py` (checked in Step 3) | `tests/agent/memory/test_memory_store.py` | Verified |
 | `scripts/agent/memory/ingestion.py` | Delete the trailing `# ── Manual write ──` header. | The header has no content under it. | REQ-002; AC-2 | `scripts/agent/memory/ingestion.py` line 256 is the last line of the file (checked in Step 2) | `tests/agent/memory/test_memory_layer.py` | Verified |
 | `tests/agent/memory/test_memory_store.py` | Delete the `get_event` and `search_events` tests and move the repository and branch hard-filter assertions to `iter_events`; replace the `search_events` length assertion in `test_batch_boundary_covers_every_row`. | The module tests the deleted methods and one `iter_events` test calls `search_events`. | REQ-004; AC-4 | `tests/agent/memory/test_memory_store.py` `TestCanonicalRead` line 143, `search_events` calls at lines 164, 177, 185, 226 (checked in Step 3) | itself | Verified |
 | `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` | Modify the sentence that names `get_event()` and `search_events()` as the store contract. | Line 64 describes the deleted methods as the contract. | REQ-005; AC-5 | `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` line 64 (checked in Step 3) | N/A: documentation row | Verified |
@@ -127,9 +127,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Source cleanup: delete the accessors, header, and waiver | Pending | — | — | |
-| 2 | Tests: remove and move assertions | Pending | — | — | |
-| 3 | Documentation, deployment, and verification | Pending | — | — | |
+| 1 | Source cleanup: delete the accessors, header, and waiver | In Progress | — | — |  |
+| 2 | Tests: remove and move assertions | In Progress | — | — |  |
+| 3 | Documentation, deployment, and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -139,7 +139,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-102825_01_scripts_agent_memory_store.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261221-102825_02_scripts_agent_memory_ingestion.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-102825_04_docs_23_agent_agent_04_03_state-and-persistence-platform-databases.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-102825_05_docs_23_agent_agent_11_03_memory-module-reference.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-102825_06_docs_41_db_db_05_api_and_operations-protocol-and-backend.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -164,3 +168,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Documentation Impact (docs follow the decision) | `docs/23_agent/agent_11_03_memory-module-reference.md` | 3 | AC-5 | N/A | Derived from confirmed evidence |
 | REQ-005 | Documentation Impact (docs follow the decision) | `docs/41_db/db_05_api_and_operations-protocol-and-backend.md` | 3 | AC-5 | N/A | Derived from confirmed evidence |
 | REQ-006 | Constraints (manifest and reference consistency); verified: class row only | N/A: verification only, no file row | 3 | AC-6 |  | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-102825 -->

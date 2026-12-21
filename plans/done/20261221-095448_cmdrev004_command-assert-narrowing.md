@@ -114,7 +114,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Typing change: overloads and the two assert deletions | Pending | — | — | |
+| 1 | Typing change: overloads and the two assert deletions | In Progress | — | — |  |
 | 2 | Deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -125,7 +125,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-103552_01_scripts_agent_commands_utils.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261221-103552_02_scripts_agent_commands_cmd_context.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261221-103552_03_scripts_agent_commands_cmd_session.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -148,3 +150,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Constraints (validation behavior unchanged) | `scripts/agent/commands/cmd_context.py` | 1, 2 | AC-2, AC-4 | `tests/agent/commands/test_command_arg_parsing.py` | Explicit in issue |
 | REQ-002 | Required Changes 1; Acceptance Criteria 1 | `scripts/agent/commands/cmd_session.py` | 1 | AC-2, AC-4 | `tests/agent/commands/test_agent_cmd_session.py` | Confirmed by repository evidence |
 | REQ-004 | Constraints (validation behavior unchanged) | `scripts/agent/commands/cmd_session.py` | 1 | AC-2, AC-4 | `tests/agent/commands/test_agent_cmd_session.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-103552 -->
