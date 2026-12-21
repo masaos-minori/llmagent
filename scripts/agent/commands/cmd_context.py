@@ -150,7 +150,7 @@ class _ContextMixin(TokenDisplay, MixinBase):
             return
         self._out.write_success(result.message)
 
-    def _cmd_undo(self) -> None:
+    async def _cmd_undo(self) -> None:
         """Roll back the last user+assistant turn, gated by the compression boundary."""
         from agent.services.undo_service import (  # lazy import
             UndoReloadError,
@@ -158,7 +158,7 @@ class _ContextMixin(TokenDisplay, MixinBase):
         )
 
         try:
-            result = undo_last_turn(self._ctx)
+            result = await undo_last_turn(self._ctx)
         except UndoReloadError as e:
             self._out.write_error(
                 f"Undo removed {e.deleted_count} message(s) from the saved session, "

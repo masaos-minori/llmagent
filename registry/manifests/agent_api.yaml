@@ -1673,9 +1673,9 @@ entries:
   signature: class UndoReloadError
   summary: Raised when the memory reload after the undo DB delete failed.
 - file: scripts/agent/services/undo_service.py
-  kind: function
+  kind: async function
   name: undo_last_turn
-  signature: def undo_last_turn(ctx) -> UndoResult
+  signature: async def undo_last_turn(ctx) -> UndoResult
   summary: Roll back the last user+assistant turn, gated by the compression boundary.
 - file: scripts/agent/services/workflow_schema.py
   kind: function

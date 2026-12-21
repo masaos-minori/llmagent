@@ -525,7 +525,7 @@ async def test_undo_blocked_when_last_user_at_boundary(
     # In-memory floor lets the search reach q1 (idx 2); DB floor at id 3 blocks it.
     ctx = cast(AgentContext, _gate_ctx(session, history, undo_floor=2, db_floor=3))
     conn.execute("UPDATE sessions SET undo_floor_message_id = 3 WHERE session_id = 1")
-    result = undo_last_turn(ctx)
+    result = await undo_last_turn(ctx)
     assert result.block_reason is not None
     assert result.n_removed == 0
     assert len(ctx.conv.history) == 4  # history untouched
@@ -544,7 +544,7 @@ async def test_undo_after_boundary_removes_turn_from_history_and_db(
         session.save(m["role"], m["content"])  # type: ignore[arg-type]  — test messages always carry string content
     ctx = cast(AgentContext, _gate_ctx(session, history, undo_floor=2, db_floor=2))
     conn.execute("UPDATE sessions SET undo_floor_message_id = 2 WHERE session_id = 1")
-    result = undo_last_turn(ctx)
+    result = await undo_last_turn(ctx)
     assert result.block_reason is None
     assert result.n_removed == 2
     assert [m["content"] for m in ctx.conv.history] == [

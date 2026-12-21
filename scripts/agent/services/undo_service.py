@@ -84,7 +84,7 @@ def _match_deleted_tail(
     return None
 
 
-def undo_last_turn(ctx: AgentContext) -> UndoResult:
+async def undo_last_turn(ctx: AgentContext) -> UndoResult:
     """Roll back the last user+assistant turn, gated by the compression boundary.
 
     Searches the last user message at history index >= ctx.conv.undo_floor,
@@ -123,21 +123,24 @@ def undo_last_turn(ctx: AgentContext) -> UndoResult:
                 type(exc).__name__,
             )
             raise UndoReloadError(len(deleted_rows), ctx.session.session_id) from exc
-        ctx.conv.history = remaining
+        await ctx.conv.replace_history(remaining)
         logger.warning(
             "Undo: ambiguous match for %d deleted row(s) (%s); reloaded memory "
             "from DB to restore parity",
             len(deleted_rows),
             ", ".join(str(r.message_id) for r in deleted_rows),
         )
-        return UndoResult(n_removed=len(deleted_rows), deleted_rows=deleted_rows)
-    ctx.conv.history = ctx.conv.history[:cut]
+    else:
+        ctx.conv.history = ctx.conv.history[:cut]
+        logger.info(
+            "Undo: removed %d messages (ids %s); memory trimmed to parity",
+            len(deleted_rows),
+            ", ".join(str(r.message_id) for r in deleted_rows),
+        )
+    # Shared success tail: reached only by the clean cut and the ambiguous reload,
+    # so every successful outcome decrements exactly once (REQ-002). Blocked
+    # returns and the UndoReloadError path return before this point (REQ-004).
     ctx.stats.stat_turns = max(0, ctx.stats.stat_turns - 1)
-    logger.info(
-        "Undo: removed %d messages (ids %s); memory trimmed to parity",
-        len(deleted_rows),
-        ", ".join(str(r.message_id) for r in deleted_rows),
-    )
     return UndoResult(n_removed=len(deleted_rows), deleted_rows=deleted_rows)
 
 

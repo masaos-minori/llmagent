@@ -68,7 +68,7 @@ _COMMANDS: list[CommandDef] = [
     CommandDef(
         name="/undo",
         prefix=False,
-        is_async=False,
+        is_async=True,
         handler="_cmd_undo",
         help="Roll back the last user+assistant turn",
     ),
