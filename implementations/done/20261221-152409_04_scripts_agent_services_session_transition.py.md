@@ -9,7 +9,7 @@ Frozen row 4 of `plans/20261221-105320_sessrev004_memory-finalized-length-heuris
 
 ## Assumptions
 
-- Re-verified 2026-12-21 at HEAD `a3f83d580` (full re-verification, freshness exit 2): `_finalize_old_session` at `scripts/agent/services/session_transition.py:143-175`, the docstring sentence naming `memory_finalized_count` at `:147`, the persister call at `:162` confirmed.
+- Re-verified 2026-12-21 at HEAD `a3f83d580` (full re-verification, freshness exit 2): `_finalize_old_session` at `scripts/agent/services/session_transition.py:143-175`, the docstring sentence naming `memory_finalized_count` at `:147`, the persister call at `:162` confirmed. Line numbers corrected in this cycle: the sessrev001 landing shifted this file by one line — at HEAD the method is `:144-176`, the sentence `:148`, the persister call `:163` (shift anticipated by the overlap judgment).
 - Citation-checker note: the Plan's `:147` citation was reported under symbol `_already_finalized` — content confirmed by manual read (the docstring line reads "(``memory_finalized_count`` stops the same history being finalized again at exit)").
 - Overlap judgment (Plan Assumptions): sessrev001 edits this file's module docstring line 13; judged compatible — comment-only, disjoint lines, either order shifts the other's citation by at most its own edit.
 - The `:147` rewrite must name the marker accessor as renamed in row 1 (`memory_finalized_marker`) and the boundary semantics, so it stays consistent once Step 2 lands.
@@ -70,8 +70,8 @@ One sentence; no code change.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 3 | Update the `:147` docstring reference per Procedure (REQ-001) | Pending | — | — | Docstring-only; same step as row 3 |
-| 5 | Run the validation sequence including this document's gates (AC-6) | Pending | — | — | |
+| 3 | Update the `:147` docstring reference per Procedure (REQ-001) | Completed | 20261221-174500 | 20261221-180335 | Docstring-only (`:148` at HEAD); same step as row 3 |
+| 5 | Run the validation sequence including this document's gates (AC-6) | Completed | 20261221-174500 | 20261221-180335 | Gates Pass; `tests/agent/services/test_session_transition.py` green unchanged |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

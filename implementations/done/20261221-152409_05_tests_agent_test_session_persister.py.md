@@ -11,6 +11,7 @@ Frozen row 5 of `plans/20261221-105320_sessrev004_memory-finalized-length-heuris
 
 - Re-verified 2026-12-21 at HEAD `a3f83d580` (full re-verification, freshness exit 2): `_memory_ctx` at `tests/agent/test_session_persister.py:613-624`, `test_converts_history_and_records_finalized_after_success` at `:628-641` (assertion `record_memory_finalized.assert_called_once_with(7, 2)` at `:641`), `test_skips_an_already_finalized_history` at `:680`, `test_a_grown_history_is_finalized_again` at `:690` (line numbers corrected in this cycle); confirmed.
 - Existing asserted behavior is preserved where the contract is unchanged; only the finalize mocks and the record assertion move to the marker API (Plan Step 4).
+- Post-freeze landing recorded in this cycle: the memrev004 Plan landed three cases in the same block (partial run, complete run, deadline callable); their `record_memory_finalized` assertions execute the renamed path and converted with the locks — the complete-run assertion becomes marker-based (high-water 2 on the fixture's first-finalize suffix rows). The AC-3 failure-path assertion already existed in the parametrized containment lock; converted by rename only.
 
 ## Design decisions
 
@@ -73,8 +74,8 @@ Fixture and lock conversion plus three new cases; run the converted locks green 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 4 | Convert mocks/locks to the marker API and add the re-entry, compressed-shorter, and failure-path cases per Procedure (REQ-003, REQ-007, AC-1, AC-2, AC-3) | Pending | — | — | Executes against row 3 (document 03) |
-| 5 | Run the validation sequence including this document's gates (AC-6) | Pending | — | — | |
+| 4 | Convert mocks/locks to the marker API and add the re-entry, compressed-shorter, and failure-path cases per Procedure (REQ-003, REQ-007, AC-1, AC-2, AC-3) | Completed | 20261221-174500 | 20261221-180335 | Changed: `tests/agent/test_session_persister.py`; executed against row 3 (document 03); memrev004 cases converted too (see Assumptions) |
+| 5 | Run the validation sequence including this document's gates (AC-6) | Completed | 20261221-174500 | 20261221-180335 | Gates Pass; 46 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -35,6 +35,7 @@ Additive cases only; existing locks unchanged.
 ### Details
 
 - Executed at plan Step 1 together with the row 2 method; the row 1 delegation is exercised through these tests.
+- Validation finding recorded in this cycle: the Details claim is inaccurate as executed — the real-DB fixture constructs `SessionMessageRepository` directly, so the row 1 delegation line in `scripts/agent/session.py` is not exercised by these tests (diff-cover reports it uncovered; 97% overall, above the 90 threshold). No test was added outside the frozen row; recorded here and in the plan Step 5 note.
 
 ## Compatibility considerations
 
@@ -68,8 +69,8 @@ Additive cases only; existing locks unchanged.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `fetch_messages_after` cases per Procedure (REQ-002, REQ-007, AC-5) | Pending | — | — | Executes with the row 2 method (document 02) |
-| 5 | Run the validation sequence including this document's gates (AC-6) | Pending | — | — | |
+| 1 | Add the `fetch_messages_after` cases per Procedure (REQ-002, REQ-007, AC-5) | Completed | 20261221-174500 | 20261221-180335 | Changed: `tests/agent/test_session_message_repo.py`; 4 new cases, red-first verified before the row 2 method landed |
+| 5 | Run the validation sequence including this document's gates (AC-6) | Completed | 20261221-174500 | 20261221-180335 | Gates Pass; 84 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

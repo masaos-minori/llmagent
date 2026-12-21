@@ -68,7 +68,7 @@ One sentence; no new page, no cross-page link changes.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 5 | Align the line 44 guard sentence with the boundary-marker semantics per Procedure and run this document's gates (REQ-001, REQ-002, AC-4, AC-6) | Pending | — | — | Docs-only; doc gates only, no pytest scope in this row |
+| 5 | Align the line 44 guard sentence with the boundary-marker semantics per Procedure and run this document's gates (REQ-001, REQ-002, AC-4, AC-6) | Completed | 20261221-174500 | 20261221-180335 | Changed: line 44 guard sentence; `agent_11_01` sentence confirmed unchanged; the memrev003 landing at line 164 (different sentence) confirmed compatible as judged; batch-end full suite 20270 passed / 1 skipped, diff-cover 97%, doc gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

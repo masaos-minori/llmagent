@@ -141,11 +141,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `fetch_messages_after` plus its real-DB cases (documents 02, 06) (REQ-002, REQ-007, AC-5) | In Progress | — | — | Test row 6 has its own document (companion condition 2 fails) |
-| 2 | Convert `scripts/agent/session.py` to the marker record (document 01) (REQ-001, REQ-003, REQ-006) | In Progress | — | — | Callers resolve at the same commit as Step 3 |
-| 3 | Rework `scripts/agent/session_persister.py` gate/record (document 03) and the `session_transition.py:147` docstring (document 04) (REQ-002, REQ-003, REQ-005) | In Progress | — | — |  |
-| 4 | Convert `tests/agent/test_session_persister.py` locks and add the re-entry, compressed-shorter, failure-path cases (document 05) (REQ-003, REQ-007, AC-1, AC-2, AC-3) | In Progress | — | — | Test row 5 has its own document (companion condition 2 fails) |
-| 5 | Align the `docs/23_agent/agent_04_01_state-and-persistence-state-model.md:44` guard sentence (document 07), then run targeted pytest and gates (REQ-007, AC-4, AC-6) | In Progress | — | — | No deploy.sh change (no new module) |
+| 1 | Add `fetch_messages_after` plus its real-DB cases (documents 02, 06) (REQ-002, REQ-007, AC-5) | Completed | — | 20261221-180335 | Documents 02/06 executed; red-first verified; 84 passed. Diff coverage 97% (session.py delegation line uncovered: real-DB fixture constructs the repo directly, recorded in document 06). |
+| 2 | Convert `scripts/agent/session.py` to the marker record (document 01) (REQ-001, REQ-003, REQ-006) | Completed | — | 20261221-180335 | Document 01 executed. Unplanned test fallout fixed minimally: test_agent_session.py renamed calls, test_capacity_monitor.py assertion, test_capacity_policy_invariant.py mock fixture needs a concrete tuple for the new gate. |
+| 3 | Rework `scripts/agent/session_persister.py` gate/record (document 03) and the `session_transition.py:147` docstring (document 04) (REQ-002, REQ-003, REQ-005) | Completed | — | 20261221-180335 | Documents 03/04 executed; memrev004 completed check and deadline_spent forwarding preserved inside the containment; suffix read placed after deadline/stale checks and before capacity admission. |
+| 4 | Convert `tests/agent/test_session_persister.py` locks and add the re-entry, compressed-shorter, failure-path cases (document 05) (REQ-003, REQ-007, AC-1, AC-2, AC-3) | Completed | — | 20261221-180335 | Document 05 executed; memrev004 landed cases converted to the marker API too (plan archived, amend refused); 46 passed. |
+| 5 | Align the `docs/23_agent/agent_04_01_state-and-persistence-state-model.md:44` guard sentence (document 07), then run targeted pytest and gates (REQ-007, AC-4, AC-6) | Completed | — | 20261221-180335 | Document 07 line 44 aligned; batch-end full suite 20270 passed / 1 skipped, diff-cover 97%, gates Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -155,13 +155,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-152409_01_scripts_agent_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-152409_02_scripts_agent_session_message_repo.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-152409_03_scripts_agent_session_persister.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-152409_04_scripts_agent_services_session_transition.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-152409_05_tests_agent_test_session_persister.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-152409_06_tests_agent_test_session_message_repo.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-152409_07_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-152409_01_scripts_agent_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-152409_02_scripts_agent_session_message_repo.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-152409_03_scripts_agent_session_persister.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-152409_04_scripts_agent_services_session_transition.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-152409_05_tests_agent_test_session_persister.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-152409_06_tests_agent_test_session_message_repo.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-152409_07_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

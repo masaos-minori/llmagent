@@ -14,6 +14,7 @@ Frozen row 1 of `plans/20261221-105320_sessrev004_memory-finalized-length-heuris
 - Overlap judgment (Step 8b, post-freeze): `scripts/agent/session_message_repo.py` and `tests/agent/test_session_message_repo.py` are also targeted by the sessrev005 Plan (`capture_session_image` guard, comment-free one-line change). Judged compatible: sessrev005 edits only `capture_session_image`, disjoint from `fetch_messages_after` (new) and the new test cases; both plans only add to the test module. Implementing either order shifts the other's cited test line numbers by at most its own additions.
 - UNK-01 (Needs confirmation, non-blocking, recommended proposal: keep the map in-process, no DB persistence): recorded here; pending the owner.
 - UNK-02 (Needs confirmation, non-blocking, recommended proposal: accept persisted-rows-as-corpus; injected rows are memory-derived and deduped): recorded here; pending the owner.
+- Validation finding recorded in this cycle: `tests/agent/test_agent_session.py` `TestMemoryFinalizedMarker` calls the renamed accessors directly and is not in the frozen target table nor in the Plan's testmon regression list — fixed minimally at the call site (the plan is archived; `amend_plan.py` refuses archived plans). `tests/agent/test_capacity_monitor.py` (record-call assertion) and `tests/integration/test_capacity_policy_invariant.py` (mock fixture reaching the new gate; the tuple unpack needs a concrete return) also executed the renamed path and were adapted minimally. Mock-only `memory_finalized_count.return_value` attributes in `tests/agent/test_repl.py` and `tests/agent/test_session_correlation_refresh.py` are never executed by the renamed path and left unchanged.
 
 ## Design decisions
 
@@ -77,8 +78,8 @@ Rename plus docstring redefinition; one additive delegation method; no behavior 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 2 | Rename accessors, redefine the map, add the delegation, document marker/generation adjacency per Procedure (REQ-001, REQ-003, REQ-006) | Pending | — | — | Land with Steps 1 and 3 (callers must resolve at the same commit) |
-| 5 | Run the validation sequence including this document's gates (AC-6) | Pending | — | — | |
+| 2 | Rename accessors, redefine the map, add the delegation, document marker/generation adjacency per Procedure (REQ-001, REQ-003, REQ-006) | Completed | 20261221-174500 | 20261221-180335 | Changed: `scripts/agent/session.py`; unplanned test fallout fixed minimally (see Assumptions) |
+| 5 | Run the validation sequence including this document's gates (AC-6) | Completed | 20261221-174500 | 20261221-180335 | Gates Pass (ruff and mypy no finding); rename regression green; batch-end full suite 20270 passed / 1 skipped, diff-cover 97% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

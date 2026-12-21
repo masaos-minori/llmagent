@@ -13,6 +13,7 @@ Frozen row 3 of `plans/20261221-105320_sessrev004_memory-finalized-length-heuris
 - Citation-checker note: the Plan's `session_persister.py:343-346` citation was reported with symbol `on_session_stop` — content confirmed by manual read (the containment except block).
 - Overlap judgment (Plan Assumptions): memrev004 also targets this file (completion-conditioned recording + callable forwarding). Judged compatible and complementary — memrev004 gates when the mark is recorded, this Plan defines what is recorded (suffix high-water) and what is passed (persisted suffix); both keep "record only on success". Whichever lands second, preserve the other's condition.
 - Marker recorded only after a successful `on_session_stop`; suffix-read `sqlite3.Error` raises into the existing containment before any finalization, so a failed read cannot advance the marker (Plan Atomicity).
+- Line numbers corrected in this cycle (post-freeze shift from the memrev004 landing): flow `:327-347` → `:316-347` at HEAD, record `:341-343`, containment `except` `:344-347`; the memrev004 completion check and `deadline_spent` forwarding were preserved inside the reworked try block, and the capacity-admission and facade checks moved inside the containment so the suffix read falls into it per the Plan gate ordering.
 
 ## Design decisions
 
@@ -73,8 +74,8 @@ Gate replacement plus record-value change; ordering and all existing skip semant
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 3 | Replace `_already_finalized` with the marker + suffix gate, pass only the suffix, record the marker on success per Procedure (REQ-002, REQ-003, REQ-005) | Pending | — | — | Land with rows 1, 2, 4 in the same step; its test row (5, `tests/agent/test_session_persister.py`) has its own procedure document (seq 05; companion condition 2 fails — named in `Related Tests` of rows 1 and 3) |
-| 5 | Run the validation sequence including this document's gates (AC-6) | Pending | — | — | |
+| 3 | Replace `_already_finalized` with the marker + suffix gate, pass only the suffix, record the marker on success per Procedure (REQ-002, REQ-003, REQ-005) | Completed | 20261221-174500 | 20261221-180335 | Changed: `scripts/agent/session_persister.py`; memrev004 completion gate preserved (see Assumptions); executed with documents 01, 04, 05 |
+| 5 | Run the validation sequence including this document's gates (AC-6) | Completed | 20261221-174500 | 20261221-180335 | Gates Pass; `tests/agent/test_session_persister.py` 46 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

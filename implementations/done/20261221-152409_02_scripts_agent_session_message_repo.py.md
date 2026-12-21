@@ -69,8 +69,8 @@ One additive method; existing queries untouched (low blast radius per the Plan).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `fetch_messages_after` per Procedure (REQ-002, REQ-003) | Pending | — | — | Land with its real-DB cases (row 6, own procedure document, document 06) and the row 1 delegation |
-| 5 | Run the validation sequence including this document's gates (AC-6) | Pending | — | — | |
+| 1 | Add `fetch_messages_after` per Procedure (REQ-002, REQ-003) | Completed | 20261221-174500 | 20261221-180335 | Changed: `scripts/agent/session_message_repo.py`; row parsing reuse implemented as a shared `_parse_row` helper per the Design decision; executed with document 06 (4 new cases, red-first verified) |
+| 5 | Run the validation sequence including this document's gates (AC-6) | Completed | 20261221-174500 | 20261221-180335 | Gates Pass; `tests/agent/test_session_message_repo.py` 84 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
