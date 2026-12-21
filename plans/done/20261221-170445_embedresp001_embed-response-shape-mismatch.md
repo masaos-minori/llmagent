@@ -202,7 +202,7 @@ N/A: no release unit
 | 5 | Phase 5: Memory embedding client | Completed | — | 20261221-173737 |  |
 | 6 | Phase 6: Benchmark probe | Completed | — | 20261221-173737 |  |
 | 7 | Phase 7: Documentation | Completed | — | 20261221-173737 |  |
-| 8 | Phase 8: Verification and deployment | Pending | — | — | |
+| 8 | Phase 8: Verification and deployment | Completed | — | 20261221-174834 | Full suite and diff-cover (100% of 33 changed lines) passed; live smoke run passed (workers=1, 2 chunks, embed_failed=0, list-shape reply, 2026-12-21). deploy.sh ran at 5b07c77d4 (DEPLOYED_REV); agent and mcp_* binaries NOT rebuilt and no service restarted (user approved deploy.sh only), so memory and RAG query embedding in production stay on the old binaries until a rebuild and restart. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
