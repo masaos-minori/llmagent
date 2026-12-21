@@ -75,7 +75,7 @@ Yes: `rules/toolchain.md` (Intent: find slow tests; boundary: serial, scoped; ca
 | `rules/toolchain.md` | Modify | Low | N/A | N/A | not applicable (rsynced) |
 
 ## Design
-- Decision (REQ-003): documented command, not a new tool. Reason: the planning-time command run `uv run pytest tests/deploy tests/eventbus/test_eventbus_subscribe_transition.py -n 0 --durations=5 -q` already emitted the required ranking (70 passed, 49.82 s; 4.51 / 3.70 / 3.58 / 3.58 / 3.03 s) with zero new code; a wrapper script would add tests, a `tools/TOOL_DESCRIPTIONS.md` row and a module-size baseline entry (`rules/pipeline.md` "Adding a new tool", `:9`) for output pytest already provides.
+- Decision (REQ-003): documented command, not a new tool. Reason: the planning-time command run `uv run pytest tests/deploy tests/eventbus/test_eventbus_subscribe_transition.py -n 0 --durations=5 -q` already emitted the required ranking (70 passed, 49.82 s; 4.51 / 3.70 / 3.58 / 3.58 / 3.03 s) with zero new code; re-measured 20261221 with the same command (70 passed, 52.82 s; 4.52 / 3.72 / 3.71 / 3.68 / 3.03 s), so the figures are reproducible; a wrapper script would add tests, a `tools/TOOL_DESCRIPTIONS.md` row and a module-size baseline entry (`rules/pipeline.md` "Adding a new tool", `:9`) for output pytest already provides.
 - Table row shape: the existing table is two columns (`Need`, `Tool`), so the row names the need (per-test duration of a scoped serial run) in `Need` and the command with its runtime cost and scope limit inline in the `Tool` cell, e.g. `uv run pytest <dirs> -n 0 --durations=10` — a directory or file set per run; never the whole suite serially — with the measured cost (~50 s for `tests/deploy` plus one eventbus file). Exact wording is procedure-level detail.
 - Caveat placement: one short note at the table (row cell or a line directly after it) stating that per-test times in a parallel run's JUnit XML include worker contention and must not select slow tests; the Issue's evidence pair (12.1 s recorded in the parallel run versus 0.35 s measured alone this cycle for `tests/tools/test_manage_workitem_stage.py::test_commit_and_stage_only_are_mutually_exclusive`) supports the wording.
 - Size headroom: `check_skill_size.py --headroom` reports `rules/toolchain.md` at 17303 B under the 20480 B ceiling (3177 B headroom, checked in Step 3); the row plus caveat is roughly a few hundred bytes, and `tools/check_skill_size_baseline.txt` has no per-file row for `rules/toolchain.md`, so no baseline row moves.
@@ -112,7 +112,7 @@ N/A: no release unit (a single documentation row validates alone)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the decision and add the guidance to `rules/toolchain.md` | Pending | — | — | |
+| 1 | Record the decision and add the guidance to `rules/toolchain.md` | In Progress | — | — |  |
 | 2 | Verification (reference checks, gates, size, scoped serial run) | Pending | — | — | |
 
 ### Blocker Log
@@ -123,7 +123,7 @@ N/A: no release unit (a single documentation row validates alone)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-095607_01_rules_toolchain.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -142,3 +142,5 @@ N/A: no release unit (a single documentation row validates alone)
 | REQ-002 | Required Changes ("State that per-test times from a parallel run ...") | `rules/toolchain.md` | 1, 2 | AC-1 | Validation plan row 6 | Explicit in issue |
 | REQ-003 | Required Changes ("Decide, with a recorded reason, between a documented command and a new tool") | `rules/toolchain.md` | 1 | AC-2, AC-4 | Design decision record; Validation plan row 2 | Explicit in issue |
 | REQ-004 | Acceptance Criteria ("The reference checks pass") | `rules/toolchain.md` | 2 | AC-3 | Validation plan rows 1-4 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-095607 -->

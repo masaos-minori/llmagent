@@ -5,7 +5,7 @@
 Medium
 
 ## Scope
-- **In-Scope**: replacing the five literal count assertions (`tests/tools/test_check_adr_structure.py:299`, `:755`; `tests/tools/test_check_docs_structure.py:336`, `:338`, `:339`) with index-derived expectations; the `tests/` search for other literal ADR or `docs/10_adr` counts (report-only; already run in Step 3, no other pin found); scratch verification of the add-an-ADR and empty-glob scenarios.
+- **In-Scope**: replacing the five literal count assertions (`tests/tools/test_check_adr_structure.py:299`, `:755`; `tests/tools/test_check_docs_structure.py:336`, `:338`, `:339`) with index-derived expectations; the `tests/` search for other literal ADR or `docs/10_adr` counts (report-only; re-run 2026-12-21 at HEAD eda5f2b7d: one further index-derived count pin exists, `tests/test_run_cited_adr_tests.py:190`, pinned at 137 cited node ids read from the generated ADR index; it passes at HEAD, so per REQ-003 it is reported, not fixed); scratch verification of the add-an-ADR and empty-glob scenarios.
 - **Out-of-Scope**: editing `docs/10_adr/` or the ADR checkers `tools/check_adr_structure.py` and `tools/check_docs_structure.py`; the mdq and eventbus baseline failures (issues `mdqcap001` and `ebhealth001`); why the `filemerge001` Plan did not apply the pinned-count check (the Issue proposes a separate issue only "if wanted"; not wanted here).
 - **Dependencies**: N/A: none. The related Plan `filemerge001` is closed (its procedures are archived in `implementations/done/`) and this Plan changes no file it touched (checked in Step 3).
 
@@ -27,7 +27,7 @@ Medium
 ## Requirements
 - `REQ-001`: Replace the five literal count assertions in the two test files with expectations derived from `docs/10_adr/adr_01_index.md`; the file-name pattern, decision-identifier-absence, and id-uniqueness assertions stay unchanged.
 - `REQ-002`: Keep a guard that fails when the `docs/10_adr` glob matches nothing: the derived expectation stays non-empty (index rows) even when the directory holds no ADR file.
-- `REQ-003`: Search `tests/` for other literal ADR or `docs/10_adr` counts and report them; fix only those that fail now. (Already searched in Step 3: `rg` over `tests/` for `10_adr|adr_01_index` finds only the two target test files; the other `tests/tools/test_check_auto_check_inventory.py` mention is a comment about the checker pattern, not a count, and the two `tools/*_baseline.txt` mentions are archived-procedure paths — no other failing pin exists.)
+- `REQ-003`: Search `tests/` for other literal ADR or `docs/10_adr` counts and report them; fix only those that fail now. (Search re-run 2026-12-21 at HEAD eda5f2b7d: 19 test files cite docs/10_adr or adr_01_index as requirement citations or tmp_path fixtures — none is a repo-state count. The one additional literal count derived from the generated ADR index is `tests/test_run_cited_adr_tests.py:190`, which asserts `len(helper.extract_cited_node_ids(lines)) == 137`; it passes at HEAD (11 passed), so it is report-only per this Requirement's "fix only those that fail now" and is out of this Plan's target rows. The two `tools/*_baseline.txt` mentions are archived-procedure paths; no other failing pin exists.)
 - `REQ-004`: The default test selection has no new failure compared with the `tools/compare_test_baseline.py` baseline after the change.
 
 ## Implementation Target Files
@@ -52,7 +52,7 @@ Medium
 - `AC-2` (REQ-001): Adding a further ADR (file plus its `adr_01_index.md` row, the way `c3ed60da0` landed one) in a scratch copy, not committed, does not make them fail.
 - `AC-3` (REQ-002): An empty `docs/10_adr` ADR glob still fails the tests.
 - `AC-4` (REQ-004): The default selection has no new failure against the `tools/compare_test_baseline.py` baseline.
-- `AC-5` (REQ-003): The Plan records the other-pin search outcome (none found beyond the two target files), so no other failing pin remains unreported.
+- `AC-5` (REQ-003): The Plan records the other-pin search outcome (no failing ADR-file-count pin beyond the two target files; the one currently-passing index-derived count pin `tests/test_run_cited_adr_tests.py:190` is recorded report-only), so no other failing pin remains unreported.
 
 ## Tests
 - Run both test files in full: `uv run pytest tests/tools/test_check_adr_structure.py tests/tools/test_check_docs_structure.py -q` (REQ-001, REQ-002).
@@ -122,8 +122,8 @@ N/A: no release unit (each phase validates alone: the two test files are indepen
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Derive the counts in `tests/tools/test_check_adr_structure.py` | Pending | — | — | |
-| 2 | Derive the counts in `tests/tools/test_check_docs_structure.py` | Pending | — | — | |
+| 1 | Derive the counts in `tests/tools/test_check_adr_structure.py` | In Progress | — | — |  |
+| 2 | Derive the counts in `tests/tools/test_check_docs_structure.py` | In Progress | — | — |  |
 | 3 | Verification and baseline comparison | Pending | — | — | |
 
 ### Blocker Log
@@ -134,7 +134,8 @@ N/A: no release unit (each phase validates alone: the two test files are indepen
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-094540_01_tests_tools_test_check_adr_structure.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261221-094540_02_tests_tools_test_check_docs_structure.py.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -155,3 +156,5 @@ N/A: no release unit (each phase validates alone: the two test files are indepen
 | REQ-002 | Acceptance Criteria ("An empty docs/10_adr glob still fails the tests") | `tests/tools/test_check_docs_structure.py` | 2, 3 | AC-1, AC-2, AC-3 | Validation plan rows 2, 3 | Explicit in issue |
 | REQ-003 | Required Changes ("Search tests/ for other literal ADR or docs/10_adr counts and report them") | N/A: verification only, no file row | — | AC-5 | Step 3 `rg` evidence recorded in Scope and Reference Files | Confirmed by repository evidence |
 | REQ-004 | Acceptance Criteria (baseline comparison) | N/A: verification only, no file row | — | AC-4 | Validation plan row 7 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-094540 -->
