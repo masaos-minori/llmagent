@@ -160,15 +160,15 @@ Validation quality baseline (Step 5): `scripts/rag/ingestion/ingester.py` alread
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Phase 1: Build the benchmark tool, its tests, and its registration | Completed | — | 20261220-152744 |  |
-| 2 | Phase 2: Run the live benchmark (gated on UNK-01) | Pending | — | — | Gate not lifted: 2026-12-20 deploy verification found 501 (see Blocker Log); the same day the `config/ingester.toml` `embed_url` suffix defect was fixed, and the tool probe now aborts with the named 501 reason (exit 1, `error: probe abort: embeddings not supported`); the run waits on an operator restart with embeddings enabled re-probe 2026-12-20 (owner approved the restart): /health still {"status":"ok"}, POST /v1/embeddings still 501 with 'Start it with --embeddings'; Server header is llama.cpp and GET /v1/models reports the loaded model Qwen3-Embedding-0.6B-Q8_0.gguf with capabilities [completion] only, so the server process is running without the embedding flag. The restart cannot be executed from this workstation: ssh to 192.168.11.228 is refused (publickey,password) and skills/deploy/workflow.md Phase 3 excludes LLM inference servers from restart outcomes, so the action belongs to the operator on that host (docs/90_deployment/deployment_01_deployment.md section 2.2a: llama-server --model <embedding gguf> --embedding --host <bind> --port 8081). Gate stays open; benchmark record still absent. |
-| 3 | Phase 3: Write the approved value | In Progress | — | — | Requires the Phase 2 record |
-| 4 | Phase 4: Record the decision and re-run the affected tests | In Progress | — | — | Requires Phase 3 |
+| 2 | Phase 2: Run the live benchmark (gated on UNK-01) | Completed | 2026-12-21 | 2026-12-21 | Gate lifted 2026-12-21: the composed probe URL POST http://192.168.11.228:8081/embedding answers 200 with a vector (verified by direct curl and by the tool's probe, `probe.ok=true`). Record: `/tmp/opencode/embed_workers_benchmark_record.json` (date 2026-12-21, endpoint http://192.168.11.228:8081/embedding, corpus 200 chunks seed 20261219, workers 1/4/8 sequential): wall time 8.42 s / 5.53 s / 3.90 s, embed_failed 0 and other_failed 0 at every count (REQ-004, AC-1). Owner value decision (recommended-option policy, 2026-12-21): 8 — fastest measured count, zero embedding failures, within the Plan's 8-count host-load cap; scaling 1→8 is 2.16x, server-side serialization caps the gain, total host CPU work is worker-count-independent |
+| 3 | Phase 3: Write the approved value | Completed | — | 20261221-184241 | Requires the Phase 2 record |
+| 4 | Phase 4: Record the decision and re-run the affected tests | Completed | — | 20261221-184241 | Requires Phase 3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
 | 2 | embed-llm endpoint `192.168.11.228:8081` connection-refused (probed 20261219); remote operator must restore it | Yes | 2026-12-20 |
-| 2 | embed-llm `/health` answers ok but `POST /v1/embeddings` answers 501 `This server does not support embeddings. Start it with --embeddings` (observed 2026-12-20, deploy verification at revision f7ba8a227); operator must restart the service with embeddings enabled | No | — |
+| 2 | embed-llm `/health` answers ok but `POST /v1/embeddings` answers 501 `This server does not support embeddings. Start it with --embeddings` (observed 2026-12-20, deploy verification at revision f7ba8a227); operator must restart the service with embeddings enabled | Yes | 2026-12-21: re-probe found `GET /health` 200 and `POST /embedding` (the composed URL) 200 with a valid vector — the embedding endpoint is enabled (mechanism of the change not observed from this workstation; consistent with the prescribed operator restart). The benchmark ran the same day with the probe succeeding |
 | 2 | `config/ingester.toml` `embed_url` carried the `/v1/embeddings` suffix while `86e6a3018` (2026-07-12) moved the endpoint path to code (`EMBEDDING_PATH = "/embedding"`, appended by `build_embed_url`), so the composed production URL answered 404 (live-probed 2026-12-20); the suffix carried in was introduced by `72939b553` (2026-08-02), which never touched the code contract | Yes | 2026-12-20: value corrected to the base `http://192.168.11.228:8081` (aligned with `config/agent.toml` and `config/rag_pipeline_mcp_server.toml`); the composed probe now answers 501, matching the remaining blocker above. The deployed copy `/opt/llm/config/ingester.toml` was synced the same day with the deploy.sh line 175 `cp` (no drift found before the sync) |
 
 ### Work Items Created
@@ -176,9 +176,9 @@ Validation quality baseline (Step 5): `scripts/rag/ingestion/ingester.py` alread
 |---------|--------------|------|--------|-------|----------|
 | implementations/20261220-135214_01_tools_run_embed_workers_benchmark.py.md | 1,2 | Procedure | Completed | — | — |
 | implementations/20261220-135214_03_tools_TOOL_DESCRIPTIONS.md.md | 1 | Procedure | Completed | — | — |
-| implementations/20261220-135214_04_config_ingester.toml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261220-135214_05_scripts_rag_ingestion_ingester.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261220-135214_06_docs_21_rag_rag_05_01-configuration-reference.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261220-135214_04_config_ingester.toml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261220-135214_05_scripts_rag_ingestion_ingester.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261220-135214_06_docs_21_rag_rag_05_01-configuration-reference.md.md | 4 | Procedure | Completed | — | — |
 | implementations/20261220-135214_07_tools_check_tool_descriptions_sync.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
