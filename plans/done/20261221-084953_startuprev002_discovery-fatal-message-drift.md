@@ -17,6 +17,7 @@ Medium
 - Fact: the phrase appears nowhere in `docs/`, `tests/`, `tools/`, `rules/`, or `skills/` (whole-tree search record above); `docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md` holds the fail-fast decision this Plan aligns the text with and is read-only here.
 - Size record: `scripts/agent/startup_validation.py` is 15072 B with no entry in `tools/check_module_size_baseline.txt` (default ceiling 32768 B); a text-only edit is size-neutral.
 
+- Re-verification (2026-12-21, HEAD `7a742b4be`, adversarial pass): the handler text at `startup_validation.py:288-289` and the remediation line are unchanged at the quoted lines.
 ## Problem
 One handler contains two statements contradicted by the code that runs after it: the fatal message promises a session that continues with no MCP tools, and the suppression justification claims the catch prevents an abort, while the pipeline aborts startup with rollback on that fatal. A maintainer trusting the justification could "restore" the described behavior and weaken a fail-closed path; an operator reading the message expects a session that never starts.
 
@@ -111,13 +112,18 @@ N/A: no release unit (one text change validated by the targeted run and gates)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Handler text rewrite | Pending | — | — | |
-| 2 | Verification | Pending | — | — | |
+| 1 | Handler text rewrite | Completed | — | 20261221-211521 |  |
+| 2 | Verification | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
 | — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| implementations/20261221-210053_01_scripts_agent_startup_validation.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -126,7 +132,7 @@ N/A: no release unit (one text change validated by the targeted run and gates)
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-084953
-- **Evidence revision**: 6177a79e267a311f7fed86a0394bd9ac8350ca78 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 7a742b4be3288f7ebb170dc145557e930b2f0f0c
 - **Related target files**: `scripts/agent/startup_validation.py` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -139,3 +145,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Required Changes (justification describes conversion to a fatal) and Constraints (suppression governance format) | `scripts/agent/startup_validation.py` | 1 | AC-001, AC-002, AC-003, AC-004 | `tests/agent/test_startup_validation.py`, `tests/agent/shared/test_startup_validation_pipeline.py` | Explicit in issue |
 | REQ-003 | Issue Implementation Intent (no control-flow change) and AI Implementation Instruction (classification, pipeline, _finish_validation_stage untouched) | `scripts/agent/startup_validation.py` | 1 | AC-001, AC-002, AC-003, AC-004 | `tests/agent/test_startup_validation.py`, `tests/agent/shared/test_startup_validation_pipeline.py` | Explicit in issue |
 | REQ-004 | Issue Acceptance Criteria and Testing Expectations (rg clean, targeted tests, check_skills_references, fast gates) | `scripts/agent/startup_validation.py` | 1 | AC-001, AC-002, AC-003, AC-004 | `tests/agent/test_startup_validation.py`, `tests/agent/shared/test_startup_validation_pipeline.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-210053 -->

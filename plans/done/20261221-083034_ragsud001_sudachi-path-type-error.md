@@ -20,6 +20,7 @@ High
 - Size record: `scripts/shared/runtime_paths.py` is 6096 B and has no entry in `tools/check_module_size_baseline.txt`; `tools/check_module_size.py` measures every `scripts/` file against the default ceiling, so the edit stays comfortably under it. `tests/` files are not size-gated.
 - Search record (Documentation Impact): a whole-word search of `resolve_sudachi_dict_path` and `LLMAGENT_SUDACHI_DICT` over `docs/` returns nothing describing the resolver's return type or precedence; the Issue's conditional Known Issue note does not apply.
 
+- Re-verification (2026-12-21, HEAD `7a742b4be`, adversarial pass): resolver branches and test pins re-confirmed byte-identical at the quoted lines; the only cited-file change since the evidence revision is `rules/toolchain.md` (test-duration row), which does not alter the filtered-full-suite semantics this Plan relies on (`tools/run_validation_gates.py --full`).
 ## Problem
 Every compiled entry point that tokenizes Japanese with sudachipy raises TypeError on first use: the deployed rag-pipeline `rag_run_pipeline` returns HTTP 500, and the same resolver feeds the compiled ingestion chunk splitter. Development runs mask the defect because uncompiled runs return the accepted `"core"` literal, and the test suite only pins the Path-typed contract without ever handing a Path to sudachipy.
 
@@ -44,7 +45,7 @@ Return a string from `resolve_sudachi_dict_path` in every branch (a path string 
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/shared/runtime_paths.py` | Modify `resolve_sudachi_dict_path` (`:125-147`): return a string in the argument, env, and compiled branches, annotate `-> str`, update the docstring, remove the unused `Literal` import; keep precedence, must-exist checks, and error message wording | The resolver's Path return is the single contract defect feeding both compiled sudachipy call sites | REQ-001, REQ-002, REQ-007; AC-001, AC-005 | Branch lines `:139`, `:141`, `:143-146`, `:147` and annotation `:127` quoted in Background; call sites `repository.py:46`, `chunk_japanese.py:65`; 6096 B, no baseline entry (checked in Step 3) | `tests/shared/test_runtime_paths.py`, `tools/check_module_size.py` | Verified |
+| `scripts/shared/runtime_paths.py` | Modify `resolve_sudachi_dict_path` (`:125-147`): return a string in the argument, env, and compiled branches, annotate `-> str`, update the docstring, remove the unused `Literal` import; keep precedence, must-exist checks, and error message wording | The resolver's Path return is the single contract defect feeding both compiled sudachipy call sites | REQ-001, REQ-002, REQ-007; AC-001, AC-005 | Branch lines `:139`, `:141`, `:143-146`, `:147` and annotation `:127` quoted in Background; call sites `scripts/rag/repository.py:46`, `scripts/rag/ingestion/chunk_japanese.py:65`; 6096 B, no baseline entry (checked in Step 3) | `tests/shared/test_runtime_paths.py`, `tools/check_module_size.py` | Verified |
 | `tests/shared/test_runtime_paths.py` | Modify `TestResolveSudachiDictPath`: update the Path-pinning assertions to the string contract; add the compiled-branch sudachipy-acceptance test with the in-test dictionary fixture and the Path-rejection negative control | The suite today pins the broken Path contract and never exercises it against sudachipy | REQ-003, REQ-004, REQ-005; AC-001..AC-004 | Pinned assertions `:131`, `:148`, `:162`, `:171`; marker-simulation pattern of the compiled tests; fixture recipe verified in `/tmp/opencode/sudachi_probe` (Background) | the module itself (new tests) | Verified |
 
 ## Reference Files
@@ -139,9 +140,9 @@ N/A: no release unit (Phase 1 is validated by the branch tests, Phase 2 by the n
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Resolver contract (strings in all branches) | Pending | — | — | |
-| 2 | Test updates and new regression tests | Pending | — | — | |
-| 3 | Verification and hand-off record | Pending | — | — | |
+| 1 | Resolver contract (strings in all branches) | Completed | — | 20261221-211458 |  |
+| 2 | Test updates and new regression tests | Completed | — | 20261221-211458 |  |
+| 3 | Verification and hand-off record | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -151,7 +152,7 @@ N/A: no release unit (Phase 1 is validated by the branch tests, Phase 2 by the n
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-202325_01_scripts_shared_runtime_paths.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -160,7 +161,7 @@ N/A: no release unit (Phase 1 is validated by the branch tests, Phase 2 by the n
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-083034
-- **Evidence revision**: 6177a79e267a311f7fed86a0394bd9ac8350ca78 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 7a742b4be3288f7ebb170dc145557e930b2f0f0c
 - **Related target files**: `scripts/shared/runtime_paths.py`, `tests/shared/test_runtime_paths.py` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -177,3 +178,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue AI Implementation Instruction (stop and report if accepted value types differ) | `tests/shared/test_runtime_paths.py` | 2 | AC-001, AC-002, AC-003, AC-004 | `tests/shared/test_runtime_paths.py` | Explicit in issue |
 | REQ-006 | Issue Constraints (centralized resolution) and Out of Scope (unrelated Path-typed resolvers) | N/A: verification only, no file row | 3 | AC-005 | | Explicit in issue |
 | REQ-008 | Issue Required Changes and Acceptance Criteria (rebuild, deploy approval, production re-verification) | N/A: hand-off only, no file row | 3 | AC-006 | Deploy hand-off recorded in Phase 3 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-202325 -->

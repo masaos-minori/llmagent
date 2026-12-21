@@ -19,6 +19,7 @@ High
 - Documentation search record: `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` describes health probes and token behavior (`:49`) but contains no statement about what the post-startup health check logs on failure, so the Issue's conditional documentation clause is not triggered.
 - Size record: `scripts/agent/startup_mcp_starter.py` is 10091 B with no entry in `tools/check_module_size_baseline.txt` (default ceiling 32768 B); `tests/` files are not size-gated.
 
+- Re-verification (2026-12-21, HEAD `7a742b4be`, adversarial pass): the unbound `except Exception:` handler in `verify_health` and the spawn-path analogue are unchanged at the quoted lines.
 ## Problem
 When a subprocess MCP server's first `/health` probe fails during warmup and the delayed retry succeeds, `agent.log` records only the post-retry success line: the inline handler around the first probe discards the exception without logging, and the helper logs nothing under `skip_first_attempt=True`. Operators cannot distinguish a clean startup from one that needed a retry on the very log the operations documentation points them to.
 
@@ -94,7 +95,7 @@ Path A classification: two target files, one log statement plus test assertions,
 
 ## Implementation steps
 1. **Phase 1: Health-path first-failure warning**
-   - [ ] Bind the caught exception in `verify_health` and add the single masked warning before the retry-helper call (`REQ-001`, `REQ-002`, `REQ-003`, `REQ-006`; File Path `scripts/agent/startup_mcp_starter.py`)
+   - [ ] Change `verify_health` to bind the caught exception and add the single masked warning before the retry-helper call (`REQ-001`, `REQ-002`, `REQ-003`, `REQ-006`; File Path `scripts/agent/startup_mcp_starter.py`)
 2. **Phase 2: Test assertions**
    - [ ] Extend the fail-then-retry-pass test with the exactly-one-warning assertions and the clean-pass test with the no-warning assertion (`REQ-004`; File Path `tests/agent/test_startup_mcp_starter.py`)
 3. **Phase 3: Verification**
@@ -121,14 +122,19 @@ N/A: no release unit (Phase 1 and Phase 2 are validated by the same targeted run
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Health-path first-failure warning | Pending | — | — | |
-| 2 | Test assertions | Pending | — | — | |
-| 3 | Verification | Pending | — | — | |
+| 1 | Health-path first-failure warning | Completed | — | 20261221-211518 |  |
+| 2 | Test assertions | Completed | — | 20261221-211518 |  |
+| 3 | Verification | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
 | — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| implementations/20261221-205710_01_scripts_agent_startup_mcp_starter.py.md | 1, 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -137,7 +143,7 @@ N/A: no release unit (Phase 1 and Phase 2 are validated by the same targeted run
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-084700
-- **Evidence revision**: 6177a79e267a311f7fed86a0394bd9ac8350ca78 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 7a742b4be3288f7ebb170dc145557e930b2f0f0c
 - **Related target files**: `scripts/agent/startup_mcp_starter.py`, `tests/agent/test_startup_mcp_starter.py` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -152,3 +158,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Issue Constraints (English log text, secret-masked reason) | `scripts/agent/startup_mcp_starter.py` | 1 | AC-001, AC-002, AC-003 | `tests/agent/test_startup_mcp_starter.py` | Explicit in issue |
 | REQ-004 | Issue Required Changes and Testing Expectations (health-path test parallel to the spawn path) | `tests/agent/test_startup_mcp_starter.py` | 2 | AC-001, AC-004 | `tests/agent/test_startup_mcp_starter.py` | Explicit in issue |
 | REQ-005 | Issue Acceptance Criteria and Testing Expectations (targeted run plus fast validation gates) | N/A: verification only, no file row | 3 | AC-005 |  | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-205710 -->

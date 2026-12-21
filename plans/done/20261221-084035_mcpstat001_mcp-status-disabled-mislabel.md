@@ -19,6 +19,7 @@ High
 - Drift against the Issue text (recorded): the Issue's Target Files and Constraints name `docs/04_mcp_03_06_tool-runtime-availability-metadata.md`; at HEAD the document is `docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md` (no file named under `docs/04_*`). The same stale path is referenced in the `diagnostics()` docstring (`scripts/shared/runtime_tool_registry.py:341`), the only stale occurrence in code/tests/tools. The Plan targets the real path and fixes the code reference as part of the docstring edit.
 - Size record: `scripts/shared/runtime_tool_registry.py` is 16918 B with no entry in `tools/check_module_size_baseline.txt` (default ceiling 32768 B); `tests/` files are not size-gated; the docs file is 13282 B and its net edit here is a shrink (the deviation paragraph replaced by shorter contract wording) — `tools/check_docs_structure.py` file-size check applies.
 
+- Re-verification (2026-12-21, HEAD `7a742b4be`, adversarial pass): the `diagnostics()` fallback (`runtime_tool_registry.py:349-352`), the enabled derivation (`:357`), and the pinned tests are unchanged at the quoted lines; the only cited-file change is `rules/toolchain.md` (test-duration row), which does not alter the filtered-full-suite semantics.
 ## Problem
 `/mcp status` renders every enabled production tool as `[DISABLED] ... production`: the diagnostics fallback reinterprets the lifecycle maturity label as a disablement reason because it assumes an active/inactive status vocabulary that the servers never send. Operators reading the status table would believe working tools are disabled.
 
@@ -140,14 +141,20 @@ N/A: no release unit (Phase 1 is validated by the new and pinned fallback tests,
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Registry fallback and vocabulary | Pending | — | — | |
-| 2 | Test coverage | Pending | — | — | |
-| 3 | Documentation and verification | Pending | — | — | |
+| 1 | Registry fallback and vocabulary | Completed | 2026-12-21 21:05 | 20261221-211513 | Deviation found during Phase 2 tests: the mdq metadata consistency suite contained a test pinning the OLD fallback (the Plan search record was wrong); the pin was updated to the corrected contract per the recommended resolution — `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py` is now a fourth changed file. See the procedure's Compatibility note |
+| 2 | Test coverage | Completed | — | 20261221-211513 |  |
+| 3 | Documentation and verification | Completed | — | 20261221-211513 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
 | — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| implementations/20261221-203846_01_scripts_shared_runtime_tool_registry.py.md | 1, 2 | Procedure | Completed | — | — |
+| implementations/20261221-203846_03_docs_22_mcp_mcp_03_06_tool-runtime-availability-metadata.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -156,7 +163,7 @@ N/A: no release unit (Phase 1 is validated by the new and pinned fallback tests,
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-084035
-- **Evidence revision**: 6177a79e267a311f7fed86a0394bd9ac8350ca78 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 7a742b4be3288f7ebb170dc145557e930b2f0f0c
 - **Related target files**: `scripts/shared/runtime_tool_registry.py`, `tests/shared/test_runtime_tool_registry.py`, `docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -176,3 +183,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue Required Changes (re-check /mcp status rendering) and Target Files note (reference only if rows suffice) | N/A: verification only, no file row | 3 | AC-004 |  | Explicit in issue |
 | REQ-006 | Issue Constraints and Out of Scope (server literals, enabled_for_llm, config_dependent) | N/A: verification only, no file row | 3 | AC-005 |  | Explicit in issue |
 | REQ-008 | Issue Acceptance Criteria and Testing Expectations (post-deploy live /mcp status check) | N/A: hand-off only, no file row | 3 | AC-007 |  | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-203846 -->

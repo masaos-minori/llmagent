@@ -28,6 +28,7 @@ Medium
 - History (verified): `issues/done/20261214-092811_startuprev005_centralize-agent-log-path.md` centralized `AGENT_LOG_PATH` and the startup modules' constructor calls, named this contract contradiction as `不明`, and excluded the `Logger`/`getLogger` conversion from its scope; `implementations/done/20261214-100440_01_scripts_agent_startup.py.md` recorded the same split as the follow-up question.
 - Size record: `scripts/shared/logger.py` is 8045 B with no entry in `tools/check_module_size_baseline.txt` (default ceiling 32768 B, headroom 24723 B); `docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md` is 8445 B; docs files are not size-gated by `check_module_size.py`.
 
+- Re-verification (2026-12-21, HEAD `7a742b4be`, adversarial pass): the `logger.py` docstring lines and section 3 of `shared_03_01` are unchanged at the quoted lines. Reference drift recorded: the `tools/TOOL_DESCRIPTIONS.md` entry for `check_needs_confirmation_inventory.py` moved from `:280` to `:277`, and the English-only log-message bullet in `docs/40_shared/shared_01_overview.md` remains present (section 8); both claims hold in substance.
 ## Problem
 A maintainer cannot tell which logging port a new agent module should use, and the two answers have different observable outcomes. `startup.py`, `startup_validation.py`, `startup_mcp_starter.py`, `startup_component_init.py`, `startup_reporter.py`, and `services/routing_drift.py` write to `agent.log` through `Logger`; `startup_banner.py` and 74 other agent modules use `logging.getLogger`, which in a process with no root handler drops INFO records and prints WARNING-or-higher only on stderr. Operators following the operations documentation read one file and see only part of the startup sequence, while the docstring forbids the port the startup modules actually depend on.
 
@@ -119,7 +120,7 @@ Path A classification: a decision record in three documentation/docstring locati
 2. **Phase 2: Agent operations constraint**
    - [ ] Add the diagnostics-destination constraint to `## Key Constraints` and the two deferred owner decisions to `## Known Limitations / Unresolved Issues` of `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`, with reciprocal front matter (`REQ-004`; File Path `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`)
 3. **Phase 3: Contract text agreement**
-   - [ ] Amend the usage-scope docstring lines of `scripts/shared/logger.py` so they match the recorded decision (`REQ-003`; File Path `scripts/shared/logger.py`)
+   - [ ] Update the usage-scope docstring lines of `scripts/shared/logger.py` so they match the recorded decision (`REQ-003`; File Path `scripts/shared/logger.py`)
 4. **Phase 4: Verification**
    - [ ] Run `uv run pytest tests/shared/test_logger.py -v`, `uv run python tools/check_needs_confirmation_inventory.py`, and `uv run python tools/run_validation_gates.py`; confirm `git diff` covers only the three target files (`REQ-006`, `AC-002`, `AC-005`; verification)
 
@@ -147,15 +148,22 @@ N/A: no release unit (a decision record validated by the unchanged behavior suit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Decision record | Pending | — | — | |
-| 2 | Agent operations constraint | Pending | — | — | |
-| 3 | Contract text agreement | Pending | — | — | |
-| 4 | Verification | Pending | — | — | |
+| 1 | Decision record | Completed | — | 20261221-211524 |  |
+| 2 | Agent operations constraint | Completed | — | 20261221-211524 |  |
+| 3 | Contract text agreement | Completed | — | 20261221-211524 |  |
+| 4 | Verification | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
 | — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| implementations/20261221-210340_02_docs_40_shared_shared_03_01_runtime_and_execution-config-and-logging.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-210340_03_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-210340_01_scripts_shared_logger.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -164,7 +172,7 @@ N/A: no release unit (a decision record validated by the unchanged behavior suit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-085436
-- **Evidence revision**: 6177a79e267a311f7fed86a0394bd9ac8350ca78 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 7a742b4be3288f7ebb170dc145557e930b2f0f0c
 - **Related target files**: `scripts/shared/logger.py`, `docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md`, `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -182,3 +190,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Issue Testing Expectations and Acceptance Criteria (docs gates, unchanged behavior tests) | `docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md` | 1 | AC-001, AC-003, AC-004, AC-005 | N/A | Explicit in issue |
 | REQ-004 | Issue Documentation Impact and Target Files item 3 (agent operations documentation) | `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` | 2 | AC-004, AC-005 | N/A | Explicit in issue |
 | REQ-006 | Issue Testing Expectations and Acceptance Criteria (docs gates, unchanged behavior tests) | `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` | 2 | AC-004, AC-005 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-210340 -->
