@@ -543,13 +543,16 @@ class TestCanonicalInjectionPath:
     async def test_current_session_events_are_not_reinjected(self) -> None:
         """An event from the session already in context is not injected again."""
         service, retriever = self._service(max_episodic=3, max_snippet_length=500)
-        retriever.search.side_effect = [
-            [
-                self._hit("same session note", session_id=1),
-                self._hit("other session note"),
-            ]
+        hits = [
+            self._hit("same session note", session_id=1),
+            self._hit("other session note"),
+        ]
+        # The retriever owns the exclusion, so the double honors the forwarded id.
+        retriever.search.side_effect = lambda *args, **kwargs: [
+            hit for hit in hits if hit.event.session_id != kwargs["session_id"]
         ]
         snippets = await service.on_user_prompt("query", session_id=1)
+        assert retriever.search.call_args.kwargs["session_id"] == 1
         assert len(snippets) == 1
         assert "other session note" in snippets[0].text
 

@@ -16,7 +16,8 @@ from pathlib import Path
 import pytest
 from agent.memory import write_ops
 from agent.memory.enums import EventType
-from agent.memory.models import EpisodicEvent
+from agent.memory.extract import extract_memories
+from agent.memory.models import EpisodicEvent, HistoryMessage
 from agent.memory.retriever import HybridRetriever, VectorRetriever
 from db.config import DbConfig
 from db.helper import SQLiteHelper
@@ -176,3 +177,30 @@ def test_knn_widens_the_bound_to_fill_in_scope_hits(vec_session_db: DbConfig) ->
         _vec(0.1), 2, branch="main"
     )
     assert [h.event.event_id for h in hits] == ["w55", "w56"]
+
+
+def test_saved_extracted_event_has_event_time(vec_session_db: DbConfig) -> None:
+    """An extracted event read back from the real database carries a parseable event_time."""
+    history = [
+        HistoryMessage(role="user", content="What happened?"),
+        HistoryMessage(
+            role="assistant",
+            content=(
+                "The suite failed with an exception in the timeout handler and the "
+                "worker crashed on the second retry."
+            ),
+        ),
+    ]
+    events = extract_memories(history)
+    assert len(events) == 1
+    event = events[0]
+    write_ops.save_event(event, _vec(0.1), _DIMS, db_config=vec_session_db)
+    with SQLiteHelper("session", db_config=vec_session_db).open() as db:
+        rows = db.fetchall(
+            "SELECT event_time, julianday(event_time) FROM episodic_events"
+            " WHERE event_id = ?",
+            (event.event_id,),
+        )
+    assert rows[0][0] == event.event_time
+    assert rows[0][0]
+    assert rows[0][1] is not None

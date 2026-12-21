@@ -71,7 +71,15 @@ def _snippet(text: str, score: float) -> MemorySnippet:
 def _retriever(hits: list[EpisodicHit]) -> MagicMock:
     """A retriever that returns the prepared hits for the canonical retrieval."""
     retriever = MagicMock()
-    retriever.search.side_effect = lambda query, embedding=None, **kwargs: hits
+
+    def _search(query, embedding=None, **kwargs):
+        # Like the real retriever, the exclusion is applied by the search itself.
+        session_id = kwargs.get("session_id")
+        if session_id is None:
+            return hits
+        return [h for h in hits if h.event.session_id != session_id]
+
+    retriever.search.side_effect = _search
     return retriever
 
 
@@ -205,19 +213,39 @@ class TestStageAtTheCallSite:
 
         assert len(snippets) == 2
 
-    async def test_the_current_session_is_still_excluded_before_the_stage_runs(
-        self,
-    ) -> None:
-        """Exclusion happens first, so a trimmed entry is never counted from the current session."""
+    async def test_the_current_session_is_requested_from_the_retriever(self) -> None:
+        """Injection forwards the id; the retriever owns the exclusion (before the cap)."""
         hits = [
             _hit("e1", "kept", 0.9, 8),
             _hit("e2", "current", 0.2, 7),
         ]
-        snippets = await _service(hits).on_user_prompt(
+        retriever = _retriever(hits)
+        service = MemoryInjectionService(InjectionPolicy(), retriever, _embed_client())
+        snippets = await service.on_user_prompt(
             "question", 7, budget_allowance=len(_labelled("kept")), exact_count=COUNT
         )
 
+        assert retriever.search.call_args.kwargs["session_id"] == 7
         assert [snippet.text for snippet in snippets] == [_labelled("kept")]
+
+    async def test_current_session_rows_do_not_starve_the_cap(self) -> None:
+        """With max_episodic=1 the best row is current-session; the other row still returns."""
+        hits = [
+            _hit("current", "current", 0.9, 7),
+            _hit("other", "other", 0.5, 8),
+        ]
+        retriever = _retriever(hits)
+        # Honor `limit` after the exclusion, as the real retriever does.
+        base = retriever.search.side_effect
+        retriever.search.side_effect = lambda query, embedding=None, **kw: base(
+            query, embedding, **kw
+        )[: kw["limit"]]
+        service = MemoryInjectionService(
+            InjectionPolicy(max_episodic=1), retriever, _embed_client()
+        )
+        snippets = await service.on_user_prompt("question", 7)
+
+        assert [snippet.text for snippet in snippets] == [_labelled("other")]
 
     async def test_the_facade_forwards_the_budget_inputs_unchanged(self) -> None:
         injection = MagicMock()

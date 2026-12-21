@@ -732,6 +732,45 @@ class TestPersistSessionMemories:
 
         ctx.session.record_memory_finalized.assert_not_called()
 
+    @pytest.mark.asyncio
+    async def test_a_partial_run_is_reported_and_not_recorded(self) -> None:
+        ctx = _memory_ctx()
+        ctx.services.memory.on_session_stop = AsyncMock(return_value=False)
+        view = MagicMock()
+        persister = SessionPersister(ctx, MagicMock(), view)
+
+        await persister.persist_session_memories()
+
+        ctx.session.record_memory_finalized.assert_not_called()
+        assert "partially persisted" in view.write_warning.call_args.args[0]
+
+    @pytest.mark.asyncio
+    async def test_a_complete_run_is_recorded_without_a_warning(self) -> None:
+        ctx = _memory_ctx()
+        ctx.services.memory.on_session_stop = AsyncMock(return_value=True)
+        view = MagicMock()
+        persister = SessionPersister(ctx, MagicMock(), view)
+
+        await persister.persist_session_memories()
+
+        ctx.session.record_memory_finalized.assert_called_once_with(7, 2)
+        view.write_warning.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_the_deadline_callable_reflects_the_monotonic_deadline(
+        self,
+    ) -> None:
+        ctx = _memory_ctx()
+        persister = SessionPersister(ctx, MagicMock(), MagicMock())
+        deadline = time.monotonic() + 60
+
+        await persister.persist_session_memories(deadline=deadline)
+
+        spent = ctx.services.memory.on_session_stop.await_args.kwargs["deadline_spent"]
+        assert spent() is False
+        with patch("agent.session_persister.time.monotonic", return_value=deadline + 1):
+            assert spent() is True
+
 
 class TestPersistSessionDiagnosticsReadFailure:
     """A failed bounded read labels its section and logs itself once (REQ-001, REQ-002)."""

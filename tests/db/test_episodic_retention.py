@@ -237,6 +237,18 @@ class TestEligibilityByEventTypePeriod:
         db.commit()
         assert select_deletable_events(db, POLICY) == ["clock"]
 
+    def test_empty_event_time_is_never_deletable(self) -> None:
+        db = _make_session_db()
+        _insert_event(db, "populated", event_type="work_result", age_days=120)
+        # An empty event_time makes julianday() NULL, so the age clause never selects it.
+        db.execute(
+            "INSERT INTO episodic_events (event_id, event_type, resolution_state, "
+            "content, event_time) VALUES ('empty', 'work_result', 'resolved', "
+            "'canonical content', '')"
+        )
+        db.commit()
+        assert select_deletable_events(db, POLICY) == ["populated"]
+
     def test_run_deletes_the_eligible_row_set(self) -> None:
         db = _make_session_db()
         _insert_event(db, "work-old", event_type="work_result", age_days=95)

@@ -171,12 +171,17 @@ class TestOnUserPrompt:
     @pytest.mark.asyncio
     async def test_excludes_hits_from_the_current_session(self) -> None:
         svc, mock_ret, mock_embed = _make_injection_svc()
-        mock_ret.search.return_value = [
+        hits = [
             _make_hit(content="same origin", session_id=7),
             _make_hit(content="other origin", session_id=8, score=0.9),
         ]
+        # The retriever owns the exclusion, so the double honors the forwarded id.
+        mock_ret.search.side_effect = lambda *args, **kwargs: [
+            hit for hit in hits if hit.event.session_id != kwargs["session_id"]
+        ]
         mock_embed.fetch = _disabled_embed()
         snippets = await svc.on_user_prompt("query", session_id=7)
+        assert mock_ret.search.call_args.kwargs["session_id"] == 7
         texts = " ".join(s.text for s in snippets)
         assert "same origin" not in texts
         assert "other origin" in texts
@@ -248,6 +253,103 @@ class TestOnSessionStop:
         ):
             with pytest.raises(Exception, match="db error"):
                 await svc.on_session_stop(session_id=1, history=history)
+
+
+class TestOnSessionStopSingleScan:
+    """One call walks the stored events at most once and can stop at a deadline."""
+
+    @staticmethod
+    def _svc() -> tuple[MemoryIngestionService, MagicMock]:
+        svc, mock_store, _ = _make_ingestion_svc()
+        mock_store.iter_events.return_value = []
+        svc._embed_client.fetch = AsyncMock(  # type: ignore[method-assign]
+            return_value=EmbeddingResult(success=False, error_kind="disabled")
+        )
+        return svc, mock_store
+
+    @staticmethod
+    async def _run(
+        svc: MemoryIngestionService, events: list[EpisodicEvent], **kwargs
+    ) -> bool:
+        history: list[HistoryMessage] = []
+        with patch("agent.memory.ingestion.extract_memories", return_value=events):
+            return await svc.on_session_stop(session_id=1, history=history, **kwargs)
+
+    @pytest.mark.asyncio
+    async def test_one_scan_for_a_batch(self) -> None:
+        svc, mock_store = self._svc()
+        events = [
+            _make_event(event_id=f"e{i}", content=f"distinct content number {i}")
+            for i in range(3)
+        ]
+        with patch("agent.memory.ingestion.save_event") as mock_save:
+            assert await self._run(svc, events) is True
+        mock_store.iter_events.assert_called_once_with(svc._repo, svc._branch)
+        assert mock_save.call_count == 3
+
+    @pytest.mark.asyncio
+    async def test_no_extracted_event_means_no_scan(self) -> None:
+        svc, mock_store = self._svc()
+        assert await self._run(svc, []) is True
+        mock_store.iter_events.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_an_intra_batch_duplicate_increments_recurrence(self) -> None:
+        svc, mock_store = self._svc()
+        events = [
+            _make_event(event_id="first", content="the run failed again"),
+            _make_event(event_id="second", content="The run failed, again!"),
+        ]
+        with (
+            patch("agent.memory.ingestion.save_event") as mock_save,
+            patch("agent.memory.ingestion.increment_recurrence") as mock_increment,
+        ):
+            await self._run(svc, events)
+        mock_save.assert_called_once()
+        mock_increment.assert_called_once_with("first", db_config=MIN_DB_CONFIG)
+        mock_store.iter_events.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_the_earliest_stored_match_is_incremented(self) -> None:
+        svc, mock_store = self._svc()
+        mock_store.iter_events.return_value = [
+            _make_event(event_id="older", content="The run failed, again!"),
+            _make_event(event_id="newer", content="the run failed again"),
+        ]
+        events = [
+            _make_event(event_id="a", content="the run failed again"),
+            _make_event(event_id="b", content="the run failed again"),
+        ]
+        with (
+            patch("agent.memory.ingestion.save_event") as mock_save,
+            patch("agent.memory.ingestion.increment_recurrence") as mock_increment,
+        ):
+            await self._run(svc, events)
+        mock_save.assert_not_called()
+        assert [c.args[0] for c in mock_increment.call_args_list] == ["older", "older"]
+
+    @pytest.mark.asyncio
+    async def test_a_spent_deadline_stops_the_remaining_events(self) -> None:
+        svc, _ = self._svc()
+        events = [
+            _make_event(event_id=f"e{i}", content=f"distinct content number {i}")
+            for i in range(3)
+        ]
+        answers = iter([False, True, True])
+        with patch("agent.memory.ingestion.save_event") as mock_save:
+            result = await self._run(svc, events, deadline_spent=lambda: next(answers))
+        assert result is False
+        assert mock_save.call_count == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("deadline_spent", [None, lambda: False])
+    async def test_a_full_run_returns_true(self, deadline_spent) -> None:
+        svc, _ = self._svc()
+        events = [_make_event(event_id="e0", content="distinct content number 0")]
+        with patch("agent.memory.ingestion.save_event") as mock_save:
+            result = await self._run(svc, events, deadline_spent=deadline_spent)
+        assert result is True
+        mock_save.assert_called_once()
 
 
 # ── EmbeddingClient: embedding in on_session_stop ────────────────────────────
@@ -570,12 +672,67 @@ class TestCanonicalPipeline:
         event = _make_event(content="the run failed again")
         mock_store.iter_events.return_value = [
             _make_event(event_id="other", content="unrelated content here"),
+            _make_event(
+                event_id="other-type",
+                content="the run failed again",
+                event_type=EventType.RESOLUTION,
+            ),
             _make_event(event_id=event.event_id, content="the run failed again"),
             _make_event(event_id="match-two", content="THE RUN FAILED AGAIN!"),
         ]
         found = svc._find_exact_hash_duplicate(event)
         assert found is not None
         assert found.event_id == "match-two"
+
+    @pytest.mark.asyncio
+    async def test_identical_content_of_another_type_is_persisted(self) -> None:
+        """A different event type is a different statement: it persists, not increments."""
+        svc, mock_store, _ = _make_ingestion_svc()
+        mock_store.iter_events.return_value = [
+            _make_event(
+                event_id="existing-failure",
+                content="The run failed, again!",
+                event_type=EventType.FAILURE,
+            )
+        ]
+        with (
+            patch("agent.memory.ingestion.save_event") as mock_save,
+            patch("agent.memory.ingestion.increment_recurrence") as mock_increment,
+        ):
+            await svc._persist_event_with_dedup(
+                _make_event(
+                    content="the run failed again", event_type=EventType.RESOLUTION
+                )
+            )
+        mock_save.assert_called_once()
+        mock_increment.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_identical_content_of_the_same_type_increments_recurrence(
+        self,
+    ) -> None:
+        """The same statement of the same type still dedups onto the existing event."""
+        svc, mock_store, _ = _make_ingestion_svc()
+        mock_store.iter_events.return_value = [
+            _make_event(
+                event_id="existing-resolution",
+                content="The run failed, again!",
+                event_type=EventType.RESOLUTION,
+            )
+        ]
+        with (
+            patch("agent.memory.ingestion.save_event") as mock_save,
+            patch("agent.memory.ingestion.increment_recurrence") as mock_increment,
+        ):
+            await svc._persist_event_with_dedup(
+                _make_event(
+                    content="the run failed again", event_type=EventType.RESOLUTION
+                )
+            )
+        mock_increment.assert_called_once_with(
+            "existing-resolution", db_config=MIN_DB_CONFIG
+        )
+        mock_save.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_exact_hash_dedup_runs_before_the_similarity_check(self) -> None:
@@ -788,7 +945,25 @@ class TestMemoryServicesFacade:
         svc.ingestion.on_session_stop = AsyncMock()
         history: list[HistoryMessage] = []
         await svc.on_session_stop(session_id=1, history=history, turn_id=None)
-        svc.ingestion.on_session_stop.assert_called_once_with(1, history, None)
+        svc.ingestion.on_session_stop.assert_called_once_with(1, history, None, None)
+
+    @pytest.mark.asyncio
+    async def test_on_session_stop_forwards_the_deadline_and_returns_the_result(
+        self,
+    ) -> None:
+        svc = self._make_services()
+        svc.ingestion.on_session_stop = AsyncMock(return_value=False)
+        history: list[HistoryMessage] = []
+
+        def spent() -> bool:
+            return True
+
+        result = await svc.on_session_stop(
+            session_id=1, history=history, turn_id="t", deadline_spent=spent
+        )
+
+        svc.ingestion.on_session_stop.assert_called_once_with(1, history, "t", spent)
+        assert result is False
 
     @pytest.mark.asyncio
     async def test_on_user_prompt_delegates(self) -> None:

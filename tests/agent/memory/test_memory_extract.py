@@ -5,7 +5,10 @@ Unit tests for agent.memory.extract canonical event extraction.
 
 from __future__ import annotations
 
-from agent.memory.enums import EventType
+import dataclasses
+import re
+
+from agent.memory.enums import EventType, ResolutionState
 from agent.memory.extract import (
     MAX_ENTRIES,
     MIN_USER_CONTENT_CHARS,
@@ -13,12 +16,78 @@ from agent.memory.extract import (
     _classify_event_type,
     extract_memories,
 )
-from agent.memory.models import HistoryMessage
+from agent.memory.models import EpisodicHit, HistoryMessage
+from agent.memory.scoring import score
 
 
 def _hist(*pairs: tuple[str, str]) -> list[HistoryMessage]:
     """Build a history list from (role, content) pairs."""
     return [HistoryMessage(role=role, content=content) for role, content in pairs]
+
+
+_FAILURE_CONTENT = (
+    "The suite failed with an exception in the timeout handler and the "
+    "worker crashed on the second retry."
+)
+
+
+class TestExtractedEventTimestamps:
+    """An extracted event carries one real canonical timestamp (REQ-001, REQ-005)."""
+
+    def _extract_one(self):
+        history = _hist(("user", "What happened?"), ("assistant", _FAILURE_CONTENT))
+        events = extract_memories(history)
+        assert len(events) == 1
+        return events[0]
+
+    def test_the_three_timestamps_are_equal_and_canonical(self) -> None:
+        event = self._extract_one()
+        assert event.event_time
+        assert event.event_time == event.created_at == event.updated_at
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", event.event_time)
+
+    def test_the_recency_boost_applies_to_an_extracted_event(self) -> None:
+        event = self._extract_one()
+        stamped = score(0.0, EpisodicHit(event=event, score=0.0), "")
+        unstamped = score(
+            0.0,
+            EpisodicHit(event=dataclasses.replace(event, event_time=""), score=0.0),
+            "",
+        )
+        assert stamped > unstamped
+
+
+class TestExtractedResolutionState:
+    """The stored state follows the event type (REQ-004)."""
+
+    def test_a_resolution_event_is_stored_resolved(self) -> None:
+        content = (
+            "The write path was repaired by serialising the access, and the root cause "
+            "is documented as the mitigation for the next run."
+        )
+        events = extract_memories(
+            _hist(("user", "How was it solved?"), ("assistant", content))
+        )
+        assert [e.resolution_state for e in events] == [ResolutionState.RESOLVED]
+
+    def test_a_failure_event_stays_unresolved(self) -> None:
+        events = extract_memories(
+            _hist(("user", "What happened?"), ("assistant", _FAILURE_CONTENT))
+        )
+        assert [e.resolution_state for e in events] == [ResolutionState.UNRESOLVED]
+
+    def test_a_multi_evidence_message_stores_each_state(self) -> None:
+        content = (
+            "The suite failed with an exception in the timeout handler and the worker "
+            "crashed on the second retry. The write path was repaired by serialising "
+            "the access, and the root cause is documented as the mitigation."
+        )
+        events = extract_memories(_hist(("user", "Summary?"), ("assistant", content)))
+        states = {e.event_type: e.resolution_state for e in events}
+        assert states.get(EventType.RESOLUTION) is ResolutionState.RESOLVED
+        for event_type, state in states.items():
+            if event_type is not EventType.RESOLUTION:
+                assert state is ResolutionState.UNRESOLVED
 
 
 class TestExtractMemories:

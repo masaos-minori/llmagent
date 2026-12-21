@@ -503,6 +503,21 @@ class TestCurrentSessionExclusion:
         hits = retriever.search("current session")
         assert [h.event.event_id for h in hits] == ["current"]
 
+    def test_current_session_rows_do_not_consume_the_result_cap(
+        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
+    ) -> None:
+        # Current-session rows rank better (more keyword repeats), so a post-cap filter
+        # would return nothing for limit=1.
+        _insert(
+            db_conn,
+            event_id="current",
+            session_id=7,
+            content="capkey capkey capkey capkey",
+        )
+        _insert(db_conn, event_id="other", session_id=8, content="capkey")
+        hits = retriever.search("capkey", limit=1, session_id=7)
+        assert [h.event.event_id for h in hits] == ["other"]
+
 
 class TestRrfMerge:
     def test_single_list_passthrough(self) -> None:
