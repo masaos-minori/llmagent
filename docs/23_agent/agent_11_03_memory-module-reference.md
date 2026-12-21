@@ -59,7 +59,7 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 ### Extraction and Facade
 
 - When `EmbeddingClient.enabled=False`, `fetch()` returns `EmbeddingResult(success=False, error_kind=DISABLED)` immediately without making an HTTP call.
-- Automatic extraction (`on_session_stop`) increments the recurrence of the existing event when a new event has identical normalized content, instead of creating a second event. A near-duplicate neighbor found through embeddings is recorded as a `duplicate_of` relation when its L2 distance is below the configured `memory_dedup_threshold` (shipped 0.3, provisional until calibrated).
+- Automatic extraction (`on_session_stop`) increments the recurrence of the existing event when a new event has identical normalized content and the same event type, instead of creating a second event. A near-duplicate neighbor found through embeddings is recorded as a `duplicate_of` relation when its L2 distance is below the configured `memory_dedup_threshold` (shipped 0.3, provisional until calibrated).
 
 ### Ops and Scoring
 
@@ -70,7 +70,7 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 ### Core and Store
 
 - There is no session-scoped memory deletion: Episodic Memory is independent of the source session and is retained internally (state-aware per event type; the period per event type is approved configuration in `config/agent.toml`, SHARED-005; the recurrence step value and the execution cadence are undecided, `NC-013` and `NC-014`).
-- Retrieval for injection excludes memories whose provenance `session_id` equals the current session, because that session's restored history is already in context.
+- Retrieval for injection excludes memories whose provenance `session_id` equals the current session, because that session's restored history is already in context. Injection passes the session id to the retriever, which applies the exclusion in SQL before the result limit, so excluded rows never consume the cap.
 - Chunk splitting occurs for content exceeding `memory_max_content_chars`. This is a limit per chunk, not on total content volume.
 
 ### Retrieval and Injection

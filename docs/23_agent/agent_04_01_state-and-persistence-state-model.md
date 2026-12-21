@@ -161,7 +161,7 @@ responsible for reusing knowledge across sessions.
   recovered only with the Session DB (see agent_09_01), and Repository Context is reloaded
   from the configured files.
 
-Lifetimes differ: `ctx.conv.history` is session-scoped and is restored from `messages`. The memory injection message is a temporary system context for one turn; it is never persisted to `messages`, is not restored by `/session load`, and is removed when the turn ends. Deduplication between restored history and injected memory belongs to memory injection, which skips memories whose provenance `session_id` equals the current session; the session side has no deduplication duty.
+Lifetimes differ: `ctx.conv.history` is session-scoped and is restored from `messages`. The memory injection message is a temporary system context for one turn; it is never persisted to `messages`, is not restored by `/session load`, and is removed when the turn ends. Deduplication between restored history and injected memory belongs to memory injection, which requests the exclusion of memories whose provenance `session_id` equals the current session, and the retriever applies it in SQL before the result limit; the session side has no deduplication duty.
 
 ## Key Constraints
 
