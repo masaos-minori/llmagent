@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import inspect
+import logging
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -38,6 +39,7 @@ from agent.workflow.models import RetryPolicy, StageDefinition, WorkflowDef
 from agent.workflow.state_store import StateStore
 from agent.workflow.workflow_engine import TurnControl, WorkflowEngine
 from agent.workflow_engine_adapter import WorkflowEngineAdapter, _status_for_exit
+from audit_store.client import AuditUnavailableError
 from db.config import DbConfig
 from db.create_schema import create_workflow_schema
 from db.helper import SQLiteHelper
@@ -1737,6 +1739,65 @@ class TestTurnEndBracket:
         events = self._turn_end_events(captured)
         assert len(events) == 1
         assert events[0]["details_json"]["partial_completion"] == "false"
+
+    @pytest.mark.asyncio
+    async def test_refused_turn_end_append_clears_turn_id(self) -> None:
+        # Case H: refused turn_end append (REQ-001). The real emitter is used so the
+        # finally-clear runs; the typed refusal propagates unchanged (REQ-002).
+        ctx = _make_ctx()
+        orch = _make_orchestrator(ctx)
+
+        engine = orch._workflow_adapter._workflow_engine
+
+        async def _raise_runtime(task, plan_fn, execute_fn, verify_fn) -> None:
+            raise RuntimeError("boom")
+
+        engine.run = AsyncMock(side_effect=_raise_runtime)
+
+        with patch(
+            "agent.audit_event_emitter.append_event",
+            side_effect=AuditUnavailableError("refused"),
+        ):
+            with pytest.raises(RuntimeError):
+                await orch.handle_turn("hello")
+
+        assert ctx.turn.current_turn_id is None, "turn id cleared on the refused path"
+
+    @pytest.mark.asyncio
+    async def test_refused_turn_end_append_reported_and_turn_id_cleared(
+        self, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Case I: refused turn_end append is warned, not re-raised; on_error receives
+        # the typed refusal; turn id cleared; transition usable afterwards (REQ-002,
+        # REQ-003).
+        ctx = _make_ctx()
+        on_error = MagicMock()
+        orch = _make_orchestrator(ctx, on_error=on_error)
+
+        # The project Logger sets propagate=False, so caplog needs it re-enabled for
+        # this module's logger.
+        monkeypatch.setattr(logging.getLogger("agent.orchestrator"), "propagate", True)
+
+        engine = orch._workflow_adapter._workflow_engine
+
+        async def _raise_runtime(task, plan_fn, execute_fn, verify_fn) -> None:
+            raise RuntimeError("boom")
+
+        engine.run = AsyncMock(side_effect=_raise_runtime)
+
+        with patch(
+            "agent.audit_event_emitter.append_event",
+            side_effect=AuditUnavailableError("refused"),
+        ):
+            with pytest.raises(RuntimeError):
+                await orch.handle_turn("hello")
+
+        assert "turn_end audit refused" in caplog.text
+        on_error.assert_called_once()
+        assert isinstance(on_error.call_args[0][0], AuditUnavailableError)
+        assert ctx.turn.current_turn_id is None, "turn id cleared on the refused path"
+        # REQ-003: the transition guard sees no active turn after the refused append.
+        assert orch.workflow_status()["tracking"] == "enabled"
 
 
 # ── _handle_llm_turn: optional wait/turn callbacks ───────────────────────────

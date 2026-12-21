@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+import time
 from collections.abc import Callable, Generator
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from agent.audit_event_emitter import AuditEventEmitter
 from agent.capacity_monitor import CapacityMonitor
 from agent.context import ConversationState, RuntimeStats, TurnState
 from agent.services.exceptions import SessionNotFoundError
@@ -24,6 +26,7 @@ from agent.services.session_transition import (
     SessionTransitionService,
 )
 from agent.session import AgentSession
+from audit_store.client import AuditUnavailableError
 from db.config import CapacityThresholds
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
@@ -364,6 +367,36 @@ class TestIdleCheck:
         result = await service.load(200)
 
         assert result.session_id == 200
+
+    @pytest.mark.parametrize("operation", ["load", "clear_new"])
+    async def test_transition_allowed_after_refused_turn_end_append(
+        self, ctx: SimpleNamespace, operation: str
+    ) -> None:
+        """REQ-003 (sessrev001): the finally-clear runs on the refused-append path,
+        so the transition guard no longer sees an active turn (AC-3)."""
+        ctx.turn.current_turn_id = "turn-1"
+        # Extend the ctx with the fields the turn_end event build reads, as the other
+        # drive path in this module does.
+        ctx.workflow.workflow_id = None
+        ctx.workflow.current_task_id = None
+        ctx.services_required.llm = None
+        emitter = AuditEventEmitter(ctx)
+
+        with patch(
+            "agent.audit_event_emitter.append_event",
+            side_effect=AuditUnavailableError("refused"),
+        ):
+            with pytest.raises(AuditUnavailableError):
+                await emitter.emit_turn_end(
+                    "", "", time.perf_counter(), error_kind=None
+                )
+
+        assert ctx.turn.current_turn_id is None
+        service, _, _ = _service(ctx)
+        result = await (
+            service.load(200) if operation == "load" else service.clear_new()
+        )
+        assert result is not None
 
 
 class TestClearNew:

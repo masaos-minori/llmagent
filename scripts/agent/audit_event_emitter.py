@@ -143,12 +143,14 @@ class AuditEventEmitter:
         """Append a turn_end event through the client and clear the current turn ID."""
         ctx = self._ctx
         elapsed_ms = round((time.perf_counter() - turn_started_at) * 1000, 1)
-        append_event(
-            ctx,
-            self.build_turn_end_event(
-                elapsed_ms, error_kind, had_partial_text, was_compensated
-            ),
-        )
-        if self._on_turn_end:
-            self._on_turn_end()
-        ctx.turn.current_turn_id = None
+        try:
+            append_event(
+                ctx,
+                self.build_turn_end_event(
+                    elapsed_ms, error_kind, had_partial_text, was_compensated
+                ),
+            )
+            if self._on_turn_end:
+                self._on_turn_end()
+        finally:
+            ctx.turn.current_turn_id = None

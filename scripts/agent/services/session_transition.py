@@ -10,8 +10,9 @@ session intact.
 
 Idle check (UNK-01): ``ctx.turn.persistence_boundary`` is assigned at turn start and
 never cleared, so it cannot tell an idle session from a running turn. A turn is
-active while ``ctx.turn.current_turn_id`` is set (cleared by the turn-end audit
-event) or a workflow runs; slash commands run between turns, so both are clear then.
+active while ``ctx.turn.current_turn_id`` is set (cleared by the turn-end emit in its
+``finally``, whether or not the audit append is accepted) or a workflow runs; slash
+commands run between turns, so both are clear then.
 
 Finalization (UNK-02): a failed old-session finalization only warns, because the old
 session's rows are already persisted. The duplicate-entry guard (UNK-03) belonged to
