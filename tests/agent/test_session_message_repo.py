@@ -813,6 +813,28 @@ class TestCaptureAndRestoreImage:
         image = repo.capture_session_image(1)
         assert image[1] == 3  # captured value equals the persisted boundary
 
+    def test_capture_yields_floor_zero_when_sessions_row_is_missing(
+        self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
+    ) -> None:
+        # Malformed state via the fixture's raw connection (FK pragma off):
+        # message rows exist but the parent sessions row is deleted.
+        repo, conn, _state = grouped_repo
+        repo.save_many([("user", "a", None, None)])
+        conn.execute("DELETE FROM sessions WHERE session_id = 1")
+        conn.commit()
+
+        rows, floor = repo.capture_session_image(1)
+
+        # Same row content as the row-present lock, floor 0, no exception (REQ-003, AC-1).
+        assert (
+            rows
+            == conn.execute(
+                "SELECT message_id, role, content, tool_calls, tool_call_id, created_at"
+                " FROM messages ORDER BY message_id"
+            ).fetchall()
+        )
+        assert floor == 0
+
     def test_restore_resets_boundary_and_keeps_only_rows_at_or_below_marker(
         self, grouped_repo: tuple[SessionMessageRepository, sqlite3.Connection, dict]
     ) -> None:

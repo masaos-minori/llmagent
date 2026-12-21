@@ -308,8 +308,8 @@ class SessionMessageRepository:
         ``content``, ``tool_calls``, ``tool_call_id``, ``created_at``) ordered
         by ``message_id``, and the persisted ``undo_floor_message_id``. The
         boundary captures this image immediately before a compression rewrite so
-        the compensation can restore the turn-start state. Raises
-        ``sqlite3.Error`` on DB failure.
+        the compensation can restore the turn-start state. A missing
+        ``sessions`` row yields floor 0. Raises ``sqlite3.Error`` on DB failure.
         """
         if session_id is None:
             return ([], 0)
@@ -320,10 +320,11 @@ class SessionMessageRepository:
                 " ORDER BY message_id",
                 (session_id,),
             )
-            undo_floor = db.execute(
+            floor_row = db.execute(
                 "SELECT undo_floor_message_id FROM sessions WHERE session_id = ?",
                 (session_id,),
-            ).fetchone()[0]
+            ).fetchone()
+            undo_floor = floor_row[0] if floor_row else 0
         return (rows, int(undo_floor))
 
     def restore_session_image(
