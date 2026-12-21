@@ -1,35 +1,35 @@
 ## Goal
-- Delete `assert n is not None` in `_cmd_history`; with the new overload `n` is typed `int` (REQ-002) and the `/history` validation output is unchanged (REQ-004).
+- Delete `assert limit is not None` in `_session_list`; with the new overload `limit` is typed `int` (REQ-002) and the `/session list` validation output is unchanged (REQ-004).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: one line in `_cmd_history` of `scripts/agent/commands/cmd_context.py`.
-- Plan: `plans/20261221-095448_cmdrev004_command-assert-narrowing.md`, row 2.
+- In scope: one line in `_session_list` of `scripts/agent/commands/cmd_session.py`.
+- Plan: `plans/20261221-095448_cmdrev004_command-assert-narrowing.md`, row 3.
 
 ## Assumptions
-- Order: implement after the `utils.py` document of this Plan (`implementations/20261221-103552_01_scripts_agent_commands_utils.py.md`); without the overload mypy reports `int | None` for `n` and the deletion fails type checking.
-- The call passes `default=5`, so it resolves to the `int` overload; the `except CommandValidationError` branch returns before the assert point.
-- Compatible overlap: no other Plan edits this module in this region.
+- Order: implement after the `utils.py` document of this Plan (`implementations/20261221-103552_01_scripts_agent_commands_utils.py.md`).
+- Compatible overlaps (other Plans also target this file): the cmdrev001 Plan edits the purge dispatch entry and adds a coroutine; the cmdrev006 Plan edits `_db_session_stats` and its import. This document edits only `_session_list`. Line numbers shift after those edits; locate the assert by text.
+- The call passes `default=20`, so it resolves to the `int` overload.
 
 ## Design decisions
-- Delete only the assert line; the surrounding validation and slicing stay.
+- Delete only the assert line; keep the `list_sessions(limit)` call.
 
 ## Alternatives considered
 - Replacing each assert with an explicit `if value is None: ...; return` was rejected in the Plan: it adds dead branches to two handlers and leaves the signature pushing the obligation to future callers.
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/cmd_context.py`
+`scripts/agent/commands/cmd_session.py`
 
 ### Procedure
-1. Delete the line `assert n is not None` that follows the `except CommandValidationError` block in `_cmd_history`.
+1. Delete the line `assert limit is not None` that follows the `except CommandValidationError` block in `_session_list`.
 
 ### Method
-- Locate it with `rg -n "assert n is not None" scripts/agent/commands/cmd_context.py`; afterwards `rg -n "^\s+assert " scripts/agent/commands/*.py` must return nothing.
+- Locate it with `rg -n "assert limit is not None" scripts/agent/commands/cmd_session.py`.
 
 ### Details
-- Do not change the `parse_int_arg` call or the output code.
+- Do not change the `parse_int_arg` call, the title truncation constants, or the table output.
 
 ## Compatibility considerations
 N/A: typing-only change; runtime behavior and the user-visible validation output are unchanged.
@@ -41,7 +41,7 @@ N/A: documentation-only.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run pytest tests/agent/commands/test_command_arg_parsing.py -q`
+- `uv run pytest tests/agent/commands/test_agent_cmd_session.py -k list -q`
 - `uv run mypy scripts/agent/commands`
 - `uv run bandit -q -r scripts/agent/commands -c pyproject.toml`
 
@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `assert n is not None` | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Delete `assert limit is not None` | Completed | 20261221-193000 | 20261221-195000 | Changed: scripts/agent/commands/cmd_session.py; assert deleted by text (was 114 at HEAD 31d0d6df0); call passes default=20; line numbers had shifted from the cmdrev001 landing, text lookup used as the document states |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261221-193000 | 20261221-195000 | Gates Pass; no assert remains in scripts/agent/commands/*.py, bandit clean, mypy clean; 46 passed; batch-end full suite 20303 passed, diff coverage 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,4 +77,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261221-095448_cmdrev004_command-assert-narrowing.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261221-103552
-- **Related target files**: `scripts/agent/commands/cmd_context.py`
+- **Related target files**: `scripts/agent/commands/cmd_session.py`

@@ -62,8 +62,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two `@overload` signatures to `parse_int_arg` | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the two `@overload` signatures to `parse_int_arg` | Completed | 20261221-193000 | 20261221-195000 | Changed: scripts/agent/commands/utils.py; two overloads added above parse_int_arg; the file was reformatted by ruff format (the '...'-body signatures join to single lines), accepted as the repository formatter; citations re-verified at HEAD 31d0d6df0 before implementation (no shifts, freshness exit 1). Gate note: the reference-table drift gate forced regeneration of registry/manifests/agent_api.yaml and docs/23_agent/agent_14_reference-api-subpackages-generated.md (unplanned fallout, committed); generator lists each overload as an entry. |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261221-193000 | 20261221-195000 | Gates Pass; mypy clean on scripts/agent/commands; rg -n @overload shows exactly two; targeted 46 passed; batch-end full suite 20302 passed / 1 failed fixed by the forced manifest regeneration, diff coverage 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

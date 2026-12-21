@@ -114,8 +114,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Typing change: overloads and the two assert deletions | In Progress | — | — |  |
-| 2 | Deployment and verification | Pending | — | — | |
+| 1 | Typing change: overloads and the two assert deletions | Completed | — | 20261221-195000 | Documents 01-03 executed in order (overloads first, then the two assert deletions by text lookup); ruff format joined the overload signatures, accepted. |
+| 2 | Deployment and verification | Completed | — | 20261221-195000 | No deploy.sh change (typing only). Reference-table gate forced regeneration of registry/manifests/agent_api.yaml and docs/23_agent/agent_14_reference-api-subpackages-generated.md, recorded as validation finding. mypy/bandit clean, assert scan empty; targeted 46 passed; batch-end full suite 20303 passed, diff coverage 100%; gates Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -125,9 +125,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-103552_01_scripts_agent_commands_utils.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261221-103552_02_scripts_agent_commands_cmd_context.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261221-103552_03_scripts_agent_commands_cmd_session.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-103552_01_scripts_agent_commands_utils.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261221-103552_02_scripts_agent_commands_cmd_context.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261221-103552_03_scripts_agent_commands_cmd_session.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
