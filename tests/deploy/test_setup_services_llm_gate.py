@@ -99,7 +99,7 @@ def _run_setup(
         "LLMAGENT_CONFIG_DIR": str(config_dir),
         "EVENTBUS_CONFIG_PATH": str(sb / "config" / "eventbus.toml"),
         "LLM_HEALTH_RETRIES": "2",
-        "LLM_HEALTH_INTERVAL": "1",
+        "LLM_HEALTH_INTERVAL": "0",
     }
     if strict:
         env["LLM_GATE_STRICT"] = "1"

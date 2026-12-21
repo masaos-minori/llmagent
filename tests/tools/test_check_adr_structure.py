@@ -10,6 +10,7 @@ tool against the real repository, not duplicated here as a unit test.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from tools._docs_markdown import DocFile, discover_md_files
@@ -33,6 +34,15 @@ from tools.check_adr_structure import (
     check_template_residue,
     parse_ledger_entry_adrs,
 )
+
+
+def _adr_names_from_index() -> set[str]:
+    text = (
+        Path(__file__).resolve().parents[2] / "docs" / "10_adr" / "adr_01_index.md"
+    ).read_text(encoding="utf-8")
+    names = set(re.findall(r"10_adr/(adr_02_\d\d_\d{3}_[a-z0-9-]+\.md)", text))
+    assert names, "adr_01_index.md cites no adr_02_* path"
+    return names
 
 
 def _doc(*lines: str) -> DocFile:
@@ -296,7 +306,7 @@ class TestAdrFileNamePattern:
     def test_every_real_adr_file_matches(self) -> None:
         adr_dir = Path(__file__).resolve().parents[2] / "docs" / "10_adr"
         names = sorted(p.name for p in adr_dir.glob("adr_02_*.md"))
-        assert len(names) == 18
+        assert set(names) == _adr_names_from_index()
         assert [n for n in names if not _ADR_FILE_RE.match(n)] == []
 
     def test_old_shape_does_not_match(self) -> None:
@@ -752,5 +762,8 @@ class TestCheckDecisionIdentifiers:
     def test_current_repository_has_no_identifier_and_no_finding(self) -> None:
         adr_dir = Path(__file__).resolve().parents[2] / "docs" / "10_adr"
         docs = discover_md_files(adr_dir, prefix="")
-        assert len(docs) == 20
+        assert {d.path.name for d in docs} == _adr_names_from_index() | {
+            "adr_00_document-guide.md",
+            "adr_01_index.md",
+        }
         assert check_decision_identifiers(docs) == []

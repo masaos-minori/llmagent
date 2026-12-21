@@ -10,6 +10,7 @@ the tool's pre-existing default behavior (no --schema) is unaffected.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,15 @@ from tools.check_docs_structure import (
     main,
     validate_file,
 )
+
+
+def _adr_names_from_index() -> set[str]:
+    text = (
+        Path(__file__).resolve().parents[2] / "docs" / "10_adr" / "adr_01_index.md"
+    ).read_text(encoding="utf-8")
+    names = set(re.findall(r"10_adr/(adr_02_\d\d_\d{3}_[a-z0-9-]+\.md)", text))
+    assert names, "adr_01_index.md cites no adr_02_* path"
+    return names
 
 
 def _write(path: Path, content: str) -> Path:
@@ -333,10 +343,11 @@ class TestCheckUniqueAdrIds:
     def test_real_adr_files_give_unique_ids(self) -> None:
         adr_dir = Path(__file__).resolve().parents[2] / "docs" / "10_adr"
         files = sorted(adr_dir.glob("adr_02_*.md"))
-        assert len(files) == 18
+        n = len(_adr_names_from_index())
+        assert len(files) == n
         ids = [m.group(1) for f in files if (m := ADR_ID_RE.match(f.name))]
-        assert len(ids) == 18
-        assert len(set(ids)) == 18
+        assert len(ids) == n
+        assert len(set(ids)) == n
         assert check_unique_adr_ids(files) == []
 
     def test_non_adr_files_are_ignored(self, tmp_path: Path) -> None:

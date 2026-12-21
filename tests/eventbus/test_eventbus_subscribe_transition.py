@@ -121,6 +121,7 @@ class TestReplayToLiveTransition:
 
         cfg = eb_app.app.state.config
         assert cfg is not None
+        object.__setattr__(cfg, "replay_batch_size", 5)
         batch_size = cfg.replay_batch_size
 
         # Publish exactly batch_size + 1 events (forces two batches)
@@ -159,6 +160,7 @@ class TestReplayToLiveTransition:
 
         cfg = eb_app.app.state.config
         assert cfg is not None
+        object.__setattr__(cfg, "replay_batch_size", 5)
         batch_size = cfg.replay_batch_size
 
         # Publish events up to batch_size (fills first replay batch completely)
