@@ -12,7 +12,6 @@ import threading
 
 from db.episodic_retention import EpisodicRetentionPolicy
 
-from agent.commands.exceptions import CommandValidationError
 from agent.commands.utils import parse_command_args, parse_int_arg
 from agent.context import AgentContext
 from agent.output_port import OutputPort
@@ -58,23 +57,33 @@ class DbSessionOps:
         """Run VACUUM to rebuild the DB file and reclaim free pages."""
         return self._service_for_call().vacuum(stop=stop)
 
-    def purge(self, rest: str, *, stop: threading.Event | None = None) -> DbPurgeResult:
-        """Purge old sessions. Options: --max-sessions N --max-age-days N"""
+    def parse_purge_args(self, rest: str) -> tuple[int | None, int | None]:
+        """Parse the purge option values.
+
+        Raises CommandValidationError for an invalid option so the caller can
+        reject before a job is registered.
+        """
         parsed = parse_command_args(rest.split())
-        try:
-            max_sessions = parse_int_arg(
-                parsed.flags.get("max-sessions"),
-                usage="/session purge …",
-                minimum=1,
-            )
-            max_age_days = parse_int_arg(
-                parsed.flags.get("max-age-days"),
-                usage="/session purge …",
-                minimum=0,
-            )
-        except CommandValidationError:
-            self._out.write_validation_error("/session purge …")
-            return DbPurgeResult(sessions_removed=0)
+        max_sessions = parse_int_arg(
+            parsed.flags.get("max-sessions"),
+            usage="/session purge …",
+            minimum=1,
+        )
+        max_age_days = parse_int_arg(
+            parsed.flags.get("max-age-days"),
+            usage="/session purge …",
+            minimum=0,
+        )
+        return (max_sessions, max_age_days)
+
+    def purge(
+        self,
+        max_sessions: int | None,
+        max_age_days: int | None,
+        *,
+        stop: threading.Event | None = None,
+    ) -> DbPurgeResult:
+        """Purge old sessions from the parsed option values (--max-sessions, --max-age-days)."""
         return self._service_for_call().purge(
             max_sessions,
             max_age_days,

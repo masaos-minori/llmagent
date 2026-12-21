@@ -1047,13 +1047,21 @@ class TestCmdSessionPurge:
         from agent.services.models import DbPurgeResult
 
         cmd = _make_cmd()
+        registry = cmd._ctx.services.job_registry
+        register_spy = MagicMock(wraps=registry.register)
+        registry.register = register_spy
         with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
             mock_svc = MagicMock()
             mock_svc.purge.return_value = DbPurgeResult(sessions_removed=0)
             MockSvc.return_value = mock_svc
             await cmd._cmd_session("purge --max-sessions not-a-number")
             mock_svc.purge.assert_not_called()
-            assert "usage" in capsys.readouterr().out.lower()
+            # No job was registered and no approval was asked (REQ-001).
+            register_spy.assert_not_called()
+            cmd._confirm_for_job.assert_not_called()
+            out = capsys.readouterr().out
+            assert "[usage]" in out
+            assert not any(line.startswith("  job ") for line in out.splitlines())
 
     @pytest.mark.asyncio
     async def test_purge_non_numeric_max_age_days_rejected(
@@ -1065,13 +1073,21 @@ class TestCmdSessionPurge:
         from agent.services.models import DbPurgeResult
 
         cmd = _make_cmd()
+        registry = cmd._ctx.services.job_registry
+        register_spy = MagicMock(wraps=registry.register)
+        registry.register = register_spy
         with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
             mock_svc = MagicMock()
             mock_svc.purge.return_value = DbPurgeResult(sessions_removed=0)
             MockSvc.return_value = mock_svc
             await cmd._cmd_session("purge --max-age-days not-a-number")
             mock_svc.purge.assert_not_called()
-            assert "usage" in capsys.readouterr().out.lower()
+            # No job was registered and no approval was asked (REQ-001).
+            register_spy.assert_not_called()
+            cmd._confirm_for_job.assert_not_called()
+            out = capsys.readouterr().out
+            assert "[usage]" in out
+            assert not any(line.startswith("  job ") for line in out.splitlines())
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
@@ -1083,16 +1099,27 @@ class TestCmdSessionPurge:
             "purge --max-age-days -1",
         ],
     )
-    async def test_purge_bare_flag_or_negative_rejected(self, args: str) -> None:
+    async def test_purge_bare_flag_or_negative_rejected(
+        self, args: str, capsys: pytest.CaptureFixture
+    ) -> None:
         """A bare flag (True) or a negative value is rejected; purge is not called."""
         from unittest.mock import patch
 
         cmd = _make_cmd()
+        registry = cmd._ctx.services.job_registry
+        register_spy = MagicMock(wraps=registry.register)
+        registry.register = register_spy
         with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
             mock_svc = MagicMock()
             MockSvc.return_value = mock_svc
             await cmd._cmd_session(args)
             mock_svc.purge.assert_not_called()
+            # No job was registered and no approval was asked (REQ-001).
+            register_spy.assert_not_called()
+            cmd._confirm_for_job.assert_not_called()
+            out = capsys.readouterr().out
+            assert "[usage]" in out
+            assert not any(line.startswith("  job ") for line in out.splitlines())
 
 
 class TestCmdSessionPurgeKeepsActive:

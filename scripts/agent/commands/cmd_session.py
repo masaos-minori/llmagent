@@ -339,6 +339,25 @@ class _SessionMixin(MixinBase):
         )
         self._report_job(job, outcome)
 
+    async def _session_purge(self, rest: str) -> None:
+        """Run /session purge after validating the arguments, before a job exists.
+
+        An invalid argument prints the usage line and registers no job, so no
+        approval prompt is asked for it.
+        """
+        try:
+            max_sessions, max_age_days = self._db_session_ops.parse_purge_args(rest)
+        except CommandValidationError:
+            self._out.write_validation_error("/session purge …")
+            return
+        await self._run_maintenance_job(
+            "purge",
+            StoreTarget.SESSION,
+            lambda stop: self._db_session_ops.purge(
+                max_sessions, max_age_days, stop=stop
+            ),
+        )
+
     async def _cmd_session(self, args: str) -> None:
         """Handle /session list [n] | load <id> | rename <title> | delete <id>
         | export markdown|md|json [file]
@@ -407,11 +426,7 @@ class _SessionMixin(MixinBase):
                 StoreTarget.SESSION,
                 lambda stop: self._db_session_ops.vacuum(stop=stop),
             ),
-            "purge": lambda: self._run_maintenance_job(
-                "purge",
-                StoreTarget.SESSION,
-                lambda stop: self._db_session_ops.purge(rest, stop=stop),
-            ),
+            "purge": lambda: self._session_purge(rest),
             "recover": lambda: self._run_maintenance_job(
                 "recover",
                 StoreTarget.SESSION,
