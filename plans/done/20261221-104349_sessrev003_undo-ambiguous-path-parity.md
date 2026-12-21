@@ -38,8 +38,8 @@ Replace the direct assignment with the existing validated replacement call `ctx.
 | `scripts/agent/services/undo_service.py` | Modify | `undo_last_turn` becomes `async def`; ambiguous branch: `await ctx.conv.replace_history(remaining)` replaces `ctx.conv.history = remaining`; the `stat_turns` decrement moves to the shared success tail so both outcomes decrement once; clean-path slicing, DB-first ordering, and `UndoReloadError` semantics unchanged. | REQ-001, REQ-002, REQ-003, REQ-004 | `scripts/agent/services/undo_service.py:110-133` (raw assignment `:126`, early return `:133` before decrement `:135`); `scripts/agent/context.py:186-199` (the async seam). | `tests/agent/test_undo_db_memory_parity.py` | Verified |
 | `scripts/agent/commands/cmd_context.py` | Modify | `_cmd_undo` becomes `async def` and awaits `undo_last_turn`; output-writing logic unchanged. | REQ-003 | `scripts/agent/commands/cmd_context.py:153-175` (sync handler calling `undo_last_turn(self._ctx)` at `:161`). | `tests/agent/commands/test_agent_cmd_context.py` | Verified |
 | `scripts/agent/commands/command_defs_list.py` | Modify | `/undo` `CommandDef`: `is_async=False` becomes `is_async=True` to match the coroutine handler (registry fail-fast). | REQ-003 | `scripts/agent/commands/command_defs_list.py:68-74`; `scripts/agent/commands/registry.py:77-84` (fail-fast `is_coro == is_async`). | `tests/agent/commands/test_agent_cmd_context.py` (registry construction) | Verified |
-| `tests/agent/test_undo_db_memory_parity.py` | Modify | Convert the nine sync `undo_service.undo_last_turn(ctx)` call sites to the async API; give the ambiguous-branch fixture a real `ConversationState` (the `SimpleNamespace` conv at `:72-79` has no `replace_history`); add the new ambiguous stat-parity + validated-seam case. | REQ-005, REQ-001, REQ-002 | `tests/agent/test_undo_db_memory_parity.py:72-79` (`_ctx` fixture), `:114,143,157,193,246,267,272,299` (call sites), `:163` (`test_ambiguous_match_reloads_and_logs`). | new ambiguous case in this file | Verified |
-| `tests/agent/commands/test_agent_cmd_context.py` | Modify | Convert `_cmd_undo()` call sites and the `agent.services.undo_service.undo_last_turn` patches to the async API (`await` / `asyncio.run`, `AsyncMock`); asserted behavior unchanged. | REQ-005 | `tests/agent/commands/test_agent_cmd_context.py:113,134,156,179,192,199,208,226,244,261` (`cmd._cmd_undo()` sync calls); `:241,258,276` (patches). | existing tests in this file | Verified |
+| `tests/agent/test_undo_db_memory_parity.py` | Modify | Convert the eight sync `undo_service.undo_last_turn(ctx)` call sites to the async API; give the ambiguous-branch fixture a real `ConversationState` (the `SimpleNamespace` conv at `:72-79` has no `replace_history`); add the new ambiguous stat-parity + validated-seam case. | REQ-005, REQ-001, REQ-002 | `tests/agent/test_undo_db_memory_parity.py:72-79` (`_ctx` fixture), `:114,143,157,193,246,267,272,299` (8 call sites, count corrected in this cycle), `:163` (`test_ambiguous_match_reloads_and_logs`). | new ambiguous case in this file | Verified |
+| `tests/agent/commands/test_agent_cmd_context.py` | Modify | Convert `_cmd_undo()` call sites and the `agent.services.undo_service.undo_last_turn` patches to the async API (`await` / `asyncio.run`, `AsyncMock`); asserted behavior unchanged. | REQ-005 | `tests/agent/commands/test_agent_cmd_context.py:113,134,156,179,192,199,208,226,244,261,279,301` (`cmd._cmd_undo()` sync calls; `:279,301` added in this cycle); `:241,258,276` (patches). | existing tests in this file | Verified |
 | `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | Modify | Tool-regenerated only: `uv run python tools/generate_reference_table.py --type agent_subpackages` re-renders the guarded block containing the `undo_last_turn` signature row. No manual text edits. | REQ-006 | `docs/23_agent/agent_14_reference-api-subpackages-generated.md:244` (signature row `def undo_last_turn(ctx) -> UndoResult`); generator `tools/generate_reference_table.py` (`--check` reports drift). | `tools/generate_reference_table.py --check` in the validation gates | Verified |
 
 ## Reference Files
@@ -47,7 +47,7 @@ Replace the direct assignment with the existing validated replacement call `ctx.
 |---|---|---|
 | `scripts/agent/context.py` | `ConversationState.replace_history` (line 186): async, lock-held, per-row untrusted-restore validation — the seam the reload must now use. | REQ-001 |
 | `scripts/agent/services/session_restore.py` | `_validated_history` (line 170) and `_clamp_boundary` (line 178): the existing validated route and the precedent for clamping when validation drops rows. | REQ-001, REQ-004 |
-| `scripts/agent/commands/registry.py` | Fail-fast handler/is_async validation (lines 77-84) and coroutine dispatch (line 78) — proves the async handler route is supported. | REQ-003 |
+| `scripts/agent/commands/registry.py` | Fail-fast handler/is_async validation (lines 77-84) and coroutine dispatch in `_invoke_handler` (lines 114, 122; corrected in this cycle — line 78 is the fail-fast check, not the dispatch) — proves the async handler route is supported. | REQ-003 |
 | `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` | Lines 107, 141 describe `undo_last_turn()` behavior; they stay as written and must remain true after the change. | REQ-006 |
 | `tests/agent/test_regression_undo_artifact.py`, `tests/agent/test_history_compression_consistency.py`, `tests/agent/test_session_memory_boundary.py`, `tests/agent/test_agent_session.py` | Reference only: their `undo_last_turn` mentions target the DB-side `AgentSession.undo_last_turn` (`scripts/agent/session.py:304`), a different symbol that this Plan does not change; run as regression when fast. | REQ-005 |
 
@@ -61,7 +61,7 @@ Replace the direct assignment with the existing validated replacement call `ctx.
 
 ## Tests
 - New case in `tests/agent/test_undo_db_memory_parity.py`: ambiguous match (orphan DB rows), real `ConversationState` conv, run the async `undo_last_turn`; assert `stat_turns` decreased by exactly one, the seam was used (history content equals the DB-fetched, validated rows), and memory/DB parity holds (REQ-001, REQ-002).
-- Conversion (behavior-preserving): the nine call sites in `tests/agent/test_undo_db_memory_parity.py` and the call/patch sites in `tests/agent/commands/test_agent_cmd_context.py` move to the async API (REQ-005).
+- Conversion (behavior-preserving): the eight call sites in `tests/agent/test_undo_db_memory_parity.py` (count corrected in this cycle) and the twelve call sites plus patches in `tests/agent/commands/test_agent_cmd_context.py` move to the async API (REQ-005).
 - Regression: existing clean/blocked/reload-failure undo tests and the cmd-context behavior locks pass unchanged in assertions; the DB-side `AgentSession.undo_last_turn` tests (`test_history_compression_consistency.py`, `test_agent_session.py`) are untouched (REQ-005).
 - Targeted pytest on the two named test modules; no full-suite run, per the issue's Testing Expectations.
 
@@ -77,7 +77,7 @@ One generated-doc update: the generated API reference row for `undo_last_turn` m
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Whether the clean path's own direct slicing (`ctx.conv.history = ctx.conv.history[:cut]`, `undo_service.py:134`) should also move to `replace_history` in the same change. Needs confirmation. Recommended proposal: leave it out of this Plan — the clean tail is already-validated in-memory rows trimmed by identity, re-validating them through the seam is redundant work, and the issue only requires the reload branch. | Owner decision on seam coverage for in-memory trims. | Confirm with the owner; if required, file as a follow-up Plan touching the same branch. | False |
+| UNK-01 | Whether the clean path's own direct slicing (`ctx.conv.history = ctx.conv.history[:cut]`, `scripts/agent/services/undo_service.py:134`, corrected to the full path in this cycle) should also move to `replace_history` in the same change. Needs confirmation. Recommended proposal: leave it out of this Plan — the clean tail is already-validated in-memory rows trimmed by identity, re-validating them through the seam is redundant work, and the issue only requires the reload branch. | Owner decision on seam coverage for in-memory trims. | Confirm with the owner; if required, file as a follow-up Plan touching the same branch. | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -91,7 +91,7 @@ One generated-doc update: the generated API reference row for `undo_last_turn` m
 
 ## Design
 - Seam choice: `await ctx.conv.replace_history(remaining)` on the live conversation (lock-held + per-row untrusted-restore validation, `scripts/agent/context.py:186-199`) rather than the `session_restore._validated_history` scratch route, because the scratch route still ends in a raw live assignment in the caller; `replace_history` puts validation and the histlock001 lock discipline at the actual write site. This completes the pattern the landed histlock001 dependency established for compression.
-- Async ripple containment: `undo_last_turn` is the only new coroutine; the consumer scan (`scan_change_consumers.py --seed undo_last_turn`) found exactly one production caller (`cmd_context.py:157,161`); the remaining candidates are the same-named DB-side method `AgentSession.undo_last_turn` (`scripts/agent/session.py:304`, not touched — name-collision candidates, verified by reading both call sites), ADR test citations (historical), and the generated docs row (`agent_14:244`, REQ-006). The registry (`registry.py:78`) dispatches coroutine handlers and fail-fast checks `is_async`, so `_cmd_undo` becomes async and `CommandDef.is_async=True` in the same step.
+- Async ripple containment: `undo_last_turn` is the only new coroutine; the consumer scan (`scan_change_consumers.py --seed undo_last_turn`) found exactly one production caller (`cmd_context.py:157,161`); the remaining candidates are the same-named DB-side method `AgentSession.undo_last_turn` (`scripts/agent/session.py:304`, not touched — name-collision candidates, verified by reading both call sites), ADR test citations (historical), and the generated docs row (`agent_14:244`, REQ-006). The registry fail-fast checks `is_async` at `scripts/agent/commands/registry.py:78-84` and dispatches coroutine handlers via `_invoke_handler` (`scripts/agent/commands/registry.py:114,122`; corrected in this cycle), so `_cmd_undo` becomes async and `CommandDef.is_async=True` in the same step.
 - Decrement placement: one shared success tail after the branch split (both outcomes reach it with non-empty `deleted_rows`); blocked returns (`:105,108`) and the `UndoReloadError` raise (`:125`) stay before it, so they cannot decrement. The two identical `UndoResult(...)` constructions may collapse into the shared tail without changing the returned values.
 - Floor interaction (per the AI instruction, recorded not bypassed): `undo_floor` is not modified by this Plan. If seam validation ever strips a fetched row (today only a row carrying an embedded ephemeral/untrusted key could be sanitized differently), the history can shrink and the floor index could point past its end — `session_restore._clamp_boundary` (line 178) is the existing precedent for that clamp. The instruction is followed as written: report rather than bypass the seam; the clamp decision belongs to the out-of-scope floor mechanics.
 - Path B analysis record (4 target source rows exceed the Path A limit): architecture — `lint-imports` 10 contracts kept / 0 broken at HEAD; no new import edges (undo_service uses `ctx.conv` duck-typed via `AgentContext` TYPE_CHECKING; seam call adds no import). Dependency graphing — concrete change list is exactly the six target rows above. Historical — churn filled per `tools/fill_affected_areas.py`-style per-file 30-day counts (single-author, `High` bus factor). Operational dependency inspection — not applicable (no MCP/DB/dependency change); persisted schema check — not applicable.
@@ -130,7 +130,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Phase 1: async `undo_last_turn`, seam call, and shared decrement tail (REQ-001, REQ-002, REQ-003, REQ-004) | In Progress | 2026-12-21 | — | Newly generated procedure document this cycle (row 1) |
+| 2 | Phase 1: async `_cmd_undo` and `/undo` `is_async=True` (REQ-003) | In Progress | 2026-12-21 | — | Newly generated procedure documents this cycle (rows 2, 3) |
+| 3 | Phase 2: async conversion of call/patch sites in the two companion test files (REQ-005) | In Progress | 2026-12-21 | — | Step mapping decided by owner: carried out via the Companion test files sections of documents 01, 02 |
+| 4 | Phase 2: new ambiguous stat-parity + validated-seam case (REQ-001, REQ-002, REQ-005) | In Progress | 2026-12-21 | — | Step mapping decided by owner: companion row covered by document 01 |
+| 5 | Phase 3: regenerate the reference row, run targeted pytest and validation gates (REQ-006, AC-5, AC-6) | In Progress | 2026-12-21 | — | Newly generated procedure document this cycle (row 6) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -140,7 +144,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-151143_01_scripts_agent_services_undo_service.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-151143_02_scripts_agent_commands_cmd_context.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-151143_03_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-151143_05_tests_agent_commands_test_agent_cmd_context.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-151143_06_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -149,7 +157,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-104349
-- **Evidence revision**: 9df0c17934f21968ae3d8916a0d92c9b1ce7a492 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: a3f83d5809f3e769857d172fa4dab53b89fec9c9
 - **Related target files**: `scripts/agent/services/undo_service.py`, `scripts/agent/commands/cmd_context.py`, `scripts/agent/commands/command_defs_list.py`, `tests/agent/test_undo_db_memory_parity.py`, `tests/agent/commands/test_agent_cmd_context.py`, `docs/23_agent/agent_14_reference-api-subpackages-generated.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
@@ -166,3 +174,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Testing Expectations | `tests/agent/commands/test_agent_cmd_context.py` | 3 | AC-3, AC-4 | converted call/patch sites | Confirmed by repository evidence |
 | REQ-004 | Constraints 1-3 | `scripts/agent/services/undo_service.py` | 1 | AC-2 | existing blocked/reload-failure tests | Explicit in issue |
 | REQ-006 | Documentation Impact | `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | 5 | AC-5 | `generate_reference_table.py --check` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-151143 -->

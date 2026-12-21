@@ -11,7 +11,7 @@ Low
 - **Depends on**: N/A: none
 
 ## Background
-`scripts/agent/session_message_repo.py` `capture_session_image` (lines 303-327) reads the undo floor as `db.execute("SELECT undo_floor_message_id FROM sessions WHERE session_id = ?", ...).fetchone()[0]` (lines 323-326) with no `None` check — verified at HEAD. Two sibling reads of the identical column in the same file guard the same `fetchone()` result: `fetch_messages` (`session_rows[0] if session_rows else 0`) and `undo_deleted_rows` (`floor_row[0] if floor_row else 0`, lines 397-401). The only production caller is `scripts/agent/turn_persistence.py:265` (`_rewrite_with_pre_image_capture`, run via `asyncio.to_thread` inside `except sqlite3.Error` at `:238`): a `TypeError` from the unguarded read is not a `sqlite3.Error`, so it escapes the boundary without becoming `ConversationPersistenceError` (the REQ-005 masked taxonomy the compensation flow is built around). The existing `TestCaptureAndRestoreImage` class (`tests/agent/test_session_message_repo.py:777`) covers capture with a sessions row present; no case removes the sessions row. The `grouped_repo` fixture (lines 697-718) uses a raw `sqlite3.connect(":memory:")` connection (foreign-keys pragma off, so deleting the parent row does not cascade-delete the message rows), which can construct the malformed state directly.
+`scripts/agent/session_message_repo.py` `capture_session_image` (lines 303-327) reads the undo floor as `db.execute("SELECT undo_floor_message_id FROM sessions WHERE session_id = ?", ...).fetchone()[0]` (lines 323-326) with no `None` check — verified at HEAD. Two sibling reads of the identical column in the same file guard the same `fetchone()` result: `fetch_messages` (`session_rows[0][0] if session_rows else 0`, `scripts/agent/session_message_repo.py:511`) and `undo_deleted_rows` (`floor_row[0] if floor_row else 0`, lines 397-401). The only production caller is `scripts/agent/turn_persistence.py:265` (`_rewrite_with_pre_image_capture`, run via `asyncio.to_thread` inside `except sqlite3.Error` at `:238`): a `TypeError` from the unguarded read is not a `sqlite3.Error`, so it escapes the boundary without becoming `ConversationPersistenceError` (the REQ-005 masked taxonomy the compensation flow is built around). The existing `TestCaptureAndRestoreImage` class (`tests/agent/test_session_message_repo.py:776`) covers capture with a sessions row present; no case removes the sessions row. The `grouped_repo` fixture (lines 697-718) uses a raw `sqlite3.connect(":memory:")` connection (foreign-keys pragma off, so deleting the parent row does not cascade-delete the message rows), which can construct the malformed state directly.
 
 ## Problem
 A malformed-database edge case (sessions row deleted out-of-band while message rows remain) turns a typed, compensated persistence failure into an untyped `TypeError` at the compensation site, defeating the boundary's error contract for exactly the state compensation exists to repair.
@@ -35,7 +35,7 @@ Apply the same guard as the sibling reads in `capture_session_image`: treat a mi
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `scripts/agent/session_message_repo.py` | Modify | In `capture_session_image`, replace the unguarded `fetchone()[0]` with the sibling guard pattern (`floor_row = ...fetchone()` then `floor_row[0] if floor_row else 0`); extend the docstring to state the missing-row posture (floor 0). No change to the rows query, the early return, or the `sqlite3.Error` propagation contract. | REQ-001, REQ-002, REQ-004 | `scripts/agent/session_message_repo.py:323-326` (unguarded read); `:397-401` (`undo_deleted_rows` guard pattern to mirror). | `tests/agent/test_session_message_repo.py` new case | Verified |
-| `tests/agent/test_session_message_repo.py` | Modify | Add a `TestCaptureAndRestoreImage` case using the `grouped_repo` fixture: save message rows, `DELETE FROM sessions WHERE session_id = 1` on the raw conn (foreign keys off, no cascade), assert `capture_session_image(1)` returns the captured rows with floor `0` and no exception. | REQ-003, REQ-005 | `tests/agent/test_session_message_repo.py:777-780` (`TestCaptureAndRestoreImage`), `:697-718` (`grouped_repo` raw-conn fixture), `:798` (`test_capture_returns_persisted_undo_floor` — the sessions-row-present lock). | new case in this file | Verified |
+| `tests/agent/test_session_message_repo.py` | Modify | Add a `TestCaptureAndRestoreImage` case using the `grouped_repo` fixture: save message rows, `DELETE FROM sessions WHERE session_id = 1` on the raw conn (foreign keys off, no cascade), assert `capture_session_image(1)` returns the captured rows with floor `0` and no exception. | REQ-003, REQ-005 | `tests/agent/test_session_message_repo.py:776-780` (`TestCaptureAndRestoreImage`), `:697-718` (`grouped_repo` raw-conn fixture), `:798` (`test_capture_returns_persisted_undo_floor` — the sessions-row-present lock; line numbers corrected in this cycle). | new case in this file | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -58,7 +58,7 @@ Apply the same guard as the sibling reads in `capture_session_image`: treat a mi
 N/A: no `docs/*.md` change required (per the issue's Documentation Impact: none expected; the method docstring update is inside a target file).
 
 ## Assumptions
-- The malformed shape (message rows without a parent sessions row) is only reachable out-of-band; the FK pragma stays ON in production (`scripts/db/helper.py:58`), and whether that deletion path is supported is explicitly out of scope per the issue.
+- The malformed shape (message rows without a parent sessions row) is only reachable out-of-band; the FK pragma stays ON in production (`scripts/db/helper.py:56`; line corrected in this cycle), and whether that deletion path is supported is explicitly out of scope per the issue.
 - `restore_session_image` semantics for a missing sessions row are untouched by this Plan; the guard only prevents `capture_session_image` itself from crashing.
 - The `grouped_repo` fixture's raw connection keeps foreign-keys off (Python default), so a parent-row DELETE there does not cascade (fixture verified at HEAD, `tests/agent/test_session_message_repo.py:697-718`).
 - Overlap judgments (Step 8b, post-freeze report):
@@ -77,7 +77,7 @@ N/A: no `docs/*.md` change required (per the issue's Documentation Impact: none 
 | `tests/agent/test_session_message_repo.py` | Modify | Low: test only | 5 | High (100% single author) | not applicable (rsynced) |
 
 ## Design
-- Guard shape: mirror `undo_deleted_rows` exactly — bind `fetchone()` to a name, then `floor_row[0] if floor_row else 0`. This is the third read of the same column in the same file (`fetch_messages` uses `session_rows[0] if session_rows else 0`), so the file converges on one posture. The guard reads the `None` result of a successful query; a failed statement still raises `sqlite3.Error` and propagates (issue Constraint 2).
+- Guard shape: mirror `undo_deleted_rows` exactly — bind `fetchone()` to a name, then `floor_row[0] if floor_row else 0`. This is the third read of the same column in the same file (`fetch_messages` uses `session_rows[0][0] if session_rows else 0` at `scripts/agent/session_message_repo.py:511`), so the file converges on one posture. The guard reads the `None` result of a successful query; a failed statement still raises `sqlite3.Error` and propagates (issue Constraint 2).
 - Posture decision (per the AI instruction, recorded not bypassed): floor 0 (recommended, UNK-01). With floor 0, `restore_session_image` later receives `(rows, 0)`; its `UPDATE sessions SET undo_floor_message_id = ? WHERE session_id = ?` matches zero rows on a missing sessions row — a no-op that leaves the out-of-band state as found, which is the compensation flow's own domain (issue Out-of-Scope).
 - Consumer scan (`scan_change_consumers.py --seed capture_session_image`): the only production caller is `scripts/agent/turn_persistence.py:265` (return contract unchanged by REQ-002); the remaining candidates are the repo's own test module. `turn_persistence.py` and its tests are not edited; the existing `except sqlite3.Error` sites (`:238,316,341`) stay byte-identical.
 - Predictable fallout check: no new module, inventory/tool change, or covered instruction file text; `session_message_repo.py` is 23687 B with 9081 B headroom and gains two lines. `deploy.sh` impact: none (existing files rsync as before).
@@ -109,7 +109,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Add the missing-sessions-row case to `TestCaptureAndRestoreImage` and confirm it fails red with `TypeError` (document 02) (REQ-003, AC-1) | In Progress | — | — | Own document, not a companion (traceability check: no companion row) |
+| 2 | Apply the sibling guard pattern to `capture_session_image`'s floor read plus the docstring posture (document 01) (REQ-001, REQ-002, REQ-004) | In Progress | — | — | Land after Step 1 red |
+| 3 | Run targeted pytest on `tests/agent/test_session_message_repo.py` and the validation gates on both files (documents 01, 02) (REQ-005, AC-2, AC-3, AC-4) | In Progress | — | — | No deploy.sh change (no new module) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -119,7 +121,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-154012_01_scripts_agent_session_message_repo.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-154012_02_tests_agent_test_session_message_repo.py.md | 1,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -128,7 +131,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-105855
-- **Evidence revision**: 9df0c17934f21968ae3d8916a0d92c9b1ce7a492 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: a3f83d5809f3e769857d172fa4dab53b89fec9c9
 - **Related target files**: `scripts/agent/session_message_repo.py`, `tests/agent/test_session_message_repo.py` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
@@ -141,3 +144,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Required Changes 2; Acceptance Criteria 2 | `tests/agent/test_session_message_repo.py` | 1 | AC-1 | new case in this file | Confirmed by repository evidence |
 | REQ-004 | AI Implementation Instruction; Constraints 2 | `scripts/agent/session_message_repo.py` | 2 | AC-1 | UNK-01 recorded; no new exception type in diff | Explicit in issue |
 | REQ-005 | Acceptance Criteria 2; Testing Expectations | `tests/agent/test_session_message_repo.py` | 3 | AC-2, AC-4 | targeted pytest run | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-154012 -->

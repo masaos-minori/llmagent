@@ -35,7 +35,7 @@ Clear `current_turn_id` in a `finally` around the `emit_turn_end` append/callbac
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `scripts/agent/audit_event_emitter.py` | Modify | Wrap the `emit_turn_end` append/callback block in `try`/`finally` and move `ctx.turn.current_turn_id = None` into the `finally`; no other change to the method. | REQ-001 | `scripts/agent/audit_event_emitter.py:143-154`: `append_event` runs first, clear is the last statement, no `finally`. | `tests/agent/test_orchestrator.py` new refused-append tests | Verified |
-| `scripts/agent/services/session_transition.py` | Modify | Comment-only: correct the module docstring sentence "cleared by the turn-end audit event" to the post-fix semantics (cleared by the turn-end emit whether or not the append is accepted). No behavior or `_ensure_idle` change. | REQ-005 | `scripts/agent/services/session_transition.py:13` (docstring), `:137` (`_ensure_idle` refusal predicate, unchanged). | `tests/agent/services/test_session_transition.py` existing refusal tests | Verified |
+| `scripts/agent/services/session_transition.py` | Modify | Comment-only: correct the module docstring sentence "cleared by the turn-end audit event" to the post-fix semantics (cleared by the turn-end emit whether or not the append is accepted). No behavior or `_ensure_idle` change. | REQ-005 | `scripts/agent/services/session_transition.py:13` (module docstring sentence; verified manually in this cycle), `:137` (the refusal predicate inside the idle-check function, unchanged). | `tests/agent/services/test_session_transition.py` existing refusal tests | Verified |
 | `tests/agent/test_orchestrator.py` | Modify | Add the refused turn-end append cases: emitter-level (`append_event` patched to raise `AuditUnavailableError` → id cleared, exception propagates) and orchestrator-level (warning + `_on_error`, no re-raise, `current_turn_id is None`). Use the real emitter with a failing `append_event`, not a mocked `emit_turn_end`. | REQ-001, REQ-002, REQ-003 | `tests/agent/test_orchestrator.py:1607,1630` (teardown clear assertions on success paths); no existing test patches `append_event` to raise `AuditUnavailableError` at turn end. | new tests in this file | Verified |
 | `tests/agent/services/test_session_transition.py` | Modify | Add the audit-refusal stuck-state test: with the real ctx and a refused `emit_turn_end` append, `load` / `clear_new` no longer raise "turn is still running". | REQ-003 | `tests/agent/services/test_session_transition.py:335` (`test_active_turn_is_refused_without_any_change` locks the busy refusal; no refused-emit case exists). | new test in this file | Verified |
 
@@ -87,8 +87,8 @@ N/A: no `docs/*.md` change required. The only affected statement is the `scripts
 ## Design
 - Clear placement: wrap the `emit_turn_end` body (`append_event` call plus the `on_turn_end` callback) in `try` and move `ctx.turn.current_turn_id = None` into the `finally`. The `AuditUnavailableError` still propagates to the orchestrator, whose catch and reporting stay byte-identical (REQ-002). This completes the turn004 exit-path invariant inside the emitter itself rather than by widening the orchestrator.
 - Callback observation: on a refused append the `on_turn_end` view callback (`scripts/agent/startup_component_init.py:122`, `write_turn_end`) stays skipped — the current behavior today; the issue's instruction moves only the clear, so callback placement is deliberately unchanged. Recorded here as an observation, not a change.
-- Start-side hazard: `emit_turn_start` sets `current_turn_id` (line 114) before its append (lines 121-123). On a start-append refusal the orchestrator `finally` still calls `emit_turn_end`, and after this change its `finally` clears the id even though that append is also refused by the same outage. Net effect: the start-side hazard is closed on the outage path without touching `emit_turn_start`. The intended end state for that path is UNK-01 (recommended: idle).
-- Consumer scan (`scan_change_consumers.py --seed emit_turn_end`): `scripts/agent/orchestrator.py:223` is the only production caller — signature unchanged, not affected; `tests/agent/test_orchestrator.py:3832,3863,4092` replace `emit_turn_end` with mocks and bypass the clear — not affected (new tests must use the real emitter so the clear is actually exercised); testmon candidates (5 recorded tests execute `audit_event_emitter.py` via `tests/agent/test_orchestrator.py`; `tests/agent/workflow/test_adapter_store_ownership.py`) — regression-checked by REQ-004; docs `adr_01_index.md:251`, `adr_02_02_001:183,222` — historical ADR records, not affected. Scan report states candidates only; testmon state line read.
+- Start-side hazard: `emit_turn_start` sets `current_turn_id` (`scripts/agent/audit_event_emitter.py:80`) before its append (`:81-88`) (corrected in this cycle's adversarial verification; stale line numbers at plan time). On a start-append refusal the orchestrator `finally` still calls `emit_turn_end`, and after this change its `finally` clears the id even though that append is also refused by the same outage. Net effect: the start-side hazard is closed on the outage path without touching `emit_turn_start`. The intended end state for that path is UNK-01 (recommended: idle).
+- Consumer scan (`scan_change_consumers.py --seed emit_turn_end`): `scripts/agent/orchestrator.py:223` is the only production caller — signature unchanged, not affected; `tests/agent/test_orchestrator.py:3832,3863,4092` replace `emit_turn_end` with mocks and bypass the clear — not affected (new tests must use the real emitter so the clear is actually exercised); testmon candidates (5 recorded tests execute `audit_event_emitter.py` via `tests/agent/test_orchestrator.py`; `tests/agent/workflow/test_adapter_store_ownership.py`) — regression-checked by REQ-004; docs references corrected in this cycle: no `docs/10_adr/` line currently cites `emit_turn_end` or the clear (`rg` finds none; the plan-time citations adr_01 index at line 251 and adr_02_02_001 at lines 183 and 222 are stale), so no ADR consumer is affected and the only wording consumer is the `session_transition.py` module docstring sentence (target row 2). Scan report states candidates only; testmon state line read.
 - Predictable fallout check: no file adds a module or changes an inventory/tool list or a covered instruction file; `scripts/agent/audit_event_emitter.py` is 5702 bytes and shrinks or stays flat (one `try/finally` restructure), below the module-size threshold. Not affected.
 - Module dependency direction: unchanged. `audit_event_emitter.py` imports (`agent.tool_audit`, `audit_store.events`, `shared.otel_tracer`) are unchanged and already conform to the import-layer contract in `skills/DESIGN.md`.
 - Size class: Path B by the routing rule (4 `Implementation Target Files` rows exceed the Path A limit of 3; reclassified at the Step 8a sizing check). The change itself remains narrow: no new symbols, no signature change, no config or schema change. Path B analysis results:
@@ -128,7 +128,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Phase 1: Add the failing tests in `tests/agent/test_orchestrator.py` (REQ-001, REQ-002) | In Progress | 2026-12-21 | — | Newly generated procedure document this cycle; step mapping decided by owner (test row with its own document) |
+| 2 | Phase 2: Emitter `finally` change, transition test, docstring correction (REQ-001, REQ-003, REQ-005) | In Progress | 2026-12-21 | — | Newly generated procedure documents this cycle |
+| 3 | Phase 3: Run the targeted pytest modules and validation gates (REQ-004, AC-6) | Pending | — | — | Unmapped, check-only: carried out by code-implementation |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -138,7 +140,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-144742_01_scripts_agent_audit_event_emitter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-144742_02_scripts_agent_services_session_transition.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-144742_03_tests_agent_test_orchestrator.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-144742_04_tests_agent_services_test_session_transition.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -162,3 +167,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Constraints 3 | `tests/agent/test_orchestrator.py` | 1 | AC-2 | new orchestrator-level refused-append test | Confirmed by repository evidence |
 | REQ-004 | Acceptance Criteria 2 | `tests/agent/services/test_session_transition.py` | 5 | AC-4 | existing refusal-while-running tests | Confirmed by repository evidence |
 | REQ-005 | Documentation Impact; Background (docstring sentence) | `scripts/agent/services/session_transition.py` | 4 | AC-5 | docstring review in Step 4 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-144742 -->

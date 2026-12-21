@@ -11,7 +11,7 @@ Medium
 - **Depends on**: N/A: none
 
 ## Background
-In `scripts/agent/turn_persistence.py`, `_fail_from_error` wraps `_compensate()` in `try/except sqlite3.Error`, sets `CompensationStatus.FAILED`, calls `session.mark_degraded()` (lines 317-318), and raises `ConversationPersistenceError` with the status (REQ-004/AC-3, covered by `TestCompensationStatus`, including `test_failed_compensation_reports_failed_and_marks_degraded` at `tests/agent/test_turn_persistence.py:722`). `rollback_partial_turn` (lines 329-349) — used when a non-persistence exception reaches `Orchestrator._execute_turn`'s `except BaseException` branch after a committed write (verified at HEAD, `scripts/agent/orchestrator.py:216-220`) — wraps the same `_compensate()` call, but its `except sqlite3.Error` only logs; the `finally` restores memory history and the undo floor, and the method returns `True`. `TestRollbackPartialTurn` (`tests/agent/test_turn_persistence.py:225-275`) holds only the True/False pair with no failing-compensation case. `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` (line 62) states unconditionally that a session whose compensation failed is marked degraded and the next turn is refused at the turn entry — the gate is `scripts/agent/repl_input_loop.py:448` (`ctx.session.is_degraded`), verified at HEAD.
+In `scripts/agent/turn_persistence.py`, `_fail_from_error` wraps `_compensate()` in `try/except sqlite3.Error`, sets `CompensationStatus.FAILED`, calls `session.mark_degraded()` (lines 317-318), and raises `ConversationPersistenceError` with the status (REQ-004/AC-3, covered by `TestCompensationStatus`, including `test_failed_compensation_reports_failed_and_marks_degraded` at `tests/agent/test_turn_persistence.py:722`). `rollback_partial_turn` (lines 329-348, corrected in this cycle's adversarial verification; stale line numbers at plan time) — used when a non-persistence exception reaches `Orchestrator._execute_turn`'s `except BaseException` branch after a committed write (verified at HEAD, `scripts/agent/orchestrator.py:216-220`) — wraps the same `_compensate()` call, but its `except sqlite3.Error` only logs; the `finally` restores memory history and the undo floor, and the method returns `True`. `TestRollbackPartialTurn` (`tests/agent/test_turn_persistence.py:225-275`) holds only the True/False pair with no failing-compensation case. `docs/23_agent/agent_04_01_state-and-persistence-state-model.md` (line 62) states unconditionally that a session whose compensation failed is marked degraded and the next turn is refused at the turn entry — the gate is `scripts/agent/repl_input_loop.py:448` (`ctx.session.is_degraded`), verified at HEAD.
 
 ## Problem
 When compensation itself fails on this path, the DB keeps the turn's partial rows while memory is rolled back, the session stays non-degraded, and the audit line reports `was_compensated=True` as a successful compensation. The next turn runs against diverged memory/DB state, and the repository's chosen divergence circuit-breaker (`is_degraded` gating) never engages.
@@ -34,7 +34,7 @@ On compensation failure inside `rollback_partial_turn`, call `session.mark_degra
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/turn_persistence.py` | Modify | In `rollback_partial_turn`'s `except sqlite3.Error` branch, call `self.session.mark_degraded()` alongside the existing error log; extend the method docstring to define the `True` value for a failed compensation (attempted; rows may remain; session degraded). No change to `_compensate`, the `finally` restore, the early return, or `_fail_from_error`. | REQ-001, REQ-002 | `scripts/agent/turn_persistence.py:329-349` (no `mark_degraded` in the failure branch); `:317-318` (`_fail_from_error` mirror site). | `tests/agent/test_turn_persistence.py` new case | Verified |
+| `scripts/agent/turn_persistence.py` | Modify | In `rollback_partial_turn`'s `except sqlite3.Error` branch, call `self.session.mark_degraded()` alongside the existing error log; extend the method docstring to define the `True` value for a failed compensation (attempted; rows may remain; session degraded). No change to `_compensate`, the `finally` restore, the early return, or `_fail_from_error`. | REQ-001, REQ-002 | `scripts/agent/turn_persistence.py:329-348` (no `mark_degraded` in the failure branch; corrected this cycle), `:317-318` (`_fail_from_error` mirror site). | `tests/agent/test_turn_persistence.py` new case | Verified |
 | `tests/agent/test_turn_persistence.py` | Modify | Add a `TestRollbackPartialTurn` case: committed write, `_compensate` failing with `sqlite3.Error`, `rollback_partial_turn()` returns `True`, `session.is_degraded` is `True`, memory history and undo floor are restored. | REQ-004, REQ-003 | `tests/agent/test_turn_persistence.py:225-275` (`TestRollbackPartialTurn` has only the True/False pair); failure-injection fixture pattern at `:363` (`test_failing_restore_leaves_rows_and_raises`); degraded pattern at `:722`. | new case in this file | Verified |
 
 ## Reference Files
@@ -115,7 +115,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| — | — | Pending | — | — | |
+| 1 | Phase 1: Add the failing compensation-failure case in `tests/agent/test_turn_persistence.py` (REQ-004, REQ-003) | In Progress | 2026-12-21 | — | Newly generated procedure document this cycle; step mapping decided by owner (test row with its own document) |
+| 2 | Phase 2: Add `mark_degraded()` to the failing branch and the docstring semantics (REQ-001, REQ-002) | In Progress | 2026-12-21 | — | Newly generated procedure document this cycle |
+| 3 | Phase 3: Run targeted pytest and validation gates (REQ-005, AC-5) | Pending | — | — | Unmapped, check-only: carried out by code-implementation |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -125,7 +127,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-150457_01_scripts_agent_turn_persistence.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-150457_02_tests_agent_test_turn_persistence.py.md | 1,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -134,7 +137,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-103723
-- **Evidence revision**: 9df0c17934f21968ae3d8916a0d92c9b1ce7a492 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: a3f83d5809f3e769857d172fa4dab53b89fec9c9
 - **Related target files**: `scripts/agent/turn_persistence.py`, `tests/agent/test_turn_persistence.py` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
@@ -147,3 +150,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Constraints 1-3 | `scripts/agent/turn_persistence.py` | 2 | AC-3 | new case restore assertions | Explicit in issue |
 | REQ-004 | Required Changes 2; Testing Expectations | `tests/agent/test_turn_persistence.py` | 1 | AC-1, AC-2, AC-3 | new case in this file | Confirmed by repository evidence |
 | REQ-005 | Acceptance Criteria 3 | `tests/agent/test_turn_persistence.py` | 3 | AC-4 | targeted pytest run; orchestrator failure-path tests | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-150457 -->
