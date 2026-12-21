@@ -59,8 +59,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the four trailing `# noqa: E402` directives | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Delete the four trailing `# noqa: E402` directives | Completed | 20261221-184500 | 20261221-192129 | Changed: scripts/agent/commands/cmd_config.py; the four directives removed; RUF100 clean afterwards; confirmed the four imports are plain top-level imports (not real E402 sites), consistent with the unused-directive finding |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261221-184500 | 20261221-192129 | Gates Pass; targeted test_agent_cmd_config.py 52 passed; batch-end full suite 20303 passed, diff coverage 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

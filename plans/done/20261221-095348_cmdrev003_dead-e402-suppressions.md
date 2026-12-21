@@ -105,8 +105,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Suppression cleanup: four directives and the comment | In Progress | — | — |  |
-| 2 | Deployment and verification | Pending | — | — | |
+| 1 | Suppression cleanup: four directives and the comment | Completed | — | 20261221-192600 | Documents 01/02 executed in order; tools/ figure re-measured at implementation as 16 (Plan recorded 17, stale); comment rewritten with date 2026-12-21. |
+| 2 | Deployment and verification | Completed | — | 20261221-192600 | No docs/ page depends on the comment (rg finds none); no runtime deployment impact (lint configuration only); gates Pass; targeted 52 passed; batch-end full suite 20303 passed, diff coverage 100%. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -116,8 +116,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-103354_01_scripts_agent_commands_cmd_config.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261221-103354_02_pyproject.toml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-103354_01_scripts_agent_commands_cmd_config.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261221-103354_02_pyproject.toml.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
