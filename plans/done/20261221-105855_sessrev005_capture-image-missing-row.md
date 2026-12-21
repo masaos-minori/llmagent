@@ -109,9 +109,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the missing-sessions-row case to `TestCaptureAndRestoreImage` and confirm it fails red with `TypeError` (document 02) (REQ-003, AC-1) | In Progress | — | — | Own document, not a companion (traceability check: no companion row) |
-| 2 | Apply the sibling guard pattern to `capture_session_image`'s floor read plus the docstring posture (document 01) (REQ-001, REQ-002, REQ-004) | In Progress | — | — | Land after Step 1 red |
-| 3 | Run targeted pytest on `tests/agent/test_session_message_repo.py` and the validation gates on both files (documents 01, 02) (REQ-005, AC-2, AC-3, AC-4) | In Progress | — | — | No deploy.sh change (no new module) |
+| 1 | Add the missing-sessions-row case to `TestCaptureAndRestoreImage` and confirm it fails red with `TypeError` (document 02) (REQ-003, AC-1) | Completed | — | 20261221-181918 | Document 02 executed; case confirmed red with TypeError against the unguarded read, green after Step 2. |
+| 2 | Apply the sibling guard pattern to `capture_session_image`'s floor read plus the docstring posture (document 01) (REQ-001, REQ-002, REQ-004) | Completed | — | 20261221-181918 | Document 01 executed at the UNK-01 recommendation (floor 0 via the sibling guard pattern); executed with the red test landing first. |
+| 3 | Run targeted pytest on `tests/agent/test_session_message_repo.py` and the validation gates on both files (documents 01, 02) (REQ-005, AC-2, AC-3, AC-4) | Completed | — | 20261221-181918 | Targeted pytest 85 passed; gates Pass; batch-end full suite 20302 passed / 1 skipped, diff coverage 100%. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -121,8 +121,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-154012_01_scripts_agent_session_message_repo.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-154012_02_tests_agent_test_session_message_repo.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261221-154012_01_scripts_agent_session_message_repo.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-154012_02_tests_agent_test_session_message_repo.py.md | 1,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

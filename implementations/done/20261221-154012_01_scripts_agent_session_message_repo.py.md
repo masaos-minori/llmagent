@@ -13,6 +13,7 @@ Frozen row 1 of `plans/20261221-105855_sessrev005_capture-image-missing-row.md`.
 - Citation-checker notes, classified by manual read in this cycle: `scripts/agent/session_message_repo.py:323-326` reported `far` under symbol `undo_deleted_rows` (offset +58) — lines 323-326 are the unguarded read inside `capture_session_image` as claimed; `:511` reported `near` under symbol `Error` — line 511 is the `fetch_messages` guard as claimed.
 - Overlap judgment (Plan Assumptions, restated in the sessrev004 cycle): sessrev004 adds fetch_messages_after to this file (read-side sibling near `scripts/agent/session_message_repo.py:492-545`) — disjoint from `capture_session_image` `:303-327`; either landing order is safe, line-number citations shift by at most the other's additive method or this two-line guard.
 - UNK-01 (Needs confirmation, non-blocking, recommended proposal: floor 0 — the two sibling reads already chose this posture): recorded here; pending the owner. If the owner prefers the typed abort, only this branch and the test assertion change.
+- Re-verified 2026-12-21 at HEAD `5affaa769` (freshness exit 1, changed files re-checked): `capture_session_image` `:303-327`, unguarded read `:323-326`, sibling guards `:397-401` and `:511`, caller `scripts/agent/turn_persistence.py:265`, propagation sites `:238,316,341` all confirmed unchanged — the sessrev004 landing added `fetch_messages_after`/`_parse_row` after line 524 only, no shift on this document's lines. Executed at the UNK-01 recommendation (floor 0).
 
 ## Design decisions
 
@@ -72,8 +73,8 @@ Two-line guard plus one docstring sentence; gains two lines (file size check: 23
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 2 | Apply the sibling guard pattern to `capture_session_image`'s floor read and extend its docstring per Procedure (REQ-001, REQ-002, REQ-004) | Pending | — | — | Land after the row 2 case is confirmed red (plan Step 1) |
-| 3 | Run targeted pytest on `tests/agent/test_session_message_repo.py` and the validation gates (REQ-005, AC-2, AC-3, AC-4) | Pending | — | — | Covers both target files |
+| 2 | Apply the sibling guard pattern to `capture_session_image`'s floor read and extend its docstring per Procedure (REQ-001, REQ-002, REQ-004) | Completed | 20261221-181500 | 20261221-181918 | Changed: scripts/agent/session_message_repo.py (guard plus docstring sentence); landed after document 02's case was confirmed red with TypeError |
+| 3 | Run targeted pytest on `tests/agent/test_session_message_repo.py` and the validation gates (REQ-005, AC-2, AC-3, AC-4) | Completed | 20261221-181500 | 20261221-181918 | Gates Pass; targeted file 85 passed; batch-end full suite 20302 passed / 1 skipped, diff coverage 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

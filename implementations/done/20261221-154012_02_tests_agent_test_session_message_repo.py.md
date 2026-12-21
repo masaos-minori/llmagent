@@ -11,6 +11,7 @@ Frozen row 2 of `plans/20261221-105855_sessrev005_capture-image-missing-row.md`.
 
 - Re-verified 2026-12-21 at HEAD `a3f83d580` (full re-verification, freshness exit 2): `TestCaptureAndRestoreImage` at `tests/agent/test_session_message_repo.py:776` (line corrected in this cycle), `grouped_repo` raw-conn fixture at `:697-718` (raw `sqlite3.connect(":memory:")`, foreign-keys pragma off, so a parent-row DELETE does not cascade), `test_capture_returns_persisted_undo_floor` at `:798` (the sessions-row-present lock); confirmed.
 - Production FK posture (`scripts/db/helper.py:56`, line corrected in this cycle) is irrelevant to the fixture: the malformed state is constructible only through the fixture's raw connection (Plan Assumptions).
+- Re-verified 2026-12-21 at HEAD `5affaa769` (freshness exit 1, changed files re-checked): `TestCaptureAndRestoreImage` `:776`, `grouped_repo` fixture `:697-718`, `test_capture_returns_persisted_undo_floor` `:798`, `helper.py:56` all confirmed at HEAD — the sessrev004 landing appended `TestFetchMessagesAfter` at the file end, no shift on lines before it. The new case landed after the row-present lock (`:815`), inside the existing class as specified.
 
 ## Design decisions
 
@@ -69,8 +70,8 @@ Confirm the case fails red with `TypeError` against the current code (plan Step 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the missing-sessions-row case per Procedure and confirm it fails red with `TypeError` (REQ-003, AC-1) | Pending | — | — | Red state is part of the step; goes green after row 1 |
-| 3 | Run targeted pytest and the validation gates (REQ-005, AC-2, AC-3, AC-4) | Pending | — | — | Covers both target files |
+| 1 | Add the missing-sessions-row case per Procedure and confirm it fails red with `TypeError` (REQ-003, AC-1) | Completed | 20261221-181500 | 20261221-181918 | Changed: tests/agent/test_session_message_repo.py (new case after the row-present lock); red-first verified against the unguarded read (TypeError), green after the row 1 guard landed |
+| 3 | Run targeted pytest and the validation gates (REQ-005, AC-2, AC-3, AC-4) | Completed | 20261221-181500 | 20261221-181918 | Gates Pass; 85 passed; batch-end full suite 20302 passed / 1 skipped, diff coverage 100% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
