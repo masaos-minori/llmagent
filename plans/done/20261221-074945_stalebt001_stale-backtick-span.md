@@ -13,12 +13,12 @@ Medium
 - The tool is Step 2 of `skills/code-implementation/workflow.md` (any mismatch aborts the cycle) and a fast-mode gate for changed work items (`rules/tool-gates.md`), so a false finding blocks unrelated work.
 - The Issue was found 2026-12-20 while filing `issues/done/20261220-121041_testwait001_slow-test-real-waits.md`: a backticked word followed by a slash paired the closing backtick with a later opening backtick; the span was reported as a missing source file, and one draft shape reportedly ended in an `OSError: [Errno 36] File name too long` traceback.
 - Re-verification at HEAD `6177a79e2` (Python 3.14.10): the misfire reproduces — a scratch document gave `source_missing: Source file does not exist: / text) hold. Keep the ` — but the crash does not reproduce: `Path.exists()` on a 300-character name returns `False` (pathlib catches `OSError`), `rglob` with a 300-character pattern succeeds, and the tool reported the long span as an ordinary finding, exit `1`, no traceback. The traceback remains unexplained; the fix removes both the misfire and the filesystem probing of garbage names.
-- Why only one finding appears for a document with two garbage spans: `_TARGET_FILE_RE` is the fallback that extracts the single `target_file` when a procedure has no `### Target file` section (`tools/detect_stale_references.py:583-590`), and the first match ends the check at `:604-607`.
+- Why only one finding appears for a document with two garbage spans: `_TARGET_FILE_RE` is the fallback that extracts the single `target_file` when a procedure has no `### Target file` section (`tools/detect_stale_references.py:583-591`), and the first match ends the check at `:604-607`.
 
 ## Problem
 - `` `(/[^`]+)` `` (`tools/detect_stale_references.py:151`) lets the captured span cross line breaks because `[^`]` matches them, so the opening backtick of a match can be the closing backtick of an earlier span; a correct document is then reported stale, or a garbage span reaches the filesystem checks.
 - The same multi-line reach exists in `_TARGET_FILE_SECTION_RE` (`:155`, `([^`]+)`) and in the symbol part of `_SCOPED_PATH_RE` (`:234`, `(?:::[^`]*)?`); `_SYMBOL_RE` (`:77`, `[^`\s]+`) is already line-safe.
-- Existence checks run on whatever the pattern captured: `source_path.exists()` at `:604` and `:703`, and `candidate.exists()` plus `source_dir.rglob(basename)` at `:311-314`, with no name sanity check and no error handling around the block.
+- Existence checks run on whatever the pattern captured: `source_path.exists()` at `:604` and `:703`, and `candidate.exists()` plus `source_dir.rglob(basename)` at `:311-315`, with no name sanity check and no error handling around the block.
 
 ## Reason for Change
 A gate that misfires on correctly written documents and can be pushed into filesystem calls with multi-hundred-byte garbage names blocks `code-implementation` Step 2 and the fast gate for reasons unrelated to the change under review.
@@ -31,14 +31,14 @@ Tighten the three patterns to single-line classes, guard the existence-check pat
 - `REQ-002`: An unusable name never reaches an unguarded filesystem call: a captured name longer than 255 bytes is reported as `source_missing` with a shortened detail (no `exists()` or `rglob()` probe), and the `_load_scoped_source` exists/rglob/read block is wrapped in `except (OSError, ValueError)` treated as not-found.
 - `REQ-003`: Behavior that works today is unchanged: a genuine single-line absolute path citation that does not exist is still reported, and the tool's exit codes are unchanged (`1` stale, `0` clean).
 - `REQ-004`: `tools/detect_stale_references.py` stays at or under its recorded ceiling of `43072` B (`tools/check_module_size_tools_baseline.txt:6`); the guard additions are paid for by tightening the docstring of the same function they modify, so the tools size gate needs no baseline edit.
-- `REQ-005`: The other-tool copy scan is recorded (report-only): the same multi-line reach exists in `tools/check_adr_preservation.py:94`, `tools/check_procedure_target_existence.py:32` (fed into an existence check; that file is approved for retirement by the `procaid001` decision), `tools/_adr_matrix_core.py:50`, `tools/verify_plan_symbol_counts.py:32`, `tools/check_docs_consistency.py:672`, and `tools/check_docs_quality.py:159`; none is changed by this Plan.
+- `REQ-005`: The other-tool copy scan is recorded (report-only): the same multi-line reach exists in `tools/check_adr_preservation.py:94`, `tools/check_procedure_target_existence.py:32` (fed into an existence check; that file is approved for retirement by the procaid001 decision), `tools/_adr_matrix_core.py:50`, `tools/verify_plan_symbol_counts.py:32`, `tools/check_docs_consistency.py:672`, and `tools/check_docs_quality.py:159`; none is changed by this Plan.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tools/detect_stale_references.py` | Modify patterns `:151`, `:155`, `:234`; add the length guard at the target-file extraction and companion path check; wrap the `_load_scoped_source` filesystem block; tighten that function's docstring to pay for the size | The multi-line capture and the unguarded existence checks both live here | REQ-001, REQ-002, REQ-003, REQ-004; AC-001..AC-004 | Patterns at `:151`/`:155`/`:234` (`:77` already line-safe); existence calls at `:604`, `:703`, `:311-314`; size `43072` B equals the ceiling at `tools/check_module_size_tools_baseline.txt:6` (all checked in Step 3, misfire reproduced at HEAD `6177a79e2`) | `tests/tools/test_detect_stale_references.py` | Verified |
+| `tools/detect_stale_references.py` | Modify patterns `:151`, `:155`, `:234`; add the length guard at the target-file extraction and companion path check; wrap the `_load_scoped_source` filesystem block; tighten that function's docstring to pay for the size | The multi-line capture and the unguarded existence checks both live here | REQ-001, REQ-002, REQ-003, REQ-004; AC-001..AC-004 | Patterns at `:151`/`:155`/`:234` (`:77` already line-safe); existence calls at `:604`, `:703`, `:311-315`; size `43072` B equals the ceiling at `tools/check_module_size_tools_baseline.txt:6` (all checked in Step 3, misfire reproduced at HEAD `6177a79e2`) | `tests/tools/test_detect_stale_references.py` | Verified |
 | `tests/tools/test_detect_stale_references.py` | Modify: add the cross-line, long-name, scoped-symbol, and real-missing-path regression tests | The companion must pin both fixed shapes and the preserved behavior | REQ-003, REQ-004; AC-001..AC-004 | Companion file exists with 140 test definitions (`grep -c` in Step 3); no test covers the two Issue shapes | itself | Verified |
 
 ## Reference Files
@@ -86,12 +86,12 @@ Path A classification: two target rows, direct verification in Step 3 with repro
 
 - Copy scan (the Issue's Unknown, resolved): `grep` over `tools/` and `scripts/` for backtick classes `[^`]` and `[^`]*` found the six sites listed in REQ-005. Only `tools/detect_stale_references.py` (fixed here) and `tools/check_procedure_target_existence.py` (approved retirement under the `procaid001` decision) feed captured spans into filesystem existence checks; the other four are report-only parsers or count checks. No fix lands in them.
 - Pattern changes: `:151` `` `(/[^`]+)` `` → `` `(/[^`\n]+)` ``; `:155` `([^`]+)` → `([^`\n]+)` (review verdict per the Issue's Required Changes: same reach class, harmless in normal documents, tightened for consistency); `:234` `(?:::[^`]*)?` → `(?:::[^`\n]*)?`. `_SYMBOL_RE` `:77` already excludes whitespace and stays.
-- Length guard: at the target-file extraction (`:583-590`) and the companion check (`:703`), a captured name whose final component exceeds 255 bytes is reported as `source_missing` with a shortened detail (first 40 characters plus an ellipsis marker) and no `exists()`/`rglob()` call. This makes the errno-36 shape structurally impossible and satisfies the Issue's "report a finding that names the offending text (shortened)".
+- Length guard: at the target-file extraction (`:583-591`) and the companion check (`:703`), a captured name whose final component exceeds 255 bytes is reported as `source_missing` with a shortened detail (first 40 characters plus an ellipsis marker) and no `exists()`/`rglob()` call. This makes the errno-36 shape structurally impossible and satisfies the Issue's "report a finding that names the offending text (shortened)".
 - `_load_scoped_source` guard: the `exists()` / `rglob()` / `read_text()` block is wrapped in `except (OSError, ValueError)` treated as not-found (`cache[path] = None`), because the Issue's Required Change 2 names both exception types; evidence recorded that pathlib already absorbs most of these on this runtime, so the guard is defense in depth, not the fix for the reproduced misfire.
-- Size budget: pattern edits add 3 bytes; the guards add roughly 150 B; the same function's multi-line docstring (`tools/detect_stale_references.py:299-305`) and the extraction comment are tightened to keep the file at or under `43072` B. Precedent shows baseline rows for this file have been corrected before (`ce010ca13`), but `rules/tool-gates.md:22` records the tools baseline as shrink-only, so the Plan pays with in-function tightening instead of raising the row.
+- Size budget: pattern edits add 3 bytes; the guards add roughly 150 B; the same function's multi-line docstring (`tools/detect_stale_references.py:298-307`) and the extraction comment are tightened to keep the file at or under `43072` B. Precedent shows baseline rows for this file have been corrected before (commit ce010ca13), but `rules/tool-gates.md:22` records the tools baseline as shrink-only, so the Plan pays with in-function tightening instead of raising the row.
 - Predictable fallout check (Step 3): module size is the binding constraint above; skill size `not affected: no covered instruction file gains text`; pinned counts `not affected: the companion tests build fixture text, no repo-wide count pin involves this tool`; tool inventory `not affected: no tool added or removed`; generated blocks `not affected`.
 - Validation quality baseline: `N/A: no scripts/ Python target` (`rules/toolchain.md` section 7 measures coverage only for `scripts/`).
-- Behavior-preservation risk from the single-line fix: a procedure that previously (accidentally) resolved its `target_file` through a cross-line span now falls back to "no target file found" (`cls.clean()` at `:592-594`); no live procedure document was found with such a span (the gate runs clean at HEAD), so the accepted trade-off is losing accidental matches only.
+- Behavior-preservation risk from the single-line fix: a procedure that previously (accidentally) resolved its `target_file` through a cross-line span now falls back to "no target file found" (`cls.clean()` at `:589-591`); no live procedure document was found with such a span (the gate runs clean at HEAD), so the accepted trade-off is losing accidental matches only.
 
 ## Implementation steps
 1. **Phase 1: Single-line patterns**
@@ -129,9 +129,9 @@ N/A: no release unit (each phase validates alone: the pattern changes are testab
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Single-line patterns (tool patterns + scratch check) | Pending | — | — | |
-| 2 | Guards with size budget (tool guards + size confirmation) | Pending | — | — | |
-| 3 | Tests and verification (companion tests + gate runs) | Pending | — | — | |
+| 1 | Single-line patterns (tool patterns + scratch check) | In Progress | — | — |  |
+| 2 | Guards with size budget (tool guards + size confirmation) | In Progress | — | — |  |
+| 3 | Tests and verification (companion tests + gate runs) | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -141,7 +141,8 @@ N/A: no release unit (each phase validates alone: the pattern changes are testab
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-113921_01_tools_detect_stale_references.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261221-113921_02_tests_tools_test_detect_stale_references.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -150,7 +151,7 @@ N/A: no release unit (each phase validates alone: the pattern changes are testab
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-074945
-- **Evidence revision**: 6177a79e267a311f7fed86a0394bd9ac8350ca78 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: d4342e9ef66f3438c5341c3709ede1b2fae4ee49
 - **Related target files**: `tools/detect_stale_references.py`, `tests/tools/test_detect_stale_references.py` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -167,3 +168,4 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Constraints (module size ceiling) and Acceptance Criteria (tests, ruff, mypy) | `tests/tools/test_detect_stale_references.py` | 3 | AC-001, AC-002, AC-003, AC-004 | `tests/tools/test_detect_stale_references.py` | Explicit in issue |
 | REQ-005 | Issue Out of Scope (report copies found elsewhere) and Unresolved Questions | N/A: verification only, no file row | 3 | AC-005 | Phase 3 record check of the copy-scan list | Explicit in issue |
 
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-113921 -->

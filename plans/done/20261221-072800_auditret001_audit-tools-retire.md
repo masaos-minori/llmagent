@@ -100,7 +100,7 @@ N/A: no `docs/*.md` document requires updating; the affected inventory file is `
 Path B classification: ten target rows, nine of them deletions, exceeding the Path A sizing limit; the rationale is row count, not architectural complexity.
 
 - Architecture analysis: `rg "^from|^import"` over the nine files shows the import direction is tools-internal. `tools/normalize_audit_capture_tests.py:88` imports `tools._audit_capture_views`; `tools/_mcp_capture_shapes.py:25` imports `tools._audit_capture_views` and `tools._mcp_capture_rules`; `tools/_audit_capture_views.py` and `tools/_mcp_capture_rules.py` import `tools._audit_capture_rules`. Nothing under `scripts/` imports any of the nine, and `.importlinter` contracts cover the `scripts/` layers only, so the import-layer contract is `not affected: no scripts/ import`. `tools/find_tool.py` cannot select a deleted file; with the maintainer statement ruling out future use, the "use cannot be ruled out" keep condition of `rules/pipeline.md` "Retiring a tool" does not apply.
-- Consumer scan (Step 3, `tools/scan_change_consumers.py` one run per seed for all five public tools): candidates for each seed are the retired family itself and its own docstring usage lines; testmon state `used`. Whole-word `rg` additionally found the three helper docstrings (`tools/_mcp_capture_shapes.py:3`, `tools/_audit_capture_rules.py:3`, `tools/_mcp_capture_rules.py:3`), all comment mentions of the normalizer, not imports — resolved by retiring those files too (maintainer-approved).
+- Consumer scan (Step 3, `tools/scan_change_consumers.py` one run per seed for all five public tools): candidates for each seed are the retired family itself and its own docstring usage lines. Whole-word `rg` additionally found the three helper docstrings (`tools/_mcp_capture_shapes.py:3`, `tools/_audit_capture_rules.py:3`, `tools/_mcp_capture_rules.py:3`), all comment mentions of the normalizer, not imports — resolved by retiring those files too (maintainer-approved).
 - Dependency graphing: the concrete change list is the ten `Implementation Target Files` rows; deletion order follows import direction (importers first: driver; then `apply_audit_hand_decisions.py`, `write_audit_hand_decisions.py`, `rename_audit_slot_tests.py`, `normalize_audit_capture_tests.py`; then `_mcp_capture_shapes.py`, `_mcp_capture_rules.py`, `_audit_capture_views.py`; `tools/_audit_capture_rules.py` last as the base importee), with the row removal in the same change.
 - Historical analysis: each of the nine files has exactly one commit, `80e35a511` (2026-12-06, "feat(audit): route audit emission through the contract client"), inside neither the 30-day window nor any later change; `git log -S` evidence of non-use since then is recorded in the triage and retirement Plans. Single author across all nine commits.
 - Operational dependency inspection: the change deletes inert files; no MCP server, port, or DB path is touched, so `ss` and lock checks are `not affected: file deletion only`; no dependency changes, so `pip-audit` is not applicable. Persisted schema check: not applicable (no DDL, schema version, or migration).
@@ -145,8 +145,8 @@ Path B classification: ten target rows, nine of them deletions, exceeding the Pa
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Baseline capture: maintainer-answer check, default suite selection, sync check, drift gate | Pending | — | — | |
-| 2 | Retire the nine tools and their rows (release unit RU-01) | Pending | — | — | |
-| 3 | Verification and inventory record | Pending | — | — | |
+| 2 | Retire the nine tools and their rows (release unit RU-01) | In Progress | — | — |  |
+| 3 | Verification and inventory record | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -156,7 +156,16 @@ Path B classification: ten target rows, nine of them deletions, exceeding the Pa
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-111251_01_tools_apply_audit_test_conversion_loop.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-111251_02_tools_apply_audit_hand_decisions.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-111251_03_tools_write_audit_hand_decisions.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-111251_04_tools_rename_audit_slot_tests.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-111251_05_tools_normalize_audit_capture_tests.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-111251_06_tools__mcp_capture_shapes.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-111251_07_tools__mcp_capture_rules.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-111251_08_tools__audit_capture_views.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-111251_09_tools__audit_capture_rules.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-111251_10_tools_TOOL_DESCRIPTIONS.md.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -165,7 +174,7 @@ Path B classification: ten target rows, nine of them deletions, exceeding the Pa
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-072800
-- **Evidence revision**: 6177a79e267a311f7fed86a0394bd9ac8350ca78 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: d4342e9ef66f3438c5341c3709ede1b2fae4ee49
 - **Related target files**: `tools/apply_audit_test_conversion_loop.py`, `tools/apply_audit_hand_decisions.py`, `tools/write_audit_hand_decisions.py`, `tools/rename_audit_slot_tests.py`, `tools/normalize_audit_capture_tests.py`, `tools/_mcp_capture_shapes.py`, `tools/_mcp_capture_rules.py`, `tools/_audit_capture_views.py`, `tools/_audit_capture_rules.py`, `tools/TOOL_DESCRIPTIONS.md`
 
 ### Requirement Traceability
@@ -185,3 +194,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Constraints (the tools and their description rows are one release unit) | `tools/TOOL_DESCRIPTIONS.md` | 2, 3 | AC-003, AC-005 | `tests/tools/test_check_tool_descriptions_sync.py`, `tests/tools/test_find_tool.py` | Explicit in issue |
 | REQ-005 | Issue Testing Expectations | `tools/TOOL_DESCRIPTIONS.md` | 2, 3 | AC-003, AC-005 | `tests/tools/test_check_tool_descriptions_sync.py`, `tests/tools/test_find_tool.py` | Explicit in issue |
 | REQ-001 | Issue Unresolved Questions; maintainer answer recorded in Background | N/A: verification only, no file row | 1 | AC-001 | AC-001 check of the Background record before Phase 2 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-111251 -->

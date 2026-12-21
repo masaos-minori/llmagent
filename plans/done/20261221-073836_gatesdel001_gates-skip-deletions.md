@@ -34,7 +34,7 @@ Collect deleted paths as well, select gates with them through the existing patte
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tools/run_validation_gates.py` | Modify | `_changed_files` omits `D` from `--diff-filter=AMRC` (lines 137-138); `run_gate` expands the sentinel with matched changed paths (line 303); the summary call site must pass the deleted count | REQ-001, REQ-002, REQ-003 | `tools/run_validation_gates.py:137-138` carry `--diff-filter=AMRC`; line 303 computes `matched` for `_expand_changed_files` (checked in Step 3) | `tests/tools/test_run_validation_gates.py` | Verified |
+| `tools/run_validation_gates.py` | Modify | `_changed_files` omits `D` from `--diff-filter=AMRC` (`tools/run_validation_gates.py:137-138`); `run_gate` computes the per-gate expansion inputs (`tools/run_validation_gates.py:303`); the summary call site must pass the deleted count | REQ-001, REQ-002, REQ-003 | `tools/run_validation_gates.py:137-138` carry `--diff-filter=AMRC`; `tools/run_validation_gates.py:303` computes the expansion inputs (checked in Step 3) | `tests/tools/test_run_validation_gates.py` | Verified |
 | `tools/_validation_gate_report.py` | Modify | The summary lines print only `changed files: {len(changed)}` and need the deleted count | REQ-003 | `tools/_validation_gate_report.py:43` and `:65` print `changed files: {len(changed)}` (checked in Step 3) | `tests/tools/test_run_validation_gates.py` (`report.render_summary` cases at lines 1251-1288) | Verified |
 | `tests/tools/test_run_validation_gates.py` | Modify | Add the deletion-selection, existence-filter, rename-single-entry, and summary-count tests | REQ-004 | The file is the companion test and already drives gates through fixtures: `_fixture_repo_file` (line 928) and `report.render_summary` calls (lines 1251-1288) (checked in Step 3) | itself | Verified |
 
@@ -53,7 +53,7 @@ Collect deleted paths as well, select gates with them through the existing patte
 - `AC-005` (REQ-004): the existing test suite for these modules passes, and the fast gate on the current tree reports the same selections as before the change.
 
 ## Tests
-- `REQ-001`, `REQ-004`: deletion-only change under `tools/` (temporary git repository fixture, which the module's tests already use) selects the sync gate; skills-file deletion selects the reference gate; rename contributes a single entry.
+- `REQ-001`, `REQ-004`: deletion-only change under `tools/` (unit test calls `_changed_files` with `_git_diff_name_only` monkeypatched) selects the sync gate; skills-file deletion selects the reference gate; rename contributes a single entry.
 - `REQ-002`, `REQ-004`: a changed set holding a deleted `scripts/` path expands the `ruff` sentinel to existing paths only.
 - `REQ-003`, `REQ-004`: the rendered summary contains the deleted-path count.
 - `REQ-004`: manual run of `uv run python tools/run_validation_gates.py` in a scratch clone (under `/tmp/opencode`, never the working repository) with one deleted tool file — sync check selected.
@@ -64,7 +64,8 @@ N/A: the `rules/tool-gates.md` rows already name removal, so no covered instruct
 
 ## Assumptions
 - `git diff --name-only` detects renames by default on this host's git, so a rename appears as one `R` entry (new path) and adding `D` does not double-count it; the new rename test pins this.
-- The changed-list consumers (`adapt_coverage`, `adapt_ci_parity`) tolerate deleted entries; the targeted test run confirms it.
+- The changed-list consumer `adapt_coverage` tolerates deleted entries; the targeted test run confirms it.
+- `adapt_ci_parity` takes the gate list only, not the changed list, so deletions cannot reach it.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -81,8 +82,12 @@ N/A: the `rules/tool-gates.md` rows already name removal, so no covered instruct
 ## Design
 Path A classification: three target rows, direct verification in Step 3; the change is contained in the gate runner, its report module, and the companion test.
 
-- Pattern audit (the Issue's Unknown, resolved here): all `ROUTING_GATES` patterns were read (`tools/_validation_gate_defs.py:90-440`). Every pattern family that a deletion now matches is one whose `rules/tool-gates.md` row names removal as a trigger (`tools/**` line 26, `skills/**`/`rules/**`/`prompts/**`/`templates/**` line 29, `docs/**` rows, `plans/**`/`implementations/**` work-item rows, `scripts/**/*.py` size and drift rows). The `rename_doc` gate carries runtime placeholders `<old> <new>` (`tools/_validation_gate_defs.py:196-210`) and is reported `Not available` on any docs touch, deletions included — no new wrong selection. The `git diff --exit-code registry/manifests/` gate takes no file arguments. Only the `ruff` format/check commands carry the sentinel (`tools/_validation_gate_defs.py:714-715`), so the existence filter fully answers "no gate receives a deleted path".
-- Selection flow unchanged otherwise: `select_gates` (`tools/run_validation_gates.py:218-239`) matches patterns against the changed list; adding deletions feeds the same matcher. `_expand_changed_files` (line 198) is existence-filtered at its call site (line 303/308), keeping gates without the sentinel untouched.
+- Pattern audit (the Issue's Unknown, resolved here): all `ROUTING_GATES` patterns were read (`tools/_validation_gate_defs.py:84-773`). Every pattern family that a deletion now matches is one whose `rules/tool-gates.md` row names removal as a trigger (`tools/**` line 26, `skills/**`/`rules/**`/`prompts/**`/`templates/**` line 29, `docs/**` rows, `plans/**`/`implementations/**` work-item rows, `scripts/**/*.py` size and drift rows).
+  - The `rename_doc` gate carries runtime placeholders `<old> <new>` (`tools/_validation_gate_defs.py:203-211`) and is reported `Not available` on any docs touch, deletions included — no new wrong selection.
+  - The `check_canonical_source_registry` gate takes no file arguments (`tools/_validation_gate_defs.py:403-414`).
+  - The `diff-review` gate takes no file arguments either (`tools/_validation_gate_toolchain.py:174-180`).
+  - Only the ruff format/check commands carry the sentinel (`tools/_validation_gate_defs.py:714-715`), so the existence filter fully answers "no gate receives a deleted path".
+- Selection flow unchanged otherwise: `select_gates` (`tools/run_validation_gates.py:218-239`) matches patterns against the changed list; adding deletions feeds the same matcher. `_expand_changed_files` (`tools/run_validation_gates.py:198`) is existence-filtered at its call site (`tools/run_validation_gates.py:303-308`), keeping gates without the sentinel untouched.
 - Order preservation: `_changed_files` keeps its first-seen union order; `D` joins the existing `AMRC` filter in both the staged and the unstaged query.
 - Predictable fallout check (Step 3): module size — `tools/run_validation_gates.py` is 19,364 B and `tools/_validation_gate_defs.py` 23,091 B, both under the 32,768 B gate, and the edits are small additions, so no split row is needed; skill size `not affected: no covered instruction file gains text`; pinned counts — no test pins gate counts except the mapping-consistency test (`tools/run_validation_gates.py:425` output `OK: {len(ROUTING_GATES)} ... mapped`), which this Plan adds no gate to; tool inventory `not affected: no tool added or removed`; generated blocks `not affected`.
 - Validation quality baseline: `N/A: no scripts/ Python target` (`rules/toolchain.md` section 7 measures coverage only for `scripts/`).
@@ -103,7 +108,7 @@ Path A classification: three target rows, direct verification in Step 3; the cha
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
 |---|---|---|---|
-| `tools/run_validation_gates.py` | Unit (temporary git repository fixture) | `uv run pytest tests/tools/test_run_validation_gates.py -m "not integration and not production_paths_allowed" --randomly-seed=1234` then `--randomly-seed=0` | New deletion-selection, rename-single-entry, and existence-filter tests pass; existing tests pass |
+| `tools/run_validation_gates.py` | Unit (`_git_diff_name_only` monkeypatched) | `uv run pytest tests/tools/test_run_validation_gates.py -m "not integration and not production_paths_allowed" --randomly-seed=1234` then `--randomly-seed=0` | New deletion-selection, rename-single-entry, and existence-filter tests pass; existing tests pass |
 | `tools/_validation_gate_report.py` | Unit | same targeted run | Summary shows the deleted count; default rendering unchanged |
 | The runner end to end | Integration (scratch clone) | `git rm <tool file>; uv run python tools/run_validation_gates.py` in the scratch clone | `check_tool_descriptions_sync` selected; "changed files" count includes the deletion with its own deleted count; exit code follows the unchanged vocabulary |
 | Repository consistency | Gate run | `uv run python tools/run_validation_gates.py` and `uv run python tools/run_validation_gates.py drift` on the repository | Selections identical to the pre-change fast run; drift check exit `0` |
@@ -118,8 +123,8 @@ Path A classification: three target rows, direct verification in Step 3; the cha
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Summary count plumbing (report + report tests) | Pending | — | — | |
-| 2 | Deletion-aware selection and existence-filtered expansion (runner + tests) | Pending | — | — | |
+| 1 | Summary count plumbing (report + report tests) | In Progress | — | — |  |
+| 2 | Deletion-aware selection and existence-filtered expansion (runner + tests) | In Progress | — | — |  |
 | 3 | Verification: targeted runs, repository fast gate, scratch clone | Pending | — | — | |
 
 ### Blocker Log
@@ -130,7 +135,9 @@ Path A classification: three target rows, direct verification in Step 3; the cha
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-113045_01_tools_run_validation_gates.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-113045_02_tools__validation_gate_report.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-113045_03_tests_tools_test_run_validation_gates.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,7 +146,7 @@ Path A classification: three target rows, direct verification in Step 3; the cha
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-073836
-- **Evidence revision**: {to be recorded} — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: d4342e9ef66f3438c5341c3709ede1b2fae4ee49
 - **Related target files**: {to be listed} — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -154,3 +161,4 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Observed Behavior (the 'changed files: 0' report that hid the deletion) | `tools/_validation_gate_report.py` | 1 | AC-004 | `tests/tools/test_run_validation_gates.py` | Derived from confirmed evidence |
 | REQ-004 | Issue Required Changes (the fix must be covered by unit tests) | `tests/tools/test_run_validation_gates.py` | 1, 2 | AC-005 | `tests/tools/test_run_validation_gates.py` | Explicit in issue |
 
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-113045 -->

@@ -89,7 +89,7 @@ Path A classification: two target rows, both verified by direct reading and the 
 - Cycle-scope paragraph fix: the sentence "which is the filter of the section 7 coverage command and not the `repo_scan`-only line above" becomes a reference to "the full-suite command above" (same filter everywhere in section 6); the rest of the paragraph, the escalation table reference, and the `repo_scan` paragraph stay byte-identical (REQ-003).
 - Skill reference wording: "Run the repository's full suite once ... — run the section 6 filtered full-suite command of `rules/toolchain.md` — ...; run `-m integration` too only when ..." keeps the tool-selection sentence and the redirect sentence, deletes the spelled-out command, and swaps the parenthetical "not measured" clause for the figures. Headroom 0 is paid by the deleted command text (~99 B) minus the figures sentence; the net must be ≤ 0 (REQ-006, Assumption 3).
 - Figures wording in the skill: "The suite is large: measured 2026-12-20 on an 8-logical-CPU host it collected 20156 tests and took 179 s wall (897 s summed test time); all three figures depend on the host and on the archive size." The implementation step (REQ-007) replaces these numbers with the edit-day re-measurement (Step 3 collected 20214/20369, 155 deselected, on this 4-CPU host, 2026-12-21).
-- Overlap judgment (Step 8b, pre-recorded): the Frozen Plan `testdur001` (`plans/20261220-194523_testdur001_serial-test-duration-measurement.md`) also edits `rules/toolchain.md`. Compatible: it adds a duration row to the "Which test tool to use" table (`:148-156` area) and a caveat; this Plan edits the fenced command block (`:118-127`) and the cycle-scope paragraph (`:131-141`). No sentence is touched by both; implementation order is free.
+- Overlap judgment (Step 8b, pre-recorded): the archived Plan testdur001 (`plans/done/20261220-194523_testdur001_serial-test-duration-measurement.md`) also edits `rules/toolchain.md`. Compatible: it adds a duration row to the "Which test tool to use" table (`:148-156` area) and a caveat; this Plan edits the fenced command block (`:118-127`) and the cycle-scope paragraph (`:131-141`). No sentence is touched by both; implementation order is free.
 - Predictable fallout check (Step 3): pinned counts — none pin instruction-file text; the `tools/select_cycle_tests.py` docstring sentence (`:21`) becomes accurate with no edit; the two workflow-edge filter sentences stay true (Reference Files); `check_docs_cross_references`/`check_skills_references` see the new reference string `rules/toolchain.md` section 6, already the pattern used by the skill sentence at Step 10 today; generated blocks `not affected`; tool inventory `not affected`.
 - Validation quality baseline: `N/A: no scripts/ Python target` (`rules/toolchain.md` section 7 measures coverage only for `scripts/`).
 
@@ -127,9 +127,9 @@ N/A: no release unit (each phase validates alone: Phase 1 by the equality and un
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Canonical command in the rule (command + output sentence + paragraph fix) | Pending | — | — | |
-| 2 | Skill reference and figures (Step 10 wording) | Pending | — | — | |
-| 3 | Re-measurement and verification (edit-day figures + gates) | Pending | — | — | |
+| 1 | Canonical command in the rule (command + output sentence + paragraph fix) | In Progress | — | — |  |
+| 2 | Skill reference and figures (Step 10 wording) | In Progress | — | — |  |
+| 3 | Re-measurement and verification (edit-day figures + gates) | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -139,7 +139,8 @@ N/A: no release unit (each phase validates alone: Phase 1 by the equality and un
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-120057_01_rules_toolchain.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-120057_02_skills_python-test-and-fix_workflow.md.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -148,7 +149,7 @@ N/A: no release unit (each phase validates alone: Phase 1 by the equality and un
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-081001
-- **Evidence revision**: 6177a79e267a311f7fed86a0394bd9ac8350ca78 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: d4342e9ef66f3438c5341c3709ede1b2fae4ee49
 - **Related target files**: `rules/toolchain.md`, `skills/python-test-and-fix/workflow.md` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -165,3 +166,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Issue Constraints (skill and rule size ceilings, headroom recorded) | `skills/python-test-and-fix/workflow.md` | 2, 3 | AC-004, AC-005 | N/A | Explicit in issue |
 | REQ-007 | Issue AI Implementation Instruction (verify the measured numbers again on the day of the edit) | `skills/python-test-and-fix/workflow.md` | 2, 3 | AC-004, AC-005 | N/A | Explicit in issue |
 | REQ-005 | Issue Required Changes and Constraints (CI description unchanged) | N/A: verification only, no file row | 1 | AC-001 | Unchanged-text check on the section 7 and CI sentences | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-120057 -->

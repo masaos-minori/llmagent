@@ -95,7 +95,7 @@ Apply the three dispositions in one change: delete `tools/check_procedure_target
 Path A classification: four target rows (the kept-unchanged `set_cycle_rows.py` is decided evidence, not a change target), all dispositions verified directly in Step 3 with the recorded comparison runs, whole-word search, and git evidence.
 
 - Retirement mechanism: `git rm` is not used by policy here — the file is deleted in the working tree and the commit records it; the row removal lands in the same commit as the file removal per `rules/pipeline.md` `:33-34`. Evidence sentence for non-use goes into the `Tool lifecycle` paragraph.
-- Overlap judgment (Step 8b): the Frozen Plan `auditret001` (`plans/20261221-072800_auditret001_audit-tools-retire.md`) also modifies `tools/TOOL_DESCRIPTIONS.md`. Judged compatible: it removes the audit-conversion tool rows and its own lifecycle paragraph, this Plan touches the `check_procedure_target_existence` row, the `remove_list_lines` row, and adds a separate lifecycle paragraph; the row sets are disjoint and the lifecycle section takes independent appended paragraphs. No ordering dependency is created.
+- Overlap judgment (Step 8b): the Frozen Plan `auditret001` (`plans/done/20261221-072800_auditret001_audit-tools-retire.md`) also modifies `tools/TOOL_DESCRIPTIONS.md`. Judged compatible: it removes the audit-conversion tool rows and its own lifecycle paragraph, this Plan touches the `check_procedure_target_existence` row, the `remove_list_lines` row, and adds a separate lifecycle paragraph; the row sets are disjoint and the lifecycle section takes independent appended paragraphs. No ordering dependency is created.
 - `set_cycle_rows.py` keep rationale: its originating plan is finished, but the tool is general (cycle-scoped row writer + archive step, `update_status_table` based) and was already kept unwired under rule R2 by the `toolinv001` triage; the amem008 attribution removes the "written for one plan" doubt rather than making the tool batch-specific.
 - `remove_list_lines.py` wording: replace "A running work list (for example `memo3.md`)" with a named-file-free phrase ("An owner-maintained Markdown work-list file at the repository root"), keeping every other docstring sentence; the `TOOL_DESCRIPTIONS.md` row already matches this scope and is only re-read for agreement.
 - Predictable fallout check (Step 3): module size gates — `remove_list_lines.py` 2690 B, new test file small, all under limits; `tools/TOOL_DESCRIPTIONS.md` is not a measured module; pinned counts — no test pins the tool count in `tools/` other than `check_tool_descriptions_sync.py`, which this change keeps in agreement; skill size `not affected`; generated blocks `not affected`. The `set_cycle_rows.py` `--memo` default `memo3.md` stays: `memo3.md` exists at HEAD (untracked, owner-maintained), so the default is functional, and changing it is out of the recorded decision.
@@ -135,9 +135,9 @@ N/A: no release unit (each phase validates alone: Phase 1 by the sync and drift 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retirement (file + row + sync/drift) | Pending | — | — | |
-| 2 | Kept-tool wording and test (`remove_list_lines.py` + companion) | Pending | — | — | |
-| 3 | Disposition records and verification (lifecycle paragraph + gates) | Pending | — | — | |
+| 1 | Retirement (file + row + sync/drift) | In Progress | — | — |  |
+| 2 | Kept-tool wording and test (`remove_list_lines.py` + companion) | In Progress | — | — |  |
+| 3 | Disposition records and verification (lifecycle paragraph + gates) | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -147,7 +147,10 @@ N/A: no release unit (each phase validates alone: Phase 1 by the sync and drift 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-115257_01_tools_check_procedure_target_existence.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261221-115257_02_tools_remove_list_lines.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-115257_03_tools_TOOL_DESCRIPTIONS.md.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261221-115257_04_tests_tools_test_remove_list_lines.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -156,7 +159,7 @@ N/A: no release unit (each phase validates alone: Phase 1 by the sync and drift 
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-080115
-- **Evidence revision**: 6177a79e267a311f7fed86a0394bd9ac8350ca78 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: d4342e9ef66f3438c5341c3709ede1b2fae4ee49
 - **Related target files**: `tools/check_procedure_target_existence.py`, `tools/remove_list_lines.py`, `tools/TOOL_DESCRIPTIONS.md`, `tests/tools/test_remove_list_lines.py` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -175,3 +178,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Implementation Intent and Required Changes (keep with corrected description; tests if kept and changed) | `tests/tools/test_remove_list_lines.py` | 2 | AC-002 | `tests/tools/test_remove_list_lines.py` | Explicit in issue |
 | REQ-005 | Issue AI Implementation Instruction (re-run the comparison on two further procedures) | N/A: verification only, no file row | 3 | AC-004 | Background comparison-run record check before the cycle report | Explicit in issue |
 | REQ-006 | Issue Constraints (do not wire any tool into a skill or gate) | N/A: verification only, no file row | 3 | AC-005 | Diff inspection: no skill/rule/hook mapping changed | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-115257 -->

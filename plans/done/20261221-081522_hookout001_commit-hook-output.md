@@ -10,7 +10,7 @@ Low
 - **Dependencies**: N/A: none
 
 ## Background
-- Fact (Step 3, 2026-12-21 at HEAD `6177a79e2`): Phase 6 opens with the bare command `git commit -m "<type>[(<scope>)]: <summary>" -m "<body>" -m "<trailer>"` (`skills/git-commit-and-sync/workflow.md:202-204`) and gives no output-reading instruction; the recovery list ("Read the hook output and fix the cause", `:231-234`) and the `--no-verify` prohibition sentence (`:228`) already exist. The Issue's description of Phase 6 holds verbatim.
+- Fact (Step 3, 2026-12-21 at HEAD `6177a79e2`): Phase 6 opens with the bare command `git commit -m "<type>[(<scope>)]: <summary>" -m "<body>" -m "<trailer>"` (`skills/git-commit-and-sync/workflow.md:202-204`) and gives no output-reading instruction; the recovery list ("Read the hook output and fix the cause", `:232-235`) and the `--no-verify` prohibition sentence (`:226-227`) already exist. The Issue's description of Phase 6 holds verbatim.
 - Step 3 scratch verification (outside the repository tree, `/tmp/opencode/hookout_scratch/repoA`, pre-commit 4.6.0 installed via the repository venv, local script hooks):
   - Failing hook in the middle of the list: the raw commit printed `(no files to check)Skipped`, `Failed` plus `- hook id: mid-fail`, `- exit code: 3`, the hook's error line, and `Passed` (exit 1). The filtered form `git commit -m "..." 2>&1 | grep -vE '(Passed|Skipped)$'` kept exactly the `Failed` block and the error text (dropping the `Skipped` and `Passed` lines), and `rc=${PIPESTATUS[0]}` reported 1; `test $rc -eq 0` ended the snippet with exit 1.
   - Passing commit (failing hook removed): the filtered form kept only git's own status lines (`[master (root-commit) 07ce8be] ...`), `rc` 0, snippet exit 0.
@@ -39,7 +39,7 @@ Rewrite the Phase 6 command block into the verified three-line form (commit pipe
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `skills/git-commit-and-sync/workflow.md` | Modify Phase 6: replace the bare commit command block with the verified filtered three-line form and rewrite the foreground-run and stop-on-failure sentences to carry the filter and exit-status rule | Phase 6 has no output-reading instruction and the verbose default output is its only form today | REQ-001, REQ-002, REQ-004, REQ-005; AC-001..AC-004 | Command block `:202-204`, prohibition `:228`, recovery list `:231-234`; scratch verification of both cases recorded in Background; 22559 B at its baseline row, headroom 0 (all checked in Step 3 at HEAD `6177a79e2`) | `check_skill_size.py --headroom`, `check_skills_references.py`, scratch-repo runs | Verified |
+| `skills/git-commit-and-sync/workflow.md` | Modify Phase 6: replace the bare commit command block with the verified filtered three-line form and rewrite the foreground-run and stop-on-failure sentences to carry the filter and exit-status rule | Phase 6 has no output-reading instruction and the verbose default output is its only form today | REQ-001, REQ-002, REQ-004, REQ-005; AC-001..AC-004 | Command block `:202-204`, prohibition `:226-227`, recovery list `:232-235`; scratch verification of both cases recorded in Background; 22559 B at its baseline row, headroom 0 (all checked in Step 3 at HEAD `6177a79e2`, line cites re-confirmed at HEAD `d4342e9ef`) | `check_skill_size.py --headroom`, `check_skills_references.py`, scratch-repo runs | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Requirement |
@@ -119,7 +119,7 @@ N/A: no release unit (each phase validates alone: Phase 1 against the scratch ca
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Scratch re-verification (pass and failing-hook cases) | Pending | — | — | |
-| 2 | Phase 6 wording (filtered form + size budget) | Pending | — | — | |
+| 2 | Phase 6 wording (filtered form + size budget) | In Progress | — | — |  |
 | 3 | Verification (scratch re-run + gates) | Pending | — | — | |
 
 ### Blocker Log
@@ -130,7 +130,7 @@ N/A: no release unit (each phase validates alone: Phase 1 against the scratch ca
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-120553_01_skills_git-commit-and-sync_workflow.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,7 +139,7 @@ N/A: no release unit (each phase validates alone: Phase 1 against the scratch ca
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-081522
-- **Evidence revision**: 6177a79e267a311f7fed86a0394bd9ac8350ca78 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: d4342e9ef66f3438c5341c3709ede1b2fae4ee49
 - **Related target files**: `skills/git-commit-and-sync/workflow.md` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -154,3 +154,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue Constraints (no `--no-verify` or hook-skipping) and Out of Scope (hook configuration) | `skills/git-commit-and-sync/workflow.md` | 2 | AC-001, AC-002, AC-003, AC-004 | N/A | Explicit in issue |
 | REQ-003 | Issue Required Changes and AI Implementation Instruction (verify the filter on a scratch repository first) | N/A: verification only, no file row | 1 | AC-002 | Scratch re-runs recorded in Phase 1 and Phase 3 | Explicit in issue |
 | REQ-006 | Issue Unresolved Question (check the installed version's options) | N/A: verification only, no file row | — | AC-005 | Background record of the `pre-commit run --help` check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-120553 -->

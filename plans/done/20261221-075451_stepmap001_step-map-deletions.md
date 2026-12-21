@@ -38,7 +38,7 @@ Use the structured data first: a cited target row whose Change Responsibility st
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tools/propose_step_mapping.py` | Modify | Verb lists (`:49`, `:65`), tokenizer (`:164-172`), kind/classify logic (`:176-232`), and gap building (`:343`) all implement the guessed mapping this Plan fixes | REQ-001, REQ-002, REQ-003, REQ-005 | Verb tuples at `:49-77`; `_item_kind` first-word rule at `:176-186`; `classify` mixture rule at `:216-232`; gap line at `:343`; tool size 12947 B, under the 32768 B gate and not in `tools/check_module_size_tools_baseline.txt` (all checked in Step 3) | `tests/tools/test_propose_step_mapping.py` | Verified |
+| `tools/propose_step_mapping.py` | Modify | Verb lists (`:49`, `:65`), tokenizer (pattern `_WORD` at `:103`, applied at `:164-173`), kind/classify logic (`:176-232`), and gap building (`:343`) all implement the guessed mapping this Plan fixes | REQ-001, REQ-002, REQ-003, REQ-005 | Verb tuples at `:49-77`; `_item_kind` first-word rule at `:176-186`; `classify` mixture rule at `:216-232`; gap line at `:343`; tool size 12947 B, under the 32768 B gate and not in `tools/check_module_size_tools_baseline.txt` (all checked in Step 3) | `tests/tools/test_propose_step_mapping.py` | Verified |
 | `tests/tools/test_propose_step_mapping.py` | Modify | Companion must pin the `Delete`-row rule, the three verb decisions, the preserved `uncertain` shapes, and the toolretire001 regression | REQ-001, REQ-002, REQ-003, REQ-004 | Companion exists with 16 test definitions (`grep -c` in Step 3) | itself | Verified |
 | `skills/plan-to-implementation-procedure/workflow.md` | Modify | One sentence in the Step 4 mapping rule so the written rule matches the tool's structured-data behavior | REQ-006 | The rule text at `skills/plan-to-implementation-procedure/workflow.md:425-430`; file is 30904 B, under the 32768 B skill-size gate (checked in Step 3) | `tests/tools/test_check_skills_references.py` gates, not a behavior test | Verified |
 
@@ -105,7 +105,7 @@ Path A classification: three target rows, direct verification in Step 3 with the
    - [ ] Add `retire` to `MODIFY_VERBS`; `present`, `ask`, `re-run` to `CHECK_VERBS`; fix the tokenizer to keep hyphenated verbs (REQ-002; File Path `tools/propose_step_mapping.py`)
    - [ ] Add the companion tests listed in Tests, run them once against the pre-change verdicts for the fail-first evidence, then against the new code (REQ-001..REQ-004; File Path `tests/tools/test_propose_step_mapping.py`)
 3. **Phase 3: Skill sentence, measurement, and verification**
-   - [ ] Add the one sentence to the Step 4 mapping rule (`skills/plan-to-implementation-procedure/workflow.md:425-430` area) recording the `Delete`-row rule (REQ-006; File Path `skills/plan-to-implementation-procedure/workflow.md`)
+   - [ ] Add the one sentence to the Step 4 mapping rule (`skills/plan-to-implementation-procedure/workflow.md:425-430` area) recording the Delete-row rule (REQ-006; File Path `skills/plan-to-implementation-procedure/workflow.md`)
    - [ ] Re-run the measurement loop over the 207-file population, diff against the Phase 1 record, and list every changed Plan verdict for the cycle report (REQ-007, AC-005)
    - [ ] Run `uv run pytest tests/tools/test_propose_step_mapping.py tests/tools/test_finish_plan_procedures.py -m "not integration and not production_paths_allowed"`, `uv run python tools/propose_step_mapping.py plans/done/20261220-112906_toolretire001_retire-unreferenced-tools.md` (expect `uncertain=0 gaps=0`, exit `0`), `ruff format`, `ruff check`, `mypy` on the tool, `uv run python tools/check_skill_size.py`, `uv run python tools/check_skills_references.py`, and `uv run python tools/run_validation_gates.py` (REQ-004, REQ-005, AC-001, AC-004)
    - N/A deploy step: no `scripts/` or `config/` change, so `skills/deploy/SKILL.md` hand-off does not apply.
@@ -134,8 +134,8 @@ Path A classification: three target rows, direct verification in Step 3 with the
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Before-change measurement capture (loop + toolretire001 baseline) | Pending | — | — | |
-| 2 | Structured-data mapping and verbs (tool + companion tests, RU-01) | Pending | — | — | |
-| 3 | Skill sentence, measurement diff, and verification runs | Pending | — | — | |
+| 2 | Structured-data mapping and verbs (tool + companion tests, RU-01) | In Progress | — | — |  |
+| 3 | Skill sentence, measurement diff, and verification runs | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -145,7 +145,9 @@ Path A classification: three target rows, direct verification in Step 3 with the
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261221-114656_01_tools_propose_step_mapping.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-114656_02_tests_tools_test_propose_step_mapping.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-114656_03_skills_plan-to-implementation-procedure_workflow.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -154,7 +156,7 @@ Path A classification: three target rows, direct verification in Step 3 with the
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-075451
-- **Evidence revision**: 6177a79e267a311f7fed86a0394bd9ac8350ca78 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: d4342e9ef66f3438c5341c3709ede1b2fae4ee49
 - **Related target files**: `tools/propose_step_mapping.py`, `tests/tools/test_propose_step_mapping.py`, `skills/plan-to-implementation-procedure/workflow.md` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -173,3 +175,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Required Changes (toolretire001-shape regression test) | `tests/tools/test_propose_step_mapping.py` | 2 | AC-001 | `tests/tools/test_propose_step_mapping.py` | Explicit in issue |
 | REQ-006 | Issue Documentation Impact (one sentence; decided in this Plan) | `skills/plan-to-implementation-procedure/workflow.md` | 3 | AC-004 | `tests/tools/test_check_skills_references.py` | Explicit in issue |
 | REQ-007 | Issue AI Implementation Instruction and Unresolved Questions (measure before/after) | N/A: verification only, no file row | 1, 3 | AC-005 | Before/after measurement loop over the 207 archived Delete-row Plans | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261221-114656 -->
