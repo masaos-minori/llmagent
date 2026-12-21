@@ -68,9 +68,9 @@ N/A: revert the commit; no persisted state changes.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the batch index, the saved-event update, the deadline check, and the completion result | Pending | — | — | Implement after the memrev002 procedure for this module |
-| 2 | Tests are added by the row-4 document (`test_memory_layer.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the batch index, the saved-event update, the deadline check, and the completion result | Completed | 20261221-154237 | 20261221-154252 | Implement after the memrev002 procedure for this module Files: scripts/agent/memory/ingestion.py (index builder takes repository/branch args so the single-use path keeps event.repository/branch) |
+| 2 | Tests are added by the row-4 document (`test_memory_layer.py`) | Completed | 20261221-155338 | 20261221-155338 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-155338 | 20261221-155338 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

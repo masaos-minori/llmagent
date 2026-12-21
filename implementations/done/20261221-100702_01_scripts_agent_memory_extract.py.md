@@ -65,9 +65,9 @@ N/A: revert the commit; rows saved with timestamps remain valid (the schema acce
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `now_iso` import and stamp the three fields in `_make_event` | Pending | — | — | |
-| 2 | Add the timestamp-shape and recency-boost tests to `test_memory_extract.py` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the `now_iso` import and stamp the three fields in `_make_event` | Completed | 20261221-104336 | 20261221-104356 | Files: scripts/agent/memory/extract.py, tests/agent/memory/test_memory_extract.py; stale check clean |
+| 2 | Add the timestamp-shape and recency-boost tests to `test_memory_extract.py` | Completed | 20261221-104356 | 20261221-104356 | targeted: test_memory_extract.py 37 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-105019 | 20261221-105019 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -60,8 +60,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the scan-count, intra-batch, first-match, deadline, and facade cases | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the scan-count, intra-batch, first-match, deadline, and facade cases | Completed | 20261221-154333 | 20261221-154406 | Files: tests/agent/memory/test_memory_layer.py (facade assertion follows the new 4-arg signature) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-155338 | 20261221-155338 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

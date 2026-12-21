@@ -66,9 +66,9 @@ N/A: revert the commit; an unrecorded mark only causes a later retry.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pass the callable, gate the finalized mark on completion, and warn on a partial run | Pending | — | — | Re-check `on_session_stop` doubles first (see Assumptions) |
-| 2 | Add the partial, complete, and callable cases to `test_session_persister.py` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Pass the callable, gate the finalized mark on completion, and warn on a partial run | Completed | 20261221-154307 | 20261221-154328 | Re-check `on_session_stop` doubles first (see Assumptions) Files: scripts/agent/session_persister.py, tests/agent/test_session_persister.py |
+| 2 | Add the partial, complete, and callable cases to `test_session_persister.py` | Completed | 20261221-154328 | 20261221-154328 | targeted: test_session_persister.py 44 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-155338 | 20261221-155338 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

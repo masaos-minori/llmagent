@@ -59,8 +59,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the empty-versus-populated `event_time` case | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the empty-versus-populated `event_time` case | Completed | 20261221-104419 | 20261221-104429 | Files: tests/db/test_episodic_retention.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-104429 | 20261221-104429 | targeted: test_episodic_retention.py 27 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

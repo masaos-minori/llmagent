@@ -67,9 +67,9 @@ N/A: revert the commit; rows persisted under the new rule remain valid.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `event_type` term and update both docstrings | Pending | — | — | |
-| 2 | Add and extend the dedup cases in `test_memory_layer.py` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the `event_type` term and update both docstrings | Completed | 20261221-105117 | 20261221-105842 | Files: scripts/agent/memory/ingestion.py, tests/agent/memory/test_memory_layer.py docs/code edit applied |
+| 2 | Add and extend the dedup cases in `test_memory_layer.py` | Completed | 20261221-105142 | 20261221-105142 | targeted: test_memory_layer.py 47 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-105849 | 20261221-105849 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

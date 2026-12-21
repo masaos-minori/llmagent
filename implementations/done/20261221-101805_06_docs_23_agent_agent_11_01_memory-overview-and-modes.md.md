@@ -53,8 +53,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the single-scan and deadline paragraph | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the single-scan and deadline paragraph | Completed | 20261221-154412 | 20261221-154429 | docs paragraph added |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261221-155338 | 20261221-155338 | full suite and diff-cover passed (memrev004 batch) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

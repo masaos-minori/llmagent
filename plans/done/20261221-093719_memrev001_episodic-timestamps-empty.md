@@ -134,8 +134,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core change: stamp timestamps in `_make_event`, document `updated_at` semantics | In Progress | — | — |  |
-| 2 | Tests: extract assertions, real-database round trip, retention age clock | In Progress | — | — |  |
+| 1 | Core change: stamp timestamps in `_make_event`, document `updated_at` semantics | Completed | — | 20261221-105030 |  |
+| 2 | Tests: extract assertions, real-database round trip, retention age clock | Completed | — | 20261221-105030 |  |
 | 3 | Deployment and verification: targeted pytest, validation gates, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -146,9 +146,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-100702_01_scripts_agent_memory_extract.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-100702_02_scripts_agent_memory_write_ops.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-100702_05_tests_db_test_episodic_retention.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-100702_01_scripts_agent_memory_extract.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-100702_02_scripts_agent_memory_write_ops.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-100702_05_tests_db_test_episodic_retention.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

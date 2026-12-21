@@ -1,15 +1,15 @@
 ## Goal
-- State in the data-model page that exact dedup compares the normalized content hash and the event type (REQ-005; line 57).
+- State in the overview that an identical event of the same type increments the recurrence of the existing event (REQ-005; line 119).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: one statement in `docs/23_agent/agent_11_02_memory-gate-data-model-search.md`.
-- Plan: `plans/20261221-094011_memrev002_dedup-ignores-event-type.md`, row 6.
+- In scope: one statement in `docs/23_agent/agent_11_01_memory-overview-and-modes.md`.
+- Plan: `plans/20261221-094011_memrev002_dedup-ignores-event-type.md`, row 5.
 
 ## Assumptions
 - Sequencing: implement after the ingestion procedure of this Plan (`implementations/20261221-101300_02_scripts_agent_memory_ingestion.py.md`), so the documented behavior exists when the page says it.
-- No other Plan targets this page.
+- Compatible overlap: the memrev004 Plan also edits this page (the shutdown-time scan sentence); it depends on this Plan and edits a different sentence.
 
 ## Design decisions
 - Change only the sentence that states the dedup condition; keep the surrounding wording and links.
@@ -20,13 +20,13 @@ N/A: documentation-only wording change.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_11_02_memory-gate-data-model-search.md`
+`docs/23_agent/agent_11_01_memory-overview-and-modes.md`
 
 ### Procedure
-1. In the write-path paragraph at line 57, change "exact dedup compares the normalized content hash of the new event" so the compared key is the normalized content hash and the event type of the new event.
+1. In the sentence at line 119 ("Automatic extraction (`on_session_stop`) first compares normalized content hashes"), replace "an identical event increments" with "an identical event of the same type increments".
 
 ### Method
-- Read the line again before editing (`rg -n "exact dedup compares" docs/23_agent/agent_11_02_memory-gate-data-model-search.md`) and replace only that sentence.
+- Read the line again before editing (`rg -n "identical event" docs/23_agent/agent_11_01_memory-overview-and-modes.md`) and replace only that sentence.
 
 ### Details
 - Do not edit generated blocks, the registry, or other pages; the generated reference lists symbols by name and does not change.
@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the dedup statement | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Update the dedup statement | Completed | 20261221-105149 | 20261221-105842 | docs/code edit applied |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261221-105849 | 20261221-105849 | full suite and diff-cover passed (memrev002 batch) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +75,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261221-094011_memrev002_dedup-ignores-event-type.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261221-101300
-- **Related target files**: `docs/23_agent/agent_11_02_memory-gate-data-model-search.md`
+- **Related target files**: `docs/23_agent/agent_11_01_memory-overview-and-modes.md`

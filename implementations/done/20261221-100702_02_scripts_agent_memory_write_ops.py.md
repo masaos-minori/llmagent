@@ -65,9 +65,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the `_build_event_params` and `save_event` docstrings | Pending | — | — | |
-| 2 | Add the real-database round-trip test to `test_memory_vec_session.py` | Pending | — | — | Caveat: skipped when `vec0.so` is absent; host availability unknown |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the `_build_event_params` and `save_event` docstrings | Completed | 20261221-104409 | 20261221-104419 | Files: scripts/agent/memory/write_ops.py (docstrings), tests/agent/memory/test_memory_vec_session.py |
+| 2 | Add the real-database round-trip test to `test_memory_vec_session.py` | Completed | 20261221-104419 | 20261221-104419 | Caveat: skipped when `vec0.so` is absent; host availability unknown targeted: test_memory_vec_session.py 9 passed (vec0.so present on this host) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-105019 | 20261221-105019 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

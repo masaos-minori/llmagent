@@ -126,9 +126,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: exclusion contract in `search`, `session_id` forwarded, helper deleted | In Progress | — | — |  |
-| 2 | Tests: injection double and cases, retriever cap case | In Progress | — | — |  |
-| 3 | Documentation, deployment, and verification | In Progress | — | — |  |
+| 1 | Core logic: exclusion contract in `search`, `session_id` forwarded, helper deleted | Completed | — | 20261221-154137 |  |
+| 2 | Tests: injection double and cases, retriever cap case | Completed | — | 20261221-154137 |  |
+| 3 | Documentation, deployment, and verification | Completed | — | 20261221-154137 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -138,10 +138,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-101543_01_scripts_agent_memory_retriever.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-101543_02_scripts_agent_memory_injection.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-101543_05_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261221-101543_06_docs_23_agent_agent_11_03_memory-module-reference.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-101543_01_scripts_agent_memory_retriever.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-101543_02_scripts_agent_memory_injection.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-101543_05_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261221-101543_06_docs_23_agent_agent_11_03_memory-module-reference.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

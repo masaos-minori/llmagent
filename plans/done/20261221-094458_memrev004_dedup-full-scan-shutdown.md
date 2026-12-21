@@ -134,9 +134,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: batch index, deadline guard, completion result, facade, persister | In Progress | — | — |  |
-| 2 | Tests: ingestion and persister cases | In Progress | — | — |  |
-| 3 | Documentation, deployment, and verification | In Progress | — | — |  |
+| 1 | Core logic: batch index, deadline guard, completion result, facade, persister | Completed | — | 20261221-155349 |  |
+| 2 | Tests: ingestion and persister cases | Completed | — | 20261221-155349 |  |
+| 3 | Documentation, deployment, and verification | Completed | — | 20261221-155349 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -146,11 +146,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-101805_01_scripts_agent_memory_ingestion.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-101805_02_scripts_agent_memory_services.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-101805_03_scripts_agent_session_persister.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-101805_04_tests_agent_memory_test_memory_layer.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-101805_06_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-101805_01_scripts_agent_memory_ingestion.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-101805_02_scripts_agent_memory_services.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-101805_03_scripts_agent_session_persister.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-101805_04_tests_agent_memory_test_memory_layer.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-101805_06_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the dedup statement | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Update the dedup statement | Completed | 20261221-105149 | 20261221-105843 | docs/code edit applied |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261221-105849 | 20261221-105849 | full suite and diff-cover passed (memrev002 batch) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

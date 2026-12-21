@@ -65,9 +65,9 @@ N/A: revert the commit; rows stored `resolved` stay valid.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Import `ResolutionState` and derive the state in `_make_event` | Pending | — | — | Implement after the memrev001 procedure for the same function |
-| 2 | Add the resolution-state cases to `test_memory_extract.py` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Import `ResolutionState` and derive the state in `_make_event` | Completed | 20261221-105106 | 20261221-105842 | Implement after the memrev001 procedure for the same function Files: scripts/agent/memory/extract.py, tests/agent/memory/test_memory_extract.py docs/code edit applied |
+| 2 | Add the resolution-state cases to `test_memory_extract.py` | Completed | 20261221-105117 | 20261221-105117 | targeted: test_memory_extract.py 40 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261221-105849 | 20261221-105849 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

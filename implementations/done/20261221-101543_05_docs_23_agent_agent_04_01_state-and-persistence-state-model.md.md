@@ -53,8 +53,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the ownership sentence | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Update the ownership sentence | Completed | 20261221-110009 | 20261221-110034 | docs sentence updated |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261221-154137 | 20261221-154137 | full suite and diff-cover passed (memrev003 batch) Reopened: batch full suite failed; not yet closed; full suite and diff-cover passed (memrev003 batch, after fixing 2 out-of-scope test doubles) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

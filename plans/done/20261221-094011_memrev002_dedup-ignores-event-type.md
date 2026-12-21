@@ -136,9 +136,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core logic: resolution state in `_make_event`, type-aware key in `_find_exact_hash_duplicate` | In Progress | — | — |  |
-| 2 | Tests: resolution-state assertions and type-aware dedup cases | In Progress | — | — |  |
-| 3 | Documentation, deployment, and verification | In Progress | — | — |  |
+| 1 | Core logic: resolution state in `_make_event`, type-aware key in `_find_exact_hash_duplicate` | Completed | — | 20261221-105900 |  |
+| 2 | Tests: resolution-state assertions and type-aware dedup cases | Completed | — | 20261221-105900 |  |
+| 3 | Documentation, deployment, and verification | Completed | — | 20261221-105900 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -148,11 +148,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-101300_01_scripts_agent_memory_extract.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-101300_02_scripts_agent_memory_ingestion.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-101300_05_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261221-101300_06_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261221-101300_07_docs_23_agent_agent_11_03_memory-module-reference.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-101300_01_scripts_agent_memory_extract.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-101300_02_scripts_agent_memory_ingestion.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-101300_05_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261221-101300_06_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261221-101300_07_docs_23_agent_agent_11_03_memory-module-reference.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
