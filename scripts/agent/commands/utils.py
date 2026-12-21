@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from typing import overload
 
 from agent.commands.exceptions import CommandValidationError
 
@@ -49,6 +50,28 @@ def parse_command_args(tokens: list[str]) -> ParsedArgs:
             result.positional.append(t)
             i += 1
     return result
+
+
+@overload
+def parse_int_arg(
+    raw: str | bool | None,
+    *,
+    usage: str,
+    default: int,
+    minimum: int | None = None,
+    maximum: int | None = None,
+) -> int: ...
+
+
+@overload
+def parse_int_arg(
+    raw: str | bool | None,
+    *,
+    usage: str,
+    default: None = None,
+    minimum: int | None = None,
+    maximum: int | None = None,
+) -> int | None: ...
 
 
 def parse_int_arg(

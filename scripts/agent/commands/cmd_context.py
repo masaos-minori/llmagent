@@ -188,7 +188,6 @@ class _ContextMixin(TokenDisplay, MixinBase):
         except CommandValidationError:
             self._out.write_validation_error("/history [n]")
             return
-        assert n is not None
         ctx = self._ctx
         turns = [m for m in ctx.conv.history if m["role"] in ("user", "assistant")]
         recent = turns[-n:]

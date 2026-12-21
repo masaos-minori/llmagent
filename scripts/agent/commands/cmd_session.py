@@ -111,7 +111,6 @@ class _SessionMixin(MixinBase):
         except CommandValidationError:
             self._out.write_validation_error("/session list [n]")
             return
-        assert limit is not None
         raw_rows = self._ctx.session.list_sessions(limit)
         if not raw_rows:
             self._out.write_no_data("No sessions found")

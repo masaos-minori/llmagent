@@ -134,6 +134,17 @@ entries:
 - file: scripts/agent/commands/utils.py
   kind: function
   name: parse_int_arg
+  signature: def parse_int_arg(raw, *, usage, default, minimum, maximum) -> int
+  summary: "\u2014"
+- file: scripts/agent/commands/utils.py
+  kind: function
+  name: parse_int_arg
+  signature: def parse_int_arg(raw, *, usage, default, minimum, maximum) -> int |
+    None
+  summary: "\u2014"
+- file: scripts/agent/commands/utils.py
+  kind: function
+  name: parse_int_arg
   signature: def parse_int_arg(raw, *, usage, default, minimum, maximum) -> int |
     None
   summary: Parse a command argument into an int, raising on invalid or out-of-range

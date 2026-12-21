@@ -54,6 +54,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/commands/token_display.py` | `TokenDisplay` | `class TokenDisplay` | Provides token count display methods. |
 | `scripts/agent/commands/utils.py` | `ParsedArgs` | `class ParsedArgs` | Structured result of command argument parsing. |
 |  | `parse_command_args` | `def parse_command_args(tokens) -> ParsedArgs` | Parse command tokens into a structured ParsedArgs. |
+|  | `parse_int_arg` | `def parse_int_arg(raw, *, usage, default, minimum, maximum) -> int` | — |
+|  | `parse_int_arg` | `def parse_int_arg(raw, *, usage, default, minimum, maximum) -> int \| None` | — |
 |  | `parse_int_arg` | `def parse_int_arg(raw, *, usage, default, minimum, maximum) -> int \| None` | Parse a command argument into an int, raising on invalid or out-of-range input. |
 | `scripts/agent/repository_context/framing.py` | `frame` | `def frame(section) -> str` | Return the framed reference block for one selected section. |
 | `scripts/agent/repository_context/loader.py` | `RepositoryContextError` | `class RepositoryContextError` | One failure type for the package, naming the configured key and the stage. |
