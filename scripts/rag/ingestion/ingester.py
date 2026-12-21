@@ -175,7 +175,7 @@ class RagIngester:
         self._registered_dir: Path = rag_src_dir / "registered"
         self._embed_url: str = build_embed_url(cfg["embed_url"])
         self._embed_retry: int = int(cfg["embed_retry"])
-        self._embed_workers: int = int(cfg.get("embed_workers", 4))
+        self._embed_workers: int = int(cfg.get("embed_workers", 8))
         # DB settings loaded from ingester.toml
         self._rag_db_path: str = str(cfg.get("rag_db_path", ""))
         self._sqlite_vec_so: str = str(cfg.get("sqlite_vec_so", ""))
