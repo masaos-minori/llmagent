@@ -427,7 +427,7 @@ modifies a file, treat it as unmapped and report it.
 step N, once every `Implementation Target Files` row it cites has an outcome, mark row N
 `In Progress` if any of those rows' procedure document was newly generated this cycle,
 or `Completed` if every one was matched as `Already implemented`. If a `File Path` is
-modified by no step, report `Plan Gap: no Implementation step modifies {path}`. Use `uv run python tools/manage_workitem_stage.py set-step-status
+modified by no step, report `Plan Gap: no Implementation step modifies {path}`. A cited row whose Change Responsibility starts with `Delete` counts as modified by the step that cites it, because only a citing step can delete the file; such a row cited by no step stays a gap candidate. Use `uv run python tools/manage_workitem_stage.py set-step-status
 plan {plan_path} --step {N} {status}` (not `--description`, which updates only the
 first row whose Description contains the text), not the table directly. This is
 separate from each document's own Execution Status table and `code-implementation`'s later
