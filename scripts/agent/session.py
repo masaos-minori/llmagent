@@ -108,24 +108,32 @@ class AgentSession:
         """
         self._degraded = False
 
-    def memory_finalized_count(self, session_id: int) -> int:
-        """Return how many history messages were already memory-finalized.
+    def memory_finalized_marker(self, session_id: int) -> int:
+        """Return the high-water ``message_id`` boundary finalized for ``session_id``.
 
-        Memory extraction creates fresh entries on every run, so a session
-        finalized at a transition must not be finalized again from the same
-        history at exit (0 when the session was never finalized).
+        The record is a per-session boundary marker, not a length: message ids
+        are monotonic across compression re-inserts and re-entry, so a finalized
+        session is not finalized again until persisted rows exist beyond this
+        boundary (0 when the session was never finalized).
         """
         return self._memory_finalized.get(session_id, 0)
 
-    def record_memory_finalized(self, session_id: int, n_messages: int) -> None:
-        """Record that ``session_id`` was memory-finalized over ``n_messages``."""
-        self._memory_finalized[session_id] = n_messages
+    def record_memory_finalized_marker(self, session_id: int, marker: int) -> None:
+        """Record the high-water ``message_id`` boundary finalized for ``session_id``.
+
+        ``marker`` is the highest persisted message_id finalized for the session.
+        """
+        self._memory_finalized[session_id] = marker
 
     def switch_session(self, session_id: int | None) -> None:
         """Make ``session_id`` current and always advance the generation.
 
         Used by the transition commit so tasks bound to the previous generation
         are rejected even when the same session id is loaded again.
+
+        The generation gates task and snapshot freshness; the memory-finalized
+        marker map gates finalization by content position. Both express
+        monotonic session progress, and neither covers the other's map.
         """
         self._session_id = session_id
         self._generation += 1
@@ -152,6 +160,7 @@ class AgentSession:
         self._generation = 0
         self._strict_mode = strict_mode
         self._title_pending_ids: set[int | None] = set()
+        # session_id -> high-water message_id finalized for that session.
         self._memory_finalized: dict[int, int] = {}
         self._store_repo = SessionStoreRepository(db_config=db_config)
 
@@ -207,6 +216,16 @@ class AgentSession:
         - undo_floor_message_id: the persisted /undo compression boundary (0 when none).
         """
         return self._message_repo.fetch_messages(session_id)
+
+    def fetch_messages_after(
+        self, session_id: int, marker: int
+    ) -> tuple[list[LLMMessage], int]:
+        """Delegate to the message repo: persisted rows strictly above ``marker``.
+
+        Returns (messages, high-water message_id of the rows), 0 when no rows
+        exist beyond the marker.
+        """
+        return self._message_repo.fetch_messages_after(session_id, marker)
 
     def count_messages_up_to(self, session_id: int, message_id: int) -> int:
         """Delegate to the message repo (row 10): snapshot count at the boundary."""

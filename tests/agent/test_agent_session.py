@@ -455,10 +455,10 @@ class TestSetTitle:
 
 class TestMemoryFinalizedMarker:
     def test_marker_defaults_to_zero_and_records(self, session: AgentSession) -> None:
-        assert session.memory_finalized_count(5) == 0
-        session.record_memory_finalized(5, 3)
-        assert session.memory_finalized_count(5) == 3
-        assert session.memory_finalized_count(6) == 0
+        assert session.memory_finalized_marker(5) == 0
+        session.record_memory_finalized_marker(5, 3)
+        assert session.memory_finalized_marker(5) == 3
+        assert session.memory_finalized_marker(6) == 0
 
 
 class TestTitlePendingPerSession:

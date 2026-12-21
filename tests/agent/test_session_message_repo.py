@@ -1062,3 +1062,58 @@ class TestStrictModeReplaceMessages:
         # Pinned contract (line 655 test): non-empty input with only skipped
         # rows still reports None; strict mode is not flipped globally.
         assert repo.replace_messages(1, [{"role": "bogus", "content": "x"}]) is None
+
+
+class TestFetchMessagesAfter:
+    """REQ-002, AC-5: fetch_messages_after returns persisted rows strictly above the
+    marker in message_id order, with the rows' high-water id (0 for an empty suffix)."""
+
+    def test_returns_rows_strictly_above_the_marker(
+        self, repo: SessionMessageRepository
+    ) -> None:
+        repo.save("user", "first")  # message_id 1
+        repo.save("assistant", "second")  # message_id 2
+        repo.save("user", "third")  # message_id 3
+
+        messages, high_water = repo.fetch_messages_after(1, 2)
+
+        assert [m["content"] for m in messages] == ["third"]
+        assert high_water == 3
+
+    def test_returns_tuple_with_id_ordered_rows_and_high_water(
+        self, repo: SessionMessageRepository
+    ) -> None:
+        repo.save("user", "one")
+        repo.save("assistant", "two")
+
+        messages, high_water = repo.fetch_messages_after(1, 0)
+
+        assert [m["role"] for m in messages] == ["user", "assistant"]
+        assert high_water == 2
+
+    def test_empty_suffix_reports_zero_marker(
+        self, repo: SessionMessageRepository
+    ) -> None:
+        repo.save("user", "only")
+
+        messages, high_water = repo.fetch_messages_after(1, 1)
+
+        assert messages == []
+        assert high_water == 0
+
+    def test_post_compression_rows_land_above_the_pre_compression_marker(
+        self, repo: SessionMessageRepository
+    ) -> None:
+        # Compression persistence pattern (TestStrictModeReplaceMessages):
+        # replace_messages deletes the rows and re-inserts them with higher ids.
+        repo.save("user", "kept")  # message_id 1
+        repo.save("assistant", "turn")  # message_id 2
+        marker = 1
+
+        repo.replace_messages(1, [{"role": "assistant", "content": "compressed"}])
+
+        messages, high_water = repo.fetch_messages_after(1, marker)
+
+        assert len(messages) == 1
+        assert messages[0]["content"] == "compressed"
+        assert high_water > marker

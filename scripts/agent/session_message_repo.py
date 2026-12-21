@@ -524,28 +524,52 @@ class SessionMessageRepository:
             return ([], False, 0)
         if not rows:
             return ([], True, 0)
-        messages: list[LLMMessage] = []
-        for r in rows:
-            msg: LLMMessage = {"role": r["role"], "content": r["content"]}
-            if r["tool_calls"]:
-                try:
-                    msg["tool_calls"] = orjson.loads(r["tool_calls"])
-                except orjson.JSONDecodeError as e:
-                    logger.warning(
-                        "Invalid tool_calls JSON in session %s: %s",
-                        session_id,
-                        e,
-                    )
-                    logger.warning(
-                        _json_dumps(
-                            {
-                                "event": "corrupt_record",
-                                "session_id": session_id,
-                                "message_id": r["message_id"],
-                            }
-                        )
-                    )
-            if r["tool_call_id"]:
-                msg["tool_call_id"] = r["tool_call_id"]
-            messages.append(msg)
+        messages = [self._parse_row(session_id, r) for r in rows]
         return (messages, True, undo_floor)
+
+    def fetch_messages_after(
+        self, session_id: int, marker: int
+    ) -> tuple[list[LLMMessage], int]:
+        """Fetch the persisted rows strictly above ``marker`` in message_id order.
+
+        The read-side sibling of the `> marker` boundary queries
+        (`turn_start_marker`, `delete_messages_from`). Returns
+        (messages, high-water message_id of the rows), with 0 when no rows
+        exist beyond the marker. Raises sqlite3.Error on DB failure.
+        """
+        with SQLiteHelper("session", db_config=self._db_config).open(
+            row_factory=True
+        ) as db:
+            rows = db.fetchall(
+                "SELECT message_id, role, content, tool_calls, tool_call_id"
+                " FROM messages WHERE session_id = ? AND message_id > ?"
+                " ORDER BY message_id",
+                (session_id, marker),
+            )
+        messages = [self._parse_row(session_id, r) for r in rows]
+        return (messages, rows[-1]["message_id"] if rows else 0)
+
+    def _parse_row(self, session_id: int, r: dict) -> LLMMessage:
+        """Parse one message row into an LLMMessage dict, warning on corrupt JSON."""
+        msg: LLMMessage = {"role": r["role"], "content": r["content"]}
+        if r["tool_calls"]:
+            try:
+                msg["tool_calls"] = orjson.loads(r["tool_calls"])
+            except orjson.JSONDecodeError as e:
+                logger.warning(
+                    "Invalid tool_calls JSON in session %s: %s",
+                    session_id,
+                    e,
+                )
+                logger.warning(
+                    _json_dumps(
+                        {
+                            "event": "corrupt_record",
+                            "session_id": session_id,
+                            "message_id": r["message_id"],
+                        }
+                    )
+                )
+        if r["tool_call_id"]:
+            msg["tool_call_id"] = r["tool_call_id"]
+        return msg

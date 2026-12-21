@@ -259,14 +259,14 @@ class SessionPersister:
         return workflow_count, task_count, retry_count, artifacts, skipped
 
     @staticmethod
-    def _history_messages(snap: SessionPersistenceSnapshot) -> list[HistoryMessage]:
-        """Convert snapshot history to memory-layer messages, warning on odd keys."""
+    def _history_messages(messages: list[LLMMessage]) -> list[HistoryMessage]:
+        """Convert message rows to memory-layer messages, warning on odd keys."""
         from agent.memory.models import (
             HistoryMessage,
         )  # lazy: keeps startup free of memory
 
         history: list[HistoryMessage] = []
-        for m in snap.history:
+        for m in messages:
             unexpected = unexpected_message_keys(dict(m))
             if unexpected:
                 logger.warning(
@@ -279,19 +279,6 @@ class SessionPersister:
             )
         return history
 
-    def _already_finalized(self, snap: SessionPersistenceSnapshot) -> bool:
-        """Return True when this session's unchanged history was already finalized."""
-        if snap.session_id is None:
-            return False
-        finalized = self._ctx.session.memory_finalized_count(snap.session_id)
-        if finalized and len(snap.history) <= finalized:
-            logger.info(
-                "Skipping session memories: session %s already finalized",
-                snap.session_id,
-            )
-            return True
-        return False
-
     async def persist_session_memories(
         self,
         snapshot: SessionPersistenceSnapshot | None = None,
@@ -301,12 +288,14 @@ class SessionPersister:
         """Extract and persist session memories before compression or resource close.
 
         Reads session id, history and turn id from ``snapshot``, which is never
-        re-captured when one is supplied. Skips (logging the reason) when no session was
-        started, the snapshot generation is stale, the same history was already
-        finalized, or ``deadline`` (a monotonic instant) has already passed, in which
-        case the skip is reported rather than started. The write is refused when the
-        Session store reports `critical` capacity. A failure is contained as a warning
-        and the finalized record is written only after success. A run that the deadline
+        re-captured when one is supplied. Finalizes only the persisted rows beyond the
+        recorded boundary marker. Skips (logging the reason) when no session was
+        started, the snapshot generation is stale, no persisted rows exist beyond the
+        recorded finalized boundary, or ``deadline`` (a monotonic instant) has already
+        passed, in which case the skip is reported rather than started. The write is
+        refused when the Session store reports `critical` capacity. A failure is
+        contained as a warning and the finalized marker is recorded only after success.
+        A run that the deadline
         stopped part way (the memory call reports it did not complete) is reported as a
         warning and is not recorded as finalized.
         """
@@ -326,17 +315,25 @@ class SessionPersister:
                 "the shutdown deadline was spent"
             )
             return
-        if self._already_finalized(snap):
-            return
-        if self._capacity_refuses_write("memories"):
-            return
-        services = self._ctx.services
-        if services is None or services.memory is None:
-            return
         try:
+            marker = self._ctx.session.memory_finalized_marker(snap.session_id)
+            suffix, high_water = self._ctx.session.fetch_messages_after(
+                snap.session_id, marker
+            )
+            if marker and not suffix:
+                logger.info(
+                    "Skipping session memories: session %s already finalized",
+                    snap.session_id,
+                )
+                return
+            if self._capacity_refuses_write("memories"):
+                return
+            services = self._ctx.services
+            if services is None or services.memory is None:
+                return
             completed = await services.memory.on_session_stop(
                 session_id=snap.session_id,
-                history=self._history_messages(snap),
+                history=self._history_messages(suffix),
                 turn_id=snap.turn_id,
                 deadline_spent=lambda: _deadline_spent(deadline),
             )
@@ -351,8 +348,8 @@ class SessionPersister:
                     "persisted: the shutdown deadline was spent"
                 )
                 return
-            self._ctx.session.record_memory_finalized(
-                snap.session_id, len(snap.history)
+            self._ctx.session.record_memory_finalized_marker(
+                snap.session_id, high_water
             )
         except (RuntimeError, sqlite3.Error, OSError):
             logger.exception(

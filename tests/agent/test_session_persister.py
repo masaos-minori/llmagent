@@ -611,7 +611,7 @@ class TestCapacityAdmission:
 
 
 def _memory_ctx(session_id: int | None = 7) -> MagicMock:
-    """A context whose `services.memory` records `on_session_stop` and the finalized mark."""
+    """A context whose `services.memory` records `on_session_stop` and the finalized marker."""
     ctx = _ctx(session_id)
     ctx.conv.history = [
         {"role": "user", "content": "How do I fix the build?"},
@@ -619,7 +619,12 @@ def _memory_ctx(session_id: int | None = 7) -> MagicMock:
     ]
     ctx.services = MagicMock()
     ctx.services.memory.on_session_stop = AsyncMock()
-    ctx.session.memory_finalized_count.return_value = 0
+    ctx.session.memory_finalized_marker.return_value = 0
+    # First finalize: no recorded marker, so the full persisted row set is the suffix.
+    ctx.session.fetch_messages_after.return_value = (
+        [dict(m, message_id=i) for i, m in enumerate(ctx.conv.history, start=1)],
+        2,
+    )
     return ctx
 
 
@@ -638,7 +643,7 @@ class TestPersistSessionMemories:
             HistoryMessage(role="user", content="How do I fix the build?"),
             HistoryMessage(role="assistant", content=""),
         ]
-        ctx.session.record_memory_finalized.assert_called_once_with(7, 2)
+        ctx.session.record_memory_finalized_marker.assert_called_once_with(7, 2)
 
     @pytest.mark.asyncio
     async def test_skips_when_no_session(self, caplog) -> None:
@@ -673,13 +678,14 @@ class TestPersistSessionMemories:
         await persister.persist_session_memories(deadline=time.monotonic() - 1.0)
 
         ctx.services.memory.on_session_stop.assert_not_awaited()
-        ctx.session.record_memory_finalized.assert_not_called()
+        ctx.session.record_memory_finalized_marker.assert_not_called()
         assert OutputTag.NON_FATAL in view.write_warning.call_args.args[0]
 
     @pytest.mark.asyncio
     async def test_skips_an_already_finalized_history(self) -> None:
         ctx = _memory_ctx()
-        ctx.session.memory_finalized_count.return_value = 2
+        ctx.session.memory_finalized_marker.return_value = 2
+        ctx.session.fetch_messages_after.return_value = ([], 2)
         persister = SessionPersister(ctx, MagicMock(), MagicMock())
 
         await persister.persist_session_memories()
@@ -687,14 +693,59 @@ class TestPersistSessionMemories:
         ctx.services.memory.on_session_stop.assert_not_awaited()
 
     @pytest.mark.asyncio
+    async def test_re_entry_finalizes_only_the_new_suffix(self) -> None:
+        ctx = _memory_ctx()
+        ctx.session.memory_finalized_marker.return_value = 10
+        ctx.session.fetch_messages_after.return_value = (
+            [
+                {"message_id": 11, "role": "user", "content": "new turn"},
+                {"message_id": 12, "role": "assistant", "content": "reply"},
+            ],
+            12,
+        )
+        persister = SessionPersister(ctx, MagicMock(), MagicMock())
+
+        await persister.persist_session_memories()
+
+        call = ctx.services.memory.on_session_stop.await_args
+        assert call.kwargs["history"] == [
+            HistoryMessage(role="user", content="new turn"),
+            HistoryMessage(role="assistant", content="reply"),
+        ]
+        ctx.session.fetch_messages_after.assert_called_once_with(7, 10)
+        ctx.session.record_memory_finalized_marker.assert_called_once_with(7, 12)
+
+    @pytest.mark.asyncio
     async def test_a_grown_history_is_finalized_again(self) -> None:
         ctx = _memory_ctx()
-        ctx.session.memory_finalized_count.return_value = 1
+        ctx.session.memory_finalized_marker.return_value = 1
+        ctx.session.fetch_messages_after.return_value = (
+            [{"message_id": 2, "role": "assistant", "content": "grown turn"}],
+            2,
+        )
         persister = SessionPersister(ctx, MagicMock(), MagicMock())
 
         await persister.persist_session_memories()
 
         ctx.services.memory.on_session_stop.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_a_compressed_shorter_history_still_finalizes(self) -> None:
+        # The snapshot history is shorter than the recorded marker, but persisted
+        # rows beyond the boundary exist: the new turns must still be finalized.
+        ctx = _memory_ctx()
+        ctx.conv.history = [{"role": "assistant", "content": "compressed summary"}]
+        ctx.session.memory_finalized_marker.return_value = 10
+        ctx.session.fetch_messages_after.return_value = (
+            [{"message_id": 11, "role": "user", "content": "post-compression turn"}],
+            11,
+        )
+        persister = SessionPersister(ctx, MagicMock(), MagicMock())
+
+        await persister.persist_session_memories()
+
+        ctx.services.memory.on_session_stop.assert_awaited_once()
+        ctx.session.record_memory_finalized_marker.assert_called_once_with(7, 11)
 
     @pytest.mark.asyncio
     async def test_critical_capacity_refuses_the_write(self) -> None:
@@ -717,7 +768,7 @@ class TestPersistSessionMemories:
 
         await persister.persist_session_memories()
 
-        ctx.session.record_memory_finalized.assert_not_called()
+        ctx.session.record_memory_finalized_marker.assert_not_called()
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
@@ -730,7 +781,7 @@ class TestPersistSessionMemories:
 
         await persister.persist_session_memories()
 
-        ctx.session.record_memory_finalized.assert_not_called()
+        ctx.session.record_memory_finalized_marker.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_a_partial_run_is_reported_and_not_recorded(self) -> None:
@@ -741,7 +792,7 @@ class TestPersistSessionMemories:
 
         await persister.persist_session_memories()
 
-        ctx.session.record_memory_finalized.assert_not_called()
+        ctx.session.record_memory_finalized_marker.assert_not_called()
         assert "partially persisted" in view.write_warning.call_args.args[0]
 
     @pytest.mark.asyncio
@@ -753,7 +804,7 @@ class TestPersistSessionMemories:
 
         await persister.persist_session_memories()
 
-        ctx.session.record_memory_finalized.assert_called_once_with(7, 2)
+        ctx.session.record_memory_finalized_marker.assert_called_once_with(7, 2)
         view.write_warning.assert_not_called()
 
     @pytest.mark.asyncio

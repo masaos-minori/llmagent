@@ -145,7 +145,8 @@ class SessionTransitionService:
         """Persist the old session's memory and diagnostics from one snapshot.
 
         Memory runs first so a session switched away from still reaches the memory layer
-        (``memory_finalized_count`` stops the same history being finalized again at exit).
+        (``memory_finalized_marker`` stops a session being finalized again at exit until
+        persisted rows exist beyond the recorded boundary).
         A failure of either step only warns: the old session's rows are already persisted,
         and a memory failure does not skip the diagnostics.
         """

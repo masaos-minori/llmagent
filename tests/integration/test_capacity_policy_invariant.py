@@ -346,7 +346,9 @@ class TestAgentMonitorEntryPoint:
         session = MagicMock()
         session.session_id = 7
         session.generation = 3
-        session.memory_finalized_count.return_value = 0
+        session.memory_finalized_marker.return_value = 0
+        # First finalize: the suffix fetch must be a concrete 2-tuple.
+        session.fetch_messages_after.return_value = ([], 0)
         return SimpleNamespace(
             session=session,
             conv=SimpleNamespace(

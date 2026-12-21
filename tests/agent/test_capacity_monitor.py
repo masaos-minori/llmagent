@@ -111,7 +111,12 @@ def _persist_ctx() -> SimpleNamespace:
     session = MagicMock()
     session.session_id = 7
     session.generation = 3
-    session.memory_finalized_count.return_value = 0
+    session.memory_finalized_marker.return_value = 0
+    # First finalize: the full persisted row set is the suffix.
+    session.fetch_messages_after.return_value = (
+        [{"message_id": 1, "role": "user", "content": "fix the build"}],
+        1,
+    )
     return SimpleNamespace(
         session=session,
         conv=SimpleNamespace(history=[{"role": "user", "content": "fix the build"}]),
@@ -166,7 +171,7 @@ class TestSessionGateChain:
 
         view.write_warning.assert_not_called()
         ctx.services.memory.on_session_stop.assert_awaited_once()
-        ctx.session.record_memory_finalized.assert_called_once_with(7, 1)
+        ctx.session.record_memory_finalized_marker.assert_called_once_with(7, 1)
 
 
 def _event() -> EpisodicEvent:
