@@ -28,6 +28,8 @@ Frozen row 6 of `plans/20261221-104349_sessrev003_undo-ambiguous-path-parity.md`
 
 Run `uv run python tools/generate_reference_table.py --type agent_subpackages`; the row at `:244` re-renders to the async signature (REQ-006).
 
+Execution correction (20261221-171315): `--type agent_subpackages` alone renders the block from `registry/manifests/agent_api.yaml`, which was stale and has no contract manifests for that type (tool exits 2 for `--manifests --type agent_subpackages`). The `--check` fix instruction is `--manifests`; scoped with `--type agent` it writes only `agent_api.yaml` and re-renders the guarded block from it. The change stayed limited to the `undo_last_turn` entry (kind `async function`, signature `async def …`).
+
 ### Method
 
 Tool invocation; the file content change is the generator's output only.
@@ -68,7 +70,7 @@ Tool invocation; the file content change is the generator's output only.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 5 | Regenerate the guarded block with the generator tool after Steps 1-2, then run the validation gates including the `--check` drift gate (REQ-006, AC-5, AC-6) | Pending | — | — | Check-and-regenerate step carried out by code-implementation |
+| 5 | Regenerate the guarded block with the generator tool after Steps 1-2, then run the validation gates including the `--check` drift gate (REQ-006, AC-5, AC-6) | Completed | 20261221-171315 | 20261221-171315 | Files changed (tool-generated only): `registry/manifests/agent_api.yaml` (`undo_last_turn` entry: `kind: async function`, `signature: async def undo_last_turn(ctx) -> UndoResult`) and the guarded block row at `docs/23_agent/agent_14_reference-api-subpackages-generated.md:244`; the manifest update was required before the block could re-render (see Procedure correction). `--check` reports no drift (AC-5). Gates fast mode Pass on all changed files, including the reference-check gate after regeneration. State-model doc lines 107/141 read-only checked: behavior sentences signature-independent, remain true — no prose edit. Plan-batch end full suite: 20278 passed / 1 skipped, one failure `test_turn_persistence.py::TestOffloadedWrites::test_locked_write_does_not_stall_event_loop` classified flaky (timing-bound assertions, passed 3/3 isolated, unrelated to this change set); diff-cover 100% on the changed lines. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

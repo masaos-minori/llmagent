@@ -130,11 +130,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: async `undo_last_turn`, seam call, and shared decrement tail (REQ-001, REQ-002, REQ-003, REQ-004) | In Progress | 2026-12-21 | — | Newly generated procedure document this cycle (row 1) |
-| 2 | Phase 1: async `_cmd_undo` and `/undo` `is_async=True` (REQ-003) | In Progress | 2026-12-21 | — | Newly generated procedure documents this cycle (rows 2, 3) |
-| 3 | Phase 2: async conversion of call/patch sites in the two companion test files (REQ-005) | In Progress | 2026-12-21 | — | Step mapping decided by owner: carried out via the Companion test files sections of documents 01, 02 |
-| 4 | Phase 2: new ambiguous stat-parity + validated-seam case (REQ-001, REQ-002, REQ-005) | In Progress | 2026-12-21 | — | Step mapping decided by owner: companion row covered by document 01 |
-| 5 | Phase 3: regenerate the reference row, run targeted pytest and validation gates (REQ-006, AC-5, AC-6) | In Progress | 2026-12-21 | — | Newly generated procedure document this cycle (row 6) |
+| 1 | Phase 1: async `undo_last_turn`, seam call, and shared decrement tail (REQ-001, REQ-002, REQ-003, REQ-004) | Completed | 2026-12-21 | 20261221-172733 | Procedure document 01 implemented and archived; targeted file 8 passed, red-first verified (seam not called / stat unchanged pre-change). |
+| 2 | Phase 1: async `_cmd_undo` and `/undo` `is_async=True` (REQ-003) | Completed | 2026-12-21 | 20261221-172733 | Documents 02/03 implemented and archived; cmd-context file 67 passed with identical assertions, registry consistency/dispatch 22 passed. |
+| 3 | Phase 2: async conversion of call/patch sites in the two companion test files (REQ-005) | Completed | 2026-12-21 | 20261221-172733 | Document 05 implemented and archived (12 call sites, 3 patches, identical assertions). Validation finding: full-suite run failed tests/agent/test_history_compression_consistency.py:528,547 — two unawaited direct service calls outside the frozen target table; the REQ-005 claim that this file is untouched was wrong (its gate tests call the service); fixed by adding await at those two sites only; amend_plan refused (plan archived), recorded without adding a target row. |
+| 4 | Phase 2: new ambiguous stat-parity + validated-seam case (REQ-001, REQ-002, REQ-005) | Completed | 2026-12-21 | 20261221-172733 | New case TestUndoStatParityAndSeam::test_ambiguous_stat_parity_and_validated_seam (seam spy, exactly-one decrement, validated-row key stripped by the seam); red-first verified, green. |
+| 5 | Phase 3: regenerate the reference row, run targeted pytest and validation gates (REQ-006, AC-5, AC-6) | Completed | 2026-12-21 | 20261221-172733 | Document 06: generator correction — manifest agent_api.yaml must be refreshed first (--manifests --type agent); change limited to the undo_last_turn entry; --check no drift. Gates Pass on all changed files. Batch-end full suite: 20278 passed / 1 skipped; flaky failure test_turn_persistence.py::TestOffloadedWrites::test_locked_write_does_not_stall_event_loop (timing-bound, 3/3 green isolated, not attributable to this change set); diff-cover 100% (0 missed of 6 changed lines). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -144,11 +144,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-151143_01_scripts_agent_services_undo_service.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-151143_02_scripts_agent_commands_cmd_context.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-151143_03_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-151143_05_tests_agent_commands_test_agent_cmd_context.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-151143_06_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-151143_01_scripts_agent_services_undo_service.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-151143_02_scripts_agent_commands_cmd_context.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-151143_03_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-151143_05_tests_agent_commands_test_agent_cmd_context.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-151143_06_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -67,8 +67,8 @@ One literal change.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 2 | Set `/undo` `is_async=True` per Procedure (REQ-003) | Pending | — | — | Land with the row 2 handler change |
-| 5 | Run the validation sequence including this document's gates (AC-6) | Pending | — | — | |
+| 2 | Set `/undo` `is_async=True` per Procedure (REQ-003) | Completed | 20261221-171049 | 20261221-171049 | Files changed: `scripts/agent/commands/command_defs_list.py` — `/undo` `CommandDef.is_async` `False` → `True` (`:71`), one field, no other change. Citation re-verified at HEAD `376b6c5e8` before the edit. Landed with the row 2 handler change (same commit group). |
+| 5 | Run the validation sequence including this document's gates (AC-6) | Completed | 20261221-171049 | 20261221-171049 | Gates fast mode Pass (same run as rows 2/5; `generate_reference_table.py --check` drift recorded until plan row 6, same change set). Registry consistency/dispatch files 22 passed: the fail-fast (`registry.py:78-84`) accepts the coroutine handler with `is_async=True`, and the mismatch-raises lock holds (AC-4). Red-first verified with the row 2 handler stashed (sync handler + `is_async=True` fails the locks); plan-batch end full suite (20261221-172733): 20278 passed / 1 skipped; the only failure `tests/agent/test_turn_persistence.py::TestOffloadedWrites::test_locked_write_does_not_stall_event_loop` is timing-bound and passed 3/3 isolated — classified flaky, not caused by this change set; diff-cover 100% (0 missed of 6 changed lines). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

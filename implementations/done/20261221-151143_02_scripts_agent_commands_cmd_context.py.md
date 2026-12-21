@@ -70,8 +70,8 @@ One keyword change and one `await`; the handler is already reached through the c
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 2 | Make `_cmd_undo` async and await the service call per Procedure (REQ-003) | Pending | — | — | Land with the row 3 flag change and Step 1 |
-| 5 | Run the validation sequence including this document's gates (AC-6) | Pending | — | — | |
+| 2 | Make `_cmd_undo` async and await the service call per Procedure (REQ-003) | Completed | 20261221-171049 | 20261221-171049 | Files changed: `scripts/agent/commands/cmd_context.py` — `def _cmd_undo` → `async def _cmd_undo` (`:153`), `result = undo_last_turn(self._ctx)` → `await undo_last_turn(self._ctx)` (`:161`). No other change; landed with the row 3 flag change and the row 1 service conversion. Citation re-verified at HEAD `376b6c5e8` before the edit. |
+| 5 | Run the validation sequence including this document's gates (AC-6) | Completed | 20261221-171049 | 20261221-171049 | Gates fast mode Pass (module size, mock patch targets, docstrings, metadata field policy, ADR checks, test taxonomy, ruff format/check), except `generate_reference_table.py --check`, which reports drift on the `undo_last_turn`/`_cmd_undo` rows until plan row 6 (procedure document 06) regenerates the guarded block — same change set, recorded not bypassed. `tests/agent/commands/test_agent_cmd_context.py` 67 passed with identical assertions (behavior locks); registry consistency/dispatch files 22 passed (`is_async=True` fail-fast sees the coroutine handler; AC-4). Red-first verified: with rows 2/3 stashed the converted file failed 12 TestCmdUndo tests, green after. Plan-batch end full suite (20261221-172733): 20278 passed / 1 skipped; the only failure `tests/agent/test_turn_persistence.py::TestOffloadedWrites::test_locked_write_does_not_stall_event_loop` is timing-bound and passed 3/3 isolated — classified flaky, not caused by this change set; diff-cover 100% (0 missed of 6 changed lines). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
