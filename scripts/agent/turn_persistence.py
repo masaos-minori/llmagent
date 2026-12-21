@@ -330,7 +330,9 @@ class TurnPersistence:
         """Compensate a partial turn after a non-persistence exception escaped.
 
         Returns True if compensation ran (a write had committed), False otherwise
-        (REQ-004). Mirrors the finally of _fail_from_error: _compensate() then
+        (REQ-004). When the compensation ran but failed, True records the attempt
+        only: the database may retain partial rows and the session is marked
+        degraded (REQ-001). Mirrors the finally of _fail_from_error: _compensate() then
         restore_messages + undo_floor reset. Compensation runs on a worker thread
         like the writes (REQ-006).
         """
@@ -339,6 +341,7 @@ class TurnPersistence:
         try:
             await self._compensate()
         except sqlite3.Error as comp_exc:
+            self.session.mark_degraded()
             logger.error(
                 "Turn compensation failed after unhandled exception: %s", comp_exc
             )

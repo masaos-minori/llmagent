@@ -270,6 +270,42 @@ class TestRollbackPartialTurn:
         assert await boundary.rollback_partial_turn() is False
         assert _message_rows(conn) == []
 
+    async def test_compensation_failure_marks_degraded(self, wired) -> None:
+        conn, state = wired
+        conn.executemany(
+            "INSERT INTO messages (session_id, role, content) VALUES (1, ?, ?)",
+            [("user", "prior-1"), ("assistant", "prior-2")],
+        )
+        conn.commit()
+
+        session = AgentSession(db_config=MIN_DB_CONFIG)
+        session.session_id = 1
+        conv = ConversationState()
+        conv.history = [
+            {"role": "user", "content": "prior-1"},
+            {"role": "assistant", "content": "prior-2"},
+        ]
+        conv.undo_floor = 2  # turn-start value
+        boundary = await _boundary(session, conv, marker=2)
+
+        await boundary.save("user", "turn-3")
+        conv.undo_floor = 5  # the manager's in-memory update during the turn
+
+        # The committed write flips the flag; the compensation delete fails.
+        state["fail_next"] = 1
+        assert await boundary.rollback_partial_turn() is True
+
+        # REQ-001 (sessrev002): the failed attempt marks the session degraded.
+        assert session.is_degraded
+
+        # REQ-003: the finally restore is unchanged — memory back to the
+        # turn-start snapshot and the undo floor to its turn-start value.
+        assert conv.history == [
+            {"role": "user", "content": "prior-1"},
+            {"role": "assistant", "content": "prior-2"},
+        ]
+        assert conv.undo_floor == 2
+
 
 # ── Snapshot restore ───────────────────────────────────────────────────────────
 
