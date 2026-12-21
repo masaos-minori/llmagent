@@ -36,11 +36,23 @@ def _changed_line(changed: list[str], verbose: bool) -> str:
 
 
 def _print_header(
-    changed: list[str], mode: str, base: str, verbose: bool = False
+    changed: list[str],
+    mode: str,
+    base: str,
+    verbose: bool = False,
+    deleted_count: int | None = None,
 ) -> None:
-    """Print the mode/base header line, the changed-file list, and the blank line."""
+    """Print the mode/base header line, the changed-file list, and the blank line.
+
+    With ``deleted_count``, the header line carries ``deleted files: N`` right after
+    the changed-file count; without it the line is unchanged.
+    """
+    deleted_fragment = (
+        f", deleted files: {deleted_count}" if deleted_count is not None else ""
+    )
     print(
-        f"Validation gates — mode: {mode}, base: {base}, changed files: {len(changed)}"
+        f"Validation gates — mode: {mode}, base: {base}"
+        f", changed files: {len(changed)}{deleted_fragment}"
     )
     if changed:
         print(_changed_line(changed, verbose))
@@ -59,10 +71,19 @@ def _print_rows(results: list[GateResult]) -> None:
             print(f"          ({res.detail})")
 
 
-def _print_count_header(changed: list[str], mode: str, base: str) -> None:
-    """Print the header with the changed-file count only, then a blank line."""
+def _print_count_header(
+    changed: list[str], mode: str, base: str, deleted_count: int | None = None
+) -> None:
+    """Print the header with the changed-file count only, then a blank line.
+
+    ``deleted_count`` joins the line as ``deleted files: N`` only when given.
+    """
+    deleted_fragment = (
+        f", deleted files: {deleted_count}" if deleted_count is not None else ""
+    )
     print(
-        f"Validation gates — mode: {mode}, base: {base}, changed files: {len(changed)}"
+        f"Validation gates — mode: {mode}, base: {base}"
+        f", changed files: {len(changed)}{deleted_fragment}"
     )
     print()
 
@@ -73,9 +94,10 @@ def _render_failures_only(
     mode: str,
     base: str,
     verbose: bool,
+    deleted_count: int | None = None,
 ) -> None:
     """Print the count header, the non-``Pass`` rows, and the final ``Result:`` line."""
-    _print_count_header(changed, mode, base)
+    _print_count_header(changed, mode, base, deleted_count)
     failing = sum(1 for res in results if res.status == "Fail")
     if not results:
         print("No gates selected for these changed files.")
@@ -105,17 +127,20 @@ def render_summary(
     base: str,
     verbose: bool = False,
     failures_only: bool = False,
+    deleted_count: int | None = None,
 ) -> None:
     """Print the per-gate summary table and the changed-file/mode/base header.
 
     Without ``verbose``, rows whose reason is ``runtime-argument`` are dropped and one
     count line names them; with it, every row prints with its detail. The canonical
-    Pass/Fail/Partial/Not available/Blocked row framing is unchanged.
+    Pass/Fail/Partial/Not available/Blocked row framing is unchanged. ``deleted_count``
+    is an optional trailing count of deleted changed paths; when given, both header
+    shapes print it as ``deleted files: N``, and when absent the rendering is unchanged.
     """
     if failures_only:
-        _render_failures_only(results, changed, mode, base, verbose)
+        _render_failures_only(results, changed, mode, base, verbose, deleted_count)
         return
-    _print_header(changed, mode, base, verbose)
+    _print_header(changed, mode, base, verbose, deleted_count)
     if not results:
         print("No gates selected for these changed files.")
         return

@@ -53,7 +53,8 @@ skills/issue-to-plan/workflow.md	39583
 # Re-recorded at 31054 (2026-12-19, wfload001): Step 0 names the quickref card and the by-Step load rule; the ceiling equals the accepted size.
 # Re-recorded at 31208 (2026-12-19, wfopt001): the usage and edge pointers name a targeted read. The ceiling equals the accepted size.
 # Re-recorded at 31069 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
-skills/plan-to-implementation-procedure/workflow.md	30904
+# Re-recorded at 31110 (2026-12-21, stepmap001): the Step 4 mapping paragraph gains the one Delete-row citation sentence (REQ-006). The ceiling equals the accepted size.
+skills/plan-to-implementation-procedure/workflow.md	31110
 skills/python-debug-root-cause/workflow.md	30707
 skills/python-design/workflow.md	22436
 skills/python-documentation/workflow.md	25145

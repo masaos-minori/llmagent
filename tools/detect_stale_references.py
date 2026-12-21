@@ -140,6 +140,17 @@ def _is_marked_new(text: str, pos: int) -> bool:
     return _NEW_MARKER_RE.match(text, pos) is not None
 
 
+_MAX_NAME_BYTES = 255
+
+
+def _overlong_name_detail(path: str) -> str | None:
+    """Shortened final component if it exceeds _MAX_NAME_BYTES UTF-8 bytes; else None."""
+    name = path.rsplit("/", 1)[-1]
+    if len(name.encode("utf-8")) > _MAX_NAME_BYTES:
+        return f"{name[:40]}..."
+    return None
+
+
 # Code block content between "# Before:" and "# After:" markers
 # Optimized with negated character class to avoid catastrophic backtracking
 _BEFORE_AFTER_RE = re.compile(
@@ -148,11 +159,11 @@ _BEFORE_AFTER_RE = re.compile(
 )
 
 # Target file path references: "`scripts/agent/orchestrator.py`"
-_TARGET_FILE_RE = re.compile(r"`(/[^`]+)`")
+_TARGET_FILE_RE = re.compile(r"`(/[^`\n]+)`")
 
 # Extract target file from the "### Target file" section of the procedure document
 _TARGET_FILE_SECTION_RE = re.compile(
-    r"###\s*Target\s+file\s*\n\s*`([^`]+)`",
+    r"###\s*Target\s+file\s*\n\s*`([^`\n]+)`",
     re.IGNORECASE,
 )
 
@@ -231,7 +242,7 @@ _CONFIG_CREATE_TABLE_RE = re.compile(
 # An optional "::Symbol.method()"-style suffix is allowed inside the same
 # backtick span (e.g. `rag_pipeline_service.py::RagPipelineMCPService.start()`)
 # without being captured as part of the path.
-_SCOPED_PATH_RE = re.compile(r"`([\w./-]+\.(?:py|md))(?:::[^`]*)?`")
+_SCOPED_PATH_RE = re.compile(r"`([\w./-]+\.(?:py|md))(?:::[^`\n]*)?`")
 
 # Directories skipped when resolving a bare filename citation: build,
 # vendored, and mutation-testing trees hold same-named copies.
@@ -291,36 +302,32 @@ def _find_scoped_path(proc_text: str, pos: int, target_file: str) -> str | None:
 
 
 def _load_scoped_source(
-    source_dir: Path,
-    path: str,
-    cache: dict[str, str | None],
+    source_dir: Path, path: str, cache: dict[str, str | None]
 ) -> str | None:
-    """Read `path` relative to source_dir once, memoizing hits and misses.
+    """Read `path` under source_dir once, memoizing hits and misses.
 
-    Falls back to a repository-wide search by basename when `path` does not
-    resolve directly — a citation sometimes names only the file (e.g.
-    `rag_pipeline_service.py`), not its full relative path. The fallback is
-    used only when it resolves to exactly one candidate outside known noise
-    directories (venvs, tox envs, vendored/build trees); an ambiguous or
-    absent basename match is treated the same as "not found" rather than
-    guessing.
+    A missing path falls back to a unique repository-wide basename match outside
+    known noise dirs; an ambiguous or absent match is "not found", never guessed.
     """
     if path in cache:
         return cache[path]
-    candidate = source_dir / path.lstrip("/")
-    if not candidate.exists():
-        basename = Path(path).name
-        candidates = [
-            p
-            for p in source_dir.rglob(basename)
-            if not _NOISE_DIR_NAMES & set(p.relative_to(source_dir).parts[:-1])
-        ]
-        if len(candidates) == 1:
+    try:
+        candidate = source_dir / path.lstrip("/")
+        if not candidate.exists():
+            basename = Path(path).name
+            candidates = [
+                p
+                for p in source_dir.rglob(basename)
+                if not _NOISE_DIR_NAMES & set(p.relative_to(source_dir).parts[:-1])
+            ]
+            if len(candidates) != 1:
+                cache[path] = None
+                return None
             candidate = candidates[0]
-        else:
-            cache[path] = None
-            return None
-    content = candidate.read_text(encoding="utf-8")
+        content = candidate.read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        cache[path] = None
+        return None
     cache[path] = content
     return content
 
@@ -572,31 +579,31 @@ class StaleResult:
         text = proc_path.read_text(encoding="utf-8")
         result = cls.clean()
 
-        # Extract target file path from the "### Target file" section
         target_match = _TARGET_FILE_SECTION_RE.search(text)
         declared_new = False
         if target_match:
             result.target_file = target_match.group(1)
             declared_new = _is_marked_new(text, target_match.end())
         else:
-            # Fallback: try to find any backtick-quoted path starting with "/"
             target_matches = _TARGET_FILE_RE.findall(text)
             if target_matches:
-                result.target_file = target_matches[
-                    0
-                ]  # First match is typically the primary target
+                result.target_file = target_matches[0]
 
         if not result.target_file:
-            # No target file found — cannot perform stale detection
             return cls.clean()
 
-        # Read the current source file
         if source_dir is None:
             source_dir = Path.cwd()
         else:
             source_dir = Path(source_dir)
 
         source_path = source_dir / result.target_file.lstrip("/")
+        overlong = _overlong_name_detail(result.target_file)
+        if overlong is not None:
+            result.add_mismatch(
+                "source_missing", f"Source file name too long to exist: {overlong}"
+            )
+            return result
         if declared_new:
             if not _new_target_acceptable(result, source_path):
                 return result
@@ -614,7 +621,6 @@ class StaleResult:
         full_text = text
         text, companions = _parse_companions(full_text)
 
-        # Check line number references
         _check_line_refs(
             result,
             text,
@@ -625,18 +631,14 @@ class StaleResult:
             skip_unscoped=declared_new,
         )
 
-        # Check symbol references
         _check_symbol_refs(
             result, text, source_content, source_dir, result.target_file, file_cache
         )
 
-        # Check import references
         _check_import_refs(result, text, source_content)
 
-        # Check "Before:" code block content
         _check_before_blocks(result, text, source_content)
 
-        # Check each companion test file against its own block of the document
         for companion_path, companion_new, block in companions:
             result.merge(
                 _check_companion(
@@ -688,13 +690,18 @@ def _check_companion(
 ) -> StaleResult:
     """Check one companion's block against the companion file.
 
-    A companion marked (new) must have an existing directory and no file, and its
-    unscoped line citations are skipped; any other companion must exist. Every
-    mismatch detail ends with " (companion {path})".
+    A (new) companion needs an existing directory and no file; any other must
+    exist. Mismatch details end with " (companion {path})".
     """
     sub = StaleResult.clean()
     sub.target_file = path
     source_path = source_dir / path.lstrip("/")
+    overlong = _overlong_name_detail(path)
+    if overlong is not None:
+        sub.add_mismatch(
+            "source_missing", f"Source file name too long to exist: {overlong}"
+        )
+        return _suffix_companion(sub, path)
     if declared_new:
         if _new_target_acceptable(sub, source_path):
             content = ""

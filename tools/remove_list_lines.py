@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/remove_list_lines.py - Remove completed entry lines from a Markdown work-list file.
 
-A running work list (for example `memo3.md`) carries one `- <path>` line per
+An owner-maintained Markdown work-list file at the repository root carries one `- <path>` line per
 procedure and the owner asks to delete the line of every procedure that has
 completed. Doing the same line removal by hand for every batch is the repeated
 operation this tool replaces: it removes exactly the named entries and reports

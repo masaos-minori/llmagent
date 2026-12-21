@@ -132,10 +132,11 @@ def _changed_files(base: str) -> list[str]:
 
     Staged changes are diffed against ``base``; unstaged (working-tree vs index) changes
     are diffed against the index. The union is de-duplicated preserving first-seen order.
+    Deleted paths are included; a listed path may therefore no longer exist.
     """
     _validate_ref(base)
-    staged = _git_diff_name_only(["--staged", "--diff-filter=AMRC", base])
-    unstaged = _git_diff_name_only(["--diff-filter=AMRC"])
+    staged = _git_diff_name_only(["--staged", "--diff-filter=AMRCD", base])
+    unstaged = _git_diff_name_only(["--diff-filter=AMRCD"])
     seen: set[str] = set()
     ordered: list[str] = []
     for path in (*staged, *unstaged):
@@ -282,7 +283,8 @@ def run_gate(
 
     Runs each of the gate's commands in order, stopping at the first non-zero exit (a
     ``Fail``). A missing local tool (e.g. ``ast-grep``/``diff-cover``) is ``Not available``,
-    never ``Pass``. ``runner`` is injectable for tests.
+    never ``Pass``. ``runner`` is injectable for tests. Sentinel and per-file expansion
+    receive only the matched changed paths that exist in the working tree.
     """
     effective_runner: Runner = runner or _subprocess_runner
     if gate.requires_context:
@@ -300,7 +302,11 @@ def run_gate(
         if changed_files is not None and (
             per_file or any(CHANGED_FILES_SENTINEL in cmd for cmd in gate.command)
         ):
-            matched = [p for p in changed_files if _matches([p], gate.patterns)]
+            matched = [
+                p
+                for p in changed_files
+                if _matches([p], gate.patterns) and Path(p).exists()
+            ]
             commands = tuple(
                 each
                 for cmd in gate.command
@@ -392,6 +398,7 @@ def _run_gates(
     only: tuple[str, ...] = (),
 ) -> int:
     changed = _changed_files(base)
+    deleted_count = sum(1 for path in changed if not Path(path).exists())
     selected = select_gates(changed, mode)
     if only:
         selected = [gate for gate in selected if gate.name in only]
@@ -402,7 +409,10 @@ def _run_gates(
     label = f"{mode} (ci-parity)" if ci_parity else mode
     if only:
         label += f" (only: {','.join(only)})"
-    render_summary(results, changed, label, base, verbose, failures_only)
+    # A zero count is rendered as absent: runs without deletions keep today's header bytes.
+    render_summary(
+        results, changed, label, base, verbose, failures_only, deleted_count or None
+    )
     if coverage_skipped:
         print(SKIPPED_NOTE)
     return 1 if any(res.status == "Fail" for res in results) else 0

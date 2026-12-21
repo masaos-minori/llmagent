@@ -61,6 +61,9 @@ CHECK_VERBS = (
     "read",
     "review",
     "list",
+    "present",
+    "ask",
+    "re-run",
 )
 MODIFY_VERBS = (
     "add",
@@ -95,12 +98,13 @@ MODIFY_VERBS = (
     "merge",
     "register",
     "name",
+    "retire",
 )
 
 _CHECKBOX = re.compile(r"^\s*-\s*\[[ xX]\]\s*(.*)$")
 _BACKTICKED = re.compile(r"`[^`]*`")
 _PARENTHETICAL = re.compile(r"\([^)]*\)")
-_WORD = re.compile(r"[a-z]+")
+_WORD = re.compile(r"[a-z]+(?:-[a-z]+)*")
 _COMPANION_SPLIT = re.compile(r"[,;]")
 _IN_PROGRESS = "In Progress"
 _COMPLETED = "Completed"
@@ -135,6 +139,9 @@ class _Context:
     companions: dict[str, str]
     orphans: set[str]
     index: dict[str, bool]
+    delete_paths: set[str]
+    modify_rows: set[str]
+    row_paths: tuple[str, ...]
 
 
 class ProposalError(Exception):
@@ -187,6 +194,21 @@ def _item_kind(line: str) -> str:
     return "unknown"
 
 
+def _delete_row_paths(rows: list[TargetRow]) -> set[str]:
+    """Row paths whose Change Responsibility starts with `Delete` (the structured rule)."""
+    return {row.path for row in rows if row.responsibility.strip().startswith("Delete")}
+
+
+def _modify_row_paths(rows: list[TargetRow]) -> set[str]:
+    """Row paths whose Change Responsibility starts with `Modify`."""
+    return {row.path for row in rows if row.responsibility.strip().startswith("Modify")}
+
+
+def _item_named_paths(line: str, row_paths: tuple[str, ...]) -> tuple[str, ...]:
+    """Row paths the checklist item names by containing the full row path."""
+    return tuple(path for path in row_paths if path in line)
+
+
 def _companion_map(rows: list[TargetRow]) -> dict[str, str]:
     """Map each companion test path to its code row's path.
 
@@ -213,21 +235,44 @@ def _orphans(rows: list[TargetRow], companions: dict[str, str]) -> set[str]:
     }
 
 
-def classify(step: PlanStep, kinds: list[str], orphans: set[str]) -> tuple[str, str]:
-    """Return `(verdict, reason)` for one step under the Step 4 mapping rule."""
+def classify(
+    step: PlanStep, items: list[tuple[str, tuple[str, ...]]], context: _Context
+) -> tuple[str, str]:
+    """Return `(verdict, reason)` for one step under the Step 4 mapping rule.
+
+    `items` pairs each checklist item with its kind and the target rows it names.
+    A cited row is covered when it is a `Delete` row, when only modify-kind items
+    name it, when its responsibility is `Modify` and a mixed-kind item names it, or
+    when no item names it and the step has a modify-kind item.
+    """
+    kinds = [kind for kind, _ in items]
     if not step.cited:
         return "unmapped", "cites no Implementation Target Files path"
     if not kinds:
         return "uncertain", "no checklist item to classify"
-    stray = [path for path in step.cited if path in orphans]
+    stray = [path for path in step.cited if path in context.orphans]
     if stray:
         return "uncertain", "cites a test row that no code row owns: " + ", ".join(
             stray
         )
+    has_modify_item = "modify" in kinds
+    uncovered: list[str] = []
+    for path in step.cited:
+        if path in context.delete_paths:
+            continue
+        naming = [kind for kind, named in items if path in named]
+        if naming:
+            if "mixed" in naming and path in context.modify_rows:
+                continue
+            if "modify" in naming and not any(k in ("check", "mixed") for k in naming):
+                continue
+        elif has_modify_item:
+            continue
+        uncovered.append(path)
+    if not uncovered:
+        return "mapped", "modifies " + ", ".join(step.cited)
     if set(kinds) == {"check"}:
         return "unmapped", "only runs checks, records, deploys, or waits (Step 4)"
-    if set(kinds) == {"modify"}:
-        return "mapped", "modifies " + ", ".join(step.cited)
     return (
         "uncertain",
         "items are "
@@ -271,12 +316,12 @@ def _status_for(
 
 def _propose_step(
     step: PlanStep,
-    kinds: list[str],
+    items: list[tuple[str, tuple[str, ...]]],
     plan_path: Path | str,
     context: _Context,
 ) -> StepProposal:
     """The verdict, owners, status, and command of one step."""
-    verdict, reason = classify(step, kinds, context.orphans)
+    verdict, reason = classify(step, items, context)
     if verdict != "mapped":
         return StepProposal(step.number, verdict, step.cited, (), reason, None, None)
     owners = tuple(dict.fromkeys(context.companions.get(p, p) for p in step.cited))
@@ -309,11 +354,17 @@ def propose(plan_path: Path | str, root: Path | str = ".") -> Proposal:
         companions,
         _orphans(rows, companions),
         _procedure_index(plan_file.name, Path(root)),
+        _delete_row_paths(rows),
+        _modify_row_paths(rows),
+        tuple(row.path for row in rows),
     )
     proposals = tuple(
         _propose_step(
             step,
-            [_item_kind(line) for line in items.get(step.number, [])],
+            [
+                (_item_kind(line), _item_named_paths(line, context.row_paths))
+                for line in items.get(step.number, [])
+            ],
             plan_path,
             context,
         )
