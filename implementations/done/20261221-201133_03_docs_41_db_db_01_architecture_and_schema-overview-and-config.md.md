@@ -58,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-070947 | 20261222-070947 | Files: docs/41_db/db_01_architecture_and_schema-overview-and-config.md, new `### 4e. Failed close` after the 4d body, before `## Keywords`; reference agent_02_runtime-architecture.md :162 verified, not edited |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-070947 | 20261222-070947 | N/A: documentation-only change; replaced by run_validation_gates.py. check_docs_consistency --domain db, check_docs_structure, check_docs_quality Pass; awaiting end-of-batch full suite |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

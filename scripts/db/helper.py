@@ -489,7 +489,7 @@ class SQLiteHelper:
             return
         try:
             self.conn.close()
-        except OSError as e:
+        except sqlite3.Error as e:
             logger.warning("Error while closing SQLite connection: %s", e)
         finally:
             self.conn = None

@@ -71,6 +71,10 @@ Each `open()` call loads the `sqlite-vec` extension when enabled (then `enable_l
 
 The db layer honors a process-wide write gate created by the agent layer: the db layer does not own the gate, it refuses writes when the gate says shutdown has begun. The gate has three states — `open`, `closing`, and `closed`. A write attempted while `closing` without authorization, or while `closed`, raises `WriteGateClosed` before any statement is prepared, so a refused write never allocates a cursor or opens a transaction, and is counted as a refused write before the exception is raised; a caller that swallows the exception is still in the count. The shutdown-owned writes (the snapshot, checkpoint, and persist steps) run inside a short-lived authorized context the gate provides: writes are permitted only for the duration of that block, the authorization does not outlive it, and it does not reach a thread that was not started inside it. Reads are never gated and succeed in every state, which is what lets the checkpoint and snapshot steps keep reading after the gate closes. The refusal count is reported by the shutdown report.
 
+### 4e. Failed close
+
+A failure raised by `conn.close()` is logged as a warning and contained, and `conn` is reset, so the shutdown steps that run after the close still run.
+
 ---
 
 ## Keywords

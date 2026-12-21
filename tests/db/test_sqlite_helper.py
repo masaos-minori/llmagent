@@ -4,6 +4,7 @@ Unit tests for db/helper.py: SQLiteHelper connection management and transactions
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 import threading
 from collections.abc import Iterator
@@ -945,3 +946,107 @@ class TestSessionVectorMode:
             with h.open(write_mode=True):
                 pass
         load.assert_not_called()
+
+
+class _FailingCloseConnection(sqlite3.Connection):
+    """A connection subclass whose `close` raises the injected error.
+
+    `sqlite3.Connection` instance attributes are read-only, so `patch.object` cannot
+    replace `close` on a live connection at this runtime; the subclass override is the
+    `TestOpenLeakSafety` capture pattern's stand-in, recorded as a deviation in the
+    procedure's Execution Status.
+    """
+
+    failure: Exception | None = None
+
+    def close(self) -> None:
+        if self.failure is not None:
+            raise self.failure
+        super().close()
+
+
+class TestCloseFailureContainment:
+    """REQ-001..REQ-003: a failure raised by `conn.close` is contained, logged, and
+    never masks the caller. Failures are injected on a capturing subclass connection.
+    """
+
+    @staticmethod
+    def _config(tmp_path: Path) -> object:
+        from db.config import DbConfig
+
+        return DbConfig(
+            rag_db_path=str(tmp_path / "rag.sqlite"),
+            session_db_path=str(tmp_path / "session.sqlite"),
+            workflow_db_path=str(tmp_path / "workflow.sqlite"),
+            sqlite_vec_so="",
+        )
+
+    @staticmethod
+    def _failing_conn(error: Exception) -> _FailingCloseConnection:
+        conn = _FailingCloseConnection(":memory:")
+        conn.failure = error
+        return conn
+
+    def test_close_failure_is_logged_and_swallowed(
+        self, helper: SQLiteHelper, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """AC-001: an injected close failure logs one warning and leaves `conn` None."""
+        helper.conn = self._failing_conn(sqlite3.OperationalError("close failure"))
+        with caplog.at_level(logging.WARNING, logger="db.helper"):
+            helper.close()
+        assert helper.conn is None
+        warnings = [
+            r
+            for r in caplog.records
+            if r.name == "db.helper" and r.levelname == "WARNING"
+        ]
+        assert len(warnings) == 1
+        assert "closing" in warnings[0].getMessage()
+
+    def test_exit_does_not_raise_when_guarded_close_fails(
+        self, helper: SQLiteHelper, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """AC-002: `__exit__` does not raise over the caller's in-flight exception, so a
+        logged close failure never masks the caller's own exception.
+        """
+        helper.conn = self._failing_conn(sqlite3.OperationalError("close failure"))
+        with caplog.at_level(logging.WARNING, logger="db.helper"):
+            with pytest.raises(RuntimeError, match="caller exception"):
+                with helper:
+                    raise RuntimeError("caller exception")
+        assert helper.conn is None
+        warnings = [
+            r
+            for r in caplog.records
+            if r.name == "db.helper" and r.levelname == "WARNING"
+        ]
+        assert len(warnings) == 1
+
+    def test_reopen_survives_failing_previous_close(self, tmp_path: Path) -> None:
+        """The re-open `open()` path completes after a failing previous close."""
+        helper = SQLiteHelper("session", db_config=self._config(tmp_path))
+        conn = self._failing_conn(sqlite3.OperationalError("close failure"))
+        helper.conn = conn
+        helper.open()
+        assert helper.conn is not None
+        assert helper.conn is not conn
+        helper.close()
+
+    def test_steps_after_failing_close_still_complete(self, tmp_path: Path) -> None:
+        """AC-002: a snapshot-style step and a checkpoint-style step executed after the
+        failing close both complete and record their outcomes, in the resilience pattern
+        of `scripts/agent/wal_checkpoint_manager.py` (`:212`) and
+        `scripts/agent/session_persister.py` (`:354`).
+        """
+        helper = SQLiteHelper("session", db_config=self._config(tmp_path))
+        helper.conn = self._failing_conn(sqlite3.OperationalError("close failure"))
+        outcomes: list[str] = []
+        helper.execute("CREATE TABLE probe (val TEXT)")
+        helper.commit()
+        helper.close()
+        outcomes.append("snapshot")
+        helper.open()
+        helper.checkpoint("PASSIVE")
+        outcomes.append("checkpoint")
+        assert outcomes == ["snapshot", "checkpoint"]
+        helper.close()

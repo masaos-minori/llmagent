@@ -112,9 +112,9 @@ N/A: no release unit — each phase passes validation alone (Phase 1 changes a p
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: fix `close`'s exception type | In Progress | — | — |  |
-| 2 | Phase 2: containment and resilience tests | In Progress | — | — |  |
-| 3 | Phase 3: audit confirmation, docs sentence, verification, deploy hand-off | In Progress | — | — | Step 3a corrections this cycle: section 4e did not exist (citation :59 stale, change creates it), TestCloseOrdering absent in tests/db/test_write_gate.py, session_snapshot.py absent (actual module session_persister.py), audit table gained omitted _wal_is_hot handler row and open row reworded. Step 3 decided mapped via its docs bullet that modifies the target file. |
+| 1 | Phase 1: fix `close`'s exception type | Completed | — | 20261222-070947 |  |
+| 2 | Phase 2: containment and resilience tests | Completed | — | 20261222-070947 |  |
+| 3 | Phase 3: audit confirmation, docs sentence, verification, deploy hand-off | Completed | — | 20261222-070947 | Step 3a corrections this cycle: section 4e did not exist (citation :59 stale, change creates it), TestCloseOrdering absent in tests/db/test_write_gate.py, session_snapshot.py absent (actual module session_persister.py), audit table gained omitted _wal_is_hot handler row and open row reworded. Step 3 decided mapped via its docs bullet that modifies the target file. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -124,8 +124,8 @@ N/A: no release unit — each phase passes validation alone (Phase 1 changes a p
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-201133_01_scripts_db_helper.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-201133_03_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-201133_01_scripts_db_helper.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-201133_03_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
