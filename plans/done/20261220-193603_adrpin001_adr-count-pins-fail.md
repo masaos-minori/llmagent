@@ -122,9 +122,9 @@ N/A: no release unit (each phase validates alone: the two test files are indepen
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Derive the counts in `tests/tools/test_check_adr_structure.py` | In Progress | — | — |  |
-| 2 | Derive the counts in `tests/tools/test_check_docs_structure.py` | In Progress | — | — |  |
-| 3 | Verification and baseline comparison | Pending | — | — | |
+| 1 | Derive the counts in `tests/tools/test_check_adr_structure.py` | Completed | — | 20261221-175348 |  |
+| 2 | Derive the counts in `tests/tools/test_check_docs_structure.py` | Completed | — | 20261221-175348 |  |
+| 3 | Verification and baseline comparison | Completed | — | 20261221-175348 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -134,8 +134,8 @@ N/A: no release unit (each phase validates alone: the two test files are indepen
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-094540_01_tests_tools_test_check_adr_structure.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-094540_02_tests_tools_test_check_docs_structure.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261221-094540_01_tests_tools_test_check_adr_structure.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-094540_02_tests_tools_test_check_docs_structure.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

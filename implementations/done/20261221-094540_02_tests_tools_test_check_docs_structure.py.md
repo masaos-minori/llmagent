@@ -61,9 +61,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `_adr_names_from_index` and replace the three literal count assertions (`:336`, `:338`, `:339`) per Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the scratch add-an-ADR and empty-glob scenarios (AC-2, AC-3) in a throwaway worktree | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`): pytest this file, ruff format/check, mypy, `tools/check_test_taxonomy.py`, `tools/select_cycle_tests.py`, then the whole-Plan baseline comparison (AC-4) | Pending | — | — | |
+| 1 | Add `_adr_names_from_index` and replace the three literal count assertions (`:336`, `:338`, `:339`) per Procedure/Method/Details | Completed | 2026-12-21 | 2026-12-21 | Step 2 stale check clean; freshness exit 1 re-verified (archived source issue; `adr_02_01_019` note edits only). `n = len(_adr_names_from_index())` replaces the three 18 literals; `check_unique_adr_ids` assertion unchanged. Files: `tests/tools/test_check_docs_structure.py` |
+| 2 | Run the scratch add-an-ADR and empty-glob scenarios (AC-2, AC-3) in a throwaway worktree | Completed | 2026-12-21 | 2026-12-21 | `git worktree add --detach /tmp/opencode/adrpin_scratch2 HEAD` with both edited test files copied in. AC-2: added `adr_02_01_020_scratch-adr.md` plus its index row — all three pinned tests passed (19 derived names). AC-3: moved all `adr_02_*.md` out — all three tests failed with count/set mismatch. Worktree removed after |
+| 3 | Run the validation sequence (`rules/toolchain.md`): pytest this file, ruff format/check, mypy, `tools/check_test_taxonomy.py`, `tools/select_cycle_tests.py`, then the whole-Plan baseline comparison (AC-4) | Completed | 2026-12-21 | 2026-12-21 | pytest 82 passed; ruff format reformatted 1 file, ruff check clean; mypy clean; taxonomy no findings; `select_cycle_tests.py` selection run 20262 passed / 1 skipped; whole-Plan default-selection junit run (`/tmp/opencode/adrpin001.xml`): 20408 passed / 10 skipped / 0 failures, `compare_test_baseline.py` reports known failures: 0 — no new failure, the three pinned tests not in any failing set (AC-4) |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no documentation change in scope |
 
 ### Blocker Log

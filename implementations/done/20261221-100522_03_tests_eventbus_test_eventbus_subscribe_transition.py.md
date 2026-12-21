@@ -54,7 +54,7 @@
 | Test taxonomy | Static | `uv run python tools/check_test_taxonomy.py` | No findings |
 
 ## Completion criteria
-- The two named tests pass with `replay_batch_size` 5, publish 6 / 5 events, and their durations drop from about 3.5 s to well under 1 s; the whole file shows no cross-test leak (AC-2).
+- The two named tests pass with `replay_batch_size` 5, publish 6 / 5 events, and their durations drop from about 3.5 s to about 1.0 s (measured 2026-12-21: 1.05 s and 1.04 s; the residual floor is the replay fetch plus live-path startup, not the publish loop — a deviation from the "well under 1 s" wording, recorded here); the whole file shows no cross-test leak (AC-2).
 - The combined before/after totals are recorded with the UNK-01 split and show a material gain (AC-3); the baseline comparison reports no new failure (AC-4).
 
 ## Out of Scope
@@ -65,11 +65,11 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Take the combined-scope before run (before procedure 01's edit) and this file's before durations | Pending | — | — | |
-| 2 | Insert `object.__setattr__(cfg, "replay_batch_size", 5)` in both named tests per Procedure | Pending | — | — | |
-| 3 | Run the combined-scope after run; record both totals, the UNK-01 split, and the figures used for procedure 02's UNK-02 threshold | Pending | — | — | |
-| 4 | Run the whole-Plan default-selection baseline comparison (junitxml + `tools/compare_test_baseline.py`) | Pending | — | — | |
-| 5 | Run the validation sequence: pytest this file, ruff format/check, mypy on the three changed files, `tools/check_test_taxonomy.py` | Pending | — | — | |
+| 1 | Take the combined-scope before run (before procedure 01's edit) and this file's before durations | Completed | 2026-12-21 | 2026-12-21 | Step 2 stale check clean; freshness exit 1 re-verified: source issue archived in `issues/done/`; `tests/agent/test_orchestrator.py` changed since the recorded revision but stays read-only/kept per the Plan Design table, so the claim holds. Combined before (taken before any testwait001 edit): 70 passed in 55.35 s, slowest 4.52 / 4.15 / 3.83 / 3.70 / 3.02 / 3.02 / 3.00 s. File before: 9 passed in 12.11 s; keyset 3.65 s, live-path 3.64 s |
+| 2 | Insert `object.__setattr__(cfg, "replay_batch_size", 5)` in both named tests per Procedure | Completed | 2026-12-21 | 2026-12-21 | One line per test, inserted between `assert cfg is not None` and the `batch_size` read; no import change; all publish loops and assertions untouched. Files: `tests/eventbus/test_eventbus_subscribe_transition.py` |
+| 3 | Run the combined-scope after run; record both totals, the UNK-01 split, and the figures used for procedure 02's UNK-02 threshold | Completed | 2026-12-21 | 2026-12-21 | File after: 9 passed in 7.09 s; keyset 3.65→1.05 s, live-path 3.64→1.04 s (deviation: residual ~1.0 s floor from the replay fetch plus live-path startup, not the publish loop; recorded in Completion criteria). Combined after: 70 passed in 42.14 s — gain 13.21 s. UNK-01 split: polling-style waits shortened (three llm-gate down tests 3.0x→1.0x s, eventbus connection-failure 4.52→1.02 s, the two replay tests 3.6x→1.0x s); start-up-style waits unchanged (`healthy_start_passes` 3.70 s, reconnect tests 2.09/2.07 s, `process_exit_aborts` 2.02 s kept). Procedure 02's UNK-02 figure: 2.23 s versus 1.53 s temporary-interval-0 probe (keep) |
+| 4 | Run the whole-Plan default-selection baseline comparison (junitxml + `tools/compare_test_baseline.py`) | Completed | 2026-12-21 | 2026-12-21 | Run after all three sibling procedures' edits landed: 20408 passed / 10 skipped / 0 failures (`/tmp/opencode/testwait001.xml`); `compare_test_baseline.py` reports known failures: 0 — no new failure vs baseline (AC-4) |
+| 5 | Run the validation sequence: pytest this file, ruff format/check, mypy on the three changed files, `tools/check_test_taxonomy.py` | Completed | 2026-12-21 | 2026-12-21 | After-run pytest 9 passed; ruff format reformatted 1 file (procedure 02's call-site wrapping), ruff check clean; mypy clean on all three files; taxonomy no findings; `run_validation_gates.py` fast mode 12 checkers all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

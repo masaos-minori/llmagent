@@ -60,9 +60,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Take the before serial durations for this file (also take the combined-scope before run before the edit, per Out of Scope) | Pending | — | — | |
-| 2 | Change `LLM_HEALTH_INTERVAL` to `"0"` at `:102` and re-run the file serially, recording the after durations | Pending | — | — | |
-| 3 | Run the validation sequence: pytest this file, ruff format/check, mypy, `tools/check_test_taxonomy.py` | Pending | — | — | |
+| 1 | Take the before serial durations for this file (also take the combined-scope before run before the edit, per Out of Scope) | Completed | 2026-12-21 | 2026-12-21 | Step 2 stale check clean; freshness exit 1 re-verified (archived source issue). Before file run: 6 passed in 12.65 s; down-service tests 3.05 / 3.07 / 3.11 s. Combined before run recorded in procedure 03's Notes (55.35 s) |
+| 2 | Change `LLM_HEALTH_INTERVAL` to `"0"` at `:102` and re-run the file serially, recording the after durations | Completed | 2026-12-21 | 2026-12-21 | One-character edit at `:102`; `deploy/setup_services.sh` untouched. After file run: 6 passed in 6.30 s; the three down-service tests 1.00-1.02 s each (about 2 s of sleep removed per test, as designed). Files: `tests/deploy/test_setup_services_llm_gate.py` |
+| 3 | Run the validation sequence: pytest this file, ruff format/check, mypy, `tools/check_test_taxonomy.py` | Completed | 2026-12-21 | 2026-12-21 | After-run pytest 6 passed; ruff format/check clean; mypy clean (3-file run with procedures 02-03); taxonomy no findings |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no documentation change in scope |
 
 ### Blocker Log

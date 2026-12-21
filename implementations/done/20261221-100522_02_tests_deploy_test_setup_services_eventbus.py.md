@@ -53,7 +53,7 @@
 | Test taxonomy | Static | `uv run python tools/check_test_taxonomy.py` | No findings |
 
 ## Completion criteria
-- `_run_setup` carries the `interval` keyword with default `1`; `test_setup_services_connection_failure_aborts` passes with `interval=0` and shortened duration; `test_setup_services_process_exit_aborts` has a recorded keep/shorten decision with its measured pair; all eight tests pass with unchanged assertions; no regression in the kept tests (AC-1, AC-2, AC-3 component).
+- `_run_setup` carries the `interval` keyword with default `1`; `test_setup_services_connection_failure_aborts` passes with `interval=0` and shortened duration; `test_setup_services_process_exit_aborts` has a recorded keep/shorten decision with its measured pair; all seven tests in the file pass with unchanged assertions; no regression in the kept tests (AC-1, AC-2, AC-3 component).
 
 ## Out of Scope
 - No change to `tests/deploy/test_setup_services_llm_gate.py` (procedure 01) or `tests/eventbus/test_eventbus_subscribe_transition.py` (procedure 03); no change to `deploy/setup_services.sh`.
@@ -64,10 +64,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Take the before per-file durations | Pending | — | — | |
-| 2 | Add the `interval` keyword and pass `interval=0` from `test_setup_services_connection_failure_aborts` | Pending | — | — | |
-| 3 | Apply the UNK-02 threshold decision for `test_setup_services_process_exit_aborts` using the Phase 3 after-run figures; record the decision and measured pair | Pending | — | — | |
-| 4 | Run the validation sequence: pytest this file, ruff format/check, mypy, `tools/check_test_taxonomy.py` | Pending | — | — | |
+| 1 | Take the before per-file durations | Completed | 2026-12-21 | 2026-12-21 | Step 2 stale check clean; freshness exit 1 re-verified (archived source issue). Before: 7 passed in 17.24 s; `connection_failure_aborts` 4.52 s, `process_exit_aborts` 2.23 s, `healthy_start_passes` 3.85 s. 3b correction: the Validation-plan and Completion-criteria rows said "eight tests"; the file has seven (all named tests verified by def-line grep) — text corrected |
+| 2 | Add the `interval` keyword and pass `interval=0` from `test_setup_services_connection_failure_aborts` | Completed | 2026-12-21 | 2026-12-21 | `interval: int = 1` added to the `_run_setup` signature; env entry now `str(interval)`; `interval=0` at the `retries=3` call site; integer comment untouched. Files: `tests/deploy/test_setup_services_eventbus.py` |
+| 3 | Apply the UNK-02 threshold decision for `test_setup_services_process_exit_aborts` using the Phase 3 after-run figures; record the decision and measured pair | Completed | 2026-12-21 | 2026-12-21 | Decision: keep the default. Measured pair: 2.23 s at `interval=1` versus 1.53 s with a temporary `interval=0` (same file serial run) — gain 0.70 s < the 1 s threshold, so the `interval=0` argument was reverted and the test stays on the default with this recorded reason |
+| 4 | Run the validation sequence: pytest this file, ruff format/check, mypy, `tools/check_test_taxonomy.py` | Completed | 2026-12-21 | 2026-12-21 | After file run: 7 passed in 12.92 s; `connection_failure_aborts` 1.02 s (was 4.52 s), kept tests unchanged (healthy 3.76, immediate aborts 1.51-1.52); ruff format reformatted 1 file (the lengthened call-site wrapping), ruff check clean; mypy clean; taxonomy no findings |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

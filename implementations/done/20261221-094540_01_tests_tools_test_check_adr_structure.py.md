@@ -64,9 +64,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `_adr_names_from_index` (new) and replace the two literal count assertions (`:299`, `:755`) per Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the scratch add-an-ADR and empty-glob scenarios (AC-2, AC-3) in a throwaway worktree | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`): pytest this file, ruff format/check, mypy, `tools/check_test_taxonomy.py` | Pending | — | — | |
+| 1 | Add `_adr_names_from_index` (new) and replace the two literal count assertions (`:299`, `:755`) per Procedure/Method/Details | Completed | 2026-12-21 | 2026-12-21 | Step 2 stale check clean. Freshness exit 1 re-verified: the two listed files hold — `adr_02_01_019` later edits are re-verification notes only; the source issue now sits in `issues/done/` (archived at `d127953c6`). Derived set 18 = glob 18; index raw matches 19 with `adr_02_05_008` duplicated. Files: `tests/tools/test_check_adr_structure.py` |
+| 2 | Run the scratch add-an-ADR and empty-glob scenarios (AC-2, AC-3) in a throwaway worktree | Completed | 2026-12-21 | 2026-12-21 | `git worktree add --detach /tmp/opencode/adrpin_scratch HEAD` with the edited test file copied in. AC-2: added `adr_02_01_020_scratch-adr.md` plus its index row — both pinned tests passed (19 derived names). AC-3: moved all `adr_02_*.md` out — both tests failed with a set mismatch naming the missing files. Worktree removed after |
+| 3 | Run the validation sequence (`rules/toolchain.md`): pytest this file, ruff format/check, mypy, `tools/check_test_taxonomy.py` | Completed | 2026-12-21 | 2026-12-21 | 70 passed; ruff format reformatted 1 file (the helper wrapping), ruff check clean; mypy clean; taxonomy no findings; `run_validation_gates.py` fast mode 6 checkers all Pass |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no documentation change in scope |
 
 ### Blocker Log

@@ -152,9 +152,9 @@ N/A: no release unit (each phase validates alone: the three files are independen
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Deploy gate tests: interval 0 in llm_gate; interval keyword + conditional shorten in eventbus deploy tests | In Progress | — | — |  |
-| 2 | Boundary subscribe tests: small replay_batch_size in the two named tests | In Progress | — | — |  |
-| 3 | Serial re-measurement (before/after), baseline comparison, static checks | Pending | — | — | |
+| 1 | Deploy gate tests: interval 0 in llm_gate; interval keyword + conditional shorten in eventbus deploy tests | Completed | — | 20261221-181208 |  |
+| 2 | Boundary subscribe tests: small replay_batch_size in the two named tests | Completed | — | 20261221-181208 |  |
+| 3 | Serial re-measurement (before/after), baseline comparison, static checks | Completed | — | 20261221-181208 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -164,9 +164,9 @@ N/A: no release unit (each phase validates alone: the three files are independen
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-100522_01_tests_deploy_test_setup_services_llm_gate.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-100522_02_tests_deploy_test_setup_services_eventbus.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-100522_03_tests_eventbus_test_eventbus_subscribe_transition.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261221-100522_01_tests_deploy_test_setup_services_llm_gate.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-100522_02_tests_deploy_test_setup_services_eventbus.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-100522_03_tests_eventbus_test_eventbus_subscribe_transition.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

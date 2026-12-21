@@ -112,8 +112,8 @@ N/A: no release unit (a single documentation row validates alone)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the decision and add the guidance to `rules/toolchain.md` | In Progress | — | — |  |
-| 2 | Verification (reference checks, gates, size, scoped serial run) | Pending | — | — | |
+| 1 | Record the decision and add the guidance to `rules/toolchain.md` | Completed | — | 20261221-175456 |  |
+| 2 | Verification (reference checks, gates, size, scoped serial run) | Completed | — | 20261221-175456 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -123,7 +123,7 @@ N/A: no release unit (a single documentation row validates alone)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-095607_01_rules_toolchain.md.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261221-095607_01_rules_toolchain.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
