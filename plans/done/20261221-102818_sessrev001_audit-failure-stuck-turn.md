@@ -128,8 +128,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Add the failing tests in `tests/agent/test_orchestrator.py` (REQ-001, REQ-002) | In Progress | 2026-12-21 | — | Newly generated procedure document this cycle; step mapping decided by owner (test row with its own document) |
-| 2 | Phase 2: Emitter `finally` change, transition test, docstring correction (REQ-001, REQ-003, REQ-005) | In Progress | 2026-12-21 | — | Newly generated procedure documents this cycle |
+| 1 | Phase 1: Add the failing tests in `tests/agent/test_orchestrator.py` (REQ-001, REQ-002) | Completed | 2026-12-21 | 20261221-161915 | Newly generated procedure document this cycle; step mapping decided by owner (test row with its own document). Completed via procedure document 03: red-first verified, file green 149 passed. |
+| 2 | Phase 2: Emitter `finally` change, transition test, docstring correction (REQ-001, REQ-003, REQ-005) | Completed | 2026-12-21 | 20261221-161915 | Newly generated procedure documents this cycle. Completed via procedure documents 01, 02, 04. |
 | 3 | Phase 3: Run the targeted pytest modules and validation gates (REQ-004, AC-6) | Pending | — | — | Unmapped, check-only: carried out by code-implementation |
 
 ### Blocker Log
@@ -140,10 +140,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-144742_01_scripts_agent_audit_event_emitter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-144742_02_scripts_agent_services_session_transition.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261221-144742_03_tests_agent_test_orchestrator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-144742_04_tests_agent_services_test_session_transition.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-144742_01_scripts_agent_audit_event_emitter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-144742_02_scripts_agent_services_session_transition.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261221-144742_03_tests_agent_test_orchestrator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-144742_04_tests_agent_services_test_session_transition.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

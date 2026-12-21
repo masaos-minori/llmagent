@@ -69,8 +69,10 @@ Use the existing fixture and helper patterns in this module.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 2 | Add the new transition test per Procedure (REQ-003) | Pending | — | — | |
-| 3 | Run the validation sequence including this document's gates (AC-6) | Pending | — | — | |
+| 2 | Add the new transition test per Procedure (REQ-003) | Completed | 20261221-161350 | 20261221-161350 | Files changed: `tests/agent/services/test_session_transition.py` (one parametrized new case in `TestIdleCheck`, plus the `AuditEventEmitter` / `AuditUnavailableError` / `time` imports the test needs). Red-first verified against the pre-change emitter: failed at HEAD, green after row 1. Event build needed `workflow.workflow_id` / `workflow.current_task_id` / `services_required.llm` on the ctx, extended in the test per this module's existing drive-path pattern; the fixture itself unchanged. |
+| 3 | Run the validation sequence including this document's gates (AC-6) | Completed | 20261221-161350 | 20261221-161915 | Gates fast mode Pass (test taxonomy, mock patch targets, ruff format/check); file 25 passed, existing refusal pins green (REQ-004). End-of-batch full suite: 20213 passed, 1 skipped; diff-cover 100% on changed lines. One flaky failure in `tests/tools/test_workitem_status_update.py` (unrelated to this change, passed alone and on the rerun). |
+| 5 | Documentation update per `docs/00_index.md` task-scope mapping | Completed | 20261221-161350 | 20261221-161350 | N/A: no docs/00_index.md task-scope mapping for `tests/agent/services/test_session_transition.py` |
+| 6 | Validate documentation | Completed | 20261221-161350 | 20261221-161350 | N/A: no documentation changes to validate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -70,8 +70,10 @@ Use the existing test fixtures in this module; patch at the `append_event` symbo
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two new tests per Procedure; confirm red against current code (REQ-001, REQ-002) | Pending | — | — | |
-| 3 | Run the validation sequence including this document's gates (AC-6) | Pending | — | — | |
+| 1 | Add the two new tests per Procedure; confirm red against current code (REQ-001, REQ-002) | Completed | 20261221-160430 | 20261221-160430 | Files changed: `tests/agent/test_orchestrator.py` (two new tests in `TestTurnEndBracket`, plus the `AuditUnavailableError` and `logging` imports the tests need). Red-first verified: both tests failed against the pre-change emitter (`git stash` of row 1's change), then green after restore; full file 149 passed. caplog needs `propagate=True` on `agent.orchestrator` because the project Logger sets it False. |
+| 3 | Run the validation sequence including this document's gates (AC-6) | Completed | 20261221-160430 | 20261221-161915 | Gates fast mode Pass (mock patch targets, test taxonomy, ruff format/check on the changed file). End-of-batch full suite: 20213 passed, 1 skipped; diff-cover 100% on changed lines. One flaky failure in `tests/tools/test_workitem_status_update.py` (unrelated to this change, passed alone and on the rerun). |
+| 5 | Documentation update per `docs/00_index.md` task-scope mapping | Completed | 20261221-160430 | 20261221-160430 | N/A: no docs/00_index.md task-scope mapping for `tests/agent/test_orchestrator.py` |
+| 6 | Validate documentation | Completed | 20261221-160430 | 20261221-160430 | N/A: no documentation changes to validate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

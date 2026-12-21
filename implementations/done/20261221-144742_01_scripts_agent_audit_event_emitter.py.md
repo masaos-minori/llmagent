@@ -75,8 +75,10 @@ Single-method restructure; the elapsed-time computation before the append stays 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 2 | Wrap the `emit_turn_end` body in `try`/`finally` and move the clear into the `finally` (REQ-001) | Pending | — | — | UNK-01 open with owner (recommended: idle end state) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) (AC-6) | Pending | — | — | |
+| 2 | Wrap the `emit_turn_end` body in `try`/`finally` and move the clear into the `finally` (REQ-001) | Completed | 20261221-155139 | 20261221-155139 | Files changed: `scripts/agent/audit_event_emitter.py`. Step 2 stale check clean; full re-verification (freshness exit 2) confirmed `finally` absent at HEAD `a3f83d580`, single `None` assignment, orchestrator catch and `build_turn_end_event` unchanged. UNK-01 executed per recorded recommendation (idle end state on refused append); no change to `emit_turn_start`. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) (AC-6) | Completed | 20261221-155139 | 20261221-161915 | Gates fast mode Pass (module size, mock patch targets, reference table, docstrings, ADR checks, ruff format/check); mypy 713 files clean; lint-imports 10 kept; bandit single-file 0 findings (full-scan Medium 8/High 33 are pre-existing baseline, unaffected by this diff); no-bare-except ast-grep no hits. New tests land via documents 03/04; existing `tests/agent/test_orchestrator.py` run green 147 passed (success-path clear locks unchanged, REQ-004). End-of-batch full suite: 20213 passed, 1 skipped; diff-cover 100% on changed lines (`scripts/agent/audit_event_emitter.py`). One flaky failure in `tests/tools/test_workitem_status_update.py` (unrelated to this change, passed alone and on the rerun). |
+| 5 | Documentation update per `docs/00_index.md` task-scope mapping | Completed | 20261221-155139 | 20261221-155139 | N/A: no docs/00_index.md task-scope mapping for `scripts/agent/audit_event_emitter.py` |
+| 6 | Validate documentation | Completed | 20261221-155139 | 20261221-155139 | N/A: no documentation changes to validate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

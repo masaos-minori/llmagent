@@ -68,8 +68,10 @@ Single-sentence docstring edit; must be made in the same commit as the emitter c
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 2 | Correct the module docstring sentence per Procedure (REQ-005) | Pending | — | — | |
-| 3 | Run the validation sequence including this document's gates (AC-6) | Pending | — | — | |
+| 2 | Correct the module docstring sentence per Procedure (REQ-005) | Completed | 20261221-155514 | 20261221-155514 | Files changed: `scripts/agent/services/session_transition.py`. Stale check clean; full re-verification confirmed the sentence at `:13` (module docstring). Landed after row 1's emitter change (same plan batch), so the sentence describes post-fix semantics. |
+| 3 | Run the validation sequence including this document's gates (AC-6) | Completed | 20261221-155514 | 20261221-155514 | Gates fast mode Pass (docstring, metadata field policy, ruff format/check on the changed file); existing tests `tests/agent/services/test_session_transition.py` 23 passed. |
+| 5 | Documentation update per `docs/00_index.md` task-scope mapping | Completed | 20261221-155514 | 20261221-155514 | N/A: no docs/00_index.md task-scope mapping for `scripts/agent/services/session_transition.py` |
+| 6 | Validate documentation | Completed | 20261221-155514 | 20261221-155514 | N/A: no documentation changes to validate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
