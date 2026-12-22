@@ -109,9 +109,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: cycle guard in `fetch_html` | In Progress | — | — |  |
-| 2 | Phase 2: regression test in `TestCrawlRedirects` | In Progress | — | — |  |
-| 3 | Phase 3: doc sentence and verification | In Progress | — | — |  |
+| 1 | Phase 1: cycle guard in `fetch_html` | Completed | — | 20261222-215800 |  |
+| 2 | Phase 2: regression test in `TestCrawlRedirects` | Completed | — | 20261222-215800 |  |
+| 3 | Phase 3: doc sentence and verification | Completed | — | 20261222-220146 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -121,8 +121,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-194245_01_scripts_rag_ingestion_http_fetcher.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261222-194245_03_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-194245_01_scripts_rag_ingestion_http_fetcher.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261222-194245_03_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

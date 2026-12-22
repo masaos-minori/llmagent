@@ -244,15 +244,27 @@ class CrawlOrchestrator:
             await asyncio.sleep(self._crawl_delay)
 
             # No session connection means no cache lookup: the fetch proceeds
-            # without validators, which fetch_html() handles as extra_headers=None.
+            # without validators, which fetch_html() handles as extra_headers=None,
+            # and the per-hop lookup is None under the same rule.
             extra_headers: dict[str, str] | None = None
             if session.session_db is not None:
-                extra_headers = self._http_fetcher.get_conditional_headers(
-                    url, db=session.session_db
-                )
+                db = session.session_db
+                extra_headers = self._http_fetcher.get_conditional_headers(url, db=db)
+
+                def hop_lookup(target: str) -> dict[str, str]:
+                    return self._http_fetcher.get_conditional_headers(target, db=db)
+
+                conditional_lookup = hop_lookup
+            else:
+                conditional_lookup = None
             # HttpFetcher is not the loop owner, so it still takes robots_cache per call.
             result = await self._http_fetcher.fetch_html(
-                url, session.client, extra_headers, session.origin, self._robots_cache
+                url,
+                session.client,
+                extra_headers,
+                session.origin,
+                self._robots_cache,
+                conditional_lookup=conditional_lookup,
             )
             if isinstance(result, NotModified):
                 logger.info("not modified: %s", url)

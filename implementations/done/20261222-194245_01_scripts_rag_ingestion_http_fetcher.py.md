@@ -59,9 +59,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the self-redirect guard to the `fetch_html` hop loop | Pending | — | — | |
-| 2 | Add the companion regression test per Companion test files | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the self-redirect guard to the `fetch_html` hop loop | Completed | 20261222-215200 | 20261222-215300 | guard added at :178 after the None check, before _hop_policy; line refs :175-177/:178/:184/:347 and the em-dash docstring verified against current source; logger call emitted on one line (ruff format, line-length 88) as the procedure's snippet implies; correction recorded: Source issue is archived at issues/done/ (content identical to the cited revision ce4c9bee2aba), Traceability path updated. check_docstrings gate scope is module-level only, so the method docstring rewrite is a convention change, not gate-enforced |
+| 2 | Add the companion regression test per Companion test files | Completed | 20261222-215300 | 20261222-215430 | test added after test_redirect_loop_refused_with_distinct_log with the class fixtures; caplog at WARNING per the class convention (the guard logs at error level); respx call pin asserted inside the mock block because the calls recorder clears at context exit; mutation check caught: removing the guard burns the hop budget and logs the cap message, test fails |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-215430 | 20261222-215744 | gates Pass; mypy Pass on http_fetcher.py; full filtered suite 20346 passed / 1 skipped; diff-cover 100% (3 lines, http_fetcher.py measurable); one unrelated failure under random ordering (tests/agent/test_orchestrator.py::TestTaskStatusPerTurnOutcome::test_cancellation_records_halted_and_propagates) passes in isolation and in the deterministic re-run - classified flaky, not this cycle |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -76,7 +76,7 @@
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-001` (cycle guard before hop policy), `REQ-002` (distinct self-redirect log reason)
-- **Source issue**: `issues/20261221-045555_crawlrev001_trailing-slash-self-redirect.md`
+- **Source issue**: `issues/done/20261221-045555_crawlrev001_trailing-slash-self-redirect.md` (archived after generation; content identical to the cited revision)
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: `plans/20261222-184029_crawlrev001_trailing-slash-self-redirect.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure

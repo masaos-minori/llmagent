@@ -26,6 +26,7 @@
 
 ### Method
 - Local closure over the already-open session connection; no new imports, no connection lifecycle change. Assign the callable before the `fetch_html` call in the same statement block so the None branch is explicit.
+- Correction (Step 3a): a lambda assignment violates ruff `E731`, which is selected by `[tool.ruff.lint] select = ["E", ...]`, so the callable is a local `def` inside the session-connection branch with `else: conditional_lookup = None`; the closure captures a narrowed local `db` because mypy does not keep the `session.session_db is not None` narrowing inside the function body. No `Callable` import is added, so the no-new-imports rule holds.
 
 ### Details
 - Keep the existing comment explaining the no-session-connection branch; extend it by one clause noting the same None rule applies to the per-hop lookup.
@@ -55,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pass the session-bound `conditional_lookup` into the `fetch_html` call | Pending | — | — | Land after the sibling http_fetcher document |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Pass the session-bound `conditional_lookup` into the `fetch_html` call | Completed | — | 20261222-220600 | Land after the sibling http_fetcher document Changed files: scripts/rag/ingestion/orchestrator.py; sibling http_fetcher document landed first (keyword exists); lambda form corrected to a local def per ruff E731 call site now passes conditional_lookup=hop_lookup when session.session_db is not None, else None; comment extended with the same None rule for the per-hop lookup; implemented as a local def (ruff E731 correction recorded in Method), closure captures narrowed local db; the second fetch_html call site is untouched (optional parameter keeps it working) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261222-223411 | ruff and mypy Pass on orchestrator.py; targeted pair 53 passed, TestSessionDbParameter + TestSessionConnectionLifecycle 8 passed (one open/one close per session, no new connection); diff-cover and the mutation check for the closure body are run in cycle 5 with the sibling test document that covers them validated as one crawlrev002 pass in the test cycle: ruff and mypy Pass, pins green, full filtered suite and diff-cover Pass; the mutation check for the closure body (wiring bypassed) was caught by the sibling test |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

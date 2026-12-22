@@ -63,9 +63,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `validate_url` gate after the join in `should_enqueue_link` | Pending | — | — | |
-| 2 | Add the companion pseudo-scheme tests per Companion test files | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the `validate_url` gate after the join in `should_enqueue_link` | Completed | — | 20261222-224500 | Changed files: scripts/rag/ingestion/link_discovery.py; all procedure claims verified against current source (no scheme check in should_enqueue_link, join at :78, validate_url bound in crawler_utils :25); issue archived path recorded scheme gate added after the single join (validate_url already bound via crawler_utils, no new import needed); docstring line extended to name scheme among the enqueue filters |
+| 2 | Add the companion pseudo-scheme tests per Companion test files | Completed | — | 20261222-224700 | three per-pseudo-scheme tests added to TestLinkFiltering (javascript:, mailto:, data:) each run under both skip_external settings; existing http pins unchanged; targeted pair plus robots file 70 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261222-230250 | fast gates Pass, diff-cover Pass (--fail-under 90); full filtered suite Pass on the rerun (first run had one audit_store capacity-state test fail, 6/6 standalone passes, judged flaky under -n logical plus random order and unrelated to this change); Phase 3 doc confirmation: no link-handling sentence conflicts with the new gate, no doc edit needed; mutation check for the gate removal was caught by the three new tests |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -80,9 +80,9 @@
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-001` (scheme gate after the single join), `REQ-002` (applied under both `skip_external` settings), `REQ-003` (per-pseudo-scheme tests, companion)
-- **Source issue**: `issues/20261221-045557_crawlrev003_link-scheme-gate.md`
+- **Source issue**: `issues/done/20261221-045557_crawlrev003_link-scheme-gate.md` (archived after generation; content identical to the cited revision)
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: `plans/20261222-185927_crawlrev003_link-scheme-gate.md`
+- **Source plan**: `plans/done/20261222-185927_crawlrev003_link-scheme-gate.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-195518
 - **Related target files**: `scripts/rag/ingestion/link_discovery.py`, `tests/rag/ingestion/test_crawler_integration.py`

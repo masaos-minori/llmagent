@@ -60,9 +60,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `conditional_lookup` (new) parameter and per-hop header rebuild to `fetch_html` | Pending | — | — | |
-| 2 | State the identity rule in the `get_conditional_headers` docstring | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Validate with the sibling orchestrator and test documents |
+| 1 | Add the `conditional_lookup` (new) parameter and per-hop header rebuild to `fetch_html` | Completed | — | 20261222-220400 | Changed files: scripts/rag/ingestion/http_fetcher.py (line refs shifted +4 by the crawlrev001 guard landed earlier in this batch) conditional_lookup keyword added after robots_cache; per-hop headers via loop-local hop_headers (request site now self._request_headers(hop_headers, ...)), rebuilt from conditional_lookup(current_url) or {} after the hop is accepted; Callable added to the collections.abc import; lint-imports 10 contracts KEPT |
+| 2 | State the identity rule in the `get_conditional_headers` docstring | Completed | — | 20261222-220430 | identity-rule sentences appended to the get_conditional_headers docstring body (resolved-final-URL lookup, no pre-redirect alias); method docstrings are outside check_docstrings scope so the module-level grandfather is unaffected |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261222-223411 | Validate with the sibling orchestrator and test documents fast gates Pass, ruff and mypy Pass, targeted pair 53 passed with the change; the diff-cover run and the mutation check for the new branch are deferred to the sibling test document (cycle 5 of this batch), which is the test that covers this branch - validate the three crawlrev002 files as one pass validated as one crawlrev002 pass in the test cycle: fast gates Pass, full filtered suite Pass, diff-cover Pass (--fail-under 90); the mutation check for the new hop branch (lookup bypassed) was caught by the sibling test in that cycle |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

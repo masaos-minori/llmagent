@@ -123,9 +123,9 @@ N/A: no release unit — Phase 1 changes enforcement behavior directly and is on
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: streaming request + bounded body read | In Progress | — | — |  |
-| 2 | Phase 2: streamed body-bound test cases | In Progress | — | — |  |
-| 3 | Phase 3: config-reference doc and verification | In Progress | — | — |  |
+| 1 | Phase 1: streaming request + bounded body read | Completed | 20261222-230500 | 20261222-233200 | implemented by procedure 20261222-195804_01; targeted trio 58 passed, gates Pass, mutation check caught |
+| 2 | Phase 2: streamed body-bound test cases | Completed | 20261222-231300 | 20261222-233200 | two streamed body-bound cases added; full filtered suite Pass, diff-cover Pass |
+| 3 | Phase 3: config-reference doc and verification | Completed | — | 20261222-234000 | config-reference guarantee sentence rewritten by procedure 20261222-195804_03; docs gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -135,8 +135,8 @@ N/A: no release unit — Phase 1 changes enforcement behavior directly and is on
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-195804_01_scripts_rag_ingestion_http_fetcher.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261222-195804_03_docs_21_rag_rag_05_01-configuration-reference.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-195804_01_scripts_rag_ingestion_http_fetcher.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261222-195804_03_docs_21_rag_rag_05_01-configuration-reference.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

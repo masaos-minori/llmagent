@@ -12,7 +12,7 @@ from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup, Tag
 
-from rag.ingestion.crawler_utils import normalize_url, same_origin
+from rag.ingestion.crawler_utils import normalize_url, same_origin, validate_url
 
 if TYPE_CHECKING:
     from asyncio import Queue
@@ -67,7 +67,7 @@ class LinkDiscovery:
     def should_enqueue_link(
         self, a_tag: Tag, current_url: str, start_url: str
     ) -> str | None:
-        """Return the normalized absolute URL to enqueue, or None when the link is filtered.
+        """Return the normalized absolute URL to enqueue, or None when the link is filtered by scheme, nofollow, origin, or robots rules.
 
         The single join is shared by the decision and the enqueued value, so both
         come from the same computation.
@@ -76,6 +76,8 @@ class LinkDiscovery:
         if not isinstance(href, str):
             return None
         next_url = normalize_url(urljoin(current_url, str(href)))
+        if not validate_url(next_url):
+            return None
         if self._skip_nofollow:
             rel = a_tag.get("rel")
             if isinstance(rel, str):

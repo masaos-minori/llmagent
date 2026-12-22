@@ -50,8 +50,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the max_body_bytes guarantee sentence | Pending | — | — | |
-| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Pending | — | — | Validate after the sibling code document lands |
+| 1 | Rewrite the max_body_bytes guarantee sentence | Completed | 20261222-233600 | 20261222-233800 | citation verified against current source at :35 (wording unchanged at the cited revision); guarantee sentence rewritten in place with the download-time enforcement, remaining clauses kept intact; no private method names |
+| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Completed | — | 20261222-234000 | Validate after the sibling code document lands sibling code document landed before validation; fast gates Pass, check_docs_consistency --domain rag reports no issues |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -66,9 +66,9 @@
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-005` (config reference states the download-time guarantee)
-- **Source issue**: `issues/20261221-045558_crawlrev004_post-download-body-cap.md`
+- **Source issue**: `issues/done/20261221-045558_crawlrev004_post-download-body-cap.md` (archived after generation; content identical to the cited revision)
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: `plans/20261222-190401_crawlrev004_post-download-body-cap.md`
+- **Source plan**: `plans/done/20261222-190401_crawlrev004_post-download-body-cap.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-195804
 - **Related target files**: `docs/21_rag/rag_05_01-configuration-reference.md`, `scripts/rag/ingestion/http_fetcher.py`

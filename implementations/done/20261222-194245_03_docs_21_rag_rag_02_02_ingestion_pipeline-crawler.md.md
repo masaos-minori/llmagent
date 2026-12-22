@@ -50,8 +50,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the self-redirect refusal sentence to the Redirect Handling bullet | Pending | — | — | |
-| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Pending | — | — | Validate after the seq 01 guard lands |
+| 1 | Add the self-redirect refusal sentence to the Redirect Handling bullet | Completed | — | 20261222-215900 | reason inventory extended with the fifth reason plus its rule in the same sentence, so the list stays complete against the code; bullet at :99 verified, guard reason string matches (self-redirect refused); correction recorded: Source issue and Source plan are archived (issues/done, plans/done), content identical to the cited revision |
+| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Completed | — | 20261222-220030 | Validate after the seq 01 guard lands docs gates Pass (quality, content policy --strict, consistency --domain rag, structure, japanese, frontmatter, known-deviation sync); no other docs page touched; validated after the seq 01 guard landed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -66,9 +66,9 @@
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-004` (one-sentence self-redirect refusal in the crawler docs)
-- **Source issue**: `issues/20261221-045555_crawlrev001_trailing-slash-self-redirect.md`
+- **Source issue**: `issues/done/20261221-045555_crawlrev001_trailing-slash-self-redirect.md` (archived after generation; content identical to the cited revision)
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: `plans/20261222-184029_crawlrev001_trailing-slash-self-redirect.md`
+- **Source plan**: `plans/done/20261222-184029_crawlrev001_trailing-slash-self-redirect.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-194245
 - **Related target files**: `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md`

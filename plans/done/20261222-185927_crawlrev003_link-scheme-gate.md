@@ -116,9 +116,9 @@ N/A: no release unit — Phase 1 and Phase 2 land in one validated change and Ph
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: `should_enqueue_link` scheme gate | In Progress | — | — |  |
-| 2 | Phase 2: per-pseudo-scheme tests | In Progress | — | — |  |
-| 3 | Phase 3: targeted pytest and gates | In Progress | — | — |  |
+| 1 | Phase 1: `should_enqueue_link` scheme gate | Completed | — | 20261222-230311 |  |
+| 2 | Phase 2: per-pseudo-scheme tests | Completed | — | 20261222-230311 |  |
+| 3 | Phase 3: targeted pytest and gates | Completed | — | 20261222-230311 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -128,7 +128,7 @@ N/A: no release unit — Phase 1 and Phase 2 land in one validated change and Ph
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-195518_01_scripts_rag_ingestion_link_discovery.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261222-195518_01_scripts_rag_ingestion_link_discovery.py.md | 1,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

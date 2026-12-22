@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import sqlite3
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import TYPE_CHECKING
@@ -100,6 +100,7 @@ class HttpFetcher:
         extra_headers: dict[str, str] | None = None,
         origin: str | None = None,
         robots_cache: RobotsCache | None = None,
+        conditional_lookup: Callable[[str], dict[str, str] | None] | None = None,
     ) -> FetchResult:
         """Fetch HTML and follow redirects hop by hop until a non-redirect response or a refusal.
 
@@ -109,7 +110,11 @@ class HttpFetcher:
         is made to the judged address with the original host preserved as the
         ``Host`` header and as the TLS server name. A response is accepted only
         when its content type is one of :data:`_ACCEPTED_CONTENT_TYPES` and its
-        body is within ``max_body_bytes``; both gates run before any parse call.
+        body is within ``max_body_bytes``; the content-type gate runs on headers
+        only, and the body bound is enforced at download time — the streamed
+        read aborts as soon as the running total passes the bound and an
+        over-cap ``Content-Length`` closes the response before any body read.
+        Responses that are not accepted are closed without reading their body.
         Returns ``Fetched`` (with the final accepted URL) on a 200,
         ``NotModified`` on a 304, and ``FetchFailed`` on retry exhaustion, a
         missing Location header, a refused hop, a refused destination address, a
@@ -117,6 +122,7 @@ class HttpFetcher:
         :data:`MAX_REDIRECT_HOPS`.
         """
         req_headers = dict(extra_headers or {})
+        hop_headers = req_headers
         judged: dict[str, str] = {}
         origin_host = urlparse(origin).hostname if origin else None
         current_url = url
@@ -143,13 +149,14 @@ class HttpFetcher:
                 judged[host] = address
             response = await self._request_with_retry(
                 pinned_url(parsed, address),
-                self._request_headers(req_headers, parsed.netloc),
+                self._request_headers(hop_headers, parsed.netloc),
                 client,
                 extensions={"sni_hostname": host},
             )
             if response is None:
                 return FetchFailed()
             if response.status_code == HTTPStatus.NOT_MODIFIED:
+                await response.aclose()
                 logger.info(
                     "%s Not Modified: %s",
                     HTTPStatus.NOT_MODIFIED,
@@ -158,30 +165,41 @@ class HttpFetcher:
                 return NotModified()
             if response.status_code not in REDIRECT_STATUSES:
                 if not self._content_type_ok(response):
+                    await response.aclose()
                     logger.error(
                         "refused content type: %s (%s)",
                         current_url,
                         response.headers.get("Content-Type") or "missing",
                     )
                     return FetchFailed()
-                if not self._body_within_limit(response):
+                body = await self._read_body_within_limit(response)
+                if body is None:
                     logger.error(
                         "refused body size: %s (max_body_bytes %d)",
                         current_url,
                         self._max_body_bytes,
                     )
                     return FetchFailed()
-                return self._build_fetched(response, current_url)
+                return self._build_fetched(response, current_url, body)
             target = self._redirect_target(response, current_url)
             if target is None:
+                await response.aclose()
+                return FetchFailed()
+            if target == current_url:
+                await response.aclose()
+                logger.error("refused redirect hop: %s (self-redirect refused)", target)
                 return FetchFailed()
             allowed, reason = await self._hop_policy(
                 origin, target, robots_cache, judged, client
             )
             if not allowed:
+                await response.aclose()
                 logger.error("refused redirect hop: %s (%s)", target, reason)
                 return FetchFailed()
+            await response.aclose()
             current_url = target
+            if conditional_lookup is not None:
+                hop_headers = conditional_lookup(current_url) or {}
         logger.error(
             "redirect chain exceeds %d hops, refusing: %s",
             MAX_REDIRECT_HOPS,
@@ -201,17 +219,21 @@ class HttpFetcher:
         ``extensions`` carries the TLS server name (``sni_hostname``) read by
         httpcore, so the connection to the judged literal address keeps the
         original host as the TLS server name. The retry and status handling is
-        unchanged.
+        unchanged. The response is sent with ``stream=True`` so the caller's
+        bounded read controls how much of the body is downloaded; an error
+        response is closed before the next attempt and before raising.
         """
         for i in range(self._fetch_retry):
             try:
-                response = await client.get(
-                    url, headers=req_headers, extensions=extensions
+                request = client.build_request(
+                    "GET", url, headers=req_headers, extensions=extensions
                 )
+                response = await client.send(request, stream=True)
                 # Only 4xx/5xx responses are real fetch errors worth retrying.
                 # ``is_error`` is False for 2xx, 304, and redirects, so those
                 # pass through to their upstream handling instead of raising.
                 if response.is_error:
+                    await response.aclose()
                     response.raise_for_status()
                 return response
             except httpx.HTTPError as e:
@@ -322,38 +344,59 @@ class HttpFetcher:
         ctype = str(response.headers.get("Content-Type") or "").split(";", 1)[0]
         return ctype.strip().lower() in _ACCEPTED_CONTENT_TYPES
 
-    def _body_within_limit(self, response: httpx.Response) -> bool:
-        """Return True when the body is within ``max_body_bytes``.
+    async def _read_body_within_limit(self, response: httpx.Response) -> bytes | None:
+        """Return the body bytes when within ``max_body_bytes``, else None.
 
-        The ``Content-Length`` value is checked before any parse call; the length
-        of the read body is checked as well, because a lying header cannot be
-        trusted before the read has happened.
+        The guarantee is enforced at download time: an over-cap
+        ``Content-Length`` closes the response before any body read; a lying or
+        unparseable header cannot be trusted, so the streamed running total
+        decides, aborting and closing as soon as it passes the bound. The
+        response is closed on every over-limit exit. The assembled bytes are
+        returned for the parse path; the streamed response itself never
+        exposes them through ``response.content``.
         """
         raw = response.headers.get("Content-Length")
         if raw is not None:
             try:
                 if int(raw) > self._max_body_bytes:
-                    return False
+                    await response.aclose()
+                    return None
             except ValueError:
                 pass
-        return len(response.content) <= self._max_body_bytes
+        total = 0
+        chunks: list[bytes] = []
+        async for chunk in response.aiter_bytes():
+            total += len(chunk)
+            if total > self._max_body_bytes:
+                await response.aclose()
+                return None
+            chunks.append(chunk)
+        return b"".join(chunks)
 
     @staticmethod
     def _redirect_target(response: httpx.Response, current_url: str) -> str | None:
-        """Resolve the redirect Location against ``current_url``; None when absent."""
+        """Resolve the redirect Location against ``current_url`` — None when absent."""
         location: str | None = response.headers.get("Location")
         if not location:
             return None
         return resolve_redirect_target(current_url, location).rstrip("/")
 
     @staticmethod
-    def _build_fetched(response: httpx.Response, final_url: str) -> Fetched:
-        """Build a ``Fetched`` outcome from a non-redirect response, carrying its final URL."""
+    def _build_fetched(
+        response: httpx.Response, final_url: str, body: bytes
+    ) -> Fetched:
+        """Build a ``Fetched`` outcome from a non-redirect response, carrying its final URL.
+
+        The text is decoded from the bounded body exactly as ``response.text``
+        would for a loaded body: the content-type charset when it names one,
+        otherwise UTF-8, with replacement characters.
+        """
+        html = body.decode(response.encoding or "utf-8", errors="replace")
         etag = response.headers.get("ETag") or response.headers.get("etag")
         last_modified = response.headers.get("Last-Modified") or response.headers.get(
             "last-modified"
         )
-        return Fetched(response.text, etag, last_modified, final_url)
+        return Fetched(html, etag, last_modified, final_url)
 
     def get_conditional_headers(
         self,
@@ -365,7 +408,9 @@ class HttpFetcher:
         db: the caller's already-open SQLiteHelper connection (opened with
         row_factory=True). This method owns only the lookup: it does not open,
         close, or re-configure a connection, so the connection decision lives at
-        the call site.
+        the call site. The lookup follows the URL the fetch resolved to, so a hop
+        is looked up under its final URL; no alias of the pre-redirect URL is
+        stored or consulted.
         """
         query = "SELECT etag, last_modified FROM documents WHERE url = ?"
         try:

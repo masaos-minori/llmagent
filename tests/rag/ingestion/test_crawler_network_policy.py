@@ -10,6 +10,7 @@ helper uses, not pasted as an arbitrary literal.
 import asyncio
 import asyncio.base_events
 import ipaddress
+import logging
 import socket
 
 import httpx
@@ -475,3 +476,83 @@ class TestFetchPathPolicy:
                 result = await fetcher.fetch_html("http://example.com/start", client)
 
         assert isinstance(result, Fetched)
+
+    @pytest.mark.asyncio
+    async def test_lying_content_length_far_above_cap_aborts_at_running_total(
+        self, fetch_config, stub_dns, caplog: pytest.LogCaptureFixture
+    ):
+        """A streamed body far above the bound is refused at the running total.
+
+        The lying header stays below the bound, so only the streamed count can
+        refuse; the abort closes the stream before any assembly, and one
+        request was issued.
+        """
+        stub_dns.dns["example.com"] = [PUBLIC_V4]
+        config = dict(fetch_config)
+        config["max_body_bytes"] = 100
+        fetcher = HttpFetcher(**config)
+
+        with respx.mock:
+            route = respx.route(method="GET", path="/start").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html", "Content-Length": "10"},
+                    content=b"x" * 5000,
+                )
+            )
+            async with httpx.AsyncClient() as client:
+                with caplog.at_level(
+                    logging.ERROR, logger="rag.ingestion.http_fetcher"
+                ):
+                    result = await fetcher.fetch_html(
+                        "http://example.com/start", client
+                    )
+
+            assert route.called
+            assert len(respx.calls) == 1
+            # The abort path is observable through the closed stream: the
+            # running total passed the bound before the body was assembled.
+            assert respx.calls[-1].response.is_closed
+
+        assert result == FetchFailed()
+        assert any("refused body size" in r.getMessage() for r in caplog.records)
+
+    @pytest.mark.asyncio
+    async def test_absent_content_length_far_above_cap_aborts_at_running_total(
+        self, fetch_config, stub_dns, caplog: pytest.LogCaptureFixture
+    ):
+        """With no Content-Length, the streamed running total refuses the body.
+
+        A lying header cannot be trusted, and an absent one cannot be read, so
+        the bound is enforced during the download, after exactly one request.
+        """
+        stub_dns.dns["example.com"] = [PUBLIC_V4]
+        config = dict(fetch_config)
+        config["max_body_bytes"] = 100
+        fetcher = HttpFetcher(**config)
+
+        # httpx adds Content-Length for a Response built with content, so the
+        # header is popped to stand in for an absent one.
+        response = Response(
+            200, headers={"content-type": "text/html"}, content=b"x" * 5000
+        )
+        response.headers.pop("content-length")
+
+        with respx.mock:
+            route = respx.route(method="GET", path="/start").mock(return_value=response)
+            async with httpx.AsyncClient() as client:
+                with caplog.at_level(
+                    logging.ERROR, logger="rag.ingestion.http_fetcher"
+                ):
+                    result = await fetcher.fetch_html(
+                        "http://example.com/start", client
+                    )
+
+            assert route.called
+            assert len(respx.calls) == 1
+            # The abort path is observable through the closed stream: the
+            # running total passed the bound before the body was assembled.
+            assert respx.calls[-1].response.is_closed
+
+        assert result == FetchFailed()
+        assert any("refused body size" in r.getMessage() for r in caplog.records)

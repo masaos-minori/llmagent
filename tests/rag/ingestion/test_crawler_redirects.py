@@ -317,6 +317,39 @@ class TestCrawlRedirects:
         assert _saved_urls(config["rag_src_dir"]) == []
         assert any("redirect" in r.getMessage().lower() for r in caplog.records)
 
+    async def test_self_redirect_trailing_slash_refused(
+        self,
+        crawl_config,
+        tmp_path,
+        stub_dns,
+        caplog,
+    ) -> None:
+        """AC-2: a hop that resolves back to the current URL is refused as a self-redirect.
+
+        The queued slashless form is answered with a trailing-slash ``Location``,
+        which the hop resolver normalizes back to the same URL. Routing on the
+        slashless path keeps the single request observable, so the guard is reached
+        before the hop policy and the hop budget is not burned.
+        """
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
+        config = self._config(crawl_config, tmp_path)
+        url = "http://example.com/page"
+
+        with respx.mock:
+            route = respx.route(method="GET", path=self._path(url)).mock(
+                side_effect=self._redirect(url + "/")
+            )
+            with caplog.at_level(logging.WARNING, logger="rag.ingestion.http_fetcher"):
+                await WebCrawler(config=config).crawl_site(url, "en")
+
+            # Pins observe the recorded request inside the mock: the guard fires on the
+            # first hop, so no second request leaves the client.
+            assert route.called
+            assert len(respx.calls) == 1
+
+        assert _saved_urls(config["rag_src_dir"]) == []
+        assert any("self-redirect refused" in r.getMessage() for r in caplog.records)
+
     async def test_over_long_chain_refused(
         self,
         crawl_config,

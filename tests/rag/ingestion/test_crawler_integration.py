@@ -52,17 +52,23 @@ class TestHttpRetryOnTransientFailure:
 
     @pytest.mark.asyncio
     async def test_fetch_retry_on_http_error(self, mock_config, stub_dns):
-        """HTTP errors trigger retries up to fetch_retry count."""
+        """HTTP errors trigger retries up to fetch_retry count.
+
+        The pins go through the streamed send path: the retried error response
+        is closed before the next attempt, so the mock response must be a real
+        httpx.Response.
+        """
         stub_dns.dns["example.com"] = [PUBLIC_IP]
         import httpx
         from rag.ingestion.http_fetcher import FetchFailed, HttpFetcher
 
         client = MagicMock()
-        resp_mock = MagicMock()
-        resp_mock.raise_for_status.side_effect = httpx.HTTPStatusError(
-            "network timeout", request=MagicMock(), response=resp_mock
+        # raise_for_status needs the request set on the response, so the mock
+        # response is a real httpx.Response bound to a real request.
+        resp_mock = httpx.Response(
+            500, request=httpx.Request("GET", "http://example.com/page")
         )
-        client.get = AsyncMock(return_value=resp_mock)
+        client.send = AsyncMock(return_value=resp_mock)
 
         config = dict(mock_config)
         config["fetch_retry"] = 3
@@ -80,7 +86,7 @@ class TestHttpRetryOnTransientFailure:
         )
 
         assert result == FetchFailed()  # Exhausted retries
-        assert client.get.call_count == 3
+        assert client.send.call_count == 3
 
     @pytest.mark.asyncio
     async def test_success_after_retry(self, mock_config, stub_dns):
@@ -90,11 +96,11 @@ class TestHttpRetryOnTransientFailure:
         from rag.ingestion.http_fetcher import Fetched, HttpFetcher
 
         client = MagicMock()
-        resp_mock = MagicMock()
-        resp_mock.status_code = 200
-        resp_mock.is_success = True
-        resp_mock.text = "<html><body>Hello</body></html>"
-        resp_mock.headers = {"Content-Type": "text/html"}
+        resp_mock = httpx.Response(
+            200,
+            headers={"content-type": "text/html"},
+            content=b"<html><body>Hello</body></html>",
+        )
 
         # First call fails, second succeeds
         first_call = True
@@ -108,7 +114,7 @@ class TestHttpRetryOnTransientFailure:
                 )
             return resp_mock
 
-        client.get = AsyncMock(side_effect=side_effect)
+        client.send = AsyncMock(side_effect=side_effect)
 
         config = dict(mock_config)
         config["fetch_retry"] = 2
@@ -127,7 +133,7 @@ class TestHttpRetryOnTransientFailure:
 
         assert isinstance(result, Fetched)
         assert "Hello" in result.html
-        assert client.get.call_count == 2
+        assert client.send.call_count == 2
 
 
 class TestResponseSkippingContentFetch:
@@ -135,15 +141,18 @@ class TestResponseSkippingContentFetch:
 
     @pytest.mark.asyncio
     async def test_304_skips_content_fetch(self, mock_config, stub_dns):
-        """304 Not Modified returns NotModified, no content extraction."""
+        """304 Not Modified returns NotModified, no content extraction.
+
+        The pin goes through the streamed send path: the 304 is closed without
+        a body read, so the stream flag and the closed response are part of
+        what this pin verifies.
+        """
         stub_dns.dns["example.com"] = [PUBLIC_IP]
         from rag.ingestion.http_fetcher import HttpFetcher, NotModified
 
         client = MagicMock()
-        resp_mock = MagicMock()
-        resp_mock.status_code = 304
-        resp_mock.is_success = True
-        client.get = AsyncMock(return_value=resp_mock)
+        resp_mock = Response(304)
+        client.send = AsyncMock(return_value=resp_mock)
 
         fetcher = HttpFetcher(
             fetch_retry=mock_config["fetch_retry"],
@@ -159,21 +168,29 @@ class TestResponseSkippingContentFetch:
         )
 
         assert result == NotModified()
-        assert client.get.call_count == 1
+        assert client.send.call_count == 1
+        assert client.send.call_args.kwargs["stream"] is True
+        assert resp_mock.is_closed
 
     @pytest.mark.asyncio
     async def test_conditional_headers_sent_with_request(self, mock_config, stub_dns):
-        """Conditional headers are sent when available from DB lookup."""
+        """Conditional headers are sent when available from DB lookup.
+
+        The caller supplies the DB lookup result as ``extra_headers`` on the
+        origin hop, and the pin goes through the streamed send path, so the
+        headers must reach the built request that send receives.
+        """
         stub_dns.dns["example.com"] = [PUBLIC_IP]
+        import httpx
         from rag.ingestion.http_fetcher import Fetched, HttpFetcher
 
         client = MagicMock()
-        resp_mock = MagicMock()
-        resp_mock.status_code = 200
-        resp_mock.is_success = True
-        resp_mock.text = "<html><body>Updated content</body></html>"
-        resp_mock.headers = {"ETag": "abc123", "Content-Type": "text/html"}
-        client.get = AsyncMock(return_value=resp_mock)
+        resp_mock = httpx.Response(
+            200,
+            headers={"ETag": "abc123", "Content-Type": "text/html"},
+            content=b"<html><body>Updated content</body></html>",
+        )
+        client.send = AsyncMock(return_value=resp_mock)
 
         config = dict(mock_config)
         config["rag_db_path"] = ":memory:"
@@ -186,23 +203,21 @@ class TestResponseSkippingContentFetch:
             skip_external=config["skip_external"],
         )
 
-        # Mock DB to return conditional headers
-        with patch.object(
-            fetcher,
-            "get_conditional_headers",
-            return_value={
+        # Conditional headers as the caller would pass them from the DB lookup.
+        result = await fetcher.fetch_html(
+            "http://example.com/page",
+            client,
+            extra_headers={
                 "If-None-Match": "old-etag",
                 "If-Modified-Since": "Mon, 01 Jan 2024 00:00:00 GMT",
             },
-        ):
-            result = await fetcher.fetch_html(
-                "http://example.com/page",
-                client,
-                extra_headers={"If-None-Match": "old-etag"},
-            )
+        )
 
         assert isinstance(result, Fetched)
         assert result.etag == "abc123"
+        sent_headers = client.build_request.call_args.kwargs["headers"]
+        assert sent_headers["If-None-Match"] == "old-etag"
+        assert sent_headers["If-Modified-Since"] == "Mon, 01 Jan 2024 00:00:00 GMT"
 
 
 class TestMaxPagesBoundaryCondition:
@@ -592,6 +607,63 @@ class TestLinkFiltering:
             a_tag, "http://same-origin.com/page", "http://same-origin.com/"
         )
         assert result == "http://same-origin.com/page"
+
+    def test_javascript_scheme_excluded_under_both_settings(self, mock_config):
+        """A javascript: href returns None under skip_external=True and skip_external=False."""
+        from bs4 import BeautifulSoup
+        from rag.ingestion.link_discovery import LinkDiscovery
+
+        for skip_external in (True, False):
+            mock_config["skip_external"] = skip_external
+            discovery = LinkDiscovery(
+                skip_nofollow=False, skip_external=skip_external, max_depth=0
+            )
+            html = '<a href="javascript:alert(1)">js</a>'
+            soup = BeautifulSoup(html, "lxml")
+            a_tag = soup.find("a")
+
+            result = discovery.should_enqueue_link(
+                a_tag, "http://start.com/page", "http://start.com/"
+            )
+            assert result is None
+
+    def test_mailto_scheme_excluded_under_both_settings(self, mock_config):
+        """A mailto: href returns None under skip_external=True and skip_external=False."""
+        from bs4 import BeautifulSoup
+        from rag.ingestion.link_discovery import LinkDiscovery
+
+        for skip_external in (True, False):
+            mock_config["skip_external"] = skip_external
+            discovery = LinkDiscovery(
+                skip_nofollow=False, skip_external=skip_external, max_depth=0
+            )
+            html = '<a href="mailto:x@example.com">mail</a>'
+            soup = BeautifulSoup(html, "lxml")
+            a_tag = soup.find("a")
+
+            result = discovery.should_enqueue_link(
+                a_tag, "http://start.com/page", "http://start.com/"
+            )
+            assert result is None
+
+    def test_data_scheme_excluded_under_both_settings(self, mock_config):
+        """A data: href returns None under skip_external=True and skip_external=False."""
+        from bs4 import BeautifulSoup
+        from rag.ingestion.link_discovery import LinkDiscovery
+
+        for skip_external in (True, False):
+            mock_config["skip_external"] = skip_external
+            discovery = LinkDiscovery(
+                skip_nofollow=False, skip_external=skip_external, max_depth=0
+            )
+            html = '<a href="data:text/html,x">data</a>'
+            soup = BeautifulSoup(html, "lxml")
+            a_tag = soup.find("a")
+
+            result = discovery.should_enqueue_link(
+                a_tag, "http://start.com/page", "http://start.com/"
+            )
+            assert result is None
 
     def test_construction_without_depth_names_the_argument(self) -> None:
         """The depth argument is required, so a construction that omits it raises TypeError naming it (REQ-004)."""
@@ -1208,4 +1280,170 @@ class TestNotModifiedLinkDiscovery:
         assert not any(
             "fetch failed, subtree not discovered" in m for m in not_modified_log
         )
+
+
+class TestRedirectFreshnessReLookup:
+    """Verify the per-hop conditional lookup fires at the resolved final URL (REQ-001, REQ-004, AC-1)."""
+
+    START = "http://example.com/a"
+    TARGET = "http://example.com/b"
+    ETAG = "etag-b"
+
+    @staticmethod
+    def _page() -> str:
+        """Return a minimal HTML page whose body text is long enough to persist."""
+        return (
+            "<html><body><h1>B</h1>"
+            "<p>B body content long enough to be persisted by the crawler.</p>"
+            "</body></html>"
+        )
+
+    @staticmethod
+    def _config(mock_config: dict, tmp_path: Path) -> dict:
+        """Point rag_db_path and rag_src_dir at tmp_path; depth 1 lets the hop page persist."""
+        config = dict(mock_config)
+        config["rag_db_path"] = str(tmp_path / "rag.db")
+        config["rag_src_dir"] = str(tmp_path / "rag-src")
+        config["max_depth"] = 1
+        return config
+
+    @staticmethod
+    def _pinned(url: str) -> str:
+        """Return the request URL as the fetch path builds it: host replaced by the judged address."""
+        return url.replace("example.com", PUBLIC_IP)
+
+    @staticmethod
+    def _helper(db_path: str):
+        """Return a fresh helper on the rag db; the test owns its own connections."""
+        from db.helper import SQLiteHelper
+
+        return SQLiteHelper(
+            db_path=db_path,
+            sqlite_timeout=30,
+            sqlite_busy_timeout_ms=30000,
+        )
+
+    @staticmethod
+    def _create_documents_table(db_path: str) -> None:
+        """Create the documents table before run 1 with no rows: run 1 must produce none."""
+        helper = TestRedirectFreshnessReLookup._helper(db_path)
+        helper.open(write_mode=True)
+        helper.execute(
+            "CREATE TABLE documents "
+            "(url TEXT PRIMARY KEY, etag TEXT, last_modified TEXT)"
+        )
+        helper.commit()
+        helper.close()
+
+    @staticmethod
+    def _read_documents_row(db_path: str, url: str) -> list:
+        """Read the documents rows for one url on a fresh connection."""
+        helper = TestRedirectFreshnessReLookup._helper(db_path)
+        helper.open(row_factory=True)
+        try:
+            return [
+                tuple(r)
+                for r in helper.fetchall(
+                    "SELECT url, etag, last_modified FROM documents WHERE url = ?",
+                    (url,),
+                )
+            ]
+        finally:
+            helper.close()
+
+    @staticmethod
+    def _redirect_route():
+        """Return a respx side effect: /a always answers 301 with Location /b."""
+        import httpx
+
+        def handler(request: httpx.Request) -> Response:
+            return Response(status_code=301, headers={"location": "/b"})
+
+        return handler
+
+    @staticmethod
+    def _target_route(page_html: str, etag: str):
+        """Return a respx side effect: 304 for a conditional request, the page otherwise."""
+        import httpx
+
+        def handler(request: httpx.Request) -> Response:
+            if request.headers.get("if-none-match"):
+                return Response(status_code=304)
+            return Response(
+                200,
+                headers={"content-type": "text/html", "etag": etag},
+                text=page_html,
+            )
+
+        return handler
+
+    @pytest.mark.asyncio
+    async def test_second_run_relookup_at_final_url_304(
+        self, mock_config: dict, tmp_path: Path, stub_dns
+    ) -> None:
+        """Run 2 sends If-None-Match on the hop to /b and re-persists nothing (REQ-004, AC-1)."""
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
+        config = self._config(mock_config, tmp_path)
+        db_path = config["rag_db_path"]
+        src_dir = config["rag_src_dir"]
+        self._create_documents_table(db_path)
+
+        with respx.mock:
+            respx.route(method="GET", path="/a").mock(
+                side_effect=self._redirect_route()
+            )
+            target_route = respx.route(method="GET", path="/b").mock(
+                side_effect=self._target_route(self._page(), self.ETAG)
+            )
+            crawler = WebCrawler(config=config)
+
+            # Run 1: the hop is unconditional because no row exists yet, so /b is
+            # fetched and persisted; the crawl path reads documents but never writes
+            # it, so run 1 produces no row.
+            await crawler.crawl_site(self.START, "en")
+            assert [str(call.request.url) for call in respx.calls] == [
+                self._pinned(self.START),
+                self._pinned(self.TARGET),
+            ]
+            assert self._read_documents_row(db_path, self.TARGET) == []
+
+            import json
+
+            files = sorted(Path(src_dir).glob("*.json"))
+            assert len(files) == 1
+            payload = json.loads(files[0].read_bytes())
+            assert payload["url"] == self.TARGET
+            assert payload["etag"] == self.ETAG
+
+            # Stand in for the production ingest writer, the only writer of
+            # documents rows: insert the row run 2 must find under the final URL.
+            helper = self._helper(db_path)
+            helper.open(write_mode=True)
+            helper.execute(
+                "INSERT INTO documents (url, etag, last_modified) VALUES (?, ?, ?)",
+                (self.TARGET, self.ETAG, None),
+            )
+            helper.commit()
+            helper.close()
+
+            # Run 2: /a has no row so only the hop request is conditional; the
+            # not-modified page then gets its link-discovery re-fetch without
+            # validators (depth 0 below max_depth 1), which persists nothing.
+            await crawler.crawl_site(self.START, "en")
+            # respx.calls spans the whole mock block: run 1's two calls, then run
+            # 2's queue fetch, conditional hop, and link-discovery re-fetch.
+            assert [str(call.request.url) for call in respx.calls] == [
+                self._pinned(self.START),
+                self._pinned(self.TARGET),
+                self._pinned(self.START),
+                self._pinned(self.TARGET),
+                self._pinned(self.START),
+                self._pinned(self.TARGET),
+            ]
+            hop = target_route.calls[1]
+            assert hop.request.headers.get("if-none-match") == self.ETAG
+            assert sorted(Path(src_dir).glob("*.json")) == files
+            assert self._read_documents_row(db_path, self.TARGET) == [
+                (self.TARGET, self.ETAG, None)
+            ]
         stub_dns.dns["example.com"] = [PUBLIC_IP]
