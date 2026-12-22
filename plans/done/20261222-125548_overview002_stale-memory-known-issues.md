@@ -148,11 +148,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Ledger: remove AGENT-001, narrow SHARED-003 and SHARED-004 | In Progress | — | — |  |
-| 2 | Update the pinned ledger line number | In Progress | — | — |  |
-| 3 | ADR-008 INV-08 row wording | In Progress | — | — |  |
-| 4 | ADR index INV-22 row wording | In Progress | — | — |  |
-| 5 | Evidence tests, conformance checks, validation gates | Pending | — | — | |
+| 1 | Ledger: remove AGENT-001, narrow SHARED-003 and SHARED-004 | Completed | — | 20261222-151859 |  |
+| 2 | Update the pinned ledger line number | Completed | — | 20261222-151859 |  |
+| 3 | ADR-008 INV-08 row wording | Completed | — | 20261222-151859 |  |
+| 4 | ADR index INV-22 row wording | Completed | — | 20261222-151859 |  |
+| 5 | Evidence tests, conformance checks, validation gates | Completed | — | 20261222-151859 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -162,10 +162,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-144200_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261222-144200_02_tests_tools_test_check_docs_consistency_checks.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261222-144200_03_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261222-144200_04_docs_10_adr_adr_01_index.md.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261222-144200_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261222-144200_02_tests_tools_test_check_docs_consistency_checks.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261222-144200_03_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261222-144200_04_docs_10_adr_adr_01_index.md.md | 4,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

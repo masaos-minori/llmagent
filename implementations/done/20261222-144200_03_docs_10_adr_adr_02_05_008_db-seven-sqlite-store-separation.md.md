@@ -57,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the INV-08 row parenthetical | Pending | — | — | Starts after the overview001 ADR-008 procedure |
-| 2 | Check the byte size and run the validation gates | Pending | — | — | |
+| 1 | Replace the INV-08 row parenthetical | Completed | 20261222-145625 | 20261222-145658 | Starts after the overview001 ADR-008 procedure Files: docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md |
+| 2 | Check the byte size and run the validation gates | Completed | 20261222-145658 | 20261222-145658 | wc -c 68209 (<=68254); gates pass; known_deviation_sync pass; documentation-only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

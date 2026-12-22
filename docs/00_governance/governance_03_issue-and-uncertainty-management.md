@@ -91,26 +91,6 @@ Part 1 entries, Part 2 items, and "Proposed" ADRs are reviewed quarterly (`gover
 
 Active Items follow an ordering convention: entries are grouped by ID-prefix (RAG-*, DESIGN-*, AGENT-*, MCP-*, DEPLOY-*, EVENTBUS-*, SHARED-*, CI-*), each group's entries in ascending numeric order.
 
-#### AGENT-001
-
-- **ID:** AGENT-001
-- **Title:** the startup document states that embedding dimension mismatches abort startup while no check records that outcome and no Memory-side dimension key exists
-- **Status**: investigating
-- **Severity:** Medium
-- **Area:** Agent
-- **Type:** document-code-mismatch
-- **Source:** `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` Key Constraints and `tests/agent/test_startup_memory_failures.py`
-- **Owner:** Repository owner
-- **First Found:** test002 adversarial validation of the embedding-dimension pins
-- **Target:** `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`
-- **Related:** `docs/23_agent/agent_08_03_configuration-tools-memory.md`, `docs/21_rag/rag_05_01-configuration-reference.md`, `tests/agent/test_startup_memory_failures.py`
-- **Summary:** The startup document states that embedding dimension mismatches are treated as startup failures, and two pins assert that behavior, but no startup check reads an embedding dimension and `config/agent.toml` carries no Memory-side dimension key.
-- **Current Description:** The documented constraint describes a check the validation pipeline does not record. The only dimension record in the repository is the DB-side store constant `scripts/db/store_protocols.py::get_embedding_dims()`, which no configuration file can express.
-- **Observed Implementation:** `scripts/agent/startup_validation.py` records `readiness`, `mcp_tool_discovery`, `rag_consistency`, `mcp_auth`, `component_mandatoriness` and `routing_drift` outcomes and no `embedding_dimensions` outcome; the two pins carry `@pytest.mark.skip(reason="Feature not implemented: memory_embed_dim validation")`.
-- **Impact:** a deployment configured for a dimension the stores do not use is not stopped at startup, and the two pins report as skipped while the documented protection does not exist.
-- **Recommended Action:** implement the Memory-side key, the `DbConfig` dimension populated from the store constant, and the `embedding_dimensions` startup check, then un-skip the two pins and record the runtime-stage exception in `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`; the decision is recorded in `plans/20261209-201423_test002_embedding-dimension-pins.md`.
-- **Resolution Target:** the check, the key, and the un-skipped pins are deployed under `/opt/llm/`, after which this entry is removed from the active inventory at the quarterly review
-
 #### MCP-003
 
 - **ID:** MCP-003
@@ -154,7 +134,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 #### SHARED-003
 
 - **ID:** SHARED-003
-- **Title:** The retired memory layers are removed; the `session` `vec0` enablement condition is not implemented
+- **Title:** The retired memory layers are removed; the memory-model scope of INV-21 is not verified
 - **Status**: open
 - **Severity:** Medium
 - **Area:** Shared/DB
@@ -164,12 +144,12 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
 - **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
-- **Summary:** ADR-008 does not permit the legacy Semantic Memory model, memory JSONL, pin state, manual memory writes, or `/memory` data (INV-20 to INV-22), and current code does not implement those four coupled layers. What this item keeps open is the Episodic Vector enablement condition for `session.sqlite` (Decision Details 9 and 24) and the memory-model scope of INV-21 recorded under `SHARED-004`.
+- **Summary:** ADR-008 does not permit the legacy Semantic Memory model, memory JSONL, pin state, manual memory writes, or `/memory` data (INV-20 to INV-22), and current code does not implement those four coupled layers. The `session` `vec0` enablement switch (Decision Details 9 and 24) is implemented by `DbConfig.session_vector_enabled`. What this item keeps open is the memory-model scope of INV-21 recorded under `SHARED-004`.
 - **Current Description:** ADR-008 Decision Detail 24 defines Repository Context and Episodic Memory as the only memory model (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:140`). Decision Detail 23 is the retention rule that state-aware retention replaces: age alone never authorizes deletion (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:139`). Decision Detail 27 is the gate: destructive implementation does not start until every required decision is recorded in the ADR Approval Record (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:143`, Approval Record `:421`), and the memory cutover commit `34e285b12` implements the decision that record covers.
-- **Observed Implementation:** The four layers are historical record: `scripts/db/schema_sql.py` declares no memory table, and its session group is `sessions`, `messages`, `session_diagnostics`, `episodic_events`, `episodic_relations`, `episodic_events_fts`, `episodic_events_vec`; `scripts/agent/memory/` holds 17 `.py` modules, and none of `jsonl_store.py`, `import_ops.py`, `pin_ops.py`, `config_path.py`, `rebuild_ops.py`, `count_ops.py` is present there; `config/agent.toml` defines none of the historical keys `memory_jsonl_dir`, `memory_retention_days`, `memory_max_pinned`; `/memory` is not in `_COMMANDS` in `scripts/agent/commands/command_defs_list.py`, and the command modules that served it are not in `scripts/agent/commands/`; `scripts/db/` defines neither `delete_memories_before` nor `prune_old_memories`, so age alone does not authorize deletion. The session consistency report keeps the historical `memories` and `memory_links` counts at their defaults (`scripts/db/models.py:190`, `scripts/db/session_consistency.py:10`). Only the enablement condition is unimplemented: `scripts/db/helper.py:137` sets the default `vec0` load for `rag` and `session` unconditionally, so `session.sqlite` loads `sqlite-vec` even when Episodic Vector support is off (ADR-008 Decision Details 9 and 24).
-- **Impact:** A reader can still treat the removed surface as available where documentation or a retained report field names it, and `session.sqlite` carries `sqlite-vec` even when the optional Episodic Vector feature is off, so the store's behavior does not match Decision Detail 24's enablement condition.
-- **Recommended Action:** Implement the `session` `vec0` enablement switch Decision Details 9 and 24 require. `tests/tools/test_removed_memory_surface_scan.py` is the surviving evidence for the historical memory names: it asserts each name is absent from its scan roots (`scripts`, `config`, `deploy`, `tools`), while `docs/` stays outside the scan roots because documentation names the historical identifiers as historical record and is checked by `tools/check_docs_consistency.py` (`removedfiles` with the `is_historical_line` exemption). `tests/tools/test_legacy_memory_surface_inventory.py` is historical record and is not present in `tests/tools/`; the scan test replaced it. The memory-model scope of INV-21 is recorded as open in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (`### Manual Review`, the canonical evidence record); this entry is removed once the enablement switch and that scope are verified.
-- **Resolution Target:** the `session` `vec0` enablement condition is implemented and INV-20 to INV-22 are verified
+- **Observed Implementation:** The four layers are historical record: `scripts/db/schema_sql.py` declares no memory table, and its session group is `sessions`, `messages`, `session_diagnostics`, `episodic_events`, `episodic_relations`, `episodic_events_fts`, `episodic_events_vec`; `scripts/agent/memory/` holds 17 `.py` modules, and none of `jsonl_store.py`, `import_ops.py`, `pin_ops.py`, `config_path.py`, `rebuild_ops.py`, `count_ops.py` is present there; `config/agent.toml` defines none of the historical keys `memory_jsonl_dir`, `memory_retention_days`, `memory_max_pinned`; `/memory` is not in `_COMMANDS` in `scripts/agent/commands/command_defs_list.py`, and the command modules that served it are not in `scripts/agent/commands/`; `scripts/db/` defines neither `delete_memories_before` nor `prune_old_memories`, so age alone does not authorize deletion. The session consistency report keeps the historical `memories` and `memory_links` counts at their defaults (`scripts/db/models.py:190`, `scripts/db/session_consistency.py:10`). The `session` `vec0` enablement switch is implemented: `DbConfig.session_vector_enabled` (`scripts/db/config.py`) selects the vector-mode schema in `scripts/db/schema_sql.py`, and `SQLiteHelper` skips the default `sqlite-vec` load for `session` when it is false (`scripts/db/helper.py`); `tests/db/test_session_vector_mode.py` pins the enabled and disabled modes.
+- **Impact:** A reader can still treat the removed surface as available where documentation or a retained report field names it, and the memory-model scope of INV-21 (Episodic Memory tables only in `session.sqlite`, recovery only from a verified SQLite backup) has no verifying test or record.
+- **Recommended Action:** Verify the memory-model scope of INV-21 (Episodic Memory tables only in `session.sqlite`, recovery only from a verified SQLite backup). `tests/tools/test_removed_memory_surface_scan.py` is the surviving evidence for the historical memory names: it asserts each name is absent from its scan roots (`scripts`, `config`, `deploy`, `tools`), while `docs/` stays outside the scan roots because documentation names the historical identifiers as historical record and is checked by `tools/check_docs_consistency.py` (`removedfiles` with the `is_historical_line` exemption). `tests/tools/test_legacy_memory_surface_inventory.py` is historical record and is not present in `tests/tools/`; the scan test replaced it. The memory-model scope of INV-21 is recorded as open in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (`### Manual Review`, the canonical evidence record); this entry is removed once that scope is verified.
+- **Resolution Target:** INV-20 to INV-22 are verified
 
 #### SHARED-004
 
@@ -188,7 +168,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Current Description:** ADR-008 states that Episodic retention is state-aware and that age alone never authorizes deletion. The Title was rewritten to the surviving open sub-claim because the implementation and its contract test exist; only the memory-model scope of INV-21 remains open.
 - **Observed Implementation:** `scripts/db/episodic_retention.py` implements the state-aware selection and the bounded delete, and `tests/db/test_episodic_retention.py` asserts protection precedence, relation protection, fail-closed unmapped types, the batch and per-cycle bounds, and post-run consistency. `docs/10_adr/adr_01_index.md` records INV-21 as Partial for that reason.
 - **Impact:** The state-aware rule is verified for the retention half of INV-21; the unverified scope is that Episodic Memory tables exist only in `session.sqlite` and that recovery happens only from a verified SQLite backup.
-- **Recommended Action:** Verify the memory-model scope of INV-21 under SHARED-003; the retention half is implemented and tested, so this entry is removed once that scope is verified.
+- **Recommended Action:** Verify the memory-model scope of INV-21, which `SHARED-003` also tracks; the retention half is implemented and tested, so this entry is removed once that scope is verified.
 - **Resolution Target:** the retention behavior is implemented and INV-21 is verified
 
 #### SHARED-005

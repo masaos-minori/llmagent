@@ -58,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the pinned line number and its comment | Pending | — | — | Starts after the ledger procedure (seq 01) |
-| 2 | Run the test file, ruff, and the validation gates (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the pinned line number and its comment | Completed | 20261222-145608 | 20261222-151825 | Starts after the ledger procedure (seq 01) Files: tests/tools/test_check_docs_consistency_checks.py |
+| 2 | Run the test file, ruff, and the validation gates (`rules/toolchain.md`) | Completed | 20261222-151825 | 20261222-151825 | test file 40 pass (-m empty, includes repo_scan pin); ruff pass; mypy pass; full suite 20265 pass, 3 failed (eventbus shutdown dlq log, 2x http lifecycle health check) pass alone, unrelated flaky under load; coverage N/A (no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

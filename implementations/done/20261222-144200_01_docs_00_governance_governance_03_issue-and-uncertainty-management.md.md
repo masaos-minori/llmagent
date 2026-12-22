@@ -72,9 +72,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the AGENT-001 entry | Pending | — | — | Caveat: `UNK-01` resolved by recommendation; see Assumptions |
-| 2 | Narrow SHARED-003 (six fields) and SHARED-004 (Recommended Action) | Pending | — | — | |
-| 3 | Run the evidence tests, the conformance and sync checks, and the validation gates | Pending | — | — | |
+| 1 | Delete the AGENT-001 entry | Completed | 20261222-151825 | 20261222-151825 | Caveat: `UNK-01` resolved by recommendation; see Assumptions Files: docs/00_governance/governance_03_issue-and-uncertainty-management.md |
+| 2 | Narrow SHARED-003 (six fields) and SHARED-004 (Recommended Action) | Completed | 20261222-151825 | 20261222-151825 |  |
+| 3 | Run the evidence tests, the conformance and sync checks, and the validation gates | Completed | 20261222-151825 | 20261222-151825 | evidence tests 23 pass; gates pass; check_known_deviation_sync pass; check_issue_inventory_conformance: 3 pre-existing AAL-021/022/023 errors identical at HEAD, unrelated; documentation-only for this file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
