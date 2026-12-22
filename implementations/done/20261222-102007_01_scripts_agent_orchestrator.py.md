@@ -30,7 +30,7 @@ N/A: the Plan fixes the approach (record the constant `False`); deriving the fla
 
 ### Companion test files
 - `tests/agent/test_orchestrator.py`
-  - Procedure: replace `test_committed_partial_text_reports_both_signals` with `test_cancelled_turn_after_commit_reports_compensation_without_partial_text` (new): the same fixture (boundary whose `rollback_partial_turn` returns `True`, `engine.run` replaced by an `AsyncMock`) but the side effect raises `asyncio.CancelledError()`; expect `pytest.raises(asyncio.CancelledError)` and one `turn_end` event with `error_kind` `CancelledError`, `partial_completion` `"false"`, `was_compensated` `"true"`. Do not raise a raw `LLMTransportError` through the engine.
+  - Procedure: remove the old test test_committed_partial_text_reports_both_signals (it raised a raw `LLMTransportError` through the engine, a shape production does not produce) and add `test_cancelled_turn_after_commit_reports_compensation_without_partial_text` (new): the same fixture (boundary whose `rollback_partial_turn` returns `True`, `engine.run` replaced by an `AsyncMock`) but the side effect raises `asyncio.CancelledError()`; expect `pytest.raises(asyncio.CancelledError)` and one `turn_end` event with `error_kind` `CancelledError`, `partial_completion` `"false"`, `was_compensated` `"true"`. Do not raise a raw `LLMTransportError` through the engine.
   - Validation: `uv run pytest tests/agent/test_orchestrator.py -q`; `test_turn_end_event_has_partial_completion_true_on_partial_error` and `test_non_persistence_exception_after_commit_records_is_partial` stay unchanged and green.
 
 ## Compatibility considerations
@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record `had_partial_text = False` in the `except BaseException` branch | Pending | — | — | |
-| 2 | Rewrite the pinning test to the `CancelledError` escape shape | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Record `had_partial_text = False` in the `except BaseException` branch | Completed | 20261222-151725 | 20261222-151725 | getattr derivation replaced with the False constant plus a comment naming the adapter's typed returned_is_partial as the only partial-text path; rg 'getattr(exc' reports nothing in scripts/agent/orchestrator.py. Reconciliation: the same constant landed upstream in ff583880a before this close, so the committed member is this close only. |
+| 2 | Rewrite the pinning test to the `CancelledError` escape shape | Completed | 20261222-151725 | 20261222-151725 | Old getattr-pinning test removed, CancelledError-shape test added; test_turn_end_event_has_partial_completion_true_on_partial_error and test_non_persistence_exception_after_commit_records_is_partial unchanged; 149 passed. The same test landed upstream in ff583880a in the same shape. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-151725 | 20261222-151725 | ruff format+check Pass, mypy Success, fast gates Pass, diff-cover 100% of the changed line. Full suite ran twice on the rebased upstream tree: 20268 passed / 1 skipped / 0 failed on the second run; the first run failed 2 timing-sensitive cancellation tests (TestTaskStatusPerTurnOutcome::test_cancellation_records_halted_and_propagates, TestTurnFailureKinds::test_cancellation_halt_write_is_adapter_owned) that pass alone (3/3) and file-level (149 passed, 3 runs) - upstream load flakiness, not this member, which changes md files only. Batch context: this batch's flowrev001 variant (asyncio.to_thread call-site wraps plus a per-batch entry lock) was dropped in favor of the landed single-worker store_offload design (9ab9323f4, e033981a8). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -101,9 +101,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record had_partial_text = False in the BaseException branch | In Progress | — | — |  |
-| 2 | Rewrite the getattr-pinning test to the production shape | In Progress | — | — |  |
-| 3 | Deploy hand-off and targeted verification | Pending | — | — | |
+| 1 | Record had_partial_text = False in the BaseException branch | Completed | — | 20261222-150321 |  |
+| 2 | Rewrite the getattr-pinning test to the production shape | Completed | — | 20261222-150321 |  |
+| 3 | Deploy hand-off and targeted verification | Pending | — | — | Verification half done at batch end: full suite ran twice on the rebased upstream tree - 20268 passed / 1 skipped / 0 failed on the second run, 2 load-flaky cancellation tests in tests/agent/test_orchestrator.py on the first (green alone and file-level). Deploy hand-off remains the owner's decision. Batch context: only the replrev003 procedure close is committed from the memo3 batch; this member's code and test changes landed upstream in ff583880a, and this batch's flowrev001 variant was dropped in favor of the landed single-worker store_offload design (9ab9323f4). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -113,7 +113,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-102007_01_scripts_agent_orchestrator.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261222-102007_01_scripts_agent_orchestrator.py.md | 1,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
