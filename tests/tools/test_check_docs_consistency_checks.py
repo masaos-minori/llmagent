@@ -462,3 +462,29 @@ class TestBasenameCollisionAc3:
             tmp_path, {"x/keep_01_a.md": ["first"], "y/keep_02_b.md": ["second"]}
         )
         assert check_broken_internal_links(docs_dir, files) == []
+
+
+def test_main_fails_when_the_domain_folder_is_empty(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docs = tmp_path / "docs"
+    (docs / "01_overview").mkdir(parents=True)
+    assert cdc.main(["--domain", "overview", "--docs-dir", str(docs)]) == 1
+    assert "docs/01_overview/" in capsys.readouterr().err
+
+
+def test_main_fails_when_the_domain_folder_is_missing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    assert cdc.main(["--domain", "overview", "--docs-dir", str(docs)]) == 1
+    assert "docs/01_overview/" in capsys.readouterr().err
+
+
+def test_main_passes_when_the_domain_folder_has_a_document(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docs = _docs_tree(tmp_path, "01_overview", ["See `scripts/eventbus/schema.py`."])
+    assert cdc.main(["--domain", "overview", "--docs-dir", str(docs)]) == 0
+    assert "No issues found." in capsys.readouterr().out

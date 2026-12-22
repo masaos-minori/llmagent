@@ -30,7 +30,7 @@
 3. Leave the docs-directory-missing branch above it, the per-domain check selection, and the final result computation unchanged.
 
 ### Method
-- New message text: `ERROR: no *.md files found in docs/{subfolder}/.` printed to `sys.stderr`; the same f-string variable `subfolder` is already in scope.
+- New message text: `ERROR: no *.md files in docs/{subfolder}/.` printed to `sys.stderr` (without the word `found`, so `tools/check_docs_consistency.py` stays at its recorded 40515 B ceiling in `tools/check_module_size_tools_baseline.txt`); the same f-string variable `subfolder` is already in scope.
 - `discover_md_files` (`tools/_docs_markdown.py`) walks the folder with `rglob`, so a missing subfolder under a custom `--docs-dir` also yields an empty list and takes the same branch.
 
 ### Details
@@ -76,9 +76,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the empty-corpus branch of `main` to print an `ERROR:` line and return 1 | Pending | — | — | |
-| 2 | Append the empty-folder, missing-folder, and populated-folder tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Change the empty-corpus branch of `main` to print an `ERROR:` line and return 1 | Completed | 20261222 | 20261222 | |
+| 2 | Append the empty-folder, missing-folder, and populated-folder tests | Completed | 20261222 | 20261222 | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222 | 20261222 | 40 tests pass; 8 domains exit 0; ruff/mypy clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

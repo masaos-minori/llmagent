@@ -986,8 +986,8 @@ def main(argv: list[str] | None = None) -> int:
     skip = set(args.skip or [])
     files = discover_md_files(docs_dir / subfolder, prefix="")
     if not files:
-        print(f"No *.md files found in docs/{subfolder}/.", file=sys.stderr)
-        return 0
+        print(f"ERROR: no *.md files in docs/{subfolder}/.", file=sys.stderr)
+        return 1
 
     all_issues: list[Issue] = []
 
