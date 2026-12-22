@@ -11,6 +11,10 @@ precondition. The host-path isolation mechanism is confirmed (NC-018) and enforc
 module's placeholder case; an element the contract names without declaring a mechanism asserts
 only that the contract names it, so no case can be made to pass by choosing a mechanism
 (UNK-06). Reasons carry no path or version value copied from the host (AC-10).
+
+Enforcement signal: a host Firejail can run a command without creating a sandbox. A real-run case
+first compares the mount namespace of a trivial run under the contract's vector with the caller's,
+and skips when the two are the same. A probe that fails counts as enforced, so the case runs.
 """
 
 from __future__ import annotations
@@ -49,6 +53,7 @@ MISSING_BINARY = "the host has no real Firejail binary, so the run is operator-r
 LANDLOCK_RUNTIME = (
     "runtime Landlock support is confirmed absent on the production kernel (NC-020)"
 )
+NOT_ENFORCED = "the host Firejail runs the command without creating a sandbox"
 MECHANISM_UNCONFIRMED = (
     "the contract declares its confirmed mechanism (NC-018) only for host_path_isolation; "
     "no mechanism is declared for this element (UNK-06)"
@@ -82,6 +87,29 @@ def _executed_vector(probe: str, isolation_paths: Sequence[str] = ()) -> list[st
     )
     assert vector == [contract.SANDBOX_BINARY] + prefix + child
     return vector
+
+
+def _sandbox_enforced() -> bool:
+    """Whether a trivial run under the contract's vector gets its own mount namespace.
+
+    Only an identical namespace proves there is no sandbox; any probe failure returns True,
+    so the case runs and reports the failure instead of skipping.
+    """
+    probe = "import os; print(os.readlink('/proc/self/ns/mnt'))"
+    try:
+        completed = subprocess.run(
+            _executed_vector(probe),
+            capture_output=True,
+            text=True,
+            timeout=PROBE_TIMEOUT_SEC,
+        )
+        own_namespace = os.readlink("/proc/self/ns/mnt")
+    except (OSError, subprocess.TimeoutExpired):
+        return True
+    lines = completed.stdout.splitlines()
+    if completed.returncode != 0 or not lines or not lines[-1].startswith("mnt:["):
+        return True
+    return lines[-1] != own_namespace
 
 
 def _state(
@@ -125,12 +153,43 @@ def test_executed_vector_is_the_contract_argument_set() -> None:
     assert contract.ARG_SEPARATOR in vector
 
 
+@pytest.mark.parametrize(
+    ("returncode", "child_namespace", "enforced"),
+    [
+        (0, None, False),
+        (0, "mnt:[1]", True),
+        (1, None, True),
+    ],
+    ids=["same-namespace", "own-namespace", "failed-probe"],
+)
+def test_sandbox_enforcement_detection(
+    monkeypatch: pytest.MonkeyPatch,
+    returncode: int,
+    child_namespace: str | None,
+    enforced: bool,
+) -> None:
+    """REQ-010: a skip needs proof of no sandbox; `None` stands for the caller's namespace."""
+    namespace = child_namespace or os.readlink("/proc/self/ns/mnt")
+
+    def _run(vector: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        # A banner precedes the probe line, as on a real run.
+        return subprocess.CompletedProcess(
+            vector, returncode, stdout=f"banner\n{namespace}\n", stderr=""
+        )
+
+    monkeypatch.setattr(subprocess, "run", _run)
+
+    assert _sandbox_enforced() is enforced
+
+
 def test_external_network_state_as_the_contract_states(
     real_firejail_binary: str | None,
 ) -> None:
     """REQ-001, REQ-004, AC-1, AC-9: the declared argument group is what the run must show."""
     if real_firejail_binary is None:
         pytest.skip(_reason("external_network", MISSING_BINARY))
+    if not _sandbox_enforced():
+        pytest.skip(_reason("external_network", NOT_ENFORCED))
     probe = _probe(
         f"socket.create_connection(('{DOCUMENTATION_ADDRESS}', 80), timeout=5).close()",
         "reachable",
@@ -143,6 +202,8 @@ def test_dns_state_as_the_contract_states(real_firejail_binary: str | None) -> N
     """REQ-001, REQ-004, AC-1, AC-9: the same declared group is what the run must show for DNS."""
     if real_firejail_binary is None:
         pytest.skip(_reason("dns", MISSING_BINARY))
+    if not _sandbox_enforced():
+        pytest.skip(_reason("dns", NOT_ENFORCED))
     probe = _probe(
         f"socket.getaddrinfo('{UNRESOLVED_NAME}', 80)",
         "resolved",
@@ -157,6 +218,8 @@ def test_inherited_file_descriptor_state_as_the_contract_states(
     """REQ-001, REQ-004, AC-1, AC-9: a descriptor the parent opened is not usable inside the run."""
     if real_firejail_binary is None:
         pytest.skip(_reason("inherited_file_descriptors", MISSING_BINARY))
+    if not _sandbox_enforced():
+        pytest.skip(_reason("inherited_file_descriptors", NOT_ENFORCED))
     read_fd, write_fd = os.pipe()
     try:
         probe = _probe(f"os.read({read_fd}, 1)", "usable", "not_usable")
@@ -232,6 +295,8 @@ def test_isolated_host_paths_are_blacklisted_as_unreadable_placeholders(
         assert name and "/" not in name
     if real_firejail_binary is None:
         pytest.skip(_reason("host_path_isolation", MISSING_BINARY))
+    if not _sandbox_enforced():
+        pytest.skip(_reason("host_path_isolation", NOT_ENFORCED))
     runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or ""
     if not (os.path.isdir(runtime_dir) and os.access(runtime_dir, os.W_OK)):
         pytest.skip(_reason("host_path_isolation", PROBE_ROOT))

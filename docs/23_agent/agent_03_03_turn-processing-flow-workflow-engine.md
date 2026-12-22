@@ -84,7 +84,7 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 | All stages complete | `completed` | workflow engine | so that the record is written at the moment the transition happens and no second owner has to re-derive it |
 | A stage raises and the engine re-raises it (e.g. an LLM-level failure, persisted on the attempt row with kind `llm_failure`) | `failed` | workflow engine | the engine observes the failing stage directly, and writes `failed` exactly once |
 | A retryable stage exhausts `max_attempts`, or its stage deadline expires, or its failure kind is not in `retry_policy.retry_on`, or the failure is side-effect-flagged | `halted` | workflow engine | the engine stops the run itself |
-| The turn is cancelled while a stage is running | `halted` | turn adapter | the engine cannot observe cancellation, so the adapter records the stop in the existing terminal vocabulary instead of introducing a new status |
+| The turn is cancelled at any point after the task row is created, including during turn entry | `halted` | turn adapter | the engine cannot observe cancellation, so the adapter records the stop in the existing terminal vocabulary instead of introducing a new status; it waits for a task creation already in progress so that the row can be marked |
 | Turn-entry preparation fails after the task row exists | `halted` | turn adapter | no stage ran, but the turn failed terminally and the adapter records the same end state as a stage halt; the turn result carries `error_kind` `workflow_halted` |
 | Task creation, resumption, or activation fails before the engine starts, including a rejected resume of a `halted` task | `pending` | neither | no status write, so a freshly created row keeps `pending` |
 
@@ -92,10 +92,9 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 - Cancellation is recorded `halted` on purpose: no `cancelled` status exists, and `halted` is already
   the terminal, non-resumable state described in [Resuming Existing Tasks](#resuming-existing-tasks)
   and in `## Operational Notes`. The adapter makes exactly two status writes, both `halted`: a cancellation at any point after the task row exists, and a turn-entry preparation failure.
-- Status write failure: a write by the workflow engine, and the adapter's write for a turn-entry
-  preparation failure, are not guarded. The storage fault propagates out of the turn, and no second write
-  rescues it. The adapter's write for a cancellation is best-effort: a failure is logged at error level
-  with the task id and the intended status, and the cancellation still propagates (Explicit in code —
+- Status write failure: a write by the workflow engine is not guarded. The storage fault propagates out of the turn, and no second write
+  rescues it. Both adapter writes, for a cancellation and for a turn-entry preparation failure, are best-effort: a failure is logged at error level
+  with the task id, and the cancellation or the routed halt still propagates (Explicit in code —
   `scripts/agent/workflow_engine_adapter.py`).
 - A cancelled turn is distinguishable from a retry-exhausted halt by the attempt records: the
   abandoned attempt carries no error classification, while halted engine exits persist a kind

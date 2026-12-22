@@ -55,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change in Implementation > Procedure | Pending | — | — |  |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — |  |
+| 1 | Implement the change in Implementation > Procedure | Completed | 2026-12-22 | 2026-12-22 | Files: docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 2026-12-22 | 2026-12-22 | Validation gates and ADR invariant matrix passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

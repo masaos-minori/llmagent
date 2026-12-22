@@ -137,17 +137,16 @@ class WorkflowEngineAdapter:
                 raise WorkflowEngineWiringError(
                     "WorkflowEngine must be injected via constructor"
                 )
-            (
-                workflow_id,
-                created_task,
-            ) = await run_store_call(
-                self._init_workflow_task,
-                self._ctx,
-                session_id,
-                existing_task_id,
-                self._state_store,
+            initialized, cancellation = await self._init_workflow_task_settled(
+                session_id, existing_task_id
             )
-            task = created_task
+            if initialized is not None:
+                workflow_id, task = initialized
+            if cancellation is not None:
+                raise cancellation
+            assert (
+                task is not None
+            )  # an uncancelled init either returns a task or raises
             self._activate_workflow(self._ctx, task)
             exit_reason = "engine-started"
 
@@ -269,6 +268,42 @@ class WorkflowEngineAdapter:
                     f"Turn-entry preparation failed: {prepared_exc}"
                 ) from prepared_exc
             await self._workflow_engine.run(task, plan_fn, execute_fn, verify_fn)
+
+    async def _init_workflow_task_settled(
+        self, session_id: str, existing_task_id: str | None
+    ) -> tuple[tuple[str, TaskRecord] | None, asyncio.CancelledError | None]:
+        """Run the offloaded task init to completion, even when the turn is cancelled.
+
+        The row may already exist when a cancellation lands, and only a bound task can
+        be marked, so the cancellation is returned to the caller to raise after binding.
+        """
+        init = asyncio.ensure_future(
+            run_store_call(
+                self._init_workflow_task,
+                self._ctx,
+                session_id,
+                existing_task_id,
+                self._state_store,
+            )
+        )
+        try:
+            return await asyncio.shield(init), None
+        except asyncio.CancelledError as exc:
+            cancellation = exc
+        while not init.done():
+            try:
+                # wait() never cancels `init`; a repeated cancel only interrupts the wait.
+                await asyncio.wait({init})
+            except asyncio.CancelledError:
+                continue
+        # Event-loop teardown can cancel the init task itself.
+        if init.cancelled():
+            return None, cancellation
+        error = init.exception()
+        if error is not None:
+            logger.error("Task init failed during a cancelled turn: %s", error)
+            return None, cancellation
+        return init.result(), cancellation
 
     def _record_exit_status(self, exit_reason: str, task: TaskRecord | None) -> None:
         """Best-effort write of the status the adapter owns for this exit.

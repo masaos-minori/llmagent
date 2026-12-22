@@ -97,9 +97,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Detection and skip | In Progress | — | — |  |
-| 2 | Unit tests | In Progress | — | — |  |
-| 3 | Verification | Pending | — | — | |
+| 1 | Detection and skip | Completed | — | 20261222-224343 |  |
+| 2 | Unit tests | Completed | — | 20261222-224343 |  |
+| 3 | Verification | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -109,7 +109,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-220517_01_tests_integration_test_shell_firejail_isolation.py.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261222-220517_01_tests_integration_test_shell_firejail_isolation.py.md | 1,2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

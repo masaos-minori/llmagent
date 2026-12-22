@@ -71,10 +71,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the regression tests and confirm they fail | Pending | — | — |  |
-| 2 | Implement the change in Implementation > Procedure | Pending | — | — |  |
-| 3 | Event-synchronize the two existing cancellation tests | Pending | — | — |  |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Add the regression tests and confirm they fail | Completed | 2026-12-22 | 2026-12-22 | Init-window test failed before the fix |
+| 2 | Implement the change in Implementation > Procedure | Completed | 2026-12-22 | 2026-12-22 | Files: scripts/agent/workflow_engine_adapter.py |
+| 3 | Event-synchronize the two existing cancellation tests | Completed | 2026-12-22 | 2026-12-22 | Two more tests added for the init-failure and init-cancelled branches, needed for diff-cover (87% to 100%) |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-22 | 2026-12-22 | orchestrator file passed 3 times with -n logical. Full suite 3 runs: only 3 mdq tests that also fail at HEAD (host allowed_dirs setting), plus 1 leftover check on another session's unfinished plan in runs 1-2 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

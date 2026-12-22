@@ -62,9 +62,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change in Implementation > Procedure | Pending | — | — |  |
-| 2 | Run the detectors in Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change in Implementation > Procedure | Completed | 2026-12-22 | 2026-12-22 | Files: tests/agent/test_http_lifecycle_health_check.py |
+| 2 | Run the detectors in Validation plan | Completed | 2026-12-22 | 2026-12-22 | Delay detector: 2 failed before, 0 after. Stress loop (30 runs, all cores busy): 0 failed before and after, so it did not reproduce on this host |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-22 | 2026-12-22 | ruff and gates passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -28,6 +28,8 @@ because that filename is already owned by an unrelated getpgid-failure test suit
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from types import SimpleNamespace, TracebackType
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -118,6 +120,26 @@ class _FakeClock:
 
     def advance(self, delta: float) -> None:
         self.now += delta
+
+
+@contextmanager
+def _fake_health_clock() -> Iterator[_FakeClock]:
+    """Run the health poll on a fake clock that only the poll sleep advances.
+
+    With a real deadline, a slow first `httpx.AsyncClient` construction can consume
+    all of it and the poll loop body never runs.
+    """
+    clock = _FakeClock()
+
+    async def _advance(shutdown_event: object, delay: float) -> bool:
+        clock.advance(delay)
+        return False
+
+    with (
+        patch.object(hc_module, "time", SimpleNamespace(monotonic=clock.monotonic)),
+        patch.object(hc_module, "interruptible_sleep", _advance),
+    ):
+        yield clock
 
 
 class _RecordingTimeoutClient(_RecordingAsyncClient):
@@ -525,13 +547,12 @@ class TestReportBasedReadiness:
     @pytest.mark.asyncio
     async def test_liveness_only_503_does_not_end_the_poll(self, mgr) -> None:
         """A live but unproven server ends the poll in failure, not readiness."""
-        import time
-
         import respx
 
         cfg = _make_cfg()
         proc = Mock(pid=1234, poll=Mock(return_value=None))
         with (
+            _fake_health_clock() as clock,
             respx.mock as router,
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
             patch.object(mgr, "cleanup_server_resources", return_value=""),
@@ -542,12 +563,13 @@ class TestReportBasedReadiness:
             ) as term,
             pytest.raises(HttpStartupError),
         ):
-            router.get("http://localhost:8080/health").mock(
+            route = router.get("http://localhost:8080/health").mock(
                 return_value=_json_response(503, {"liveness": True})
             )
             await mgr._health_poll_until_ready(
-                "srv", cfg, proc, deadline=time.monotonic() + 0.05, shutdown_event=None
+                "srv", cfg, proc, deadline=clock.now + 0.05, shutdown_event=None
             )
+        assert route.called
 
         _assert_no_shutdown_budget(term)
 
@@ -615,13 +637,12 @@ class TestReportBasedReadiness:
     @pytest.mark.asyncio
     async def test_permanent_non_object_503_ends_in_timeout(self, mgr) -> None:
         """A permanent non-object body ends in HttpStartupError, not AttributeError."""
-        import time
-
         import respx
 
         cfg = _make_cfg()
         proc = Mock(pid=1234, poll=Mock(return_value=None))
         with (
+            _fake_health_clock() as clock,
             respx.mock as router,
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
             patch.object(mgr, "cleanup_server_resources", return_value=""),
@@ -632,12 +653,13 @@ class TestReportBasedReadiness:
             ) as term,
             pytest.raises(HttpStartupError),
         ):
-            router.get("http://localhost:8080/health").mock(
+            route = router.get("http://localhost:8080/health").mock(
                 return_value=_json_response(503, ["degraded"])
             )
             await mgr._health_poll_until_ready(
-                "srv", cfg, proc, deadline=time.monotonic() + 0.05, shutdown_event=None
+                "srv", cfg, proc, deadline=clock.now + 0.05, shutdown_event=None
             )
+        assert route.called
 
         _assert_no_shutdown_budget(term)
 
@@ -658,13 +680,12 @@ class TestTimeoutReasonNamesTheRequiredCapability:
         required_capability: str | None,
     ) -> str:
         """Run one timed-out poll and return the raised failure's reason string."""
-        import time
-
         import respx
 
         cfg = _make_cfg()
         proc = Mock(pid=1234, poll=Mock(return_value=None))
         with (
+            _fake_health_clock() as clock,
             respx.mock as router,
             patch.object(
                 hl_module,
@@ -680,23 +701,23 @@ class TestTimeoutReasonNamesTheRequiredCapability:
             ),
             pytest.raises(HttpStartupError) as excinfo,
         ):
-            router.get("http://localhost:8080/health").mock(
+            route = router.get("http://localhost:8080/health").mock(
                 return_value=router_response
             )
             await mgr._health_poll_until_ready(
-                "srv", cfg, proc, deadline=time.monotonic() + 0.05, shutdown_event=None
+                "srv", cfg, proc, deadline=clock.now + 0.05, shutdown_event=None
             )
+        assert route.called
         return str(excinfo.value.failure.reason)
 
     async def _connect_error_reason(self, mgr: HttpServerLifecycleManager) -> str:
         """Timed-out poll whose every request raised: no report was ever parsed."""
-        import time
-
         import respx
 
         cfg = _make_cfg()
         proc = Mock(pid=1234, poll=Mock(return_value=None))
         with (
+            _fake_health_clock() as clock,
             respx.mock as router,
             patch.object(
                 hl_module, "required_capability_or_none", return_value="shell.execution"
@@ -710,12 +731,13 @@ class TestTimeoutReasonNamesTheRequiredCapability:
             ),
             pytest.raises(HttpStartupError) as excinfo,
         ):
-            router.get("http://localhost:8080/health").mock(
+            route = router.get("http://localhost:8080/health").mock(
                 side_effect=httpx.ConnectError("refused")
             )
             await mgr._health_poll_until_ready(
-                "srv", cfg, proc, deadline=time.monotonic() + 0.05, shutdown_event=None
+                "srv", cfg, proc, deadline=clock.now + 0.05, shutdown_event=None
             )
+        assert route.called
         return str(excinfo.value.failure.reason)
 
     @pytest.mark.asyncio
@@ -1171,22 +1193,28 @@ class TestHealthPathTerminationWindow:
         self, mgr: HttpServerLifecycleManager
     ) -> None:
         """The terminate call states the module constant, not a clamped value."""
-        import time
+        import respx
 
         cfg = _make_cfg()
         proc = Mock(pid=1234, poll=Mock(return_value=None))
         term = AsyncMock(return_value=TerminationOutcome.EXITED)
 
         with (
+            _fake_health_clock() as clock,
+            respx.mock as router,
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
             patch.object(mgr, "cleanup_server_resources", return_value=""),
             patch.object(mgr._process_terminator, "terminate_with_timeout", term),
             pytest.raises(HttpStartupError),
         ):
+            route = router.get("http://localhost:8080/health").mock(
+                return_value=_json_response(503, {"liveness": True})
+            )
             await mgr._health_poll_until_ready(
-                "srv", cfg, proc, deadline=time.monotonic() + 0.05, shutdown_event=None
+                "srv", cfg, proc, deadline=clock.now + 0.05, shutdown_event=None
             )
 
+        assert route.called
         call = term.await_args
         assert call is not None
         assert call.kwargs["timeout"] == hl_module.TERMINATE_TIMEOUT_SEC

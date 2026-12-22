@@ -3693,7 +3693,10 @@ class TestTaskStatusPerTurnOutcome:
         """Case E: cancelling a running turn records halted, propagates CancelledError, and
         leaves the execute attempt row open (closing it is out of scope)."""
 
+        entered = asyncio.Event()
+
         async def execute_stage(*_a: object, **_k: object) -> object:
+            entered.set()
             while True:
                 await asyncio.sleep(0.01)
 
@@ -3705,7 +3708,7 @@ class TestTaskStatusPerTurnOutcome:
                     "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
                 )
             )
-            await asyncio.sleep(0.05)
+            await asyncio.wait_for(entered.wait(), timeout=5)
             runner.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await runner
@@ -3715,6 +3718,115 @@ class TestTaskStatusPerTurnOutcome:
             stage == "execute" and status == "running"
             for stage, status, _ in store.attempt_rows()
         )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("cancel_count", [1, 2])
+    async def test_cancellation_during_task_init_records_halted(
+        self, tmp_path, monkeypatch, cancel_count: int
+    ) -> None:
+        """A cancellation that lands while the row is being created still records halted,
+        once the creation settles, also when cancel is requested twice."""
+        entered = threading.Event()
+        release = threading.Event()
+
+        def blocking_audit(*_a: object, **_k: object) -> None:
+            entered.set()
+            release.wait(5)
+
+        async def execute_stage(*_a: object, **_k: object) -> object:
+            raise AssertionError("the engine must not start")
+
+        with _status_harness(
+            tmp_path, monkeypatch=monkeypatch, execute_stage=execute_stage
+        ) as (orch, store):
+            monkeypatch.setattr(
+                "agent.workflow_engine_adapter.audit_workflow_start", blocking_audit
+            )
+            runner = asyncio.create_task(
+                orch._workflow_adapter.execute_turn(
+                    "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
+                )
+            )
+            try:
+                assert await asyncio.to_thread(entered.wait, 5)
+                for _ in range(cancel_count):
+                    runner.cancel()
+                    await asyncio.sleep(0)
+                    await asyncio.sleep(0)
+                assert not runner.done()
+            finally:
+                release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await runner
+
+        assert store.calls == ["halted"]
+        assert store.task_status() == "halted"
+
+    @pytest.mark.asyncio
+    async def test_cancellation_survives_a_task_init_failure(
+        self, tmp_path, monkeypatch, caplog
+    ) -> None:
+        """An init that fails after the cancellation is logged; the turn stays cancelled
+        and the row keeps pending, like any creation failure."""
+        entered = threading.Event()
+        release = threading.Event()
+
+        def failing_audit(*_a: object, **_k: object) -> None:
+            entered.set()
+            release.wait(5)
+            raise RuntimeError("audit start failed")
+
+        async def execute_stage(*_a: object, **_k: object) -> object:
+            raise AssertionError("the engine must not start")
+
+        with _status_harness(
+            tmp_path, monkeypatch=monkeypatch, execute_stage=execute_stage
+        ) as (orch, store):
+            monkeypatch.setattr(
+                "agent.workflow_engine_adapter.audit_workflow_start", failing_audit
+            )
+            runner = asyncio.create_task(
+                orch._workflow_adapter.execute_turn(
+                    "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
+                )
+            )
+            try:
+                assert await asyncio.to_thread(entered.wait, 5)
+                runner.cancel()
+                await asyncio.sleep(0)
+            finally:
+                release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await runner
+
+        assert store.calls == []
+        assert store.task_status() == "pending"
+        assert "Task init failed during a cancelled turn" in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_cancelled_task_init_writes_no_status(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """Loop teardown can cancel the init task itself: nothing is bound or written."""
+
+        async def cancelled_store_call(*_a: object, **_k: object) -> object:
+            raise asyncio.CancelledError
+
+        async def execute_stage(*_a: object, **_k: object) -> object:
+            raise AssertionError("the engine must not start")
+
+        with _status_harness(
+            tmp_path, monkeypatch=monkeypatch, execute_stage=execute_stage
+        ) as (orch, store):
+            monkeypatch.setattr(
+                "agent.workflow_engine_adapter.run_store_call", cancelled_store_call
+            )
+            with pytest.raises(asyncio.CancelledError):
+                await orch._workflow_adapter.execute_turn(
+                    "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
+                )
+
+        assert store.calls == []
 
     @pytest.mark.asyncio
     async def test_failure_before_engine_start_keeps_pending(
@@ -3978,7 +4090,10 @@ class TestTurnFailureKinds:
         """AC-8 / REQ-008: on cancellation the adapter is the sole 'halted' writer
         (its one allowed status write) and no silent tuple escapes."""
 
+        entered = asyncio.Event()
+
         async def execute_stage(*_a: object, **_k: object) -> object:
+            entered.set()
             while True:
                 await asyncio.sleep(0.01)
 
@@ -3990,7 +4105,7 @@ class TestTurnFailureKinds:
                     "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
                 )
             )
-            await asyncio.sleep(0.05)
+            await asyncio.wait_for(entered.wait(), timeout=5)
             runner.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await runner

@@ -67,9 +67,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change in Implementation > Procedure | Pending | — | — |  |
-| 2 | Add the unit tests | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change in Implementation > Procedure | Completed | 2026-12-22 | 2026-12-22 | Files: tests/integration/test_shell_firejail_isolation.py |
+| 2 | Add the unit tests | Completed | 2026-12-22 | 2026-12-22 | Three parametrized unit cases added |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-22 | 2026-12-22 | 4 passed, 9 skipped; no Firejail on this host, so the WSL2 run is pending for the user |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

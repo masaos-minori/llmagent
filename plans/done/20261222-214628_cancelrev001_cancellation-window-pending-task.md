@@ -106,9 +106,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core change | In Progress | — | — |  |
-| 2 | Tests | In Progress | — | — |  |
-| 3 | Docs and verification | In Progress | — | — |  |
+| 1 | Core change | Completed | — | 20261222-224337 |  |
+| 2 | Tests | Completed | — | 20261222-224337 |  |
+| 3 | Docs and verification | Completed | — | 20261222-224337 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -118,8 +118,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-220515_01_scripts_agent_workflow_engine_adapter.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261222-220515_03_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-220515_01_scripts_agent_workflow_engine_adapter.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261222-220515_03_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
