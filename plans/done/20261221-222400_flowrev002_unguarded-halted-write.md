@@ -12,6 +12,8 @@ Medium
 ## Background
 The adapter's prep-failure branch (`_run_turn_entry`, `except Exception as prepared_exc`) calls `self._state_store.update_task_status(task.task_id, "halted")` unguarded and then raises `WorkflowHaltError(...) from prepared_exc`. `execute_turn` handles only `WorkflowTimeoutError`, `WorkflowHaltError`, `WorkflowStageFailure`, `CancelledError` (`scripts/agent/workflow_engine_adapter.py` lines 180-196), so a DB error from the write escapes raw. The sibling `_record_exit_status` already writes the same table under a guarded `except Exception` with a noqa comment stating the best-effort contract.
 
+- Adversarial correction (Step 3a, this pass): flowrev001 landed, so the write is now `await run_store_call(self._state_store.update_task_status, task.task_id, "halted")` (`scripts/agent/workflow_engine_adapter.py:243-245`; `scripts/shared/store_offload.py:32` runs it on the single store worker and re-raises the worker's exception unchanged). The guard wraps that awaited call, and `except Exception` still lets `asyncio.CancelledError` propagate. `execute_turn`'s typed handlers are at `:179-196`. The `finally` block calls `_record_exit_status(exit_reason, task)` (`:209`), which writes the same `halted` status a second time and logs `Failed to update task status for task %s to %s` on failure: after the guard, a DB fault produces two attempts, and the injection test must tell the two log lines apart, so the guard's own message must differ from that one.
+
 ## Problem
 A DB fault in the prep-failure write masks `prepared_exc`, skips halt routing and `_handle_workflow_halt`, records `error_kind` as the DB exception class name, and leaves the `tasks` row `pending` — an undocumented outcome diverging from the workflow status table docs.
 
@@ -19,7 +21,7 @@ A DB fault in the prep-failure write masks `prepared_exc`, skips halt routing an
 Two entry points to the same status write must not have different failure contracts; the correct posture already exists in the same file.
 
 ## Implementation Intent
-Wrap the prep-failure halted write in a guarded `except Exception` that logs the write failure (task id, target status) and still raises `WorkflowHaltError` from `prepared_exc`. Status-before-raise ordering stays on the success path.
+Wrap the awaited `run_store_call(... update_task_status ..., "halted")` in a guarded `except Exception` that logs the write failure with its own message (`Failed to record halted status for task %s after turn-entry failure: %s`, distinct from `_record_exit_status`'s text) and still raises `WorkflowHaltError` from `prepared_exc`. Status-before-raise ordering stays on the success path.
 
 ## Requirements
 - `REQ-001`: The prep-failure `halted` write is attempted first and, when it raises, is caught, logged with the task id and target status, and never replaces the raised `WorkflowHaltError`.
@@ -42,7 +44,7 @@ Wrap the prep-failure halted write in a guarded `except Exception` that logs the
 | `issues/done/20261103-134148_wfreview007_docs-turn-status-table-vs-adapter-halt-write.md` | the landed contract this fix guarantees under failure | REQ-001 |
 
 ## Acceptance Criteria
-- `AC-1` (REQ-001): with `update_task_status` raising in the prep-failure branch, the emitted exception is `WorkflowHaltError` (cause `prepared_exc`), and a log line names the failed status write with the task id.
+- `AC-1` (REQ-001): with `update_task_status` raising in the prep-failure branch, the emitted exception is `WorkflowHaltError` (cause `prepared_exc`), and a log line (the guard's own message, not the `_record_exit_status` one) names the failed status write with the task id.
 - `AC-2` (REQ-002): `execute_turn` reports `error_kind` `workflow_halted` and runs `_handle_workflow_halt`; the typed handler list is untouched.
 - `AC-3` (REQ-004): `TestEntryWorkFailureIsNotRetried` and the status-write accounting tests pass unchanged.
 
@@ -98,8 +100,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Guard the write (`scripts/agent/workflow_engine_adapter.py`) | Pending | — | — | |
-| 2 | Phase 2: Failure-injection test (`tests/agent/test_orchestrator.py`) | Pending | — | — | |
+| 1 | Phase 1: Guard the write (`scripts/agent/workflow_engine_adapter.py`) | In Progress | — | — |  |
+| 2 | Phase 2: Failure-injection test (`tests/agent/test_orchestrator.py`) | In Progress | — | — |  |
 | 3 | Phase 3: Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -110,7 +112,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-174214_1_scripts_agent_workflow_engine_adapter.py.md | 1,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -129,3 +131,5 @@ N/A: no release unit
 | REQ-002 | Issue Constraints | `scripts/agent/workflow_engine_adapter.py` | 1 | AC-2 | `tests/agent/test_orchestrator.py` injection test | Explicit in issue |
 | REQ-003 | Issue Required Changes (injection test) | `tests/agent/test_orchestrator.py` | 2 | AC-1; AC-2 | itself | Explicit in issue |
 | REQ-004 | Issue Acceptance Criteria (`TestEntryWorkFailureIsNotRetried`) | `tests/agent/test_orchestrator.py` | 3 | AC-3 | Validation plan row 1 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-174214 -->

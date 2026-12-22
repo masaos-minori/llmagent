@@ -59,6 +59,8 @@ This is the documentation change itself (ADR-019 row annotation, one rationale s
 - The Issue's stop rule ("if the edit would change a decision statement rather than annotate evidence, stop and report") is honored by design: the edit touches the inventory table, one Rationale sentence, and Implementation References — the numbered Decision list is not rewritten. Decision 3's historical flag wording stays as the scan-time record; the annotation governs current disposition.
 - `check_adr_preservation.py` may WARNING on the added Rationale sentence (changed normative text is a WARNING class, not ERROR); if flagged, run it with `--expect-change`/`--reason` naming the Implementation References item, per the tool row in `rules/tool-gates.md`.
 
+- Adversarial check (Step 3a, this pass): the citations hold at this pass (`deploy/deploy.sh:27,36`, ADR table row `:330`, Decision 3 `:83`, the `__main__.py` rationale bullet `:101-103`); the only other docs naming `agent/workflow/validate.py` as a flag are the generated reference page and the ADR itself, so the annotation needs no second docs edit. REQ-003's note carries the date and HEAD of the implementation pass (not the Plan-writing date 2026-12-21): the implementer records `git rev-parse --short HEAD` and the current date when writing it.
+
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
@@ -115,7 +117,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-174818_1_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1,2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -134,3 +136,5 @@ N/A: no release unit
 | REQ-002 | Issue Required Changes (rationale sentence) | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 2 | AC-2 | Validation plan row 2 | Explicit in issue |
 | REQ-003 | Issue Constraints ("implementation-reference note, per the ADR's own convention", verified at ADR line 222+) | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 2 | AC-3 | Validation plan row 2 | Confirmed by repository evidence |
 | REQ-004 | Issue Acceptance Criteria (docs gates) | `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md` | 3 | AC-4 | `uv run python tools/run_validation_gates.py` | Confirmed by repository evidence (gate mapping via `rules/tool-gates.md`) |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-174818 -->

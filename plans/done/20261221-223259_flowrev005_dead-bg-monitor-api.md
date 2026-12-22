@@ -56,6 +56,8 @@ N/A (verified): `agent_03_01_turn-processing-flow-overview.md` lines 93-94 alrea
 - Deletion (not wiring) is the recommended resolution: no operator-facing reset is planned anywhere in the repository (no config field, CLI, or doc requests one; the only external mutation today is tests assigning dict items through the getter), so the Issue's "wire it instead" branch does not apply.
 - The docstring getter note also references `get_consecutive_failures`, which stays (live, test-used); only the `reset_consecutive_failures` half of the Note is replaced.
 
+- Adversarial check (Step 3a, this pass): a repository-wide `rg` (excluding `implementations/`, `plans/`, `issues/`) finds `clear_first_failure` and `reset_consecutive_failures` only at their definitions (`bg_task_monitor.py:281,285`) and the docstring mention (`:99`); no `setattr`, `patch`, or assignment form targets `bg_pause_state` (the only mutation is the item write through the getter at `tests/agent/test_orchestrator.py:2905`, which the getter keeps); `docs/` and the generated reference tables do not name the three members, so no docs edit is needed.
+
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
@@ -99,8 +101,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Delete the dead surface (`scripts/agent/bg_task_monitor.py`) | Pending | — | — | |
-| 2 | Phase 2: Fix the docstring (`scripts/agent/bg_task_monitor.py`) | Pending | — | — | |
+| 1 | Phase 1: Delete the dead surface (`scripts/agent/bg_task_monitor.py`) | In Progress | — | — |  |
+| 2 | Phase 2: Fix the docstring (`scripts/agent/bg_task_monitor.py`) | In Progress | — | — |  |
 | 3 | Phase 3: Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -111,7 +113,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-174732_1_scripts_agent_bg_task_monitor.py.md | 1,2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -130,3 +132,5 @@ N/A: no release unit
 | REQ-002 | Issue Required Changes (docstring names internal resume); live contract at `bg_task_monitor.py:184` and doc `agent_03_01:94` | `scripts/agent/bg_task_monitor.py` | 2 | AC-2 | Doc row consistency gate in fast gates | Confirmed by repository evidence |
 | REQ-003 | Issue Constraints (on_task_done/pause semantics unchanged) | `scripts/agent/bg_task_monitor.py` | 1 | AC-3 | `tests/agent/test_orchestrator_bg_failure_threshold.py` pins | Explicit in issue |
 | REQ-004 | Issue Acceptance Criteria (bg-failure-threshold tests pass) | `scripts/agent/bg_task_monitor.py` | 3 | AC-3 | `uv run pytest tests/agent/test_orchestrator_bg_failure_threshold.py -q` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-174732 -->

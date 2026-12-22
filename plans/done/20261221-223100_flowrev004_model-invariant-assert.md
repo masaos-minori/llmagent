@@ -59,6 +59,8 @@ N/A (verified): no doc text describes the assert or its exception type; the work
 - The Issue's phrase "the only remaining `nosec` waiver in the workflow package" is imprecise: `scripts/agent/workflow/tool_call_state_ops.py` line 138 carries a `nosec B608` (SQL-concatenation) waiver. The claim holds for `nosec B101` assert waivers only; the B608 waiver is out of scope and untouched.
 - The Issue's `Needs confirmation` question (plain `ValueError` vs workflow-typed error) is resolved toward `ValueError` (recommended, see Design D1); proceed unless the owner objects.
 
+- Adversarial check (Step 3a, this pass): nothing catches `AssertionError` on the workflow path (`rg` over `scripts/agent/workflow` and the tests finds only the pin at `tests/agent/workflow/test_workflow_models.py:130` and an unrelated mock side effect at `test_workflow_engine.py:1152`); the only `except ValueError` sites in the package are in `state_store.py:512,524`, which do not wrap `WorkflowDef` construction; every other `WorkflowDef(` construction (loader `:207` and 16 test sites) passes non-empty `stages`, so the raise is reachable only from the pin.
+
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
@@ -104,8 +106,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Replace the assert (`scripts/agent/workflow/models.py`) | Pending | — | — | |
-| 2 | Phase 2: Update the test pin (`tests/agent/workflow/test_workflow_models.py`) | Pending | — | — | |
+| 1 | Phase 1: Replace the assert (`scripts/agent/workflow/models.py`) | In Progress | — | — |  |
+| 2 | Phase 2: Update the test pin (`tests/agent/workflow/test_workflow_models.py`) | In Progress | — | — |  |
 | 3 | Phase 3: Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -116,7 +118,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-174649_1_scripts_agent_workflow_models.py.md | 1,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -135,3 +137,5 @@ N/A: no release unit
 | REQ-002 | Issue Constraints (no behavior change for valid definitions); loader pre-validation verified at `workflow_loader.py:129-130` | `scripts/agent/workflow/models.py` | 1 | AC-2 | `tests/agent/workflow/test_workflow_loader.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Required Changes (test expectation updated); pin verified at `test_workflow_models.py:130` | `tests/agent/workflow/test_workflow_models.py` | 2 | AC-2 | `uv run pytest tests/agent/workflow/test_workflow_models.py -q` | Explicit in issue |
 | REQ-004 | Issue Acceptance Criteria (bandit command) | `scripts/agent/workflow/models.py` | 3 | AC-3 | `uv run bandit -q -r scripts/agent -c pyproject.toml` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-174649 -->

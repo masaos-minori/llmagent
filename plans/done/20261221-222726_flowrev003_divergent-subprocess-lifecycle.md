@@ -31,6 +31,9 @@ Reduce `_SubprocessLifecycleManager` to the collaborator role: delete `ensure_re
 
 ## Implementation Target Files
 **Freeze status**: Frozen
+Amended 2026-12-22 (fallout): added tests/agent/test_http_lifecycle_health_check.py — patch.object on the removed private name raises AttributeError once the checker calls the public name
+Amended 2026-12-22 (fallout): added tests/agent/test_agent_factory.py — start_http_subprocess reads iter_records after REQ-002 and delegates cleanup to the public name; the AsyncMock manager provides neither
+Amended 2026-12-22 (fallout): added tests/agent/test_startup_mcp_starter.py — start_http_subprocess reads iter_records after REQ-002; the AsyncMock fake manager only carries a _records dict
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -40,6 +43,9 @@ Reduce `_SubprocessLifecycleManager` to the collaborator role: delete `ensure_re
 | `scripts/agent/lifecycle_protocol.py` | Modify: docstring implementation list names only the router | The protocol stays the single contract definition without the false implementation claim | REQ-004 | `scripts/agent/lifecycle_protocol.py` "Implementations: _ServerLifecycleRouter (coordinator), _SubprocessLifecycleManager (subprocess operations)" line 7 and line 32 (checked in Step 2) | `tests/agent/test_lifecycle.py` | Verified |
 | `scripts/agent/factory.py` | Modify: module docstring line 6 "Both implement LifecycleManagerProtocol" updated to router-only | The claim becomes false after REQ-001 | REQ-004 | `scripts/agent/factory.py` line 12 docstring claim; `lifecycle: LifecycleManagerProtocol = _ServerLifecycleRouter(` line 128 (checked in Step 2) | `tests/agent/test_orchestrator.py` | Verified |
 | `tests/agent/test_lifecycle.py` | Modify: delete the manager-direct `ensure_ready`/`get_transport_state` tests; call the promoted cleanup name | Tests pin the surfaces being narrowed | REQ-005 | `tests/agent/test_lifecycle.py` `TestSubprocessManagerGuardAndDelegation` (class at line 1531; manager `ensure_ready` calls lines 1540-1590; `test_get_transport_state_returns_unknown` near line 1604), cleanup pins `mgr._cleanup_server_resources("srv")` lines 1398, 1411 (checked in Step 2, Step 3) | itself | Verified |
+| `tests/agent/test_http_lifecycle_health_check.py` | Modify: patch the promoted public name cleanup_server_resources at the 13 patch.object sites | patch.object on the removed private name raises AttributeError once the checker calls the public name | REQ-003 / AC-3 | tests/agent/test_http_lifecycle_health_check.py patch.object(mgr, "_cleanup_server_resources", ...) at lines 169 204 342 537 568 597 627 675 705 891 947 1143 1182 (rg, Step 3a) | itself | Verified |
+| `tests/agent/test_agent_factory.py` | Modify: the router test doubles expose iter_records instead of only a _records dict, and the cleanup delegation test injects the public cleanup_server_resources | start_http_subprocess reads iter_records after REQ-002 and delegates cleanup to the public name; the AsyncMock manager provides neither | REQ-002 / AC-2 | tests/agent/test_agent_factory.py _make_router sets _http_mgr._records = {} (line 377); router.start_http_subprocess calls at 550 561 595 607 737; cleanup injection at line 767 (rg, Step 3a) | itself | Verified |
+| `tests/agent/test_startup_mcp_starter.py` | Modify: the fake HTTP manager exposes iter_records over its _records dict | start_http_subprocess reads iter_records after REQ-002; the AsyncMock fake manager only carries a _records dict | REQ-002 / AC-2 | tests/agent/test_startup_mcp_starter.py fake_http_mgr._records at lines 440 449 458 (rg, Step 3a) | itself | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -81,6 +87,9 @@ N/A (verified): the lifecycle docs describe the router's suppression/cooldown be
 | `scripts/agent/lifecycle_protocol.py` | Modify | Low | 3 | High (86% single author) | not applicable (rsynced) |
 | `scripts/agent/factory.py` | Modify | Low | 13 | High (94% single author) | not applicable (rsynced) |
 | `tests/agent/test_lifecycle.py` | Modify | Low | 6 | High (100% single author) | not applicable (rsynced) |
+| `tests/agent/test_http_lifecycle_health_check.py` | Modify | Not assessed (amendment 2026-12-22) | N/A | N/A | Not assessed (amendment 2026-12-22) |
+| `tests/agent/test_agent_factory.py` | Modify | Not assessed (amendment 2026-12-22) | N/A | N/A | Not assessed (amendment 2026-12-22) |
+| `tests/agent/test_startup_mcp_starter.py` | Modify | Not assessed (amendment 2026-12-22) | N/A | N/A | Not assessed (amendment 2026-12-22) |
 
 ## Design
 Architecture/dependency analysis (Path B, Step 5): consumers of the removed/renamed symbols were enumerated with `rg` plus `tools/scan_change_consumers.py` (seeds `ensure_ready`, `get_transport_state`, `_cleanup_server_resources`): `ensure_ready` production consumer is `scripts/shared/tool_transport_invoker.py` on the router slot (`not affected`: router keeps the method); `get_transport_state` consumers are the protocol definition, the router implementation, and `services/mcp_status` via the router slot (`not affected`: router path unchanged); `_cleanup_server_resources` direct consumers are `http_lifecycle.py` (internal), `lifecycle_router.py:145`, `http_lifecycle_health_checker.py:195/238/262`, and `tests/agent/test_lifecycle.py:1398/1411` — all recorded as target rows. ADR citation candidates (`startup_mcp_starter.py`, capacity/transport-crash integration tests) reference the router/manager public surface (`cleanup_server_resources` at `lifecycle_router.py:404`) which is unchanged in name and signature; `not affected`. `import-linter` contracts: no import changes (edits stay inside `agent.*`; `scripts/shared` untouched).
@@ -103,6 +112,9 @@ Validation quality baseline (Step 5): tree clean against `master`, so `diff-cove
    - [ ] Update the module docstring claim in `scripts/agent/factory.py` (`REQ-004`; `scripts/agent/factory.py`).
 4. **Phase 4: Test updates**
    - [ ] Delete the manager-direct `ensure_ready`/`get_transport_state` tests and switch cleanup pins to the public name in `tests/agent/test_lifecycle.py` (`REQ-005`; `tests/agent/test_lifecycle.py`).
+   - [ ] Modify: patch the promoted public name cleanup_server_resources at the 13 patch.object sites (REQ-003; `tests/agent/test_http_lifecycle_health_check.py`) — amendment 2026-12-22
+   - [ ] Modify: the router test doubles expose iter_records instead of only a _records dict, and the cleanup delegation test injects the public cleanup_server_resources (REQ-002; `tests/agent/test_agent_factory.py`) — amendment 2026-12-22
+   - [ ] Modify: the fake HTTP manager exposes iter_records over its _records dict (REQ-002; `tests/agent/test_startup_mcp_starter.py`) — amendment 2026-12-22
 5. **Phase 5: Verification and deployment hand-off**
    - [ ] Run `uv run pytest tests/agent/test_lifecycle.py tests/agent/test_startup_mcp_starter.py tests/integration/test_mcp_transport_crash.py -q` (if present per collection) and `uv run python tools/run_validation_gates.py` (`REQ-006`; `scripts/agent/lifecycle_router.py`, `scripts/agent/http_lifecycle.py`, `scripts/agent/http_lifecycle_health_checker.py`, `scripts/agent/lifecycle_protocol.py`, `scripts/agent/factory.py`, `tests/agent/test_lifecycle.py`).
    - [ ] Hand-off to `skills/deploy/SKILL.md` (deploy is the user's decision, approval gate; prerequisite: the change is committed and pushed first; the running agent restarts at deploy) (`REQ-006`; `scripts/agent/lifecycle_router.py`).
@@ -128,10 +140,10 @@ Validation quality baseline (Step 5): tree clean against `master`, so `diff-cove
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Promote the cleanup accessor (`scripts/agent/http_lifecycle.py`, `scripts/agent/http_lifecycle_health_checker.py`) | Pending | — | — | |
-| 2 | Phase 2: Narrow the subprocess manager (`scripts/agent/lifecycle_router.py`) | Pending | — | — | |
-| 3 | Phase 3: Fix the contract claims (`scripts/agent/lifecycle_protocol.py`, `scripts/agent/factory.py`) | Pending | — | — | |
-| 4 | Phase 4: Test updates (`tests/agent/test_lifecycle.py`) | Pending | — | — | |
+| 1 | Phase 1: Promote the cleanup accessor (`scripts/agent/http_lifecycle.py`, `scripts/agent/http_lifecycle_health_checker.py`) | In Progress | — | — |  |
+| 2 | Phase 2: Narrow the subprocess manager (`scripts/agent/lifecycle_router.py`) | In Progress | — | — |  |
+| 3 | Phase 3: Fix the contract claims (`scripts/agent/lifecycle_protocol.py`, `scripts/agent/factory.py`) | In Progress | — | — |  |
+| 4 | Phase 4: Test updates (`tests/agent/test_lifecycle.py`) | In Progress | — | — |  |
 | 5 | Phase 5: Verification and deployment hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -142,7 +154,15 @@ Validation quality baseline (Step 5): tree clean against `master`, so `diff-cove
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-174349_1_scripts_agent_lifecycle_router.py.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261222-174349_2_scripts_agent_http_lifecycle.py.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261222-174349_3_scripts_agent_http_lifecycle_health_checker.py.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261222-174349_4_scripts_agent_lifecycle_protocol.py.md | 3,5 | Procedure | Pending | — | — |
+| implementations/20261222-174349_5_scripts_agent_factory.py.md | 3,5 | Procedure | Pending | — | — |
+| implementations/20261222-174349_6_tests_agent_test_lifecycle.py.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261222-174349_7_tests_agent_test_http_lifecycle_health_check.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261222-174349_8_tests_agent_test_agent_factory.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261222-174349_9_tests_agent_test_startup_mcp_starter.py.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -152,7 +172,7 @@ Validation quality baseline (Step 5): tree clean against `master`, so `diff-cove
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-222726
 - **Evidence revision**: e0364488b8d63ccc706b2a30aa35f0f5034f724b
-- **Related target files**: `scripts/agent/lifecycle_router.py`, `scripts/agent/http_lifecycle.py`, `scripts/agent/http_lifecycle_health_checker.py`, `scripts/agent/lifecycle_protocol.py`, `scripts/agent/factory.py`, `tests/agent/test_lifecycle.py`
+- **Related target files**: `scripts/agent/lifecycle_router.py`, `scripts/agent/http_lifecycle.py`, `scripts/agent/http_lifecycle_health_checker.py`, `scripts/agent/lifecycle_protocol.py`, `scripts/agent/factory.py`, `tests/agent/test_lifecycle.py`, `tests/agent/test_http_lifecycle_health_check.py`, `tests/agent/test_agent_factory.py`, `tests/agent/test_startup_mcp_starter.py`
 
 ### Requirement Traceability
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
@@ -166,3 +186,8 @@ Validation quality baseline (Step 5): tree clean against `master`, so `diff-cove
 | REQ-004 | Step 3 finding: `factory.py` docstring claim at line 12 | `scripts/agent/factory.py` | 3 | AC-4 | Validation plan row 3 (grep) | Derived from confirmed evidence |
 | REQ-005 | Issue Target Files (tests constructing the manager) | `tests/agent/test_lifecycle.py` | 4 | AC-5 | `uv run pytest tests/agent/test_lifecycle.py -q` | Confirmed by repository evidence |
 | REQ-006 | Issue Acceptance Criteria / Testing Expectations | `scripts/agent/lifecycle_router.py` | 5 | AC-5 | `uv run python tools/run_validation_gates.py` | Explicit in issue |
+| REQ-003 | Amendment 2026-12-22: patch.object on the removed private name raises AttributeError once the checker calls the public name | tests/agent/test_http_lifecycle_health_check.py | Phase 4 | AC-3 | itself | Confirmed by repository evidence |
+| REQ-002 | Amendment 2026-12-22: start_http_subprocess reads iter_records after REQ-002 and delegates cleanup to the public name; the AsyncMock manager provides neither | tests/agent/test_agent_factory.py | Phase 4 | AC-2 | itself | Confirmed by repository evidence |
+| REQ-002 | Amendment 2026-12-22: start_http_subprocess reads iter_records after REQ-002; the AsyncMock fake manager only carries a _records dict | tests/agent/test_startup_mcp_starter.py | Phase 4 | AC-2 | itself | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-174349 -->
