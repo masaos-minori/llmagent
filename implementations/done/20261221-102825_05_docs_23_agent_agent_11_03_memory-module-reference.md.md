@@ -22,7 +22,7 @@ N/A: documentation-only wording change.
 `docs/23_agent/agent_11_03_memory-module-reference.md`
 
 ### Procedure
-1. Replace the bullet beginning "`MemoryStore` read accessors (`get_event`, `search_events`, `iter_events` in `scripts/agent/memory/store.py`)" with: the `MemoryStore` read accessor `iter_events` in `scripts/agent/memory/store.py` walks every canonical event of the scope in ordered batches (`event_time` descending, then `event_id` descending) under exact `repository` and `branch` filters (a filter value that is not `None` must match the row exactly) and carries no cap; ranking belongs to retrieval.
+1. Replace the bullet beginning "`MemoryStore` read accessors (get_event, search_events, `iter_events` in `scripts/agent/memory/store.py`)" with: the `MemoryStore` read accessor `iter_events` in `scripts/agent/memory/store.py` walks every canonical event of the scope in ordered batches (`event_time` descending, then `event_id` descending) under exact `repository` and `branch` filters (a filter value that is not `None` must match the row exactly) and carries no cap; ranking belongs to retrieval.
 
 ### Method
 - Re-read the bullet before editing (`rg -n "MemoryStore. read accessors" docs/23_agent/agent_11_03_memory-module-reference.md`).
@@ -53,8 +53,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the read-accessor bullet | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Rewrite the read-accessor bullet | Completed | 20261222-073330 | 20261222-073430 | Files: docs/23_agent/agent_11_03_memory-module-reference.md; 3a: bullet claim verified at line 50; step 2 stale finding fixed by the template plain-word convention (get_event/search_events cited without backticks: symbols the sibling _01 procedure deleted); sequencing prerequisite (_01 executed) satisfied |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261222-073430 | 20261222-074000 | run_validation_gates: no Fail end-of-batch filtered full suite with --cov Pass; diff-cover Pass (base master) 20261222 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

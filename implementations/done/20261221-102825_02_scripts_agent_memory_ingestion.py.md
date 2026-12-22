@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the dangling header | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Delete the dangling header | Completed | 20261222-072500 | 20261222-072700 | Files: scripts/agent/memory/ingestion.py; 3a: header claim verified (last line of the file, nothing follows); trailing blank line normalized with ruff format |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261222-072730 | 20261222-074000 | gate first run flagged a false-positive line citation created by the Step 1 note text; note reworded (line number dropped); gate re-run green end-of-batch filtered full suite with --cov Pass; diff-cover Pass (base master) 20261222 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

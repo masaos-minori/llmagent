@@ -1,31 +1,31 @@
 ## Goal
-- Replace the sentence that names `get_event()` and `search_events()` as the store contract so it names `iter_events()` as the only read accessor (REQ-005; line 64).
+- Rewrite the `MemoryStore` contract sentence so it names `iter_events()` instead of the deleted accessors (REQ-005; line 34).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- In scope: one sentence of the memory-layer paragraph in `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md`.
-- Plan: `plans/20261221-095008_memrev006_memory-dead-read-surface.md`, row 4.
+- In scope: one sentence of the `MemoryStore` paragraph in `docs/41_db/db_05_api_and_operations-protocol-and-backend.md`.
+- Plan: `plans/20261221-095008_memrev006_memory-dead-read-surface.md`, row 6.
 
 ## Assumptions
-- Sequencing: implement after the store procedure of this Plan (`implementations/20261221-102825_01_scripts_agent_memory_store.py.md`) so the page describes code that exists.
+- Sequencing: implement after the store procedure of this Plan so the page describes code that exists.
 - No other Plan targets this page.
 
 ## Design decisions
-- Change only the clause "`get_event()` and `search_events()` are its contract"; keep the read-only statement and the rest of the paragraph.
+- Change only the sentence "Its contract at HEAD is read-only: ..."; keep the write-path and retention sentences.
 
 ## Alternatives considered
 N/A: documentation-only wording change.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md`
+`docs/41_db/db_05_api_and_operations-protocol-and-backend.md`
 
 ### Procedure
-1. In the sentence beginning "The memory layer (`MemoryStore` in `agent/memory/store.py`) is read-only at HEAD", replace "`get_event()` and `search_events()` are its contract, and it performs no write" with "`iter_events()` is its only read accessor, and it performs no write".
+1. Replace "`get_event()` returns one canonical event by `event_id`, and `search_events()` selects canonical events for the repository and branch filters" with "`iter_events()` walks every canonical event of a repository and branch scope in ordered batches".
 
 ### Method
-- Re-read the line before editing (`rg -n "search_events" docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md`).
+- Re-read the line before editing (`rg -n "search_events" docs/41_db/db_05_api_and_operations-protocol-and-backend.md`).
 
 ### Details
 - Do not edit other sentences of the paragraph.
@@ -43,7 +43,7 @@ N/A: revert the commit.
 - `uv run python tools/run_validation_gates.py` (the documentation checkers selected by `rules/tool-gates.md` "When to run which tool").
 
 ## Completion criteria
-- `rg -n "get_event|search_events" docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` returns nothing and the documentation gates pass.
+- `rg -n "get_event|search_events" docs/41_db/db_05_api_and_operations-protocol-and-backend.md` returns nothing and the documentation gates pass.
 
 ## Out of Scope
 - Other documentation pages, the code, the registry manifest, and the generated reference page.
@@ -53,8 +53,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the store contract sentence | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Rewrite the `MemoryStore` contract sentence | Completed | 20261222-073700 | 20261222-073800 | Files: docs/41_db/db_05_api_and_operations-protocol-and-backend.md; 3a: sentence claim verified at line 34; sequencing prerequisite (_01 executed) satisfied; 3c: open out-of-memo procedure 204443_10 targets db_05 sections 3-4 only (disjoint, section 5 here) |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261222-073918 | 20261222-073918 | end-of-batch filtered full suite with --cov Pass; diff-cover Pass (base master) 20261222 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -74,4 +74,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261221-095008_memrev006_memory-dead-read-surface.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261221-102825
-- **Related target files**: `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md`
+- **Related target files**: `docs/41_db/db_05_api_and_operations-protocol-and-backend.md`

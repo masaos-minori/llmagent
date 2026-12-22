@@ -127,9 +127,9 @@ N/A: no release unit (each phase validates alone: Phase 1 by the equality and un
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Canonical command in the rule (command + output sentence + paragraph fix) | In Progress | — | — |  |
-| 2 | Skill reference and figures (Step 10 wording) | In Progress | — | — |  |
-| 3 | Re-measurement and verification (edit-day figures + gates) | In Progress | — | — |  |
+| 1 | Canonical command in the rule (command + output sentence + paragraph fix) | Completed | — | 20261222-075609 |  |
+| 2 | Skill reference and figures (Step 10 wording) | Completed | — | 20261222-075609 |  |
+| 3 | Re-measurement and verification (edit-day figures + gates) | Completed | — | 20261222-075609 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -139,8 +139,8 @@ N/A: no release unit (each phase validates alone: Phase 1 by the equality and un
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-120057_01_rules_toolchain.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-120057_02_skills_python-test-and-fix_workflow.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261221-120057_01_rules_toolchain.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-120057_02_skills_python-test-and-fix_workflow.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

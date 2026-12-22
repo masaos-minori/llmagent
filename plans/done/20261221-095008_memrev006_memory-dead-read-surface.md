@@ -76,7 +76,7 @@ Three docs name the deleted accessors and are updated for REQ-005: `docs/23_agen
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Whether bandit stays clean with every `nosec B608` waiver removed. | The check needs the edited file. | Run the bandit command at implementation; restore only a waiver bandit then reports as required. | False |
+| UNK-01 | Whether bandit stays clean with every `nosec B608` waiver removed. | The check needs the edited file. | Run the bandit command at implementation; restore only a waiver bandit then reports as required. Resolved at implementation (20261222): bandit reports B608 (Medium/Low) on the `iter_events` f-string SQL without the waiver, so the waiver is restored; the residual "nosec encountered" warning for a multi-line statement is a bandit artifact (same pattern as `retriever.py`), not proof of an unneeded waiver. | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -127,9 +127,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Source cleanup: delete the accessors, header, and waiver | In Progress | — | — |  |
-| 2 | Tests: remove and move assertions | In Progress | — | — |  |
-| 3 | Documentation, deployment, and verification | In Progress | — | — |  |
+| 1 | Source cleanup: delete the accessors, header, and waiver | Completed | — | 20261222-073931 |  |
+| 2 | Tests: remove and move assertions | Completed | — | 20261222-073931 |  |
+| 3 | Documentation, deployment, and verification | Completed | — | 20261222-073931 | verification run inside the batch: targeted pytest 61 passed; bandit rc=0 with waiver retained per UNK-01; run_validation_gates Pass; end-of-batch filtered full suite with --cov Pass; diff-cover Pass (base master) 20261222; hand-off note: deploy after commit and push is the user's decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -139,11 +139,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-102825_01_scripts_agent_memory_store.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261221-102825_02_scripts_agent_memory_ingestion.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-102825_04_docs_23_agent_agent_04_03_state-and-persistence-platform-databases.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261221-102825_05_docs_23_agent_agent_11_03_memory-module-reference.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261221-102825_06_docs_41_db_db_05_api_and_operations-protocol-and-backend.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-102825_01_scripts_agent_memory_store.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261221-102825_02_scripts_agent_memory_ingestion.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-102825_04_docs_23_agent_agent_04_03_state-and-persistence-platform-databases.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261221-102825_05_docs_23_agent_agent_11_03_memory-module-reference.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261221-102825_06_docs_41_db_db_05_api_and_operations-protocol-and-backend.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -77,10 +77,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-075000 | 20261222-075700 | Files: skills/python-test-and-fix/workflow.md; 3a: claims verified (Step 10 paragraph at 300-305, spelled-out command and 'was not measured' clause present; 27655 B at ceiling, headroom 0) Step 10 paragraph now references the section 6 command; figures sentence: 20459 collected, 20304 filtered, 308 s wall, 1089 s summed (junit xml), measured 2026-12-22 on 4-logical-CPU host, host-dependent named |
+| 2 | Add or update tests per Validation plan | N/A | — | — | Docs-only row; no test changes (no test row in the Validation plan) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261222-075730 | edit-day measurement: collect-only 20459 total, 20304 filtered (155 deselected); batch end-of-batch filtered full suite Pass: 20303 passed, 1 skipped in 308 s, junit summed 1089 s; rg: 'was not measured'/'expect a long run' gone; check_skill_size Pass (27652 B, net -3); check_skills_references Pass; run_validation_gates fast: no Fail |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | The target file is the documentation itself (Step 1) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

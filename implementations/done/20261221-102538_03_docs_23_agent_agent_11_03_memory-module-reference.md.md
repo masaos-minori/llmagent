@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the `embed_dim` bullet | Pending | — | — | |
-| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Rewrite the `embed_dim` bullet | Completed | 20261222-071400 | 20261222-071530 | Files: docs/23_agent/agent_11_03_memory-module-reference.md |
+| 2 | Run the documentation validation gates (`rules/tool-gates.md`) | Completed | 20261222-071159 | 20261222-071159 | end-of-batch filtered full suite with --cov Pass; diff-cover Pass (base master); cycle-1 select_cycle_tests escalated filtered full suite: 20308 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

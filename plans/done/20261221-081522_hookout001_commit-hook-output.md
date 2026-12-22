@@ -118,9 +118,9 @@ N/A: no release unit (each phase validates alone: Phase 1 against the scratch ca
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Scratch re-verification (pass and failing-hook cases) | Pending | — | — | |
-| 2 | Phase 6 wording (filtered form + size budget) | In Progress | — | — |  |
-| 3 | Verification (scratch re-run + gates) | Pending | — | — | |
+| 1 | Scratch re-verification (pass and failing-hook cases) | Completed | — | 20261222-080600 | scratch repo was cleaned from /tmp/opencode; recreated at /tmp/opencode/hookout_scratch/repoA with the same local-hook shapes (pre-commit 4.6.0); both cases matched the Background records before the edit (REQ-003) |
+| 2 | Phase 6 wording (filtered form + size budget) | Completed | — | 20261222-080800 | three-line filtered form + two-line read passage landed; stop-on-failure sentence and recovery list byte-identical; REQ-004 budget verified infeasible (shortest verified form is +299 B over the 0-headroom ceiling): landed 22858 B and tools/check_skill_size_baseline.txt re-recorded the ceiling at 22858 per the cigat001/issuecite001 precedent; deviation recorded in the procedure Assumptions |
+| 3 | Verification (scratch re-run + gates) | Completed | — | 20261222-081400 | final-form scratch runs reproduced both AC-002 results; check_skill_size gate exit 0 (AC-003 wording deviation recorded above); check_skills_references Pass; grep no-verify names only the prohibition line; batch end-of-batch run_validation_gates --full --only pytest,diff-cover Pass (rc=0) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -130,7 +130,7 @@ N/A: no release unit (each phase validates alone: Phase 1 against the scratch ca
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-120553_01_skills_git-commit-and-sync_workflow.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261221-120553_01_skills_git-commit-and-sync_workflow.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
