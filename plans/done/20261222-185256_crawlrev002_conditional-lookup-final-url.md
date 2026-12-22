@@ -127,10 +127,10 @@ N/A: no release unit — Phase 1 lands inert (optional parameter unused until Ph
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: `fetch_html` hop re-lookup and docstring | Pending | — | — | |
-| 2 | Phase 2: orchestrator passes the session-bound lookup | Pending | — | — | |
-| 3 | Phase 3: two-run redirect 304 test | Pending | — | — | |
-| 4 | Phase 4: doc sentence and verification | Pending | — | — | |
+| 1 | Phase 1: `fetch_html` hop re-lookup and docstring | In Progress | — | — |  |
+| 2 | Phase 2: orchestrator passes the session-bound lookup | In Progress | — | — |  |
+| 3 | Phase 3: two-run redirect 304 test | In Progress | — | — |  |
+| 4 | Phase 4: doc sentence and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -140,7 +140,10 @@ N/A: no release unit — Phase 1 lands inert (optional parameter unused until Ph
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-194921_01_scripts_rag_ingestion_http_fetcher.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261222-194921_02_scripts_rag_ingestion_orchestrator.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261222-194921_03_tests_rag_ingestion_test_crawler_integration.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261222-194921_04_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -162,3 +165,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Constraints (crawlrev006 landed); call-site ownership verified at `scripts/rag/ingestion/orchestrator.py:246-256` (checked in Step 2) | `scripts/rag/ingestion/orchestrator.py` | 2, 4 | AC-2 | `tests/rag/ingestion/test_crawler_integration.py` | Confirmed by repository evidence |
 | REQ-004 | Acceptance Criteria + Testing Expectations; harness verified at `tests/rag/ingestion/test_crawler_integration.py:962` `:809` (checked in Step 3) | `tests/rag/ingestion/test_crawler_integration.py` | 3, 4 | AC-1 | `tests/rag/ingestion/test_crawler_integration.py` | Confirmed by repository evidence |
 | REQ-005 | Documentation Impact; sentence verified at `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:99` (checked in Step 3) | `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` | 4 | AC-3 | Validation plan row 2 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-194921 -->

@@ -109,9 +109,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: cycle guard in `fetch_html` | Pending | — | — | |
-| 2 | Phase 2: regression test in `TestCrawlRedirects` | Pending | — | — | |
-| 3 | Phase 3: doc sentence and verification | Pending | — | — | |
+| 1 | Phase 1: cycle guard in `fetch_html` | In Progress | — | — |  |
+| 2 | Phase 2: regression test in `TestCrawlRedirects` | In Progress | — | — |  |
+| 3 | Phase 3: doc sentence and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -121,7 +121,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-194245_01_scripts_rag_ingestion_http_fetcher.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261222-194245_03_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -142,3 +143,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | AI Implementation Instruction; distinct failure reason in the log line; reason inventory verified at `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` (checked in Step 3) | `scripts/rag/ingestion/http_fetcher.py` | 1, 3 | AC-1 | `tests/rag/ingestion/test_crawler_redirects.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes + Testing Expectations; `TestCrawlRedirects` respx/crawl_site harness verified (checked in Step 3) | `tests/rag/ingestion/test_crawler_redirects.py` | 2, 3 | AC-2 | `tests/rag/ingestion/test_crawler_redirects.py` | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact; one sentence alongside the existing hop rules | `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` | 3 | AC-3 | Validation plan row 2 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-194245 -->

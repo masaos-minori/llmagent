@@ -139,10 +139,10 @@ N/A: no release unit — Phase 1 lands inert (new functions without consumers un
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: utils extractor + builder and their tests | Pending | — | — | |
-| 2 | Phase 2: crawler-side replacement | Pending | — | — | |
-| 3 | Phase 3: dispatch/validation tests | Pending | — | — | |
-| 4 | Phase 4: docs and verification | Pending | — | — | |
+| 1 | Phase 1: utils extractor + builder and their tests | In Progress | — | — |  |
+| 2 | Phase 2: crawler-side replacement | In Progress | — | — |  |
+| 3 | Phase 3: dispatch/validation tests | In Progress | — | — |  |
+| 4 | Phase 4: docs and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -152,7 +152,13 @@ N/A: no release unit — Phase 1 lands inert (new functions without consumers un
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-200149_01_scripts_rag_utils.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-200149_02_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-200149_03_scripts_rag_ingestion_crawl_persister.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-200149_04_scripts_rag_ingestion_crawler_utils.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-200149_05_tests_rag_ingestion_test_crawler_targets_file.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-200149_07_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261222-200149_08_docs_21_rag_rag_02_09_ingestion_pipeline-shared-utilities.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -179,3 +185,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Required Changes + Acceptance Criteria; harness pins verified at `tests/rag/ingestion/test_crawler_targets_file.py:27` `:37` `:108` (checked in Step 3) | `tests/rag/test_rag_utils.py` | 1 | AC-3 | `tests/rag/test_rag_utils.py` | Explicit in issue |
 | REQ-006 | Documentation Impact; current wording verified at `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:105` and `docs/21_rag/rag_02_09_ingestion_pipeline-shared-utilities.md:51` (checked in Step 3) | `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` | 4 | AC-5 | Validation plan row 2 | Confirmed by repository evidence |
 | REQ-006 | Documentation Impact; current wording verified at `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:105` and `docs/21_rag/rag_02_09_ingestion_pipeline-shared-utilities.md:51` (checked in Step 3) | `docs/21_rag/rag_02_09_ingestion_pipeline-shared-utilities.md` | 4 | AC-5 | Validation plan row 2 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-200149 -->

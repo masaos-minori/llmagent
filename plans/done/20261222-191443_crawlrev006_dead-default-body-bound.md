@@ -100,8 +100,8 @@ N/A: no release unit — a single validated deletion.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: constant + comment deletion | Pending | — | — | |
-| 2 | Phase 2: verification | Pending | — | — | |
+| 1 | Phase 1: constant + comment deletion | In Progress | — | — |  |
+| 2 | Phase 2: verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -111,7 +111,7 @@ N/A: no release unit — a single validated deletion.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-200824_01_scripts_rag_ingestion_http_fetcher.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -130,3 +130,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Required Changes + Summary; constant and comment verified at `scripts/rag/ingestion/http_fetcher.py:42-44` and sole `rg` hit confirmed over `scripts/`, `tests/`, `tools/`, `docs/` (checked in Step 2) | `scripts/rag/ingestion/http_fetcher.py` | 1, 2 | AC-1 | `tests/rag/ingestion/test_crawler_config_validation.py` | Confirmed by repository evidence |
 | REQ-002 | Constraints; required-key contract verified at `scripts/rag/ingestion/crawler.py:42-51` `:89` and pinned at `tests/rag/ingestion/test_crawler_config_validation.py:32` `:86` `:104` (checked in Step 2/3) | `scripts/rag/ingestion/http_fetcher.py` | 1, 2 | AC-2 | `tests/rag/ingestion/test_crawler_config_validation.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-200824 -->

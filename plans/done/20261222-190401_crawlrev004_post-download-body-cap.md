@@ -123,9 +123,9 @@ N/A: no release unit — Phase 1 changes enforcement behavior directly and is on
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: streaming request + bounded body read | Pending | — | — | |
-| 2 | Phase 2: streamed body-bound test cases | Pending | — | — | |
-| 3 | Phase 3: config-reference doc and verification | Pending | — | — | |
+| 1 | Phase 1: streaming request + bounded body read | In Progress | — | — |  |
+| 2 | Phase 2: streamed body-bound test cases | In Progress | — | — |  |
+| 3 | Phase 3: config-reference doc and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -135,7 +135,8 @@ N/A: no release unit — Phase 1 changes enforcement behavior directly and is on
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-195804_01_scripts_rag_ingestion_http_fetcher.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261222-195804_03_docs_21_rag_rag_05_01-configuration-reference.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -157,3 +158,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Constraints; header-only hop decision verified at `scripts/rag/ingestion/http_fetcher.py:342-347` `:160-166` (checked in Step 3) | `scripts/rag/ingestion/http_fetcher.py` | 1, 3 | AC-3 | `tests/rag/ingestion/test_crawler_network_policy.py` | Confirmed by repository evidence |
 | REQ-004 | Required Changes + Acceptance Criteria; existing body-bound pins verified at `tests/rag/ingestion/test_crawler_network_policy.py:305` `:328` `:444` (checked in Step 3) | `tests/rag/ingestion/test_crawler_network_policy.py` | 2, 3 | AC-1, AC-2 | `tests/rag/ingestion/test_crawler_network_policy.py` | Explicit in issue |
 | REQ-005 | Documentation Impact; current wording verified at `docs/21_rag/rag_05_01-configuration-reference.md:35` (checked in Step 3) | `docs/21_rag/rag_05_01-configuration-reference.md` | 3 | AC-4 | Validation plan row 2 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-195804 -->

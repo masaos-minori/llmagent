@@ -116,9 +116,9 @@ N/A: no release unit — Phase 1 and Phase 2 land in one validated change and Ph
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: `should_enqueue_link` scheme gate | Pending | — | — | |
-| 2 | Phase 2: per-pseudo-scheme tests | Pending | — | — | |
-| 3 | Phase 3: targeted pytest and gates | Pending | — | — | |
+| 1 | Phase 1: `should_enqueue_link` scheme gate | In Progress | — | — |  |
+| 2 | Phase 2: per-pseudo-scheme tests | In Progress | — | — |  |
+| 3 | Phase 3: targeted pytest and gates | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -128,7 +128,7 @@ N/A: no release unit — Phase 1 and Phase 2 land in one validated change and Ph
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-195518_01_scripts_rag_ingestion_link_discovery.py.md | 1,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -148,3 +148,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Required Changes; no scheme test verified at `scripts/rag/ingestion/link_discovery.py:75-92` and pseudo-scheme enqueue confirmed by repro in Step 2 | `scripts/rag/ingestion/link_discovery.py` | 1, 3 | AC-1 | `tests/rag/ingestion/test_crawler_integration.py` | Confirmed by repository evidence |
 | REQ-002 | Constraints + AI Implementation Instruction; `validate_url` verified at `scripts/rag/utils.py:185-188` and its existing ingestion import at `scripts/rag/ingestion/crawler_utils.py:25` `:345` (checked in Step 3) | `scripts/rag/ingestion/link_discovery.py` | 1, 3 | AC-3 | `tests/rag/ingestion/test_crawler_integration.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes + Testing Expectations; harness verified at `tests/rag/ingestion/test_crawler_integration.py:524-591` (checked in Step 3) | `tests/rag/ingestion/test_crawler_integration.py` | 2, 3 | AC-2 | `tests/rag/ingestion/test_crawler_integration.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-195518 -->
