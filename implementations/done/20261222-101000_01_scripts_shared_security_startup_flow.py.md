@@ -67,8 +67,8 @@ N/A: revert the commit; the record is process-local state with no persistence.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | No test-file change in this document; helper coverage arrives via the counting-test document |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-113451 | 20261222-113451 | Files: scripts/shared/security/startup_flow.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-121857 | 20261222-121857 | No test-file change in this document; helper coverage arrives via the counting-test document |
 | 3 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs row is a separate target document |
 
 ### Blocker Log

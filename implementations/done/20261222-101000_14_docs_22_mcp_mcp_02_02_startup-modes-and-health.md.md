@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the docs validation checkers (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-120456 | 20261222-120507 | Files: docs/22_mcp/mcp_02_02_startup-modes-and-health.md |
+| 2 | Run the docs validation checkers (`rules/toolchain.md`) | Completed | 20261222-121857 | 20261222-121857 | N/A: documentation-only change; replaced by run_validation_gates.py (run for the changed docs file, passed). Full-suite/diff-cover batch-end run follows. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

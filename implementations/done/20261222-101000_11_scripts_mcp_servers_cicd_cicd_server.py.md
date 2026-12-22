@@ -19,7 +19,7 @@ N/A: the record-aware wrapper alternative is rejected in the Plan (it breaks the
 
 ## Implementation
 ### Target file
-`scripts/mcp_servers/web_search/web_search_server.py`
+`scripts/mcp_servers/cicd/cicd_server.py`
 
 ### Procedure
 Delete the single `_enforce_posture_gate()` call line from the `if __name__ == "__main__":` block; the remaining block lines (server construction and `run_http`) stay unchanged.
@@ -46,7 +46,7 @@ N/A: revert the commit.
 
 ## Completion criteria
 
-- In `scripts/mcp_servers/web_search/web_search_server.py`, `_enforce_posture_gate` is still defined but is not called inside `if __name__ == "__main__":`, and the start-path tests pass.
+- In `scripts/mcp_servers/cicd/cicd_server.py`, `_enforce_posture_gate` is still defined but is not called inside `if __name__ == "__main__":`, and the start-path tests pass.
 
 ## Out of Scope
 
@@ -57,8 +57,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | No test-file change in this document |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-120302 | 20261222-120336 | Files: scripts/mcp_servers/cicd/cicd_server.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-121857 | 20261222-121857 | No test-file change in this document Targeted: start_path+characterization+cicd health pins 72 passed (random order); full 3e sequence pass. Full suite deferred to batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -78,4 +78,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-101000
-- **Related target files**: `scripts/mcp_servers/web_search/web_search_server.py`
+- **Related target files**: `scripts/mcp_servers/cicd/cicd_server.py`

@@ -12,8 +12,8 @@ Make the rag_pipeline served path gate exactly once: remove the `__main__` direc
 
 ## Design decisions
 
-- The lifespan guard uses the module's own real name `mcp_servers.rag_pipeline.rag_pipeline_server` as the record key — the same value `_enforce_startup_posture_gate` registers via `sys.modules.setdefault` (`scripts/mcp_servers/server.py:322`), so either order (run_http first on the served route, lifespan first on TestClient/direct-app routes) yields exactly one gate run.
-- After a successful first gate run, `_lifespan` marks the record itself, so a later `run_http` in the same process is the no-op.
+- The lifespan guard uses the module's own real name `mcp_servers.rag_pipeline.rag_pipeline_server` as the record key — the same value `_enforce_startup_posture_gate` registers via `sys.modules.setdefault` (`scripts/mcp_servers/server.py:322`) — and consults it only: the lifespan never writes the record, because the plan pin invariant (Plan Compatibility row `test_rag_pipeline_lifespan.py:146-159`) is that the record is written only by the launch-path gate in `run_http`. On the served route `run_http` gates and records first, then the lifespan skips.
+- Corrected at Step 4 of this cycle (Step 3b recheck): an earlier draft had `_lifespan` mark the record after a successful first run; that broke the lifespan pins because a successful lifespan start in the same pytest process left a record the failed-posture tests then skipped. Consult-only lifespan keeps every pin green without edit and still gates the served path exactly once (`run_http` first in every process where `run_http` runs).
 
 ## Alternatives considered
 N/A: removing the lifespan gate entirely is rejected in the Plan (owner decision: lifespan-only routes must still gate).
@@ -26,8 +26,8 @@ N/A: removing the lifespan gate entirely is rejected in the Plan (owner decision
 Delete the `__main__` direct gate call at `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py:371` and make the lifespan gate call record-aware at `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py:117`.
 
 ### Method
-- Extend the existing import at `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py:26` with `mark_posture_gate_run` and `posture_gate_has_run`.
-- In `_lifespan`, skip the gate call when `posture_gate_has_run` reports this module; on a first run keep the existing `try`/`except SystemExit` conversion unchanged and call `mark_posture_gate_run` after the gate passes.
+- Extend the existing import at `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py:26` with `posture_gate_has_run`.
+- In `_lifespan`, skip the gate call when `posture_gate_has_run` reports this module; on a first run keep the existing `try`/`except SystemExit` conversion unchanged. `_lifespan` does not write the record (Step 4 correction above).
 
 ### Details
 - The `__main__` block keeps its shape apart from the deleted line: server construction and `server.run_http()` stay; `run_http` gates once through `_enforce_startup_posture_gate` (`scripts/mcp_servers/server.py:293-323`).
@@ -35,7 +35,7 @@ Delete the `__main__` direct gate call at `scripts/mcp_servers/rag_pipeline/rag_
 
 ## Compatibility considerations
 
-- The lifespan-conversion pin `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py:146-159` stays green without edit: no `run_http` runs in that process, so the record is empty and the conversion path is unchanged (REQ-003).
+- The lifespan-conversion pin `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py:146-159` stays green without edit: no `run_http` runs in that process and `_lifespan` never writes the record, so the record is empty and the conversion path is unchanged (REQ-003).
 - The repeated direct wrapper pins `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py:177` `:215` bypass the record and stay green (REQ-002).
 
 ## Security considerations
@@ -63,8 +63,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | No test-file change in this document |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-114229 | 20261222-114303 | Files: scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py Step 3b correction (found via Step 4): draft had _lifespan mark the record; that broke the lifespan/health pins (successful lifespan start in same pytest process leaked the record). Corrected doc to consult-only lifespan; record written only by the run_http gate (Plan rows 51/52/70 invariant). Files: scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-121857 | 20261222-121857 | No test-file change in this document Targeted run: lifespan+health+start_path 55 passed with -p no:randomly (fixed order). start_path under random order still leaks shell/mdq records from validated-posture tests until document 13 clear_gate_record fixture lands (batch interim, recorded in doc 02 Notes). Full suite deferred to batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

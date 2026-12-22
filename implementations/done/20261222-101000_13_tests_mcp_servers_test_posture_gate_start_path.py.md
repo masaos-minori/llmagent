@@ -66,8 +66,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-115450 | 20261222-115708 | Files: tests/mcp_servers/test_posture_gate_start_path.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-121857 | 20261222-121857 | Targeted run: start_path 29 passed x2 random order; pins (characterization, rag lifespan+health, git/cicd health) 113 passed with start_path run first (no cross-file record leak; fixture clears before+after each test). mypy skipped: tests/mcp_servers not in mypy target (scripts/ tests/eventbus tools); passed earlier, unaffected. Full suite deferred to batch end. -m test representative is rag (documents 04-12 not yet landed: their __main__ blocks still carry the direct gate call, so runpy of those would count 2); mdq entry test is representative gate-less today. Batch-end addendum: coverage gap at scripts/mcp_servers/server.py:310 (record early-return line) was fixed by adding test_launcher_second_run_http_gates_no_op (second run_http in one process gates no-op); final file has 30 tests, 30 passed, diff-cover 100% of 9 changed lines. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

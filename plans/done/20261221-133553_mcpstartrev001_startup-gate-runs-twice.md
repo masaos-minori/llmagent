@@ -159,9 +159,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record helpers in `startup_flow.py` | In Progress | — | — |  |
-| 2 | `run_http` delegation, rag lifespan skip, ten `__main__` deletions | In Progress | — | — |  |
-| 3 | Counting tests + docs sentence | In Progress | — | — |  |
+| 1 | Record helpers in `startup_flow.py` | Completed | — | 20261222-121926 | Batch close 20261222: end-of-batch run pytest Pass (filtered full suite, -n logical, --cov=scripts, plus mdq rag-boundary run); diff-cover Pass (100% of 9 changed lines). See archived procedure Notes in implementations/done/. |
+| 2 | `run_http` delegation, rag lifespan skip, ten `__main__` deletions | Completed | — | 20261222-121926 | Batch close 20261222: end-of-batch run pytest Pass (filtered full suite, -n logical, --cov=scripts, plus mdq rag-boundary run); diff-cover Pass (100% of 9 changed lines). See archived procedure Notes in implementations/done/. |
+| 3 | Counting tests + docs sentence | Completed | — | 20261222-121926 | Batch close 20261222: end-of-batch run pytest Pass (filtered full suite, -n logical, --cov=scripts, plus mdq rag-boundary run); diff-cover Pass (100% of 9 changed lines). See archived procedure Notes in implementations/done/. |
 | 4 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -172,20 +172,20 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-101000_01_scripts_shared_security_startup_flow.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-101000_02_scripts_mcp_servers_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-101000_03_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-101000_04_scripts_mcp_servers_shell_shell_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-101000_05_scripts_mcp_servers_file_read_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-101000_06_scripts_mcp_servers_file_write_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-101000_07_scripts_mcp_servers_file_delete_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-101000_08_scripts_mcp_servers_git_git_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-101000_09_scripts_mcp_servers_github_github_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-101000_10_scripts_mcp_servers_mdq_mdq_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-101000_11_scripts_mcp_servers_cicd_cicd_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-101000_12_scripts_mcp_servers_web_search_web_search_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-101000_13_tests_mcp_servers_test_posture_gate_start_path.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261222-101000_14_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-101000_01_scripts_shared_security_startup_flow.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-101000_02_scripts_mcp_servers_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-101000_03_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-101000_04_scripts_mcp_servers_shell_shell_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-101000_05_scripts_mcp_servers_file_read_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-101000_06_scripts_mcp_servers_file_write_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-101000_07_scripts_mcp_servers_file_delete_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-101000_08_scripts_mcp_servers_git_git_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-101000_09_scripts_mcp_servers_github_github_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-101000_10_scripts_mcp_servers_mdq_mdq_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-101000_11_scripts_mcp_servers_cicd_cicd_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-101000_12_scripts_mcp_servers_web_search_web_search_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-101000_13_tests_mcp_servers_test_posture_gate_start_path.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-101000_14_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

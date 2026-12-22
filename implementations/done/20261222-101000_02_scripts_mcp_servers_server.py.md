@@ -64,8 +64,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | No test-file change in this document |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-113818 | 20261222-113840 | Files: scripts/mcp_servers/server.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-121857 | 20261222-121857 | No test-file change in this document Targeted run: random-order 1-2 failures (shell/mdq) = process-global record state leaked by the validated-posture tests in this file before document 13 clear_gate_record fixture lands (batch interim state, acknowledged by Batch mode plan batch); fixed-order run -p no:randomly 25 passed; random red proves the second-call gate-skip works. Batch order adjusted: 01, 02, 03, 13, 04-12, 14 (memo3 owner order discretion). Full-suite deferred to batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
