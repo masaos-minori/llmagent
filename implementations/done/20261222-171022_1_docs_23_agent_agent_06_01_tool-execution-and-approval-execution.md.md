@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the two invariant sentences and the state vocabulary, and add the `ROUND_INFLIGHT` decision sentence | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`, `tools/run_validation_gates.py`, `check_docs_consistency.py --domain agent`) | Pending | — | — | |
+| 1 | Rewrite the two invariant sentences and the state vocabulary, and add the `ROUND_INFLIGHT` decision sentence | Completed | 20261222-194007 | 20261222-194035 | docs edited; checkers pass (check_docs_consistency agent: No issues; gates: no Fail) |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`, `tools/run_validation_gates.py`, `check_docs_consistency.py --domain agent`) | Completed | 20261222-194035 | 20261222-194035 | N/A: documentation-only change; replaced by run_validation_gates.py |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

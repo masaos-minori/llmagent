@@ -106,7 +106,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Docs rewrite (sentences, states, decision record) | In Progress | — | — |  |
+| 1 | Docs rewrite (sentences, states, decision record) | Completed | — | 20261222-194040 |  |
 | 2 | Docs consistency and validation gates | Pending | — | — | |
 
 ### Blocker Log
@@ -117,7 +117,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-171022_1_docs_23_agent_agent_06_01_tool-execution-and-approval-execution.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-171022_1_docs_23_agent_agent_06_01_tool-execution-and-approval-execution.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

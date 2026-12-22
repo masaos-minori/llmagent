@@ -108,8 +108,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the empty-corpus branch of `main` to report an error and return 1 | In Progress | — | — |  |
-| 2 | Add regression tests for the empty folder, the missing subfolder, and the populated folder | In Progress | — | — |  |
+| 1 | Change the empty-corpus branch of `main` to report an error and return 1 | Completed | — | 20261222-193944 |  |
+| 2 | Add regression tests for the empty folder, the missing subfolder, and the populated folder | Completed | — | 20261222-193944 |  |
 | 3 | Verify all domains, tests, lint, type, and validation gates (no deploy) | In Progress | — | — |  |
 
 ### Blocker Log
@@ -120,7 +120,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-141459_01_tools_check_docs_consistency.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261222-141459_01_tools_check_docs_consistency.py.md | 1,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
