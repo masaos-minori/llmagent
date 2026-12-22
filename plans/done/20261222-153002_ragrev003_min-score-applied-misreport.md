@@ -133,9 +133,9 @@ N/A: no document under `docs/` mentions `min_score_applied` (checked by `rg`, St
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `PipelineContext.min_score_applied` and set it in `RerankStage.run` | Pending | — | — | |
-| 2 | Build the fetch result from `ctx.min_score_applied` in the lifecycle | Pending | — | — | |
-| 3 | Add and replace the stage and lifecycle tests | Pending | — | — | |
+| 1 | Add `PipelineContext.min_score_applied` and set it in `RerankStage.run` | Completed | — | 20261222-164930 |  |
+| 2 | Build the fetch result from `ctx.min_score_applied` in the lifecycle | Completed | — | 20261222-164930 |  |
+| 3 | Add and replace the stage and lifecycle tests | Completed | — | 20261222-164930 |  |
 | 4 | Deploy hand-off and verification gates | Pending | — | — | |
 
 ### Blocker Log
@@ -146,7 +146,11 @@ N/A: no document under `docs/` mentions `min_score_applied` (checked by `rg`, St
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-163903_1_scripts_rag_stage.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-163903_2_scripts_rag_stages_rerank.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-163903_3_scripts_rag_stage_lifecycle.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261222-163903_4_tests_rag_test_rag_stages.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-163903_5_tests_rag_test_stage_lifecycle.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -170,3 +174,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Required Changes; unconditional construction and the SKIPPED path verified in `scripts/rag/stage_lifecycle.py` (Step 2) | `tests/rag/test_rag_stages.py` | 3 | AC-1 | `tests/rag/test_rag_stages.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes and Acceptance Criteria; existing test cannot distinguish paths (Step 2) | `tests/rag/test_rag_stages.py` | 3 | AC-1 | `tests/rag/test_rag_stages.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes and Acceptance Criteria; existing test cannot distinguish paths (Step 2) | `tests/rag/test_stage_lifecycle.py` | 3 | AC-3, AC-4 | `tests/rag/test_stage_lifecycle.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-163903 -->

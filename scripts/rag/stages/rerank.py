@@ -63,6 +63,10 @@ class RerankStage(PipelineStage):
         """Execute reranking and store the reordered results in context."""
         try:
             ctx.reranked = await _rerank(ctx.query, ctx.merged, self._cfg, self._llm)
+            if self._cfg.use_rerank:
+                # Reached only after the cross-encoder filter ran; the disabled and
+                # fallback paths keep the default (no score filter).
+                ctx.min_score_applied = self._cfg.rag_min_score
         except RagRerankError:
             ctx.reranked = _rerank_fallback(ctx.merged, self._cfg)
             self._reason = "rerank_exception"

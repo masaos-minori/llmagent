@@ -1280,6 +1280,62 @@ class TestRerankStage:
         assert len(mock_context.reranked) == 2
 
     @pytest.mark.asyncio
+    async def test_min_score_applied_set_after_successful_rerank(self, mock_llm):
+        """The threshold is reported only after the cross-encoder filter ran."""
+        ctx = PipelineContext(
+            query="q", merged=[MergedHit(chunk_id=1, content="r", title="t")]
+        )
+        mock_llm.cross_encoder_rerank.return_value = [
+            MergedHit(chunk_id=1, content="r", title="t")
+        ]
+        cfg = SimpleNamespace(
+            use_rerank=True,
+            rag_top_k=5,
+            max_chunks_per_doc=3,
+            top_k_rerank=20,
+            rag_min_score=2.0,
+        )
+
+        await RerankStage(cfg, mock_llm).run(ctx)
+
+        assert ctx.min_score_applied == 2.0
+
+    @pytest.mark.asyncio
+    async def test_min_score_applied_default_when_rerank_disabled(self, mock_llm):
+        """With use_rerank=False no score filter runs, so the default stays."""
+        ctx = PipelineContext(
+            query="q", merged=[MergedHit(chunk_id=1, content="r", title="t")]
+        )
+        cfg = SimpleNamespace(use_rerank=False, rag_top_k=5, max_chunks_per_doc=3)
+
+        await RerankStage(cfg, mock_llm).run(ctx)
+
+        assert ctx.min_score_applied == 0.0
+        mock_llm.cross_encoder_rerank.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_min_score_applied_default_on_rerank_error_fallback(self, mock_llm):
+        """The RRF-order fallback after a rerank error applied no score filter."""
+        from rag.exceptions import RagRerankError
+
+        ctx = PipelineContext(
+            query="q", merged=[MergedHit(chunk_id=1, content="r", title="t")]
+        )
+        mock_llm.cross_encoder_rerank.side_effect = RagRerankError("boom")
+        cfg = SimpleNamespace(
+            use_rerank=True,
+            rag_top_k=5,
+            max_chunks_per_doc=3,
+            top_k_rerank=20,
+            rag_min_score=2.0,
+        )
+
+        await RerankStage(cfg, mock_llm).run(ctx)
+
+        assert ctx.min_score_applied == 0.0
+        assert [h.chunk_id for h in ctx.reranked] == [1]
+
+    @pytest.mark.asyncio
     async def test_run_rerank_disabled(self, mock_context, mock_llm):
         """Test RerankStage with rerank disabled uses RRF order."""
         mock_context.merged = [

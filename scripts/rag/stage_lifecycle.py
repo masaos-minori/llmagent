@@ -137,7 +137,7 @@ class RagPipelineStageLifecycle:
         # exports it as fetch_result, and the rag-pipeline MCP service reads its hits.
         self.last_fetch_result = TwoStageFetchResult(
             hits=ctx.reranked,
-            min_score_applied=self._cfg.rag_min_score,
+            min_score_applied=ctx.min_score_applied,
             max_chunks_per_doc=self._cfg.max_chunks_per_doc,
         )
         self.last_stage_results = tuple(ctx.stage_results)

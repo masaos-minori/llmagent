@@ -55,6 +55,8 @@ class PipelineContext:
     search_diagnostics: SearchDiagnostics = dataclasses.field(
         default_factory=SearchDiagnostics
     )
+    # Score threshold the rerank stage applied; 0.0 means no score filter ran.
+    min_score_applied: float = 0.0
 
 
 class PipelineStage(Protocol):

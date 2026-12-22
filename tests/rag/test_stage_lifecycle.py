@@ -10,6 +10,7 @@ Covers:
 - MQE malformed-response fallback (ragrev001): stage-level and lifecycle-level
 """
 
+import dataclasses
 import logging
 import sqlite3
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -76,6 +77,14 @@ def lifecycle(mock_cfg, mock_llm, mock_http_client):
         llm=mock_llm,
         http_client=mock_http_client,
         embed_url="",
+    )
+
+
+def _lifecycle_with_min_score(mock_cfg, mock_llm, mock_http_client, min_score):
+    """Build a lifecycle whose configuration carries a non-default rag_min_score."""
+    cfg = dataclasses.replace(mock_cfg, rag_min_score=min_score)
+    return RagPipelineStageLifecycle(
+        cfg=cfg, llm=mock_llm, http_client=mock_http_client, embed_url=""
     )
 
 
@@ -212,14 +221,50 @@ class TestStageExecutionOrder:
             assert lifecycle.last_fetch_result.hits is not None
 
     @pytest.mark.asyncio
-    async def test_min_score_applied_in_fetch_result(self, lifecycle, mock_cfg):
-        """min_score_applied reflects config value."""
-        with patch.object(lifecycle, "_run_stage") as mock_run_stage:
-            mock_run_stage.return_value = None
+    async def test_min_score_applied_follows_the_context(
+        self, mock_cfg, mock_llm, mock_http_client
+    ):
+        """The fetch result reports what the rerank stage wrote, not the configuration."""
+        lifecycle = _lifecycle_with_min_score(mock_cfg, mock_llm, mock_http_client, 2.0)
+
+        async def rerank_applies_filter(stage, ctx, db):
+            if type(stage).__name__ == "RerankStage":
+                ctx.min_score_applied = 2.0
+
+        with patch.object(lifecycle, "_run_stage", side_effect=rerank_applies_filter):
             await lifecycle.run(query="test query", db=MagicMock())
-            assert (
-                lifecycle.last_fetch_result.min_score_applied == mock_cfg.rag_min_score
-            )
+
+        assert lifecycle.last_fetch_result.min_score_applied == 2.0
+
+    @pytest.mark.asyncio
+    async def test_min_score_applied_defaults_to_zero_when_no_stage_sets_it(
+        self, mock_cfg, mock_llm, mock_http_client
+    ):
+        """A configured threshold is not reported when no stage applied it."""
+        lifecycle = _lifecycle_with_min_score(mock_cfg, mock_llm, mock_http_client, 2.0)
+
+        with patch.object(lifecycle, "_run_stage", return_value=None):
+            await lifecycle.run(query="test query", db=MagicMock())
+
+        assert lifecycle.last_fetch_result.min_score_applied == 0.0
+
+    @pytest.mark.asyncio
+    async def test_min_score_applied_zero_when_rerank_skipped_after_upstream_failure(
+        self, mock_cfg, mock_llm, mock_http_client
+    ):
+        """A rerank stage skipped by an upstream failure ran no filter."""
+        lifecycle = _lifecycle_with_min_score(mock_cfg, mock_llm, mock_http_client, 2.0)
+
+        async def fail_first_stage(stage, ctx, db):
+            lifecycle._record(stage, ctx, "failure", "boom", 0.0)
+            return "failure"
+
+        with patch.object(lifecycle, "_run_stage", side_effect=fail_first_stage):
+            result = await lifecycle.run(query="test query", db=MagicMock())
+
+        statuses = {r["stage_name"]: r["status"] for r in result.stage_results}
+        assert statuses["RerankStage"] == "skipped"
+        assert lifecycle.last_fetch_result.min_score_applied == 0.0
 
     @pytest.mark.asyncio
     async def test_max_chunks_per_doc_in_fetch_result(self, lifecycle, mock_cfg):
