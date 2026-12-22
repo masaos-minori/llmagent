@@ -21,6 +21,7 @@ When adding a new server:
 - [ ] Register the tool in the frozenset of `shared/tool_constants.py` (static seed for drift detection, not a routing input)
 - [ ] Add the new file to the copy list in `deploy/deploy.sh`
 - [ ] Define `[mcp_servers.<key>]` with `startup_mode = "subprocess"` in `config/agent.toml` — the agent starts the server; `deploy/setup_services.sh` has no per-server step
+- [ ] Set `http_port` in the `MCPServer` subclass equal to the port of the `url` in that `[mcp_servers.<key>]` section; `tests/mcp_servers/test_port_agreement.py` fails a server whose two ports differ, a server with no section, or a section with no server
 - [ ] Update `routing.md` (repository root) if new documentation is required
 
 ---
