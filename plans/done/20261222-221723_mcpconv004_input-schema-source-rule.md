@@ -129,9 +129,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the input schema source check and its exception record | Pending | — | — | |
-| 2 | Add the Verification sentence to `mcp_07` | Pending | — | — | |
-| 3 | Run the test, the neighbour contract, the taxonomy check, and the gates | Pending | — | — | |
+| 1 | Add the input schema source check and its exception record | Completed | — | 20261223-003427 |  |
+| 2 | Add the Verification sentence to `mcp_07` | Completed | — | 20261223-003427 |  |
+| 3 | Run the test, the neighbour contract, the taxonomy check, and the gates | Completed | — | 20261223-003427 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -141,7 +141,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-002116_1_tests_mcp_servers_test_input_schema_source.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261223-002116_2_docs_22_mcp_mcp_07_tool_schema_export_policy.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -163,3 +164,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Implementation Intent (exception record) and Acceptance Criteria (expiry, missing module); shape at `tests/mcp_servers/mdq/_boundary_ast.py:19-32` | `tests/mcp_servers/test_input_schema_source.py` | 1, 3 | AC-1, AC-2, AC-3, AC-4 | `tests/mcp_servers/test_input_schema_source.py` | Explicit in issue |
 | REQ-004 | Required Changes (negative tests: literal `inputSchema`, module building one without `build_input_schema()`) | `tests/mcp_servers/test_input_schema_source.py` | 1, 3 | AC-1, AC-2, AC-3, AC-4 | `tests/mcp_servers/test_input_schema_source.py` | Explicit in issue |
 | REQ-005 | Documentation Impact (Verification paragraph of `mcp_07`) | `docs/22_mcp/mcp_07_tool_schema_export_policy.md` | 2, 3 | AC-5 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-002116 -->

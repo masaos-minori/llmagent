@@ -24,7 +24,7 @@ Related: [mcp_03_02_tool-registry.md](mcp_03_02_tool-registry.md) — describes 
 
 ### Verification
 
-`tests/mcp_servers/test_mcp_tool_schema_exports.py` mechanically verifies that every active MCP tool schema module exports `TOOL_LIST` as a non-empty list of dictionaries with a `"name"` key. Per-server service tests are `tests/test_<name>_mcp_service.py`.
+`tests/mcp_servers/test_mcp_tool_schema_exports.py` mechanically verifies that every active MCP tool schema module exports `TOOL_LIST` as a non-empty list of dictionaries with a `"name"` key. `tests/mcp_servers/test_input_schema_source.py` scans the tools modules statically and fails an `inputSchema` that is not built through `build_input_schema()`, except where a dated exception record names the module. Per-server service tests are `tests/test_<name>_mcp_service.py`.
 
 ### Design Constraints
 
