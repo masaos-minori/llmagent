@@ -15,6 +15,7 @@ When adding a new server:
 
 - [ ] Create `scripts/mcp_servers/<name>/<name>_server.py` (inherit from `MCPServer` and override `dispatch()`)
 - [ ] Declare `own_config_file = "<key>_mcp_server.toml"` within the `MCPServer` subclass — `run_http()` will automatically call `ConfigLoader.restrict_to(own_config_file)`
+- [ ] Declare `server_key` (the key string, for example through a module-level constant) within the `MCPServer` subclass and name the config file `<key>_mcp_server.toml`; `tests/mcp_servers/test_server_key_declaration.py` fails a server whose key is empty or whose config file name does not match
 - [ ] Create `config/<key>_mcp_server.toml` and include **all settings required by the server** (including DB paths, external URLs, etc.; do not refer to `agent.toml`)
 - [ ] Declare each tool in the server's `/v1/tools` response with an entry that satisfies the Tool Entry Contract of [mcp_07](mcp_07_tool_schema_export_policy.md) (this is what makes it routable and what the LLM sees)
 - [ ] Register the tool in the frozenset of `shared/tool_constants.py` (static seed for drift detection, not a routing input)

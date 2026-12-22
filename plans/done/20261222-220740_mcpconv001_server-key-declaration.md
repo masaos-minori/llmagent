@@ -131,9 +131,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Declare `server_key` on `FileReadMCPServer` | Pending | — | — | |
-| 2 | Add the all-server `server_key` declaration test | Pending | — | — | |
-| 3 | Add the `server_key` checklist line | Pending | — | — | |
+| 1 | Declare `server_key` on `FileReadMCPServer` | Completed | — | 20261222-232400 |  |
+| 2 | Add the all-server `server_key` declaration test | Completed | — | 20261222-232400 |  |
+| 3 | Add the `server_key` checklist line | Completed | — | 20261222-232400 |  |
 | 4 | Deploy hand-off and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -144,7 +144,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-225110_01_scripts_mcp_servers_file_read_server.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261222-225110_03_docs_22_mcp_mcp_06_12_new-mcp-server-addition-checklist.md.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -165,3 +166,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Constraints; launcher pin at `tests/mcp_servers/test_mcp_launcher.py:16-27`; read-only call not audit-required at `scripts/mcp_servers/dispatch.py:610-615` | `scripts/mcp_servers/file/read_server.py` | 1, 4 | AC-1, AC-4 | `tests/mcp_servers/test_server_key_declaration.py`, `tests/mcp_servers/test_mcp_launcher.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes (test) and Acceptance Criteria; discovery API at `scripts/mcp_launcher.py:159` | `tests/mcp_servers/test_server_key_declaration.py` | 2, 4 | AC-3 | `tests/mcp_servers/test_server_key_declaration.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes (checklist line); checklist at `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md:17` | `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md` | 3, 4 | AC-5 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-225110 -->

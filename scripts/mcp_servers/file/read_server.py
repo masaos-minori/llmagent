@@ -194,6 +194,7 @@ class FileReadMCPServer(MCPServer):
     """MCPServer subclass for file-read-mcp."""
 
     server_name = SERVER_NAME
+    server_key = FILE_READ_SERVER_KEY
     server_version = "1.0.0"
     http_port = 8005
     own_config_file = "file_read_mcp_server.toml"
