@@ -67,8 +67,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the `check_db_separation.py` row per Implementation > Details | Pending | — | — | |
-| 2 | Run `tools/run_validation_gates.py` for the changed file (drift row) | Pending | — | — | |
+| 1 | Update the `check_db_separation.py` row per Implementation > Details | Completed | 20261222-1815 | 20261222-1815 | |
+| 2 | Run `tools/run_validation_gates.py` for the changed file (drift row) | Completed | 20261222-1815 | 20261222-1815 | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

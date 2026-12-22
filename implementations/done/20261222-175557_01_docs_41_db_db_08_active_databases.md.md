@@ -76,8 +76,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `Connection owner` attribute and rule section per Implementation > Details | Pending | — | — | |
-| 2 | Run `tools/check_docs_consistency.py --domain db` and `tools/run_validation_gates.py` | Pending | — | — | |
+| 1 | Add the `Connection owner` attribute and rule section per Implementation > Details | Completed | 20261222-180448 | 20261222-180517 | Files: docs/41_db/db_08_active_databases.md |
+| 2 | Run `tools/check_docs_consistency.py --domain db` and `tools/run_validation_gates.py` | Completed | 20261222-180517 | 20261222-180517 | check_docs_consistency --domain db and run_validation_gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

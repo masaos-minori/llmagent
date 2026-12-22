@@ -13,6 +13,7 @@ Enforced by ruff, mypy, and ast-grep. Do not violate.
 | Module addition | see `rules/env.md`, section "Architecture", for the `deploy.sh` impact |
 | MCP server addition | create `config/<key>_mcp_server.toml` with app config and `[mcp_servers.<key>]` transport section |
 | Session test schema | agent-domain tests build session databases from `db.schema_sql` via `tests/agent/_session_test_store.py`; never copy DDL into test modules |
+| Store connections | only a store's connection-owner modules open a connection to it with `sqlite3.connect` or set its connection-policy PRAGMAs; the owner sets and exception categories are in `docs/41_db/db_08_active_databases.md` ("Connection owner"); enforced for `sqlite3.connect` by `tools/check_db_separation.py` |
 
 ## Deprecation policy
 

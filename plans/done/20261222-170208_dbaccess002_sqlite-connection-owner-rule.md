@@ -165,11 +165,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Documentation: `db_08` attribute and `rules/coding.md` row | In Progress | — | — |  |
-| 2 | Implement the connection-owner check in `tools/check_db_separation.py` | In Progress | — | — |  |
-| 3 | Add unit and `repo_scan` and consistency tests | In Progress | — | — |  |
-| 4 | Documentation: `TOOL_DESCRIPTIONS.md` row | In Progress | — | — |  |
-| 5 | Verification: targeted tests, local `repo_scan` run, mypy, ruff, documentation gates | Pending | — | — | |
+| 1 | Documentation: `db_08` attribute and `rules/coding.md` row | Completed | — | 20261222-1815 |  |
+| 2 | Implement the connection-owner check in `tools/check_db_separation.py` | Completed | — | 20261222-1815 |  |
+| 3 | Add unit and `repo_scan` and consistency tests | Completed | — | 20261222-1815 |  |
+| 4 | Documentation: `TOOL_DESCRIPTIONS.md` row | Completed | — | 20261222-1815 |  |
+| 5 | Verification: targeted tests, local `repo_scan` run, mypy, ruff, documentation gates | Completed | — | 20261222-1815 | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -179,10 +179,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-175557_01_docs_41_db_db_08_active_databases.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-175557_02_rules_coding.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-175557_03_tools_check_db_separation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-175557_05_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261222-175557_01_docs_41_db_db_08_active_databases.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-175557_02_rules_coding.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-175557_03_tools_check_db_separation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-175557_05_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

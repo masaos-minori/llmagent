@@ -120,9 +120,9 @@ N/A: static read-only analysis of repository files; no input from outside the re
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement check 7 per Implementation > Details | Pending | — | — | |
-| 2 | Add the companion tests in `tests/tools/test_check_db_separation.py` per Companion test files | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) per Validation plan | Pending | — | — | |
+| 1 | Implement check 7 per Implementation > Details | Completed | 20261222-180539 | 20261222-1812 | Files: tools/check_db_separation.py, tests/tools/test_check_db_separation.py |
+| 2 | Add the companion tests in `tests/tools/test_check_db_separation.py` per Companion test files | Completed | — | 20261222-1812 | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) per Validation plan | Completed | — | 20261222-1812 | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

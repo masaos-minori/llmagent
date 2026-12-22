@@ -25,8 +25,13 @@ Markdown-derived mdq store — stay physically and logically separated:
      `scripts/`.
   6. Table-name overlap: no table name is created by two stores outside the
      `SHARED_TABLE_NAMES` allowlist (the legitimate rag/mdq shared-name pair).
+  7. Connection owner: every `sqlite3.connect` call site in `scripts/` is in a
+     store's owner module set or in a recorded exception with a reason (decided by
+     module membership, resolved through imports and aliases; PRAGMA placement is a
+     written rule in docs/41_db/db_08_active_databases.md, not checked here).
 
-Rule: ADR-008 INV-01 to INV-05 and INV-08 (docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md).
+Rule: ADR-008 INV-01 to INV-05 and INV-08 (docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md);
+the connection-owner rule is in docs/41_db/db_08_active_databases.md.
 mcp_dedup is ADR-008's disposable store: registered here for ownership and path
 coverage without changing the four-DB contract.
 
@@ -139,6 +144,76 @@ SHARED_TABLE_NAMES: dict[str, frozenset[str]] = {
 
 # Sanctioned explicit `load_vec=True` call sites (path relative to the repo root).
 LOAD_VEC_SANCTIONED: frozenset[str] = frozenset({"scripts/db/create_schema.py"})
+
+# Check 7: call names that open a connection, and the modules allowed to call them.
+CONNECT_CALLS: frozenset[str] = frozenset({"sqlite3.connect"})
+CONNECTION_EXCEPTION_CATEGORIES: frozenset[str] = frozenset(
+    {"in-memory", "backup-copy", "read-only"}
+)
+CONNECTION_OWNERS: dict[str, frozenset[str]] = {
+    "rag": frozenset({"scripts/db/helper.py"}),
+    "session": frozenset({"scripts/db/helper.py"}),
+    "workflow": frozenset({"scripts/db/helper.py"}),
+    "eventbus": frozenset({"scripts/eventbus/db_conn.py"}),
+    "audit": frozenset(
+        {
+            "scripts/audit_store/store.py",
+            "scripts/audit_store/maintenance_store.py",
+            "scripts/audit_store/maintenance_backup.py",
+        }
+    ),
+    "mdq": frozenset(
+        {
+            "scripts/mcp_servers/mdq/mdq_service.py",
+            "scripts/mcp_servers/mdq/health_check.py",
+        }
+    ),
+    "mcp_dedup": frozenset({"scripts/shared/mcp_dedup.py"}),
+}
+
+
+@dataclasses.dataclass(frozen=True)
+class ConnectionException:
+    """A non-owner module allowed to open connections, with its category and reason."""
+
+    module: str
+    category: str
+    reason: str
+
+
+CONNECTION_EXCEPTIONS: tuple[ConnectionException, ...] = (
+    ConnectionException(
+        "scripts/db/rotation.py",
+        "backup-copy",
+        "SQLite backup-API copy of a store file",
+    ),
+    ConnectionException(
+        "scripts/db/recovery_drill.py",
+        "read-only",
+        "read-only diagnostic of an isolated restored copy",
+    ),
+    ConnectionException(
+        "scripts/eventbus/db_tools.py",
+        "read-only",
+        "read-only integrity check of the Event Bus store",
+    ),
+    ConnectionException(
+        "scripts/eventbus/db_tools.py",
+        "backup-copy",
+        "SQLite backup-API copy of the Event Bus store",
+    ),
+    ConnectionException(
+        "scripts/shared/schema_fingerprint.py",
+        "in-memory",
+        "opens only in-memory scratch databases",
+    ),
+    ConnectionException(
+        "scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py",
+        "read-only",
+        "the helper logs the extension path on a load failure and the probe must "
+        "not log the database or extension path",
+    ),
+)
 
 _CREATE_RE = re.compile(
     r"CREATE\s+(?P<virtual>VIRTUAL\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"
@@ -478,6 +553,79 @@ def check_table_name_overlaps(ddl: dict[str, str]) -> list[str]:
     return problems
 
 
+def _connect_call_lines(tree: ast.AST) -> list[int]:
+    """Line numbers of calls that resolve to a name in CONNECT_CALLS.
+
+    Names resolve through `import x [as y]` and `from x import y [as z]`; only
+    `ast.Call` nodes count, so comment and docstring text is never reported.
+    """
+    bindings: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                bindings[a.asname or a.name] = a.name
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            for a in node.names:
+                bindings[a.asname or a.name] = f"{node.module}.{a.name}"
+    lines: list[int] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        parts: list[str] = []
+        func: ast.expr = node.func
+        while isinstance(func, ast.Attribute):
+            parts.append(func.attr)
+            func = func.value
+        if not isinstance(func, ast.Name) or func.id not in bindings:
+            continue
+        name = ".".join([bindings[func.id], *reversed(parts)])
+        if name in CONNECT_CALLS:
+            lines.append(node.lineno)
+    return lines
+
+
+def _exception_record_problems(
+    exceptions: tuple[ConnectionException, ...],
+) -> list[str]:
+    problems: list[str] = []
+    for rec in exceptions:
+        if not rec.reason.strip():
+            problems.append(
+                f"[connection-owner] exception record for {rec.module} has no reason"
+            )
+        if rec.category not in CONNECTION_EXCEPTION_CATEGORIES:
+            problems.append(
+                f"[connection-owner] exception record for {rec.module} "
+                f"has unknown category {rec.category!r}"
+            )
+    return problems
+
+
+def check_connection_owners(
+    root: Path = REPO_ROOT,
+    owners: dict[str, frozenset[str]] = CONNECTION_OWNERS,
+    exceptions: tuple[ConnectionException, ...] = CONNECTION_EXCEPTIONS,
+) -> list[str]:
+    """Check 7: `sqlite3.connect` call sites outside the connection-owner sets."""
+    problems = _exception_record_problems(exceptions)
+    allowed = {m for mods in owners.values() for m in mods}
+    allowed |= {rec.module for rec in exceptions}
+    for py in sorted((root / "scripts").rglob("*.py")):
+        rel = py.relative_to(root).as_posix()
+        if rel in allowed:
+            continue
+        try:
+            tree = ast.parse(py.read_text(encoding="utf-8"))
+        except SyntaxError:
+            continue
+        for line in _connect_call_lines(tree):
+            problems.append(
+                f"[connection-owner] {rel}:{line}: sqlite3.connect outside the "
+                'connection-owner module set (see db_08 "Connection owner")'
+            )
+    return problems
+
+
 def run_checks() -> list[str]:
     """Run every check and return the combined problem list."""
     ddl = _schema_ddl()
@@ -487,6 +635,7 @@ def run_checks() -> list[str]:
         + check_vec_loading()
         + check_cross_db_access()
         + check_table_name_overlaps(ddl)
+        + check_connection_owners()
     )
 
 

@@ -20,7 +20,7 @@ related:
 
 # Active Databases
 
-This document maintains the SQLite-store inventory and its five per-store attributes: Owner, Config source, Schema authority, Lifecycle, and recovery classification. Default file locations are defined by the configuration keys listed below, not by this document. Other documents reach the inventory through a link to this document and state only their own concern.
+This document maintains the SQLite-store inventory and its six per-store attributes: Owner, Config source, Schema authority, Connection owner, Lifecycle, and recovery classification. Default file locations are defined by the configuration keys listed below, not by this document. Other documents reach the inventory through a link to this document and state only their own concern.
 
 Backup and recovery operations are described in [db_06](db_06_api_and_operations-maintenance-and-rotation.md) and [db_07](db_07_api_and_operations-recovery-and-reference.md). No backup schedule is defined by the code in this repository: the rotation the code performs is the operations specification's, and a verified backup exists only for `audit.sqlite`, where the backup path and the number of generations it keeps are defined by code (`backup_dir` and `backup_generations` in `config/audit_writer.toml`). That path writes a generation only when the operator issues the backup command, so no schedule runs for it either.
 
@@ -34,11 +34,20 @@ Two axes classify every store section. The persistence role axis answers what th
 
 The axes are defined once here; each store section carries its own role and status line. Future approved store: one new section in this document, with its role and status lines, and no new inventory statement elsewhere in `docs/`.
 
+## Connection owner
+
+The connection owner of a store is the set of modules allowed to open a connection to it with `sqlite3.connect` and to set its connection-policy PRAGMAs (journal mode, synchronous, busy timeout, foreign keys). Other modules reach the store only through an owner module; the PRAGMA values differ by store on purpose.
+
+`tools/check_db_separation.py` enforces the rule for `sqlite3.connect` call sites in `scripts/` by module membership. Where PRAGMAs are set is a written rule only and is not checked statically.
+
+Exceptions are recorded with a reason in that checker and fall in three categories: in-memory (`:memory:`, no store file; `scripts/shared/schema_fingerprint.py`), backup-API copy, and read-only diagnostic (`mode=ro`). A module that needs a new connection is added to the store's owner set, or recorded as an exception with a reason, in the checker and in this document in the same change.
+
 ## rag.sqlite
 
 - **Owner**: the RAG layer (`scripts/rag/`, `scripts/mcp_servers/rag_pipeline/`); the agent accesses it only through `rag-pipeline-mcp` and the admin-only maintenance services
 - **Config source**: `rag_db_path` (set in `config/agent.toml`, `config/rag_pipeline_mcp_server.toml`, `config/ingester.toml`, and `config/crawler.toml`; the values must refer to the same database)
 - **Schema authority**: `scripts/db/schema_sql.py` (`build_rag_schema_sql(dims)`)
+- **Connection owner**: `scripts/db/helper.py` (`SQLiteHelper("rag")`); exceptions: `scripts/db/rotation.py` (backup-API copy), `scripts/db/recovery_drill.py` (read-only diagnostic), `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` (read-only probe that must not log the database or extension path)
 - **Lifecycle**: Created on first RAG pipeline use; persists until deleted
 - **Vector schema**: `chunks_vec` with an L2 distance metric; the embedding dimension is the code-level constant `QWEN3_EMBEDDING_DIMS`
 - **Role**: authoritative system of record for `documents` and `chunks`; its FTS5 and vector indexes are derived data
@@ -52,6 +61,7 @@ The axes are defined once here; each store section carries its own role and stat
 - **Owner**: the Agent layer (`scripts/agent/`)
 - **Config source**: `session_db_path` in `config/agent.toml`
 - **Schema authority**: `scripts/db/schema_sql.py` (`build_session_schema_sql(dims)`)
+- **Connection owner**: `scripts/db/helper.py` (`SQLiteHelper("session")`); exceptions: `scripts/db/rotation.py` (backup-API copy), `scripts/db/recovery_drill.py` (read-only diagnostic)
 - **Lifecycle**: Created on first agent use; persists until deleted
 - **Vector schema**: `episodic_events_vec` with an L2 distance metric exists only while `session_vector_enabled` is true (the default); the embedding dimension is the code-level constant `QWEN3_EMBEDDING_DIMS`. FTS, canonical events and relations exist in both modes, and a database of the other mode is refused by the schema fingerprint and needs operator Archive/Recreate.
 - **Role**: authoritative system of record for sessions, messages, and conversation state; its Episodic FTS and vector indexes are derived data
@@ -64,6 +74,7 @@ The axes are defined once here; each store section carries its own role and stat
 - **Owner**: the workflow engine in the Agent layer (`scripts/agent/workflow/`)
 - **Config source**: `workflow_db_path` (read by `scripts/db/config.py`; optional key of the `agent.toml` configuration, with a code-level default)
 - **Schema authority**: `scripts/db/schema_sql.py` (`build_workflow_schema_sql()`)
+- **Connection owner**: `scripts/db/helper.py` (`SQLiteHelper("workflow")`); exceptions: `scripts/db/rotation.py` (backup-API copy), `scripts/db/recovery_drill.py` (read-only diagnostic)
 - **Lifecycle**: Created on first workflow use; persists until deleted
 - **Role**: authoritative system of record for tasks, attempts, artifacts, and processed events
 - **Status**: optional database (its path key is optional in `config/agent.toml` with a code-level default); active when configured
@@ -75,6 +86,7 @@ The axes are defined once here; each store section carries its own role and stat
 - **Owner**: the EventBus service (`scripts/eventbus/`)
 - **Config source**: `db_path` in `config/eventbus.toml` only; `agent.toml` carries no eventbus path
 - **Schema authority**: `scripts/eventbus/schema.sql` is the only DDL definition; the EventBus service and its tool read it
+- **Connection owner**: `scripts/eventbus/db_conn.py` (`open_db()`; its PRAGMAs come from `scripts/eventbus/schema.py`); exception: `scripts/eventbus/db_tools.py` (read-only integrity check and backup-API copy)
 - **Lifecycle**: Created on first event bus use; persists until deleted
 - **Role**: authoritative system of record for the EventBus state defined by ADR-006 (events, delivery state, offsets, DLQ state, retention state)
 - **Status**: active database
@@ -84,6 +96,7 @@ The axes are defined once here; each store section carries its own role and stat
 - **Owner**: the single Audit Writer process, which is the only write owner of this store; Agent and MCP processes reach it only as IPC clients and have no SQL access ([ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md))
 - **Config source**: the Audit Writer's own configuration file, `config/audit_writer.toml` (see [db_10](db_10_audit_store.md)); `audit.sqlite` has no `DbConfig` path key, so the `platform database` scope above covers only the four path-key stores (see [db_01](db_01_architecture_and_schema-overview-and-config.md))
 - **Schema authority**: the audit DDL authority owned by [db_10](db_10_audit_store.md); no DB-layer schema module defines this store
+- **Connection owner**: `scripts/audit_store/store.py`, `scripts/audit_store/maintenance_store.py`, `scripts/audit_store/maintenance_backup.py`
 - **Lifecycle**: created by the Audit Writer when the store is first opened; persists until the operator archives it by the runbook in [db_10](db_10_audit_store.md); no in-place migration and no automatic empty recreation. Rows are removed only by an operator-run retention command within the configured window, and what was removed is recorded by the per-stream anchor in [db_10](db_10_audit_store.md); nothing in this repository schedules that command.
 - **Recovery classification**: the `audit.sqlite` column of [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md)'s Recovery Policy Matrix: the recovery source is a verified backup generation, accepted only after its identity row, hash chain, and stream heads match the live store; manual restore is operator-initiated, runs with the Writer stopped, and refuses while the maintenance socket answers; the backup method is a copy taken through the online backup API into the configured backup root, whose retained generation count is `backup_generations`; and physical integrity verification applies to a copy before it is accepted, which is the point INV-14 covers for this store. The archived generation is kept as the evidence copy. Verification of a copy does not use the installation marker rule.
 - **Role**: authoritative system of record for audit evidence
@@ -97,6 +110,8 @@ The axes are defined once here; each store section carries its own role and stat
 - **Owner**: the `mdq-mcp` server (`scripts/mcp_servers/mdq/`)
 - **Config source**: `db_path` in `config/mdq_mcp_server.toml`
 - **Schema authority**: `scripts/mcp_servers/mdq/db_schema.py`
+- **Connection owner**: `scripts/mcp_servers/mdq/mdq_service.py`, `scripts/mcp_servers/mdq/health_check.py`
+
 - **Busy timeout**: `sqlite_busy_timeout` in the MDQ server configuration
 - **Lifecycle**: Created on first MDQ use; persists until deleted
 - **Role**: derived store, rebuilt from the Markdown files under `allowed_dirs`
@@ -114,6 +129,7 @@ The axes are defined once here; each store section carries its own role and stat
   `store_meta`, `call_attempt_history`); creation also stamps the store identity: a `store_meta`
   row (store uuid + generation), `PRAGMA user_version = 2`, and the external installation marker
   `.mcp_dedup_installed` next to the database file
+- **Connection owner**: `scripts/shared/mcp_dedup.py` (every connection to the store, including its read-only inspection and operator resolution)
 - **Lifecycle**: Created by `deploy/init_db.sh` at deploy time (which verifies the identity stamp
   and aborts on a refused open); reopened by every dispatcher process via `open_dedup_store`;
   persists until archived by the operator

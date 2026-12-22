@@ -358,3 +358,110 @@ def test_session_vector_mode_rule_rejects_a_helper_without_the_override(
     _fake_scripts(tmp_path, monkeypatch, plain)
     problems = mod.check_vec_loading()
     assert any("[vec-scope]" in p and "session_vector_enabled" in p for p in problems)
+
+
+# --- check 7: connection owner ------------------------------------------------
+
+_OWNERS = {"rag": frozenset({"scripts/own/owner.py"})}
+_EXC = (mod.ConnectionException("scripts/own/exc.py", "read-only", "diagnostic"),)
+
+
+def _scan(
+    tmp_path: Path,
+    files: dict[str, str],
+    exceptions: tuple[mod.ConnectionException, ...] = _EXC,
+) -> list[str]:
+    for rel, text in files.items():
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return mod.check_connection_owners(tmp_path, _OWNERS, exceptions)
+
+
+def test_connection_owner_module_passes(tmp_path: Path) -> None:
+    src = "import sqlite3\nc = sqlite3.connect('x')\n"
+    assert _scan(tmp_path, {"scripts/own/owner.py": src}) == []
+
+
+def test_connection_outside_owner_set_fails(tmp_path: Path) -> None:
+    src = "import sqlite3\n\nc = sqlite3.connect('x')\n"
+    problems = _scan(tmp_path, {"scripts/other/mod.py": src})
+    assert len(problems) == 1
+    assert "[connection-owner] scripts/other/mod.py:3" in problems[0]
+
+
+def test_import_alias_is_resolved(tmp_path: Path) -> None:
+    src = "import sqlite3 as sq\nc = sq.connect('x')\n"
+    assert _scan(tmp_path, {"scripts/other/a.py": src})
+
+
+@pytest.mark.parametrize(
+    "src",
+    [
+        "from sqlite3 import connect\nc = connect('x')\n",
+        "from sqlite3 import connect as cn\nc = cn('x')\n",
+    ],
+)
+def test_from_import_binding_is_resolved(tmp_path: Path, src: str) -> None:
+    assert _scan(tmp_path, {"scripts/other/b.py": src})
+
+
+def test_other_connect_calls_are_not_reported(tmp_path: Path) -> None:
+    src = "import socket\n\n\ndef connect(): ...\n\n\nconnect()\nsocket.socket().connect(1)\n"
+    assert _scan(tmp_path, {"scripts/other/c.py": src}) == []
+
+
+def test_comment_and_docstring_text_is_ignored(tmp_path: Path) -> None:
+    src = '"""Uses sqlite3.connect() here."""\n# sqlite3.connect(x)\nx = 1\n'
+    assert _scan(tmp_path, {"scripts/other/d.py": src}) == []
+
+
+def test_exception_module_passes(tmp_path: Path) -> None:
+    src = "import sqlite3\nc = sqlite3.connect('x')\n"
+    assert _scan(tmp_path, {"scripts/own/exc.py": src}) == []
+
+
+def test_exception_record_without_reason_fails(tmp_path: Path) -> None:
+    bad = (mod.ConnectionException("scripts/own/exc.py", "read-only", " "),)
+    problems = _scan(tmp_path, {}, bad)
+    assert any("has no reason" in p for p in problems)
+
+
+def test_exception_record_with_unknown_category_fails(tmp_path: Path) -> None:
+    bad = (mod.ConnectionException("scripts/own/exc.py", "other", "why"),)
+    problems = _scan(tmp_path, {}, bad)
+    assert any("unknown category" in p for p in problems)
+
+
+@pytest.mark.repo_scan
+def test_live_connection_owner_check_is_clean() -> None:
+    assert mod.check_connection_owners() == []
+
+
+def _allowed_modules() -> set[str]:
+    owners = {m for mods in mod.CONNECTION_OWNERS.values() for m in mods}
+    return owners | {rec.module for rec in mod.CONNECTION_EXCEPTIONS}
+
+
+def test_checker_allowlist_covers_boundary_exception_modules() -> None:
+    from tests.mcp_servers.mdq.test_mdq_rag_boundary import (
+        CONNECTION_RULE,
+        EXCEPTIONS,
+    )
+
+    modules = {r.module for r in EXCEPTIONS if r.rule == CONNECTION_RULE}
+    assert modules
+    assert modules <= _allowed_modules()
+
+
+def test_checker_modules_appear_in_db08() -> None:
+    text = (REPO_ROOT / "docs/41_db/db_08_active_databases.md").read_text("utf-8")
+    sections = {
+        part.split("\n", 1)[0].strip(): part for part in text.split("\n## ")[1:]
+    }
+    for store, modules in mod.CONNECTION_OWNERS.items():
+        section = sections[f"{store}.sqlite"]
+        for module in modules:
+            assert module in section, f"{module} missing in db_08 {store}"
+    for rec in mod.CONNECTION_EXCEPTIONS:
+        assert rec.module in text, f"{rec.module} missing in db_08"
