@@ -55,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Insert the Audit Writer launch sentence | Pending | — | — | Starts after the overview001 procedure for this file |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` (`tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Insert the Audit Writer launch sentence | Completed | 20261222-154106 | 20261222-154106 | Starts after the overview001 procedure for this file Files: docs/01_overview/overview_02_files.md |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` (`tools/run_validation_gates.py`) | Completed | 20261222-153933 | 20261222-153933 | gates pass; EventBus sentence unchanged; documentation-only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -71,9 +71,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the Audit Writer entry (intro, responsibilities, owned state, call edge, management edge, `related` links) | Pending | — | — | |
-| 2 | Delete the reason paragraph and add the `audit_writer` process and table row | Pending | — | — | |
-| 3 | Run the documentation checkers named in `rules/tool-gates.md` (`tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Add the Audit Writer entry (intro, responsibilities, owned state, call edge, management edge, `related` links) | Completed | 20261222-154106 | 20261222-154106 | Files: docs/01_overview/overview_01_01-arch-process.md; stale check clean |
+| 2 | Delete the reason paragraph and add the `audit_writer` process and table row | Completed | 20261222-154106 | 20261222-154106 |  |
+| 3 | Run the documentation checkers named in `rules/tool-gates.md` (`tools/run_validation_gates.py`) | Completed | 20261222-154106 | 20261222-154106 | gates pass (related links accepted); rg checks ok; documentation-only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

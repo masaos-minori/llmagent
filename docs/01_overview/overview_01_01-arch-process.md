@@ -18,6 +18,8 @@ related:
   - adr_02_01_002_platform-config-isolation.md
   - shared_03_01_runtime_and_execution-config-and-logging.md
   - eventbus_01_system-overview.md
+  - adr_02_01_018_platform-audit-writer-process-boundary.md
+  - db_10_audit_store.md
 ---
 
 # Overview & Architecture
@@ -38,19 +40,21 @@ Building a multi-agent orchestration system with Agent + MCP servers
 
 ### 2.1 Process Topology
 
-The system consists of the following categories of processes: the Agent CLI REPL, LLM services, and MCP servers. Each category runs as an independent process with its own lifecycle and configuration.
+The system consists of the following categories of processes: the Agent CLI REPL, LLM services, MCP servers, and the Audit Writer. Each category runs as an independent process with its own lifecycle and configuration.
 
 **Component responsibilities:**
 
 - **Agent CLI REPL** (`scripts/agent/__main__.py`): Orchestrates the user interaction loop — receives prompts, invokes the LLM, executes the MCP tools the LLM calls (including the rag-pipeline server's `rag_run_pipeline` for retrieval), and returns responses. This is the single entry point for all agent operations.
 - **LLM services**: Provide chat/completion and embedding capabilities. The Agent CLI connects to these via HTTP; they operate independently of the agent lifecycle.
 - **MCP server group**: Each server implements a single-responsibility tool domain (file read/write/delete, shell execution, GitHub operations, RAG pipeline, CI/CD, MDQ compression, local git, web search). Servers communicate with the Agent CLI exclusively over HTTP POST `/v1/call_tool`.
+- **Audit Writer** (`scripts/audit_store/writer_main.py`, started with `python -m audit_store.writer_main`): The single write owner of `audit.sqlite`. The Agent CLI and the MCP servers are its IPC clients and send audit events to it; no client has SQL access to the store. It reads only `config/audit_writer.toml`. Details: [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md), [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md), [db_10_audit_store.md](../41_db/db_10_audit_store.md).
 
 **Owned state:**
 
 - The Agent CLI owns the conversation context (turn history, prompt construction, response assembly).
 - Each LLM service owns its model weights and inference state.
 - Each MCP server owns its tool-specific runtime state (e.g., file handles, connection pools).
+- The Audit Writer owns `audit.sqlite`; no other process opens it.
 - Shared data (vector stores, SQLite databases) is accessed by multiple components but each database has a single owning component (see `db_08_active_databases.md` and ADR-008), not a shared owner.
 
 **Allowed dependency direction:**
@@ -58,6 +62,8 @@ The system consists of the following categories of processes: the Agent CLI REPL
 - The Agent CLI depends on LLM services and MCP servers (it initiates calls to them).
 - LLM services depend on neither the Agent CLI nor MCP servers.
 - MCP servers do not depend on the Agent CLI. The rag-pipeline MCP server is the only one that depends on the LLM services: its RAG pipeline calls them over HTTP for query expansion (MQE), re-ranking and embedding. Every other MCP server has no LLM-service dependency.
+- Runtime call edge: the Agent CLI and every MCP server send audit events to the Audit Writer over IPC. The Audit Writer depends on none of them.
+- Start/stop management edge (not a call edge): the Agent launcher (`deploy/start_agent.sh`) starts the Audit Writer before the Agent and stops it after the Agent and its MCP servers have exited; the Agent does not start without a ready Writer.
 - No MCP server depends on another MCP server.
 - Infrastructure (SQLite, vector DB) is depended upon by the Agent CLI, the MCP servers and the RAG layer but does not depend on any of them.
 
@@ -69,10 +75,6 @@ Each MCP server runs as a separate process because:
 - Independent scaling: write-heavy domains (file-write-mcp) may require different resource allocation than read-only domains (web-search-mcp).
 - Deployment independence: individual servers can be updated or restarted without affecting the entire system.
 
-**Reason for per-process configuration separation:**
-
-Each process reads only its own configuration file, so changing one process's configuration never affects another. Enforcement is by `ConfigLoader.restrict_to()`, except for the EventBus, which relies on a local invariant instead; the set of readable files is the same. Rationale and exceptions: [ADR-002](../10_adr/adr_02_01_002_platform-config-isolation.md).
-
 #### Implementation Notes
 
 - The entry point is `scripts/agent/__main__.py`, started with `python -m agent`. (Explicit in code — `__main__.py` docstring)
@@ -81,7 +83,7 @@ Each process reads only its own configuration file, so changing one process's co
 
 #### Configuration File Isolation Policy
 
-Each process (Agent, each MCP server, crawler, ingester, chunk_splitter, EventBus) **only reads its own corresponding configuration file** and never the files of other processes (including `agent.toml`). Parameters needed by several processes (DB paths, external service URLs) are described individually in each process's file; no shared file is created.
+Each process (Agent, each MCP server, crawler, ingester, chunk_splitter, EventBus, Audit Writer) **only reads its own corresponding configuration file** and never the files of other processes (including `agent.toml`). Parameters needed by several processes (DB paths, external service URLs) are described individually in each process's file; no shared file is created.
 
 | Process | Configuration File |
 |---|---|
@@ -91,6 +93,7 @@ Each process (Agent, each MCP server, crawler, ingester, chunk_splitter, EventBu
 | ingester | `config/ingester.toml` |
 | eventbus | `config/eventbus.toml` |
 | chunk_splitter | `config/chunk_splitter.toml` |
+| audit_writer | `config/audit_writer.toml` |
 
 Details → [ADR-002](../10_adr/adr_02_01_002_platform-config-isolation.md) / [Process Separation Policy](../40_shared/shared_03_01_runtime_and_execution-config-and-logging.md#2a-process-separation-policy-config-isolation-policy)
 

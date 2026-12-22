@@ -61,7 +61,7 @@ See `deploy/` for the current file layout.
 
 **Service orchestration** — Runs the workflow pre-flight checks and starts the Event Bus; requires workflow definitions validated and database tables present before starting. MCP servers are started by the agent as subprocesses on agent startup. LLM services (`embed-llm`, `agent-llm`) are not started by any script in the repository and must already be running (see [deployment_01_deployment.md](../90_deployment/deployment_01_deployment.md)).
 
-**Agent launcher** — Starts the AgentREPL process by launching the compiled agent binary. It prefers the production install root over the repository root only for the `.env` lookup, `PYTHONPATH` and the `pyproject.toml` check. Dependent on service orchestration completing first.
+**Agent launcher** — Starts the AgentREPL process by launching the compiled agent binary. Before the agent starts, it starts the Audit Writer and waits until the Writer is ready (a Writer that already answers is reused; the agent does not start without a ready Writer), and it stops a Writer it started after the agent has exited. It prefers the production install root over the repository root only for the `.env` lookup, `PYTHONPATH` and the `pyproject.toml` check. Dependent on service orchestration completing first.
 
 ### Startup Sequence Dependencies
 
