@@ -167,10 +167,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the inventory helper and the drift tests | In Progress | — | — |  |
-| 2 | Migrate the three module-only lists | In Progress | — | — |  |
-| 3 | Migrate the five lists that carry per-server data | In Progress | — | — |  |
-| 4 | Verify collected ids, taxonomy, static checks, and gates | In Progress | — | — |  |
+| 1 | Add the inventory helper and the drift tests | Completed | — | 20261222-235849 |  |
+| 2 | Migrate the three module-only lists | Completed | — | 20261222-235849 |  |
+| 3 | Migrate the five lists that carry per-server data | Completed | — | 20261222-235849 |  |
+| 4 | Verify collected ids, taxonomy, static checks, and gates | Completed | — | 20261222-235849 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -180,15 +180,15 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-233522_01_tests_mcp_servers__server_inventory.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261222-233522_03_tests_mcp_servers_test_server_idempotency_boundary.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261222-233522_04_tests_mcp_servers_test_server_logging_sinks.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261222-233522_05_tests_mcp_servers_test_posture_gate_start_path.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261222-233522_06_tests_mcp_servers_test_route_inventory.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261222-233522_07_tests_mcp_servers_test_posture_gate_characterization.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261222-233522_08_tests_mcp_servers_test_server_log_paths.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261222-233522_09_tests_mcp_servers_test_config_isolation_import.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261222-233522_10_tests_agent_test_http_lifecycle_env_allowlist_integration.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261222-233522_01_tests_mcp_servers__server_inventory.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261222-233522_03_tests_mcp_servers_test_server_idempotency_boundary.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261222-233522_04_tests_mcp_servers_test_server_logging_sinks.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261222-233522_05_tests_mcp_servers_test_posture_gate_start_path.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261222-233522_06_tests_mcp_servers_test_route_inventory.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261222-233522_07_tests_mcp_servers_test_posture_gate_characterization.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261222-233522_08_tests_mcp_servers_test_server_log_paths.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261222-233522_09_tests_mcp_servers_test_config_isolation_import.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261222-233522_10_tests_agent_test_http_lifecycle_env_allowlist_integration.py.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
