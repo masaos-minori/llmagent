@@ -132,9 +132,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Per-turn order: Memory injection conditional | Pending | — | — | |
-| 2 | Features page: WAL step and retired name | Pending | — | — | |
-| 3 | db_08: retired-name sentence | Pending | — | — | |
+| 1 | Per-turn order: Memory injection conditional | In Progress | — | — |  |
+| 2 | Features page: WAL step and retired name | In Progress | — | — |  |
+| 3 | db_08: retired-name sentence | In Progress | — | — |  |
 | 4 | Evidence tests, consistency check, validation gates | Pending | — | — | |
 
 ### Blocker Log
@@ -145,7 +145,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-144600_01_docs_01_overview_overview_01_02-arch-pipelines.md.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261222-144600_02_docs_01_overview_overview_01_03-arch-features.md.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261222-144600_03_docs_41_db_db_08_active_databases.md.md | 3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -168,3 +170,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Required Changes; `docs/01_overview/overview_01_03-arch-features.md:61`, `docs/41_db/db_08_active_databases.md:56` | `docs/01_overview/overview_01_03-arch-features.md`, `docs/41_db/db_08_active_databases.md` | Phase 2, Phase 3 | AC-4 | Validation plan row 3 | Confirmed by repository evidence |
 | REQ-005 | Constraints | `docs/01_overview/overview_01_02-arch-pipelines.md`, `docs/01_overview/overview_01_03-arch-features.md` | Phase 1, Phase 2 | AC-5 | Validation plan rows 1-2 | Explicit in issue |
 | REQ-006 | Acceptance Criteria and Testing Expectations | `docs/01_overview/overview_01_02-arch-pipelines.md`, `docs/01_overview/overview_01_03-arch-features.md`, `docs/41_db/db_08_active_databases.md` | Phase 4 | AC-6 | Validation plan rows 4-5 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-144600 -->

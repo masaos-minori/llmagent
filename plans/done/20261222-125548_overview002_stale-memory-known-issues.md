@@ -17,6 +17,7 @@ Verified at current source (Step 2):
 - SHARED-003: `DbConfig.session_vector_enabled` (`scripts/db/config.py:57`, parsed `:256`), the branch in `scripts/db/helper.py:167`, and the vector-mode schema in `scripts/db/schema_sql.py`; `tests/db/test_session_vector_mode.py` passes. The ADR-008 Known Deviation bullet for SHARED-003 (`:376`) and `agent_11_01_memory-overview-and-modes.md:130` already say the enablement is implemented. The ledger entry still says it is unimplemented, and the ADR-008 INV-08 verification row (`:332`) and the ADR index INV-22 row (`:233`) still say it is not implemented or open (checked in Step 2).
 - INV-21 memory-model scope (Episodic tables only in `session.sqlite`, recovery only from a verified backup) is recorded as open in the ADR-008 Manual Review record; no repository evidence verifies it, so SHARED-003 and SHARED-004 stay open for that scope only (checked in Step 2).
 - The three evidence test files pass (23 tests) (checked in Step 2).
+- Adversarial correction (plan-to-implementation-procedure Step 3a): the SHARED-003 `Observed Implementation` field also carries a stale claim, "`scripts/db/helper.py:137` sets the default `vec0` load for `rag` and `session` unconditionally", which `scripts/db/helper.py:167` (`session_vector_enabled` branch) contradicts, so that field is rewritten too. The rewrite MUST keep the `Recommended Action` sentence that names `tests/tools/test_legacy_memory_surface_inventory.py` on the same line: the pinned `_PROTECTED_DOCS_LINES` entry checks that line as historical record. The AGENT-001 block spans 20 lines (`:94` to `:113`), so the pin returns from 171 to 151 when no other line count changes.
 - Adversarial correction to the Issue: it lists the ADR Known Deviations and the operations document as edit targets, but they already agree with the code; the stale text is in the ADR-008 INV-08 row and the ADR index INV-22 row. `tests/tools/test_check_docs_consistency_checks.py:233-235` pins the ledger line `171` (the SHARED-003 Recommended Action line), so any ledger edit above it shifts the pin (checked in Step 3).
 
 ## Problem
@@ -115,7 +116,7 @@ The documentation change is the ledger, the ADR-008 verification row, and the AD
 
 ## Implementation steps
 1. **Phase 1: Ledger**
-   - [ ] Delete the AGENT-001 entry; rewrite SHARED-003 and SHARED-004 to the remaining INV-21 scope; keep NC-013, NC-014, and AAL-044 untouched (REQ-001; REQ-002; REQ-003; REQ-006; `docs/00_governance/governance_03_issue-and-uncertainty-management.md`).
+   - [ ] Delete the AGENT-001 entry; rewrite SHARED-003 (Title, Summary, Observed Implementation, Impact, Recommended Action, Resolution Target) and SHARED-004 to the remaining INV-21 scope; keep NC-013, NC-014, and AAL-044 untouched (REQ-001; REQ-002; REQ-003; REQ-006; `docs/00_governance/governance_03_issue-and-uncertainty-management.md`).
 2. **Phase 2: Pinned line**
    - [ ] Set the governance entry in `_PROTECTED_DOCS_LINES` to the new SHARED-003 line number and refresh the comment (REQ-005; `tests/tools/test_check_docs_consistency_checks.py`).
 3. **Phase 3: ADR-008**
@@ -147,10 +148,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Ledger: remove AGENT-001, narrow SHARED-003 and SHARED-004 | Pending | — | — | |
-| 2 | Update the pinned ledger line number | Pending | — | — | |
-| 3 | ADR-008 INV-08 row wording | Pending | — | — | |
-| 4 | ADR index INV-22 row wording | Pending | — | — | |
+| 1 | Ledger: remove AGENT-001, narrow SHARED-003 and SHARED-004 | In Progress | — | — |  |
+| 2 | Update the pinned ledger line number | In Progress | — | — |  |
+| 3 | ADR-008 INV-08 row wording | In Progress | — | — |  |
+| 4 | ADR index INV-22 row wording | In Progress | — | — |  |
 | 5 | Evidence tests, conformance checks, validation gates | Pending | — | — | |
 
 ### Blocker Log
@@ -161,7 +162,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-144200_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261222-144200_02_tests_tools_test_check_docs_consistency_checks.py.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261222-144200_03_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 3,5 | Procedure | Pending | — | — |
+| implementations/20261222-144200_04_docs_10_adr_adr_01_index.md.md | 4,5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -184,3 +188,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Required Changes; ADR-008 `:332` and ADR index `:233` versus `:376` | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`, `docs/10_adr/adr_01_index.md` | Phase 3, Phase 4 | AC-4 | Validation plan row 3 | Confirmed by repository evidence |
 | REQ-005 | Adversarial finding; pin at `tests/tools/test_check_docs_consistency_checks.py:233-235` | `tests/tools/test_check_docs_consistency_checks.py` | Phase 2 | AC-5 | `tests/tools/test_check_docs_consistency_checks.py` | Confirmed by repository evidence |
 | REQ-006 | Constraints and Acceptance Criteria; NC-013, NC-014, AAL-044 untouched | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Phase 5 | AC-6 | Validation plan rows 1, 3, 4 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-144200 -->

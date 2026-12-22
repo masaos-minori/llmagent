@@ -127,8 +127,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Process page: Audit Writer entry and single isolation rule | Pending | — | — | |
-| 2 | File page: Agent launcher Writer sentence | Pending | — | — | |
+| 1 | Process page: Audit Writer entry and single isolation rule | In Progress | — | — |  |
+| 2 | File page: Agent launcher Writer sentence | In Progress | — | — |  |
 | 3 | Validation gates | Pending | — | — | |
 
 ### Blocker Log
@@ -139,7 +139,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-144447_01_docs_01_overview_overview_01_01-arch-process.md.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261222-144447_02_docs_01_overview_overview_02_files.md.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -162,3 +163,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Derived from the Writer launch evidence; `docs/01_overview/overview_02_files.md:62` | `docs/01_overview/overview_02_files.md` | Phase 2 | AC-4 | Validation plan row 2 | Derived from confirmed evidence |
 | REQ-005 | Constraints; EventBus statement at `docs/01_overview/overview_02_files.md:166` checked | `docs/01_overview/overview_01_01-arch-process.md`, `docs/01_overview/overview_02_files.md` | Phase 1, Phase 2 | AC-5 | Validation plan row 2 | Explicit in issue |
 | REQ-006 | Acceptance Criteria and Testing Expectations | `docs/01_overview/overview_01_01-arch-process.md`, `docs/01_overview/overview_02_files.md` | Phase 3 | AC-6 | Validation plan row 3 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-144447 -->

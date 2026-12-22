@@ -87,7 +87,7 @@ This is the documentation change: the ADR-008 recovery and status text, db_08's 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Whether rewording the two ADR-008 recovery sentences (Data Ownership class) needs a maintainer approval record, and whether the matrix cells and DD-22 shorthand should be clarified too | No approval record for these sentences; the 2026-12-04 amendment lists Data Ownership entries as approved decision text | Ask the maintainer before the ADR row's REQ-002 edit; if approval is withheld, apply REQ-003 only and file the matrix and DD-22 wording as a maintainer proposal marked `Needs Confirmation` | False |
+| UNK-01 | Whether rewording the two ADR-008 recovery sentences (Data Ownership class) needs a maintainer approval record, and whether the matrix cells and DD-22 shorthand should be clarified too | No approval record for these sentences; the 2026-12-04 amendment lists Data Ownership entries as approved decision text | Resolved by recommendation (plan-to-implementation-procedure Step 3a, owner delegated the choice): apply REQ-002 as an alignment with approved DD-22 ("A refused file is archived and recreated by the operator"), which changes no decision (the disposable-ledger class and the fail-closed rule stay); add no approval record and no pending bullet (a pending bullet would exceed the 6 B ADR-008 size headroom and approval is never inferred); leave the matrix cells and DD-22 shorthand unchanged and report them as a maintainer proposal marked `Needs Confirmation`. The owner may veto after the commit by reverting the two sentences | False |
 | UNK-02 | Whether the maintainer approves AAL-044 | Approver and Date "Not recorded" | Maintainer decision outside this Plan; the four cells stay pending | False |
 
 ## Affected areas
@@ -144,9 +144,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | ADR-008 status and recovery wording | Pending | — | — | |
-| 2 | db_08 persistence-role sentence | Pending | — | — | |
-| 3 | Overview seven-store classification | Pending | — | — | |
+| 1 | ADR-008 status and recovery wording | In Progress | — | — |  |
+| 2 | db_08 persistence-role sentence | In Progress | — | — |  |
+| 3 | Overview seven-store classification | In Progress | — | — |  |
 | 4 | Dedup test evidence, size check, validation gates | Pending | — | — | |
 
 ### Blocker Log
@@ -157,7 +157,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-143822_01_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261222-143822_02_docs_41_db_db_08_active_databases.md.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261222-143822_03_docs_01_overview_overview_02_files.md.md | 3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -181,3 +183,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Required Changes; `docs/01_overview/overview_02_files.md:120` | `docs/01_overview/overview_02_files.md` | Phase 3 | AC-3 | Validation plan row 2 | Confirmed by repository evidence |
 | REQ-006 | Constraints; AAL-044 at `docs/00_governance/governance_03_issue-and-uncertainty-management.md:458` | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Phase 1 | AC-4 | `git diff` check in Phase 4 | Explicit in issue |
 | REQ-007 | Testing Expectations; ceiling in `tools/_docs_size_exceptions.py` | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Phase 4 | AC-5 | Validation plan rows 1, 3, 4; `tests/shared/test_mcp_dedup.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-143822 -->
