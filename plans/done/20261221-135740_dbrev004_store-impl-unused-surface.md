@@ -155,7 +155,7 @@ Delete the surface (recommended route, UNK-01). No consumer exists or is recorde
 | 1 | Phase 1: code deletion + tests/lint-imports | Completed | — | 20261222-073735 |  |
 | 2 | Phase 2: inventory and precedent-citation cleanup | Completed | — | 20261222-073735 |  |
 | 3 | Phase 3: docs and invariant decision record | Completed | — | 20261222-073735 |  |
-| 4 | Phase 4: verification, deploy hand-off | Pending | — | — | |
+| 4 | Phase 4: verification, deploy hand-off | Completed | — | 20261222-101603 | Verification covered by the end-of-batch full suite at batch close (commit 0d5edb41e). Deploy hand-off closed as an owner-executed procedure per owner decision on 20261222; the agent does not execute the deploy |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
