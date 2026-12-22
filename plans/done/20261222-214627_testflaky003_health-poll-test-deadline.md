@@ -86,6 +86,7 @@ N/A: no release unit
 | `tests/agent/test_http_lifecycle_health_check.py` | Regression | Same command with the delay plugin, and the 30-run stress loop | 0 failed |
 
 ## Risks
+- **Risk**: `test_poll_fails_when_token_differs` also expects a timeout on a real 0.3 s deadline, so a very slow host could pass it vacuously. → **Mitigation**: Out of scope; 0.3 s exceeds the observed 105 ms construction cost. Report it to the owner.
 - **Risk**: The fake clock makes a test pass without exercising the loop. → **Mitigation**: `REQ-002` request assertion.
 
 ## Execution Status
@@ -94,7 +95,7 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Baseline | Pending | — | — | |
-| 2 | Test change | Pending | — | — | |
+| 2 | Test change | In Progress | — | — |  |
 | 3 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -105,7 +106,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-220514_01_tests_agent_test_http_lifecycle_health_check.py.md | 1,2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -124,3 +125,5 @@ N/A: no release unit
 | REQ-001 | Required Changes; Issue verification results | `tests/agent/test_http_lifecycle_health_check.py` | 1, 2, 3 | AC-1, AC-2 | `tests/agent/test_http_lifecycle_health_check.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes; Issue verification results | `tests/agent/test_http_lifecycle_health_check.py` | 1, 2, 3 | AC-3 | `tests/agent/test_http_lifecycle_health_check.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes; Issue verification results | `tests/agent/test_http_lifecycle_health_check.py` | 1, 2, 3 | AC-4 | `tests/agent/test_http_lifecycle_health_check.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-220514 -->

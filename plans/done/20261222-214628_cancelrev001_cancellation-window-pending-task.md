@@ -76,7 +76,7 @@ Required by `REQ-005`. Record the outcome and boundary only, no call sites.
 | `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md` | Modify | Low | N/A | N/A | not applicable (rsynced) |
 
 ## Design
-Wrap the init submission in a task and await it through `asyncio.shield`. On `CancelledError`, wait with `asyncio.wait` until the task is done, ignoring further cancellations, bind `task` from its result, then re-raise. If init raised, log it, leave `task` as `None`, and re-raise `CancelledError`. The existing `except` and `finally` then write `halted` synchronously. This also keeps the store open until the worker finishes. Rejected: keep `pending` (contradicts the Operational Notes); block the loop on the future (breaks the threading boundary); queue the write on the worker (breaks the synchronous boundary decision).
+Wrap the init submission in a task and await it through `asyncio.shield`. On `CancelledError`, wait with `asyncio.wait` until the task is done, ignoring further cancellations, bind `task` from its result, then re-raise. If init raised, log it, leave `task` as `None`, and re-raise `CancelledError`. The existing `except` and `finally` then write `halted` synchronously. This also keeps the store open until the worker finishes. Event-loop teardown cancels every task, including the init task, so check `cancelled()` before reading its result. Re-raise the original `CancelledError` object. Rejected: keep `pending` (contradicts the Operational Notes); block the loop on the future (breaks the threading boundary); queue the write on the worker (breaks the synchronous boundary decision).
 
 ## Implementation steps
 1. **Phase 1: Core change**
@@ -106,9 +106,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Core change | Pending | — | — | |
-| 2 | Tests | Pending | — | — | |
-| 3 | Docs and verification | Pending | — | — | |
+| 1 | Core change | In Progress | — | — |  |
+| 2 | Tests | In Progress | — | — |  |
+| 3 | Docs and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -118,7 +118,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-220515_01_scripts_agent_workflow_engine_adapter.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261222-220515_03_docs_23_agent_agent_03_03_turn-processing-flow-workflow-engine.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -140,3 +141,5 @@ N/A: no release unit
 | REQ-002 | Required Changes; Issue verification results | `tests/agent/test_orchestrator.py` | 2 | AC-1 | `tests/agent/test_orchestrator.py` | Confirmed by repository evidence |
 | REQ-004 | Required Changes; Issue verification results | `tests/agent/test_orchestrator.py` | 2 | AC-3, AC-4 | `tests/agent/test_orchestrator.py` | Confirmed by repository evidence |
 | REQ-005 | Required Changes; Issue verification results | `docs/23_agent/agent_03_03_turn-processing-flow-workflow-engine.md` | 3 | AC-5 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-220515 -->

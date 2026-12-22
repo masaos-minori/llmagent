@@ -69,7 +69,7 @@ N/A: the existing sentence in the shell doc already covers a host that cannot ru
 | `tests/integration/test_shell_firejail_isolation.py` | Modify | Low | N/A | N/A | not applicable (rsynced) |
 
 ## Design
-Add a helper that runs `_executed_vector` with a probe printing `os.readlink('/proc/self/ns/mnt')` and compares the last stdout line with the parent's link, so a banner does not matter. Return enforced on a non-zero exit, timeout, or unparsable output. A module fixture or the helper itself supplies the skip decision for the four cases. A regression in a contract argument still yields a new namespace, so the case runs and fails. Rejected: matching Firejail's warning text, which depends on wording; kernel-name checks, which identify a host and not a behavior.
+Add a helper that runs `_executed_vector` with a probe printing `os.readlink('/proc/self/ns/mnt')` and compares the last stdout line with the parent's link, so a banner does not matter. Return enforced on a non-zero exit, timeout, or unparsable output. A module helper supplies the skip decision for the four cases. It runs only after the existing missing-binary check, so a host without Firejail never spawns the probe. A regression in a contract argument still yields a new namespace, so the case runs and fails. Rejected: matching Firejail's warning text, which depends on wording; kernel-name checks, which identify a host and not a behavior.
 
 ## Implementation steps
 1. **Phase 1: Detection and skip**
@@ -97,8 +97,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Detection and skip | Pending | — | — | |
-| 2 | Unit tests | Pending | — | — | |
+| 1 | Detection and skip | In Progress | — | — |  |
+| 2 | Unit tests | In Progress | — | — |  |
 | 3 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -109,7 +109,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-220517_01_tests_integration_test_shell_firejail_isolation.py.md | 1,2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -129,3 +129,5 @@ N/A: no release unit
 | REQ-002 | Required Changes; Issue verification results | `tests/integration/test_shell_firejail_isolation.py` | 1, 2, 3 | AC-1 | `tests/integration/test_shell_firejail_isolation.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes; Issue verification results | `tests/integration/test_shell_firejail_isolation.py` | 1, 2, 3 | AC-3 | `tests/integration/test_shell_firejail_isolation.py` | Confirmed by repository evidence |
 | REQ-004 | Required Changes; Issue verification results | `tests/integration/test_shell_firejail_isolation.py` | 1, 2, 3 | AC-3 | `tests/integration/test_shell_firejail_isolation.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-220517 -->
