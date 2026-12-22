@@ -45,6 +45,14 @@ the two tests cancel on an observable progress point instead of a wall-clock del
   progress, while other modules under `tests/agent/` already synchronize with `asyncio.Event`
   instead of a fixed delay (`Explicit in code`).
 
+### Verification results (2026-12-22, issue-to-plan)
+
+- Reproduced deterministically: blocking `audit_workflow_start` in the store worker and cancelling the turn leaves `tasks.status = pending` with no status write. The await point is `run_store_call(self._init_workflow_task, ...)`; `_record_exit_status` runs and returns early because `task is None`.
+- Production reachability is confirmed: REPL Ctrl-C cancels the dispatch task (`scripts/agent/repl_input_loop.py`, `_cancel_turn`), and shutdown cancels it too.
+- Owner decision (recommended option adopted): record `halted`. A created row is a row the turn owns, and the Operational Notes already state this.
+- Correction: the flowrev002 plan is completed and archived, so that dependency is closed.
+- New finding: `agent_03_03_turn-processing-flow-workflow-engine.md` says the preparation-failure write is not guarded, but `_run_turn_entry` guards it since `ff85b74cd`. Fix it in the same doc edit.
+
 ## Problem
 - The full suite can fail on unrelated changes because of these two tests: 1 of the 2 end-of-batch
   runs failed on them, and the verification signal cannot distinguish this from a real regression.

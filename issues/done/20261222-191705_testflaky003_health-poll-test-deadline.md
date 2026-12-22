@@ -11,6 +11,13 @@ Stop the health-poll timeout tests in `tests/agent/test_http_lifecycle_health_ch
 - The failure is not caused by flowrev003. The same test failed 5 of 15 runs in a worktree of `a8a8c98eb` (the commit before flowrev003) and 6 of 15 runs on the working tree, each run in random order with every CPU core busy. With fixed order (`-p no:randomly`) and no load it passed 12 of 12 runs. (Operationally observed)
 - A standalone measurement in this environment showed the first `httpx.AsyncClient` construction in a process taking about 105 ms, and later ones about 9 ms. (Operationally observed)
 
+### Verification results (2026-12-22, issue-to-plan)
+
+- Reproduced deterministically: with a 100 ms delay injected into `httpx.AsyncClient.__init__`, 2 of 36 tests fail (`test_a_non_legacy_body_with_the_capability_names_its_last_state`, `test_a_prerequisite_only_body_names_the_capability_as_absent`).
+- Correction: both use `_timeout_reason` (the 687 site), not the 717 site.
+- The other timeout-path tests at the five sites pass under the delay only vacuously: the loop body never runs.
+- Better approach (recommended): drive the deadline with the existing `_FakeClock` instead of a larger real deadline. A larger deadline costs real time in each test and conflicts with the run-time acceptance criterion.
+
 ## Problem
 - The tests call `HttpServerLifecycleManager._health_poll_until_ready` with `deadline=time.monotonic() + 0.05` (lines 549, 639, 687, 717, and 1187 of the test file). (Explicit in code)
 - `HealthChecker` (`scripts/agent/http_lifecycle_health_checker.py`) builds the `httpx.AsyncClient` before its `while time.monotonic() < deadline` loop. If that construction alone takes longer than 50 ms, the loop body never runs, no health report is parsed, and the timeout reason lacks the required-capability clause. (Explicit in code)

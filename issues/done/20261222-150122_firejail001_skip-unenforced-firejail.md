@@ -17,6 +17,13 @@ Evidence labels follow `skills/DESIGN.md`. Checked on 2026-12-22 on the WSL2 dev
 - `Explicit in code`: the module skips only when `real_firejail_binary` is `None` (`MISSING_BINARY`), or when the runtime directory is unusable (`PROBE_ROOT`). A host with the binary that does not enforce is not covered, so those cases run and fail.
 - `Explicit in code`: the module docstring states the skip rule: a case skips only for what the host cannot provide, and a failing isolation case is a finding. Today a host limit looks like a finding.
 
+### Verification results (2026-12-22, issue-to-plan)
+
+- `Confirmed by repository evidence`: the module skips only for a missing binary or an unusable runtime directory, and the contract vector is `--private --net=none --noroot`.
+- Correction: `test_dns_state_as_the_contract_states` passes on an unenforced host because `example.invalid` never resolves. That pass is not isolation evidence, so the skip MUST also cover the DNS case (four cases, not three). This overrides the "keep passing cases unchanged" bullet for this case only.
+- `Needs confirmation`: the Firejail observations above. The verification host (Gentoo, kernel 6.18.68) has no Firejail binary, so they were not reproduced.
+- Detection signal (recommended): compare the child's `/proc/self/ns/mnt` with the parent's. It needs no banner text or host identity, and it does not depend on any contract argument.
+
 ## Problem
 On a host where Firejail runs but does not isolate, the cases fail instead of skipping. The failure text (`reachable`, a timeout, `not_placeholder_unreadable`) reads as a broken isolation contract, although the contract's arguments were never enforced. A full-suite run on this host is red for a reason unrelated to the change under test, and a real regression in the contract could be hidden among these failures.
 
