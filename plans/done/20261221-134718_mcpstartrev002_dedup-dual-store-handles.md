@@ -137,10 +137,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | `configure_control` seam and docstrings | In Progress | — | — |  |
-| 2 | `run_http` call site | In Progress | — | — |  |
-| 3 | Tests (counting, no-handle, child script) | In Progress | — | — |  |
-| 4 | Deploy hand-off and targeted verification | Pending | — | — | |
+| 1 | `configure_control` seam and docstrings | Completed | — | 20261222-152527 | deviation from the plan commit-order note: a phase-only commit for step 1 failed the pre-commit mypy hook at the documented red window (call sites still passed config in that snapshot), so the four target files landed as one green commit e002c07b9; procedure 01 Compatibility red window confirmed as uncommitted, not committable |
+| 2 | `run_http` call site | Completed | — | 20261222-152527 |  |
+| 3 | Tests (counting, no-handle, child script) | Completed | — | 20261222-152527 |  |
+| 4 | Deploy hand-off and targeted verification | Pending | — | — | targeted verification done in batch: integration matrix 14/14 green incl X15/X16 and X16 config_json=none 503; deploy not executed, awaiting owner approval (same hand-off state as Batch 7 Phase 5) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -150,10 +150,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-104835_01_scripts_mcp_servers_control_api.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-104835_02_scripts_mcp_servers_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-104835_03_tests_mcp_servers_test_call_state_api.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261222-104835_04_tests_integration_conftest.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-104835_01_scripts_mcp_servers_control_api.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-104835_02_scripts_mcp_servers_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-104835_03_tests_mcp_servers_test_call_state_api.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-104835_04_tests_integration_conftest.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
