@@ -134,8 +134,9 @@ async def _recorded_call(
 
     A call that raises during execution is converted into the same six-field
     error row the preparation phase produces
-    (scripts/agent/tool_preparation.py:37), so a sibling in the same group
-    still completes and the round stays total (plans/20261023-004538_plan.md).
+    (scripts/agent/tool_preparation.py::_reject(), the _PrepFailure shape), so a
+    sibling in the same group still completes and the round stays total
+    (plans/done/20261023-004538_plan.md).
     mcpdl001 fail-closed denials (IntentRecordUnavailableError,
     AuditUnavailableError) land in the same conversion (REQ-007, AC-5); only
     *this* call's Exception is converted — BaseException (e.g.
@@ -205,6 +206,7 @@ async def _run_group_calls(
         for pc in group:
             await _recorded_call(ctx, pc, guard, collected, dispatched)
             if guard.scan_empty_result_repeat():
+                guard.mark_fired()
                 break
         return
     await asyncio.gather(
@@ -561,6 +563,7 @@ async def _run_plan_batches(
             )
         )
         if guard.scan_empty_result_repeat():
+            guard.mark_fired()
             break
 
 
@@ -653,6 +656,7 @@ async def execute_all_tool_calls(
         ctx.session.save_many([])
         return
 
+    guard.begin_round()
     state = RoundState([tc["id"] for tc in tool_calls if tc.get("id")])
 
     async def finish(reason: ToolCallStopReason) -> None:
@@ -688,7 +692,7 @@ async def execute_all_tool_calls(
         except Exception:  # noqa: BLE001 — completion must never replace the round's own exception
             logger.exception("tool round completion failed")
         raise
-    await finish(ToolCallStopReason.GUARD_STOP)
+    await finish(guard.round_stop_reason())
 
 
 async def _run_approval_gate(

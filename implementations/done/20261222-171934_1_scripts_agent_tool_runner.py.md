@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the two citation fragments in the `_recorded_call` docstring | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`): ruff, `check_docstrings.py`, fast gates, diff-cover | Pending | — | — | |
+| 1 | Rewrite the two citation fragments in the `_recorded_call` docstring | Completed | 20261222-215801 | 20261222-215801 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
+| 2 | Run the validation sequence (`rules/toolchain.md`): ruff, `check_docstrings.py`, fast gates, diff-cover | Completed | 20261222-215801 | 20261222-215801 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

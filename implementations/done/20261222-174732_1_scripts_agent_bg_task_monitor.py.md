@@ -55,9 +55,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `clear_first_failure`, `reset_consecutive_failures`, and the `bg_pause_state` setter, keeping the getter | Pending | — | — | |
-| 2 | Rewrite the class docstring Note to name the `on_task_done` resume | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, lint-imports, fast gates, diff-cover | Pending | — | — | |
+| 1 | Delete `clear_first_failure`, `reset_consecutive_failures`, and the `bg_pause_state` setter, keeping the getter | Completed | 20261222-215812 | 20261222-215812 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
+| 2 | Rewrite the class docstring Note to name the `on_task_done` resume | Completed | 20261222-215812 | 20261222-215812 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, lint-imports, fast gates, diff-cover | Completed | 20261222-215812 | 20261222-215812 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

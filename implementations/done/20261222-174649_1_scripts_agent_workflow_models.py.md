@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the assert in `WorkflowDef.__post_init__` with an explicit `ValueError` and delete the `nosec B101` waiver | Pending | — | — | |
-| 2 | Move the test pin to `ValueError` and rename the test method | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, bandit, lint-imports, fast gates, diff-cover | Pending | — | — | |
+| 1 | Replace the assert in `WorkflowDef.__post_init__` with an explicit `ValueError` and delete the `nosec B101` waiver | Completed | 20261222-215808 | 20261222-215808 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
+| 2 | Move the test pin to `ValueError` and rename the test method | Completed | 20261222-215808 | 20261222-215808 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, bandit, lint-imports, fast gates, diff-cover | Completed | 20261222-215808 | 20261222-215808 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

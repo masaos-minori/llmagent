@@ -95,9 +95,9 @@ class BgTaskMonitor:
       - Notify user at threshold breach (first hit + every 5 thereafter)
       - Pause agent when pause_on_critical_failure is enabled
 
-    Note: The `consecutive_bg_failures` property was removed in favor of the explicit
-    `get_consecutive_failures(task_name)` and `reset_consecutive_failures(task_name)`
-    methods, which properly accept a task name parameter.
+    Note: `on_task_done` clears the failure streak and the pause entry automatically
+    on clean completion, so a paused task type resumes with its next success.
+    `get_consecutive_failures(task_name)` reads the streak.
     """
 
     def __init__(
@@ -148,11 +148,6 @@ class BgTaskMonitor:
     def bg_pause_state(self) -> dict[str, bool]:
         """Expose pause state for orchestrator-level turn blocking."""
         return self._bg_pause_state
-
-    @bg_pause_state.setter
-    def bg_pause_state(self, value: dict[str, bool]) -> None:
-        """Set pause state for orchestrator-level turn blocking."""
-        self._bg_pause_state = value
 
     def check_pause_state(self) -> tuple[bool, list[str]]:
         """Check if any background tasks are paused. Returns (is_paused, paused_names)."""
@@ -277,14 +272,6 @@ class BgTaskMonitor:
             logger.warning(
                 "Background task type '%s' paused after reaching threshold.", task_name
             )
-
-    def clear_first_failure(self, task_name: str) -> None:
-        """Clear the first-failure warning counter for a task."""
-        self._consecutive_failures[task_name] = 0
-
-    def reset_consecutive_failures(self, task_name: str) -> None:
-        """Reset consecutive failure counter for a successful task."""
-        self._consecutive_failures[task_name] = 0
 
     def get_consecutive_failures(self, task_name: str) -> int:
         """Return the current consecutive failure count for a task name."""

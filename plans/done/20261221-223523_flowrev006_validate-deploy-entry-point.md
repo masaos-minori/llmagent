@@ -105,9 +105,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Annotate the row (`docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md`) | Pending | — | — | |
-| 2 | Phase 2: Extend rationale and references (`docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md`) | Pending | — | — | |
-| 3 | Phase 3: Verification | Pending | — | — | |
+| 1 | Phase 1: Annotate the row (`docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md`) | Completed | — | 20261222-215816 |  |
+| 2 | Phase 2: Extend rationale and references (`docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md`) | Completed | — | 20261222-215816 |  |
+| 3 | Phase 3: Verification | Completed | — | 20261222-215816 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -117,7 +117,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-174818_1_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261222-174818_1_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 1,2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -18,6 +18,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from shared.json_utils import now_iso_raw
+from shared.resource_scope import _FALLBACK_WRITE_SCOPE
 from shared.tool_spec import ToolSpec
 
 from agent.tool_audit import write_round_exec
@@ -64,7 +65,7 @@ def _dag_bucket_label(spec: ToolSpec) -> str:
     if spec.requires_serial:
         return "serial_barrier"
     if spec.resource_scopes or spec.is_write:
-        scopes = spec.resource_scopes or ("global:write",)
+        scopes = spec.resource_scopes or (_FALLBACK_WRITE_SCOPE,)
         return f"resource_scope:{','.join(scopes)}"
     return "parallel"
 

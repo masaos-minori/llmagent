@@ -63,8 +63,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the first `## Implementation Notes` bullet per Implementation > Details | Pending | — | — | |
-| 2 | Run `tools/run_validation_gates.py` for the changed file | Pending | — | — | |
+| 1 | Rewrite the first `## Implementation Notes` bullet per Implementation > Details | Completed | 20261222-215819 | 20261222-215819 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
+| 2 | Run `tools/run_validation_gates.py` for the changed file | Completed | 20261222-215819 | 20261222-215819 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

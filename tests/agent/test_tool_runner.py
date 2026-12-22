@@ -21,7 +21,7 @@ from agent.config_dataclasses import AgentConfig
 from agent.context import ConversationState, TurnState
 from agent.repository_gateway import RepositoryGateway
 from agent.shared.models import ApprovalGrant
-from agent.tool_enums import ApprovalDecisionType
+from agent.tool_enums import ApprovalDecisionType, ToolCallStopReason
 from agent.tool_exceptions import ToolExecutorUnavailableError
 from agent.tool_loop_guard import ToolLoopGuard
 from agent.tool_policy import PolicyViolationError
@@ -1199,6 +1199,7 @@ class TestMidRoundGuardStop:
             )
 
         assert ctx.services_required.tools.execute.await_count == 2
+        assert guard.round_stop_reason() is ToolCallStopReason.GUARD_STOP
         assert "stopped by a loop guard" in _saved_text(ctx, "c2")
         assert _saved_tool_ids(ctx) == ["c0", "c1", "c2"]
         # The mid-round scan records nothing: the single hint comes from the
@@ -1229,12 +1230,67 @@ class TestMidRoundGuardStop:
             for i in range(3)
         ]
         collected: dict[str, tuple] = {}
+        guard = ToolLoopGuard(ctx)
 
-        await _execute_with_dag(ctx, pcs, guard=ToolLoopGuard(ctx), collected=collected)
+        await _execute_with_dag(ctx, pcs, guard=guard, collected=collected)
 
         assert ctx.services_required.tools.execute.await_count == 2
         assert sorted(collected) == ["w0", "w1"]
-        assert sorted(collected) == ["w0", "w1"]
+        assert guard.round_stop_reason() is ToolCallStopReason.GUARD_STOP
+
+    @pytest.mark.asyncio
+    async def test_round_without_a_trip_is_not_labelled_a_guard_stop(self) -> None:
+        ctx = _make_ctx(_cfg(serial_tool_calls=True))
+        calls = [
+            {"id": "c0", "function": {"name": "read_text_file", "arguments": "{}"}}
+        ]
+        guard = ToolLoopGuard(ctx)
+
+        with (
+            _approve_all(),
+            patch("agent.tool_runner._execute_with_dag", AsyncMock()),
+        ):
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=guard, boundary=ctx.boundary
+            )
+
+        text = _saved_text(ctx, "c0")
+        assert "did not complete" in text
+        assert "stopped by a loop guard" not in text
+
+    @pytest.mark.asyncio
+    async def test_flag_from_an_earlier_round_does_not_label_a_later_round(
+        self,
+    ) -> None:
+        ctx = _make_ctx(_cfg(serial_tool_calls=True))
+        ctx.cfg.tool.tool_empty_result_max_repeats = 2
+        ctx.diagnostics = MagicMock()
+        ctx.services_required.tools.execute = AsyncMock(return_value=_ok(""))
+        first = [
+            {"id": f"c{i}", "function": {"name": "read_text_file", "arguments": "{}"}}
+            for i in range(3)
+        ]
+        guard = ToolLoopGuard(ctx)
+        with _approve_all():
+            await execute_all_tool_calls(
+                ctx, first, 0, guard=guard, boundary=ctx.boundary
+            )
+        assert guard.round_stop_reason() is ToolCallStopReason.GUARD_STOP
+
+        second = [
+            {"id": "d0", "function": {"name": "read_text_file", "arguments": "{}"}}
+        ]
+        with (
+            _approve_all(),
+            patch("agent.tool_runner._execute_with_dag", AsyncMock()),
+        ):
+            await execute_all_tool_calls(
+                ctx, second, 1, guard=guard, boundary=ctx.boundary
+            )
+
+        text = _saved_text(ctx, "d0")
+        assert "did not complete" in text
+        assert "stopped by a loop guard" not in text
 
 
 class TestCancellationDispatchState:

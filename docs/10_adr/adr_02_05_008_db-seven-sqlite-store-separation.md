@@ -366,7 +366,7 @@ Not applicable (no Fallback exists: a failed restore or an unclassifiable failur
 
 ## Implementation Notes
 
-- `SQLiteHelper` resolves one of four targets (`rag`, `session`, `workflow`, `eventbus`) to its configured file path and loads the sqlite-vec extension by default only for `rag` and `session`, never for `workflow` or `eventbus`; an explicit `load_vec` overrides the default.
+- `SQLiteHelper` resolves one of three targets (`rag`, `session`, `workflow`) to its configured file path and loads the sqlite-vec extension by default only for `rag` and `session`, never for `workflow`; an explicit `load_vec` overrides the default. `eventbus.sqlite` is not a helper target: the Event Bus service opens it through its own connection (`open_db()` in `scripts/eventbus/db_conn.py`), which loads no extension (INV-08).
 - `recover_corruption()` rejects `workflow` and `eventbus` with `no_recovery_allowed` before any integrity check, classifies the other targets through `_run_integrity_check()` and `_classify_error()`, and restores from a verified backup through `_restore_from_backup()`.
 
 See Implementation References for the current file/symbol list.

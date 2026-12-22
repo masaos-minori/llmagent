@@ -36,6 +36,7 @@ import respx
 from agent.config_dataclasses import AgentConfig, MemoryConfig
 from agent.context import ConversationState
 from agent.llm_turn_runner import LLMTurnRunner
+from agent.tool_enums import ToolCallStopReason
 from shared.llm_exceptions import LLMTransportError
 from shared.llm_types import LLMResponse
 from shared.mcp_config import McpServerConfig, TransportType
@@ -216,6 +217,8 @@ def _make_guard() -> MagicMock:
     guard.check_unavailable_repeat.return_value = None
     # blockio001 REQ-002: run() awaits flush_guard_hints() after each guard check.
     guard.flush_guard_hints = AsyncMock(return_value=None)
+    # tool_runner derives the unanswered-call reason from the guard (mcpcallrev004).
+    guard.round_stop_reason.return_value = ToolCallStopReason.GUARD_STOP
     return guard
 
 

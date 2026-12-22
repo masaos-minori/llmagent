@@ -133,9 +133,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Guard activation flag and reader | In Progress | — | — |  |
-| 2 | Derived reason at the runner label site | In Progress | — | — |  |
-| 3 | Negative test plus activation assertions | In Progress | — | — |  |
+| 1 | Guard activation flag and reader | Completed | — | 20261222-215755 |  |
+| 2 | Derived reason at the runner label site | Completed | — | 20261222-215755 |  |
+| 3 | Negative test plus activation assertions | Completed | — | 20261222-215755 |  |
 | 4 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -146,8 +146,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-171707_1_scripts_agent_tool_loop_guard.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-171707_2_scripts_agent_tool_runner.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-171707_1_scripts_agent_tool_loop_guard.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-171707_2_scripts_agent_tool_runner.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

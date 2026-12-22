@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the round-scoped activation flag with `begin_round()`, `mark_fired()`, and `round_stop_reason()` (all new) | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`): guard, pairing, and round-completion tests unchanged, ruff, mypy, lint-imports, fast gates | Pending | — | — | |
+| 1 | Add the round-scoped activation flag with `begin_round()`, `mark_fired()`, and `round_stop_reason()` (all new) | Completed | 20261222-215755 | 20261222-215755 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
+| 2 | Run the validation sequence (`rules/toolchain.md`): guard, pairing, and round-completion tests unchanged, ruff, mypy, lint-imports, fast gates | Completed | 20261222-215755 | 20261222-215755 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

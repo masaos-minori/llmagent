@@ -129,7 +129,8 @@ class WorkflowDef:
 
     def __post_init__(self) -> None:
         """Reject a definition with no stages."""
-        assert self.stages, "WorkflowDef requires at least one stage"  # nosec B101 — model contract invariant; loader supplies stages
+        if not self.stages:
+            raise ValueError("WorkflowDef requires at least one stage")
 
     def get_stage(self, stage_id: str) -> StageDefinition | None:
         """Return the StageDefinition for the given id, or None."""

@@ -125,7 +125,7 @@ class TestWorkflowDef:
         with pytest.raises(TypeError):
             WorkflowDef(name="x", version="1.0.0", retry_policy=policy)
 
-    def test_empty_stages_raises_assertion(self) -> None:
+    def test_empty_stages_raises_value_error(self) -> None:
         policy = RetryPolicy(max_attempts=3, retry_wait_sec=1, retry_on=("exception",))
-        with pytest.raises(AssertionError):
+        with pytest.raises(ValueError, match="at least one stage"):
             WorkflowDef(name="x", version="1.0.0", stages=[], retry_policy=policy)

@@ -102,7 +102,9 @@ per-candidate approval gate; it executes no merge and changes no source file.
   instance through `__main__`, so folding an entry point into another module breaks the launch path
   while producing no maintenance benefit.
 - Zero-importer leaves are reported for dead-code review because the candidate rule cannot name a
-  target module for them.
+  target module for them. Graph evidence cannot see `python -m <module>` launch paths, so a module
+  that deploy scripts launch that way or that operations docs document is an entry-point use
+  regardless of `__main__.py` naming; the fan-in reading stays the primary rule.
 
 ## Alternatives Considered
 
@@ -323,11 +325,17 @@ not mergeable into any mixin. (Plan `cmdrev010: mixin-base-helper-claim`.)
 
 ### Dead-code flags (0 production importers; dead-code review, not merge policy)
 
-| Module | Prod importers |
-|---|---|
-| `agent/tool_models.py` | 0 |
-| `agent/error_injection_service.py` | 0 |
-| `agent/workflow/validate.py` | 0 |
+| Module | Prod importers | Note |
+|---|---|---|
+| `agent/tool_models.py` | 0 | |
+| `agent/error_injection_service.py` | 0 | |
+| `agent/workflow/validate.py` | 0 | entry point: launched as `python -m agent.workflow.validate` by `deploy/deploy.sh` (required workflow-artifact validation, two steps) and documented in the agent operations doc; fan-in 0 reflects graph blindness to run-as-module launches, not dead code |
+
+Re-verified 2026-12-22 at HEAD `9cb1e124f` with `tools/scan_import_graph.py`:
+`agent.workflow.validate` has fan-in 0 and fan-out 4, and `deploy/deploy.sh` launches it with
+`python -m agent.workflow.validate` twice (`deploy/deploy.sh:27`, content validation, and
+`deploy/deploy.sh:36`, `--print-metadata`). This confirms that its Dead-code flags row is an
+entry-point annotation, not a deletion candidate.
 
 ### Exemption sets
 

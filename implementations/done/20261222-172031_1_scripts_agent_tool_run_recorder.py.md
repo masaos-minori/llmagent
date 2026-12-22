@@ -55,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the `("global:write",)` literal in `_dag_bucket_label` with the shared fallback constant and add the import | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, lint-imports, fast gates, diff-cover | Pending | — | — | |
+| 1 | Replace the `("global:write",)` literal in `_dag_bucket_label` with the shared fallback constant and add the import | Completed | 20261222-215804 | 20261222-215804 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
+| 2 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, lint-imports, fast gates, diff-cover | Completed | 20261222-215804 | 20261222-215804 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

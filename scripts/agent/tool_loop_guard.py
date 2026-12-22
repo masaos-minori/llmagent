@@ -25,6 +25,8 @@ from shared.transport_dto import ToolCallResult
 from shared.types import LLMMessage, ToolCallFunction
 from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES, WriteOutcome
 
+from agent.tool_enums import ToolCallStopReason
+
 if TYPE_CHECKING:
     from agent.context import AgentContext
 
@@ -123,6 +125,7 @@ class ToolLoopGuard:
                 # an unavailable logger must not fail startup.
                 pass
         self._empty_result_counts: dict[str, int] = {}
+        self._round_fired: bool = False
         self._unavailable_counts: dict[str, int] = {}
         # Call keys whose classified outcome forbids automatic retry
         # (filemcp003 REQ-008), populated by record_no_auto_retry.
@@ -238,6 +241,20 @@ class ToolLoopGuard:
         return next(
             ((n, c) for n, c in self._empty_result_counts.items() if c >= limit), None
         )
+
+    def begin_round(self) -> None:
+        """Clear the round-scoped fact that a scan tripped."""
+        self._round_fired = False
+
+    def mark_fired(self) -> None:
+        """Record that a scan tripped and stopped the current round."""
+        self._round_fired = True
+
+    def round_stop_reason(self) -> ToolCallStopReason:
+        """Return the stop reason for unanswered calls: the guard text if a scan tripped this round, else round-not-completed."""
+        if self._round_fired:
+            return ToolCallStopReason.GUARD_STOP
+        return ToolCallStopReason.ROUND_NOT_COMPLETED
 
     def check_empty_result_repeat(self, message: LLMMessage) -> str | None:
         """Check if any tool has exceeded the empty result repeat threshold."""

@@ -59,10 +59,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `Note` column to the Dead-code flags table and annotate the `agent/workflow/validate.py` row | Pending | — | — | |
-| 2 | Add the run-as-module launch-path sentence to the zero-importer rationale bullet | Pending | — | — | |
-| 3 | Append the dated re-verification note to Implementation References | Pending | — | — | |
-| 4 | Run the ADR gates (`check_docs_structure.py`, `check_adr_preservation.py`, `run_validation_gates.py`) | Pending | — | — | |
+| 1 | Add the `Note` column to the Dead-code flags table and annotate the `agent/workflow/validate.py` row | Completed | 20261222-215816 | 20261222-215816 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
+| 2 | Add the run-as-module launch-path sentence to the zero-importer rationale bullet | Completed | 20261222-215816 | 20261222-215816 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
+| 3 | Append the dated re-verification note to Implementation References | Completed | 20261222-215816 | 20261222-215816 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
+| 4 | Run the ADR gates (`check_docs_structure.py`, `check_adr_preservation.py`, `run_validation_gates.py`) | Completed | 20261222-215816 | 20261222-215816 | Implemented 2026-12-22; targeted tests, gates, diff-cover passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
