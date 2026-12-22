@@ -104,7 +104,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the first `## Implementation Notes` bullet of `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Pending | — | — | |
+| 1 | Rewrite the first `## Implementation Notes` bullet of `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | In Progress | — | — |  |
 | 2 | Verification: documentation gates for the changed file | Pending | — | — | |
 
 ### Blocker Log
@@ -115,7 +115,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-175253_01_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -124,7 +124,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261222-164649
-- **Evidence revision**: {sha} — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: becd373bf5795aab8d1b3f910dd41fdf5da2b7d8
 - **Related target files**: `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
@@ -135,3 +135,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Required Changes item 1; Problem; Background (`scripts/db/helper.py:59-64`, `:149-150`) | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | 1 | AC-1 | Validation plan row 2 (manual wording check), row 1 (documentation gates) | Confirmed by repository evidence |
 | REQ-002 | Required Changes item 2; Implementation Intent; Background (`docs/41_db/db_01_architecture_and_schema-overview-and-config.md:50`, `scripts/eventbus/db_conn.py:83`) | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | 1 | AC-2 | Validation plan row 2 (manual wording check), row 1 (documentation gates) | Confirmed by repository evidence |
 | REQ-003 | Implementation Intent; AC-3; evidence `scripts/db/helper.py:153` and `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:273` (INV-08) | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | 1 | AC-3 | Validation plan row 2 (manual wording check), row 1 (documentation gates) | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-175253 -->

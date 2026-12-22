@@ -13,7 +13,7 @@ Medium
 ## Background
 - ADR-008 separates the seven stores by owner; INV-09 gives each store its own lifecycle policies; INV-19 forbids shared paths and cross-store access (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:284`).
 - `SQLiteHelper` serves only `rag`, `session`, `workflow` (`scripts/db/helper.py` `DbTarget` `:59-64`); the other stores open their own connections by design. `docs/41_db/db_01_architecture_and_schema-overview-and-config.md:50` states the Event Bus service owns `eventbus.sqlite` through `open_db()` (`scripts/eventbus/db_conn.py:83`).
-- Verified `sqlite3.connect()` call sites under `scripts/` (checked in Step 2): owner modules — `scripts/db/helper.py` (`:244`, `:274`), `scripts/eventbus/db_conn.py` (`:92`), `scripts/audit_store/store.py` (`:193`), `scripts/audit_store/maintenance_store.py` (`:112`), `scripts/audit_store/maintenance_backup.py` (`:124`), `scripts/shared/mcp_dedup.py` (`:155`, docstring `:26`), `scripts/mcp_servers/mdq/mdq_service.py` (`:191`, `:204`), `scripts/mcp_servers/mdq/health_check.py` (`:374`, in-memory scratch `:197`). Exceptions — `scripts/db/rotation.py` (`:105-106`, backup API copy), `scripts/db/recovery_drill.py` (`:90`, read-only diagnostic), `scripts/eventbus/db_tools.py` (`:75` read-only integrity check, `:112-113` backup copy), `scripts/shared/mcp_dedup.py` (`:401` read-only), `scripts/shared/schema_fingerprint.py` (`:274`, in-memory), `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` (`:108`, read-only, see D3). `scripts/agent/services/workflow_schema.py:69` is a comment mention, not a call site.
+- Verified `sqlite3.connect()` call sites under `scripts/` (checked in Step 2): owner modules — `scripts/db/helper.py` (`:244`, `:274`), `scripts/eventbus/db_conn.py` (`:92`), `scripts/audit_store/store.py` (`:193`), `scripts/audit_store/maintenance_store.py` (`:112`), `scripts/audit_store/maintenance_backup.py` (`:124`), `scripts/shared/mcp_dedup.py` (`:155`, `:472` operator-resolution read of its own store, docstring `:26`), `scripts/mcp_servers/mdq/mdq_service.py` (`:191`, `:204`), `scripts/mcp_servers/mdq/health_check.py` (`:374`, in-memory scratch `:197`). Exceptions — `scripts/db/rotation.py` (`:105-106`, backup API copy), `scripts/db/recovery_drill.py` (`:90`, read-only diagnostic), `scripts/eventbus/db_tools.py` (`:75` read-only integrity check, `:112-113` backup copy), `scripts/shared/mcp_dedup.py` (`:401` read-only), `scripts/shared/schema_fingerprint.py` (`:274`, in-memory), `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` (`:108`, read-only, see D3). `scripts/agent/services/workflow_schema.py:69` is a comment mention, not a call site.
 - Connection-policy PRAGMA sites: `scripts/db/helper.py` (`:52-56`), `scripts/eventbus/schema.py` (`_apply_eventbus_pragmas` `:16`, called from `scripts/eventbus/db_conn.py:94`), `scripts/shared/mcp_dedup.py` (`:165-173`), `scripts/audit_store/store.py`, `scripts/audit_store/maintenance_store.py`, and the canonical DDL text of `scripts/db/schema_sql.py` (`:215-216`). Values differ by store on purpose.
 - Enforced today: `tools/check_db_separation.py` checks table ownership, cross-DB `REFERENCES`, path separation, sqlite-vec scope, `ATTACH` and schema-qualified access, table-name overlap — not where a connection is opened. `tests/mcp_servers/mdq/test_mdq_rag_boundary.py` (with `tests/mcp_servers/mdq/_boundary_ast.py`, `analyze()` `:54`) resolves `sqlite3.connect` and `SQLiteHelper` call sites through the parsed tree for four layers only (`mcp_servers/mdq`, `mcp_servers/rag_pipeline`, `agent`, `shared`, `:54-56`), with exception records carrying rule, module, reason, owner, expiry (`RECORD_FIELDS` `:86` area, `EXCEPTIONS` `:80`); it does not scan `db`, `eventbus`, `audit_store`, or `rag`.
 - No document in `rules/`, `skills/DESIGN.md`, or `docs/41_db/` states which modules may open a connection to a store (checked in Step 2); `rules/coding.md` has no connection rule row.
@@ -37,7 +37,7 @@ The survey of SQLite access under `scripts/` on 2026-12-22 found every call site
 - `REQ-002`: `rules/coding.md` has one Mandatory conventions row stating the connection-owner rule and linking to `db_08`, without restating DDL, PRAGMA values, or Bandit rules.
 - `REQ-003`: `tools/check_db_separation.py` reports every `sqlite3.connect` call site in `scripts/` that is outside the allowed module set, resolved through imports and aliases (not text matching), and ignores text inside comments and docstrings.
 - `REQ-004`: The check passes on the current tree without code changes, with `rag_pipeline_health_probe.py` recorded as a read-only exception (D3).
-- `REQ-005`: Unit tests cover: allowed call site passes, disallowed call site fails, import alias and `from sqlite3 import connect` resolution, comment/docstring text ignored, exception record without a reason fails; plus a `repo_scan` test running the check over `scripts/` and a consistency test that the checker allowlist covers the boundary test's exception modules.
+- `REQ-005`: Unit tests cover: allowed call site passes, disallowed call site fails, import alias and `from sqlite3 import connect` resolution, comment/docstring text ignored, exception record without a reason fails; plus a `repo_scan` test running the check over `scripts/` and a consistency test that the checker allowlist covers the boundary test's exception modules and that every module the checker names for a store appears in that store's `Connection owner` line in `db_08` (D2).
 - `REQ-006`: `tools/TOOL_DESCRIPTIONS.md` describes the new check for `tools/check_db_separation.py`.
 
 ## Implementation Target Files
@@ -45,10 +45,10 @@ The survey of SQLite access under `scripts/` on 2026-12-22 found every call site
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tools/check_db_separation.py` | Add the connection-owner check: allowed module sets per store, exception records with reason, AST call-site resolution | The tool is the only static check over all of `scripts/` for store boundaries; it currently does not check where a connection is opened | REQ-003, REQ-004, REQ-005; AC-3, AC-4, AC-5, AC-6 | Call-site inventory in Background (checked in Step 2); tool already scans `scripts/` and imports `ast` (module size 21,317 B, under the 32,768 B tools gate) | `tests/tools/test_check_db_separation.py` | Verified |
-| `tests/tools/test_check_db_separation.py` | Add unit tests for the new check and the boundary-exception consistency test | The new rule needs failing/passing fixtures and cross-check against the boundary test's exception records | REQ-005; AC-4, AC-5, AC-6 | `tests/tools/test_check_db_separation.py:31` (`repo_scan` mark, `test_live_repository_has_no_violations` `:32`); imports `tools.check_db_separation` (`:11`) | Self; existing test functions must keep passing | Verified |
 | `docs/41_db/db_08_active_databases.md` | Add the `Connection owner` attribute to the seven store entries; update the attribute count sentence | `db_08` is the single place for per-store facts; the rule needs a canonical statement | REQ-001, REQ-002; AC-1 | `docs/41_db/db_08_active_databases.md:23` (`five per-store attributes`); Schema authority precedent (rag store entry, `docs/41_db/db_08_active_databases.md:41`) | `uv run python tools/check_docs_consistency.py --domain db` | Verified |
 | `rules/coding.md` | Add one Mandatory conventions row for the connection-owner rule, pointing to `db_08` | The rule needs a canonical short statement in the enforced conventions; no rule exists today | REQ-002; AC-2 | `rules/coding.md:3` (Mandatory conventions table); no connection rule found (checked in Step 2) | `tools/check_skills_references.py` via documentation gates | Verified |
+| `tools/check_db_separation.py` | Add the connection-owner check: allowed module sets per store, exception records with reason, AST call-site resolution | The tool is the only static check over all of `scripts/` for store boundaries; it currently does not check where a connection is opened | REQ-003, REQ-004, REQ-005; AC-3, AC-4, AC-5, AC-6 | Call-site inventory in Background (checked in Step 2); tool already scans `scripts/` and imports `ast` (module size 21,317 B, under the 32,768 B tools gate) | `tests/tools/test_check_db_separation.py` | Verified |
+| `tests/tools/test_check_db_separation.py` | Add unit tests for the new check and the boundary-exception consistency test | The new rule needs failing/passing fixtures and cross-check against the boundary test's exception records | REQ-005; AC-4, AC-5, AC-6 | `tests/tools/test_check_db_separation.py:31` (`repo_scan` mark, `test_live_repository_has_no_violations` `:32`); imports `tools.check_db_separation` (`:11`) | Self; existing test functions must keep passing | Verified |
 | `tools/TOOL_DESCRIPTIONS.md` | Update the `check_db_separation.py` row to include the connection-owner check | Tool-description drift gate: the tool's checked scope changes | REQ-006; AC-7 | `tools/TOOL_DESCRIPTIONS.md:217` (current row lists six checked areas, no connection check) | Documentation gate (`tool-gates.md` row) | Verified |
 
 ## Reference Files
@@ -128,14 +128,18 @@ The survey of SQLite access under `scripts/` on 2026-12-22 found every call site
 **Rule shape** (module-based, not path-resolution): the checker decides by module membership — every `sqlite3.connect` call site in `scripts/` must be inside a store's allowed module set or inside an exception record; in-memory connections are exception records (`:memory:` cannot be resolved to a store statically and needs no runtime path). Exceptions carry a reason; a record without a reason fails (AC-6). Exception categories: in-memory, backup-API copy, read-only diagnostic (`mode=ro` URI). Call names counted: `sqlite3.connect` resolved through import bindings and aliases, mirroring `_boundary_ast.py`'s decision shape. Comment and docstring text is ignored (AC-5).
 
 ## Implementation steps
-1. **Phase 1: Checker**
+Work order: the documentation rows come first because the consistency test (step 3) reads the `db_08` attribute; the checker needs the documented rule to bind to.
+
+1. **Phase 1: Documentation (rule statement)**
+   - [ ] Add the `Connection owner` attribute to the seven store entries of `docs/41_db/db_08_active_databases.md` (owner module set plus exception categories with one-line reasons), update the attribute count sentence from five to six, following D2 and `skills/DESIGN.md` policy (REQ-001; AC-1). Add one Mandatory conventions row to `rules/coding.md` stating the rule and linking to `db_08`, without restating DDL, PRAGMA values, or Bandit rules (REQ-002; AC-2).
+2. **Phase 2: Checker**
    - [ ] Implement the connection-owner check in `tools/check_db_separation.py`: per-store allowed module sets from the call-site inventory at implementation time (stop and report any call site not in the Background inventory), exception records with reason and category, AST resolution of `sqlite3.connect` through aliases and `from` imports, comment/docstring text ignored (REQ-003, REQ-004; AC-3, AC-5). Add the D3 probe exception as a recorded read-only exception with its docstring reason. Keep the existing checks and output shape unchanged.
-2. **Phase 2: Tests**
-   - [ ] Add unit tests in `tests/tools/test_check_db_separation.py` (REQ-005; AC-4, AC-6): allowed call site passes, disallowed fixture module fails, import alias and `from sqlite3 import connect` resolution, comment/docstring ignored, exception record without a reason fails; the `repo_scan`-marked live-tree run covers the new check (AC-3); add the consistency test binding the checker allowlist to the boundary test's exception modules (D1).
-3. **Phase 3: Documentation**
-   - [ ] Add the `Connection owner` attribute to the seven store entries of `docs/41_db/db_08_active_databases.md` (owner module set plus exception categories with one-line reasons), update the attribute count sentence from five to six, following D2 and `skills/DESIGN.md` policy (REQ-001; AC-1). Add one Mandatory conventions row to `rules/coding.md` stating the rule and linking to `db_08`, without restating DDL, PRAGMA values, or Bandit rules (REQ-002; AC-2). Update the `check_db_separation.py` row in `tools/TOOL_DESCRIPTIONS.md` (REQ-006).
-4. **Phase 4: Verification**
-   - [ ] Run `uv run pytest tests/tools/test_check_db_separation.py tests/mcp_servers/mdq/`, local `-m repo_scan` run (change touches `tools/check_db_separation.py`), `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`, ruff, and `uv run python tools/run_validation_gates.py` for all changed files (AC-3, AC-7). N/A: no deploy step — no `scripts/` or `config/` change; `tools/` and docs are rsynced by deploy.sh.
+3. **Phase 3: Tests**
+   - [ ] Add unit tests in `tests/tools/test_check_db_separation.py` (REQ-005; AC-4, AC-6): allowed call site passes, disallowed fixture module fails, import alias and `from sqlite3 import connect` resolution, comment/docstring ignored, exception record without a reason fails; the `repo_scan`-marked live-tree run covers the new check (AC-3); add the consistency tests binding the checker allowlist to the boundary test's exception modules (D1) and to the `db_08` `Connection owner` lines (D2).
+4. **Phase 4: Tool description**
+   - [ ] Update the `check_db_separation.py` row in `tools/TOOL_DESCRIPTIONS.md` (REQ-006).
+5. **Phase 5: Verification**
+   - [ ] Run `uv run pytest tests/tools/test_check_db_separation.py tests/mcp_servers/mdq/`, local `-m repo_scan` run (the change touches the checker tool), `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`, ruff, and `uv run python tools/run_validation_gates.py` for all changed files (AC-3, AC-7). N/A: no deploy step — no `scripts/` or `config/` change; `tools/` and docs are rsynced by deploy.sh.
 
 ### Release units
 N/A: no release unit
@@ -161,10 +165,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the connection-owner check in `tools/check_db_separation.py` | Pending | — | — | |
-| 2 | Add unit and `repo_scan` and consistency tests | Pending | — | — | |
-| 3 | Documentation: `db_08` attribute, `rules/coding.md` row, `TOOL_DESCRIPTIONS.md` row | Pending | — | — | |
-| 4 | Verification: targeted tests, local `repo_scan` run, mypy, ruff, documentation gates | Pending | — | — | |
+| 1 | Documentation: `db_08` attribute and `rules/coding.md` row | In Progress | — | — |  |
+| 2 | Implement the connection-owner check in `tools/check_db_separation.py` | In Progress | — | — |  |
+| 3 | Add unit and `repo_scan` and consistency tests | In Progress | — | — |  |
+| 4 | Documentation: `TOOL_DESCRIPTIONS.md` row | In Progress | — | — |  |
+| 5 | Verification: targeted tests, local `repo_scan` run, mypy, ruff, documentation gates | Pending | — | — | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -174,7 +179,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-175557_01_docs_41_db_db_08_active_databases.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-175557_02_rules_coding.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-175557_03_tools_check_db_separation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-175557_05_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -183,19 +191,21 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261222-170208
-- **Evidence revision**: {sha} — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
-- **Related target files**: `tools/check_db_separation.py`, `tests/tools/test_check_db_separation.py`, `docs/41_db/db_08_active_databases.md`, `rules/coding.md`, `tools/TOOL_DESCRIPTIONS.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
+- **Evidence revision**: becd373bf5795aab8d1b3f910dd41fdf5da2b7d8
+- **Related target files**: `docs/41_db/db_08_active_databases.md`, `rules/coding.md`, `tools/check_db_separation.py`, `tests/tools/test_check_db_separation.py`, `tools/TOOL_DESCRIPTIONS.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-003 | Required Changes item 4; Background call-site inventory (checked in Step 2) | `tools/check_db_separation.py` | 1, 4 | AC-3, AC-4, AC-5, AC-6 | Validation plan rows 1, 4 | Confirmed by repository evidence |
-| REQ-004 | Constraints; AC-3; Design decision D3 | `tools/check_db_separation.py` | 1, 4 | AC-3 | Validation plan row 2 | Confirmed by repository evidence |
-| REQ-005 | Testing Expectations; Design decision D1 (consistency test) | `tools/check_db_separation.py` | 2, 4 | AC-4, AC-5, AC-6 | Validation plan rows 1, 2, 3 | Explicit in issue |
-| REQ-005 | Testing Expectations | `tests/tools/test_check_db_separation.py` | 2 | AC-4, AC-5, AC-6 | Validation plan rows 1, 2, 3 | Explicit in issue |
-| REQ-001 | Required Changes item 1; `docs/41_db/db_08_active_databases.md:23` (`five per-store attributes`) | `docs/41_db/db_08_active_databases.md` | 3 | AC-1 | Validation plan row 4 | Explicit in issue |
-| REQ-002 | Required Changes item 3; `rules/coding.md:3` (no rule row found, checked in Step 2) | `docs/41_db/db_08_active_databases.md` | 3 | AC-1 | Validation plan row 4 | Explicit in issue |
-| REQ-002 | Required Changes item 3 | `rules/coding.md` | 3 | AC-2 | Validation plan row 4 | Explicit in issue |
-| REQ-006 | Documentation Impact; `tools/TOOL_DESCRIPTIONS.md:217` | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-7 | Validation plan row 4 | Confirmed by repository evidence |
+| REQ-003 | Required Changes item 4; Background call-site inventory (checked in Step 2) | `tools/check_db_separation.py` | 2, 5 | AC-3, AC-4, AC-5, AC-6 | Validation plan rows 1, 4 | Confirmed by repository evidence |
+| REQ-004 | Constraints; AC-3; Design decision D3 | `tools/check_db_separation.py` | 2, 5 | AC-3 | Validation plan row 2 | Confirmed by repository evidence |
+| REQ-005 | Testing Expectations; Design decision D1 (consistency test) | `tools/check_db_separation.py` | 3, 5 | AC-4, AC-5, AC-6 | Validation plan rows 1, 2, 3 | Explicit in issue |
+| REQ-005 | Testing Expectations | `tests/tools/test_check_db_separation.py` | 3 | AC-4, AC-5, AC-6 | Validation plan rows 1, 2, 3 | Explicit in issue |
+| REQ-001 | Required Changes item 1; `docs/41_db/db_08_active_databases.md:23` (`five per-store attributes`) | `docs/41_db/db_08_active_databases.md` | 1 | AC-1 | Validation plan row 4 | Explicit in issue |
+| REQ-002 | Required Changes item 3; `rules/coding.md:3` (no rule row found, checked in Step 2) | `docs/41_db/db_08_active_databases.md` | 1 | AC-1 | Validation plan row 4 | Explicit in issue |
+| REQ-002 | Required Changes item 3 | `rules/coding.md` | 1 | AC-2 | Validation plan row 4 | Explicit in issue |
+| REQ-006 | Documentation Impact; `tools/TOOL_DESCRIPTIONS.md:217` | `tools/TOOL_DESCRIPTIONS.md` | 4 | AC-7 | Validation plan row 4 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-175557 -->
