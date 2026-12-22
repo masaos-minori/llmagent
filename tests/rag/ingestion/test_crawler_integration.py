@@ -475,6 +475,70 @@ class TestMaxPagesBoundaryCondition:
         assert len(boom_logs) == 1
         assert "never retrieved" not in caplog.text
 
+    @pytest.mark.asyncio
+    async def test_redirect_heavy_crawl_budget_counts_schedule_points(
+        self,
+        mock_config: dict,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        stub_dns,
+    ) -> None:
+        """AC-1/AC-2: the scheduling bound and the reported scheduled figure use schedule points, not visited size, so the 2 * max_pages headroom holds on a redirect-heavy crawl (ingestrev001).
+
+        The start page schedules two URLs and each scheduled URL 302-redirects
+        to its own fresh final page, so every hop adds a persisted final URL
+        that differs from the scheduled URL. On HEAD the persist-point adds
+        inflate the counted set to 5 for 3 schedule points (5 of the 6-slot
+        bound); with the dedicated counter the crawl reports scheduled=3 and
+        the persisted cap is reached, not the scheduling bound.
+        """
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
+        mock_config["max_pages"] = 3
+        mock_config["max_depth"] = 3
+        mock_config["rag_src_dir"] = str(tmp_path)
+
+        with respx.mock:
+            respx.route(method="GET", path="/start").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Alpha", ("/r1", "/r2")),
+                )
+            )
+            for i in (1, 2):
+                respx.route(method="GET", path=f"/r{i}").mock(
+                    return_value=Response(302, headers={"Location": f"/final{i}"})
+                )
+                respx.route(method="GET", path=f"/final{i}").mock(
+                    return_value=Response(
+                        200,
+                        headers={"content-type": "text/html"},
+                        text=self._page(f"Final{i}", (f"/x{i}",)),
+                    )
+                )
+            crawler = WebCrawler(config=mock_config)
+            with caplog.at_level(
+                logging.INFO,
+                logger="rag.ingestion.orchestrator",
+            ):
+                await crawler.crawl_site("http://example.com/start", "en")
+
+            # AC-1: the crawl persists exactly max_pages pages; the stop is the
+            # persisted cap, not the scheduling bound.
+            assert len(list(tmp_path.glob("*-*.json"))) == 3
+            # AC-2: the 2 * max_pages headroom holds even with two fetches per
+            # redirect URL.
+            assert len(respx.calls) <= 2 * mock_config["max_pages"]
+
+        assert "persisted budget reached" in caplog.text
+        assert "scheduling budget reached" not in caplog.text
+        # AC-2: the BFS stop figure equals the schedule points (start + two
+        # redirect URLs), not schedule adds plus persist adds.
+        stop_logs = [
+            r.getMessage() for r in caplog.records if "BFS stop:" in r.getMessage()
+        ]
+        assert stop_logs == ["BFS stop: scheduled=3 persisted=3 max_pages=3"]
+
     def test_max_pages_default_applied_at_parse_point(self, mock_config):
         """The parse point applies the 200 default for max_pages when the key is absent."""
         config_without_max_pages = {

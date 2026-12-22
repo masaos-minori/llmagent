@@ -261,6 +261,54 @@ class TestCrawlRedirects:
 
         assert _saved_urls(config["rag_src_dir"]) == [UPGRADE_TARGET]
 
+    async def test_hop_final_add_normalized_dedups_revisited_landing(
+        self,
+        crawl_config,
+        tmp_path,
+        stub_dns,
+    ) -> None:
+        """ragrev001 characterization: the persist-point add is canonical, so links that re-discover the hop target under a normalize_url variant (trailing slash, fragment) are deduped at the drain check (REQ-002, AC-3).
+
+        The hop's Location carries a trailing slash (/landing/); the resolver
+        and hop strip normalize it, and the persisted final page links back to
+        the slashless and fragment variants of the same path. All three forms
+        normalize to one visited entry, so the landing path is fetched exactly
+        once across the crawl.
+        """
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
+        config = self._config(crawl_config, tmp_path)
+        config["max_depth"] = 2
+
+        with respx.mock:
+            respx.route(method="GET", path="/start").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=_page("Start", ("/go",)),
+                )
+            )
+            respx.route(method="GET", path="/go").mock(
+                side_effect=self._redirect("http://example.com/landing/")
+            )
+            landing = respx.route(method="GET", path="/landing").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=_page("Landing", ("/landing/", "/landing#frag")),
+                )
+            )
+            await WebCrawler(config=config).crawl_site(START, "en")
+
+            # The landing path is fetched exactly once: through the hop, never
+            # as a re-discovered variant link.
+            assert landing.call_count == 1
+            assert respx.calls.call_count == 3
+
+        assert sorted(_saved_urls(config["rag_src_dir"])) == [
+            "http://example.com/landing",
+            "http://example.com/start",
+        ]
+
     async def test_same_host_private_resolution_refused(
         self,
         crawl_config,

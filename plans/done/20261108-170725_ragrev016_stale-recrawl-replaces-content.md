@@ -137,11 +137,11 @@ Validation baseline: `vulture`/`bandit` pre-existing findings recorded in `plans
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: tests first | In Progress | — | — |  |
-| 2 | Phase 2: staleness query and commit rule | In Progress | — | — |  |
-| 3 | Phase 3: ingester handling | In Progress | — | — |  |
-| 4 | Phase 4: documentation | In Progress | — | — |  |
-| 5 | Phase 5: deployment and verification | Pending | — | — |  |
+| 1 | Phase 1: tests first | Completed | 20261108 | 20261223 | AC-3 test landed via ingestrev003: test_ingest_all_stale_skip_routes_files_and_reports_skip in tests/rag/ingestion/test_ingester.py (artifact side), complementing the guard-side test_stale_http_commit_skips_replacement in tests/rag/ingestion/test_ingestion_freshness.py |
+| 2 | Phase 2: staleness query and commit rule | Completed | 20261108 | 20261108 | Landed with the ragrev016 implementation; current anchors: etag_manager.py staleness query, transaction_commit.py CommitResult.aborted_stale contract |
+| 3 | Phase 3: ingester handling | Completed | 20261108 | 20261108 | Landed with the ragrev016 implementation; current anchor: ingester.py stale-skip branch (commit_result.aborted_stale) |
+| 4 | Phase 4: documentation | Completed | 20261108 | 20261108 | Landed with the ragrev016 implementation; docs/21_rag/rag_02_06 section 4.9 carries the stale-payload rules |
+| 5 | Phase 5: deployment and verification | Completed | 20261222 | 20261223 | Deployed copy verified 2026-12-22 (aborted_stale present in /opt/llm/scripts/rag/ingestion/ingester.py and transaction_commit.py); verification via the ingestrev003 targeted pytest run 2026-12-23 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

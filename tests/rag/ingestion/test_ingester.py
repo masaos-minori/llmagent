@@ -30,7 +30,8 @@ from rag.ingestion.document_manager import DocumentManager, DocumentStore
 from rag.ingestion.embedding import ChunkFactory, EmbeddingService
 from rag.ingestion.file_routing import FileRouter, RoutingResult, RoutingStatus
 from rag.ingestion.ingester import IngestUrlResult, RagIngester, VerificationState
-from rag.ingestion.transaction_commit import TransactionManager
+from rag.ingestion.pipeline_utils import FailedEntry
+from rag.ingestion.transaction_commit import CommitResult, TransactionManager
 from rag.models_data import PreparedChunk
 
 # Canonical rag.sqlite DDL (scripts/db/schema_sql.py _RAG_SCHEMA_TEMPLATE), with the
@@ -218,7 +219,7 @@ def _journal_reasons(root: Path, stems: list[str]) -> list[str]:
 
 def _route_capture(
     router: FileRouter, captured: list[RoutingResult]
-) -> Callable[[list[Path], list[tuple[Path, str]]], list[RoutingResult]]:
+) -> Callable[[list[Path], list[FailedEntry]], list[RoutingResult]]:
     """Return a route wrapper that records the RoutingResult list the pins read.
 
     The real `route()` is captured before patching so routing still runs; the journal pins read the
@@ -227,7 +228,7 @@ def _route_capture(
     real_route = router.route
 
     def _record(
-        successful_paths: list[Path], failed_paths: list[tuple[Path, str]]
+        successful_paths: list[Path], failed_paths: list[FailedEntry]
     ) -> list[RoutingResult]:
         results = real_route(successful_paths, failed_paths)
         captured.extend(results)
@@ -420,12 +421,45 @@ class TestEmbedAndStore:
 
         assert prepared == []
         assert prepared_paths == []
-        assert {path.name: reason for path, reason in failed} == {
+        assert {path.name: reason for path, reason, _ in failed} == {
             "a_embed.json": "embedding_failed",
             "b_malformed.json": "parse_failed",
             "c_size.json": "validation_failed",
         }
+        assert all(detail is None for _, _, detail in failed)
         assert embed_failed == 1
+
+    def test_embed_exception_maps_reason_and_carries_detail(
+        self, tmp_path: Path
+    ) -> None:
+        """AC-1/AC-2: an embed call that raises lands the mapped reason and the exception text in the failed entry, and the drain routes them into the sidecar."""
+        path = _write_chunk(tmp_path / "chunk", "boom.json")
+        ingester = _make_ingester(tmp_path)
+
+        import httpx
+
+        error = httpx.RequestError(
+            "embed transport boom",
+            request=httpx.Request("POST", "http://localhost:8081/embedding"),
+        )
+
+        with patch.object(
+            ingester._embedding_service, "embed_and_store", side_effect=error
+        ):
+            factory = ChunkFactory(ingester._embedding_service, ingester._embed_workers)
+            prepared, prepared_paths, failed, embed_failed = factory.prepare(1, [path])
+
+        assert prepared == []
+        assert prepared_paths == []
+        assert failed == [(path, "embedding_failed", "embed transport boom")]
+        assert embed_failed == 0
+
+        ingester._route_group_failed(failed)
+        sidecar = orjson.loads(
+            (tmp_path / "failed" / f"{path.stem}.error.json").read_bytes()
+        )
+        assert sidecar["failure_reason"] == "embedding_failed"
+        assert sidecar["detail"] == "embed transport boom"
 
     def test_embedding_failure_returns_false(self, tmp_path: Path) -> None:
         conn, fake_db = _make_db()
@@ -1178,7 +1212,7 @@ class TestPartialFailureHandling:
         reason = "some httpx error text"
 
         with patch("rag.ingestion.file_routing.logger") as mocked_logger:
-            results = router.route([], [(path, reason)])
+            results = router.route([], [(path, reason, None)])
             assert mocked_logger.warning.called
             matched = False
             for call in mocked_logger.warning.call_args_list:
@@ -1801,6 +1835,62 @@ class TestActiveGenerationResolution:
         assert [p for paths in groups.values() for p in paths] == [new]
         assert old.exists()  # a stale generation is left in place, never ingested
 
+    def test_ingest_all_stale_skip_routes_files_and_reports_skip(
+        self, tmp_path: Path
+    ) -> None:
+        """REQ-001/AC-1: an aborted_stale commit outcome still routes the group to registered/ with a moved journal entry, and the run reports the group as skipped with exit code 0 (artifact complement of the guard-side pin in test_ingestion_freshness.py)."""
+        from rag.ingestion.pipeline_utils import write_pointer
+
+        _, fake_db = _make_db()
+        chunk_dir = tmp_path / "chunk"
+        _, new = self._write_generations(chunk_dir)
+        write_pointer(chunk_dir, "doc", self._NEW)
+        ingester = _make_ingester(tmp_path)
+        routed: list[RoutingResult] = []
+
+        with (
+            patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+            patch.object(ingester._client, "post", return_value=_fake_embed_resp()),
+            patch.object(
+                TransactionManager,
+                "commit",
+                return_value=CommitResult(doc_id=1, aborted_stale=True),
+            ),
+            patch.object(
+                ingester._file_router,
+                "route",
+                side_effect=_route_capture(ingester._file_router, routed),
+            ),
+        ):
+            summary = ingester.ingest_all(force=False)
+
+        # Destination: the new-generation file moved out of chunk/ into registered/.
+        assert (tmp_path / "registered" / new.name).exists()
+        assert not (chunk_dir / new.name).exists()
+
+        # Routing results: one moved result with no failure reason.
+        assert len(routed) == 1
+        assert routed[0].status is RoutingStatus.MOVED
+        assert routed[0].failure_reason is None
+
+        # Journal: the stem's entry records the moved status with no failure reason.
+        entries = [
+            orjson.loads(line)
+            for line in (tmp_path / "journal.jsonl").read_bytes().splitlines()
+            if line
+        ]
+        moved = [e for e in entries if Path(str(e["source"])).stem == new.stem]
+        assert len(moved) == 1
+        assert moved[0]["status"] == "moved"
+        assert moved[0]["failure_reason"] is None
+
+        # Summary: the group counts as skipped, not failed, and the run exits 0.
+        assert summary.chunks_skipped == 1
+        assert summary.chunks_succeeded == 0
+        assert summary.chunks_failed == 0
+        assert summary.groups_failed == 0
+        assert summary.exit_code() == 0
+
     def test_ingest_all_ignores_a_stem_without_a_pointer(self, tmp_path: Path) -> None:
         _, fake_db = _make_db()
         chunk_dir = tmp_path / "chunk"
@@ -1831,7 +1921,7 @@ class TestActiveGenerationResolution:
         _, new = self._write_generations(chunk_dir)
         ingester = _make_ingester(tmp_path)
 
-        ingester._file_router.route([], [(new, "validation_failed")])
+        ingester._file_router.route([], [(new, "validation_failed", None)])
 
         failed_dir = tmp_path / "failed"
         assert (failed_dir / new.name).exists()

@@ -64,9 +64,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Use the enum member in the partial-embedding drain | Pending | — | — | |
-| 2 | Normalize failed entries in _route_group_failed | Pending | — | — | Land after rows 1/2/4/5 sibling documents |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Use the enum member in the partial-embedding drain | Completed | 20261223-074900 | 20261223-074900 | failed_all now list[FailedEntry] built from IngestionFailureReason.EMBEDDING_PARTIAL_FAILURE.value with detail None; the free-text literal is gone |
+| 2 | Normalize failed entries in _route_group_failed | Completed | 20261223-074900 | 20261223-074900 | _route_group_failed takes a union of 2-tuple and FailedEntry and normalizes with starred unpacking (3-part kept, 2-part gets detail None); enum-member 2-part constructions at the group-validation/parse drains stay byte-unchanged; FailedEntry imported from pipeline_utils |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-075028 | 20261223-075028 | ruff/mypy clean; targeted pytest 195 passed; gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

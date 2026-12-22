@@ -25,7 +25,7 @@ from shared.vector_validation import embedding_from_payload, first_element_viola
 
 from rag.enums import IngestionFailureReason
 from rag.exceptions import ChunkFormatError
-from rag.ingestion.pipeline_utils import read_chunk_json
+from rag.ingestion.pipeline_utils import FailedEntry, map_failure_class, read_chunk_json
 from rag.models_data import ChunkDocument, PreparedChunk
 from rag.utils import floats_to_blob
 
@@ -177,11 +177,15 @@ class ChunkFactory:
 
     def prepare(
         self, doc_id: int, chunk_files: list[Path]
-    ) -> tuple[list[PreparedChunk], list[Path], list[tuple[Path, str]], int]:
-        """Embed chunk files in parallel; returns (prepared_chunks, prepared_paths, failed_paths_with_reasons, embed_failed_count)."""
+    ) -> tuple[list[PreparedChunk], list[Path], list[FailedEntry], int]:
+        """Embed chunk files in parallel; returns (prepared_chunks, prepared_paths, failed_entries, embed_failed_count).
+
+        Each failed entry is a 3-part FailedEntry: path, typed reason value, and
+        the exception text as detail (None when no exception carries it).
+        """
         prepared_chunks: list[PreparedChunk] = []
         prepared_paths: list[Path] = []
-        failed_paths: list[tuple[Path, str]] = []
+        failed_paths: list[FailedEntry] = []
         embed_failed = 0
         with ThreadPoolExecutor(max_workers=self._workers) as executor:
             futures = {
@@ -198,7 +202,7 @@ class ChunkFactory:
                     else:
                         if result is IngestionFailureReason.EMBEDDING_FAILED:
                             embed_failed += 1
-                        failed_paths.append((path, result.value))
+                        failed_paths.append((path, result.value, None))
                 except (
                     httpx.HTTPStatusError,
                     httpx.RequestError,
@@ -207,7 +211,7 @@ class ChunkFactory:
                     TypeError,
                 ) as e:
                     self._log_ingest_failure(doc_id, path, e)
-                    failed_paths.append((path, str(e)))
+                    failed_paths.append((path, map_failure_class(e).value, str(e)))
         return prepared_chunks, prepared_paths, failed_paths, embed_failed
 
     def _log_ingest_failure(self, doc_id: int, path: Path, error: Exception) -> None:

@@ -14,10 +14,12 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, TypedDict
 
+import httpx
 import orjson
 from shared.logger import Logger
 
-from rag.exceptions import ChunkFormatError
+from rag.enums import IngestionFailureReason
+from rag.exceptions import ChunkFormatError, PipelineValidationError
 from rag.models_data import ChunkDocument, CrawlDocument
 from rag.models_result import SkipInfo
 
@@ -562,3 +564,30 @@ def select_active_chunk_files(chunk_dir: Path) -> list[Path]:
         else:
             logger.info("skipping non-active generation file: %s", path.name)
     return selected
+
+
+# --- Failure classification (single shared mapper for ingestion catch points) ---
+
+# Failed-entry shape: (path, typed reason, optional exception text). Consumers:
+# embedding.py prepare, file_routing.py route, ingester.py failure drains.
+FailedEntry = tuple[Path, str, str | None]
+
+
+def map_failure_class(exc: BaseException) -> IngestionFailureReason:
+    """Map a raised exception to its ``IngestionFailureReason``.
+
+    The single classification point for ingestion catch points: storage errors
+    map to ``STORAGE_FAILED``, malformed artifacts to ``PARSE_FAILED``, pipeline
+    validation to ``VALIDATION_FAILED``, httpx transport and status errors (fetch
+    or embedding failures) to ``EMBEDDING_FAILED``, and anything else, including
+    ``TokenizationError``, falls back to ``UNEXPECTED_FAILURE``.
+    """
+    if isinstance(exc, OSError):
+        return IngestionFailureReason.STORAGE_FAILED
+    if isinstance(exc, ChunkFormatError):
+        return IngestionFailureReason.PARSE_FAILED
+    if isinstance(exc, PipelineValidationError):
+        return IngestionFailureReason.VALIDATION_FAILED
+    if isinstance(exc, (httpx.HTTPStatusError, httpx.RequestError)):
+        return IngestionFailureReason.EMBEDDING_FAILED
+    return IngestionFailureReason.UNEXPECTED_FAILURE

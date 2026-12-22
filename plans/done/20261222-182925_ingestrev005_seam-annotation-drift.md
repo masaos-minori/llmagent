@@ -114,8 +114,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Annotations and import alignment (`scripts/rag/ingestion/ingester.py`, `scripts/rag/ingestion/file_routing.py`) | In Progress | — | — |  |
-| 2 | Phase 2: Verification | In Progress | — | — |  |
+| 1 | Phase 1: Annotations and import alignment (`scripts/rag/ingestion/ingester.py`, `scripts/rag/ingestion/file_routing.py`) | Completed | — | 20261223-082638 |  |
+| 2 | Phase 2: Verification | Completed | 20261223-082644 | 20261223-082644 | mypy full gate clean, insurance pytest green, lint-imports kept, run_validation_gates fast Pass; annotations-only change, diff-cover N/A per plan. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -125,8 +125,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-210328_01_scripts_rag_ingestion_ingester.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-210328_02_scripts_rag_ingestion_file_routing.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-210328_01_scripts_rag_ingestion_ingester.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-210328_02_scripts_rag_ingestion_file_routing.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

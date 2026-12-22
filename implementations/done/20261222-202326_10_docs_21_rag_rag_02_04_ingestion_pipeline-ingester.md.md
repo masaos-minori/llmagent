@@ -55,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the reason vocabulary and add the detail sentence | Pending | — | — | Validate after the sibling code documents land |
-| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Pending | — | — | |
+| 1 | Update the reason vocabulary and add the detail sentence | Completed | 20261223-074900 | 20261223-074900 | Vocabulary sentence now names all seven IngestionFailureReason values; added the detail-field sentence after it; surrounding wording intact |
+| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Completed | 20261223-074900 | 20261223-074900 | run_validation_gates fast mode Pass (docs-consistency included) after all sibling code documents landed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

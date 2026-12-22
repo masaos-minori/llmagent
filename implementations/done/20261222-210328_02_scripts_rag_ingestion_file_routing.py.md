@@ -65,9 +65,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Align the datetime import and the four usage sites | Pending | — | — | Land after the ingestrev002 document; locate by content |
-| 2 | Add the `dict[str, object]` return annotation | Pending | — | — | |
-| 3 | Run the mypy gate, lint-imports, and the insurance pytest | Pending | — | — | |
+| 1 | Align the datetime import and the four usage sites | Completed | 20261223-082604 | 20261223-082604 | from datetime import UTC, datetime landed in the isort position; the four datetime.datetime.now(datetime.UTC) expressions rewritten as datetime.now(UTC); rg confirms no module-style datetime. references remain; 002 detail keys untouched. |
+| 2 | Add the `dict[str, object]` return annotation | Completed | 20261223-082604 | 20261223-082604 | build_error_metadata return annotated dict[str, object]; dict contents unchanged. |
+| 3 | Run the mypy gate, lint-imports, and the insurance pytest | Completed | 20261223-082604 | 20261223-082604 | mypy clean; insurance pytest 15 passed (test_file_routing.py and test_rag_ingester_callback.py green unmodified); lint-imports kept; gates Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

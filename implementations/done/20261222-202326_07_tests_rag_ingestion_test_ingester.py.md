@@ -60,9 +60,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the pinned prepare test and 2-tuple route calls | Pending | — | — | Run after the sibling code documents land |
-| 2 | Add the per-chunk exception regression test | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the pinned prepare test and 2-tuple route calls | Completed | 20261223-074900 | 20261223-074900 | prepare test unpacks 3-part tuples and pins all-detail-None for the returned-enum matrix; the two 2-tuple route calls gained None; _route_capture annotations updated to list[FailedEntry] |
+| 2 | Add the per-chunk exception regression test | Completed | 20261223-074900 | 20261223-074900 | New test_embed_exception_maps_reason_and_carries_detail: failed entry (path, embedding_failed, embed transport boom) and routed sidecar failure_reason/detail. Adaptation: patched embed_and_store raises instead of _client.post, because get_embedding catches httpx errors internally and no post-raised httpx exception can reach the prepare catch; embed_failed stays 0 for the catch path as pinned |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-074900 | 20261223-074900 | AC-3 warning pins byte-identical; ruff/mypy clean; targeted pytest 195 passed; gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -147,7 +147,7 @@ def mock_http_client():
 def mock_doc_mgr(mock_db):
     """Mock DocumentManager."""
     mgr = MagicMock(spec=DocumentManager)
-    mgr.handle_existing_document.return_value = (None, False, False)
+    mgr.handle_existing_document.return_value = (None, False, False, False)
     yield mgr
 
 
@@ -170,7 +170,7 @@ class TestRagIngester:
         ingester.doc_mgr = mock_doc_mgr
         ingester.db = mock_db
 
-        mock_doc_mgr.handle_existing_document.return_value = (1, False, False)
+        mock_doc_mgr.handle_existing_document.return_value = (1, False, False, False)
         doc_store = DocumentStore(mock_db, mock_doc_mgr)
 
         chunk_path = tmp_path / "chunk" / "test.json"
@@ -204,7 +204,7 @@ class TestRagIngester:
         ingester.db = mock_db
 
         # Scenario: document exists and should be replaced
-        mock_doc_mgr.handle_existing_document.return_value = (1, False, True)
+        mock_doc_mgr.handle_existing_document.return_value = (1, False, True, False)
         doc_store = DocumentStore(mock_db, mock_doc_mgr)
 
         chunk_path = tmp_path / "chunk" / "test.json"
@@ -270,7 +270,7 @@ class TestAtomicity:
     ):
         """Verify previous document preserved when re-ingestion fails during preparation."""
         # Setup: existing document exists
-        mock_doc_mgr.handle_existing_document.return_value = (123, False, False)
+        mock_doc_mgr.handle_existing_document.return_value = (123, False, False, False)
 
         ingester = _make_ingester(tmp_path)
         ingester._client = mock_http_client
@@ -311,7 +311,7 @@ class TestAtomicity:
     ):
         """Verify rollback when database operation fails during commit."""
         # Setup: existing document exists
-        mock_doc_mgr.handle_existing_document.return_value = (123, False, True)
+        mock_doc_mgr.handle_existing_document.return_value = (123, False, True, False)
 
         ingester = _make_ingester(tmp_path)
         ingester.doc_mgr = mock_doc_mgr
@@ -352,7 +352,7 @@ class TestAtomicity:
     ):
         """Verify no DB modification when any chunk fails during preparation."""
         # Setup: no existing document
-        mock_doc_mgr.handle_existing_document.return_value = (None, False, False)
+        mock_doc_mgr.handle_existing_document.return_value = (None, False, False, False)
 
         ingester = _make_ingester(tmp_path)
         ingester.doc_mgr = mock_doc_mgr
@@ -394,7 +394,7 @@ class TestAtomicity:
     ):
         """Verify all chunks committed atomically on success."""
         # Setup: existing document exists
-        mock_doc_mgr.handle_existing_document.return_value = (123, False, True)
+        mock_doc_mgr.handle_existing_document.return_value = (123, False, True, False)
 
         ingester = _make_ingester(tmp_path)
         ingester.doc_mgr = mock_doc_mgr

@@ -75,9 +75,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend the decide contract with the carried verdict | Pending | — | — | |
-| 2 | Update the companion decide-shape and read-count pins | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Extend the decide contract with the carried verdict | Completed | 20261223-082341 | 20261223-082341 | 4-tuple contract, keyword-only new_fetched_at, _stale_candidate helper landed as specified. |
+| 2 | Update the companion decide-shape and read-count pins | Completed | 20261223-082341 | 20261223-082341 | All shape pins, verdict pins (a/b/c), and read-count pins landed. Adaptation: added TestStaleCandidate calling the helper directly to pin its guard-byte-identical error texts; the decide path raises via the guard before the helper, so the helper's own raise branches were otherwise uncovered. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-082341 | 20261223-082341 | pytest 52 passed; ruff/mypy clean; lint-imports 10 kept; gates Pass; diff-cover document_manager.py 100%. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

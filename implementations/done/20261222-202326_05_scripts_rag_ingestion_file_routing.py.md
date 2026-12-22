@@ -72,10 +72,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `detail` to RoutingResult and carry it through route/build_error_metadata/_journal_entry | Pending | — | — | Land after the pipeline_utils sibling document |
-| 2 | Map the route catch reason | Pending | — | — | |
-| 3 | Update the companion sidecar/journal pins | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `detail` to RoutingResult and carry it through route/build_error_metadata/_journal_entry | Completed | 20261223-074900 | 20261223-074900 | RoutingResult gained detail (after sidecar_error); route takes list[FailedEntry]; failed loop unpacks (path, reason, detail), build_error_metadata(path, reason, detail), all failed-branch results carry detail=detail; both sidecar envelopes include the detail key; _journal_entry adds detail when not None |
+| 2 | Map the route catch reason | Completed | 20261223-074900 | 20261223-074900 | Route move-failure catch now RoutingResult(..., map_failure_class(e).value, detail=str(e)); log call and DB_COMMITTED_ROUTING_PENDING status unchanged |
+| 3 | Update the companion sidecar/journal pins | Completed | 20261223-074900 | 20261223-074900 | test_file_routing.py: three failed-entry constructions gained the None detail; unreadable-payload key set pins detail; new test_failed_entry_detail_lands_in_the_sidecar pins AC-2 sidecar half |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-074900 | 20261223-074900 | ruff/mypy clean; targeted pytest 195 passed; gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

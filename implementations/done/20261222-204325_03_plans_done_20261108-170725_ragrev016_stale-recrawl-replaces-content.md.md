@@ -63,8 +63,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Set the five Execution Status rows to Done with citations | Pending | — | — | Run after the row 1 test lands |
-| 2 | Run `check_workitem_structure.py` on the file | Pending | — | — | |
+| 1 | Set the five Execution Status rows to Done with citations | Completed | 20261223-075348 | 20261223-075348 | All five Execution Status rows closed with citations (repo status vocabulary Completed, matching close_procedures_batch semantics rather than the doc's loose Done wording): step 1 cites the landed test names, steps 2-4 cite the landed code anchors, step 5 cites the deployed-copy verification (re-confirmed via grep on /opt/llm copies) and the 2026-12-23 targeted pytest; no other section touched |
+| 2 | Run `check_workitem_structure.py` on the file | Completed | 20261223-075348 | 20261223-075348 | check_workitem_structure.py reports no findings |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

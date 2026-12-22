@@ -1,5 +1,5 @@
 ## Goal
-- Delete the unreferenced `_DEFAULT_MAX_BODY_BYTES` constant and its two-line "rollback path" comment from `scripts/rag/ingestion/http_fetcher.py`, so no code or comment claims a fallback default for the required `max_body_bytes` key (REQ-001, REQ-002).
+- Delete the unreferenced _DEFAULT_MAX_BODY_BYTES constant and its two-line "rollback path" comment from `scripts/rag/ingestion/http_fetcher.py`, so no code or comment claims a fallback default for the required `max_body_bytes` key (REQ-001, REQ-002).
 
 ## Scope
 **Release unit**: N/A: a single validated deletion (Plan Release units).
@@ -53,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the constant and its comment | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the constant and its comment | Completed | 2026-12-23 | 2026-12-23 | `scripts/rag/ingestion/http_fetcher.py`: lines 42-44 deleted (the constant and the 2-line comment); rg for the constant name in `scripts/` and `tests/` reports zero hits (AC-1); ruff check/format pass |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-23 | 2026-12-23 | `test_crawler_config_validation.py`: 17 passed unmodified (REQ-002); full suite and diff-cover run at the batch level (crawlrev006 Plan Validation) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

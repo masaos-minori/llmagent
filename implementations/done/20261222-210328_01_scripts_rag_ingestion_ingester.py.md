@@ -61,8 +61,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `Callable` import and the parameter annotation | Pending | — | — | Land alongside the 002/004 documents; locate by content |
-| 2 | Run the mypy gate, lint-imports, and the insurance pytest | Pending | — | — | |
+| 1 | Add the `Callable` import and the parameter annotation | Completed | 20261223-082604 | 20261223-082604 | Callable import joined the existing collections.abc line; on_ingest_complete annotated as `Callable[[], None] \| None`, located by content after the 002/004 additions. |
+| 2 | Run the mypy gate, lint-imports, and the insurance pytest | Completed | 20261223-082604 | 20261223-082604 | mypy scripts/tests/eventbus/tools clean (706 files); insurance pytest 15 passed; lint-imports 10 kept; module size 32621 B under the gate. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

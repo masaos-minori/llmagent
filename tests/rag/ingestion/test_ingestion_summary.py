@@ -13,6 +13,7 @@ Fixture conventions follow the neighbouring ingestion tests
 from __future__ import annotations
 
 import dataclasses
+import logging
 import sqlite3
 from contextlib import ExitStack
 from pathlib import Path
@@ -20,10 +21,13 @@ from unittest.mock import MagicMock, patch
 
 import orjson
 import pytest
+import rag.ingestion.ingester as ingester_module
 from db.models import RagConsistencyReport
+from rag.ingestion.document_manager import DocumentStore
 from rag.ingestion.file_routing import FileRouter, RoutingStatus
 from rag.ingestion.ingester import RAG_STORE_KEY, RagIngester, VerificationState
 from rag.ingestion.ingester import main as ingester_main
+from rag.ingestion.transaction_commit import CommitResult
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
 from tests.rag.ingestion.test_ingester import (
@@ -41,6 +45,7 @@ _JOURNAL_KEYS = (
     "destination",
     "status",
     "failure_reason",
+    "detail",
 )
 
 
@@ -145,7 +150,8 @@ class TestRoutingJournal:
         assert result.status is RoutingStatus.DB_COMMITTED_ROUTING_PENDING
         assert result.source == path
         assert result.destination == tmp_path / "registered" / path.name
-        assert "no space left on device" in str(result.failure_reason)
+        assert result.failure_reason == "storage_failed"
+        assert "no space left on device" in result.detail
 
         lines = _journal_lines(tmp_path / "journal.jsonl")
         assert len(lines) == 1
@@ -156,7 +162,8 @@ class TestRoutingJournal:
         assert entry["source"] == str(path)
         assert entry["destination"] == str(result.destination)
         assert entry["status"] == str(RoutingStatus.DB_COMMITTED_ROUTING_PENDING)
-        assert "no space left on device" in str(entry["failure_reason"])
+        assert entry["failure_reason"] == "storage_failed"
+        assert "no space left on device" in entry["detail"]
 
     def test_destination_conflict_keeps_existing_name(self, tmp_path: Path) -> None:
         """An existing destination is kept; the attempt is recorded as skipped_conflict."""
@@ -221,7 +228,7 @@ class TestRoutingJournal:
         path = _write_chunk(chunk_dir, "c.json")
         router = FileRouter(tmp_path / "registered", chunk_dir)
 
-        results = router.route([], [(path, "validation_failed")])
+        results = router.route([], [(path, "validation_failed", None)])
 
         assert len(results) == 1
         assert results[0].failure_reason == "validation_failed"
@@ -385,3 +392,115 @@ class TestExitCode:
         assert summary.verification_state is VerificationState.UNAVAILABLE
         assert summary.exit_code() == 1
         assert _main_exit_code(summary) == 1
+
+
+class _ListHandler(logging.Handler):
+    """Capture LogRecords on the ingester logger, which has propagate=False."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.records: list[logging.LogRecord] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.records.append(record)
+
+
+class TestStaleSkipCounters:
+    """REQ-003/AC-3: stale skips are distinguished from already-registered skips in the summary."""
+
+    def test_already_registered_skip_keeps_stale_counters_zero(
+        self, tmp_path: Path
+    ) -> None:
+        """AC-3: an already-registered skip (verdict False) leaves every stale counter at 0."""
+        _conn, fake_db = _make_db()
+        _write_chunk(tmp_path / "chunk", "c.json")
+        ingester = _make_ingester(tmp_path)
+
+        with patch.object(
+            DocumentStore,
+            "decide_existing_document",
+            return_value=(None, True, False, False),
+        ):
+            summary = _run(ingester, fake_db, _clean_report())
+
+        assert summary.chunks_skipped == 1
+        assert summary.chunks_skipped_stale_prechecked == 0
+        assert summary.chunks_skipped_stale_embedded == 0
+        assert summary.chunks_embed_discarded == 0
+
+    def test_precheck_skip_pays_no_embedding_and_lands_registered(
+        self, tmp_path: Path
+    ) -> None:
+        """AC-1/AC-3: a stale pre-check skip embeds nothing, routes the group to registered/, and counts as prechecked."""
+        _conn, fake_db = _make_db()
+        path = _write_chunk(tmp_path / "chunk", "c.json")
+        ingester = _make_ingester(tmp_path)
+
+        with ExitStack() as stack:
+            stack.enter_context(
+                patch.object(
+                    DocumentStore,
+                    "decide_existing_document",
+                    return_value=(1, False, True, True),
+                )
+            )
+            stack.enter_context(
+                patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db)
+            )
+            stack.enter_context(
+                patch(
+                    "rag.ingestion.document_manager.DocumentManager.check_consistency",
+                    return_value=_clean_report(),
+                )
+            )
+            post = stack.enter_context(patch.object(ingester._client, "post"))
+            summary = ingester.ingest_all(force=False)
+
+        assert post.call_count == 0  # the pre-check fires before ChunkFactory.prepare
+        assert summary.chunks_skipped == 1
+        assert summary.chunks_skipped_stale_prechecked == 1
+        assert summary.chunks_skipped_stale_embedded == 0
+        assert summary.chunks_embed_discarded == 0
+        assert (tmp_path / "registered" / path.name).exists()
+
+    def test_race_window_abort_reports_counts_in_log_and_summary(
+        self, tmp_path: Path
+    ) -> None:
+        """REQ-003/AC-3: the aborted_stale path reports its counts through the result log line and the embedded stale counters."""
+        _conn, fake_db = _make_db()
+        _write_chunk(tmp_path / "chunk", "c.json")
+        ingester = _make_ingester(tmp_path)
+        handler = _ListHandler()
+        ingester_module.logger.addHandler(handler)
+
+        try:
+            with patch.object(
+                DocumentStore,
+                "decide_existing_document",
+                return_value=(1, False, True, False),
+            ):
+                summary = _run(
+                    ingester,
+                    fake_db,
+                    _clean_report(),
+                    commit=[CommitResult(doc_id=1, aborted_stale=True)],
+                )
+        finally:
+            ingester_module.logger.removeHandler(handler)
+
+        assert summary.chunks_skipped == 1
+        assert summary.chunks_skipped_stale_prechecked == 0
+        assert summary.chunks_skipped_stale_embedded == 1
+        assert summary.chunks_embed_discarded == 1
+
+        # The group's counts reach the standard result log line ("inserted 0/1 chunks ...").
+        assert any(
+            record.getMessage().startswith("inserted 0/") for record in handler.records
+        )
+        # The ingester warning carries the embedded-discard count as a structured extra.
+        discarded = [
+            record
+            for record in handler.records
+            if getattr(record, "embedded_discarded", None) == 1
+        ]
+        assert discarded

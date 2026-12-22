@@ -109,10 +109,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Test (`tests/rag/ingestion/test_ingester.py`) | Pending | — | — | |
-| 2 | Phase 2: Documentation (`docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`) | Pending | — | — | |
-| 3 | Phase 3: Record close (`plans/done/20261108-170725_ragrev016_stale-recrawl-replaces-content.md`) | In Progress | — | — |  |
-| 4 | Phase 4: Verification | In Progress | — | — |  |
+| 1 | Phase 1: Test (`tests/rag/ingestion/test_ingester.py`) | Completed | — | 20261223-075348 |  |
+| 2 | Phase 2: Documentation (`docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`) | Completed | — | 20261223-075348 |  |
+| 3 | Phase 3: Record close (`plans/done/20261108-170725_ragrev016_stale-recrawl-replaces-content.md`) | Completed | — | 20261223-075348 |  |
+| 4 | Phase 4: Verification | Completed | 20261223-075418 | 20261223-075418 | Targeted pytest (test_ingester.py + test_ingestion_freshness.py, 103 passed) and run_validation_gates fast mode Pass on 2026-12-23; no scripts/ rows, so no diff-cover run per the Plan Validation plan |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -122,9 +122,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-204325_01_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-204325_02_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-204325_03_plans_done_20261108-170725_ragrev016_stale-recrawl-replaces-content.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-204325_01_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-204325_02_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-204325_03_plans_done_20261108-170725_ragrev016_stale-recrawl-replaces-content.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

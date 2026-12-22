@@ -12,11 +12,11 @@ Chunk files are routed based on success/failure:
   rag-src/journal.jsonl, so a retried run never re-attempts a completed move
 """
 
-import datetime
 import os
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 
@@ -28,6 +28,8 @@ from rag.exceptions import ChunkFormatError
 from rag.ingestion.pipeline_utils import (
     ARTIFACT_TYPE_CHUNK,
     ENVELOPE_SCHEMA_VERSION,
+    FailedEntry,
+    map_failure_class,
     read_chunk_json,
 )
 from rag.models_data import ChunkDocument
@@ -59,16 +61,17 @@ class RoutingStatus(StrEnum):
 
 @dataclass(frozen=True)
 class RoutingResult:
-    """One per-file routing attempt: source, destination, status, failure reason, sidecar outcome."""
+    """One per-file routing attempt: source, destination, status, failure reason, sidecar outcome, failure detail."""
 
     source: Path
     destination: Path
     status: RoutingStatus
     failure_reason: str | None = None
     sidecar_error: str | None = None
+    detail: str | None = None
 
 
-_RUN_START = datetime.datetime.now(datetime.UTC)
+_RUN_START = datetime.now(UTC)
 
 
 def _run_id() -> str:
@@ -80,7 +83,7 @@ def _journal_entry(result: RoutingResult) -> dict[str, object]:
     """Build one journal line from a routing result."""
     entry: dict[str, object] = {
         "run_id": _run_id(),
-        "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "source": str(result.source),
         "destination": str(result.destination),
         "status": str(result.status),
@@ -88,6 +91,8 @@ def _journal_entry(result: RoutingResult) -> dict[str, object]:
     }
     if result.sidecar_error is not None:
         entry["sidecar_error"] = result.sidecar_error
+    if result.detail is not None:
+        entry["detail"] = result.detail
     return entry
 
 
@@ -136,7 +141,7 @@ class FileRouter:
         self._moved_cache = None
 
     def route(
-        self, successful_paths: list[Path], failed_paths: list[tuple[Path, str]]
+        self, successful_paths: list[Path], failed_paths: list[FailedEntry]
     ) -> list[RoutingResult]:
         """Route chunk files based on success/failure: successful→registered/, failed→failed/ with a .error.json sidecar attempted for each failed file, its outcome reported in the result's sidecar_error field; one RoutingResult is returned per attempted file.
 
@@ -194,7 +199,8 @@ class FileRouter:
                             path,
                             dest,
                             RoutingStatus.DB_COMMITTED_ROUTING_PENDING,
-                            str(e),
+                            map_failure_class(e).value,
+                            detail=str(e),
                         ),
                     )
                 )
@@ -205,13 +211,17 @@ class FileRouter:
                 )
             )
 
-        for path, reason in failed_paths:
+        for path, reason, detail in failed_paths:
             dest = failed_dir / path.name
             if str(path) in already_moved:
-                results.append(RoutingResult(path, dest, RoutingStatus.MOVED, reason))
+                results.append(
+                    RoutingResult(
+                        path, dest, RoutingStatus.MOVED, reason, detail=detail
+                    )
+                )
                 continue
 
-            error_metadata = self.build_error_metadata(path, reason)
+            error_metadata = self.build_error_metadata(path, reason, detail)
             sidecar_error = self._write_error_sidecar(path, failed_dir, error_metadata)
 
             if not _is_known_reason(reason):
@@ -227,6 +237,7 @@ class FileRouter:
                             RoutingStatus.SKIPPED_CONFLICT,
                             reason,
                             sidecar_error,
+                            detail=detail,
                         ),
                     )
                 )
@@ -245,7 +256,12 @@ class FileRouter:
                     self._record_attempt(
                         journal_path,
                         RoutingResult(
-                            path, dest, RoutingStatus.FAILED, reason, sidecar_error
+                            path,
+                            dest,
+                            RoutingStatus.FAILED,
+                            reason,
+                            sidecar_error,
+                            detail=detail,
                         ),
                     )
                 )
@@ -254,7 +270,12 @@ class FileRouter:
                 self._record_attempt(
                     journal_path,
                     RoutingResult(
-                        path, dest, RoutingStatus.MOVED, reason, sidecar_error
+                        path,
+                        dest,
+                        RoutingStatus.MOVED,
+                        reason,
+                        sidecar_error,
+                        detail=detail,
                     ),
                 )
             )
@@ -328,13 +349,17 @@ class FileRouter:
             return str(e)
         return None
 
-    def build_error_metadata(self, path: Path, failure_reason: str) -> dict:
+    def build_error_metadata(
+        self, path: Path, failure_reason: str, detail: str | None = None
+    ) -> dict[str, object]:
         """Build the .error.json sidecar dictionary for a failed chunk; a sidecar is always returned.
 
         The method performs no write; _write_error_sidecar owns the filesystem step.
         Both branches carry the envelope keys ``schema_version`` (from
         ``ENVELOPE_SCHEMA_VERSION``) and ``artifact_type`` (``chunk``) plus the
-        ``rag_ingester`` creator. Payload-derived keys (url, chunk_index,
+        ``rag_ingester`` creator, and the ``failure_reason`` and ``detail`` keys
+        (``detail`` is null when the failure carries no exception text).
+        Payload-derived keys (url, chunk_index,
         source_file) are present only when the payload can be parsed; an
         unreadable payload yields the envelope plus an ``error`` note instead.
         ``chunk_index`` is an integer when present.
@@ -353,7 +378,8 @@ class FileRouter:
                 "artifact_type": ARTIFACT_TYPE_CHUNK,
                 "created_by": "rag_ingester",
                 "failure_reason": failure_reason,
-                "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
+                "detail": detail,
+                "timestamp": datetime.now(UTC).isoformat(),
                 "error": "chunk payload unreadable; no metadata fields extracted",
             }
 
@@ -362,7 +388,8 @@ class FileRouter:
             "artifact_type": ARTIFACT_TYPE_CHUNK,
             "created_by": "rag_ingester",
             "failure_reason": failure_reason,
-            "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
+            "detail": detail,
+            "timestamp": datetime.now(UTC).isoformat(),
         }
 
         metadata["url"] = chunk_data.url

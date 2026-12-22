@@ -61,8 +61,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Insert the stale-skip disposition sentence | Pending | — | — | Land after the ingestrev002 docs row edit |
-| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Pending | — | — | |
+| 1 | Insert the stale-skip disposition sentence | Completed | 20261223-075348 | 20261223-075348 | Inserted the stale-skip disposition sentence after the db_committed_routing_pending sentence in the status-list paragraph: moved-without-the-rows is stated as the converse of rows-without-the-move; located by quoted wording, no other edits |
+| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Completed | 20261223-075348 | 20261223-075348 | run_validation_gates fast mode Pass (docs checkers included), validated after the ingestrev002 docs row landed in the same pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

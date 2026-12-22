@@ -134,11 +134,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Decide contract (`scripts/rag/ingestion/document_manager.py`) | In Progress | — | — |  |
-| 2 | Phase 2: Pre-check and abort counts (`scripts/rag/ingestion/ingester.py`) | In Progress | — | — |  |
-| 3 | Phase 3: Tests (`tests/rag/ingestion/test_ingestion_freshness.py`, `tests/rag/ingestion/test_ingestion_summary.py`, `tests/rag/ingestion/test_rag_ingester.py`) | Pending | — | — | |
-| 4 | Phase 4: Documentation (`docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md`) | Pending | — | — | |
-| 5 | Phase 5: Deployment & Verification | In Progress | — | — |  |
+| 1 | Phase 1: Decide contract (`scripts/rag/ingestion/document_manager.py`) | Completed | — | 20261223-082345 |  |
+| 2 | Phase 2: Pre-check and abort counts (`scripts/rag/ingestion/ingester.py`) | Completed | — | 20261223-082345 |  |
+| 3 | Phase 3: Tests (`tests/rag/ingestion/test_ingestion_freshness.py`, `tests/rag/ingestion/test_ingestion_summary.py`, `tests/rag/ingestion/test_rag_ingester.py`) | Completed | — | 20261223-082345 |  |
+| 4 | Phase 4: Documentation (`docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md`) | Completed | — | 20261223-082345 |  |
+| 5 | Phase 5: Deployment & Verification | Completed | 20261223-082412 | 20261223-082412 | Targeted pytest (52+164+101), lint-imports, run_validation_gates Pass, diff-cover 95% (document_manager.py 100%). Deploy hand-off stays gated on user approval after push, same as the ingestrev001/002 hand-offs. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -148,9 +148,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-205448_01_scripts_rag_ingestion_document_manager.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-205448_02_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-205448_06_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261222-205448_01_scripts_rag_ingestion_document_manager.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-205448_02_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-205448_06_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

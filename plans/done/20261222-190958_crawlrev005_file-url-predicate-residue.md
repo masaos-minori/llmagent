@@ -139,10 +139,10 @@ N/A: no release unit — Phase 1 lands inert (new functions without consumers un
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: utils extractor + builder and their tests | In Progress | — | — |  |
-| 2 | Phase 2: crawler-side replacement | In Progress | — | — |  |
-| 3 | Phase 3: dispatch/validation tests | In Progress | — | — |  |
-| 4 | Phase 4: docs and verification | In Progress | — | — |  |
+| 1 | Phase 1: utils extractor + builder and their tests | Completed | — | 20261223-072401 |  |
+| 2 | Phase 2: crawler-side replacement | Completed | — | 20261223-072401 |  |
+| 3 | Phase 3: dispatch/validation tests | Completed | — | 20261223-072401 |  |
+| 4 | Phase 4: docs and verification | Completed | — | 20261223-072401 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -152,13 +152,13 @@ N/A: no release unit — Phase 1 lands inert (new functions without consumers un
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-200149_01_scripts_rag_utils.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-200149_02_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-200149_03_scripts_rag_ingestion_crawl_persister.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-200149_04_scripts_rag_ingestion_crawler_utils.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-200149_05_tests_rag_ingestion_test_crawler_targets_file.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261222-200149_07_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261222-200149_08_docs_21_rag_rag_02_09_ingestion_pipeline-shared-utilities.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261222-200149_01_scripts_rag_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-200149_02_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-200149_03_scripts_rag_ingestion_crawl_persister.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-200149_04_scripts_rag_ingestion_crawler_utils.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-200149_05_tests_rag_ingestion_test_crawler_targets_file.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-200149_07_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-200149_08_docs_21_rag_rag_02_09_ingestion_pipeline-shared-utilities.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

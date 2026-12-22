@@ -77,8 +77,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the stale-skip artifact test | Pending | — | — | Implement after the ingestrev002 test updates land |
-| 2 | Run the targeted pytest pair and the validation gates | Pending | — | — | |
+| 1 | Add the stale-skip artifact test | Completed | 20261223-075348 | 20261223-075348 | Added test_ingest_all_stale_skip_routes_files_and_reports_skip to TestActiveGenerationResolution: commit stubbed as CommitResult(doc_id=1, aborted_stale=True), real route kept via _route_capture; pins registered/ destination, one MOVED result with failure_reason None, journal status moved with failure_reason None, skipped counters, exit_code 0; CommitResult added to the transaction_commit import line |
+| 2 | Run the targeted pytest pair and the validation gates | Completed | 20261223-075348 | 20261223-075348 | targeted pytest test_ingester.py + test_ingestion_freshness.py 103 passed (freshness module green unmodified); ruff clean; gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

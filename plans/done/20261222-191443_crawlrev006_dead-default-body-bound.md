@@ -100,8 +100,8 @@ N/A: no release unit — a single validated deletion.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: constant + comment deletion | In Progress | — | — |  |
-| 2 | Phase 2: verification | In Progress | — | — |  |
+| 1 | Phase 1: constant + comment deletion | Completed | — | 20261223-072437 |  |
+| 2 | Phase 2: verification | Completed | — | 20261223-072437 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -111,7 +111,7 @@ N/A: no release unit — a single validated deletion.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-200824_01_scripts_rag_ingestion_http_fetcher.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261222-200824_01_scripts_rag_ingestion_http_fetcher.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

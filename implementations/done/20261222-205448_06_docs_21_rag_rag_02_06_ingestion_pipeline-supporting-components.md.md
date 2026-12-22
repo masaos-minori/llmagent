@@ -59,8 +59,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Insert the pre-check ordering sentence in section 4.9 | Pending | — | — | Validate after the code documents land |
-| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Pending | — | — | |
+| 1 | Insert the pre-check ordering sentence in section 4.9 | Completed | 20261223-082341 | 20261223-082341 | Pre-check ordering sentence appended to the 4.9 lead paragraph after the single-read sentence. |
+| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Completed | 20261223-082341 | 20261223-082341 | run_validation_gates fast mode Pass (docs content policy, docs quality, consistency domain checks). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

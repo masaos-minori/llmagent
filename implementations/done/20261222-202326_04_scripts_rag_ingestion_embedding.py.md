@@ -63,8 +63,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Classify at the catch branch and emit the 3-part failed entry | Pending | — | — | Land after the pipeline_utils sibling document |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Classify at the catch branch and emit the 3-part failed entry | Completed | 20261223-074900 | 20261223-074900 | prepare return type list[FailedEntry]; typed branch (path, result.value, None); catch branch (path, map_failure_class(e).value, str(e)); docstring names the 3-part shape |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-074900 | 20261223-074900 | ruff/mypy clean; pinned prepare test updated in the test_ingester sibling; targeted pytest 195 passed; gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

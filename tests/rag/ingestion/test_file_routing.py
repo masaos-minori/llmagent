@@ -89,6 +89,7 @@ class TestBuildErrorMetadata:
             "artifact_type",
             "created_by",
             "failure_reason",
+            "detail",
             "timestamp",
             "error",
         }
@@ -108,12 +109,23 @@ class TestRouteSidecar:
         router = FileRouter(tmp_path / "registered", tmp_path / "chunk")
         path = _write_chunk_payload(tmp_path, chunk_type="bogus")
 
-        router.route([], [(path, "validation_failed")])
+        router.route([], [(path, "validation_failed", None)])
 
         sidecar = tmp_path / "failed" / f"{path.stem}.error.json"
         payload = orjson.loads(sidecar.read_bytes())
         assert payload["artifact_type"] == ARTIFACT_TYPE_CHUNK
         assert payload["failure_reason"] == "validation_failed"
+
+    def test_failed_entry_detail_lands_in_the_sidecar(self, tmp_path: Path) -> None:
+        """AC-2: the exception text carried by a failed entry lands in the sidecar's detail value."""
+        router = FileRouter(tmp_path / "registered", tmp_path / "chunk")
+        path = _write_chunk_payload(tmp_path, chunk_type="bogus")
+
+        router.route([], [(path, "embedding_failed", "connect timeout")])
+
+        sidecar = tmp_path / "failed" / f"{path.stem}.error.json"
+        payload = orjson.loads(sidecar.read_bytes())
+        assert payload["detail"] == "connect timeout"
 
     def test_sidecar_write_failure_is_reported_and_file_still_moves(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -130,7 +142,7 @@ class TestRouteSidecar:
 
         monkeypatch.setattr(Path, "write_bytes", failing_sidecar_write)
 
-        results = router.route([], [(path, "validation_failed")])
+        results = router.route([], [(path, "validation_failed", None)])
 
         assert results[0].status is RoutingStatus.MOVED
         assert results[0].sidecar_error
@@ -146,7 +158,7 @@ class TestRouteSidecar:
         router = FileRouter(tmp_path / "registered", tmp_path / "chunk")
         path = _write_chunk_payload(tmp_path, chunk_type="bogus")
 
-        results = router.route([], [(path, "validation_failed")])
+        results = router.route([], [(path, "validation_failed", None)])
 
         assert results[0].status is RoutingStatus.MOVED
         assert results[0].sidecar_error is None

@@ -59,9 +59,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Swap text pins to typed reason + detail | Pending | — | — | Run after the file_routing sibling document lands |
-| 2 | Extend _JOURNAL_KEYS and adapt 2-tuple calls | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Swap text pins to typed reason + detail | Completed | 20261223-074900 | 20261223-074900 | Move-failure test pins failure_reason == storage_failed and the message in detail, result and journal halves; text-on-reason forms removed |
+| 2 | Extend _JOURNAL_KEYS and adapt 2-tuple calls | Completed | 20261223-074900 | 20261223-074900 | _JOURNAL_KEYS gained detail; the :224 route call gained None detail; other summary pins untouched |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-074900 | 20261223-074900 | ruff/mypy clean; targeted pytest 195 passed; gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -38,6 +38,7 @@ class _CrawlBudget:
     """Per-crawl_site page-budget state: persisted count and scheduling bound."""
 
     persisted: int = 0
+    scheduled: int = 0
     max_persist: int = 0
     max_scheduled: int = 0
 
@@ -48,11 +49,14 @@ class _CrawlSession:
 
     The four bounds the crawl relies on are recorded here: ``budget.max_persist``
     caps persisted pages, ``budget.max_scheduled`` caps scheduled URLs at
-    ``SCHEDULED_BUDGET_MULTIPLIER`` times that cap, ``visited`` dedups URLs, and
-    the depth bound is decided by ``LinkDiscovery`` (crawlrev004). Shared access
-    by concurrent tasks is safe on these fields: ``Queue`` is filled by the enqueue
-    point and drained by one dequeuer, ``set.add`` is atomic, and the budget
-    counter is incremented by one helper at a time inside the semaphore.
+    ``SCHEDULED_BUDGET_MULTIPLIER`` times that cap and is owned by the
+    ``budget.scheduled`` schedule-point counter (incremented only at the drain
+    scheduling point), ``visited`` holds normalized URLs only and dedups them,
+    and the depth bound is decided by ``LinkDiscovery`` (crawlrev004). Shared
+    access by concurrent tasks is safe on these fields: ``Queue`` is filled by
+    the enqueue point and drained by one dequeuer, ``set.add`` is atomic, and
+    the budget counter is incremented by one helper at a time inside the
+    semaphore.
     """
 
     queue: asyncio.Queue[tuple[str, int]]
@@ -157,10 +161,10 @@ class CrawlOrchestrator:
                             start_url,
                         )
                         break
-                    if len(session.visited) >= session.budget.max_scheduled:
+                    if session.budget.scheduled >= session.budget.max_scheduled:
                         logger.warning(
                             "scheduling budget reached: scheduled=%d max_pages=%d for %s",
-                            len(session.visited),
+                            session.budget.scheduled,
                             session.budget.max_persist,
                             start_url,
                         )
@@ -177,7 +181,7 @@ class CrawlOrchestrator:
                             logger.error("Crawl task error: %s", exc)
                 logger.info(
                     "BFS stop: scheduled=%d persisted=%d max_pages=%d",
-                    len(session.visited),
+                    session.budget.scheduled,
                     session.budget.persisted,
                     session.budget.max_persist,
                 )
@@ -211,9 +215,10 @@ class CrawlOrchestrator:
             url, depth = session.queue.get_nowait()
             if url in session.visited:
                 continue
-            if len(session.visited) >= session.budget.max_scheduled:
+            if session.budget.scheduled >= session.budget.max_scheduled:
                 break
             session.visited.add(url)
+            session.budget.scheduled += 1
             tasks.add(
                 asyncio.create_task(self._process_crawl_url_async(session, url, depth)),
             )
@@ -308,7 +313,7 @@ class CrawlOrchestrator:
             if saved is None:
                 return
             session.budget.persisted += 1
-            session.visited.add(final_url)
+            session.visited.add(normalize_url(final_url))
             self._link_discovery.enqueue_links(
                 html, final_url, session.start_url, depth, session.queue
             )

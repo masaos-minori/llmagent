@@ -120,7 +120,10 @@ is not counted toward `n_embed_failed`), chunk files rejected during grouping re
 failure reason, sidecar-write outcome, and one of the statuses `moved`, `failed`, `skipped_conflict`, or
 `db_committed_routing_pending`; `shutil.move` stays the mechanism, and
 `db_committed_routing_pending` marks a file whose transaction committed before its move
-failed, so the file is still pending routing while its rows are already in the DB. When the
+failed, so the file is still pending routing while its rows are already in the DB. A
+stale-aborted group's chunk files, conversely, still route to `registered/` with status
+`moved` while the group reports a plain skip, so a `moved` journal entry is not by itself
+evidence that chunks were inserted for that generation. When the
 `.error.json` write fails for a failed file, the failure text is on that file's result, the
 file still moves, routing continues, and the process exit status is unchanged.
 
@@ -153,7 +156,10 @@ the transaction rolled back and no partial rows. Every other `sqlite3.Error` (fo
 a lock `OperationalError`) is treated as possibly transient: the files stay in `chunk/`
 for the next run. Reason values are the `scripts/rag/enums.py`
 `IngestionFailureReason` values (`parse_failed`, `validation_failed`,
-`group_validation_failed`, `storage_failed`).
+`embedding_failed`, `storage_failed`, `unexpected_failure`,
+`group_validation_failed`, `embedding_partial_failure`). Exception messages are not
+reasons: they are recorded in a dedicated `detail` field, present in every
+`.error.json` sidecar and in journal lines when the failure carries message text.
 URL acceptance is one shared decision: a url passes when it satisfies the shared http/https rule or the
 shared local-file rule in the RAG utilities, rather than each stage restating the scheme test.
 

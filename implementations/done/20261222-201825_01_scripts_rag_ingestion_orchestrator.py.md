@@ -73,10 +73,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `scheduled` counter, switch bound sites and log figures | Pending | — | — | |
-| 2 | Normalize the persist-point `visited` add and update the session docstring | Pending | — | — | |
-| 3 | Add the companion redirect-heavy budget test and the dedup characterization test | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Deploy hand-off after commit+push (user approval gate) |
+| 1 | Add the `scheduled` counter, switch bound sites and log figures | Completed | 20261223-073539 | 20261223-073539 | Added the scheduled counter to _CrawlBudget; both bound sites and both log figures now read budget.scheduled; increment only in _drain_queue_to_tasks |
+| 2 | Normalize the persist-point `visited` add and update the session docstring | Completed | 20261223-073539 | 20261223-073539 | Persist point adds normalize_url(final_url); _CrawlSession docstring names the schedule-point counter and the normalized-only visited role |
+| 3 | Add the companion redirect-heavy budget test and the dedup characterization test | Completed | 20261223-073539 | 20261223-073539 | test_crawler_integration.py: redirect-heavy budget test (BFS stop scheduled=3 persisted=3 max_pages=3, persisted == max_pages, calls within 2 * max_pages); test_crawler_redirects.py: variant-dedup characterization test (landing fetched exactly once). Adaptation: the redirect test drives the hop from a linked page because a redirecting start page exposes no links, and the hop resolver already normalizes final URLs (trailing-slash and fragment forms), so the dedup pins the canonical add |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-073539 | 20261223-073539 | Targeted pytest 72 passed (integration/redirects/retry_boundary); ruff check/format pass; mypy clean on orchestrator.py; batch full suite re-run before commit. Deploy hand-off stays with the user approval gate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

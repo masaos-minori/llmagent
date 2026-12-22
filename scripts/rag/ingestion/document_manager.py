@@ -15,13 +15,19 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
+from datetime import UTC, datetime
 
 from db.helper import SQLiteHelper
 from db.models import RagConsistencyReport
 from db.rag_consistency import check_rag_consistency, is_consistent
 from shared.logger import Logger
 
-from rag.ingestion.etag_manager import StoredFreshness, read_stored_freshness
+from rag.ingestion.etag_manager import (
+    InvalidIncomingTimestampError,
+    InvalidStoredTimestampError,
+    StoredFreshness,
+    read_stored_freshness,
+)
 from rag.utils import is_local_file_url
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log")
@@ -65,22 +71,28 @@ class DocumentManager:
         force: bool,
         etag: str | None,
         last_modified: str | None,
-    ) -> tuple[int, bool, bool]:
+        *,
+        new_fetched_at: str | None = None,
+    ) -> tuple[int, bool, bool, bool]:
         """Handle an existing document case.
 
         Returns:
-            Tuple of (existing_doc_id, skip_flag, replace_chunks_flag)
-            - When force=True: (existing_doc_id, False, True) — caller should delete then proceed
-            - When force=False and validators present and equal: (existing_doc_id, True, False) — skip
-            - When force=False and file changed: (existing_doc_id, False, True) — caller should delete then proceed
+            Tuple of (existing_doc_id, skip_flag, replace_chunks_flag, stale_candidate)
+            - When force=True: (existing_doc_id, False, True, False) — caller should delete then proceed
+            - When force=False and validators present and equal: (existing_doc_id, True, False, False) — skip
+            - When force=False and file changed: (existing_doc_id, False, True, False) — caller should delete then proceed
+            - stale_candidate is True only on the HTTP replace route: the incoming
+              generation is older than the stored row (pre-check hint computed from
+              this call's single freshness read; the in-transaction guard stays the
+              authority). None new_fetched_at means no verdict information: False.
         """
         if force:
-            return existing_doc_id, False, True
+            return existing_doc_id, False, True, False
         stored: StoredFreshness | None = read_stored_freshness(
             self._db, existing_doc_id
         )
         if stored is None:
-            return existing_doc_id, False, False
+            return existing_doc_id, False, False, False
         if is_local_file_url(url):
             if self._is_file_unchanged(
                 stored.etag, stored.last_modified, etag, last_modified
@@ -90,13 +102,13 @@ class DocumentManager:
                     url,
                     extra={"stage_name": "ingester"},
                 )
-                return existing_doc_id, True, False
+                return existing_doc_id, True, False, False
             logger.info(
                 "file:// changed — auto re-ingesting: %s",
                 url,
                 extra={"stage_name": "ingester"},
             )
-            return existing_doc_id, False, True
+            return existing_doc_id, False, True, False
 
         if (
             self._has_validator(stored.etag, stored.last_modified)
@@ -104,11 +116,16 @@ class DocumentManager:
             and stored.etag == etag
             and stored.last_modified == last_modified
         ):
-            return existing_doc_id, True, False
+            return existing_doc_id, True, False, False
 
         # No freshness write here: freshness lands atomically in
         # TransactionManager.commit's replace branch (raging002).
-        return existing_doc_id, False, True
+        return (
+            existing_doc_id,
+            False,
+            True,
+            self._stale_candidate(stored, new_fetched_at),
+        )
 
     @staticmethod
     def _has_validator(*validators: str | None) -> bool:
@@ -126,6 +143,41 @@ class DocumentManager:
         if not DocumentManager._has_validator(existing_etag, new_etag):
             return False
         return existing_etag == new_etag
+
+    @staticmethod
+    def _stale_candidate(stored: StoredFreshness, new_fetched_at: str | None) -> bool:
+        """Return True when the incoming generation is older than the stored row.
+
+        Mirrors the guard contract in etag_manager without a second read: None
+        new_fetched_at yields False (no verdict information); an empty string
+        raises ValueError; unparseable timestamps raise
+        InvalidIncomingTimestampError / InvalidStoredTimestampError; the compare
+        is strict new_dt < stored_dt; an empty stored fetched_at yields False.
+        """
+        if new_fetched_at is None:
+            return False
+        if not new_fetched_at:
+            raise ValueError("new_fetched_at must be a non-empty string")
+        try:
+            new_dt = datetime.fromisoformat(new_fetched_at.replace("Z", "+00:00"))
+            if new_dt.tzinfo is None:
+                new_dt = new_dt.replace(tzinfo=UTC)
+        except ValueError:
+            raise InvalidIncomingTimestampError(
+                f"Invalid incoming timestamp: {new_fetched_at}"
+            )
+        stored_fetched_at = stored.fetched_at
+        if not stored_fetched_at:
+            return False
+        try:
+            stored_dt = datetime.fromisoformat(stored_fetched_at.replace("Z", "+00:00"))
+            if stored_dt.tzinfo is None:
+                stored_dt = stored_dt.replace(tzinfo=UTC)
+        except ValueError:
+            raise InvalidStoredTimestampError(
+                f"Invalid stored timestamp: {stored_fetched_at}"
+            )
+        return new_dt < stored_dt
 
     def delete_existing_document(self, doc_id: int) -> None:
         """Delete a document and its chunks_vec rows; documents delete cascades to chunks."""
@@ -192,15 +244,20 @@ class DocumentStore:
         *,
         etag: str | None = None,
         last_modified: str | None = None,
-    ) -> tuple[int | None, bool, bool]:
+        new_fetched_at: str | None = None,
+    ) -> tuple[int | None, bool, bool, bool]:
         """Decide how the caller should handle the documents row for this URL.
 
-        Returns a ``(doc_id, skip, replace)`` tuple: ``(None, False, False)`` when the URL
-        is not registered yet (the caller inserts it), ``(None, True, False)`` when it is
-        registered and no re-ingestion is needed, ``(doc_id, False, True)`` when the
-        existing document must be replaced, and ``(doc_id, False, False)`` when the
-        existing document is reused as-is. The row itself is written by the caller
-        (insert or TransactionManager.commit), never here.
+        Returns a ``(doc_id, skip, replace, stale_candidate)`` tuple: ``(None, False,
+        False, False)`` when the URL is not registered yet (the caller inserts it),
+        ``(None, True, False, False)`` when it is registered and no re-ingestion is
+        needed, ``(doc_id, False, True, stale_candidate)`` when the existing document
+        must be replaced, and ``(doc_id, False, False, False)`` when the existing
+        document is reused as-is. ``stale_candidate`` is True only on a replace route
+        whose incoming generation is older than the stored row (a pre-check hint from
+        the decision's single freshness read; the in-transaction guard stays the
+        authority). The row itself is written by the caller (insert or
+        TransactionManager.commit), never here.
         """
         if not self.validate_lang(lang):
             raise ValueError(
@@ -212,19 +269,22 @@ class DocumentStore:
         ).fetchone()
         if existing_row:
             existing_doc_id: int = existing_row[0]
-            doc_id, skip, replace = self._doc_mgr.handle_existing_document(
-                url,
-                existing_doc_id,
-                force,
-                etag,
-                last_modified,
+            doc_id, skip, replace, stale_candidate = (
+                self._doc_mgr.handle_existing_document(
+                    url,
+                    existing_doc_id,
+                    force,
+                    etag,
+                    last_modified,
+                    new_fetched_at=new_fetched_at,
+                )
             )
             if skip:
-                return None, True, False
+                return None, True, False, False
             if replace:
-                return existing_doc_id, False, True
-            return existing_doc_id, False, False
-        return None, False, False
+                return existing_doc_id, False, True, stale_candidate
+            return existing_doc_id, False, False, False
+        return None, False, False, False
 
     def insert(
         self,

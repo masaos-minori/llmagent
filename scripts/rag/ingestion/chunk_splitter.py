@@ -48,6 +48,7 @@ from rag.ingestion.pipeline_utils import (
     compute_chunk_generation_id,
     leftover_temp_files,
     manifest_path,
+    map_failure_class,
     pointer_path,
     read_crawl_json,
     read_pointer,
@@ -112,21 +113,6 @@ class ChunkRunResult:
     skipped: int = 0
     failed: int = 0
     failures: dict[Path, IngestionFailureReason] = field(default_factory=dict)
-
-
-def _map_failure_class(exc: BaseException) -> IngestionFailureReason:
-    """Map a raised exception to its chunk-stage ``IngestionFailureReason``.
-
-    The failure-bearing paths map to their dedicated reason; ``TokenizationError``
-    and any other exception fall back to ``UNEXPECTED_FAILURE``.
-    """
-    if isinstance(exc, OSError):
-        return IngestionFailureReason.STORAGE_FAILED
-    if isinstance(exc, ChunkFormatError):
-        return IngestionFailureReason.PARSE_FAILED
-    if isinstance(exc, PipelineValidationError):
-        return IngestionFailureReason.VALIDATION_FAILED
-    return IngestionFailureReason.UNEXPECTED_FAILURE
 
 
 def _require_int(cfg: dict, key: str, *, default: int | None = None) -> int:
@@ -259,7 +245,7 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
                 count = self.process_file(path, force)
             except Exception as e:
                 logger.exception("process_file failed: %s: %s", path, e)
-                yield FileOutcome(path, "failed", reason=_map_failure_class(e))
+                yield FileOutcome(path, "failed", reason=map_failure_class(e))
                 continue
             if count > 0:
                 yield FileOutcome(path, "processed", chunk_count=count)

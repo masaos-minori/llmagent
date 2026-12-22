@@ -39,9 +39,6 @@ logger = logging.getLogger(__name__)
 _ACCEPTED_CONTENT_TYPES: frozenset[str] = frozenset(
     {"text/html", "application/xhtml+xml"}
 )
-# Documented default body bound; the required-key pins make the key mandatory,
-# the default keeps the rollback path (an old config file) running.
-_DEFAULT_MAX_BODY_BYTES = 2097152
 
 
 @dataclass(frozen=True)

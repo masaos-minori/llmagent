@@ -63,8 +63,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add map_failure_class with the httpx branch | Pending | — | — | Land after the enums sibling document |
-| 2 | Run the validation sequence (`rules/toolchain.md`) incl. `uv run lint-imports` | Pending | — | — | |
+| 1 | Add map_failure_class with the httpx branch | Completed | 20261223-074900 | 20261223-074900 | Added httpx import, rag.enums/rag.exceptions extension, FailedEntry alias with consumer comment, and map_failure_class with the httpx branch before the fallback |
+| 2 | Run the validation sequence (`rules/toolchain.md`) incl. `uv run lint-imports` | Completed | 20261223-074900 | 20261223-074900 | lint-imports 10 kept 0 broken; ruff/mypy clean; targeted pytest 195 passed; gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

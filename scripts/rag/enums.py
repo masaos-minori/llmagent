@@ -46,3 +46,4 @@ class IngestionFailureReason(StrEnum):
     STORAGE_FAILED = "storage_failed"
     UNEXPECTED_FAILURE = "unexpected_failure"
     GROUP_VALIDATION_FAILED = "group_validation_failed"
+    EMBEDDING_PARTIAL_FAILURE = "embedding_partial_failure"

@@ -16,7 +16,7 @@ Pipeline position: crawler -> chunk_splitter -> ingester
 import argparse
 import sqlite3
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -39,7 +39,11 @@ from rag.ingestion.chunk_grouping import ChunkGeneration, ChunkGroupingStrategy
 from rag.ingestion.document_manager import DocumentManager, DocumentStore
 from rag.ingestion.embedding import ChunkFactory, EmbeddingService
 from rag.ingestion.file_routing import FileRouter, RoutingResult, RoutingStatus
-from rag.ingestion.pipeline_utils import ChunkReadCache, select_active_chunk_files
+from rag.ingestion.pipeline_utils import (
+    ChunkReadCache,
+    FailedEntry,
+    select_active_chunk_files,
+)
 from rag.ingestion.transaction_commit import CommitResult, TransactionManager
 from rag.models_data import PreparedChunk
 from rag.utils import is_local_file_url
@@ -66,11 +70,22 @@ class IngestUrlResult:
     skipped: bool
     n_embed_failed: int = 0
     failure_reason: IngestionFailureReason | None = None
+    stale: bool = False
+    embedded_chunks: int = 0
 
     @staticmethod
-    def skip(url: str) -> "IngestUrlResult":
-        """Return a skipped result for a URL."""
-        return IngestUrlResult(url=url, n_success=0, n_failed=0, skipped=True)
+    def skip(
+        url: str, stale: bool = False, embedded_chunks: int = 0
+    ) -> "IngestUrlResult":
+        """Return a skipped result; `stale` marks a stale-generation skip."""
+        return IngestUrlResult(
+            url=url,
+            n_success=0,
+            n_failed=0,
+            skipped=True,
+            stale=stale,
+            embedded_chunks=embedded_chunks,
+        )
 
     @staticmethod
     def validation_failure(url: str, chunk_files: list[Path]) -> "IngestUrlResult":
@@ -134,7 +149,7 @@ class RejectedFileEntry:
 
 @dataclass(frozen=True)
 class IngestionRunSummary:
-    """Run-level ingestion outcome: counters, grouping rejections, verification state, report."""
+    """Run-level ingestion outcome; the stale counters split chunks_skipped."""
 
     groups_processed: int
     groups_succeeded: int
@@ -143,6 +158,9 @@ class IngestionRunSummary:
     chunks_failed: int
     chunks_embed_failed: int
     chunks_skipped: int
+    chunks_skipped_stale_prechecked: int
+    chunks_skipped_stale_embedded: int
+    chunks_embed_discarded: int
     chunks_rolled_back: int
     routing_failures: int
     rejected_files: tuple[RejectedFileEntry, ...]
@@ -243,7 +261,7 @@ class RagIngester:
     def ingest_all(
         self,
         force: bool = False,
-        on_ingest_complete=None,
+        on_ingest_complete: Callable[[], None] | None = None,
         *,
         capacity: RevalidationTracker | None = None,
     ) -> IngestionRunSummary:
@@ -418,17 +436,27 @@ class RagIngester:
         last_modified = first_data.last_modified
         chunking_strategy = first_data.chunking_strategy
 
-        doc_id, skip, replace = doc_store.decide_existing_document(
+        doc_id, skip, replace, stale_candidate = doc_store.decide_existing_document(
             url,
             lang,
             force,
             etag=etag,
             last_modified=last_modified,
+            new_fetched_at=first_data.fetched_at,
         )
         if skip:
             logger.info("already registered, skipping", extra={"url": url})
             self._record_routing(self._file_router.route(chunk_files, []))
             return IngestUrlResult.skip(url)
+
+        if replace and stale_candidate:
+            logger.warning(
+                "stale generation skipped before embedding: %s",
+                url,
+                extra={"url": url, "stage_name": "ingester"},
+            )
+            self._record_routing(self._file_router.route(chunk_files, []))
+            return IngestUrlResult.skip(url, stale=True)
 
         effective_doc_id = doc_id if doc_id is not None else -1
         # The id the result log reports: the decision's id until a commit writes a row.
@@ -469,13 +497,28 @@ class RagIngester:
                 logger.warning(
                     "stale generation skipped: keeping stored content for %s",
                     url,
-                    extra={"url": url, "stage_name": "ingester"},
+                    extra={
+                        "url": url,
+                        "stage_name": "ingester",
+                        "embedded_discarded": len(prepared_chunks),
+                    },
                 )
-                return IngestUrlResult.skip(url)
+                IngestUrlResult.log_ingestion_result(
+                    commit_result.doc_id,
+                    url,
+                    0,
+                    len(chunk_files),
+                    0,
+                    embed_failed,
+                )
+                return IngestUrlResult.skip(
+                    url, stale=True, embedded_chunks=len(prepared_chunks)
+                )
             logged_doc_id = commit_result.doc_id
         else:
-            failed_all = [
-                (p, "embedding_partial_failure") for p in prepared_paths
+            failed_all: list[FailedEntry] = [
+                (p, IngestionFailureReason.EMBEDDING_PARTIAL_FAILURE.value, None)
+                for p in prepared_paths
             ] + failed_paths
             self._record_routing(self._file_router.route([], failed_all))
 
@@ -551,15 +594,16 @@ class RagIngester:
         self._record_routing(self._file_router.route(prepared_paths, []))
         return result
 
-    def _route_group_failed(self, failed_paths: Sequence[tuple[Path, str]]) -> None:
+    def _route_group_failed(
+        self, failed_paths: Sequence[tuple[Path, str] | FailedEntry]
+    ) -> None:
         """Move every file of a rejected group to failed/ with .error.json metadata."""
         if not failed_paths:
             return
-        self._record_routing(
-            self._file_router.route(
-                [], [(path, reason) for path, reason in failed_paths]
-            )
-        )
+        entries: list[FailedEntry] = []
+        for path, reason, *detail_part in failed_paths:
+            entries.append((path, reason, detail_part[0] if detail_part else None))
+        self._record_routing(self._file_router.route([], entries))
 
     def _record_routing(self, results: list[RoutingResult]) -> None:
         """Record one route() result list into the run counters the summary reads."""
@@ -598,6 +642,15 @@ class RagIngester:
             chunks_failed=sum(r.n_failed for r in results),
             chunks_embed_failed=sum(r.n_embed_failed for r in results),
             chunks_skipped=sum(1 for r in results if r.skipped),
+            chunks_skipped_stale_prechecked=sum(
+                1 for r in results if r.skipped and r.stale and r.embedded_chunks == 0
+            ),
+            chunks_skipped_stale_embedded=sum(
+                1 for r in results if r.skipped and r.stale and r.embedded_chunks > 0
+            ),
+            chunks_embed_discarded=sum(
+                r.embedded_chunks for r in results if r.skipped and r.stale
+            ),
             chunks_rolled_back=self._rolled_back_chunks,
             routing_failures=sum(
                 1

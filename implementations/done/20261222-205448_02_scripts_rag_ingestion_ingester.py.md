@@ -76,10 +76,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add stale/embedded fields and the pre-check branch | Pending | — | — | Land after the row 1 document (decide contract) and ingestrev002 documents |
-| 2 | Report abort-path counts and extend the summary | Pending | — | — | |
-| 3 | Update the companion summary and mock-shape pins | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) incl. lint-imports and diff-cover | Pending | — | — | |
+| 1 | Add stale/embedded fields and the pre-check branch | Completed | 20261223-082341 | 20261223-082341 | stale/embedded_chunks fields, skip keyword extension, and pre-check branch landed after row 1 and the ingestrev002 documents as ordered. |
+| 2 | Report abort-path counts and extend the summary | Completed | 20261223-082341 | 20261223-082341 | Abort-path warning extra, log_ingestion_result call, and the three summary counters landed. |
+| 3 | Update the companion summary and mock-shape pins | Completed | 20261223-082341 | 20261223-082341 | TestStaleSkipCounters (3 pins incl. inserted-0/ log line and embedded_discarded extra via a capturing handler) and the seven mock shape updates landed; chunks_skipped pin stayed green. |
+| 4 | Run the validation sequence (`rules/toolchain.md`) incl. lint-imports and diff-cover | Completed | 20261223-082341 | 20261223-082341 | pytest 164+101 passed; ruff/mypy clean; lint-imports kept; diff-cover 95% overall. Adaptation: Plan's ~15-line estimate undercounted black's exploded-call expansion and ingester.py breached 32768 B; resolved by compressing only batch-added docstrings/comments (no behavior change) to 32582 B, keeping headroom for the ingestrev005 row; no split was needed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
