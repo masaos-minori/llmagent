@@ -69,6 +69,7 @@ None: `docs/` describes the synthetic `global:write` fallback as behavior (`agen
 - Private-name import is the recorded decision (recorded decision, UNK-01); it matches the existing convention inside `agent/` and the Issue's smallest-change instruction.
 - Label output equality assumes the constant's value equals the pinned string, which Step 2 confirms (`resource_scope.py:71` `= "global:write"`).
 - The broader private-name publicization question stays with the owner per the Issue's Out of Scope; this plan does not resolve it.
+- Alternative considered at Step 3a and not chosen: reuse `_effective_scopes` from `agent.tool_scheduler` (`scripts/agent/tool_scheduler.py:111`), which already applies the "write with no scopes gets the fallback" rule and is equivalent to the label's branch, so the recorder would carry no fallback logic at all and add no `shared` edge. It reaches into the scheduler's private helper and rewrites three lines instead of one literal, beyond the Issue's "reference the shared fallback constant" scope, so the recorded route stays; the owner may select it with UNK-01's alias override.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (False) |
@@ -114,7 +115,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Literal substitution plus import in `_dag_bucket_label` | Pending | — | — | |
+| 1 | Literal substitution plus import in `_dag_bucket_label` | In Progress | — | — |  |
 | 2 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -125,7 +126,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-172031_1_scripts_agent_tool_run_recorder.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -144,3 +145,5 @@ N/A: no release unit
 | REQ-001 | Required Changes; literal verified at `scripts/agent/tool_run_recorder.py:67`, constant verified at `scripts/shared/resource_scope.py:71`, import precedent at `scripts/agent/tool_scheduler.py:37` | `scripts/agent/tool_run_recorder.py` | Phase 1 | AC-1 | Validation plan row 4 | Confirmed by repository evidence |
 | REQ-002 | Required Changes (tests stay green) + Constraints (label text unchanged); pin verified at `tests/agent/test_tool_runner.py:2382`, recorder module verified to have no label pins (adversarial correction) | `scripts/agent/tool_run_recorder.py` | Phase 2 | AC-2 | Validation plan rows 1 and 2 | Confirmed by repository evidence |
 | REQ-003 | Constraints (no scheduler behavior change); import-edge safety verified at `scripts/shared/resource_scope.py:22-29` and `scripts/agent/tool_run_recorder.py:20-25` | `scripts/agent/tool_run_recorder.py` | Phase 2 | AC-3 | Validation plan row 3 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-172031 -->

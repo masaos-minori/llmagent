@@ -12,9 +12,9 @@ Medium
 ## Background
 Verified at current source (Step 2):
 - The two drifted claims are at `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md:75` ("when `execute_all_tool_calls()` ends, normally or by raising, history and the saved batch hold exactly one `role='tool'` row per declared call") and `:79` ("A call aborted by a `BaseException` (e.g. cancellation) never reaches the finalize step, so its row stays `pending`") (checked in Step 2).
-- `scripts/agent/tool_runner.py:662-666`: `except asyncio.CancelledError: raise` precedes `except BaseException:`, whose handler calls `finish(ToolCallStopReason.ROUND_NOT_COMPLETED)`; cancellation therefore never runs completion, so no rows are synthesized. Pinned by `tests/agent/test_tool_runner.py:1224` `test_cancellation_skips_completion_no_synthesized_rows`, asserting `save_phase_grouped.assert_not_called()` at `:1251` (checked in Step 2).
-- State vocabulary: `_recorded_call` writes `dispatch_starting` then `dispatched` via `_finalize_state` before the transport await (`scripts/agent/tool_runner.py:159-160`), so an aborted in-flight row is `dispatched`; `scripts/agent/workflow/tool_call_state_ops.py:134` `_STALE_OUTCOME_UNKNOWN_STATES = ("dispatched", "response_received")` (checked in Step 2).
-- `ROUND_INFLIGHT` reach: produced only by the non-`CancelledError` `BaseException` route (`tool_runner.py:664-666` → `tool_round_completion.py:111-121` → the dispatched partition at `:81`); e.g. `KeyboardInterrupt` mid-gather. Adversarial correction to the Issue's wording: the handler is a production-reachable route (not "no executed production path reaches it"), it is simply not the cancellation route. The Issue's test citation `tests/agent/test_tool_round_completion.py` does not reference `ROUND_INFLIGHT` (file exists, zero references); the actual unit-level pins are `tests/agent/test_tool_result_pairing.py:62` `:81` `:89` (`TestInFlightText`) (checked in Step 2).
+- `scripts/agent/tool_runner.py:674-681` (shifted from `:662-666` by 9ab9323f4): `except asyncio.CancelledError: raise` precedes `except BaseException:`, whose handler calls `finish(ToolCallStopReason.ROUND_NOT_COMPLETED)`; cancellation therefore never runs completion, so no rows are synthesized. Pinned by `tests/agent/test_tool_runner.py:1224` `test_cancellation_skips_completion_no_synthesized_rows`, asserting `save_phase_grouped.assert_not_called()` at `:1251` (checked in Step 2).
+- State vocabulary (adversarial correction, Step 3a): `_recorded_call` records `pending`, adds the id to `dispatched`, commits the audit intent, then writes `dispatch_starting` and `dispatched` before the transport await (`scripts/agent/tool_runner.py:157-163`, shifted by 9ab9323f4 and the audit-intent gate), and a propagating `BaseException` "leaves the row wherever dispatch stopped" (`:150-152`). An aborted row therefore stays in any of the four stale-scan states, not only `dispatched`: `scripts/agent/workflow/tool_call_state_ops.py:133-134` splits them into `_STALE_REPLAYABLE_STATES = ("pending", "dispatch_starting")` (never reached the wire, classified `interrupted`) and `_STALE_OUTCOME_UNKNOWN_STATES = ("dispatched", "response_received")` (classified `outcome_unknown`). The Issue's claim that the row is `dispatched` is too narrow (checked in Step 3a).
+- `ROUND_INFLIGHT` reach: produced only by the non-`CancelledError` `BaseException` route (`tool_runner.py:676-681` → `tool_round_completion.py:111-121` → the dispatched partition at `:81`); e.g. `KeyboardInterrupt` mid-gather. Adversarial correction to the Issue's wording: the handler is a production-reachable route (not "no executed production path reaches it"), it is simply not the cancellation route. The Issue's test citation `tests/agent/test_tool_round_completion.py` does not reference `ROUND_INFLIGHT` (file exists, zero references); the actual unit-level pins are `tests/agent/test_tool_result_pairing.py:62` `:81` `:89` (`TestInFlightText`) (checked in Step 2).
 - `uv run python tools/check_docs_consistency.py --domain agent` reports "No issues found" with the drift present, as the Issue claims (run in Step 2).
 
 ## Problem
@@ -24,11 +24,11 @@ Operators modeling tool-round failure from the docs expect a synthesized answer 
 toolrun001 deliberately changed the behavior and pinned it in tests; the docs page describing the same contract was not updated, and `check_docs_consistency` cannot see this class of claim drift.
 
 ## Implementation Intent
-Rewrite the two sentences of `agent_06_01`: a cancelled round synthesizes no rows (toolrun001's decision) and the exception propagates unchanged; an aborted dispatched call's row stays in the dispatch-stage states (`dispatched`/`response_received`) and is surfaced only workflow-side. Recorded decision on `ROUND_INFLIGHT` (recommendation; owner may override): keep the wording as reachable vocabulary and state its reach condition exactly as the code produces it — a non-`CancelledError` `BaseException` ending the gather with in-flight ids; stop-reason members are not added or removed.
+Rewrite the two sentences of `agent_06_01`: a cancelled round synthesizes no rows (toolrun001's decision) and the exception propagates unchanged; an aborted call's row stays at the last state it recorded (`pending`/`dispatch_starting`, classified replayable `interrupted`, or `dispatched`/`response_received`, classified `outcome_unknown`) and is surfaced only workflow-side. Recorded decision on `ROUND_INFLIGHT` (recommendation; owner may override): keep the wording as reachable vocabulary and state its reach condition exactly as the code produces it — a non-`CancelledError` `BaseException` ending the gather with in-flight ids; stop-reason members are not added or removed. The reach condition names the in-flight set as the code builds it: an id enters `dispatched_ids` when its pending row is recorded, before the audit-intent commit, so the outcome-unknown text covers every call that entered the dispatch path without a result.
 
 ## Requirements
 - `REQ-001`: The two invariant sentences state the shipped behavior: no synthesized rows on cancellation, exception propagates unchanged.
-- `REQ-002`: The dispatched-case paragraph names the actual dispatch-stage states (`dispatched`/`response_received`) instead of `pending`, and keeps the workflow-side attribution of `classify_stale_pending` / `build_turn_control_message`.
+- `REQ-002`: The dispatched-case paragraph names the actual stale-scan states instead of a bare `pending` (`pending`/`dispatch_starting` replayable, `dispatched`/`response_received` outcome-unknown), and keeps the workflow-side attribution of `classify_stale_pending` / `build_turn_control_message`.
 - `REQ-003`: The `ROUND_INFLIGHT` wording decision is recorded; if kept, its reach condition is cited exactly as the code produces it.
 - `REQ-004`: `uv run python tools/check_docs_consistency.py --domain agent` stays clean; docs content policy holds (contract statements, no code plumbing narration).
 
@@ -37,7 +37,7 @@ Rewrite the two sentences of `agent_06_01`: a cancelled round synthesizes no row
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md` | Modify: rewrite the two drifted invariant sentences (`:75` `:79`) and the dispatched-case paragraph; add the recorded `ROUND_INFLIGHT` decision sentence with its reach condition | REQ-001; REQ-002; REQ-003; the claims are contradicted by the shipped behavior | REQ-001; REQ-002; REQ-003 | `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md:75` `:79`; behavior truth `scripts/agent/tool_runner.py:662-666` `:159-160`, `scripts/agent/workflow/tool_call_state_ops.py:134` (checked in Step 2) | `tests/agent/test_tool_runner.py:1224-1251`; `tests/agent/test_tool_result_pairing.py:62-91` | Verified |
+| `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md` | Modify: rewrite the two drifted invariant sentences (`:75` `:79`) and the dispatched-case paragraph; add the recorded `ROUND_INFLIGHT` decision sentence with its reach condition | REQ-001; REQ-002; REQ-003; the claims are contradicted by the shipped behavior | REQ-001; REQ-002; REQ-003 | `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md:75` `:79`; behavior truth `scripts/agent/tool_runner.py:674-681` `:157-163`, `scripts/agent/workflow/tool_call_state_ops.py:133-134` (checked in Step 2) | `tests/agent/test_tool_runner.py:1224-1251`; `tests/agent/test_tool_result_pairing.py:62-91` | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -50,7 +50,7 @@ Rewrite the two sentences of `agent_06_01`: a cancelled round synthesizes no row
 
 ## Acceptance Criteria
 - AC-1 (REQ-001): `agent_06_01` no longer claims synthesized rows on cancellation or `pending` as the aborted-row state.
-- AC-2 (REQ-002): The dispatched-case paragraph names `dispatched`/`response_received`.
+- AC-2 (REQ-002): The dispatched-case paragraph names the four stale-scan states and their two classifications.
 - AC-3 (REQ-003): The recorded `ROUND_INFLIGHT` decision and reach condition appear in the page; no stop-reason member is added or removed.
 - AC-4 (REQ-004): `uv run python tools/check_docs_consistency.py --domain agent` reports "No issues found" after the change.
 
@@ -106,7 +106,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Docs rewrite (sentences, states, decision record) | Pending | — | — | |
+| 1 | Docs rewrite (sentences, states, decision record) | In Progress | — | — |  |
 | 2 | Docs consistency and validation gates | Pending | — | — | |
 
 ### Blocker Log
@@ -117,7 +117,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-171022_1_docs_23_agent_agent_06_01_tool-execution-and-approval-execution.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -133,7 +133,9 @@ N/A: no release unit
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Required Changes; drifted sentence verified at `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md:75`, behavior at `scripts/agent/tool_runner.py:662-666`, pin at `tests/agent/test_tool_runner.py:1224-1251` | `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md` | Phase 1 | AC-1 | Validation plan row 1 | Confirmed by repository evidence |
-| REQ-002 | Required Changes; `pending` claim at `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md:79`, actual states at `scripts/agent/tool_runner.py:159-160` and `scripts/agent/workflow/tool_call_state_ops.py:134` | `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md` | Phase 1 | AC-2 | Validation plan row 1 | Confirmed by repository evidence |
+| REQ-001 | Required Changes; drifted sentence verified at `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md:75`, behavior at `scripts/agent/tool_runner.py:674-681`, pin at `tests/agent/test_tool_runner.py:1224-1251` | `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md` | Phase 1 | AC-1 | Validation plan row 1 | Confirmed by repository evidence |
+| REQ-002 | Required Changes; `pending` claim at `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md:79`, actual states at `scripts/agent/tool_runner.py:157-163` and `scripts/agent/workflow/tool_call_state_ops.py:133-134` | `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md` | Phase 1 | AC-2 | Validation plan row 1 | Confirmed by repository evidence |
 | REQ-003 | Required Changes + Unresolved Questions; reach route `scripts/agent/tool_round_completion.py:81` `:111-121`; pins corrected to `tests/agent/test_tool_result_pairing.py:62-91` (the Issue cited `tests/agent/test_tool_round_completion.py`, which has no reference) | `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md` | Phase 1 | AC-3 | Validation plan row 1 | Confirmed by repository evidence |
 | REQ-004 | Constraints + Testing Expectations; checker verified clean at HEAD in Step 2 | `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md` | Phase 2 | AC-4 | Validation plan row 2 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-171022 -->

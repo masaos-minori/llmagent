@@ -5,7 +5,7 @@
 Low
 
 ## Scope
-- **In-Scope**: `_execute_with_dag` in `scripts/agent/tool_runner.py` (sort, flatten consumption, and return value removed; returns `None`; docstring names the persistence ordering owner); the `list[Any]` accumulations in `_run_plan_batches` and `_run_group_calls` that have no consumer once the sort is gone; the `typing.Any` import in `scripts/agent/tool_runner.py` (becomes unused, trimmed); the 21 return-value reader call sites in `tests/agent/test_tool_runner.py` rewritten to read `collected`; the ordering pins removed from `tests/agent/test_tool_runner.py` and held in `tests/agent/test_tool_round_completion.py`.
+- **In-Scope**: `_execute_with_dag` in `scripts/agent/tool_runner.py` (sort, flatten consumption, and return value removed; returns `None`; docstring names the persistence ordering owner); the `list[Any]` accumulations in `_run_plan_batches` and `_run_group_calls` and the `call_order` map in `_execute_with_dag` that have no consumer once the sort is gone; the `typing.Any` import in `scripts/agent/tool_runner.py` (becomes unused, trimmed); the 21 return-value reader call sites in `tests/agent/test_tool_runner.py` rewritten to read `collected`; the ordering pins removed from `tests/agent/test_tool_runner.py` and held in `tests/agent/test_tool_round_completion.py`.
 - **Out-of-Scope**: the merge algorithm itself (`_merge_in_declared_order`); DAG scheduling semantics and `build_execution_groups()`; `_recorded_call`'s return shape (still the row producer that inserts into `collected`, and still read by tests that call it directly); `execute_all_tool_calls`'s docstring (its "original order" statement is about the persisted round, which stays true); documentation (`docs/` already attributes the ordering guarantee to the round — see Documentation Impact).
 - **Dependencies**: `N/A: none` — the predecessor Issue named in Background is landed, so it is the reason this Issue exists, not an ordering dependency.
 
@@ -17,6 +17,7 @@ Verified at current source (Step 2):
 - Adversarial correction to the Issue's scope size: the tests do not merely "pin a value" in the ordering assertions — 21 call sites in `tests/agent/test_tool_runner.py` read the return value (list-length, error-row, marker, and pairing assertions), of which 14 pass `collected={}` inline and must introduce a local dict to observe results at all. Order-dependent assertions exist at `:524-525`, `:1009-1012`, `:1210`, `:3395` (feeds `_collect_tool_result_msgs`). The Issue's Required Changes (relocate ordering assertions) understates the rewrite; the deletion route is only viable if all 21 reader sites are converted to `collected` reads.
 - Adversarial correction to the Issue's Acceptance Criterion "Round-completion tests assert declared order": that criterion is already satisfied today by `tests/agent/test_tool_round_completion.py:44-82`, including out-of-order inputs (`:78-79`). So relocation means removal plus retained existing coverage, not a new duplicate assertion (recorded decision, owner override option in Unknowns).
 - Helper-consumer check: `_run_plan_batches` (`:515-552`) and `_run_group_calls` (`:187-210`) return lists consumed only by the runner's sort; no test calls them directly (only a prose comment reference at `tests/agent/test_tool_runner.py:1387`). Under the deletion route their accumulations and annotations become dead, so they are in scope.
+- Adversarial correction (Step 3a, this pass): `call_order = {pc.call_id: i ...}` (`scripts/agent/tool_runner.py:597`) has no reader except the sort (`:599`), so it is dead once the sort goes and is deleted in the same step; the line numbers of the sort and the return are now `:599` and `:614`, and the 21 reader sites were re-counted at current source (same lines).
 - Import consequence: `typing.Any` in `scripts/agent/tool_runner.py:17` is used only by the three `list[Any]` annotations and locals (`:194` `:200` `:522` `:527`); removing them leaves an unused import that ruff flags (checked in Step 2).
 - Documentation: `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md:75` already states the ordering guarantee as a property of the round (`history and the saved batch hold exactly one role='tool' row per declared call, in the original call order`), consistent with deletion; `docs/23_agent/agent_13_reference-api-generated.md:254` lists only the public `execute_all_tool_calls` (private helpers are not generated), so the Issue's "Documentation Impact: None expected" holds (checked in Step 2).
 - Path A: 3 target rows (≤3-file threshold), no docs row.
@@ -34,7 +35,7 @@ Recorded decisions (recommendations; owner may override — see Unknowns):
 - Tests read results through `collected`, keyed by call id, preserving each test's original intent (error-row markers, guard-trip counts, pairing). Order-sensitive assertions that no longer have a production basis are removed from the runner module; declared-order coverage stays in the round-completion module where it already exists.
 
 ## Requirements
-- `REQ-001`: `_execute_with_dag` performs no ordering work and returns nothing; its docstring states that persisted declared order is owned by `complete_round`. `_run_plan_batches` and `_run_group_calls` no longer accumulate a list for an unused return.
+- `REQ-001`: `_execute_with_dag` performs no ordering work (the sort and its `call_order` map are deleted) and returns nothing; its docstring states that persisted declared order is owned by `complete_round`. `_run_plan_batches` and `_run_group_calls` no longer accumulate a list for an unused return.
 - `REQ-002`: The declared-order persistence guarantee is unchanged and still proven by the round-completion tests; `state.collected` insertion semantics are unchanged (rows are still produced by `_recorded_call` and inserted by the same code path).
 - `REQ-003`: Every test that previously read the return value observes results through `collected`; no assertion depends on the runner producing declared order.
 - `REQ-004`: Declared-order coverage remains asserted in `tests/agent/test_tool_round_completion.py` (existing pins, out-of-order input case included); `tests/agent/test_tool_runner.py` keeps no ordering pin.
@@ -45,7 +46,7 @@ Recorded decisions (recommendations; owner may override — see Unknowns):
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/tool_runner.py` | Modify: remove the sort and the returned list from `_execute_with_dag` (returns `None`), make `_run_plan_batches` and `_run_group_calls` return `None`, add the docstring ownership sentence, trim the now-unused `typing.Any` import | REQ-001; REQ-005; the unused return is the issue's deletion-first target | REQ-001; REQ-005 | `scripts/agent/tool_runner.py:588` `:601` sort/return; no consumer at the production call site `:654`; helper annotations `:194` `:522`; import `:17` (checked in Step 2) | `tests/agent/test_tool_runner.py` | Verified |
+| `scripts/agent/tool_runner.py` | Modify: remove the sort and the returned list from `_execute_with_dag` (returns `None`), make `_run_plan_batches` and `_run_group_calls` return `None`, add the docstring ownership sentence, trim the now-unused `typing.Any` import; delete the `call_order` map that only the sort reads | REQ-001; REQ-005; the unused return is the issue's deletion-first target | REQ-001; REQ-005 | `scripts/agent/tool_runner.py:597` `:599` `:614` call_order/sort/return; no consumer at the production call site `:654`; helper annotations `:194` `:522`; import `:17` (checked in Step 2) | `tests/agent/test_tool_runner.py` | Verified |
 | `tests/agent/test_tool_runner.py` | Modify: convert the 21 return-value reader sites to `collected` reads (14 need a local `collected` dict), remove the runner-side ordering assertions | REQ-003; the tests are the only current readers of the value being removed | REQ-003 | 21 reader sites enumerated in Step 2 (`:337` `:443` `:491` `:519` `:1004` `:1204` `:2564` `:2589` `:2616` `:2635` `:2684` `:2780` `:2797` `:2811` `:2825` `:2904` `:2932` `:2952` `:3172` `:3188` `:3394`); order-dependent assertions `:524-525` `:1009-1012` `:1210` `:3395` | itself | Verified |
 | `tests/agent/test_tool_round_completion.py` | Keep and confirm: existing declared-order pins are the relocated coverage; add one pin only if the owner chooses the add route (UNK-01) | REQ-004; the owning module already proves the guarantee, so relocation is by removal | REQ-004 | `tests/agent/test_tool_round_completion.py:44-82` (out-of-order case `:78-79`) (checked in Step 2) | itself | Verified |
 
@@ -125,8 +126,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Runner deletion (sort/return, helper accumulations, import trim) | Pending | — | — | |
-| 2 | Test reader sites rewritten to `collected`; ordering pins held in round-completion module | Pending | — | — | |
+| 1 | Runner deletion (sort/return, helper accumulations, import trim) | In Progress | — | — |  |
+| 2 | Test reader sites rewritten to `collected`; ordering pins held in round-completion module | In Progress | — | — |  |
 | 3 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -137,7 +138,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-171501_1_scripts_agent_tool_runner.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-171501_3_tests_agent_test_tool_round_completion.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -158,3 +160,5 @@ N/A: no release unit
 | REQ-003 | Required Changes + Testing Expectations; 21 reader sites enumerated in Step 2 (issue states only ordering pins — scope understated, corrected in Background) | `tests/agent/test_tool_runner.py` | Phase 2 | AC-3 | Validation plan row 1 | Confirmed by repository evidence |
 | REQ-004 | Acceptance Criteria; existing pins verified at `tests/agent/test_tool_round_completion.py:44-82` | `tests/agent/test_tool_round_completion.py` | Phase 2 | AC-4 | Validation plan row 2 | Confirmed by repository evidence |
 | REQ-005 | Constraints (no behavior change) + toolchain gates; unused-import consequence verified at `scripts/agent/tool_runner.py:17` | `scripts/agent/tool_runner.py` | Phase 1 | AC-5 | Validation plan row 3 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-171501 -->

@@ -5,17 +5,17 @@
 Low
 
 ## Scope
-- **In-Scope**: the two citation fragments in the `_recorded_call` docstring of `scripts/agent/tool_runner.py` (`:135` `:136`); no other text in that docstring.
+- **In-Scope**: the two citation fragments in the `_recorded_call` docstring of `scripts/agent/tool_runner.py` (`:136` `:137`); no other text in that docstring.
 - **Out-of-Scope**: repo-wide sweeps of in-source line-number citations (only this verified site changes); creating or extending a gate for in-source references (the Issue's explicit constraint — `tools/detect_stale_references.py` stays scoped to open `implementations/*.md` procedures); the adjacent line-number citation in `scripts/agent/tool_preparation.py`'s own `_reject()` docstring (`scripts/agent/tool_runner.py:92-102`), recorded below as an adjacent finding; behavior, tests, and `docs/`.
 - **Dependencies**: `rules/tool-gates.md` gate-scope row for `detect_stale_references.py` is the reason nothing catches this class today — a policy reference, not an ordering dependency; no Plan or Issue dependency.
 
 ## Background
 Verified at current source (Step 2):
-- `scripts/agent/tool_runner.py:135` reads "(scripts/agent/tool_preparation.py:37)" inside the `_recorded_call` docstring (function begins `:127`); `scripts/agent/tool_preparation.py:37` is `from agent.context import AgentContext` inside the `if TYPE_CHECKING:` block (`:36-38`) — not the error-row producer. The Issue's claim is correct as stated (the cited line is a `TYPE_CHECKING` import; the Issue named the `ApprovalGrant` import, which is the adjacent line `:38`).
+- `scripts/agent/tool_runner.py:136` reads (shifted by one line since approval) "(scripts/agent/tool_preparation.py:37)" inside the `_recorded_call` docstring (function begins `:127`, the docstring `:132-155`); `scripts/agent/tool_preparation.py:37` is `from agent.context import AgentContext` inside the `if TYPE_CHECKING:` block (`:36-38`) — not the error-row producer. The Issue's claim is correct as stated (the cited line is a `TYPE_CHECKING` import; the Issue named the `ApprovalGrant` import, which is the adjacent line `:38`).
 - The symbol that produces the preparation failure row is `_reject()` (`scripts/agent/tool_preparation.py:197`), returning the `_PrepFailure` alias (`:68`, `tuple[str, str, dict, str, bool, str]`) — the same six-field shape `_recorded_call` returns (`scripts/agent/tool_runner.py:131`). So the symbol-based citation is `scripts/agent/tool_preparation.py::_reject()` with the `_PrepFailure` shape named.
-- `scripts/agent/tool_runner.py:136` cites `plans/20261023-004538_plan.md`; `ls plans/` has no such file and the plan lives at `plans/done/20261023-004538_plan.md` (verified). Existing source citations already use the archived form (e.g. `scripts/mcp_servers/git/write_protection_pipeline.py:84`, `scripts/mcp_servers/git/git_models.py:160`), so the corrected path matches convention.
+- `scripts/agent/tool_runner.py:137` cites `plans/20261023-004538_plan.md`; `ls plans/` has no such file and the plan lives at `plans/done/20261023-004538_plan.md` (verified). Existing source citations already use the archived form (e.g. `scripts/mcp_servers/git/write_protection_pipeline.py:84`, `scripts/mcp_servers/git/git_models.py:160`), so the corrected path matches convention.
 - Gate scope confirmed: no gate inspects in-source citations. `rules/tool-gates.md:32` maps `detect_stale_references.py` to open `implementations/*.md` procedures only; `uv run python tools/check_docstrings.py` reports "no new violations (238 grandfathered in the baseline)" at HEAD, i.e. the current broken citation passes the docstring gate (checked in Step 2). `fix_docstring_paths.py` repairs module-header path lines, not body citations.
-- Adjacent finding (out of scope): `scripts/agent/tool_preparation.py`'s `_reject()` docstring itself cites `scripts/agent/tool_runner.py:92-102`, the same rot class. `skills/DESIGN.md:128-132` states the no-line-numbers policy for design documents; the Issue's "conflict with the repository's no-source-line-numbers policy" is an extension of that policy to source docstrings, which the policy text does not cover. This Plan fixes the verified site as the Issue requests and does not claim a policy violation at the source level.
+- Adjacent finding (out of scope; Step 3a update): the cited range `scripts/agent/tool_runner.py:92-102` now lands on `_commit_intent` (the audit-intent commit added by auditsql004), so the `_reject()` docstring citation at `scripts/agent/tool_preparation.py:201` points at a different function than the one it meant. `scripts/agent/tool_preparation.py`'s `_reject()` docstring itself cites `scripts/agent/tool_runner.py:92-102`, the same rot class. `skills/DESIGN.md:128-132` states the no-line-numbers policy for design documents; the Issue's "conflict with the repository's no-source-line-numbers policy" is an extension of that policy to source docstrings, which the policy text does not cover. This Plan fixes the verified site as the Issue requests and does not claim a policy violation at the source level.
 - Path A: 1 target row.
 
 ## Problem
@@ -40,7 +40,7 @@ Recorded decisions (recommendations; owner may override — see Unknowns):
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/tool_runner.py` | Modify: rewrite the two citation fragments in the `_recorded_call` docstring (`:135` `:136`) — symbol-based producer reference and archived plan path | REQ-001; REQ-002; both citations are verified broken at HEAD | REQ-001; REQ-002; REQ-003 | `scripts/agent/tool_runner.py:135` `:136`; producer symbol `scripts/agent/tool_preparation.py:197` `_reject()` and alias `:68` `_PrepFailure`; `TYPE_CHECKING` block `:36-38`; archived plan `plans/done/20261023-004538_plan.md` (checked in Step 2) | none (docstring-only; the Issue's Testing Expectations are `None`) | Verified |
+| `scripts/agent/tool_runner.py` | Modify: rewrite the two citation fragments in the `_recorded_call` docstring (`:136` `:137`) — symbol-based producer reference and archived plan path | REQ-001; REQ-002; both citations are verified broken at HEAD | REQ-001; REQ-002; REQ-003 | `scripts/agent/tool_runner.py:136` `:137`; producer symbol `scripts/agent/tool_preparation.py:197` `_reject()` and alias `:68` `_PrepFailure`; `TYPE_CHECKING` block `:36-38`; archived plan `plans/done/20261023-004538_plan.md` (checked in Step 2) | none (docstring-only; the Issue's Testing Expectations are `None`) | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -106,7 +106,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Docstring citation rewrite (symbol + archived plan path) | Pending | — | — | |
+| 1 | Docstring citation rewrite (symbol + archived plan path) | In Progress | — | — |  |
 | 2 | Deploy hand-off and fast gates | Pending | — | — | |
 
 ### Blocker Log
@@ -117,7 +117,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-171934_1_scripts_agent_tool_runner.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -133,6 +133,8 @@ N/A: no release unit
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Required Changes; broken line verified at `scripts/agent/tool_runner.py:135` against `scripts/agent/tool_preparation.py:36-38`; producer symbol verified at `scripts/agent/tool_preparation.py:197` `:68` | `scripts/agent/tool_runner.py` | Phase 1 | AC-1 | Validation plan row 1 | Confirmed by repository evidence |
+| REQ-001 | Required Changes; broken line verified at `scripts/agent/tool_runner.py:136` against `scripts/agent/tool_preparation.py:36-38`; producer symbol verified at `scripts/agent/tool_preparation.py:197` `:68` | `scripts/agent/tool_runner.py` | Phase 1 | AC-1 | Validation plan row 1 | Confirmed by repository evidence |
 | REQ-002 | Required Changes; broken path verified at `scripts/agent/tool_runner.py:136`, archived file verified at `plans/done/20261023-004538_plan.md` | `scripts/agent/tool_runner.py` | Phase 1 | AC-2 | Validation plan row 1 | Confirmed by repository evidence |
 | REQ-003 | Constraints (docstring text only, no new gate); gate scope verified at `rules/tool-gates.md:32` and the live `check_docstrings.py` result | `scripts/agent/tool_runner.py` | Phase 1, Phase 2 | AC-3 | Validation plan row 1 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-171934 -->

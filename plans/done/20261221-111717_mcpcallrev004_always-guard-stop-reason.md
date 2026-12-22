@@ -11,12 +11,13 @@ Low
 
 ## Background
 Verified at current source (Step 2):
-- `scripts/agent/tool_runner.py:670` ends the normal path with `await finish(ToolCallStopReason.GUARD_STOP)` regardless of guard state; `finish` is the closure at `:638` that calls `complete_round`. The Issue is correct.
-- The trip sites are `scripts/agent/tool_runner.py:203` (`_run_group_calls`, sequential group break) and `:547` (`_run_plan_batches`, post-batch break), both via `guard.scan_empty_result_repeat()`, which is a pure scan that records nothing (`scripts/agent/tool_loop_guard.py:233-240`); the guard hint is written only by `check_empty_result_repeat` (`:242-258`) after the round. So the fact "the guard tripped during this round" is currently not held anywhere (checked in Step 2).
+- `scripts/agent/tool_runner.py:682` ends the normal path with `await finish(ToolCallStopReason.GUARD_STOP)` regardless of guard state; `finish` is the closure at `:650` that calls `complete_round`. The Issue is correct.
+- The trip sites are `scripts/agent/tool_runner.py:206` (`_run_group_calls`, sequential group break) and `:558` (`_run_plan_batches`, post-batch break), both via `guard.scan_empty_result_repeat()`, which is a pure scan that records nothing (`scripts/agent/tool_loop_guard.py:233-240`); the guard hint is written only by `check_empty_result_repeat` (`:242-258`) after the round. So the fact "the guard tripped during this round" is currently not held anywhere (checked in Step 2).
 - `scripts/agent/tool_result_pairing.py:21-32` `_STOP_TEXT` and `pair_round_results` (`:35-55`) apply `_STOP_TEXT[stop_reason]` to every unanswered declared id; `complete_round` uses it at `scripts/agent/tool_round_completion.py:111-125`. `reason` is used nowhere else in the round — no audit, stats, or snapshot record reads it (checked in Step 2), so the reason value is observable only through synthesized row text.
-- `ToolLoopGuard` is imported in `scripts/agent/tool_runner.py` under `TYPE_CHECKING` only (`:72`); a new method or attribute on the instance is reachable at runtime without a runtime import change (checked in Step 2). The guard is constructed per turn (`:105`), so an instance-level flag is per-turn state (checked in Step 2).
+- `ToolLoopGuard` is imported in `scripts/agent/tool_runner.py` under `TYPE_CHECKING` only (`:73`); a new method or attribute on the instance is reachable at runtime without a runtime import change (checked in Step 2). The guard is constructed per turn (`:105`), so an instance-level flag is per-turn state (checked in Step 2).
 - Scheduler validation means only guard activation leaves unanswered ids today (`build_execution_groups` raises `DuplicateToolCallIdError` / `MissingToolSpecError`); preparation-side rejection answers ids before execution (the landed predecessor). So the change is behavior-preserving at HEAD: no existing test can produce a false label.
-- Existing guard tests genuinely trip the guard, so they stay green under derivation: `tests/agent/test_tool_runner.py:1173` (`TestMidRoundGuardStop`, guard fires, post-round check records the hint) and `:1400` (guard trips after the second empty result, `call_read_3` never dispatched) (checked in Step 2). No test asserts the label without the guard firing (checked in Step 2).
+- Existing guard tests genuinely trip the guard, so they stay green under derivation: `tests/agent/test_tool_runner.py:1154` (`TestMidRoundGuardStop`, guard fires, post-round check records the hint) and `:1182` (guard trips after the second empty result, `call_read_3` never dispatched) (checked in Step 2). No test asserts the label without the guard firing (checked in Step 2).
+- Adversarial correction (Step 3a, this pass): one `ToolLoopGuard` serves every round of a turn (`scripts/agent/llm_turn_executor.py:94` builds it once; `scripts/agent/llm_turn_runner.py` loops `for turn in range(ctx.cfg.tool.max_tool_turns)` and calls `execute_all_tool_calls` each round), and the per-tool empty counts reset to 0 on any non-empty result (`scripts/agent/tool_loop_guard.py:222-228`). A never-cleared instance flag set in round 1 would therefore stay true in a later round whose guard condition no longer holds, and label that round's unanswered ids "stopped by a loop guard" — the false fact this Plan exists to remove. The flag must be round-scoped: cleared by `begin_round()` at the start of `execute_all_tool_calls`. The earlier Risk that the instance is per turn was too weak (it answers cross-turn reuse, not cross-round reuse).
 - Adversarial note on the Issue's "the guard check only guards the reason text": that is true only for the no-unanswered-id case. For a no-guard-fired round *with* unanswered ids the reason value is the whole observable outcome, so a value must be chosen — recorded as a decision below (UNK-01). Today that combination is unreachable, which is why the change is latent-risk hygiene rather than a behavior fix.
 - Documentation Impact confirmed as no change: `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md:75` states the row text reflects the stop reason and dispatch state, and `:99` states a mid-round trip ends the remaining calls and those ids are synthesized — both stay accurate when the reason is derived; no test pins the wording (checked in Step 2).
 - Path A: 3 target rows (≤3-file threshold), no docs row.
@@ -29,12 +30,12 @@ History rows and audit-visible text should state established facts. The reposito
 
 ## Implementation Intent
 Recorded decisions (recommendations; owner may override — see Unknowns):
-- Guard state: add an instance-level activation flag on `ToolLoopGuard` (`fired`, set by a `mark_fired()` call or set inside the scan path when a hit is returned) plus a reader `round_stop_reason()` that returns `GUARD_STOP` when the flag is set. The flag is set at the two runner break sites (`:203` `:547`), which is where the trip is observable; `scan_empty_result_repeat()` itself stays a pure scan (its "records nothing" contract at `:234` is preserved by setting the flag at the call site, not inside the scan).
+- Guard state: add a round-scoped activation flag on `ToolLoopGuard`: `begin_round()` clears it (called at the start of `execute_all_tool_calls`), `mark_fired()` sets it, and `round_stop_reason()` returns `GUARD_STOP` when it is set and `ROUND_NOT_COMPLETED` otherwise. The flag is set at the two runner break sites (`:206` `:558`), which is where the trip is observable; `scan_empty_result_repeat()` itself stays a pure scan (its "records nothing" contract at `:234` is preserved by setting the flag at the call site, not inside the scan).
 - Label for the no-fire case: `execute_all_tool_calls` passes `ToolCallStopReason.ROUND_NOT_COMPLETED` when the guard did not fire. Rationale: it is the only existing member that is factually true for a round that ends with unanswered ids without a guard trip, it adds no taxonomy (the Issue's instruction), and its text plus the dispatch-state partition in `complete_round` (`:111-125`) are accurate for both the never-dispatched and the dispatched-but-unanswered sub-cases. No observable change at HEAD because no such round exists.
 - New test locks the negative case: a round with an unanswered declared id and no guard trip must produce the not-completed text, not the guard text (the guard's flag stays false). The existing guard tests keep their assertions and additionally assert the flag is set.
 
 ## Requirements
-- `REQ-001`: `ToolLoopGuard` holds the per-round activation fact, set at the two runner trip sites; `scan_empty_result_repeat()`'s record-nothing contract is unchanged.
+- `REQ-001`: `ToolLoopGuard` holds the per-round activation fact, cleared by `begin_round()` at the start of each round and set at the two runner trip sites; `scan_empty_result_repeat()`'s record-nothing contract is unchanged.
 - `REQ-002`: `finish()` receives the derived reason: guard text when the guard fired, the round-not-completed text when it did not; no `ToolCallStopReason` member or stop text is added or changed.
 - `REQ-003`: Pairing behavior for genuinely guard-stopped rounds is unchanged (existing guard tests stay green).
 - `REQ-004`: A test asserts that a round ending with unanswered ids and no guard firing cannot produce the guard text; `state.collected` and pairing semantics are otherwise unchanged. The flag and negative-case assertions live in `tests/agent/test_tool_runner.py` (the Path A row count), so `tests/agent/test_tool_loop_guard.py` stays reference-only and its existing pins must pass without edit.
@@ -45,9 +46,9 @@ Recorded decisions (recommendations; owner may override — see Unknowns):
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/tool_loop_guard.py` | Modify: add the per-round activation flag and its reader (`round_stop_reason()` / `mark_fired()`); the scan itself stays record-nothing | REQ-001; the activation fact has no holder today | REQ-001; REQ-002 | `scripts/agent/tool_loop_guard.py:105-129` (instance state), `:233-240` pure scan, `:242-258` hint-only recorder (checked in Step 2) | `tests/agent/test_tool_runner.py` (flag assertion, Path A row placement) | Verified |
-| `scripts/agent/tool_runner.py` | Modify: mark activation at `:203` and `:547`; `finish()` at `:670` receives the derived reason instead of the constant | REQ-002; REQ-005; the hardcoded label is the issue's target | REQ-002 | `scripts/agent/tool_runner.py:203` `:547` `:638` `:670`; `TYPE_CHECKING` import at `:72` (checked in Step 2) | `tests/agent/test_tool_runner.py` | Verified |
-| `tests/agent/test_tool_runner.py` | Modify: add the no-guard-fired negative test; assert activation on the two existing guard tests | REQ-004; the negative case is currently untestable because no test can produce it | REQ-003; REQ-004 | `tests/agent/test_tool_runner.py:1173` `:1400` (both trip the guard, checked in Step 2) | itself | Verified |
+| `scripts/agent/tool_loop_guard.py` | Modify: add the per-round activation flag and its reader (`round_stop_reason()` / `mark_fired()`); the scan itself stays record-nothing | REQ-001; the activation fact has no holder today | REQ-001; REQ-002 | `scripts/agent/tool_loop_guard.py:105-129` (instance state), `:233-240` pure scan, `:242-258` hint-only recorder (checked in Step 2) | covered by the companion tests of the `scripts/agent/tool_runner.py` row (flag assertion, Path A row placement); no test file of its own | Verified |
+| `scripts/agent/tool_runner.py` | Modify: call `begin_round()` at round start, mark activation at `:206` and `:558`; `finish()` at `:682` receives the derived reason instead of the constant | REQ-002; REQ-005; the hardcoded label is the issue's target | REQ-002 | `scripts/agent/tool_runner.py:206` `:558` `:650` `:682`; `TYPE_CHECKING` import at `:73` (checked in Step 2) | `tests/agent/test_tool_runner.py` | Verified |
+| `tests/agent/test_tool_runner.py` | Modify: add the no-guard-fired negative test; assert activation on the two existing guard tests | REQ-004; the negative case is currently untestable because no test can produce it | REQ-003; REQ-004 | `tests/agent/test_tool_runner.py:1154` `:1182` (both trip the guard, checked in Step 2) | itself | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -60,10 +61,10 @@ Recorded decisions (recommendations; owner may override — see Unknowns):
 | `docs/23_agent/agent_06_01_tool-execution-and-approval-execution.md` | Confirms the stop-reason sentences (`:75` `:99`) stay accurate without edit | Documentation Impact |
 
 ## Acceptance Criteria
-- AC-1 (REQ-001): the guard's activation flag is set by both runner trip sites (sequential-group break and post-batch break); `rg` shows no change to `scan_empty_result_repeat`'s record-nothing behavior.
+- AC-1 (REQ-001): the guard's activation flag is cleared at round start and set by both runner trip sites (sequential-group break and post-batch break); `rg` shows no change to `scan_empty_result_repeat`'s record-nothing behavior.
 - AC-2 (REQ-002): `finish()` is called with the derived reason; no literal `finish(ToolCallStopReason.GUARD_STOP)` remains; members and texts unchanged.
-- AC-3 (REQ-003): existing guard tests (`tests/agent/test_tool_runner.py:1173` `:1400`) and the pairing and round-completion pins stay green without edit.
-- AC-4 (REQ-004): the new test shows a round with an unanswered id and no guard trip yields the round-not-completed text and never the guard text.
+- AC-3 (REQ-003): existing guard tests (`tests/agent/test_tool_runner.py:1154` `:1182`) and the pairing and round-completion pins stay green without edit.
+- AC-4 (REQ-004): the new tests show a round with an unanswered id and no guard trip yields the round-not-completed text and never the guard text, including a second round on a guard whose flag was set in the first round.
 - AC-5 (REQ-005): ruff clean; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` reports no new finding.
 
 ## Tests
@@ -91,21 +92,21 @@ None: the stop-reason sentences in `docs/23_agent/agent_06_01_tool-execution-and
 |---|---|---|---|---|---|
 | `scripts/agent/tool_loop_guard.py` | Modify | Low: one instance flag plus its reader; no caller outside the runner | 1 | High (98% single author) | not applicable (rsynced) |
 | `scripts/agent/tool_runner.py` | Modify | Medium: the reason label reaches history and the persisted batch through pairing | 7 | High (95% single author) | not applicable (rsynced) |
-| `tests/agent/test_tool_runner.py` | Modify | Low: one new case plus assertions on two existing tests | 12 | High (100% single author) | not applicable (rsynced) |
+| `tests/agent/test_tool_runner.py` | Modify | Low: two new cases plus assertions on two existing tests | 12 | High (100% single author) | not applicable (rsynced) |
 
 ## Design
-- Path A direct verification (3 rows): one new piece of state on the guard, one derived-label call site, no new module, no new import edge. `scripts/agent/tool_runner.py` keeps `ToolLoopGuard` as a `TYPE_CHECKING` import (`:72`), so no runtime dependency is added and no import-layer contract changes; `lint-imports` reports 10 contracts KEPT at HEAD.
+- Path A direct verification (3 rows): one new piece of state on the guard, one derived-label call site, no new module, no new import edge. `scripts/agent/tool_runner.py` keeps `ToolLoopGuard` as a `TYPE_CHECKING` import (`:73`), so no runtime dependency is added and no import-layer contract changes; `lint-imports` reports 10 contracts KEPT at HEAD.
 - Ownership: the guard owns the fact that it tripped; the runner only reads it. The pairing module stays a pure consumer of the reason, which is the current contract (`pair_round_results` takes the reason as a parameter).
 - Consumer scan (`rg`, Step 2): `scan_empty_result_repeat` has three readers — the two runner trip sites (in scope) and `check_empty_result_repeat` inside the guard (`:244`), which keeps its record-nothing-plus-hint behavior; `ToolLoopGuard` instances are created by `handle_llm_turn` and by tests, no other consumer reads guard state. No symbol renamed or removed.
 - Predictable fallout: no docs pins; the round-completion and pairing test modules stay green without edit; no baseline rows change. `tests/agent/test_tool_loop_guard.py` is reference-only: the flag assertion is placed in `tests/agent/test_tool_runner.py` (the target row), so the Path A row count stays 3 and no test file outside the target rows changes.
 
 ## Implementation steps
 1. **Phase 1: Guard state**
-   - [ ] Add the activation flag and its reader to `ToolLoopGuard` (REQ-001; `scripts/agent/tool_loop_guard.py`).
+   - [ ] Add the round-scoped activation flag, `begin_round()`, `mark_fired()`, and `round_stop_reason()` to `ToolLoopGuard` (REQ-001; `scripts/agent/tool_loop_guard.py`).
 2. **Phase 2: Derived label**
-   - [ ] Mark activation at `:203` and `:547` in the runner and pass the derived reason to `finish()` (REQ-002; `scripts/agent/tool_runner.py`).
+   - [ ] Call `begin_round()` at the start of `execute_all_tool_calls`, mark activation at `:206` and `:558` in the runner, and pass the derived reason to `finish()` (REQ-002; `scripts/agent/tool_runner.py`).
 3. **Phase 3: Tests**
-   - [ ] Add the no-guard-fired negative test and the activation assertions; keep the existing guard pins (REQ-003; REQ-004; `tests/agent/test_tool_runner.py`).
+   - [ ] Add the no-guard-fired negative test, the second-round stale-flag test, and the activation assertions; keep the existing guard pins (REQ-003; REQ-004; `tests/agent/test_tool_runner.py`).
 4. **Phase 4: Deployment & Verification**
    - [ ] Hand-off to `skills/deploy/SKILL.md`: the change is committed and pushed first, and deploying is the user's decision (approval gate); then run the targeted pytest set in Tests and the fast validation gates for the changed files, including the mypy form named by AC-5 (REQ-003; REQ-004; REQ-005; all target files).
 
@@ -123,8 +124,8 @@ N/A: no release unit
 
 ## Risks
 - **Risk**: labeling a normally completed round with `ROUND_NOT_COMPLETED` when the guard did not fire could read as a false fact in the no-unanswered-id case → **Mitigation**: the value is only observable through synthesized rows, and no synthesized row exists when every id is answered (verified: `reason` is read only by pairing, `tool_round_completion.py:111-125`); the recorded decision is stated in Implementation Intent so the semantics are explicit.
-- **Risk**: the flag could be read across turns if a guard instance is reused, producing a stale activation fact → **Mitigation**: the guard is constructed per turn (`tool_loop_guard.py:105`, class docstring "One instance exists per LLM turn"), and the flag is instance state initialized false; the new test asserts the false-before-trip case.
-- **Risk**: setting the flag inside `scan_empty_result_repeat()` would break its documented record-nothing contract (`:234`) and could change the hint-ordering behavior pinned at `tests/agent/test_tool_runner.py:1176-1181` → **Mitigation**: set the flag at the trip call sites, not inside the scan; the mid-round/post-round hint-ordering pin stays green.
+- **Risk**: the flag could outlive the round that set it, because one guard serves all rounds of a turn and the empty counts reset on success, producing a stale activation fact in a later round → **Mitigation**: `begin_round()` clears the flag at the start of every `execute_all_tool_calls`; a second new test sets the flag in round 1 and shows round 2 with an injected unanswered id yields the round-not-completed text.
+- **Risk**: setting the flag inside `scan_empty_result_repeat()` would break its documented record-nothing contract (`:234`) and could change the hint-ordering behavior pinned at `tests/agent/test_tool_runner.py:1176-1178` → **Mitigation**: set the flag at the trip call sites, not inside the scan; the mid-round/post-round hint-ordering pin stays green.
 - **Risk**: the new negative test relies on an injected early-exit shape that production cannot reach today, so it could be read as pinning an unreachable path → **Mitigation**: the test pins the derivation rule (fact-based label), not the existence of the path; the plan states this distinction.
 
 ## Execution Status
@@ -132,9 +133,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Guard activation flag and reader | Pending | — | — | |
-| 2 | Derived reason at the runner label site | Pending | — | — | |
-| 3 | Negative test plus activation assertions | Pending | — | — | |
+| 1 | Guard activation flag and reader | In Progress | — | — |  |
+| 2 | Derived reason at the runner label site | In Progress | — | — |  |
+| 3 | Negative test plus activation assertions | In Progress | — | — |  |
 | 4 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -145,7 +146,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-171707_1_scripts_agent_tool_loop_guard.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-171707_2_scripts_agent_tool_runner.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -161,8 +163,10 @@ N/A: no release unit
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Required Changes + Implementation Intent; trip sites verified at `scripts/agent/tool_runner.py:203` `:547`, record-nothing scan verified at `scripts/agent/tool_loop_guard.py:233-240` | `scripts/agent/tool_loop_guard.py` | Phase 1 | AC-1 | Validation plan row 1 (flag assertion placed there) | Confirmed by repository evidence |
+| REQ-001 | Required Changes + Implementation Intent; trip sites verified at `scripts/agent/tool_runner.py:206` `:558`, record-nothing scan verified at `scripts/agent/tool_loop_guard.py:233-240` | `scripts/agent/tool_loop_guard.py` | Phase 1 | AC-1 | Validation plan row 1 (flag assertion placed there) | Confirmed by repository evidence |
 | REQ-002 | Required Changes; label site verified at `scripts/agent/tool_runner.py:670`, consumer text at `scripts/agent/tool_result_pairing.py:21-32` | `scripts/agent/tool_runner.py` | Phase 2 | AC-2 | Validation plan row 1 | Confirmed by repository evidence |
-| REQ-003 | Constraints; guard pins verified at `tests/agent/test_tool_runner.py:1173` `:1400` and `tests/agent/test_tool_round_completion.py` rows | `tests/agent/test_tool_runner.py` | Phase 3 | AC-3 | Validation plan rows 1 and 4 | Confirmed by repository evidence |
+| REQ-003 | Constraints; guard pins verified at `tests/agent/test_tool_runner.py:1154` `:1182` and `tests/agent/test_tool_round_completion.py` rows | `tests/agent/test_tool_runner.py` | Phase 3 | AC-3 | Validation plan rows 1 and 4 | Confirmed by repository evidence |
 | REQ-004 | Acceptance Criteria + Testing Expectations; negative case has no existing test (verified in Step 2), injection approach recorded in Assumptions | `tests/agent/test_tool_runner.py` | Phase 3 | AC-4 | Validation plan row 1 | Explicit in issue |
-| REQ-005 | Constraints (no taxonomy change) + toolchain gates; `TYPE_CHECKING` import verified at `scripts/agent/tool_runner.py:72` | all `scripts/` target rows | Phase 1, Phase 2 | AC-5 | Validation plan row 5 | Explicit in issue |
+| REQ-005 | Constraints (no taxonomy change) + toolchain gates; `TYPE_CHECKING` import verified at `scripts/agent/tool_runner.py:73` | all `scripts/` target rows | Phase 1, Phase 2 | AC-5 | Validation plan row 5 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-171707 -->
