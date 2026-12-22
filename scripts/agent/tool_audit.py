@@ -8,6 +8,11 @@ shape from `audit_store.events` (REQ-005) and appends through the client resolve
 service slot (Plan row 8). The builder and the value mapping below are the single place an
 Agent emitter gets its event from, so the other Agent emitters use them too.
 
+Threading posture (flowrev001): the append exchange runs on one dedicated single-worker
+executor, so appends submitted in order arrive at the Writer in that order and the event
+loop never runs an append. The sync public entry is what the sync writers call; the async
+entry is for call sites that are already awaitable. Only the executing thread changes.
+
 Failure behavior (REQ-002, AC-2, ADR-018 INV-04): a writer never skips. A skipped emission
 is indistinguishable from success, so the unavailable state is raised as the typed
 `AuditUnavailableError`. The one approved exception (owner decision of 2026-12-04, option C)
@@ -17,11 +22,13 @@ there is counted and reported, never a denial.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import time
 import uuid
 from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Literal
 
 from audit_store.client import AuditUnavailableError
@@ -207,14 +214,38 @@ def build_event(
     )
 
 
-def append_event(
+_APPEND_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="audit-append")
+
+
+def append_executor() -> ThreadPoolExecutor:
+    """The dedicated append worker, for turn-path call sites in other Agent modules.
+
+    Submitting through this accessor keeps every turn-path write on the same single worker,
+    so submission order is arrival order. Callers must await the result, never run a writer
+    inside the worker itself.
+    """
+    return _APPEND_EXECUTOR
+
+
+async def append_event_async(
     ctx: AgentContext, event: AuditEvent, *, mandatory: bool = True
 ) -> None:
-    """Append one event through the client resolved from the service slot (Plan row 8).
+    """Append one event on the dedicated single-worker executor (flowrev001).
 
-    `mandatory` is the fail-closed path: an unavailable client raises the typed refusal. Only
-    the approved exception (option C) passes mandatory=False, where the failure is counted and
-    reported instead of denying the operation.
+    Call sites that are already awaitable use this entry so arrival order at the Writer follows
+    submission order. The blocking exchange itself runs on the executor worker, never on the
+    event loop, and the typed failures surface at the awaiting call site.
+    """
+    await asyncio.get_running_loop().run_in_executor(
+        _APPEND_EXECUTOR, _append_core, ctx, event, mandatory
+    )
+
+
+def _append_core(ctx: AgentContext, event: AuditEvent, mandatory: bool) -> None:
+    """The blocking client exchange, executed on the dedicated append worker.
+
+    It never submits to the executor itself: only the outer entries do, so a core run on the
+    worker cannot wait on itself.
     """
     client = ctx.services_required.audit_client
     if client is None:
@@ -236,6 +267,19 @@ def append_event(
                 f"(REQ-007 fail-closed): {event.event_type}"
             ) from None
         count_and_report("audit client unavailable", event.tool_name)
+
+
+def append_event(
+    ctx: AgentContext, event: AuditEvent, *, mandatory: bool = True
+) -> None:
+    """Append one event through the client resolved from the service slot (Plan row 8).
+
+    `mandatory` is the fail-closed path: an unavailable client raises the typed refusal. Only
+    the approved exception (option C) passes mandatory=False, where the failure is counted and
+    reported instead of denying the operation. The exchange runs on the dedicated append worker
+    and the caller waits for its result, so the typed failures surface at the same call site.
+    """
+    _APPEND_EXECUTOR.submit(_append_core, ctx, event, mandatory).result()
 
 
 def _extract_resource_scope(

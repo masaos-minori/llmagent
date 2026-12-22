@@ -195,6 +195,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `scope_value` | `def scope_value(scope) -> str` | `resource_scope` as one string value: canonical JSON of the scope mapping (owner decision). |
 |  | `context_fields` | `def context_fields(ctx) -> dict[str, str]` | The context fields every Agent event carries; `task_id` is the workflow task. |
 |  | `build_event` | `def build_event(ctx, event_type, outcome, details, *, tool_name, error_code, request_id, idempotency_key, args, write_outcome, source, context) -> AuditEvent` | Build the contract event from the fields this writer owns; the client stamps identity. |
+|  | `append_executor` | `def append_executor() -> ThreadPoolExecutor` | The dedicated append worker, for turn-path call sites in other Agent modules. |
+|  | `append_event_async` | `async def append_event_async(ctx, event, *, mandatory) -> None` | Append one event on the dedicated single-worker executor (flowrev001). |
 |  | `append_event` | `def append_event(ctx, event, *, mandatory) -> None` | Append one event through the client resolved from the service slot (Plan row 8). |
 |  | `audit_approval` | `def audit_approval(ctx, tool_name, risk, args, decision, idempotency_key, *, request_id, preview_source, fallback_reason) -> None` | Append a tool_approval event through the client. |
 |  | `audit_workflow_start` | `def audit_workflow_start(ctx, task_id, workflow_version, workflow_id, session_id) -> None` | Append a workflow_start event through the client. |

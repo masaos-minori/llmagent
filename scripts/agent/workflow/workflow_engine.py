@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 from shared.otel_noop import NoOpSpan
 from shared.otel_tracer import SpanProtocol, TracerProtocol
+from shared.store_offload import run_store_call
 from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 
 from agent.tool_preparation import ReplayDirective
@@ -240,18 +241,26 @@ class WorkflowEngine:
             span.set_attribute("workflow.version", task.workflow_version)
             span.set_attribute("workflow.workflow_id", task.workflow_id or "")
             span.set_attribute("workflow.session_id", task.session_id or "")
-            self._store.update_task_status(task.task_id, "running")
+            await run_store_call(
+                self._store.update_task_status, task.task_id, "running"
+            )
             try:
                 await self._run_stage_with_retry(task, "plan", plan_fn)
                 await self._run_stage_with_retry(task, "execute", execute_fn)
                 await self._run_stage_with_retry(task, "verify", verify_fn)
             except (WorkflowHaltError, WorkflowTimeoutError):
-                self._store.update_task_status(task.task_id, "halted")
+                await run_store_call(
+                    self._store.update_task_status, task.task_id, "halted"
+                )
                 raise
             except Exception:  # noqa: BLE001 — catch-all to mark task failed before re-raising
-                self._store.update_task_status(task.task_id, "failed")
+                await run_store_call(
+                    self._store.update_task_status, task.task_id, "failed"
+                )
                 raise
-            self._store.update_task_status(task.task_id, "completed")
+            await run_store_call(
+                self._store.update_task_status, task.task_id, "completed"
+            )
 
     async def _run_stage_with_retry(
         self, task: TaskRecord, stage_id: str, fn: StageCallback
@@ -344,7 +353,8 @@ class WorkflowEngine:
             timeout = stage_def.timeout_sec
             event_id = f"{task.task_id}:{stage_id}:{attempt}"
 
-            attempt_rec = self._store.begin_stage_if_new(
+            attempt_rec = await run_store_call(
+                self._store.begin_stage_if_new,
                 event_id,
                 task.task_id,
                 stage_id,
@@ -361,7 +371,8 @@ class WorkflowEngine:
                 async with asyncio.timeout(timeout) as deadline:
                     artifact_uri = await fn()
             except WorkflowStageFailure as exc:
-                self._store.finish_attempt(
+                await run_store_call(
+                    self._store.finish_attempt,
                     attempt_rec.attempt_id,
                     "failed",
                     error_msg=str(exc),
@@ -373,7 +384,8 @@ class WorkflowEngine:
                 if not deadline.expired():
                     # TimeoutError raised by the callback itself, not by the stage
                     # deadline: kind exception, propagated unchanged (AC-2).
-                    self._store.finish_attempt(
+                    await run_store_call(
+                        self._store.finish_attempt,
                         attempt_rec.attempt_id,
                         "failed",
                         error_msg=str(exc),
@@ -381,7 +393,8 @@ class WorkflowEngine:
                         error_detail=repr(exc),
                     )
                     raise
-                self._store.finish_attempt(
+                await run_store_call(
+                    self._store.finish_attempt,
                     attempt_rec.attempt_id,
                     "failed",
                     error_msg=f"timeout after {timeout}s",
@@ -392,7 +405,8 @@ class WorkflowEngine:
                     f"stage {stage_id!r} timed out after {timeout}s"
                 ) from exc
             except Exception as exc:  # noqa: BLE001 — catch-all to persist failure state before re-raising
-                self._store.finish_attempt(
+                await run_store_call(
+                    self._store.finish_attempt,
                     attempt_rec.attempt_id,
                     "failed",
                     error_msg=str(exc),
@@ -401,9 +415,12 @@ class WorkflowEngine:
                 )
                 raise
 
-            self._store.finish_attempt(attempt_rec.attempt_id, "completed")
+            await run_store_call(
+                self._store.finish_attempt, attempt_rec.attempt_id, "completed"
+            )
             if artifact_uri:
-                self._store.record_artifact(
+                await run_store_call(
+                    self._store.record_artifact,
                     task.task_id,
                     stage_id,
                     artifact_uri,

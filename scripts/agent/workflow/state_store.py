@@ -2,6 +2,11 @@
 """scripts/agent/workflow/state_store.py
 
 CRUD operations and idempotency enforcement for workflow.sqlite.
+
+Cross-thread pattern (flowrev001): the long-lived connection is opened
+check_same_thread=False and used sequentially only; every connection
+operation is serialized behind one instance lock, so offloaded worker
+calls never touch the connection concurrently.
 """
 
 from __future__ import annotations
@@ -68,7 +73,8 @@ class StateStore:
         self._db_config = db_config
         self._capacity = capacity
         self._db = SQLiteHelper(target="workflow", db_config=self._db_config)
-        self._db.open(write_mode=True, row_factory=True)
+        self._op_lock = threading.Lock()
+        self._db.open(write_mode=True, row_factory=True, check_same_thread=False)
         # Test observation seam, not an operator surface: nothing in scripts/ reads
         # it and the summary log line is the operator record.
         self.last_recovery_report = RecoveryReport()
@@ -103,22 +109,25 @@ class StateStore:
         workflow_id: str,
     ) -> TaskRecord:
         """Create a new task record, gated on the recorded workflow level."""
-        return create_task(
-            self._db,
-            session_id,
-            turn_number,
-            workflow_version,
-            workflow_id,
-            capacity=self._capacity,
-        )
+        with self._op_lock:
+            return create_task(
+                self._db,
+                session_id,
+                turn_number,
+                workflow_version,
+                workflow_id,
+                capacity=self._capacity,
+            )
 
     def update_task_status(self, task_id: str, status: str) -> None:
         """Update the task's status and set updated_at timestamp."""
-        update_task_status(self._db, task_id, status)
+        with self._op_lock:
+            update_task_status(self._db, task_id, status)
 
     def get_task_by_id(self, task_id: str) -> TaskRecord | None:
         """Return the task record for the given task_id, or None if absent."""
-        return get_task_by_id(self._db, task_id)
+        with self._op_lock:
+            return get_task_by_id(self._db, task_id)
 
     # ── Attempt ───────────────────────────────────────────────────────────────
 
@@ -131,9 +140,10 @@ class StateStore:
         error_detail: str | None = None,
     ) -> None:
         """Mark an attempt as completed with its final status and optional error details."""
-        attempt_ops.finish_attempt(
-            self._db, attempt_id, status, error_msg, error_kind, error_detail
-        )
+        with self._op_lock:
+            attempt_ops.finish_attempt(
+                self._db, attempt_id, status, error_msg, error_kind, error_detail
+            )
 
     def begin_stage_if_new(
         self,
@@ -150,14 +160,15 @@ class StateStore:
         event was already processed. begin_immediate handles the transaction;
         no explicit commit here.
         """
-        return attempt_ops.begin_stage_if_new(
-            self._db,
-            event_id,
-            task_id,
-            stage_id,
-            workflow_id=workflow_id,
-            lease_duration_sec=lease_duration_sec,
-        )
+        with self._op_lock:
+            return attempt_ops.begin_stage_if_new(
+                self._db,
+                event_id,
+                task_id,
+                stage_id,
+                workflow_id=workflow_id,
+                lease_duration_sec=lease_duration_sec,
+            )
 
     # ── Tool-call state (workflow.sqlite tool_call_state table) ──────────────
 
@@ -176,13 +187,15 @@ class StateStore:
         unchanged: hash computation belongs to the preparation phase, so the facade
         stores the same value the caller computed.
         """
-        tool_call_state_ops.record_tool_call(
-            self._db, task_id, call_id, tool, retry_class, args_hash
-        )
+        with self._op_lock:
+            tool_call_state_ops.record_tool_call(
+                self._db, task_id, call_id, tool, retry_class, args_hash
+            )
 
     def finalize_tool_call(self, call_id: str, state: str) -> None:
         """Move a tool-call row to another state in the intent vocabulary."""
-        tool_call_state_ops.finalize_tool_call(self._db, call_id, state)
+        with self._op_lock:
+            tool_call_state_ops.finalize_tool_call(self._db, call_id, state)
 
     def classify_stale_pending(
         self,
@@ -198,9 +211,10 @@ class StateStore:
         dispatched row before its target is decided; pass-through only, so the store
         stays free of control-plane logic. Without it the behavior is unchanged.
         """
-        return tool_call_state_ops.classify_stale_pending(
-            self._db, task_id, timeout_seconds, resolver=resolver
-        )
+        with self._op_lock:
+            return tool_call_state_ops.classify_stale_pending(
+                self._db, task_id, timeout_seconds, resolver=resolver
+            )
 
     def reconstruct_replay_directives(self, task_id: str) -> list[ToolCallState]:
         """Return this task's `interrupted` replayable rows, oldest first.
@@ -209,7 +223,8 @@ class StateStore:
         the persisted rows the engine builds directives from (REQ-006). Read-only, so
         it cannot race the guarded UPDATE in `classify_stale_pending`.
         """
-        return tool_call_state_ops.reconstruct_replay_directives(self._db, task_id)
+        with self._op_lock:
+            return tool_call_state_ops.reconstruct_replay_directives(self._db, task_id)
 
     # ── Artifact ─────────────────────────────────────────────────────────────
 
@@ -225,21 +240,22 @@ class StateStore:
 
         The store owns the insert and commits it.
         """
-        artifact_id = str(uuid.uuid4())
-        now = _now()
-        self._db.execute(
-            "INSERT INTO artifacts (artifact_id, task_id, stage_id, uri, created_at, "
-            "workflow_id, attempt_number) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (artifact_id, task_id, stage_id, uri, now, workflow_id, attempt_number),
-        )
-        self._db.commit()
-        return ArtifactRef(
-            artifact_id=artifact_id,
-            task_id=task_id,
-            stage_id=stage_id,
-            uri=uri,
-            created_at=now,
-        )
+        with self._op_lock:
+            artifact_id = str(uuid.uuid4())
+            now = _now()
+            self._db.execute(
+                "INSERT INTO artifacts (artifact_id, task_id, stage_id, uri, created_at, "
+                "workflow_id, attempt_number) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (artifact_id, task_id, stage_id, uri, now, workflow_id, attempt_number),
+            )
+            self._db.commit()
+            return ArtifactRef(
+                artifact_id=artifact_id,
+                task_id=task_id,
+                stage_id=stage_id,
+                uri=uri,
+                created_at=now,
+            )
 
     # ── Diagnostic Queries ───────────────────────────────────────────────
 
@@ -253,11 +269,13 @@ class StateStore:
 
     def get_task_count(self, session_id: str) -> int:
         """Return the number of tasks associated with a session."""
-        return get_task_count(self._db, session_id)
+        with self._op_lock:
+            return get_task_count(self._db, session_id)
 
     def get_workflow_count(self, session_id: str) -> int:
         """Return the number of distinct workflows for a session."""
-        return get_workflow_count(self._db, session_id)
+        with self._op_lock:
+            return get_workflow_count(self._db, session_id)
 
     def get_execute_attempt_count(self, session_id: str) -> int:
         """Return the number of execute-stage attempts for tasks in a session.
@@ -266,21 +284,23 @@ class StateStore:
             Non-negative integer. Always returns a valid int even if no matching
             rows exist (defaults to 0 via _scalar_count). Never returns None.
         """
-        return self._scalar_count(
-            "SELECT COUNT(*) as cnt FROM attempts"
-            " WHERE task_id IN (SELECT task_id FROM tasks WHERE session_id=?)"
-            " AND stage_id='execute'",
-            (session_id,),
-        )
+        with self._op_lock:
+            return self._scalar_count(
+                "SELECT COUNT(*) as cnt FROM attempts"
+                " WHERE task_id IN (SELECT task_id FROM tasks WHERE session_id=?)"
+                " AND stage_id='execute'",
+                (session_id,),
+            )
 
     def get_artifact_uris(self, session_id: str) -> list[str]:
         """Return artifact URIs for tasks in a session."""
-        rows = self._db.fetchall(
-            "SELECT uri FROM artifacts WHERE task_id IN (SELECT task_id FROM tasks WHERE session_id=?)",
-            (session_id,),
-        )
-        uris = (dict(r) for r in rows)
-        return [str(d["uri"]) for d in uris if d.get("uri")]
+        with self._op_lock:
+            rows = self._db.fetchall(
+                "SELECT uri FROM artifacts WHERE task_id IN (SELECT task_id FROM tasks WHERE session_id=?)",
+                (session_id,),
+            )
+            uris = (dict(r) for r in rows)
+            return [str(d["uri"]) for d in uris if d.get("uri")]
 
     # ── Startup Recovery ─────────────────────────────────────────────────────
 
@@ -313,87 +333,90 @@ class StateStore:
         only a startup-scoped test observation seam, read by tests. The return
         value stays the recovered count.
         """
-        db = self._db
-        classified = _classify_running_attempts(db)
-        unparseable = sum(1 for r in classified if r["classification"] == "unparseable")
-        still_live = sum(1 for r in classified if r["classification"] == "live")
-        stale = [r for r in classified if r["classification"] == "stale"]
-        recovered = 0
-        reconciled_candidates: set[str] = set()
-        for item in stale:
-            attempt_id = item["attempt_id"]
-            logger.warning(
-                "Attempting recovery of stale attempt %s (started_at=%s, elapsed=%.1fs)",
-                attempt_id,
-                item["started_at"],
-                item["elapsed_sec"],
+        with self._op_lock:
+            db = self._db
+            classified = _classify_running_attempts(db)
+            unparseable = sum(
+                1 for r in classified if r["classification"] == "unparseable"
             )
-            cursor = db.execute(
-                "UPDATE attempts SET status='failed', ended_at=?, error_msg=? "
-                "WHERE attempt_id=? AND status='running' AND owner_id IS ? "
-                "AND lease_expires_at IS ?",
-                (
-                    _now(),
-                    "recovered at startup: lease expired",
+            still_live = sum(1 for r in classified if r["classification"] == "live")
+            stale = [r for r in classified if r["classification"] == "stale"]
+            recovered = 0
+            reconciled_candidates: set[str] = set()
+            for item in stale:
+                attempt_id = item["attempt_id"]
+                logger.warning(
+                    "Attempting recovery of stale attempt %s (started_at=%s, elapsed=%.1fs)",
                     attempt_id,
-                    item["owner_id"],
-                    item["lease_expires_at"],
-                ),
-            )
-            if cursor.rowcount == 1:
-                recovered += 1
-                reconciled_candidates.add(item["task_id"])
-                # A claimed (orphaned) attempt's stage must be re-executable on
-                # resume: clear the whole (task_id, stage_id) event pair in the
-                # same transaction as the attempt failover.
-                db.execute(
-                    "DELETE FROM processed_events WHERE task_id=? AND stage_id=?",
-                    (item["task_id"], item["stage_id"]),
+                    item["started_at"],
+                    item["elapsed_sec"],
                 )
-                logger.info("Successfully marked attempt %s as failed", attempt_id)
-            else:
-                logger.info(
-                    "Failed to mark attempt %s as failed (already claimed or changed state)",
-                    attempt_id,
+                cursor = db.execute(
+                    "UPDATE attempts SET status='failed', ended_at=?, error_msg=? "
+                    "WHERE attempt_id=? AND status='running' AND owner_id IS ? "
+                    "AND lease_expires_at IS ?",
+                    (
+                        _now(),
+                        "recovered at startup: lease expired",
+                        attempt_id,
+                        item["owner_id"],
+                        item["lease_expires_at"],
+                    ),
                 )
+                if cursor.rowcount == 1:
+                    recovered += 1
+                    reconciled_candidates.add(item["task_id"])
+                    # A claimed (orphaned) attempt's stage must be re-executable on
+                    # resume: clear the whole (task_id, stage_id) event pair in the
+                    # same transaction as the attempt failover.
+                    db.execute(
+                        "DELETE FROM processed_events WHERE task_id=? AND stage_id=?",
+                        (item["task_id"], item["stage_id"]),
+                    )
+                    logger.info("Successfully marked attempt %s as failed", attempt_id)
+                else:
+                    logger.info(
+                        "Failed to mark attempt %s as failed (already claimed or changed state)",
+                        attempt_id,
+                    )
 
-        tasks_reconciled = 0
-        if stale:
-            # Parent-task reconciliation (wfaudit007): a claimed task
-            # whose attempts are now all terminal moves running -> failed in
-            # this same transaction. The status check mirrors a guarded UPDATE
-            # (only a still-running task is written); tasks with a live
-            # attempt are skipped outright.
-            for task_id in reconciled_candidates:
-                live = db.fetchall(
-                    "SELECT 1 FROM attempts WHERE task_id=? AND status='running' LIMIT 1",
-                    (task_id,),
-                )
-                if live:
-                    continue
-                current = db.fetchall(
-                    "SELECT status FROM tasks WHERE task_id=?", (task_id,)
-                )
-                if not current or current[0]["status"] != "running":
-                    continue
-                update_task_status(db, task_id, "failed", commit=False)
-                tasks_reconciled += 1
-            db.commit()
-        logger.info(
-            "startup recovery: recovered=%s still_live=%s "
-            "unparseable=%s tasks_reconciled=%s",
-            recovered,
-            still_live,
-            unparseable,
-            tasks_reconciled,
-        )
-        self.last_recovery_report = RecoveryReport(
-            recovered=recovered,
-            still_live=still_live,
-            unparseable=unparseable,
-            tasks_reconciled=tasks_reconciled,
-        )
-        return recovered
+            tasks_reconciled = 0
+            if stale:
+                # Parent-task reconciliation (wfaudit007): a claimed task
+                # whose attempts are now all terminal moves running -> failed in
+                # this same transaction. The status check mirrors a guarded UPDATE
+                # (only a still-running task is written); tasks with a live
+                # attempt are skipped outright.
+                for task_id in reconciled_candidates:
+                    live = db.fetchall(
+                        "SELECT 1 FROM attempts WHERE task_id=? AND status='running' LIMIT 1",
+                        (task_id,),
+                    )
+                    if live:
+                        continue
+                    current = db.fetchall(
+                        "SELECT status FROM tasks WHERE task_id=?", (task_id,)
+                    )
+                    if not current or current[0]["status"] != "running":
+                        continue
+                    update_task_status(db, task_id, "failed", commit=False)
+                    tasks_reconciled += 1
+                db.commit()
+            logger.info(
+                "startup recovery: recovered=%s still_live=%s "
+                "unparseable=%s tasks_reconciled=%s",
+                recovered,
+                still_live,
+                unparseable,
+                tasks_reconciled,
+            )
+            self.last_recovery_report = RecoveryReport(
+                recovered=recovered,
+                still_live=still_live,
+                unparseable=unparseable,
+                tasks_reconciled=tasks_reconciled,
+            )
+            return recovered
 
     def purge_finished_workflow_events(self) -> int:
         """Delete ``processed_events`` rows of terminal tasks past the retention horizon.
@@ -408,24 +431,25 @@ class StateStore:
         so the ``updated_at <`` comparison is same-format lexicographic.
         Returns the number of deleted rows.
         """
-        db = self._db
-        cutoff = format_iso_utc(
-            datetime.now(UTC) - timedelta(seconds=_EVENT_RETENTION_SEC)
-        )
-        cursor = db.execute(
-            "DELETE FROM processed_events WHERE task_id IN "
-            "(SELECT task_id FROM tasks WHERE status IN (?, ?, ?) AND updated_at < ?)",
-            (*_TERMINAL_TASK_STATUSES, cutoff),
-        )
-        db.commit()
-        deleted = cursor.rowcount
-        if deleted:
-            logger.info(
-                "purge_finished_workflow_events: deleted %s processed_events rows (cutoff=%s)",
-                deleted,
-                cutoff,
+        with self._op_lock:
+            db = self._db
+            cutoff = format_iso_utc(
+                datetime.now(UTC) - timedelta(seconds=_EVENT_RETENTION_SEC)
             )
-        return deleted
+            cursor = db.execute(
+                "DELETE FROM processed_events WHERE task_id IN "
+                "(SELECT task_id FROM tasks WHERE status IN (?, ?, ?) AND updated_at < ?)",
+                (*_TERMINAL_TASK_STATUSES, cutoff),
+            )
+            db.commit()
+            deleted = cursor.rowcount
+            if deleted:
+                logger.info(
+                    "purge_finished_workflow_events: deleted %s processed_events rows (cutoff=%s)",
+                    deleted,
+                    cutoff,
+                )
+            return deleted
 
 
 AttemptClassification = Literal["stale", "live", "unparseable"]

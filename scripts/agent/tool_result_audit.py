@@ -16,6 +16,7 @@ allow-list, not a `tool_exec` one (owner decision of 2026-12-06).
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 from typing import TYPE_CHECKING
 
 from shared.execution_snapshot import build_execution_snapshot, snapshot_json
@@ -28,6 +29,7 @@ from shared.write_outcome import (
 
 from agent.tool_audit import (
     append_event,
+    append_executor,
     audit_tool_exec,
     build_event,
     preview_fields,
@@ -128,7 +130,9 @@ async def record_transport_failure(
 ) -> None:
     """Persist a transport-level failure to diagnostics off the loop, when wired.
 
-    The guard conditions are carried over unchanged from the runner (REQ-007);
+    The offload submits to the dedicated append worker (flowrev001, AC-4), so this path no
+    longer runs on the asyncio default executor; the guard conditions are carried over unchanged
+    from the runner (REQ-007);
     the record gains the call identity keys (REQ-005): `task_id` is the workflow
     task and `turn_id` the turn id in both the diagnostic record and the contract
     event, so the two now agree. The former audit shape put the turn id in
@@ -140,14 +144,17 @@ async def record_transport_failure(
         or ctx.diagnostics is None
     ):
         return
-    await asyncio.to_thread(
-        ctx.diagnostics.save_transport_failure,
-        session_id=getattr(ctx.session, "session_id", None),
-        tool_name=name,
-        server_key=result.server_key or "",
-        error_msg=result.output[:500],
-        call_id=call_id,
-        request_id=result.request_id,
-        task_id=ctx.workflow.current_task_id or "",
-        turn_id=ctx.turn.current_turn_id or "",
+    await asyncio.get_running_loop().run_in_executor(
+        append_executor(),
+        partial(
+            ctx.diagnostics.save_transport_failure,
+            session_id=getattr(ctx.session, "session_id", None),
+            tool_name=name,
+            server_key=result.server_key or "",
+            error_msg=result.output[:500],
+            call_id=call_id,
+            request_id=result.request_id,
+            task_id=ctx.workflow.current_task_id or "",
+            turn_id=ctx.turn.current_turn_id or "",
+        ),
     )

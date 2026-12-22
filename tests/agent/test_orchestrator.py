@@ -10,6 +10,7 @@ import dataclasses
 import inspect
 import logging
 import sqlite3
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -3349,7 +3350,11 @@ class _ProbeStateStore(StateStore):
 
     def __init__(self, db_path: str) -> None:
         self._db = SQLiteHelper(db_path=db_path)
-        self._db.open(write_mode=True, row_factory=True)
+        # The probe bypasses StateStore.__init__, so it must mirror the two fields the
+        # store relies on for offloaded (worker-thread) calls: the connection is
+        # cross-thread-capable and operations run behind the instance lock.
+        self._op_lock = threading.Lock()
+        self._db.open(write_mode=True, row_factory=True, check_same_thread=False)
         # The probe bypasses StateStore.__init__; create_task reads `_capacity`,
         # so the probe states it explicitly: None keeps task writes ungated.
         self._capacity = None

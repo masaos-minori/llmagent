@@ -2,7 +2,9 @@
 
 The per-turn ToolLoopGuard reaches the tool-execution path: every non-error tool
 result is recorded on the guard that LLMTurnRunner later consults, at the moment
-the result is produced, for sequential and gathered groups alike.
+the result is produced, for sequential and gathered groups alike. The observation
+point is synchronized on recording completion rather than on a timing constant
+(flowrev001 row 10), so the gathered case is deterministic under CPU contention.
 """
 
 from __future__ import annotations
@@ -97,12 +99,24 @@ class TestRecordedWhileBatchIsStillRunning:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("serial", [True, False])
     async def test_earlier_empty_results_are_visible_to_a_later_call(
-        self, serial: bool
+        self, serial: bool, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         ctx = _ctx(max_repeats=5, serial=serial)
         guard = ToolLoopGuard(ctx)
         seen_by_third_call: list[int] = []
+        recorded_counts: list[int] = []
+        earlier_recorded = asyncio.Event()
         calls = 0
+
+        original_record = guard.record_tool_result
+
+        def record_and_signal(name: str, result: object) -> None:
+            original_record(name, result)
+            recorded_counts.append(guard._empty_result_counts.get(TOOL, 0))
+            if len(recorded_counts) == 2:
+                earlier_recorded.set()
+
+        monkeypatch.setattr(guard, "record_tool_result", record_and_signal)
 
         async def execute(
             name: str, args: dict, *, context: object | None = None
@@ -110,8 +124,11 @@ class TestRecordedWhileBatchIsStillRunning:
             nonlocal calls
             calls += 1
             if calls == 3:
-                # Let the calls that started before this one finish and record.
-                await asyncio.sleep(0.01)
+                # Deterministic boundary (flowrev001 row 10): the completion record and the guard
+                # increment for a call now run behind an executor await, so a fixed sleep would race
+                # the scheduler. Wait for the two earlier calls to finish recording instead, then read
+                # the guard state while the batch is still running.
+                await earlier_recorded.wait()
                 seen_by_third_call.append(guard._empty_result_counts.get(TOOL, 0))
             return _empty()
 
@@ -123,6 +140,7 @@ class TestRecordedWhileBatchIsStillRunning:
         # Both earlier results were already on the guard while the third call ran.
         assert seen_by_third_call == [2]
         assert guard._empty_result_counts[TOOL] == 3
+        assert recorded_counts == [1, 2, 3]
 
 
 class TestTurnLevelAcceptance:

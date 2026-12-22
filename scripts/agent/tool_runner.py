@@ -21,6 +21,7 @@ from audit_store.client import AuditUnavailableError
 from shared.json_utils import (
     dumps as _json_dumps,
 )
+from shared.store_offload import run_store_call
 from shared.tool_executor import ToolExecutor
 from shared.tool_executor_helpers import tool_hash_key
 from shared.tool_spec import ToolSpec
@@ -153,11 +154,13 @@ async def _recorded_call(
     """
     state_key: str | None = None
     try:
-        state_key = _record_pending_state(ctx, pc)
+        state_key = await run_store_call(_record_pending_state, ctx, pc)
         dispatched.add(pc.call_id)
-        _commit_intent(ctx, pc, state_key)
-        _finalize_state(ctx, state_key, "dispatch_starting", pc.name)
-        _finalize_state(ctx, state_key, "dispatched", pc.name)
+        await run_store_call(_commit_intent, ctx, pc, state_key)
+        await run_store_call(
+            _finalize_state, ctx, state_key, "dispatch_starting", pc.name
+        )
+        await run_store_call(_finalize_state, ctx, state_key, "dispatched", pc.name)
         result = await execute_one_tool_call(ctx, pc, guard, state_key=state_key)
         collected[pc.call_id] = result
         dispatched.discard(pc.call_id)
@@ -174,7 +177,7 @@ async def _recorded_call(
         collected[pc.call_id] = error_row
         dispatched.discard(pc.call_id)
         try:
-            _finalize_state(ctx, state_key, "failed", pc.name)
+            await run_store_call(_finalize_state, ctx, state_key, "failed", pc.name)
         except Exception as fin_exc:  # noqa: BLE001 — a failed finalize must not mask the error-row conversion
             logger.error(
                 "tool-call state failed-finalize also failed tool=%r: %s",
@@ -404,16 +407,24 @@ async def execute_one_tool_call(
     # applied-with-failed-audit outcome, a dispatch-stage state the unknown one. The refusal still
     # fails closed, and the classified outcome is what keeps the call out of automatic retry (AC-4).
     if state_key is not None and result.dispatch_stage == "response":
-        _finalize_state(ctx, state_key, "response_received", name)
+        await run_store_call(_finalize_state, ctx, state_key, "response_received", name)
     try:
-        record_tool_exec(ctx, name, args, result, _logical_call_id(pc))
+        await run_store_call(
+            record_tool_exec, ctx, name, args, result, _logical_call_id(pc)
+        )
     except AuditUnavailableError:
         guard.record_no_auto_retry(
             name, args, classify_completion_audit_failure(result.dispatch_stage)
         )
         raise
     if state_key is not None and not (result.dispatch_stage == "sent" and is_error):
-        _finalize_state(ctx, state_key, "failed" if is_error else "completed", name)
+        await run_store_call(
+            _finalize_state,
+            ctx,
+            state_key,
+            "failed" if is_error else "completed",
+            name,
+        )
 
     await _record_transport_failure(ctx, name, result, _logical_call_id(pc))
     guard.observe_availability(result)
@@ -591,7 +602,8 @@ async def _execute_with_dag(
     await _record_round_serialization_events(
         ctx, serialization_events, round_id, elapsed_ms
     )
-    _record_round_exec(
+    await run_store_call(
+        _record_round_exec,
         ctx,
         approved_calls,
         serialization_events,

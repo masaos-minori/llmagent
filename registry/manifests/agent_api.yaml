@@ -2000,6 +2000,16 @@ entries:
     identity.
 - file: scripts/agent/tool_audit.py
   kind: function
+  name: append_executor
+  signature: def append_executor() -> ThreadPoolExecutor
+  summary: The dedicated append worker, for turn-path call sites in other Agent modules.
+- file: scripts/agent/tool_audit.py
+  kind: async function
+  name: append_event_async
+  signature: async def append_event_async(ctx, event, *, mandatory) -> None
+  summary: Append one event on the dedicated single-worker executor (flowrev001).
+- file: scripts/agent/tool_audit.py
+  kind: function
   name: append_event
   signature: def append_event(ctx, event, *, mandatory) -> None
   summary: Append one event through the client resolved from the service slot (Plan

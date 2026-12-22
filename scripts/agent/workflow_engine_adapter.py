@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 
 from shared.llm_exceptions import LLMTransportError
 from shared.otel_tracer import TracerProtocol
+from shared.store_offload import run_store_call
 
 from agent.conversation_state_manager import ConversationStateManager
 from agent.llm_turn_executor import LlmTurnExecutor
@@ -134,10 +135,15 @@ class WorkflowEngineAdapter:
                 )
             (
                 workflow_id,
-                task,
-            ) = self._init_workflow_task(
-                self._ctx, session_id, existing_task_id, self._state_store
+                created_task,
+            ) = await run_store_call(
+                self._init_workflow_task,
+                self._ctx,
+                session_id,
+                existing_task_id,
+                self._state_store,
             )
+            task = created_task
             self._activate_workflow(self._ctx, task)
             exit_reason = "engine-started"
 
@@ -196,6 +202,10 @@ class WorkflowEngineAdapter:
             exit_reason = "cancelled"
             raise
         finally:
+            # Cancel-boundary write: it stays synchronous so the status row is committed
+            # before CancelledError propagates. Offloading here would let the submission be
+            # cancelled before the worker started it, which would break the single-writer
+            # guarantee the AC-8 pin asserts (flowrev001 owner decision).
             self._record_exit_status(exit_reason, task)
             if self._owns_state_store:
                 self._state_store.close()
@@ -230,7 +240,9 @@ class WorkflowEngineAdapter:
                 # existing halt handler so on_error receives a WorkflowHaltError
                 # — identical end state to a stage halt.
                 if task.task_id:
-                    self._state_store.update_task_status(task.task_id, "halted")
+                    await run_store_call(
+                        self._state_store.update_task_status, task.task_id, "halted"
+                    )
                 raise WorkflowHaltError(
                     f"Turn-entry preparation failed: {prepared_exc}"
                 ) from prepared_exc
