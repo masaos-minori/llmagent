@@ -21,7 +21,9 @@ Add a per-entry check that the cited Line Number resolves to a line within the e
 ## Target Files or Areas
 - `tools/check_needs_confirmation_inventory.py`
 - Existing tool tests under `tests/tools/` for this checker (pattern to follow)
-- `TOOL_DESCRIPTIONS.md` (the tool description entry, kept in sync by `check_tool_descriptions_sync.py`)
+- `tools/TOOL_DESCRIPTIONS.md` (the tool description entry, kept in sync by `check_tool_descriptions_sync.py`)
+- `docs/00_governance/governance_04_documentation-checks.md` (section 3 check list)
+- `docs/00_governance/governance_03_issue-and-uncertainty-management.md` (Line Number rule for Part 2 entries)
 
 ## Required Changes
 - Implement Line Number validation against the source file content at run time.
@@ -59,6 +61,15 @@ The tool docstring and `TOOL_DESCRIPTIONS.md` gain the new check description. If
 
 ## AI Implementation Instruction
 Follow the tool's existing Issue/report_and_exit structure and the warning/error classification already in the file; do not make warnings exit non-zero. Add tests before implementation per the repository test pattern for checker tools.
+
+## Verification Results (2026-12-23, HEAD 8259fc6f7)
+- Confirmed: no code reads `Line Number`; the checker exits 0 with "No issues found" on the stale inventory.
+- Refuted: "documented checks are three" describes the docstring only; `main()` runs seven check functions.
+- Corrected path: the description file is `tools/TOOL_DESCRIPTIONS.md`. Tests exist at `tests/tools/test_check_needs_confirmation_inventory.py`.
+- Added impact: governance_04 section 3 lists the checks and must gain the new one.
+- Found, out of scope: `main()` passes `docs/00_governance` to `check_stale_resolved_markers`, whose flat `glob("*.md")` then resolves only governance source files. The new check must not reuse that lookup.
+- `Section` values are not always heading text: `Decision > item 14 (...)`, `... > 2. Type check (...)`. The check must match the leading path segments that are headings and ignore fenced code blocks.
+- Decisions (recommended, adopted per the owner instruction to proceed with recommendations): line drift is a WARNING (exit status unchanged); inventory-only entries without an inline marker are valid.
 
 ## Traceability
 - **Workflow phase**: issue-creator

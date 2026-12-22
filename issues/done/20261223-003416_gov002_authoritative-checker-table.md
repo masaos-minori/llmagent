@@ -16,13 +16,13 @@ An agent that follows governance_04 literally loads routing.md, finds no checker
 The delegation in routing.md is the current single-source design; governance_04 predates it. Leaving the pointer wrong creates two competing claims of authority.
 
 ## Implementation Intent
-Repoint governance_04 L26 to `rules/pipeline.md` "Checkers by situation" as the authoritative table, consistent with `skills/DESIGN.md` "Avoid implementation-reference duplication" (do not add a checker table to routing.md; that would create a second copy of the same content).
+Repoint governance_04 L26 to `rules/tool-gates.md` "When to run which tool" as the authoritative table, consistent with `skills/DESIGN.md` "Avoid implementation-reference duplication" (do not add a checker table to routing.md; that would create a second copy of the same content).
 
 ## Target Files or Areas
 - `docs/00_governance/governance_04_documentation-checks.md`
 
 ## Required Changes
-- Update L26 so the authoritative table citation names `rules/pipeline.md` "Checkers by situation".
+- Update L26 so the authoritative table citation names `rules/tool-gates.md` "When to run which tool".
 
 ## Constraints
 - Do not add a checker table to routing.md; one normative table only.
@@ -50,6 +50,12 @@ One citation line in a governance document is corrected; no content is added or 
 
 ## AI Implementation Instruction
 Change only the authority pointer sentence in governance_04. Do not restate the table, do not touch routing.md or pipeline.md, and keep the sentence's enforcement-context wording (pre-commit or CI) intact.
+
+## Verification Results (2026-12-23, HEAD 8259fc6f7)
+- Confirmed: governance_04 L26 names `routing.md`; `routing.md` contains no checker table.
+- Refuted: "The table exists at `rules/pipeline.md` L40". That section only delegates: it says the table is `rules/tool-gates.md` "When to run which tool". Pointing L26 at `rules/pipeline.md` would leave a two-hop pointer.
+- Correction: the target of the new pointer is `rules/tool-gates.md` "When to run which tool". The title and Background above describe the original, partly wrong, analysis.
+- Refuted: the acceptance command `check_docs_consistency.py --domain governance` cannot run; `governance` is not a `--domain` choice. Use `check_docs_structure.py`, `check_docs_quality.py`, `check_docs_content_policy.py --strict`, and `uv run python tools/run_validation_gates.py` instead.
 
 ## Traceability
 - **Workflow phase**: issue-creator

@@ -16,7 +16,7 @@ A command or deployment change reaches step 2's graph selection but has no appro
 The matrix is presented as the approval model for governed changes; three of the seven categories it claims to classify are unresolvable.
 
 ## Implementation Intent
-First confirm the owner's intent: is the matrix meant to cover all seven categories, or is it deliberately limited to four with the rest decided by the second table? If all seven, add Command, Deployment, and Governance-policy rows with impact ratings and approval values consistent with the second table (Governance-policy approval must agree with the Governance-class row that already says Required). If the subset is intentional, state the intended scope explicitly and cross-reference the second table for the omitted categories.
+First confirm the owner's intent: is the matrix meant to cover all seven categories, or is it deliberately limited to four with the rest decided by the second table? If all seven, add Command, Deployment, and Governance-policy rows with impact ratings and approval values consistent with the second table (Governance-policy approval must agree with the Governance-class row that already says Required). If the subset is intentional, state the intended scope explicitly and say which existing row or table decides each omitted category.
 
 ## Target Files or Areas
 - `docs/00_governance/governance_05_change-impact-and-dependency-graphs.md`
@@ -54,6 +54,13 @@ The matrix table and its scope statement in governance_05; if a decision is newl
 
 ## AI Implementation Instruction
 Do not invent impact ratings or approval values. This issue is blocked on the owner's scope decision; once decided, either fill the three rows with values the owner states or add the explicit scope statement, nothing else.
+
+## Verification Results (2026-12-23, HEAD 8259fc6f7)
+- Confirmed: step 1 lists seven categories; the matrix has four rows.
+- Refuted: the second approval table cannot settle `command` or `deployment`. It covers only documentation, governance-class, and ADR edits. It settles `governance-policy` only.
+- Refuted: a governance_03 Needs Confirmation record is required. No open NC entry exists for this question, and resolved entries are removed from the inventory.
+- Decision (recommended, adopted per the owner instruction to proceed with recommendations): add no rows and invent no ratings. State below the matrix that a command change uses the Behavior row, a deployment change uses the Config row, and a governance-policy change takes its approval from the Governance-class row of the second table and has no impact ratings.
+- Refuted: the acceptance command `check_docs_consistency.py --domain governance` cannot run; `governance` is not a `--domain` choice. Use `check_docs_structure.py`, `check_docs_quality.py`, `check_docs_content_policy.py --strict`, and `uv run python tools/run_validation_gates.py` instead.
 
 ## Traceability
 - **Workflow phase**: issue-creator

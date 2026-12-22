@@ -53,6 +53,13 @@ Only the governance document's measurement paragraph changes; no policy statemen
 ## AI Implementation Instruction
 Implement the measurement using `check_compat_shims.py`'s own scan-set construction and the exact hook regex from `.pre-commit-config.yaml`; do not approximate with `grep`/`rg` filters. Keep the analytical sentence ("the hook's set is the narrower one") intact unless the re-measurement changes its truth.
 
+## Verification Results (2026-12-23, HEAD 8259fc6f7)
+- Measured at HEAD `8259fc6f7` with the hook regex over `git ls-tree` and the scan rules of `check_compat_shims.py` `main()`: regex matches 1,476; scanned by the hook 1,475; default scan set 1,643; never trigger the hook 168 (166 `tools/*.py`, `scripts/eventbus/README.md`, `tools/TOOL_DESCRIPTIONS.md`).
+- Confirmed: the document's 1,467 / 1,466 / 1,641 / 175 / 173 are stale. The Background's "about" values are already stale too, so the implementation must re-measure.
+- Confirmed: "the hook's set is the narrower one" still holds.
+- The scan set is a filesystem glob: an untracked file changes it. Measure at a revision (`git ls-tree`) so the number is reproducible.
+- Refuted: the acceptance command `check_docs_consistency.py --domain governance` cannot run; `governance` is not a `--domain` choice. Use `check_docs_structure.py`, `check_docs_quality.py`, `check_docs_content_policy.py --strict`, and `uv run python tools/run_validation_gates.py` instead.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

@@ -22,11 +22,13 @@ Decide the correct classification of item 23. If `check_test_taxonomy.py` is run
 - `docs/00_governance/governance_04_documentation-checks.md`
 - `docs/00_governance/governance_01_documentation-policy.md`
 - `docs/00_governance/governance_05_change-impact-and-dependency-graphs.md`
+- `tools/check_adr_structure.py` (comment at L167 only)
 
 ## Required Changes
 - Resolve the item 23 classification contradiction (move + renumber, or amend the scope statement at L285).
 - Update governance_01 L405 to cite the current section number for "ADR Section Header Compliance".
 - Update governance_05 L115 to cite the current section number for "Area Dependency Graph Validation".
+- Update the `§18` citation in the `tools/check_adr_structure.py` comment.
 
 ## Constraints
 - Per `skills/DESIGN.md` "Avoid implementation-reference duplication", fix the numbers only; do not restate the check descriptions in the citing documents.
@@ -42,7 +44,7 @@ Decide the correct classification of item 23. If `check_test_taxonomy.py` is run
 Documentation-only change: run the governance docs consistency check and manually verify each cited section number resolves to the quoted heading. No code behavior changes.
 
 ## Documentation Impact
-The three governance documents themselves are the documentation being corrected; no other documents reference these section numbers.
+The three governance documents themselves are the documentation being corrected. The source comment at `tools/check_adr_structure.py` L167 also cites the stale section number and is corrected with them.
 
 ## Out of Scope
 - Renaming any check section titles.
@@ -57,6 +59,13 @@ The three governance documents themselves are the documentation being corrected;
 
 ## AI Implementation Instruction
 Do not guess the classification. Check `rules/toolchain.md` and `rules/tool-gates.md` for how `check_test_taxonomy.py` is executed; choose renumber-or-move only if it runs automatically, otherwise amend the wording. Keep every change to numbering and citations; make no content edits beyond the three cited lines and the item 23 placement decision.
+
+## Verification Results (2026-12-23, HEAD 8259fc6f7)
+- Confirmed: L285 states items 17-22; item 23 is at L353 under Manual Checks; governance_01 L405 cites `§18` (actual 19); governance_05 L115 cites `19.` (actual 20).
+- Confirmed: `check_test_taxonomy.py` runs automatically (`.github/workflows/ci.yml` L56-L57, `rules/tool-gates.md` L69, `rules/toolchain.md` L125). It is not a pre-commit hook.
+- Refuted: "no other documents reference these section numbers". `tools/check_adr_structure.py` L167 cites `§18`. `tools/check_adr_reference.py` L13 (`§12`) and governance_01 L398 (`§10`) are correct.
+- Decision (recommended, adopted per the owner instruction to proceed with recommendations): move item 23 to the end of Automated Checks as item 17 and renumber Manual Checks to 18-23. Resulting citations: ADR Section Header Compliance = 20, Area Dependency Graph Validation = 21.
+- Refuted: the acceptance command `check_docs_consistency.py --domain governance` cannot run; `governance` is not a `--domain` choice. Use `check_docs_structure.py`, `check_docs_quality.py`, `check_docs_content_policy.py --strict`, and `uv run python tools/run_validation_gates.py` instead.
 
 ## Traceability
 - **Workflow phase**: issue-creator
