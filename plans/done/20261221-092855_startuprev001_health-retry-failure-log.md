@@ -58,7 +58,7 @@ N/A: no documentation change is required. The task-mapped startup-health page de
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Whether the silent first attempt in `verify_health` was an intentional design or an oversight (Issue Unresolved Questions; carried from Step 2 as `Needs confirmation`) | No ADR or doc records a deliberate choice; `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` does not describe health-path log output | Owner decision. Recommended: treat as oversight per the spawn-path asymmetry, which does not change any target row, so this Plan proceeds on the recorded recommendation | False |
+| UNK-01 | Whether the silent first attempt in `verify_health` was an intentional design or an oversight (Issue Unresolved Questions; carried from Step 2 as `Needs confirmation`) | No ADR or doc records a deliberate choice; `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` does not describe health-path log output | Owner decision. Recommended: treat as oversight per the spawn-path asymmetry, which does not change any target row, so this Plan proceeds on the recorded recommendation. Resolved in this pass without owner action: the landed code implements the call-site warning with the helper untouched, which matches the recommendation; the Issue's two-route question is moot because only the call-site route exists in source. Doc citations drift only: `:49`->`:50`, `:100`->`:102` | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -97,9 +97,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add one masked first-failure warning in `verify_health` | Pending | — | — | |
-| 2 | Add the health-path first-failure test | Pending | — | — | |
-| 3 | Deploy hand-off and targeted verification | Pending | — | — | |
+| 1 | Add one masked first-failure warning in `verify_health` | N/A | — | — | N/A for this pass: already landed before it. The except block at scripts/agent/startup_mcp_starter.py:154-160 now warns with the server key (:158) and the masked reason; the plan's claim ':154 logs nothing' was accurate only at generation time, stale at re-verification. Warning added by commit fc0798cf9 (2026-12-21, unrelated startup-diagnostics fix). Citation drift: helper call :159->:166, _verify_single_health raise :205->:212; spawn mirror :113-117 confirmed |
+| 2 | Add the health-path first-failure test | N/A | — | — | N/A for this pass: already landed. test_verify_health_first_fail_then_retry_pass_logs_after_retry (def :618, cited :615-637) asserts exactly one first-failure warning (:642-643) naming the server (:646) with the masked reason (:648); the claim 'asserts only _info_messages' is stale. Clean-startup no-warning guard at :612-613. Added by commit c19f7c47b (2026-12-21) |
+| 3 | Deploy hand-off and targeted verification | Completed | — | 20261222-161136 | Verification run this pass: targeted pytest tests/agent/test_startup_mcp_starter.py 24 passed; ruff format/check and mypy Pass on the two target files. diff-cover N/A (no implementation diff in this pass). Deploy hand-off N/A: nothing new to deploy. No procedure generated: both rows were already resolved at HEAD bc9f94d6c |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -125,6 +125,6 @@ N/A: no release unit
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Problem + Required Changes; asymmetry verified at `scripts/agent/startup_mcp_starter.py:154` vs `:113-117` | `scripts/agent/startup_mcp_starter.py` | Phase 1 | AC-1 | Validation plan row 1 | Confirmed by repository evidence |
-| REQ-002 | Constraints; two-attempt contract verified at `scripts/agent/shared/retry_helper.py:49-63` | `scripts/agent/startup_mcp_starter.py` | Phase 1 | AC-1 | Validation plan row 1 | Explicit in issue |
-| REQ-003 | Testing Expectations; existing health-path test asserts only the info line (`tests/agent/test_startup_mcp_starter.py:615-637`) | `tests/agent/test_startup_mcp_starter.py` | Phase 2 | AC-2 | Validation plan row 2 | Explicit in issue |
+| REQ-001 | Problem + Required Changes; asymmetry verified at `scripts/agent/startup_mcp_starter.py:154` vs `:113-117`; the asymmetry is closed by the warning landed at `:157-160` (commit fc0798cf9), re-verified this pass | `scripts/agent/startup_mcp_starter.py` | Phase 1 | AC-1 | Validation plan row 1 | Confirmed by repository evidence |
+| REQ-002 | Constraints; two-attempt contract verified at `scripts/agent/shared/retry_helper.py:49-63`; preserved unchanged by the landed call-site code (`skip_first_attempt=True` at `scripts/agent/startup_mcp_starter.py:166`), single-site rule held (one warning, one post-retry info line) | `scripts/agent/startup_mcp_starter.py` | Phase 1 | AC-1 | Validation plan row 1 | Explicit in issue |
+| REQ-003 | Testing Expectations; existing health-path test asserts only the info line (`tests/agent/test_startup_mcp_starter.py:615-637`); that same test now asserts the warning (`:642-648`, commit c19f7c47b), re-verified this pass | `tests/agent/test_startup_mcp_starter.py` | Phase 2 | AC-2 | Validation plan row 2 | Confirmed by repository evidence |
