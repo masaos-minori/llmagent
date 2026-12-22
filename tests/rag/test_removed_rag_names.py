@@ -13,6 +13,11 @@ Removed names by REQ:
 - REQ-006 (`rag.enums`): `HitKind`, `SearchBackend`, `MqeStatus`
 - REQ-007 (`rag.exceptions`): `EmbeddingSchemaError`, `SearchQueryError`, `UnknownMetadataError`
 
+Dead-name sweep (Plan ragrev004): `rag.llm_prompts._REFINER_MAX_TOKENS` (constant and
+`__all__` entry) and the unused `rag.stage.__all__` entries `SearchDiagnostics` and
+`StageStatus`. The `rag.stage` guard reads `__all__`, not `hasattr`: the module still
+imports both names for its own annotations.
+
 Module-removal guards (Plan piprev013): `rag.maintenance`, `rag.mcp`, `rag.models_config`,
 `rag.types`.
 """
@@ -117,3 +122,21 @@ def test_rag_models_config_module_removed() -> None:
 
     with pytest.raises(ModuleNotFoundError):
         importlib.import_module("rag.models_config")
+
+
+def test_retired_refiner_max_tokens_not_reintroduced() -> None:
+    """The refiner token budget is the config key `refiner_max_tokens`, not a module constant."""
+    from rag import llm_prompts
+
+    assert not hasattr(llm_prompts, "_REFINER_MAX_TOKENS"), (
+        "_REFINER_MAX_TOKENS was re-introduced in rag.llm_prompts"
+    )
+    assert "_REFINER_MAX_TOKENS" not in llm_prompts.__all__
+
+
+def test_stage_all_excludes_unused_reexports() -> None:
+    """rag.stage keeps both names bound for its own use, so the guard reads __all__."""
+    from rag import stage
+
+    for name in ("SearchDiagnostics", "StageStatus"):
+        assert name not in stage.__all__, f"{name} was re-exported from rag.stage"

@@ -21,9 +21,7 @@ __all__ = [
     "PipelineContext",
     "PipelineRunResult",
     "PipelineStage",
-    "SearchDiagnostics",
     "StageResult",
-    "StageStatus",
 ]
 
 

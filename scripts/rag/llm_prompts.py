@@ -80,7 +80,6 @@ _SUMMARIZE_PROMPT_TEMPLATE: str = (
 
 # Low temperature for precise, fact-preserving extraction.
 _REFINER_TEMPERATURE: float = 0.1
-_REFINER_MAX_TOKENS: int = 512
 
 _REFINER_PROMPT_TEMPLATE: str = (
     "Extract and summarize only the key facts and information relevant to the question"
@@ -314,7 +313,6 @@ __all__ = [
     "_SUMMARIZE_INPUT_MAX_CHARS",
     "_SUMMARIZE_PROMPT_TEMPLATE",
     "_REFINER_TEMPERATURE",
-    "_REFINER_MAX_TOKENS",
     "_REFINER_PROMPT_TEMPLATE",
     "_mqe_prompt",
     "_parse_mqe_response",

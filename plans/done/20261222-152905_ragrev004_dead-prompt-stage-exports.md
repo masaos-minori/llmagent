@@ -114,8 +114,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `_REFINER_MAX_TOKENS` and the two `rag.stage.__all__` entries | Pending | — | — | |
-| 2 | Add the guard tests in `tests/rag/test_removed_rag_names.py` | Pending | — | — | |
+| 1 | Delete `_REFINER_MAX_TOKENS` and the two `rag.stage.__all__` entries | Completed | — | 20261222-162453 |  |
+| 2 | Add the guard tests in `tests/rag/test_removed_rag_names.py` | Completed | — | 20261222-162453 |  |
 | 3 | Deploy hand-off and verification gates | Pending | — | — | |
 
 ### Blocker Log
@@ -126,7 +126,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-161312_1_scripts_rag_llm_prompts.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261222-161312_2_scripts_rag_stage.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-161312_3_tests_rag_test_removed_rag_names.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,3 +148,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Required Changes; `_REFINER_MAX_TOKENS` has no reader (Step 2) | `scripts/rag/llm_prompts.py` | 1, 3 | AC-1 | `tests/rag/test_removed_rag_names.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes; re-exports unused, `stage.py` uses both names itself (Step 2) | `scripts/rag/stage.py` | 1 | AC-2 | `tests/rag/test_removed_rag_names.py` | Confirmed by repository evidence |
 | REQ-003 | Testing Expectations (extended after verification: a guard pins both) | `tests/rag/test_removed_rag_names.py` | 2 | AC-3 | `tests/rag/test_removed_rag_names.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-161312 -->
