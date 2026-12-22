@@ -12,7 +12,7 @@ Low
 - **Dependencies**: issue ragcrv010 chunking-docs-max-chunk (closed, landed) — the docs-side record of the exemption the docstring aligns with. No `Depends on` bullets needed for closed plans; the overlap on `scripts/rag/ingestion/chunk_utils.py` with the open plan 20261222-190235 is judged compatible (Assumptions).
 
 ## Background
-- `scripts/rag/ingestion/chunk_utils.py` `merge_text_items` (`scripts/rag/ingestion/chunk_utils.py:96` (`merge_text_items`)) opens with "Accumulate items into chunks satisfying min_chunk <= len <= max_chunk." (`scripts/rag/ingestion/chunk_utils.py:103` (`min_chunk)`), then states the short-tail merge (`scripts/rag/ingestion/chunk_utils.py:105` (`chunk`)). The merge branch in its `finalize_buffer` callback (`scripts/rag/ingestion/chunk_utils.py:141` (`finalize_buffer`)) rewrites the last chunk with `result[-1] = (result[-1] + sep + buf).strip()` (`scripts/rag/ingestion/chunk_utils.py:146` (`result)`), which can exceed `max_chunk`: Step 2 re-ran the Issue's reproduction at `76e90cad56be07777dfbbeec642225cd19d9668d` (blocks 5/30/5, `min_chunk=10`, `max_chunk=18`, separator `"\n\n"`) and got chunks of 18 and 19 — the second chunk is the merged short tail and is over `max_chunk`. The docstring's hard bound is therefore false; the claims that depend on it are the first sentence only.
+- `scripts/rag/ingestion/chunk_utils.py` `merge_text_items` (`scripts/rag/ingestion/chunk_utils.py:96` (`merge_text_items`)) opens with "Accumulate items into chunks satisfying min_chunk <= len <= max_chunk." (`scripts/rag/ingestion/chunk_utils.py:103` (`min_chunk`), then states the short-tail merge (`scripts/rag/ingestion/chunk_utils.py:105` (`chunk`)). The merge branch in its `finalize_buffer` callback (`scripts/rag/ingestion/chunk_utils.py:141` (`finalize_buffer`)) rewrites the last chunk with `result[-1] = (result[-1] + sep + buf).strip()` (`scripts/rag/ingestion/chunk_utils.py:146` (`result`), which can exceed `max_chunk`: Step 2 re-ran the Issue's reproduction at `76e90cad56be07777dfbbeec642225cd19d9668d` (blocks 5/30/5, `min_chunk=10`, `max_chunk=18`, separator `"\n\n"`) and got chunks of 18 and 19 — the second chunk is the merged short tail and is over `max_chunk`. The docstring's hard bound is therefore false; the claims that depend on it are the first sentence only.
 - `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md:59` (`max_chunk`) already records the exemption — "that merged chunk can exceed `max_chunk` (the same rule as `merge_text_items` in `scripts/rag/ingestion/chunk_utils.py`)" — so the docs page is correct and only the helper's docstring is not. Confirmed in Step 2.
 - No test asserts the docstring text; `tests/rag/ingestion/test_chunk_utils.py` pins the merge behavior (import at `tests/rag/ingestion/test_chunk_utils.py:13` (`merge_text_items`)), so a docstring-only change keeps them green by construction. Step 2 grep found no `inspect.getsource` pin on `chunk_utils.py`.
 
@@ -34,7 +34,7 @@ Low
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/rag/ingestion/chunk_utils.py` | Modify: `merge_text_items` docstring first sentence qualified with the short-tail exemption | The Issue's defect: the docstring asserts an invariant its finalize callback breaks | REQ-001, REQ-002; AC-1 | `scripts/rag/ingestion/chunk_utils.py:103` (`min_chunk)`), `:141` (`finalize_buffer`), `:146` (`result)`) (checked in Step 2) | `tests/rag/ingestion/test_chunk_utils.py` | Verified |
+| `scripts/rag/ingestion/chunk_utils.py` | Modify: `merge_text_items` docstring first sentence qualified with the short-tail exemption | The Issue's defect: the docstring asserts an invariant its finalize callback breaks | REQ-001, REQ-002; AC-1 | `scripts/rag/ingestion/chunk_utils.py:103` (`min_chunk`), `:141` (`finalize_buffer`), `:146` (`result`) (checked in Step 2) | `tests/rag/ingestion/test_chunk_utils.py` | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -100,7 +100,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Docstring qualification (`scripts/rag/ingestion/chunk_utils.py`) | Pending | — | — | |
+| 1 | Phase 1: Docstring qualification (`scripts/rag/ingestion/chunk_utils.py`) | In Progress | — | — |  |
 | 2 | Phase 2: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -111,7 +111,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-200625_01_scripts_rag_ingestion_chunk_utils.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -128,5 +128,7 @@ See `templates/requirement-traceability.md` for the canonical column format.
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Implementation Intent and Required Changes; the invariant and the finalize branch confirmed in Step 2 (`scripts/rag/ingestion/chunk_utils.py:103` (`min_chunk)`), `:146` (`result)`)) | `scripts/rag/ingestion/chunk_utils.py` | 1 | AC-1 | `tests/rag/ingestion/test_chunk_utils.py` | Confirmed by repository evidence |
+| REQ-001 | Implementation Intent and Required Changes; the invariant and the finalize branch confirmed in Step 2 (`scripts/rag/ingestion/chunk_utils.py:103` (`min_chunk`), `:146` (`result`)) | `scripts/rag/ingestion/chunk_utils.py` | 1 | AC-1 | `tests/rag/ingestion/test_chunk_utils.py` | Confirmed by repository evidence |
 | REQ-002 | Constraints; the docs page already records the exemption (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md:59` (`max_chunk`)) | `scripts/rag/ingestion/chunk_utils.py` | 1 | AC-1 | `tests/rag/ingestion/test_chunk_utils.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-200625 -->

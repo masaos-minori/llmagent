@@ -12,10 +12,10 @@ Medium
 - **Dependencies**: plans 20261119-164553 ragcrv004 silent-chunk-discard-logging (closed, landed) — the audit metric corrected here; 20261217-190018 chunkrev009 discard-counter-ownership (closed, landed) — its Out-of-Scope note accepts the approximate count, not false exactness. Open-plan overlaps are judged compatible (Assumptions).
 
 ## Background
-- `scripts/rag/ingestion/chunk_splitter.py` `_chunk_code` (`scripts/rag/ingestion/chunk_splitter.py:447` (`_chunk_code`)) records `self._record_discard(approx_count, diff)` where `diff = sum(len(b) for b in blocks) - sum(len(c) for c in chunks)` (`scripts/rag/ingestion/chunk_splitter.py:461` (`diff`)), guarded by `if diff > 0:` (`scripts/rag/ingestion/chunk_splitter.py:462` (`diff`)). The comment at `scripts/rag/ingestion/chunk_splitter.py:459` (`exact`) claims the character total is exact; `_approx_discarded_block_count` (`scripts/rag/ingestion/chunk_splitter.py:468` (`_approx_discarded_block_count`)) repeats "The character total (discarded_chars) is exact" (`scripts/rag/ingestion/chunk_splitter.py:476` (`discarded_chars)`).
-- Step 2 reproduction confirms the Issue: blocks 5/30/5, separator `"\n\n"`, `min_chunk=10`, `max_chunk=18` → chunks of 18 and 19, recorded `diff` = 3, true dropped characters = 5 (the 2-character separator was inserted into the second chunk, so the diff under-counts by the inserted-separator total). The `diff > 0` guard means a drop whose length is covered by inserted separators records nothing at all, and `process_file`'s gate (`scripts/rag/ingestion/chunk_splitter.py:338` (`discarded_count`)) then emits no log line. Confirmed at `76e90cad56be07777dfbbeec642225cd19d9668d`.
-- `scripts/rag/ingestion/chunk_utils.py` `merge_text_items` (`scripts/rag/ingestion/chunk_utils.py:96` (`merge_text_items`)) has two drop sites that already know the dropped buffer: `place_oversized` (`scripts/rag/ingestion/chunk_utils.py:129` (`pieces)`) drops the short buffer, and `finalize_buffer` (`scripts/rag/ingestion/chunk_utils.py:141` (`finalize_buffer`)) drops it when `result` is empty (`scripts/rag/ingestion/chunk_utils.py:146` (`result)` is the merge branch; there is no else). The helper's contract docstring (`scripts/rag/ingestion/chunk_utils.py:103` (`min_chunk`)) states the size invariant qualified elsewhere in this plan for issue 5's docstring item; the accounting fix does not change merging.
-- Pins that must stay green: `tests/rag/ingestion/test_chunk_splitter.py:1824` (`TestDiscardOwnership`) pins `discarded_chars == 4` (`tests/rag/ingestion/test_chunk_splitter.py:1843` (`discarded_chars))` and `== 3` (`tests/rag/ingestion/test_chunk_splitter.py:1849` (`discarded_chars))`) for single-block drops — under dropped-items accounting these stay equal (single item, no inserted separator). `test_T_003_short_code_block_logs_discard` (`tests/rag/ingestion/test_chunk_splitter.py:1953` (`test_T_003_short_code_block_logs_discard`)) is also a single-block drop. `tests/rag/ingestion/test_chunk_utils.py` imports `merge_text_items` at `tests/rag/ingestion/test_chunk_utils.py:13` (`merge_text_items`) and calls it positionally throughout; an optional trailing callback keeps every call site green.
+- `scripts/rag/ingestion/chunk_splitter.py` `_chunk_code` (`scripts/rag/ingestion/chunk_splitter.py:447` (`_chunk_code`)) records `self._record_discard(approx_count, diff)` where `diff = sum(len(b) for b in blocks) - sum(len(c) for c in chunks)` (`scripts/rag/ingestion/chunk_splitter.py:461` (`diff`)), guarded by `if diff > 0:` (`scripts/rag/ingestion/chunk_splitter.py:462` (`diff`)). The comment at `scripts/rag/ingestion/chunk_splitter.py:459` (`exact`) claims the character total is exact; `_approx_discarded_block_count` (`scripts/rag/ingestion/chunk_splitter.py:468` (`_approx_discarded_block_count`)) repeats "The character total (discarded_chars) is exact" (`scripts/rag/ingestion/chunk_splitter.py:476` (`_discarded_chars`).
+- Step 2 reproduction confirms the Issue: blocks 5/30/5, separator `"\n\n"`, `min_chunk=10`, `max_chunk=18` → chunks of 18 and 19, recorded `diff` = 3, true dropped characters = 5 (the 2-character separator was inserted into the second chunk, so the diff under-counts by the inserted-separator total). The `diff > 0` guard means a drop whose length is covered by inserted separators records nothing at all, and `process_file`'s gate (`scripts/rag/ingestion/chunk_splitter.py:338` (`_discarded_count`)) then emits no log line. Confirmed at `76e90cad56be07777dfbbeec642225cd19d9668d`.
+- `scripts/rag/ingestion/chunk_utils.py` `merge_text_items` (`scripts/rag/ingestion/chunk_utils.py:96` (`merge_text_items`)) has two drop sites that already know the dropped buffer: `place_oversized` (`scripts/rag/ingestion/chunk_utils.py:129` (`pieces`) drops the short buffer, and `finalize_buffer` (`scripts/rag/ingestion/chunk_utils.py:141` (`finalize_buffer`)) drops it when `result` is empty (`scripts/rag/ingestion/chunk_utils.py:146` (`result)` is the merge branch; there is no else). The helper's contract docstring (`scripts/rag/ingestion/chunk_utils.py:103` (`min_chunk`)) states the size invariant qualified elsewhere in this plan for issue 5's docstring item; the accounting fix does not change merging.
+- Pins that must stay green: `tests/rag/ingestion/test_chunk_splitter.py:1824` (`TestDiscardOwnership`) pins `discarded_chars == 4` (`tests/rag/ingestion/test_chunk_splitter.py:1843` (`_discarded_chars`) and `== 3` (`tests/rag/ingestion/test_chunk_splitter.py:1849` (`_discarded_chars`)) for single-block drops — under dropped-items accounting these stay equal (single item, no inserted separator). `test_T_003_short_code_block_logs_discard` (`tests/rag/ingestion/test_chunk_splitter.py:1953` (`test_T_003_short_code_block_logs_discard`)) is also a single-block drop. `tests/rag/ingestion/test_chunk_utils.py` imports `merge_text_items` at `tests/rag/ingestion/test_chunk_utils.py:13` (`merge_text_items`) and calls it positionally throughout; an optional trailing callback keeps every call site green.
 - `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md` states the discard measurement basis (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md:41` (`min_chunk`)) and the logging rule (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md:53` (`below_min_chunk`)); no sentence states the code-path basis explicitly, which is the wording gap the Issue's Documentation Impact names.
 
 ## Problem
@@ -39,16 +39,16 @@ Medium
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/rag/ingestion/chunk_utils.py` | Modify: optional `on_discarded` callback called at the two existing drop sites | Required Changes item 1 via the AI instruction: surface from the helper, not reconstruct in `_chunk_code` | REQ-001; AC-1 | `scripts/rag/ingestion/chunk_utils.py:129` (`pieces)`), `scripts/rag/ingestion/chunk_utils.py:146` (`result)`), `scripts/rag/ingestion/chunk_utils.py:96` (`merge_text_items`) (checked in Step 2) | `tests/rag/ingestion/test_chunk_utils.py` (green unmodified, see Background) | Verified |
+| `scripts/rag/ingestion/chunk_utils.py` | Modify: optional `on_discarded` callback called at the two existing drop sites | Required Changes item 1 via the AI instruction: surface from the helper, not reconstruct in `_chunk_code` | REQ-001; AC-1 | `scripts/rag/ingestion/chunk_utils.py:129` (`pieces`), `scripts/rag/ingestion/chunk_utils.py:146` (`result`), `scripts/rag/ingestion/chunk_utils.py:96` (`merge_text_items`) (checked in Step 2) | `tests/rag/ingestion/test_chunk_utils.py` (green unmodified, see Background) | Verified |
 | `scripts/rag/ingestion/chunk_splitter.py` | Modify: `_chunk_code` records the surfaced dropped total; comment and docstring state the basis | The Issue's primary defect: the false exactness claim | REQ-002, REQ-003; AC-1, AC-2 | `scripts/rag/ingestion/chunk_splitter.py:461` (`diff`), `:459` (`exact`), `:476` (`discarded_chars`) (checked in Step 2) | `tests/rag/ingestion/test_chunk_splitter.py` | Verified |
-| `tests/rag/ingestion/test_chunk_splitter.py` | Modify: regression test pinning the 5/30/5 sequence | Required Changes item 2 | REQ-003; AC-1, AC-2 | `tests/rag/ingestion/test_chunk_splitter.py:1843` (`discarded_chars)`) and `test_T_003` `:1953` stay green; new test added in `TestDiscardOwnership` or `TestDiscardLogging` per existing class structure (checked in Step 2) | itself | Verified |
+| `tests/rag/ingestion/test_chunk_splitter.py` | Modify: regression test pinning the 5/30/5 sequence | Required Changes item 2 | REQ-003; AC-1, AC-2 | `tests/rag/ingestion/test_chunk_splitter.py:1843` (`_discarded_chars`) and `test_T_003` `:1953` stay green; new test added in `TestDiscardOwnership` or `TestDiscardLogging` per existing class structure (checked in Step 2) | itself | Verified |
 | `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md` | Modify: one sentence stating the code-path dropped-items basis | Issue Documentation Impact | REQ-004; AC-3 | `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md:41` (`min_chunk`), `:53` (`below_min_chunk`) are the wording area, silent on the code-path basis (checked in Step 2) | N/A: no test for docs prose | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
 | `tests/rag/ingestion/test_chunk_utils.py` | Pins `merge_text_items` behavior positionally; must stay green unmodified under the optional-callback design | REQ-001; AC-2 |
-| `scripts/rag/ingestion/chunk_splitter.py` `process_file` gate (`scripts/rag/ingestion/chunk_splitter.py:338` (`discarded_count`)) | Log gating unchanged; behavior change limited to what gets recorded | Constraint; AC-1 |
+| `scripts/rag/ingestion/chunk_splitter.py` `process_file` gate (`scripts/rag/ingestion/chunk_splitter.py:338` (`_discarded_count`)) | Log gating unchanged; behavior change limited to what gets recorded | Constraint; AC-1 |
 | `plans/done/20261119-164553_ragcrv004_silent-chunk-discard-logging.md` | The audit feature whose exactness claim is corrected | Problem |
 | `plans/done/20261217-190018_chunkrev009_discard-counter-ownership.md` | Accepted approximate item count; ownership contract for the hook | Constraint; REQ-002 |
 
@@ -129,10 +129,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Helper accounting surface (`scripts/rag/ingestion/chunk_utils.py`) | Pending | — | — | |
-| 2 | Phase 2: Recording and wording (`scripts/rag/ingestion/chunk_splitter.py`) | Pending | — | — | |
-| 3 | Phase 3: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | Pending | — | — | |
-| 4 | Phase 4: Documentation (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`) | Pending | — | — | |
+| 1 | Phase 1: Helper accounting surface (`scripts/rag/ingestion/chunk_utils.py`) | In Progress | — | — |  |
+| 2 | Phase 2: Recording and wording (`scripts/rag/ingestion/chunk_splitter.py`) | In Progress | — | — |  |
+| 3 | Phase 3: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | In Progress | — | — |  |
+| 4 | Phase 4: Documentation (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`) | In Progress | — | — |  |
 | 5 | Phase 5: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -143,7 +143,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-195000_01_scripts_rag_ingestion_chunk_utils.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-195000_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-195000_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -160,8 +162,10 @@ See `templates/requirement-traceability.md` for the canonical column format.
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | AI Implementation Instruction (surface the dropped items from the helper); the two drop sites confirmed in Step 2 (`scripts/rag/ingestion/chunk_utils.py:129` (`pieces)`), `:146` (`result)`)) | `scripts/rag/ingestion/chunk_utils.py` | 1 | AC-1 | `tests/rag/ingestion/test_chunk_utils.py` | Confirmed by repository evidence |
+| REQ-001 | AI Implementation Instruction (surface the dropped items from the helper); the two drop sites confirmed in Step 2 (`scripts/rag/ingestion/chunk_utils.py:129` (`pieces`), `:146` (`result`)) | `scripts/rag/ingestion/chunk_utils.py` | 1 | AC-1 | `tests/rag/ingestion/test_chunk_utils.py` | Confirmed by repository evidence |
 | REQ-002 | Summary; the false exactness claim and the 3-vs-5 under-count confirmed in Step 2 | `scripts/rag/ingestion/chunk_splitter.py` | 2 | AC-1, AC-2 | `tests/rag/ingestion/test_chunk_splitter.py` | Confirmed by repository evidence |
 | REQ-003 | Testing Expectations; the reproduction case added as the regression test | `scripts/rag/ingestion/chunk_splitter.py` | 2 | AC-1, AC-2 | `tests/rag/ingestion/test_chunk_splitter.py` | Derived from confirmed evidence |
-| REQ-003 | Required Changes item 2; single-block pins stay green because a dropped item's length equals the old diff (`tests/rag/ingestion/test_chunk_splitter.py:1843` (`discarded_chars)`), `:1849` (`discarded_chars)`)) | `tests/rag/ingestion/test_chunk_splitter.py` | 3, 5 | AC-1, AC-2 | `tests/rag/ingestion/test_chunk_splitter.py` | Confirmed by repository evidence |
+| REQ-003 | Required Changes item 2; single-block pins stay green because a dropped item's length equals the old diff (`tests/rag/ingestion/test_chunk_splitter.py:1843` (`_discarded_chars`), `:1849` (`_discarded_chars`)) | `tests/rag/ingestion/test_chunk_splitter.py` | 3, 5 | AC-1, AC-2 | `tests/rag/ingestion/test_chunk_splitter.py` | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact; the discard-accounting wording names no code-path basis (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md:41` (`min_chunk`), `:53` (`below_min_chunk`)) | `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md` | 4 | AC-3 | N/A: no test for docs prose | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-195000 -->

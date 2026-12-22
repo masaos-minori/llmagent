@@ -13,8 +13,8 @@ Low
 
 ## Background
 - `scripts/rag/ingestion/chunk_japanese.py` `emit_and_overlap` (`scripts/rag/ingestion/chunk_japanese.py:165` (`emit_and_overlap`)) appends `(buf[0], buf[1])` verbatim (`scripts/rag/ingestion/chunk_japanese.py:170` (`result`)), while the other three flush sites normalize: `place_oversized` (`scripts/rag/ingestion/chunk_japanese.py:149` (`place_oversized`), `scripts/rag/ingestion/chunk_japanese.py:157` (`buf`)), `short_tail` (`scripts/rag/ingestion/chunk_japanese.py:181` (`short_tail`), `scripts/rag/ingestion/chunk_japanese.py:190` (`result`)), and `finalize_buffer` (`scripts/rag/ingestion/chunk_japanese.py:193` (`finalize_buffer`), `scripts/rag/ingestion/chunk_japanese.py:200` (`result`)). Step 2 confirms the asymmetry at `76e90cad56be07777dfbbeec642225cd19d9668d`.
-- The pair contract is stated in two docstrings: `_split_into_ja_sentences` maps an empty normalized result to `None` (`scripts/rag/ingestion/chunk_japanese.py:86` (`None`)) and `_merge_ja_sentence_pairs` says empty normalized results (`None`) are preserved and surfaced as NULL (`scripts/rag/ingestion/chunk_japanese.py:121` (`None`)). Inside `append_item` (`scripts/rag/ingestion/chunk_japanese.py:130` (`append_item)`) both `None` values become `""`, so a buffer built only from stopword-only sentences has `""` as its normalized element and the emit path surfaces `""`.
-- The only thing that repairs it today is the payload boundary: `ChunkSplitter._build_chunk_payload` writes `"normalized_content": norm_content or None` (`scripts/rag/ingestion/chunk_splitter.py:664` (`normalized_content)`); the Japanese triples come straight from the pairs at `scripts/rag/ingestion/chunk_splitter.py:530` (`norm`). So stored output is unaffected, while the in-memory pair shape is not what the docstrings say.
+- The pair contract is stated in two docstrings: `_split_into_ja_sentences` maps an empty normalized result to `None` (`scripts/rag/ingestion/chunk_japanese.py:85` (`_split_into_ja_sentences`)) and `_merge_ja_sentence_pairs` says empty normalized results (`None`) are preserved and surfaced as NULL (`scripts/rag/ingestion/chunk_japanese.py:117` (`_merge_ja_sentence_pairs`)). Inside `append_item` (`scripts/rag/ingestion/chunk_japanese.py:130` (`append_item)`) both `None` values become `""`, so a buffer built only from stopword-only sentences has `""` as its normalized element and the emit path surfaces `""`.
+- The only thing that repairs it today is the payload boundary: `ChunkSplitter._build_chunk_payload` writes `"normalized_content": norm_content or None` (`scripts/rag/ingestion/chunk_splitter.py:664` (`norm_content`); the Japanese triples come straight from the pairs at `scripts/rag/ingestion/chunk_splitter.py:530` (`norm`). So stored output is unaffected, while the in-memory pair shape is not what the docstrings say.
 - Pins: `TestJapaneseMergeRetention` (`tests/rag/ingestion/test_chunk_splitter.py:513` (`TestJapaneseMergeRetention`)) asserts `all(n is None for _, n in chunks)` for stopword-only inputs, and the only pin asserting an empty-string normalized value is on the heading path (`tests/rag/ingestion/test_chunk_splitter.py:2311` (`normalized`)), which the change does not touch. Step 2 grep finds no pin that asserts `""` for a Japanese pair, so the change breaks nothing.
 
 ## Problem
@@ -29,7 +29,7 @@ Low
 ## Requirements
 - `REQ-001`: `emit_and_overlap` appends the normalized element as `buf[1] or None`, matching the other three flush sites; `append_item` and the other flush sites are unchanged.
 - `REQ-002`: a test pins the documented shape: merging stopword-only (`None`) pairs emits a pair whose normalized element is `None`, not `""`.
-- Constraint: stored output is unchanged — `ChunkSplitter._build_chunk_payload` keeps its `or None` coercion (`scripts/rag/ingestion/chunk_splitter.py:664` (`normalized_content)`), which is not a modification target; behavior-preserving for stored output; existing chunk tests stay green.
+- Constraint: stored output is unchanged — `ChunkSplitter._build_chunk_payload` keeps its `or None` coercion (`scripts/rag/ingestion/chunk_splitter.py:664` (`norm_content`), which is not a modification target; behavior-preserving for stored output; existing chunk tests stay green.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
@@ -42,7 +42,7 @@ Low
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
-| `scripts/rag/ingestion/chunk_splitter.py` | Payload boundary keeps its `or None` coercion (`scripts/rag/ingestion/chunk_splitter.py:664` (`normalized_content)`); Japanese triples pass pairs through unchanged (`scripts/rag/ingestion/chunk_splitter.py:530` (`norm`)) — reference only, not modified | Constraint; AC-1 |
+| `scripts/rag/ingestion/chunk_splitter.py` | Payload boundary keeps its `or None` coercion (`scripts/rag/ingestion/chunk_splitter.py:664` (`norm_content`); Japanese triples pass pairs through unchanged (`scripts/rag/ingestion/chunk_splitter.py:530` (`norm`)) — reference only, not modified | Constraint; AC-1 |
 | `plans/done/20261217-185450_chunkrev003_accumulate-unused-parameters.md` | The callback-shape work this consistency fix follows | Reason for Change |
 
 ## Acceptance Criteria
@@ -108,8 +108,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Flush-site normalization (`scripts/rag/ingestion/chunk_japanese.py`) | Pending | — | — | |
-| 2 | Phase 2: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | Pending | — | — | |
+| 1 | Phase 1: Flush-site normalization (`scripts/rag/ingestion/chunk_japanese.py`) | In Progress | — | — |  |
+| 2 | Phase 2: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | In Progress | — | — |  |
 | 3 | Phase 3: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -120,7 +120,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-200147_01_scripts_rag_ingestion_chunk_japanese.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,3 +139,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Implementation Intent; the asymmetry is confirmed in Step 2 (`scripts/rag/ingestion/chunk_japanese.py:170` (`result`)) | `scripts/rag/ingestion/chunk_japanese.py` | 1 | AC-1 | `tests/rag/ingestion/test_chunk_splitter.py` | Confirmed by repository evidence |
 | REQ-002 | Testing Expectations; Step 2 finding: no existing pin asserts `""` for a Japanese pair (`tests/rag/ingestion/test_chunk_splitter.py:2311` (`normalized`) is the heading path) | `tests/rag/ingestion/test_chunk_splitter.py` | 2, 3 | AC-1, AC-2 | `tests/rag/ingestion/test_chunk_splitter.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-200147 -->

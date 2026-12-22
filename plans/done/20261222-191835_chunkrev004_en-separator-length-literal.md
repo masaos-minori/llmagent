@@ -101,7 +101,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Separator constant (`scripts/rag/ingestion/chunk_english.py`) | Pending | — | — | |
+| 1 | Phase 1: Separator constant (`scripts/rag/ingestion/chunk_english.py`) | In Progress | — | — |  |
 | 2 | Phase 2: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -112,7 +112,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-200351_01_scripts_rag_ingestion_chunk_english.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -131,3 +131,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 |---|---|---|---|---|---|---|
 | REQ-001 | Implementation Intent; the `+ 1` site and the `len(sep)` convention confirmed in Step 2 (`scripts/rag/ingestion/chunk_english.py:112` (`len`), `:54` (`len`)) | `scripts/rag/ingestion/chunk_english.py` | 1 | AC-1, AC-2 | `tests/rag/ingestion/test_chunk_splitter.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes; Step 2 grep confirms `scripts/rag/ingestion/chunk_english.py:112` (`len`) is the only `+ 1` size literal in the English path | `scripts/rag/ingestion/chunk_english.py` | 1 | AC-1, AC-2 | `tests/rag/ingestion/test_chunk_splitter.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-200351 -->

@@ -13,7 +13,7 @@ Medium
 
 ## Background
 - `scripts/rag/ingestion/chunk_japanese.py` `finalize_buffer` (`scripts/rag/ingestion/chunk_japanese.py:193` (`finalize_buffer`)): keeps the buffer when its length is at least `min_chunk` (`scripts/rag/ingestion/chunk_japanese.py:199` (`min_chunk`)), merges into the last chunk when `result` is non-empty (`scripts/rag/ingestion/chunk_japanese.py:201` (`result`)), and otherwise returns with neither emission nor a discard record — there is no else branch. Mid-loop short items are retained by `short_tail` (`scripts/rag/ingestion/chunk_japanese.py:181` (`short_tail`)), so the final flush is the only unrecorded drop.
-- `rg "_record_discard" scripts/rag/ingestion/chunk_japanese.py` finds no call site (confirmed in Step 2); `ChunkEnglishMixin` records its drops (`scripts/rag/ingestion/chunk_english.py:41` (`_record_discard`)) and `ChunkSplitter` records the heading and code drops (`scripts/rag/ingestion/chunk_splitter.py:436` (`_record_discard`), `scripts/rag/ingestion/chunk_splitter.py:463` (`_record_discard`)) through the hook it owns (`scripts/rag/ingestion/chunk_splitter.py:225` (`_record_discard`)). `process_file` logs the discard summary only when `self._discarded_count > 0` (`scripts/rag/ingestion/chunk_splitter.py:338` (`discarded_count`)).
+- `rg "_record_discard" scripts/rag/ingestion/chunk_japanese.py` finds no call site (confirmed in Step 2); `ChunkEnglishMixin` records its drops (`scripts/rag/ingestion/chunk_english.py:41` (`_record_discard`)) and `ChunkSplitter` records the heading and code drops (`scripts/rag/ingestion/chunk_splitter.py:436` (`_record_discard`), `scripts/rag/ingestion/chunk_splitter.py:463` (`_record_discard`)) through the hook it owns (`scripts/rag/ingestion/chunk_splitter.py:225` (`_record_discard`)). `process_file` logs the discard summary only when `self._discarded_count > 0` (`scripts/rag/ingestion/chunk_splitter.py:338` (`_discarded_count`)).
 - Step 2 reproduction agrees with the Issue: `_chunk_japanese` on one short sentence returns `[]` with `discarded_count == 0` and `discarded_chars == 0` (throwaway, `min_chunk=50`, `max_chunk=100`).
 - `TestDiscardLogging` (`tests/rag/ingestion/test_chunk_splitter.py:1869` (`TestDiscardLogging`)) has four tests, all `lang="en"` inputs, filtered on `discard_reason == "below_min_chunk"` (`tests/rag/ingestion/test_chunk_splitter.py:1912` (`below_min_chunk`)); no `ja` case exists. `TestDiscardOwnership` (`tests/rag/ingestion/test_chunk_splitter.py:1824` (`TestDiscardOwnership`)) pins the counters and hook ownership; `TestJapaneseMergeRetention` (`tests/rag/ingestion/test_chunk_splitter.py:513` (`TestJapaneseMergeRetention`)) pins the merge-into-last-chunk rule and stays untouched.
 - `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md:41` (`min_chunk`) states short chunks are "retained by the Japanese merge" — true only when at least one chunk already exists (`short_tail` mid-loop retention plus the `elif result` merge); the empty-`result` drop is not stated.
@@ -117,9 +117,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Counter record (`scripts/rag/ingestion/chunk_japanese.py`) | Pending | — | — | |
-| 2 | Phase 2: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | Pending | — | — | |
-| 3 | Phase 3: Documentation (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`) | Pending | — | — | |
+| 1 | Phase 1: Counter record (`scripts/rag/ingestion/chunk_japanese.py`) | In Progress | — | — |  |
+| 2 | Phase 2: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | In Progress | — | — |  |
+| 3 | Phase 3: Documentation (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`) | In Progress | — | — |  |
 | 4 | Phase 4: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -130,7 +130,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-194333_01_scripts_rag_ingestion_chunk_japanese.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-194333_03_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -151,3 +152,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Unresolved Questions (`UNK-02` in the archived plan); recommended option recorded per the memo1 policy | `scripts/rag/ingestion/chunk_japanese.py` | 1 | AC-1 | `tests/rag/ingestion/test_chunk_splitter.py` | Needs confirmation |
 | REQ-003 | Testing Expectations; Step 2 confirms `TestDiscardLogging` has four `lang="en"` tests and no `ja` case | `tests/rag/ingestion/test_chunk_splitter.py` | 2, 4 | AC-2 | `tests/rag/ingestion/test_chunk_splitter.py` | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact; Step 2 confirms the size-rule paragraph states unconditional retention | `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md` | 3 | AC-3 | N/A: no test for docs prose | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-194333 -->
