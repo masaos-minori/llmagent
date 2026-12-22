@@ -382,6 +382,7 @@ class MCPServer:
             configure_audit_client,
             configure_dedup,
             configure_tool_retry_policies,
+            dedup_store_and_config,
         )
         from mcp_servers.execution_context import configure_tool_preview_capabilities
 
@@ -408,13 +409,13 @@ class MCPServer:
         control_token = resolve_control_token(
             (control_table or {}).get("auth_token", "")
         )
-        configure_control(control_token, dedup_cfg, self.server_name)
+        configure_control(control_token, dedup_store_and_config()[0], self.server_name)
 
         # Audit-backed reconciler bootstrap (audout002 REQ-004, REQ-005): the declared
         # policy map is configured first, then the reconciler is registered for every
         # tool this server declares that needs reconciliation, bound to the
-        # creation-time lookup that reads the store handle `configure_control` just
-        # opened. Entries without a name or policy are skipped, matching the fail-safe
+        # creation-time lookup that reads the store handle this call injects into
+        # `configure_control`. Entries without a name or policy are skipped, matching the fail-safe
         # shape of the retry-policy call below.
         configure_reconciliation_policies(self.mcp_tools)
         register_audit_reconcilers(self.mcp_tools, created_epoch_for)

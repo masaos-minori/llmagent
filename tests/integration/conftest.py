@@ -300,12 +300,12 @@ import json, sys
 from fastapi import FastAPI
 import uvicorn
 from mcp_servers import control_api
-from shared.mcp_dedup import DedupStoreConfig
+from shared.mcp_dedup import DedupStoreConfig, open_dedup_store
 
 port, config_json, token, server_name, evidence_file, tool_name = (
     int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
 )
-config = None if config_json == "none" else DedupStoreConfig(**json.loads(config_json))
+store = None if config_json == "none" else open_dedup_store(DedupStoreConfig(**json.loads(config_json)))
 if tool_name:
     from shared.mcp_call_state_contract import ReconcileEvidence
 
@@ -323,7 +323,7 @@ if tool_name:
     control_api.register_reconciler(tool_name, TestReconciler())
 
 app = FastAPI()
-control_api.configure_control(token, config, server_name)
+control_api.configure_control(token, store, server_name)
 control_api.attach_control_api(app)
 uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
 """

@@ -5,8 +5,8 @@ Serves GET /v1/call_state/{key} and POST /v1/call_state/{key}/reconcile from the
 dedup ledger, authenticated with the control Bearer token (mcpdl004 REQ-001/REQ-002).
 The control middleware is registered after the tool-auth middleware, so it is
 outermost: control paths are answered here and never reach tool auth. This module
-opens its own store handle from the validated `[dedup]` config and never imports
-`mcp_servers.server` or `mcp_servers.dispatch`.
+reads through the store handle injected by `run_http` via `configure_control` and never
+opens a store handle, and never imports `mcp_servers.server` or `mcp_servers.dispatch`.
 """
 
 import asyncio
@@ -32,8 +32,6 @@ from shared.mcp_dedup import (
     CallStateView,
     DedupLeaseConflict,
     DedupStore,
-    DedupStoreConfig,
-    open_dedup_store,
 )
 
 from mcp_servers.models import CallStateResponse, ReconcileResponse
@@ -61,10 +59,8 @@ _reconcilers: dict[str, Reconciler] = {}
 _reconciliation_policies: dict[str, str] = {}
 
 
-def configure_control(
-    token: str, dedup_config: DedupStoreConfig | None, server_name: str
-) -> None:
-    """Store the control-plane state for this server.
+def configure_control(token: str, store: DedupStore | None, server_name: str) -> None:
+    """Store the control-plane state for this server from the injected store handle.
 
     An empty token closes the control paths and logs one warning naming the server
     only: the server still starts, because tool paths keep their own token.
@@ -79,12 +75,12 @@ def configure_control(
         )
         return
     register_secret(token)
-    if dedup_config is None:
+    if store is None:
         logger.warning(
-            f"control api not configured: no dedup config for server={server_name}"
+            f"control api not configured: no store handle for server={server_name}"
         )
         return
-    _control_store = open_dedup_store(dedup_config)
+    _control_store = store
 
 
 def register_reconciler(tool_name: str, reconciler: Reconciler) -> None:
@@ -118,11 +114,11 @@ def reconciled_tools() -> list[str]:
 
 
 def created_epoch_for(key: str) -> float | None:
-    """The row's creation time, read through the store handle this module already opens.
+    """The row's creation time, read through the store handle injected by `configure_control`.
 
     None when the store is not configured or the row is absent; this is the lookup the
-    registration helper binds into the audit reconciler (Plan D-3). It never opens a
-    second store handle.
+    registration helper binds into the audit reconciler (Plan D-3). The module never
+    opens a store handle.
     """
     store = _control_store
     if store is None:

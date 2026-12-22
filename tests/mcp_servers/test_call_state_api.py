@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from mcp_servers import control_api
+from mcp_servers import control_api, dispatch
 from mcp_servers.models import CallStateResponse, ReconcileResponse
 from mcp_servers.server import attach_auth_middleware
 from pydantic import ValidationError
@@ -65,7 +65,7 @@ def _setup(
 
     # Production order: tool auth first, then the control API.
     attach_auth_middleware(app, TOOL_TOKEN)
-    control_api.configure_control(CONTROL_TOKEN, config, SERVER)
+    control_api.configure_control(CONTROL_TOKEN, store, SERVER)
     control_api.attach_control_api(app)
     return TestClient(app), store
 
@@ -162,7 +162,9 @@ class TestControlAuthorization:
         client, store = _setup(tmp_path)
         _seed(store, "call-empty-token")
         control_api.configure_control(
-            "", _config(tmp_path, lease_seconds=30, max_attempts=3), SERVER
+            "",
+            open_dedup_store(_config(tmp_path, lease_seconds=30, max_attempts=3)),
+            SERVER,
         )
         response = client.get(
             "/v1/call_state/call-empty-token", headers={"Authorization": "Bearer "}
@@ -431,3 +433,36 @@ class TestUnknownAndMalformedKey:
         response = client.get("/v1/call_state/", headers=_headers())
         assert response.status_code == 422
         assert response.json()["error_code"] == "invalid_key"
+
+
+class TestSingleHandleInvariant:
+    """REQ-004: the single-handle rule for the control plane (mcpstartrev002)."""
+
+    def test_production_bootstrap_opens_one_handle(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        opens: list[DedupStore] = []
+
+        def counting_open(store_config: DedupStoreConfig) -> DedupStore:
+            opened = open_dedup_store(store_config)
+            opens.append(opened)
+            return opened
+
+        monkeypatch.setattr(dispatch, "open_dedup_store", counting_open)
+        config = _config(tmp_path, lease_seconds=30, max_attempts=3)
+        # Exact production order (document 02's call site): bootstrap pair,
+        # control plane reading the handle the pair opened.
+        dispatch.configure_dedup(config)
+        control_api.configure_control(
+            CONTROL_TOKEN, dispatch.dedup_store_and_config()[0], SERVER
+        )
+        assert len(opens) == 1
+        assert control_api._control_store is dispatch.dedup_store_and_config()[0]
+
+    def test_no_handle_closes_control_paths(self, tmp_path: Path) -> None:
+        client, store = _setup(tmp_path)
+        _seed(store, "call-no-handle")
+        control_api.configure_control(CONTROL_TOKEN, None, SERVER)
+        response = client.get("/v1/call_state/call-no-handle", headers=_headers())
+        assert response.status_code == 503
+        assert response.json()["error_code"] == "store_unavailable"
