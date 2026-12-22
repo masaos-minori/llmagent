@@ -59,10 +59,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the member and the class | Pending | — | — | |
-| 2 | Fix the module docstring | Pending | — | — | |
-| 3 | Delete the sole-subject tests | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the member and the class | Completed | 20261222-162744 | 20261222-162744 |  |
+| 2 | Fix the module docstring | Completed | 20261222-162744 | 20261222-162744 |  |
+| 3 | Delete the sole-subject tests | Completed | 20261222-162744 | 20261222-162744 |  |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-162744 | 20261222-162744 | code landed in ff583880a before this run; tests/agent 5963 passed; check_docs_consistency --domain agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -64,10 +64,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `count_tokens_async` and the `get_token_count` import | Pending | — | — | |
-| 2 | Delete the snapshot pair and the `ServiceSnapshot` import | Pending | — | — | |
-| 3 | Update the companion tests | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete `count_tokens_async` and the `get_token_count` import | Completed | 20261222-162743 | 20261222-162743 |  |
+| 2 | Delete the snapshot pair and the `ServiceSnapshot` import | Completed | 20261222-162743 | 20261222-162743 |  |
+| 3 | Update the companion tests | Completed | 20261222-162743 | 20261222-162743 |  |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-162743 | 20261222-162743 | code landed in ff583880a before this run; tests/agent 5963 passed; check_docs_consistency --domain agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

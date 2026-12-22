@@ -139,9 +139,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | `run_http` ordering move and comment rewrite | In Progress | — | — |  |
-| 2 | Gate-refusal and eager-bootstrap tests | In Progress | — | — |  |
-| 3 | Docs ordering sentence | In Progress | — | — |  |
+| 1 | `run_http` ordering move and comment rewrite | Completed | — | 20261222-162747 |  |
+| 2 | Gate-refusal and eager-bootstrap tests | Completed | — | 20261222-162747 |  |
+| 3 | Docs ordering sentence | Completed | — | 20261222-162747 |  |
 | 4 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -152,9 +152,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-105859_01_scripts_mcp_servers_server.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-105859_02_tests_mcp_servers_test_posture_gate_start_path.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-105859_03_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-105859_01_scripts_mcp_servers_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-105859_02_tests_mcp_servers_test_posture_gate_start_path.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-105859_03_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

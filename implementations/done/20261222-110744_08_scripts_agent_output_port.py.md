@@ -60,10 +60,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the protocol members | Pending | — | — | |
-| 2 | Delete the implementations | Pending | — | — | |
-| 3 | Update the shape list and delete the sole-subject tests | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the protocol members | Completed | 20261222-162745 | 20261222-162745 |  |
+| 2 | Delete the implementations | Completed | 20261222-162745 | 20261222-162745 |  |
+| 3 | Update the shape list and delete the sole-subject tests | Completed | 20261222-162745 | 20261222-162745 |  |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-162745 | 20261222-162745 | code landed in ff583880a before this run; tests/agent 5963 passed; check_docs_consistency --domain agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

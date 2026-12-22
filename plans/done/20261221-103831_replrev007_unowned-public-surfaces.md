@@ -194,9 +194,9 @@ Required (the Issue's Documentation Impact): `docs/23_agent/agent_12_reference-a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pre-verification of zero production callers | Pending | — | — | |
-| 2 | Per-member change-steps | In Progress | — | — |  |
-| 3 | Docs and inventory regeneration | In Progress | — | — |  |
+| 1 | Pre-verification of zero production callers | Completed | — | 20261222-162900 | rg over scripts/ shows zero callers; code landed in ff583880a |
+| 2 | Per-member change-steps | Completed | — | 20261222-162757 |  |
+| 3 | Docs and inventory regeneration | Completed | — | 20261222-162757 |  |
 | 4 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -207,15 +207,15 @@ Required (the Issue's Documentation Impact): `docs/23_agent/agent_12_reference-a
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-110744_01_scripts_agent_history.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-110744_04_scripts_agent_history_selection_policy.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-110744_06_scripts_agent_cli_view.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-110744_08_scripts_agent_output_port.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-110744_10_scripts_agent_message_schema.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-110744_12_scripts_agent_conversation_state_manager.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-110744_13_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261222-110744_14_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261222-110744_15_docs_23_agent_agent_12_reference-api.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-110744_01_scripts_agent_history.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-110744_04_scripts_agent_history_selection_policy.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-110744_06_scripts_agent_cli_view.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-110744_08_scripts_agent_output_port.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-110744_10_scripts_agent_message_schema.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-110744_12_scripts_agent_conversation_state_manager.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-110744_13_registry_manifests_agent_api.yaml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-110744_14_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-110744_15_docs_23_agent_agent_12_reference-api.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

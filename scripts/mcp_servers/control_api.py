@@ -114,11 +114,12 @@ def reconciled_tools() -> list[str]:
 
 
 def created_epoch_for(key: str) -> float | None:
-    """The row's creation time, read through the store handle injected by `configure_control`.
+    """The row's creation time, read through the process's single dedup store handle.
 
-    None when the store is not configured or the row is absent; this is the lookup the
-    registration helper binds into the audit reconciler (Plan D-3). The module never
-    opens a store handle.
+    The handle is the dispatcher's store injected by `run_http` into `configure_control`
+    and held as `_control_store`. None when the store is not configured or the row is
+    absent; this is the lookup the registration helper binds into the audit reconciler
+    (Plan D-3). The function opens no handle of its own.
     """
     store = _control_store
     if store is None:

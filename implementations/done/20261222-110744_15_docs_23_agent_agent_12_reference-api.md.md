@@ -1,30 +1,32 @@
 ## Goal
-Regenerate the generated agent reference page (`REQ-005`).
+Remove the deleted members from the two Primary API rows (`REQ-005`).
 
 ## Scope
 **Release unit**: unowned-surfaces-removal
 
 ## Assumptions
-- Depends on seq 13.
+- Depends on seq 01 and seq 06.
+- `agent_12` is hand-written; the members named in it are not evidence of liveness.
 
 ## Design decisions
-- Run the generator for the agent domain and review the diff.
+- Edit the two rows only.
 
 ## Alternatives considered
 N/A: the Plan records the per-member decisions and the owner-decision recommendations (UNK-01 to UNK-04); no further file-level alternative applies.
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_13_reference-api-generated.md`
+`docs/23_agent/agent_12_reference-api.md`
 
 ### Procedure
-- Run `uv run python tools/generate_reference_table.py --type agent`.
+- `docs/23_agent/agent_12_reference-api.md:143` (HistoryManager): remove `` `await mgr.count_tokens_async(...)`, `` from the Primary API list and keep the rest.
+- `:169` (CLIView): remove `` `write_progress()`, `` and keep `setup_readline()`, `write_token()`, `async read_multiline()`.
 
 ### Method
-- Expected change: the `ReductionCandidate` row (`docs/23_agent/agent_13_reference-api-generated.md:87`) is removed.
+- Edit those two lines only.
 
 ### Details
-- No unrelated row may change.
+
 
 ## Compatibility considerations
 N/A: no production caller of any deleted member exists (re-verified in each procedure); the public inventory change is regenerated in the same release unit.
@@ -36,21 +38,21 @@ N/A: no enforcement path changes; the ephemeral-key pair is kept and documented,
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/generate_reference_table.py --check`; `uv run python tools/check_docs_consistency.py --domain agent`; `uv run python tools/check_docs_quality.py`.
+- `uv run python tools/check_docs_consistency.py --domain agent`; `uv run python tools/check_docs_quality.py`; `uv run python tools/check_docs_content_policy.py --strict`.
 
 ## Completion criteria
-- The page is consistent with the manifest.
+- Neither row names a deleted member.
 
 ## Out of Scope
-- Hand-written pages.
+- Other rows.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the page and review the diff | Pending | — | — | |
-| 2 | Run the documentation checkers | Pending | — | — | |
+| 1 | Edit the two Primary API rows | Completed | 20261222-162747 | 20261222-162747 |  |
+| 2 | Run the documentation checkers | Completed | 20261222-162747 | 20261222-162747 | code landed in ff583880a before this run; tests/agent 5963 passed; check_docs_consistency --domain agent pass; stale count_tokens_async primary-API mention removed in this run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -70,4 +72,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261221-103831_replrev007_unowned-public-surfaces.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-110744
-- **Related target files**: `docs/23_agent/agent_13_reference-api-generated.md`
+- **Related target files**: `docs/23_agent/agent_12_reference-api.md`

@@ -115,8 +115,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | `created_epoch_for` docstring wording addendum | In Progress | — | — |  |
-| 2 | Fast gates and coverage expectation | Pending | — | — | |
+| 1 | `created_epoch_for` docstring wording addendum | Completed | — | 20261222-162754 |  |
+| 2 | Fast gates and coverage expectation | Completed | — | 20261222-162754 |  |
 | 3 | Deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -127,7 +127,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-110740_01_scripts_mcp_servers_control_api.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261222-110740_01_scripts_mcp_servers_control_api.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

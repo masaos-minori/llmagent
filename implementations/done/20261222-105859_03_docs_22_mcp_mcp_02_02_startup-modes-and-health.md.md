@@ -13,7 +13,7 @@ Record the ordering decision outside the code: one sentence in the startup-modes
 
 ## Design decisions
 
-- Placement: the gate paragraph of `docs/22_mcp/mcp_02_02_startup-modes-and-health.md:73` (the paragraph describing the gate on every launch path and the fail-closed wrapper resolution) gains the sentence at its end — the same paragraph the Plan's Repository Evidence cites as lacking any ordering statement (checked in Step 2).
+- Placement: the posture-status paragraph of `docs/22_mcp/mcp_02_02_startup-modes-and-health.md:124` (the generic posture section that already holds the mcpstartrev001 once-per-process sentence; the `:73` paragraph is RAG-pipeline readiness text) gains the sentence at its end — the same paragraph the Plan's Repository Evidence cites as lacking any ordering statement (checked in Step 2).
 - Wording names the consequence, not the mechanism: the gate runs before the store bootstrap in `run_http`, so a refused posture creates no store file, installation marker, or WAL state.
 
 ## Alternatives considered
@@ -27,7 +27,7 @@ N/A: creating a new ADR was rejected in the Plan (Documentation Impact) — ADR-
 Append one sentence to the existing gate paragraph.
 
 ### Method
-- Add one sentence at the end of the paragraph at `docs/22_mcp/mcp_02_02_startup-modes-and-health.md:73`: the posture gate runs before the dedup store bootstrap in `run_http`, so a startup refused by the posture leaves no store file, installation marker, or WAL state behind (REQ-005).
+- Add one sentence at the end of the paragraph at `docs/22_mcp/mcp_02_02_startup-modes-and-health.md:124`: the posture gate runs before the dedup store bootstrap in `run_http`, so a startup refused by the posture leaves no store file, installation marker, or WAL state behind (REQ-005).
 
 ### Details
 - No other docs page states the bootstrap order (Plan Documentation Impact), so no cross-page edit is needed; `mcp_06_01`'s config-isolation enforcement sentence (`docs/22_mcp/mcp_06_01_configuration-file-inventory.md:27`) describes a different guard and stays unchanged.
@@ -60,8 +60,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Docs gates only |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-162743 | 20261222-162743 |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-162743 | 20261222-162743 | Docs gates only check_docs_consistency --domain mcp pass; sentence placed at the generic posture paragraph (:124) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -6,12 +6,14 @@ import importlib
 import runpy
 import sys
 import types
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 import shared.security.startup_flow as startup_flow
 from mcp_servers.server import MCPServer
+from shared.mcp_dedup_config import DEFAULT_DB_PATH
 
 _SERVERS = [
     ("mcp_servers.shell.shell_server", "ShellMCPServer"),
@@ -89,6 +91,52 @@ def test_validated_posture_reaches_uvicorn(monkeypatch: pytest.MonkeyPatch) -> N
         pytest.raises(_Reached),
     ):
         module.ShellMCPServer().run_http()
+
+
+def _bootstrap_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Point the dedup store at `tmp_path` and return the canonical store file path.
+
+    `load_dedup_section` accepts only `dedup_db_dir() / mcp_dedup.sqlite`, so the
+    directory is redirected through `LLMAGENT_DB_DIR` and the config carries an empty
+    `[dedup]` table, which resolves to that canonical path.
+    """
+    monkeypatch.setenv("LLMAGENT_DB_DIR", str(tmp_path))
+    return tmp_path / Path(DEFAULT_DB_PATH).name
+
+
+def test_gate_refusal_creates_no_store_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store_file = _bootstrap_in(tmp_path, monkeypatch)
+    module = importlib.import_module("mcp_servers.shell.shell_server")
+    monkeypatch.setattr(module, "_security_posture", _FAILED)
+    with (
+        patch("shared.config_loader.ConfigLoader.restrict_to"),
+        patch("shared.config_loader.ConfigLoader.load", return_value={"dedup": {}}),
+        patch("uvicorn.Config", side_effect=AssertionError("uvicorn was built")),
+        pytest.raises(SystemExit) as excinfo,
+    ):
+        module.ShellMCPServer().run_http()
+    assert excinfo.value.code == 1
+    assert not store_file.exists()
+    assert not (tmp_path / ".mcp_dedup_installed").exists()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_validated_posture_opens_store_eagerly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store_file = _bootstrap_in(tmp_path, monkeypatch)
+    module = importlib.import_module("mcp_servers.shell.shell_server")
+    monkeypatch.setattr(module, "_security_posture", _OK)
+    with (
+        patch("shared.config_loader.ConfigLoader.restrict_to"),
+        patch("shared.config_loader.ConfigLoader.load", return_value={"dedup": {}}),
+        patch("uvicorn.Config", side_effect=_Reached),
+        pytest.raises(_Reached),
+    ):
+        module.ShellMCPServer().run_http()
+    assert store_file.exists()
 
 
 @pytest.mark.parametrize(("module_name", "_class_name"), _SERVERS)

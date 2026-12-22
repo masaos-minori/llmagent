@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend the module docstring | Pending | — | — | |
-| 2 | Add the persistence-filter test | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Extend the module docstring | Completed | 20261222-162746 | 20261222-162746 |  |
+| 2 | Add the persistence-filter test | Completed | 20261222-162746 | 20261222-162746 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-162746 | 20261222-162746 | code landed in ff583880a before this run; tests/agent 5963 passed; check_docs_consistency --domain agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

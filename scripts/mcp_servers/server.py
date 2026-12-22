@@ -261,8 +261,10 @@ class MCPServer:
     app_module, and mcp_tools as class attributes, and override dispatch(),
     which takes an optional execution context.
 
-    run_http() starts the HTTP server via uvicorn and binds the process audit client once
-    before any socket is created.
+    run_http() starts the HTTP server via uvicorn after an ordered bootstrap: loopback
+    check, config isolation and own-config load, posture gate, dedup store, control
+    plane, reconciliation, audit client, tool metadata. Its docstring lists the steps
+    in execution order with the decision each one owns.
     """
 
     server_name: str  # e.g. "web-search-mcp"
@@ -332,12 +334,30 @@ class MCPServer:
         """Launch the HTTP server via uvicorn, enforcing loopback-only binding.
 
         Also enforces config isolation and the server's security posture gate before
-        any socket is created.
+        any socket is created. The gate runs before the dedup store bootstrap, so a
+        refused posture opens no store.
 
         The loopback check, config isolation, and ``_enforce_startup_posture_gate()`` all
         run before the ``try`` below, so a gate ``SystemExit`` intentionally propagates
         uncaught out of ``run_http()`` (fail-fast: the process terminates via the uncaught
         ``SystemExit(1)`` before any socket is created).
+
+        Bootstrap steps, in execution order:
+
+        1. Loopback allow-list check: a non-loopback host raises before anything opens.
+        2. Config isolation and own-config load (mcpdl003 REQ-001).
+        3. Startup posture gate (ADR-004): runs once per process, before the store opens
+           (mcpstartrev003), and its ``SystemExit`` propagates uncaught (mcp001).
+        4. Dedup config validation and store open (mcpdl003 REQ-001/REQ-006), eager at
+           startup (mcpstartup002).
+        5. Control-plane configuration, receiving the single injected store handle
+           (mcpdl004).
+        6. Reconciliation-policy configuration and audit reconciler registration
+           (audout002 REQ-004/REQ-005).
+        7. Audit client build and binding from this server's key (auditsql003 REQ-009).
+        8. Tool retry-policy metadata (mcpdl003).
+        9. Tool preview-capability metadata.
+        10. Uvicorn startup with the post-start loopback re-verification.
         """
         import uvicorn
 
@@ -364,9 +384,14 @@ class MCPServer:
                 "cannot start without config isolation"
             )
 
+        # The gate runs after the own-config load (config errors keep their own
+        # fail-fast path) and before the store opens: a refused posture leaves no
+        # store file, marker, or WAL state behind.
+        self._enforce_startup_posture_gate()
+
         # Dedup bootstrap (mcpdl003 REQ-001/REQ-006): validate this server's own
         # [dedup] table and inject it (and the declared retry_policy of its own
-        # tools) before the posture gate and before any socket exists. Typed
+        # tools) once the posture gate has passed and before any socket exists. Typed
         # config errors propagate fail-fast; an unconfigured dispatcher would
         # otherwise degrade to overlay-only mid-service. A missing own config
         # file (test fixture servers) leaves the dispatcher unconfigured, which
@@ -438,8 +463,6 @@ class MCPServer:
 
         configure_tool_retry_policies(self.mcp_tools)
         configure_tool_preview_capabilities(self.mcp_tools)
-
-        self._enforce_startup_posture_gate()
 
         class _LoopbackVerifyingServer(uvicorn.Server):
             """Post-start verification that runs after ``super().startup()`` has

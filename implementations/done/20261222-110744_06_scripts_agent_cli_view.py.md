@@ -57,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the forwarder | Pending | — | — | |
-| 2 | Delete the sole-subject tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the forwarder | Completed | 20261222-162745 | 20261222-162745 |  |
+| 2 | Delete the sole-subject tests | Completed | 20261222-162745 | 20261222-162745 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-162745 | 20261222-162745 | code landed in ff583880a before this run; tests/agent 5963 passed; check_docs_consistency --domain agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

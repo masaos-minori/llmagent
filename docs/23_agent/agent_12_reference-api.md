@@ -140,7 +140,7 @@ Full details: [mcp_03_01_dispatch-and-routing.md Reliable source of routing info
 ## HistoryManager (`agent/history.py`)
 
 - **Role:** Conversation history size management and LLM-based compression.
-- **Primary API:** `await mgr.compress(history)`, `await mgr.force_compress(history)`, `mgr.count_chars(history)`, `mgr.count_tokens(history, last_input_tokens=None)`, `await mgr.count_tokens_async(...)`, `apply_config(...)`
+- **Primary API:** `await mgr.compress(history)`, `await mgr.force_compress(history)`, `mgr.count_chars(history)`, `mgr.count_tokens(history, last_input_tokens=None)`, `apply_config(...)`
 - **Caller:** Orchestrator's history compression process, `/compact` command (`force_compress`)
 - **Callee:** `httpx.AsyncClient` (injected via constructor `http`; summary LLM calls use it directly, bypassing `shared/llm_client.py::LLMClient`), `HistorySelectionPolicy`
 - **Configuration:** `cfg.llm.context_char_limit`, `context_compress_turns`, `history_protect_turns`

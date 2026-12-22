@@ -67,8 +67,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | New test file changes land in document 02 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-162742 | 20261222-162742 |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-162742 | 20261222-162742 | New test file changes land in document 02 gates pass; tests/mcp_servers 4851 passed; lint-imports 10 kept; gate call moved ahead of the dedup bootstrap |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

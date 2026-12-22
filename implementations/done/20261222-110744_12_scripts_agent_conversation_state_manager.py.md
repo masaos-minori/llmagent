@@ -53,9 +53,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the method | Pending | — | — | |
-| 2 | Remove the two imports | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the method | Completed | 20261222-162746 | 20261222-162746 |  |
+| 2 | Remove the two imports | Completed | 20261222-162746 | 20261222-162746 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-162746 | 20261222-162746 | code landed in ff583880a before this run; tests/agent 5963 passed; check_docs_consistency --domain agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

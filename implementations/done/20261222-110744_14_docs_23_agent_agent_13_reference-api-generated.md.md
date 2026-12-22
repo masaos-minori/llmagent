@@ -1,30 +1,30 @@
 ## Goal
-Regenerate the agent API manifest so the deleted `ReductionCandidate` class entry is removed (`REQ-005`).
+Regenerate the generated agent reference page (`REQ-005`).
 
 ## Scope
 **Release unit**: unowned-surfaces-removal
 
 ## Assumptions
-- Depends on seq 04. The file is generated and never hand-edited.
+- Depends on seq 13.
 
 ## Design decisions
-- Run the repository generator and review the diff.
+- Run the generator for the agent domain and review the diff.
 
 ## Alternatives considered
 N/A: the Plan records the per-member decisions and the owner-decision recommendations (UNK-01 to UNK-04); no further file-level alternative applies.
 
 ## Implementation
 ### Target file
-`registry/manifests/agent_api.yaml`
+`docs/23_agent/agent_13_reference-api-generated.md`
 
 ### Procedure
-- Run `uv run python tools/generate_reference_table.py --manifests`.
+- Run `uv run python tools/generate_reference_table.py --type agent`.
 
 ### Method
-- Expected change: the `ReductionCandidate` entry (`registry/manifests/agent_api.yaml:361-366`) is removed; the `is_trusted_source` and `get_allowed_ephemeral_keys` entries (`:543-552`) stay.
+- Expected change: the `ReductionCandidate` row (`docs/23_agent/agent_13_reference-api-generated.md:87`) is removed.
 
 ### Details
-- Any unrelated change must be explained or the step stopped and reported.
+- No unrelated row may change.
 
 ## Compatibility considerations
 N/A: no production caller of any deleted member exists (re-verified in each procedure); the public inventory change is regenerated in the same release unit.
@@ -36,22 +36,21 @@ N/A: no enforcement path changes; the ephemeral-key pair is kept and documented,
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/generate_reference_table.py --check`
-- `uv run python tools/run_validation_gates.py`.
+- `uv run python tools/generate_reference_table.py --check`; `uv run python tools/check_docs_consistency.py --domain agent`; `uv run python tools/check_docs_quality.py`.
 
 ## Completion criteria
-- The manifest matches the source.
+- The page is consistent with the manifest.
 
 ## Out of Scope
-- The generated page (seq 14).
+- Hand-written pages.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the manifests and review the diff | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Regenerate the page and review the diff | Completed | 20261222-162747 | 20261222-162747 |  |
+| 2 | Run the documentation checkers | Completed | 20261222-162747 | 20261222-162747 | code landed in ff583880a before this run; tests/agent 5963 passed; check_docs_consistency --domain agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +70,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261221-103831_replrev007_unowned-public-surfaces.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-110744
-- **Related target files**: `registry/manifests/agent_api.yaml`
+- **Related target files**: `docs/23_agent/agent_13_reference-api-generated.md`
