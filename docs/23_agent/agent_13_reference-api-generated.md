@@ -113,15 +113,15 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/llm_turn_runner.py` | `LLMTurnRunner` | `class LLMTurnRunner` | Manages the inner LLM streaming + tool-call loop for one agent turn. |
 | `scripts/agent/mcp_call_recovery.py` | `RecoveryResolution` | `class RecoveryResolution` | Validated answer for one stale call. |
 |  | `McpCallRecoveryService` | `class McpCallRecoveryService` | One control read per stale row, through the typed control client. |
-| `scripts/agent/mdq_rag_classifier.py` | `MdqRagMode` | `class MdqRagMode` | Mode for selecting between MDQ and RAG search strategies. |
-|  | `classify_query` | `def classify_query(query) -> MdqRagMode` | Return MDQ if query contains Markdown-structural terms; RAG otherwise. |
-|  | `resolve_mode` | `def resolve_mode(query, config_mode) -> MdqRagMode` | Config override takes precedence; AUTO falls back to classifier heuristics. |
 | `scripts/agent/message_schema.py` | `ValidationResult` | `class ValidationResult` | Result of message schema validation. |
 |  | `validate_message` | `def validate_message(msg) -> ValidationResult` | Validate *msg* against the strict schema. |
 |  | `is_trusted_source` | `def is_trusted_source(source_id) -> bool` | Check if *source_id* is authorized to inject ephemeral keys. |
 |  | `get_allowed_ephemeral_keys` | `def get_allowed_ephemeral_keys(source_id) -> set[str]` | Get ephemeral keys allowed for a trusted source. |
 |  | `unexpected_message_keys` | `def unexpected_message_keys(msg) -> set[str]` | Return the keys of *msg* outside the role's allowed keys and the authorized ephemeral keys. |
-| `scripts/agent/mode_classification.py` | `classify_and_inject_mode` | `async def classify_and_inject_mode(query, ctx) -> None` | Inject MDQ/RAG routing hint into system prompt based on query classification. |
+| `scripts/agent/mode_classification.py` | `MdqRagMode` | `class MdqRagMode` | Mode for selecting between MDQ and RAG search strategies. |
+|  | `classify_query` | `def classify_query(query) -> MdqRagMode` | Return MDQ if query contains Markdown-structural terms; RAG otherwise. |
+|  | `resolve_mode` | `def resolve_mode(query, config_mode) -> MdqRagMode` | Config override takes precedence; AUTO falls back to classifier heuristics. |
+|  | `classify_and_inject_mode` | `async def classify_and_inject_mode(query, ctx) -> None` | Inject MDQ/RAG routing hint into system prompt based on query classification. |
 | `scripts/agent/orchestrator.py` | `Orchestrator` | `class Orchestrator` | Turn-level coordinator: compression -> LLM loop -> tool dispatch. |
 | `scripts/agent/output_port.py` | `OutputPort` | `class OutputPort` | Interface for writing structured output from slash commands. |
 |  | `CliOutputPort` | `class CliOutputPort` | Concrete OutputPort that writes to stdout via print(). |

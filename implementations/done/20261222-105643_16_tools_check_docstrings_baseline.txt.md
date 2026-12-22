@@ -1,31 +1,30 @@
 ## Goal
-Delete the merged module (`REQ-001`: ADR-019 approved merge; fan-in 1).
+Remove the deleted module's baseline row so `check_docstrings.py` does not report a stale entry (`REQ-004`).
 
 ## Scope
 **Release unit**: mdq-vocabulary-and-override
 
 ## Assumptions
-- Depends on seq 07: no import of this module may remain (the test import moved with it).
-- ADR-019 requires the docs that cite the path to change in the same change (seq 10-13), the manifest and baseline too (seq 14-16).
+- Depends on seq 09.
 
 ## Design decisions
-- Delete the file; its symbols and rationale now live in `scripts/agent/mode_classification.py`.
+- Delete one line.
 
 ## Alternatives considered
 N/A: the Plan records the chosen design and the owner-decision recommendations (UNK-01 to UNK-05); no further file-level alternative applies.
 
 ## Implementation
 ### Target file
-`scripts/agent/mdq_rag_classifier.py`
+`tools/check_docstrings_baseline.txt`
 
 ### Procedure
-- Run `rg "mdq_rag_classifier" scripts tests tools` and confirm the only hits are the docs, the manifest, and the baseline row handled by the later procedures, then remove `scripts/agent/mdq_rag_classifier.py` with `git rm`.
+- Remove the line `agent/mdq_rag_classifier.py	missing separator` (`tools/check_docstrings_baseline.txt:36`).
 
 ### Method
-- Pure deletion; no replacement shim.
+- Edit that line only; keep the file's sort order and trailing newline.
 
 ### Details
-- If any `scripts/` or `tests/` hit remains, stop and report instead of keeping the file.
+- Do not add a row for `mode_classification.py`; its docstring has a separator, and the Plan's docstring edit keeps the first line in the required form.
 
 ## Compatibility considerations
 N/A: the only behavior changes are the ones recorded in the Plan (classifier-only terms keep the MDQ hint; an explicit override is honored; an invalid override value is rejected at load).
@@ -37,22 +36,21 @@ N/A: no input, path, or trust boundary changes; the new value is checked against
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run pytest tests/agent/test_mode_classification.py tests/agent/test_orchestrator.py -q`
-- `uv run lint-imports`; `uv run python tools/scan_import_graph.py`; fast gates.
+- `uv run python tools/check_docstrings.py`; `uv run python tools/run_validation_gates.py`.
 
 ## Completion criteria
-- The module is gone and nothing imports it.
+- `check_docstrings.py` reports neither a stale entry nor a new violation.
 
 ## Out of Scope
-- Docs, manifest, and baseline edits (seq 10-16).
+- Other baseline rows.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm no import remains and delete the file | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Remove the baseline row | Completed | — | 20261222-175323 | Removed the agent/mdq_rag_classifier.py row from tools/check_docstrings_baseline.txt. No row added for mode_classification.py. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261222-181841 | check_docstrings.py Pass (no new violations). End-of-unit run_validation_gates.py --full: all gates Pass except detect_stale_references on the still-open seq 09 document (by design for the deletion procedure). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -66,10 +64,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001` (module deleted), `REQ-004` (ADR-019 conditions)
+- **Requirement ID**: `REQ-004`
 - **Source issue**: issues/20261221-010543_replrev006_mdq-keyword-vocabulary-split.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261221-102614_replrev006_mdq-keyword-vocabulary-split.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-105643
-- **Related target files**: `scripts/agent/mdq_rag_classifier.py`
+- **Related target files**: `tools/check_docstrings_baseline.txt`

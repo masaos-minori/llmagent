@@ -544,6 +544,22 @@ class TestBuildAgentConfig:
         cfg = build_agent_config({**_MIN_CFG, "pending_timeout_minutes": 120})
         assert cfg.pending_timeout_minutes == 120
 
+    def test_mdq_rag_mode_default_when_absent(self) -> None:
+        # replrev006 REQ-003: the dataclass default is the only declaration.
+        cfg = build_agent_config({**_MIN_CFG})
+        assert cfg.mdq_rag_mode == AgentConfig.mdq_rag_mode == "auto"
+
+    def test_mdq_rag_mode_read_from_mapping(self) -> None:
+        cfg = build_agent_config({**_MIN_CFG, "mdq_rag_mode": "mdq"})
+        assert cfg.mdq_rag_mode == "mdq"
+
+    def test_mdq_rag_mode_survives_the_reload_payload_round_trip(self) -> None:
+        from tests.agent._config_test_defaults import reload_fixture_config
+
+        cfg = reload_fixture_config(mdq_rag_mode="rag")
+        rebuilt = build_agent_config(agent_config_payload(cfg))
+        assert rebuilt.mdq_rag_mode == "rag"
+
     @pytest.mark.parametrize("value", [0, -5])
     def test_pending_timeout_minutes_rejected_by_build_agent_config(
         self, value: int

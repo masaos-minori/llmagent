@@ -687,3 +687,36 @@ class TestProductionConfigValidatorPendingTimeout:
             {"allowed_root": "/opt/llm", "sqlite_vec_so": "/nonexistent/vec0.so"}
         )
         assert not any("pending_timeout_minutes" in err for err in result.errors)
+
+
+class TestProductionConfigValidatorMdqRagMode:
+    """replrev006 REQ-008: the `mdq_rag_mode` closed value set, recorded through the
+    validator's own error recorder and naming the key."""
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("mdc", "mdq_rag_mode must be one of 'auto', 'mdq', 'rag'"),
+            ("", "mdq_rag_mode must be one of 'auto', 'mdq', 'rag'"),
+            ("MDQ", "mdq_rag_mode must be one of 'auto', 'mdq', 'rag'"),
+            (1, "mdq_rag_mode must be a string"),
+            (True, "mdq_rag_mode must be a string"),
+            (None, "mdq_rag_mode must be a string"),
+        ],
+    )
+    def test_rejected_value_names_the_key_and_the_reason(
+        self, value: object, expected: str
+    ) -> None:
+        result = ProductionConfigValidator().validate({"mdq_rag_mode": value})
+        assert any(expected in err for err in result.errors)
+
+    @pytest.mark.parametrize("value", ["auto", "mdq", "rag"])
+    def test_accepted_value_reports_nothing(self, value: object) -> None:
+        result = ProductionConfigValidator().validate({"mdq_rag_mode": value})
+        assert not any("mdq_rag_mode" in err for err in result.errors)
+
+    def test_absent_key_reports_nothing(self) -> None:
+        result = ProductionConfigValidator().validate(
+            {"allowed_root": "/opt/llm", "sqlite_vec_so": "/nonexistent/vec0.so"}
+        )
+        assert not any("mdq_rag_mode" in err for err in result.errors)

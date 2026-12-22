@@ -1,5 +1,5 @@
 ## Goal
-Remove the deleted module's baseline row so `check_docstrings.py` does not report a stale entry (`REQ-004`).
+Update the module path citation for the MDQ/RAG classifier (`REQ-004`).
 
 ## Scope
 **Release unit**: mdq-vocabulary-and-override
@@ -8,23 +8,23 @@ Remove the deleted module's baseline row so `check_docstrings.py` does not repor
 - Depends on seq 09.
 
 ## Design decisions
-- Delete one line.
+- Change the cited path only.
 
 ## Alternatives considered
 N/A: the Plan records the chosen design and the owner-decision recommendations (UNK-01 to UNK-05); no further file-level alternative applies.
 
 ## Implementation
 ### Target file
-`tools/check_docstrings_baseline.txt`
+`docs/01_overview/overview_01_02-arch-pipelines.md`
 
 ### Procedure
-- Remove the line `agent/mdq_rag_classifier.py	missing separator` (`tools/check_docstrings_baseline.txt:36`).
+- `:61`: replace `` `agent/mdq_rag_classifier.py` analyzes the query string `` with `` `agent/mode_classification.py` analyzes the query string ``; the trailing `(Explicit in code — ...)` label already names `agent/mode_classification.py` and stays.
 
 ### Method
-- Edit that line only; keep the file's sort order and trailing newline.
+- Edit that line only.
 
 ### Details
-- Do not add a row for `mode_classification.py`; its docstring has a separator, and the Plan's docstring edit keeps the first line in the required form.
+
 
 ## Compatibility considerations
 N/A: the only behavior changes are the ones recorded in the Plan (classifier-only terms keep the MDQ hint; an explicit override is honored; an invalid override value is rejected at load).
@@ -36,21 +36,21 @@ N/A: no input, path, or trust boundary changes; the new value is checked against
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/check_docstrings.py`; `uv run python tools/run_validation_gates.py`.
+- `uv run python tools/check_docs_consistency.py --domain overview`; `uv run python tools/check_docs_quality.py`.
 
 ## Completion criteria
-- `check_docstrings.py` reports neither a stale entry nor a new violation.
+- The page no longer cites the deleted module.
 
 ## Out of Scope
-- Other baseline rows.
+- Other pages.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the baseline row | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the path | Completed | — | 20261222-175155 | Files: docs/01_overview/overview_01_02-arch-pipelines.md. Line 61 path replaced as specified. |
+| 2 | Run the documentation checkers | Completed | — | 20261222-175155 | check_docs_consistency --domain overview Pass; check_docs_quality Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -70,4 +70,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261221-102614_replrev006_mdq-keyword-vocabulary-split.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-105643
-- **Related target files**: `tools/check_docstrings_baseline.txt`
+- **Related target files**: `docs/01_overview/overview_01_02-arch-pipelines.md`

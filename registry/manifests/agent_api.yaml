@@ -507,21 +507,6 @@ entries:
   name: McpCallRecoveryService
   signature: class McpCallRecoveryService
   summary: One control read per stale row, through the typed control client.
-- file: scripts/agent/mdq_rag_classifier.py
-  kind: class
-  name: MdqRagMode
-  signature: class MdqRagMode
-  summary: Mode for selecting between MDQ and RAG search strategies.
-- file: scripts/agent/mdq_rag_classifier.py
-  kind: function
-  name: classify_query
-  signature: def classify_query(query) -> MdqRagMode
-  summary: Return MDQ if query contains Markdown-structural terms; RAG otherwise.
-- file: scripts/agent/mdq_rag_classifier.py
-  kind: function
-  name: resolve_mode
-  signature: def resolve_mode(query, config_mode) -> MdqRagMode
-  summary: Config override takes precedence; AUTO falls back to classifier heuristics.
 - file: scripts/agent/message_schema.py
   kind: class
   name: ValidationResult
@@ -548,6 +533,21 @@ entries:
   signature: def unexpected_message_keys(msg) -> set[str]
   summary: Return the keys of *msg* outside the role's allowed keys and the authorized
     ephemeral keys.
+- file: scripts/agent/mode_classification.py
+  kind: class
+  name: MdqRagMode
+  signature: class MdqRagMode
+  summary: Mode for selecting between MDQ and RAG search strategies.
+- file: scripts/agent/mode_classification.py
+  kind: function
+  name: classify_query
+  signature: def classify_query(query) -> MdqRagMode
+  summary: Return MDQ if query contains Markdown-structural terms; RAG otherwise.
+- file: scripts/agent/mode_classification.py
+  kind: function
+  name: resolve_mode
+  signature: def resolve_mode(query, config_mode) -> MdqRagMode
+  summary: Config override takes precedence; AUTO falls back to classifier heuristics.
 - file: scripts/agent/mode_classification.py
   kind: async function
   name: classify_and_inject_mode

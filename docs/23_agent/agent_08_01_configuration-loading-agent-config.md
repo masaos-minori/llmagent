@@ -118,6 +118,8 @@ Reading rules:
 - `pending_timeout_minutes` accepts the range 1..1440, enforced at config load by the production config
   validator, and a reload does not change the running window because the engine reads the value once at
   construction.
+- `mdq_rag_mode` accepts `auto`, `mdq`, or `rag`; any other value is rejected at config load by the
+  production config validator, naming the key.
 
 ### Explicit Values Equal Code Defaults
 
@@ -152,6 +154,7 @@ the policy means comparing each key the file states with the Code default column
 | `sqlite_quarantine_max_files` | _sweep_quarantine_dirs() | integer | artifact entries | `10` | [RESTART] |
 | `sqlite_quarantine_max_age_days` | _sweep_quarantine_dirs() | integer | days | `90` | [RESTART] |
 | `pending_timeout_minutes` | WorkflowEngine | integer (1..1440) | minutes | `10` | [RESTART] |
+| `mdq_rag_mode` | mode_classification.classify_and_inject_mode | string (`auto`, `mdq`, `rag`) | n/a | `auto` | [RESTART] |
 
 ### LLM and context
 

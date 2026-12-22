@@ -91,7 +91,7 @@ Direct imports are for testing and development purposes only.
 
 #### 1. Routing Heuristics (Classifier)
 
-The agent uses a lightweight classifier (`agent/mdq_rag_classifier.py`) to guide whether to choose MDQ or RAG based on the user query.
+The agent uses a lightweight classifier (`agent/mode_classification.py`) to guide whether to choose MDQ or RAG based on the user query.
 
 Queries containing Markdown structural terms (e.g., "heading", "outline", "hierarchy", "section", ".md", "table of contents") are classified as MDQ; otherwise, they default to RAG.
 
@@ -103,9 +103,9 @@ The classifier injects a single-line system prompt hint (~20-40 tokens) before e
 |---|---|
 | MDQ selected, but `mdq-mcp` unavailable | Log WARNING; fallback to RAG hint. Availability is the live registry membership of `search_docs`, not a health call (`scripts/agent/mode_classification.py::classify_and_inject_mode()`) |
 | RAG selected, but `rag-pipeline-mcp` unavailable | Return error; no fallback. The classifier performs no RAG availability check, so the failure surfaces from the tool call itself through `scripts/shared/tool_transport_invoker.py` |
-| Override mode (`config_mode` = `mdq` or `rag`) | System prompt routing hint (`mdq_rag_classifier.py::resolve_mode()`, `mode_classification.py::classify_and_inject_mode()`); an unknown `config_mode` value falls through to the classifier; tool call failure returns error via `scripts/shared/tool_transport_invoker.py` |
+| Override mode (`config_mode` = `mdq` or `rag`) | System prompt routing hint (`mode_classification.py::resolve_mode()`, `mode_classification.py::classify_and_inject_mode()`); an unknown `config_mode` value falls through to the classifier; tool call failure returns error via `scripts/shared/tool_transport_invoker.py` |
 
-A heuristic validation pass (`_validate_classification()` in `scripts/agent/mode_classification.py`) additionally falls back to the RAG hint when a classified mode has no matching keyword in the query. Proven by `tests/agent/test_mode_classification.py` for the fallback, and by `tests/mcp_servers/mdq/test_mdq_rag_boundary.py` (`test_mdq_layer_has_no_rag_sqlite_references`) for the boundary the classifier routes within.
+A heuristic validation pass (`_validate_classification()` in `scripts/agent/mode_classification.py`) falls back to the RAG hint only for a classifier-derived result with no matching keyword; an explicit override (`config_mode` = `mdq` or `rag`) is not validated, and classification and validation read the same keyword set. Proven by `tests/agent/test_mode_classification.py` for the fallback, and by `tests/mcp_servers/mdq/test_mdq_rag_boundary.py` (`test_mdq_layer_has_no_rag_sqlite_references`) for the boundary the classifier routes within.
 
 RAG is always the preferred fallback in production environments.
 

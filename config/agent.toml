@@ -67,6 +67,10 @@ growth_rate_critical_mb_per_hour = 300.0
 # workflow_engine.py via AgentConfig.pending_timeout_minutes.
 pending_timeout_minutes = 10
 
+# MDQ/RAG routing-hint override read at startup (restart required): "auto" classifies
+# by query keywords; "mdq" or "rag" fixes the hint.
+mdq_rag_mode = "auto"
+
 # Agent-side approval-grant horizon in seconds; read by tool_approval via
 # AgentConfig.approval_grant_ttl_seconds (range 60..3600 in production).
 approval_grant_ttl_seconds = 300.0

@@ -1,31 +1,30 @@
 ## Goal
-Ship the documented key with its default so the override is discoverable and its accepted values are written next to it (`REQ-003`).
+Regenerate the generated agent reference page (`REQ-004`).
 
 ## Scope
 **Release unit**: mdq-vocabulary-and-override
 
 ## Assumptions
-- Depends on seq 01 and seq 04 (the key is known and validated).
-- `deploy/deploy.sh:155` already copies this file to `/opt/llm/config`; no deploy-script change is needed.
+- Depends on seq 14.
 
 ## Design decisions
-- Place the key directly after `pending_timeout_minutes = 10` (`config/agent.toml:68`) with a short comment in the file's existing style.
+- Run the generator for the agent domain and review the diff.
 
 ## Alternatives considered
 N/A: the Plan records the chosen design and the owner-decision recommendations (UNK-01 to UNK-05); no further file-level alternative applies.
 
 ## Implementation
 ### Target file
-`config/agent.toml`
+`docs/23_agent/agent_13_reference-api-generated.md`
 
 ### Procedure
-- Add after line 68: a comment `# MDQ/RAG routing-hint override read at startup (restart required): "auto" classifies by query keywords; "mdq" or "rag" fixes the hint.` and the line `mdq_rag_mode = "auto"`.
+- Run `uv run python tools/generate_reference_table.py --type agent`.
 
 ### Method
-- Edit the TOML file only; keep the value equal to the dataclass default so behavior is unchanged.
+- Expected change: the `scripts/agent/mdq_rag_classifier.py` rows (`:117` onward) are replaced by `scripts/agent/mode_classification.py` rows.
 
 ### Details
-- Do not edit the deployed `/opt/llm/config` copy; deployment is the owner's step.
+- No unrelated row may change except what other landed procedures already changed.
 
 ## Compatibility considerations
 N/A: the only behavior changes are the ones recorded in the Plan (classifier-only terms keep the MDQ hint; an explicit override is honored; an invalid override value is rejected at load).
@@ -37,22 +36,21 @@ N/A: no input, path, or trust boundary changes; the new value is checked against
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run pytest tests/agent/test_config_builders.py tests/agent/test_production_config_validator.py -q`
-- `uv run python tools/run_validation_gates.py`.
+- `uv run python tools/generate_reference_table.py --check`; `uv run python tools/check_docs_consistency.py --domain agent`; `uv run python tools/check_docs_quality.py`.
 
 ## Completion criteria
-- The shipped key loads through the builder, passes the validator, and equals the default.
+- The page is consistent with the manifest.
 
 ## Out of Scope
-- Any `/opt/llm` edit.
+- Hand-written pages.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the key and its comment | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Regenerate the page and review the diff | Completed | — | 20261222-175242 | generate_reference_table.py --type agent ran idempotently after the manifests run already updated the page. Diff: the three mdq_rag_classifier.py rows replaced by mode_classification.py rows (4 insertions / 4 deletions); no unrelated row changed. |
+| 2 | Run the documentation checkers | Completed | — | 20261222-175242 | generate_reference_table.py --check No drift found; check_docs_consistency --domain agent No issues found (the earlier agent_13 warning is resolved); check_docs_quality Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -66,10 +64,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-003` (shipped key)
+- **Requirement ID**: `REQ-004`
 - **Source issue**: issues/20261221-010543_replrev006_mdq-keyword-vocabulary-split.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261221-102614_replrev006_mdq-keyword-vocabulary-split.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-105643
-- **Related target files**: `config/agent.toml`
+- **Related target files**: `docs/23_agent/agent_13_reference-api-generated.md`

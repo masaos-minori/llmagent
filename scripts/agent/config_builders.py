@@ -224,6 +224,7 @@ def _assemble_agent_config(cfg: dict[str, Any]) -> AgentConfig:
             _get_int,
             AgentConfig.pending_timeout_minutes,
         ),
+        mdq_rag_mode=_get_str_or_default(cfg, "mdq_rag_mode", AgentConfig.mdq_rag_mode),
         approval_grant_ttl_seconds=_get_or_default(
             cfg, "approval_grant_ttl_seconds", _get_float, 300.0
         ),

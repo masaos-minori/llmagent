@@ -51,8 +51,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the field | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the field | Completed | — | 20261222-174228 | Files: scripts/agent/config_dataclasses.py. Field added after pending_timeout_minutes with the procedure comment. Note: AgentConfig() needs db and maintenance arguments, so the completion criterion was verified as the dataclass field default (auto) instead of a bare AgentConfig() call. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-174228 | 20261222-181807 | ruff Pass; 103 passed on tests/agent/test_config_dataclasses.py; check_module_size Pass. mypy and the full suite run once at the end of the release unit. End-of-unit gates run: run_validation_gates.py --full reported mypy Pass, full-suite pytest Pass with --cov, diff-cover Pass (fail-under 90), all fast gates Pass. The only Fail was detect_stale_references on the still-open seq 09 procedure document: its Target file scripts/agent/mdq_rag_classifier.py was deleted by that procedure (source_missing is by design for a deletion procedure; rules/tool-gates.md: archived procedures are not checked). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

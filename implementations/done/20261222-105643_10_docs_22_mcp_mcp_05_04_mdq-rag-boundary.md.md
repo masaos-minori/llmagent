@@ -52,8 +52,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the citations and the validation sentence | Pending | — | — | |
-| 2 | Run the documentation checkers | Pending | — | — | |
+| 1 | Update the citations and the validation sentence | Completed | — | 20261222-175048 | Files: docs/22_mcp/mcp_05_04_mdq-rag-boundary.md. Classifier citation, override-mode table row, and the validation sentence updated as specified. |
+| 2 | Run the documentation checkers | Completed | — | 20261222-175048 | check_docs_quality Pass; check_docs_content_policy --strict Pass; check_docs_consistency --domain mcp Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

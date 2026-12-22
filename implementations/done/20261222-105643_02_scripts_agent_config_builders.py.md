@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the builder read | Pending | — | — | |
-| 2 | Add the three builder tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the builder read | Completed | — | 20261222-174429 | Files: scripts/agent/config_builders.py. mdq_rag_mode=_get_str_or_default(cfg, "mdq_rag_mode", AgentConfig.mdq_rag_mode) added after the pending_timeout_minutes argument; no payload or registry change, as designed. |
+| 2 | Add the three builder tests | Completed | — | 20261222-174442 | Files: tests/agent/test_config_builders.py. The three tests added after test_pending_timeout_minutes_read_from_mapping. The round-trip test uses reload_fixture_config with mdq_rag_mode=rag instead of the _MIN_CFG fixture: a _MIN_CFG payload rendered back through agent_config_payload fails the strict type pass on mcp_servers.test-server.cmd, unrelated to the new key. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-174429 | 20261222-181841 | End-of-unit run_validation_gates.py --full: mypy Pass, full-suite pytest Pass with --cov, diff-cover Pass (fail-under 90), all fast gates Pass. The only Fail was detect_stale_references on the still-open seq 09 procedure document (its Target file was deleted by that procedure; by design, archived procedures are not checked). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

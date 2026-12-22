@@ -179,10 +179,10 @@ Required (the Issue's Documentation Impact section): the three doc citations ADR
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | ADR-019 pre-conditions: import-graph scan and lint-imports | Pending | — | — | |
-| 2 | Config field, builder read, validator rule, shipped key | In Progress | — | — |  |
-| 3 | Vocabulary merge, override handling, module deletion | In Progress | — | — |  |
-| 4 | Docs, manifest, generated inventory, baseline row | In Progress | — | — |  |
+| 1 | ADR-019 pre-conditions: import-graph scan and lint-imports | Completed | — | 20261222-174106 | ADR-019 pre-conditions verified before code changes: tools/scan_import_graph.py reports agent.mode_classification fan-in 1 fan-out 2 (agent.context, agent.mdq_rag_classifier), agent.mdq_rag_classifier fan-in 1 fan-out 0, no cycles; uv run lint-imports reports Contracts: 10 kept, 0 broken |
+| 2 | Config field, builder read, validator rule, shipped key | Completed | — | 20261222-181915 |  |
+| 3 | Vocabulary merge, override handling, module deletion | Completed | — | 20261222-181915 |  |
+| 4 | Docs, manifest, generated inventory, baseline row | Completed | — | 20261222-181915 |  |
 | 5 | Deploy hand-off and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -193,19 +193,19 @@ Required (the Issue's Documentation Impact section): the three doc citations ADR
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-105643_01_scripts_agent_config_dataclasses.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-105643_02_scripts_agent_config_builders.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-105643_04_scripts_agent_production_config_validator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-105643_06_config_agent.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-105643_07_scripts_agent_mode_classification.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261222-105643_09_scripts_agent_mdq_rag_classifier.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261222-105643_10_docs_22_mcp_mcp_05_04_mdq-rag-boundary.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261222-105643_11_docs_23_agent_agent_03_01_turn-processing-flow-overview.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261222-105643_12_docs_01_overview_overview_01_02-arch-pipelines.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261222-105643_13_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261222-105643_14_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261222-105643_15_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261222-105643_16_tools_check_docstrings_baseline.txt.md | 4 | Procedure | Pending | — | — |
+| implementations/20261222-105643_01_scripts_agent_config_dataclasses.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-105643_02_scripts_agent_config_builders.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-105643_04_scripts_agent_production_config_validator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-105643_06_config_agent.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-105643_07_scripts_agent_mode_classification.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-105643_09_scripts_agent_mdq_rag_classifier.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-105643_10_docs_22_mcp_mcp_05_04_mdq-rag-boundary.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-105643_11_docs_23_agent_agent_03_01_turn-processing-flow-overview.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-105643_12_docs_01_overview_overview_01_02-arch-pipelines.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-105643_13_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-105643_14_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-105643_15_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-105643_16_tools_check_docstrings_baseline.txt.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -63,11 +63,11 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the symbols and the single vocabulary | Pending | — | — | |
-| 2 | Switch the config read and the validation guard | Pending | — | — | |
-| 3 | Extend the module docstring | Pending | — | — | |
-| 4 | Update the tests | Pending | — | — | |
-| 5 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Move the symbols and the single vocabulary | Completed | — | 20261222-174902 |  |
+| 2 | Switch the config read and the validation guard | Completed | — | 20261222-174902 |  |
+| 3 | Extend the module docstring | Completed | — | 20261222-174902 |  |
+| 4 | Update the tests | Completed | — | 20261222-174902 |  |
+| 5 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261222-174902 | Files: scripts/agent/mode_classification.py, tests/agent/test_mode_classification.py. MdqRagMode, 11-term _MDQ_KEYWORDS, classify_query, resolve_mode merged into mode_classification; ctx.cfg.mdq_rag_mode direct read; overridden guard added. Test import moved from agent.mdq_rag_classifier to agent.mode_classification; four new tests appended after test_config_override_takes_precedence_over_query_content. 180 passed on the procedure validation trio; ruff Pass. mypy, full suite and diff-cover run once at the end of the release unit. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

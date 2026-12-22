@@ -9,8 +9,11 @@ from unittest.mock import MagicMock
 
 import pytest
 from agent.context import ConversationState
-from agent.mdq_rag_classifier import MdqRagMode
-from agent.mode_classification import _mode_hint, classify_and_inject_mode
+from agent.mode_classification import (
+    MdqRagMode,
+    _mode_hint,
+    classify_and_inject_mode,
+)
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.runtime_tool_registry import RuntimeToolRegistry
 
@@ -85,6 +88,69 @@ class TestClassifyAndInjectMode:
         mdq_rag_mode is explicitly configured to "rag"."""
         ctx = _make_ctx(mdq_rag_mode="rag", mdq_tool_names=["search_docs"])
         await classify_and_inject_mode("show me the table of contents", ctx)
+
+        hints = _ephemeral_msgs(ctx)
+        assert len(hints) == 1
+        assert "RAG tools" in hints[0]["content"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "query",
+        [
+            "show me the table of contents",
+            "toc",
+            "list the headings",
+            "README.md",
+            "formatting rules",
+        ],
+    )
+    async def test_classifier_only_term_keeps_the_mdq_hint(self, query: str) -> None:
+        """replrev006 REQ-001/REQ-002: one shared 11-term vocabulary, so a term the
+        classifier alone had no longer gets the MDQ hint downgraded to RAG."""
+        ctx = _make_ctx(mdq_rag_mode="auto", mdq_tool_names=["search_docs"])
+        await classify_and_inject_mode(query, ctx)
+
+        hints = _ephemeral_msgs(ctx)
+        assert len(hints) == 1
+        assert "MDQ tools" in hints[0]["content"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "query",
+        [
+            "explain the reference implementation",
+            "definition of done",
+            "what is the schema of the table",
+        ],
+    )
+    async def test_reference_definition_schema_alone_stay_rag(self, query: str) -> None:
+        """replrev006 REQ-001: reference, definition, and schema are not MDQ terms."""
+        ctx = _make_ctx(mdq_rag_mode="auto", mdq_tool_names=["search_docs"])
+        await classify_and_inject_mode(query, ctx)
+
+        hints = _ephemeral_msgs(ctx)
+        assert len(hints) == 1
+        assert "RAG tools" in hints[0]["content"]
+
+    @pytest.mark.asyncio
+    async def test_explicit_mdq_override_is_not_downgraded_by_validation(
+        self,
+    ) -> None:
+        """replrev006 REQ-007: an explicit mdq override is deterministic routing; the
+        validation pass does not second-guess it even when the query has no keyword."""
+        ctx = _make_ctx(mdq_rag_mode="mdq", mdq_tool_names=["search_docs"])
+        await classify_and_inject_mode("hello", ctx)
+
+        hints = _ephemeral_msgs(ctx)
+        assert len(hints) == 1
+        assert "MDQ tools" in hints[0]["content"]
+
+    @pytest.mark.asyncio
+    async def test_explicit_mdq_override_still_falls_back_when_tools_are_missing(
+        self,
+    ) -> None:
+        ctx = _make_ctx(mdq_rag_mode="mdq", mdq_tool_names=None)
+        await classify_and_inject_mode("hello", ctx)
 
         hints = _ephemeral_msgs(ctx)
         assert len(hints) == 1

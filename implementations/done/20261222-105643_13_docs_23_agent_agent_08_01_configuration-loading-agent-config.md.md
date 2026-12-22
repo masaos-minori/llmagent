@@ -51,8 +51,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the row and the rule bullet | Pending | — | — | |
-| 2 | Run the documentation checkers | Pending | — | — | |
+| 1 | Add the row and the rule bullet | Completed | — | 20261222-175155 | Files: docs/23_agent/agent_08_01_configuration-loading-agent-config.md. Row added after the pending_timeout_minutes row; rule bullet added after the pending_timeout_minutes bullet. |
+| 2 | Run the documentation checkers | Completed | — | 20261222-175155 | check_docs_consistency --domain agent reports only the known agent_13_reference-api-generated.md:116 warning (seq 15 regenerates); check_docs_quality Pass; check_docs_content_policy --strict Pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

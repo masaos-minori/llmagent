@@ -105,7 +105,7 @@ The session title generation task scheduled on the first turn manages consecutiv
 ### MDQ/RAG Mode Classification
 
 - `classify_and_inject_mode()` runs in the once-per-turn entry step (with memory injection), before the user message is added and before the engine runs.
-- If `ctx.cfg.mdq_rag_mode` is anything other than `"auto"`, that setting is prioritized; otherwise, it uses keyword heuristics to determine MDQ vs RAG.
+- If `ctx.cfg.mdq_rag_mode` is `"mdq"` or `"rag"` (default `"auto"`, read at startup from `agent.toml`; an agent restart applies a change), that setting is used as is and is not second-guessed by the keyword validation; otherwise keyword heuristics decide MDQ vs RAG.
 - Even if identified as MDQ mode, if an MCP server with the `search_docs` tool is unavailable, it falls back to RAG.
 - A hint string is added as a `"system"` role message with `_ephemeral: true` based on the classification result.
 

@@ -57,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the helper and the call-site rule | Pending | — | — | |
-| 2 | Add the rule tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the helper and the call-site rule | Completed | — | 20261222-174540 | Files: scripts/agent/production_config_validator.py. _MDQ_RAG_MODES and _mdq_rag_mode_error added after _pending_timeout_error; the validate() rule added after the pending_timeout_minutes block. |
+| 2 | Add the rule tests | Completed | — | 20261222-174540 | Files: tests/agent/test_production_config_validator.py. TestProductionConfigValidatorMdqRagMode added after TestProductionConfigValidatorPendingTimeout, mirroring its rejected/accepted/absent shape. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-174540 | 20261222-181841 | End-of-unit run_validation_gates.py --full: mypy Pass, full-suite pytest Pass with --cov, diff-cover Pass (fail-under 90), all fast gates Pass. The only Fail was detect_stale_references on the still-open seq 09 procedure document (its Target file was deleted by that procedure; by design, archived procedures are not checked). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

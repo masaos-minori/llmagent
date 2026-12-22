@@ -481,6 +481,8 @@ class AgentConfig:
     diagnostics: DiagnosticsConfig = field(default_factory=DiagnosticsConfig)
     messages: MessageRoleConfig = field(default_factory=MessageRoleConfig)
     pending_timeout_minutes: int = 10
+    # MDQ/RAG hint override read at startup: auto, mdq, or rag (mode_classification.classify_and_inject_mode).
+    mdq_rag_mode: str = "auto"
     # Grant horizon consumed by tool_approval._issue_grant (replaces _GRANT_TTL_SECONDS).
     approval_grant_ttl_seconds: float = 300.0
     # cliplc004 bounded shutdown: total deadline armed by the first shutdown

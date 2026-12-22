@@ -239,6 +239,23 @@ def _pending_timeout_error(value: object) -> str | None:
     return None
 
 
+_MDQ_RAG_MODES: frozenset[str] = frozenset({"auto", "mdq", "rag"})
+
+
+def _mdq_rag_mode_error(value: object) -> str | None:
+    """Return the error for an `mdq_rag_mode` value, or None when it is accepted.
+
+    `replrev006` REQ-008: the accepted set is closed (`auto`, `mdq`, `rag`) and only a
+    string counts, so a typo cannot silently disable the mode override. Both messages
+    start with the key name, the same shape as the pending-timeout rule.
+    """
+    if type(value) is not str:
+        return "mdq_rag_mode must be a string"
+    if value not in _MDQ_RAG_MODES:
+        return f"mdq_rag_mode must be one of 'auto', 'mdq', 'rag': {value!r}"
+    return None
+
+
 class ProductionConfigValidator:
     """Validate configuration against production security requirements.
 
@@ -319,6 +336,13 @@ class ProductionConfigValidator:
             pending_err = _pending_timeout_error(config["pending_timeout_minutes"])
             if pending_err is not None:
                 self._record(errors, warnings, pending_err)
+
+        # Mode override (replrev006 REQ-008): an out-of-set mdq_rag_mode is rejected
+        # at load; an absent key reports nothing and the dataclass default applies.
+        if "mdq_rag_mode" in config:
+            mode_err = _mdq_rag_mode_error(config["mdq_rag_mode"])
+            if mode_err is not None:
+                self._record(errors, warnings, mode_err)
 
         # Refiner keys: after _build_rag_config() was removed this is the only
         # path that can see the top-level refiner keys, and it is the path that
