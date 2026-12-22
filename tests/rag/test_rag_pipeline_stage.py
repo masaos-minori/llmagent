@@ -118,7 +118,16 @@ class TestMqeStage:
         ctx = PipelineContext(query="hello")
         await stage.run(ctx)
         assert ctx.queries == ["hello", "hi there"]
-        llm.expand_queries.assert_called_once_with("hello")
+        llm.expand_queries.assert_called_once_with("hello", context="")
+
+    @pytest.mark.asyncio
+    async def test_mqe_forwards_history_context(self) -> None:
+        llm = MagicMock()
+        llm.expand_queries = AsyncMock(return_value=["hello"])
+        stage = MqeStage(_make_rag_cfg(use_mqe=True), llm)
+        ctx = PipelineContext(query="hello", history_context="earlier")
+        await stage.run(ctx)
+        llm.expand_queries.assert_called_once_with("hello", context="earlier")
 
     @pytest.mark.asyncio
     async def test_mqe_raises_on_llm_error(self) -> None:

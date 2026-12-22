@@ -1024,6 +1024,51 @@ class TestMqeStage:
         assert queries == ["original", "a", "b", "c"]
 
     @pytest.mark.asyncio
+    async def test_run_with_history_sends_context_prefix(self):
+        """A history context reaches the MQE prompt as a Context: prefix."""
+        from rag.llm_client import RagLLM
+
+        cfg = SimpleNamespace(
+            use_mqe=True,
+            mqe_n_queries=2,
+            mqe_prompt_template="Generate {n_queries} variants of: {query}",
+        )
+        client = RagLLM(MagicMock(), "http://localhost:1234", cfg)
+        ctx = PipelineContext(query="original", history_context="earlier question")
+        with patch(
+            "rag.llm_client.RagLLM._call_llm",
+            new_callable=AsyncMock,
+            return_value=json.dumps({"paraphrases": ["a"]}),
+        ) as call_llm:
+            await MqeStage(cfg, client).run(ctx)
+
+        prompt = call_llm.call_args.args[0][0]["content"]
+        assert prompt.startswith("Context: earlier question")
+
+    @pytest.mark.asyncio
+    async def test_run_without_history_leaves_prompt_unchanged(self):
+        """An empty history adds no Context: prefix."""
+        from rag.llm_client import RagLLM
+
+        cfg = SimpleNamespace(
+            use_mqe=True,
+            mqe_n_queries=2,
+            mqe_prompt_template="Generate {n_queries} variants of: {query}",
+        )
+        client = RagLLM(MagicMock(), "http://localhost:1234", cfg)
+        ctx = PipelineContext(query="original")
+        with patch(
+            "rag.llm_client.RagLLM._call_llm",
+            new_callable=AsyncMock,
+            return_value=json.dumps({"paraphrases": ["a"]}),
+        ) as call_llm:
+            await MqeStage(cfg, client).run(ctx)
+
+        prompt = call_llm.call_args.args[0][0]["content"]
+        assert "Context:" not in prompt
+        assert prompt == "Generate 2 variants of: original"
+
+    @pytest.mark.asyncio
     async def test_run_mqe_disabled(self, mock_context, mock_llm):
         """Test MqeStage with MQE disabled returns original query."""
         cfg = SimpleNamespace(use_mqe=False)
@@ -1084,6 +1129,16 @@ class TestRunMqe:
         result = await _run_mqe("original query", cfg, mock_llm)
 
         assert result == ["expanded1", "expanded2"]
+
+    @pytest.mark.asyncio
+    async def test_mqe_forwards_context_keyword(self, mock_llm):
+        """_run_mqe passes the context to expand_queries as a keyword."""
+        mock_llm.expand_queries.return_value = ["q"]
+        cfg = SimpleNamespace(use_mqe=True)
+
+        await _run_mqe("q", cfg, mock_llm, "ctx")
+
+        mock_llm.expand_queries.assert_called_once_with("q", context="ctx")
 
     @pytest.mark.asyncio
     async def test_mqe_disabled(self, mock_llm):

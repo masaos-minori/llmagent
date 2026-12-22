@@ -14,15 +14,20 @@ from rag.stage import PipelineContext, PipelineStage
 logger = logging.getLogger(__name__)
 
 
-async def _run_mqe(query: str, cfg: RagConfig, llm: RagLLM) -> list[str]:
+async def _run_mqe(
+    query: str, cfg: RagConfig, llm: RagLLM, context: str = ""
+) -> list[str]:
     """Run MQE query expansion.
+
+    ``context`` is the request's history context; it is forwarded to the expansion
+    prompt, which prepends it only when non-empty.
 
     Raises RagExpansionError on LLM failure.
     Returns [query] when MQE is disabled.
     """
     if not cfg.use_mqe:
         return [query]
-    queries: list[str] = await llm.expand_queries(query)
+    queries: list[str] = await llm.expand_queries(query, context=context)
     return queries
 
 
@@ -46,7 +51,9 @@ class MqeStage(PipelineStage):
     async def run(self, ctx: PipelineContext, **kwargs: object) -> None:
         """Execute multi-query expansion and store results in context."""
         try:
-            ctx.queries = await _run_mqe(ctx.query, self._cfg, self._llm)
+            ctx.queries = await _run_mqe(
+                ctx.query, self._cfg, self._llm, ctx.history_context
+            )
         except RagExpansionError:
             ctx.queries = [ctx.query]
             self._reason = "mqe_exception"

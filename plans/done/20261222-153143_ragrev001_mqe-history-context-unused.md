@@ -136,9 +136,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Forward `ctx.history_context` through `_run_mqe` into `expand_queries` | Pending | — | — | |
-| 2 | Add the stage-boundary tests and update the pinned call | Pending | — | — | |
-| 3 | Rewrite the MQE stage documentation sentence | Pending | — | — | |
+| 1 | Forward `ctx.history_context` through `_run_mqe` into `expand_queries` | Completed | — | 20261222-170837 |  |
+| 2 | Add the stage-boundary tests and update the pinned call | Completed | — | 20261222-170837 |  |
+| 3 | Rewrite the MQE stage documentation sentence | Completed | — | 20261222-170837 |  |
 | 4 | Deploy hand-off and verification gates | Pending | — | — | |
 
 ### Blocker Log
@@ -149,7 +149,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-165445_1_scripts_rag_stages_mqe.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261222-165445_4_docs_21_rag_rag_03_04_query_pipeline-search-stages.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -173,3 +174,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Acceptance Criteria; existing single-argument assertion found in Step 2 | `tests/rag/test_rag_stages.py` | 2 | AC-1, AC-2, AC-3 | `tests/rag/test_rag_stages.py` | Confirmed by repository evidence |
 | REQ-003 | Acceptance Criteria; existing single-argument assertion found in Step 2 | `tests/rag/test_rag_pipeline_stage.py` | 2 | AC-3 | `tests/rag/test_rag_pipeline_stage.py` | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact; contradicting sentence found in Step 2 | `docs/21_rag/rag_03_04_query_pipeline-search-stages.md` | 3 | AC-4 | Validation plan row 4 (docs consistency check) | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-165445 -->

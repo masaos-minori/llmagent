@@ -30,7 +30,7 @@ related:
 ### 5.1 MqeStage
 
 - `use_mqe=False`: Sets `ctx.queries = [ctx.query]` (single query, no expansion).
-- `use_mqe=True`: Calls `RagLLM.expand_queries(query)` and stores results in `ctx.queries` (context is applied via prompt templates in `cfg`, not as a direct parameter). If expansion fails with `RagExpansionError`, the stage catches it, sets `ctx.queries = [ctx.query]` (the original query) and records the fallback reason `mqe_exception`; the error does not propagate.
+- `use_mqe=True`: Calls `RagLLM.expand_queries(query, context=history)`, where `history` is `PipelineContext.history_context` (the caller's conversation context, used for search only), and stores results in `ctx.queries`. A non-empty history is prepended to the expansion prompt as a `Context:` prefix; an empty history leaves the prompt unchanged. If expansion fails with `RagExpansionError`, the stage catches it, sets `ctx.queries = [ctx.query]` (the original query) and records the fallback reason `mqe_exception`; the error does not propagate.
 - The expanded list holds the original query first, then at most `mqe_n_queries` distinct paraphrases: entries are trimmed, whitespace-only entries are dropped, and case-insensitive duplicates (including duplicates of the original query) are removed.
 
 ### 5.2 SearchStage
