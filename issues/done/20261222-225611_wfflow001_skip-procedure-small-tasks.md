@@ -65,6 +65,15 @@ Depends on: issues/20261222-225615_wfflow005_align-workitem-tools-templates.md i
 - Run the trial before writing a permanent rule.
 - Do not weaken any verification step.
 
+## Verification Results
+Checked on 2026-12-22 at `f922e82e1`.
+
+- `Verified by command`: the line counts hold (about 203,000 and 23,000, with git rename detection).
+- `Explicit in code`: no tool requires a procedure to archive a Plan. `close-plan` refuses only unrecorded procedures that exist. `tools/finalize_procedures.py` exits 1 for a Plan without procedures. `tools/check_workitem_traceability.py` only reports `no-procedure-yet`.
+- `Explicit in code`: `close-plan` does not check `Pending` Execution Status rows. The direct route needs that gate.
+- `Explicit in code`: a Plan has no field that records Path A or Path B. The entry condition is not testable today.
+- `Verified by command`: `skills/code-implementation/workflow.md`, `skills/issue-to-plan/workflow.md`, and `skills/plan-to-implementation-procedure/workflow.md` have 0 B of size headroom. New text needs another file.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

@@ -60,6 +60,14 @@ N/A: none
 ## AI Implementation Instruction
 - Confirm the cause of each mdq failure before registering it.
 
+## Verification Results
+Checked on 2026-12-22 at `f922e82e1`.
+
+- `Verified by command`: the three failures reproduce. All three report `allowed_dir_invalid`: `test_mdq_capacity_wiring.py::TestHealthBody::test_health_handler_refreshes_then_passes_the_tracker`, `test_mdq_health_posture.py::TestBindGate::test_validated_posture_does_not_block_bind`, `test_posture_gate_start_path.py::test_running_the_mdq_entry_module_goes_through_real_run_http`.
+- `Verified by command`: `/opt/llm/docs` does not exist on this host. `.github/workflows/ci.yml` creates it, so CI passes.
+- `Verified by command`: rewriting `/opt/llm/docs` into the isolated test root in `tests/conftest.py` makes the three test files pass (50 passed, trial in a temporary worktree).
+- The observed stress-loop result was not re-checked.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

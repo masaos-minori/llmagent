@@ -52,6 +52,12 @@ N/A: none
 ## AI Implementation Instruction
 - Keep the rule to one or two sentences.
 
+## Verification Results
+Checked on 2026-12-22 at `f922e82e1`.
+
+- `Explicit in docs`: `skills/issue-creator/workflow.md` Batch mode already asks a draft Background to cite evidence (path and symbol, or command). Outside batch mode nothing asks for the command.
+- `Explicit in docs`: that file has 0 B of size headroom, so a change there must not add bytes.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

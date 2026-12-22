@@ -61,6 +61,14 @@ N/A: none
 ## AI Implementation Instruction
 - Check the spec-driven path before changing the scaffold.
 
+## Verification Results
+Checked on 2026-12-22 at `f922e82e1`.
+
+- `Explicit in code`: all three gaps hold. `render_implementation_procedure` fills `{target_file_path}` only when companions are given.
+- `Explicit in code`: `tools/generate_procedures_from_spec.py` and `tools/generate_repeated_procedures.py` already fill Traceability.
+- `Explicit in code`: the `--columns` keys are `source`, `status`, and `test`.
+- `Verified by command`: `skills/issue-to-plan/workflow.md` has 0 B of size headroom, so the documentation goes to templates.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue

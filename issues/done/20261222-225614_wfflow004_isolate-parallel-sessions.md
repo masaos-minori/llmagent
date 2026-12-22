@@ -60,6 +60,15 @@ N/A: none
 ## AI Implementation Instruction
 - Confirm the hook coverage before removing the test assertion.
 
+## Verification Results
+Checked on 2026-12-22 at `f922e82e1`.
+
+- `Explicit in code`: two tests read the live Plans and procedures, not one. `test_the_live_active_documents_hold_no_status_value_violation` also does (and a third reads live unknowns and risks issues).
+- `Explicit in code`: the leftover and Status checks already run in the `workitem-structure` pre-commit hook (CI runs `pre-commit run --all-files`) and in the `check_workitem_structure` gate of `tools/run_validation_gates.py`. No tool change is needed.
+- `Verified by command`: the pre-commit hook is not installed in this clone (`.git/hooks` holds only samples). The local check is the gate run.
+- `Verified by command`: `uv sync --dev` in a new worktree took 4.5 s with a warm cache. The `.venv` is about 1.2 GB as measured by `du`.
+- `Verified by command`: ignored files such as `memo*.md` are absent in a new worktree.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue
