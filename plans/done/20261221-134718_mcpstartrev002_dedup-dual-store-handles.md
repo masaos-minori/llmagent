@@ -6,7 +6,7 @@ Medium
 
 ## Scope
 - **In-Scope**: `scripts/mcp_servers/control_api.py` (`configure_control` takes the store handle instead of `DedupStoreConfig`; module docstring and `created_epoch_for` docstring state the single-handle rule; unused `open_dedup_store` / `DedupStoreConfig` imports removed); `scripts/mcp_servers/server.py` (`run_http` passes the handle from the existing read-only accessor `dispatch.dedup_store_and_config()`); `tests/mcp_servers/test_call_state_api.py` (`_setup` passes the injected handle, new handle-count and no-handle tests); `tests/integration/conftest.py` (`_CONTROL_API_CHILD_SCRIPT` opens the handle and injects it, consumer scan finding beyond the Issue's target list).
-- **Out-of-Scope**: no shutdown/atexit close hook (the Issue's alternative shape; see Unknowns); `DedupStore` classification and lease semantics; `config/*_mcp_server.toml` `db_path` values; cross-process lease contention; bootstrap ordering relative to the posture gate (`issues/20261221-035104_mcpstartrev003_store-init-before-gate.md` — no reorder here); `scripts/mcp_servers/dispatch.py` (no change, see Background); `tests/integration/test_call_state_matrix_across_processes.py` (its children call `open_dedup_store` directly, not through `configure_control`).
+- **Out-of-Scope**: no shutdown/atexit close hook (the Issue's alternative shape; see Unknowns); `DedupStore` classification and lease semantics; `config/*_mcp_server.toml` `db_path` values; cross-process lease contention; bootstrap ordering relative to the posture gate (`issues/done/20261221-035104_mcpstartrev003_store-init-before-gate.md` — no reorder here); `scripts/mcp_servers/dispatch.py` (no change, see Background); `tests/integration/test_call_state_matrix_across_processes.py` (its children call `open_dedup_store` directly, not through `configure_control`).
 - **Dependencies**: `plans/done/20261121-172154_mcpdl003_dedup-config-isolation.md` (landed) — the eager bootstrap that introduced the second handle and the dedicated control token; `issues/done/20261107-132027_mcpstartup002_dedup-init-fail-open.md` (landed) — the fail-closed `configure_dedup` start-state propagation preserved by this plan.
 
 ## Background
@@ -50,7 +50,7 @@ Recorded decisions (the Issue's Unresolved Question is routed to Unknowns; recom
 | `scripts/mcp_servers/control_api.py` | Modify: `configure_control` takes `DedupStore \| None` instead of `DedupStoreConfig \| None`; drop the now-unused `open_dedup_store` / `DedupStoreConfig` imports; state the single-handle rule in the module docstring and `created_epoch_for` | REQ-001; REQ-002; REQ-003 | REQ-001; REQ-002 | `scripts/mcp_servers/control_api.py:87` (second `open_dedup_store`), `:9-10` and `:120-126` docstrings (checked in Step 2) | `tests/mcp_servers/test_call_state_api.py:68` `:164` | Verified |
 | `scripts/mcp_servers/server.py` | Modify: pass the dispatcher handle from `dispatch.dedup_store_and_config()` to `configure_control` | REQ-001; REQ-003; the bootstrap pair | REQ-001 | `scripts/mcp_servers/server.py:384` `:405`; accessor at `scripts/mcp_servers/dispatch.py:255-262` (checked in Step 2) | `tests/mcp_servers/test_call_state_api.py` (new counting test) | Verified |
 | `tests/mcp_servers/test_call_state_api.py` | Modify: `_setup` injects the fixture handle; add the handle-count test and the no-handle 503 test | REQ-004; the AC names the assertion | REQ-004 | `tests/mcp_servers/test_call_state_api.py:61-70` (`_setup` opens its own store), `:161-170` (empty-token pin) (checked in Step 2) | itself | Verified |
-| `tests/integration/conftest.py` | Modify: `_CONTROL_API_CHILD_SCRIPT` opens the handle and injects it (no dispatcher in the child process) | REQ-001; REQ-004; consumer scan finding outside the Issue's target list | REQ-001; REQ-004 | `tests/integration/conftest.py:298-329` call site `:326`; `_wait_for_control_api` 503 expectation `:332-341` (checked in Step 2) | `tests/integration/test_call_state_matrix_across_processes.py:519` (X16 no-handle) | Verified |
+| `tests/integration/conftest.py` | Modify: `_CONTROL_API_CHILD_SCRIPT` opens the handle and injects it (no dispatcher in the child process) | REQ-001; REQ-004; consumer scan finding outside the Issue's target list | REQ-001; REQ-004 | `tests/integration/conftest.py:298-329` call site `:326`; `_wait_for_control_api` 503 expectation `:332-341` (checked in Step 2) | itself | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -103,16 +103,16 @@ No docs change: no `docs/22_mcp` page states the dedup store's process footprint
 - Operational dependency: the production store file and its WAL/lock discipline are unchanged; no server process holds sockets on this dev host at plan time (`pgrep -f mcp_servers` empty); no DB file, lock, or schema change.
 - Consumer scan: no symbol is renamed or removed; the only public contract change is `configure_control`'s parameter type, and its four call sites are all in the target rows.
 - Predictable fallout: no docs pins; `test_call_state_matrix_across_processes.py` and `test_call_state_crash_injection_across_processes.py` run without edit; the observable behavior change is that control reads share the dispatcher connection (serialization), recorded in Design and Risks.
-- Post-freeze overlap judgment (Step 8b): `scripts/mcp_servers/server.py` is also targeted by `plans/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md` — **compatible**. That Plan changes only `_enforce_startup_posture_gate` (`:293-323`, record check and mark) and the ten `__main__` blocks; this Plan changes only the `configure_control` call at `:405` inside `run_http` and adds one name to the existing `mcp_servers.dispatch` import block. Different functions in the same file, no shared symbol. Both Plans keep the bootstrap order as it is (this Plan's Constraints defer ordering to mcpstartrev003, and mcpstartrev001 does not move the gate call inside `run_http`), so neither changes when the gate or the store handle is established; no ordering dependency is required.
+- Post-freeze overlap judgment (Step 8b): `scripts/mcp_servers/server.py` is also targeted by `plans/done/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md` — **compatible**. That Plan changes only `_enforce_startup_posture_gate` (`:293-323`, record check and mark) and the ten `__main__` blocks; this Plan changes only the `configure_control` call at `:405` inside `run_http` and adds one name to the existing `mcp_servers.dispatch` import block. Different functions in the same file, no shared symbol. Both Plans keep the bootstrap order as it is (this Plan's Constraints defer ordering to mcpstartrev003, and mcpstartrev001 does not move the gate call inside `run_http`), so neither changes when the gate or the store handle is established; no ordering dependency is required.
 
 ## Implementation steps
 1. **Phase 1: Control-plane seam**
    - [ ] Change `configure_control` in `scripts/mcp_servers/control_api.py` to take the `DedupStore | None` handle, remove the handle-opening line and the unused imports, and state the single-handle rule in the module docstring and `created_epoch_for` (REQ-001; REQ-002; REQ-005).
 2. **Phase 2: Bootstrap call site**
-   - [ ] `run_http` in `scripts/mcp_servers/server.py`: pass `dispatch.dedup_store_and_config()[0]` to `configure_control` after `configure_dedup`, keeping the existing order and the fail-closed `None` case (REQ-001; REQ-003).
+   - [ ] Edit `run_http` in `scripts/mcp_servers/server.py`: pass `dispatch.dedup_store_and_config()[0]` to `configure_control` after `configure_dedup`, keeping the existing order and the fail-closed `None` case (REQ-001; REQ-003).
 3. **Phase 3: Tests**
-   - [ ] `tests/mcp_servers/test_call_state_api.py`: `_setup` injects the fixture handle; add the handle-count test for the production bootstrap order and the no-handle 503 test (REQ-004).
-   - [ ] `tests/integration/conftest.py`: the embedded child script opens the handle and injects it (REQ-001; REQ-004).
+   - [ ] Edit `tests/mcp_servers/test_call_state_api.py`: `_setup` injects the fixture handle; add the handle-count test for the production bootstrap order and the no-handle 503 test (REQ-004).
+   - [ ] Edit `tests/integration/conftest.py`: the embedded child script opens the handle and injects it (REQ-001; REQ-004).
 4. **Phase 4: Deployment & Verification**
    - [ ] Hand-off to `skills/deploy/SKILL.md`: the change is committed and pushed first, and deploying is the user's decision (approval gate); then run the targeted pytest set in Tests and the fast validation gates for the changed files (REQ-002; REQ-005; all target rows).
 
@@ -137,9 +137,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | `configure_control` seam and docstrings | Pending | — | — | |
-| 2 | `run_http` call site | Pending | — | — | |
-| 3 | Tests (counting, no-handle, child script) | Pending | — | — | |
+| 1 | `configure_control` seam and docstrings | In Progress | — | — |  |
+| 2 | `run_http` call site | In Progress | — | — |  |
+| 3 | Tests (counting, no-handle, child script) | In Progress | — | — |  |
 | 4 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -150,11 +150,14 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-104835_01_scripts_mcp_servers_control_api.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-104835_02_scripts_mcp_servers_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-104835_03_tests_mcp_servers_test_call_state_api.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-104835_04_tests_integration_conftest.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261221-035103_mcpstartrev002_dedup-dual-store-handles.md`
+- **Source issue**: `issues/done/20261221-035103_mcpstartrev002_dedup-dual-store-handles.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -171,3 +174,5 @@ N/A: no release unit
 | REQ-003 | Constraints (control token and endpoint behavior unchanged); 503 branch verified at `scripts/mcp_servers/control_api.py:168-170`, pins at `tests/mcp_servers/test_call_state_api.py:141-170` and `tests/integration/test_call_state_matrix_across_processes.py:519` | `scripts/mcp_servers/control_api.py`, `scripts/mcp_servers/server.py` | Phase 1, Phase 2 | AC-3 | Validation plan rows 1 and 3 | Confirmed by repository evidence |
 | REQ-004 | Required Changes ("a test asserts the chosen invariant") + Testing Expectations (handle-count test) | `tests/mcp_servers/test_call_state_api.py`, `tests/integration/conftest.py` | Phase 3 | AC-4 | Validation plan rows 1 and 3 | Confirmed by repository evidence |
 | REQ-005 | Constraints (control plane semantics unchanged) plus the module boundary verified at `scripts/mcp_servers/control_api.py:9-10` and `.importlinter` contracts | `scripts/mcp_servers/control_api.py` | Phase 1 | AC-5 | Validation plan row 2 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-104835 -->

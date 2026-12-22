@@ -6,14 +6,14 @@ Low
 
 ## Scope
 - **In-Scope**: `scripts/mcp_servers/server.py` — the `MCPServer` class docstring (`:257-265`) and the `run_http` docstring (`:326-335`); the ordered step list is added, each step one line, citing the landed decisions by id.
-- **Out-of-Scope**: the bootstrap content and order itself (owned by `plans/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md` and `plans/20261221-135607_mcpstartrev003_store-init-before-gate.md`); the inline per-block rationale comments, which stay as they are; `docs/` pages (no docs page states the bootstrap order); no behavior change.
+- **Out-of-Scope**: the bootstrap content and order itself (owned by `plans/done/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md` and `plans/done/20261221-135607_mcpstartrev003_store-init-before-gate.md`); the inline per-block rationale comments, which stay as they are; `docs/` pages (no docs page states the bootstrap order); no behavior change.
 - **Dependencies**: `plans/done/20261121-172154_mcpdl003_dedup-config-isolation.md` (landed, REQ-001/REQ-006), `plans/done/20261212-142431_audout002_audit-backed-reconciler.md` (landed, REQ-004/REQ-005), plus the decisions already cited by the inline comments: mcpdl004 (control plane), auditsql003 REQ-009 (audit client), mcpstartup002 (eager bootstrap), mcp001 (gate `SystemExit` propagates uncaught), ADR-004 (posture handling authority).
 
 ## Background
 Verified at current source (Step 2):
 - Class docstring (`scripts/mcp_servers/server.py:263-264`) says only "starts the HTTP server via uvicorn and binds the process audit client once before any socket is created" — the Issue is correct that the rest of the bootstrap is missing there.
 - Method body order at HEAD (`scripts/mcp_servers/server.py`): loopback allow-list check (`:337-341`) → config isolation `ConfigLoader.restrict_to` and own-config load (`:343-357`) → `load_dedup_section` + `configure_dedup` (`:379-384`) → `configure_control` (`:405`) → `configure_reconciliation_policies` + `register_audit_reconcilers` (`:412-413`) → `build_audit_client` + `configure_audit_client` (`:423-430`) → `configure_tool_retry_policies` (`:432`) → `configure_tool_preview_capabilities` (`:433`) → `_enforce_startup_posture_gate()` (`:435`) → uvicorn with post-start loopback re-verification (`:437-446`). The Issue's listed order matches the body, and the `run_http` docstring (`:328-335`) already states that the loopback check, config isolation, and the gate run before the `try` block so `SystemExit` propagates uncaught (mcp001).
-- Sequenced final order for the docstring: `plans/20261221-135607_mcpstartrev003_store-init-before-gate.md` (Frozen) moves the gate call to immediately after the config-isolation/load block and before the store open, so the docstring must list the gate before the dedup bootstrap (the Issue's Constraint: reflect the final order). `plans/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md` (Frozen) does not change the step names, only that `configure_control` receives the single store handle; its step line stays "control-plane configuration".
+- Sequenced final order for the docstring: `plans/done/20261221-135607_mcpstartrev003_store-init-before-gate.md` (Frozen) moves the gate call to immediately after the config-isolation/load block and before the store open, so the docstring must list the gate before the dedup bootstrap (the Issue's Constraint: reflect the final order). `plans/done/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md` (Frozen) does not change the step names, only that `configure_control` receives the single store handle; its step line stays "control-plane configuration".
 - Citation policy: only steps whose landed decision id exists in the source or the plan record are cited by id. `configure_tool_preview_capabilities` has no landed decision id in its inline comment (`scripts/mcp_servers/server.py:433`), so that line is listed by name only — recorded as an assumption rather than inventing an id.
 - Pins that must stay green: no test pins the docstring wording (`rg "audit client once before any socket" tests/ docs/` finds no pin); `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md:77` states that typed config errors abort startup "before any socket is created", which stays true under the enumerated order; `docs/22_mcp/mcp_02_01_endpoints-and-transport.md:172` states the loopback check raises before binding, which stays first in the list.
 - Coverage: `scripts/` changes, so the diff-cover gate still runs per `rules/toolchain.md` section 7. The class docstring is executed at module import and the `run_http` docstring is executed on the call path exercised by `tests/mcp_servers/test_posture_gate_start_path.py:51-59` (validated posture reaches `uvicorn.Config`), so the changed lines are expected to stay covered; no new test is added (the Issue's Testing Expectations are none).
@@ -47,9 +47,9 @@ A base-class contract inherited by ten server subclasses should be stated in the
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
-| `plans/20261221-135607_mcpstartrev003_store-init-before-gate.md` | Frozen; fixes the final step order the docstring must state | REQ-002 |
-| `plans/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md` | Frozen; confirms the control-plane step name is unchanged | REQ-001 |
-| `plans/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md` | Frozen; the gate step stays one execution per process, wording must not imply a second gate call | REQ-002 |
+| `plans/done/20261221-135607_mcpstartrev003_store-init-before-gate.md` | Frozen; fixes the final step order the docstring must state | REQ-002 |
+| `plans/done/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md` | Frozen; confirms the control-plane step name is unchanged | REQ-001 |
+| `plans/done/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md` | Frozen; the gate step stays one execution per process, wording must not imply a second gate call | REQ-002 |
 | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | `:77` config-error-before-socket statement that must stay consistent with the enumerated order | REQ-002 |
 | `docs/22_mcp/mcp_02_01_endpoints-and-transport.md` | `:172` pre-bind loopback statement, first step in the list | REQ-001 |
 | `plans/done/20261121-172154_mcpdl003_dedup-config-isolation.md`, `plans/done/20261212-142431_audout002_audit-backed-reconciler.md` | The landed decisions cited by id | REQ-003 |
@@ -86,15 +86,15 @@ Docstrings only; no `docs/` page change. No docs page states the bootstrap order
 
 ## Design
 - Path A (1 row): docstring text only. No symbol, contract, or behavior change.
-- Post-freeze overlap judgment (Step 8b): `scripts/mcp_servers/server.py` is also targeted by `plans/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md`, `plans/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md`, and `plans/20261221-135607_mcpstartrev003_store-init-before-gate.md` — **compatible**. This Plan writes only the two docstrings; 001 changes `_enforce_startup_posture_gate` (`:293-323`), 002 the `configure_control` call (`:405`), 003 the gate call position (`:435`) plus its own wording updates. The one overlap to manage is wording: 003 already rewrites the `run_http` docstring order statement, so this Plan's list must be written after 003 lands and must not contradict its sentence; implement in memo order (001, 002, 003, then this Plan) and add the list to the docstring 003 produced.
+- Post-freeze overlap judgment (Step 8b): `scripts/mcp_servers/server.py` is also targeted by `plans/done/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md`, `plans/done/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md`, and `plans/done/20261221-135607_mcpstartrev003_store-init-before-gate.md` — **compatible**. This Plan writes only the two docstrings; 001 changes `_enforce_startup_posture_gate` (`:293-323`), 002 the `configure_control` call (`:405`), 003 the gate call position (`:435`) plus its own wording updates. The one overlap to manage is wording: 003 already rewrites the `run_http` docstring order statement, so this Plan's list must be written after 003 lands and must not contradict its sentence; implement in memo order (001, 002, 003, then this Plan) and add the list to the docstring 003 produced.
 - Import graph: no change; `lint-imports` reports 10 contracts KEPT at HEAD.
 - Consumer scan: no symbol renamed or removed; no test reads the docstrings.
 - Predictable fallout: none beyond the text; the coverage expectation is recorded in Tests.
 
 ## Implementation steps
 1. **Phase 1: Docstring text**
-   - [ ] Rewrite the `MCPServer` class docstring to a summary line plus the ordered step names (`scripts/mcp_servers/server.py:257-265`) (REQ-001; REQ-003).
-   - [ ] Extend the `run_http` docstring with the ordered one-line-per-step list in the post-mcpstartrev003 order, keeping the existing `SystemExit` propagation sentence (REQ-001; REQ-002; REQ-004).
+   - [ ] Rewrite the `MCPServer` class docstring in `scripts/mcp_servers/server.py` to a summary line plus the ordered step names (REQ-001; REQ-003).
+   - [ ] Extend the `run_http` docstring in `scripts/mcp_servers/server.py` with the ordered one-line-per-step list in the post-mcpstartrev003 order, keeping the existing `SystemExit` propagation sentence (REQ-001; REQ-002; REQ-004).
 2. **Phase 2: Verification**
    - [ ] Run the fast validation gates for the changed file (ruff, `check_docstrings.py`) and the diff-cover run described in Tests (REQ-004; `scripts/mcp_servers/server.py`).
 3. **Phase 3: Deployment**
@@ -120,7 +120,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Class and method docstring step list | Pending | — | — | |
+| 1 | Class and method docstring step list | In Progress | — | — |  |
 | 2 | Fast gates and coverage expectation | Pending | — | — | |
 | 3 | Deploy hand-off | Pending | — | — | |
 
@@ -132,11 +132,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-110554_01_scripts_mcp_servers_server.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261221-035105_mcpstartrev004_run-http-bootstrap-docstring.md`
+- **Source issue**: `issues/done/20261221-035105_mcpstartrev004_run-http-bootstrap-docstring.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -149,6 +149,8 @@ N/A: no release unit
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
 | REQ-001 | Required Changes; class docstring `scripts/mcp_servers/server.py:263-264` and body order `:337-446` verified in Step 2 | `scripts/mcp_servers/server.py` | Phase 1 | AC-1 | Validation plan row 3 | Confirmed by repository evidence |
-| REQ-002 | Constraints (reflect the final order after mcpstartrev003); `plans/20261221-135607_mcpstartrev003_store-init-before-gate.md` | `scripts/mcp_servers/server.py` | Phase 1 | AC-2 | Validation plan row 3 | Confirmed by repository evidence |
+| REQ-002 | Constraints (reflect the final order after mcpstartrev003); `plans/done/20261221-135607_mcpstartrev003_store-init-before-gate.md` | `scripts/mcp_servers/server.py` | Phase 1 | AC-2 | Validation plan row 3 | Confirmed by repository evidence |
 | REQ-003 | Implementation Intent (citing the landed decisions by id); `plans/done/20261121-172154_mcpdl003_dedup-config-isolation.md`, `plans/done/20261212-142431_audout002_audit-backed-reconciler.md`, inline comment citations at `scripts/mcp_servers/server.py:378-382` `:408-411` `:415-421` | `scripts/mcp_servers/server.py` | Phase 1 | AC-3 | Validation plan row 3 | Confirmed by repository evidence |
 | REQ-004 | Constraints (docstrings only, no behavior change) + Documentation Impact | `scripts/mcp_servers/server.py` | Phase 1, Phase 2 | AC-4 | Validation plan rows 1 and 2 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-110554 -->

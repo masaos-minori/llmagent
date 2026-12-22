@@ -50,15 +50,15 @@ Recorded decisions (owner-approved this run for the Issue's Unresolved Question;
 | `scripts/shared/security/startup_flow.py` | Modify: add the per-process execution record and `mark_posture_gate_run` / `posture_gate_has_run`; `enforce_posture_gate` stays pure | REQ-001; the record must live outside the pure rule to keep direct-call pins green | REQ-001; REQ-002 | `scripts/shared/security/startup_flow.py:241-256` (pure rule, `validated` read only) (checked in Step 2) | `tests/shared/test_security_startup_flow.py` | Verified |
 | `scripts/mcp_servers/server.py` | Modify: `_enforce_startup_posture_gate` checks the record, marks after a gate run; new import edge to `shared.security.startup_flow` | REQ-001; REQ-004; the second call site of the pair | REQ-001; REQ-003 | `scripts/mcp_servers/server.py:293-323` (`:322` `setdefault`, gate call `:323`), call site `:435` (checked in Step 2) | `tests/mcp_servers/test_posture_gate_start_path.py` | Verified |
 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` | Modify: remove the `__main__` direct gate call (`:371`); `_lifespan` (`:117`) checks the record before its gate call (skip when already run) | REQ-001; REQ-003; lifespan-first routes still gate | REQ-001; REQ-003 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py:117` `:371` (checked in Step 2) | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py:146-159` | Verified |
-| `scripts/mcp_servers/shell/shell_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | `scripts/mcp_servers/shell/shell_server.py:464` (checked in Step 2) | `tests/mcp_servers/test_posture_gate_start_path.py:36-59` | Verified |
-| `scripts/mcp_servers/file/read_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | `scripts/mcp_servers/file/read_server.py:223` (checked in Step 2) | none (path equality by construction) | Verified |
-| `scripts/mcp_servers/file/write_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | `scripts/mcp_servers/file/write_server.py:331` (checked in Step 2) | none | Verified |
-| `scripts/mcp_servers/file/delete_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | `scripts/mcp_servers/file/delete_server.py:332` (checked in Step 2) | none | Verified |
-| `scripts/mcp_servers/git/git_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | `scripts/mcp_servers/git/git_server.py:628` (checked in Step 2) | none | Verified |
-| `scripts/mcp_servers/github/github_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | `scripts/mcp_servers/github/github_server.py:391` (checked in Step 2) | none | Verified |
-| `scripts/mcp_servers/mdq/mdq_server.py` | Modify: remove the `__main__` direct gate call (`mdq/__main__.py` already omits it) | REQ-001 | `scripts/mcp_servers/mdq/mdq_server.py:610` (checked in Step 2) | `tests/mcp_servers/test_posture_gate_start_path.py:87-104` | Verified |
-| `scripts/mcp_servers/cicd/cicd_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | `scripts/mcp_servers/cicd/cicd_server.py:507` (checked in Step 2) | none | Verified |
-| `scripts/mcp_servers/web_search/web_search_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | `scripts/mcp_servers/web_search/web_search_server.py:465` (checked in Step 2) | none | Verified |
+| `scripts/mcp_servers/shell/shell_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | REQ-001 | `scripts/mcp_servers/shell/shell_server.py:464` (checked in Step 2) | `tests/mcp_servers/test_posture_gate_start_path.py`, `:36-59` | Verified |
+| `scripts/mcp_servers/file/read_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | REQ-001 | `scripts/mcp_servers/file/read_server.py:223` (checked in Step 2) | none (path equality by construction) | Verified |
+| `scripts/mcp_servers/file/write_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | REQ-001 | `scripts/mcp_servers/file/write_server.py:331` (checked in Step 2) | none | Verified |
+| `scripts/mcp_servers/file/delete_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | REQ-001 | `scripts/mcp_servers/file/delete_server.py:332` (checked in Step 2) | none | Verified |
+| `scripts/mcp_servers/git/git_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | REQ-001 | `scripts/mcp_servers/git/git_server.py:628` (checked in Step 2) | none | Verified |
+| `scripts/mcp_servers/github/github_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | REQ-001 | `scripts/mcp_servers/github/github_server.py:391` (checked in Step 2) | none | Verified |
+| `scripts/mcp_servers/mdq/mdq_server.py` | Modify: remove the `__main__` direct gate call (`mdq/__main__.py` already omits it) | REQ-001 | REQ-001 | `scripts/mcp_servers/mdq/mdq_server.py:610` (checked in Step 2) | `tests/mcp_servers/test_posture_gate_start_path.py`, `:87-104` | Verified |
+| `scripts/mcp_servers/cicd/cicd_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | REQ-001 | `scripts/mcp_servers/cicd/cicd_server.py:507` (checked in Step 2) | none | Verified |
+| `scripts/mcp_servers/web_search/web_search_server.py` | Modify: remove the `__main__` direct gate call | REQ-001 | REQ-001 | `scripts/mcp_servers/web_search/web_search_server.py:465` (checked in Step 2) | none | Verified |
 | `tests/mcp_servers/test_posture_gate_start_path.py` | Modify: add the gate-count tests for all three launch paths plus the rag served path | REQ-001; the AC names the counting test | REQ-001 | existing counts cover `run_http` calls (`:97`), not gate calls (checked in Step 2) | itself | Verified |
 | `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` | Modify: one sentence stating the once-per-process rule at `:124` | REQ-005 | REQ-005 | `docs/22_mcp/mcp_02_02_startup-modes-and-health.md:124` (checked in Step 2) | none pins the wording (checked in Step 2) | Verified |
 
@@ -127,12 +127,12 @@ Recorded decisions (owner-approved this run for the Issue's Unresolved Question;
 1. **Phase 1: Record helpers**
    - [ ] Add the per-process record, `mark_posture_gate_run(module_name)`, `posture_gate_has_run(module_name)` to `scripts/shared/security/startup_flow.py` (REQ-001; REQ-002).
 2. **Phase 2: Launch-path delegation**
-   - [ ] `_enforce_startup_posture_gate` in `scripts/mcp_servers/server.py`: early return when the record already has the `app_module` module; mark after the gate run (REQ-001; REQ-004).
-   - [ ] Rag `_lifespan`: check the record before the gate call; skip when already run; conversion retained for first-run-in-lifespan (REQ-001; REQ-003).
-   - [ ] Remove the direct `_enforce_posture_gate()` call from the ten `__main__` blocks (REQ-001; the ten module target rows).
+   - [ ] Edit `_enforce_startup_posture_gate` in `scripts/mcp_servers/server.py`: early return when the record already has the `app_module` module; mark after the gate run (REQ-001; REQ-004).
+   - [ ] Edit the rag `_lifespan` in `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py`: skip the gate call when the record already has this module; conversion retained for first-run-in-lifespan (REQ-001; REQ-003).
+   - [ ] Remove the direct `_enforce_posture_gate()` call from the `__main__` blocks of the ten target modules `scripts/mcp_servers/shell/shell_server.py`, `scripts/mcp_servers/file/read_server.py`, `scripts/mcp_servers/file/write_server.py`, `scripts/mcp_servers/file/delete_server.py`, `scripts/mcp_servers/git/git_server.py`, `scripts/mcp_servers/github/github_server.py`, `scripts/mcp_servers/mdq/mdq_server.py`, `scripts/mcp_servers/cicd/cicd_server.py`, `scripts/mcp_servers/web_search/web_search_server.py`, and the rag module (REQ-001; the ten module target rows).
 3. **Phase 3: Tests and docs**
    - [ ] Add the gate-count tests for `python -m`, `python -m mcp_servers.mdq`, the launcher, and the rag served path, with per-test record isolation (REQ-001; `tests/mcp_servers/test_posture_gate_start_path.py`).
-   - [ ] One-sentence once-per-process statement at `docs/22_mcp/mcp_02_02_startup-modes-and-health.md:124` (REQ-005).
+   - [ ] Reword the posture paragraph at `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` line 124 with the one-sentence once-per-process statement (REQ-005).
 4. **Phase 4: Deployment & Verification**
    - [ ] Hand-off to `skills/deploy/SKILL.md`: the change is committed and pushed first, and deploying is the user's decision (approval gate); then run the targeted pytest set in Tests and the fast validation gates for the changed files (REQ-002; REQ-003; REQ-005; all target rows).
 
@@ -159,9 +159,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record helpers in `startup_flow.py` | Pending | — | — | |
-| 2 | `run_http` delegation, rag lifespan skip, ten `__main__` deletions | Pending | — | — | |
-| 3 | Counting tests + docs sentence | Pending | — | — | |
+| 1 | Record helpers in `startup_flow.py` | In Progress | — | — |  |
+| 2 | `run_http` delegation, rag lifespan skip, ten `__main__` deletions | In Progress | — | — |  |
+| 3 | Counting tests + docs sentence | In Progress | — | — |  |
 | 4 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -172,11 +172,24 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-101000_01_scripts_shared_security_startup_flow.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-101000_02_scripts_mcp_servers_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-101000_03_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-101000_04_scripts_mcp_servers_shell_shell_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-101000_05_scripts_mcp_servers_file_read_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-101000_06_scripts_mcp_servers_file_write_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-101000_07_scripts_mcp_servers_file_delete_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-101000_08_scripts_mcp_servers_git_git_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-101000_09_scripts_mcp_servers_github_github_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-101000_10_scripts_mcp_servers_mdq_mdq_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-101000_11_scripts_mcp_servers_cicd_cicd_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-101000_12_scripts_mcp_servers_web_search_web_search_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-101000_13_tests_mcp_servers_test_posture_gate_start_path.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-101000_14_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261221-035102_mcpstartrev001_startup-gate-runs-twice.md`
+- **Source issue**: `issues/done/20261221-035102_mcpstartrev001_startup-gate-runs-twice.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -193,3 +206,5 @@ N/A: no release unit
 | REQ-003 | Required Changes + Constraints (mcp001 SystemExit, landed `plans/done/20261026-222848_mcp001_systemexit-not-caught-by-run_http.md`); start-path pin verified at `tests/mcp_servers/test_posture_gate_start_path.py:36-47`, lifespan conversion pin at `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py:146-159` | `scripts/mcp_servers/server.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` | Phase 2 | AC-3 | Validation plan rows 2 and 4 | Confirmed by repository evidence |
 | REQ-004 | Constraints (mcpstartup001 `sys.modules.setdefault` stays) verified at `scripts/mcp_servers/server.py:322`; gate-less pins `tests/mcp_servers/test_posture_gate_start_path.py:69` `:84` | `scripts/mcp_servers/server.py` | Phase 2 | AC-4 | Validation plan row 2 | Confirmed by repository evidence |
 | REQ-005 | Documentation Impact verified at `docs/22_mcp/mcp_02_02_startup-modes-and-health.md:124` (no once-per-process sentence today) | `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` | Phase 3 | AC-5 | Validation plan row 5 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-101000 -->

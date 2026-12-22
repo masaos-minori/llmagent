@@ -6,8 +6,8 @@ Medium
 
 ## Scope
 - **In-Scope**: `scripts/mcp_servers/server.py` (`run_http`: the gate call moves ahead of the dedup and control bootstrap, placed after config isolation and the own-config load; the inline comment and the `run_http` docstring updated to the final order); `tests/mcp_servers/test_posture_gate_start_path.py` (gate-refusal test asserting no store file or marker is created, plus the paired eager-bootstrap test); `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` (one sentence stating the ordering rule).
-- **Out-of-Scope**: store classification and lease semantics (`scripts/shared/mcp_dedup.py`, reference only); control token behavior; what uvicorn does after the gate; `resolve_store` and the operator runbook; the `config/*_mcp_server.toml` `db_path` values; the `__main__` delegation and gate-count work owned by `plans/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md`; handle sharing owned by `plans/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md`.
-- **Dependencies**: `issues/done/20261107-132027_mcpstartup002_dedup-init-fail-open.md` (landed) — eager bootstrap preserved; `plans/done/20261121-172154_mcpdl003_dedup-config-isolation.md` (landed) — REQ-006 typed config errors fail fast before any store opens; `issues/done/20261219-215125_mcpstartrev001_config-error-semantics.md` (landed) — config isolation before the gate, refuse-vs-warn asymmetry; `plans/done/20261026-222848_mcp001_systemexit-not-caught-by-run_http.md` (landed) — gate `SystemExit` propagates uncaught from `run_http`; `plans/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md` (Frozen) — sequencing note in Design.
+- **Out-of-Scope**: store classification and lease semantics (`scripts/shared/mcp_dedup.py`, reference only); control token behavior; what uvicorn does after the gate; `resolve_store` and the operator runbook; the `config/*_mcp_server.toml` `db_path` values; the `__main__` delegation and gate-count work owned by `plans/done/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md`; handle sharing owned by `plans/done/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md`.
+- **Dependencies**: `issues/done/20261107-132027_mcpstartup002_dedup-init-fail-open.md` (landed) — eager bootstrap preserved; `plans/done/20261121-172154_mcpdl003_dedup-config-isolation.md` (landed) — REQ-006 typed config errors fail fast before any store opens; `issues/done/20261219-215125_mcpstartrev001_config-error-semantics.md` (landed) — config isolation before the gate, refuse-vs-warn asymmetry; `plans/done/20261026-222848_mcp001_systemexit-not-caught-by-run_http.md` (landed) — gate `SystemExit` propagates uncaught from `run_http`; `plans/done/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md` (Frozen) — sequencing note in Design.
 
 ## Background
 Verified at current source (Step 2):
@@ -59,7 +59,7 @@ Recorded decision (the Issue's Unresolved Question, `Needs confirmation`, resolv
 | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | Classification table and the `lost` definition (`:108`) plus `test_db_only_deletion_classifies_lost` (`:119`); confirms the Issue's `lost` claim is a deletion consequence, not an ordering consequence | Background |
 | `tests/conftest.py` | Isolation root and config-copy behavior that decides where the store file appears during the gate-refusal tests (`:66-81`, `:146-171`, `:201`) | REQ-004 |
 | `tests/mcp_servers/test_posture_gate_characterization.py` | Pure-rule and gate-marker pins (`:35`) that must stay green without edit | REQ-003; AC-3 |
-| `plans/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md`, `plans/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md` | Frozen Plans sharing `run_http`; the sequencing decision in Design | Constraints; Design |
+| `plans/done/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md`, `plans/done/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md` | Frozen Plans sharing `run_http`; the sequencing decision in Design | Constraints; Design |
 
 ## Acceptance Criteria
 - AC-1 (REQ-001): the new test shows no store file and no installation marker after a gate refusal; the existing gate-refusal pins (`:36-48`, `:69-84`) stay green.
@@ -98,7 +98,7 @@ Recorded decision (the Issue's Unresolved Question, `Needs confirmation`, resolv
 ## Design
 - Path A (3 rows): one call-site move inside one function, two wording updates, two tests, one docs sentence. No new abstraction, no public API change, no symbol renamed or removed.
 - Import graph: no new edge (`mcp_servers.server → shared` and `mcp_servers.server → mcp_servers.{dispatch,control_api,audit_reconciler}` already exist through the deferred imports inside `run_http`). `lint-imports` reports 10 contracts KEPT at HEAD.
-- Post-freeze overlap judgment (Step 8b): `scripts/mcp_servers/server.py` is also targeted by `plans/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md` (gate record check/mark in `_enforce_startup_posture_gate`, `:293-323`) and `plans/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md` (the `configure_control` call at `:405`) — **compatible**, with a deliberate sequence in memo order: 001 establishes the single-execution record, 002 passes the single handle, then this Plan moves the gate call earlier inside `run_http`. None of the three changes contradicts another: 001's record semantics are position-independent, 002's call-site stays in the same block, and this Plan does not change gate content, record semantics, or handle count. `docs/22_mcp/mcp_02_02` is also targeted by 001 (the once-per-process sentence at `:124`) — compatible, different sentences in the same page. `tests/mcp_servers/test_posture_gate_start_path.py` is also targeted by 001 (the gate-count tests) — **compatible**: 001 adds count assertions, this Plan adds the gate-refusal and eager-bootstrap tests, and no test in either Plan asserts the other's behavior. One coordination point: 001's record is process-global and its tests clear it per test, so the new tests here must use that same per-test record-clearing fixture (or run a module whose record is unset) so the eager-bootstrap test cannot observe a prior run of the same module in the same pytest process.
+- Post-freeze overlap judgment (Step 8b): `scripts/mcp_servers/server.py` is also targeted by `plans/done/20261221-133553_mcpstartrev001_startup-gate-runs-twice.md` (gate record check/mark in `_enforce_startup_posture_gate`, `:293-323`) and `plans/done/20261221-134718_mcpstartrev002_dedup-dual-store-handles.md` (the `configure_control` call at `:405`) — **compatible**, with a deliberate sequence in memo order: 001 establishes the single-execution record, 002 passes the single handle, then this Plan moves the gate call earlier inside `run_http`. None of the three changes contradicts another: 001's record semantics are position-independent, 002's call-site stays in the same block, and this Plan does not change gate content, record semantics, or handle count. `docs/22_mcp/mcp_02_02` is also targeted by 001 (the once-per-process sentence at `:124`) — compatible, different sentences in the same page. `tests/mcp_servers/test_posture_gate_start_path.py` is also targeted by 001 (the gate-count tests) — **compatible**: 001 adds count assertions, this Plan adds the gate-refusal and eager-bootstrap tests, and no test in either Plan asserts the other's behavior. One coordination point: 001's record is process-global and its tests clear it per test, so the new tests here must use that same per-test record-clearing fixture (or run a module whose record is unset) so the eager-bootstrap test cannot observe a prior run of the same module in the same pytest process.
 - Dependency graph: the consumers of the moved call are the ten `run_http` launches; the per-server wrappers and `shared.security.startup_flow.enforce_posture_gate` are untouched, so the pure-rule pins stay green.
 - Historical analysis: churn and bus factor filled by `tools/fill_affected_areas.py`; `scripts/mcp_servers/server.py` is the only risky target.
 - Operational dependency: the production store file and marker already exist (`/opt/llm/db/mcp_dedup.sqlite`, `.mcp_dedup_installed`); the change alters only when a process opens the store, never the file, schema, or lock discipline. No server process is running on this dev host at plan time (`pgrep -f mcp_servers` empty).
@@ -108,12 +108,12 @@ Recorded decision (the Issue's Unresolved Question, `Needs confirmation`, resolv
 ## Implementation steps
 1. **Phase 1: Ordering move**
    - [ ] Move `self._enforce_startup_posture_gate()` in `scripts/mcp_servers/server.py` to immediately after the config-isolation/load block, before `load_dedup_section` and `configure_dedup`, keeping it outside the `try` block (REQ-001; REQ-003).
-   - [ ] Rewrite the bootstrap comment and the `run_http` docstring order statement to the final order (REQ-005).
+   - [ ] Rewrite in `scripts/mcp_servers/server.py` the bootstrap comment and the `run_http` docstring order statement to the final order (REQ-005).
 2. **Phase 2: Tests**
-   - [ ] Add the gate-refusal test (explicit `tmp_path` dedup config, forced failed posture) asserting no store file and no installation marker exists after the refusal (REQ-001; REQ-004).
-   - [ ] Add the paired eager-bootstrap test asserting the store is opened at bootstrap when the posture validates (REQ-002; REQ-004).
+   - [ ] Add the gate-refusal test in `tests/mcp_servers/test_posture_gate_start_path.py` (explicit `tmp_path` dedup config, forced failed posture) asserting no store file and no installation marker exists after the refusal (REQ-001; REQ-004).
+   - [ ] Add the paired eager-bootstrap test in `tests/mcp_servers/test_posture_gate_start_path.py` asserting the store is opened at bootstrap when the posture validates (REQ-002; REQ-004).
 3. **Phase 3: Documentation**
-   - [ ] One sentence in `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` stating the ordering rule (REQ-005).
+   - [ ] Add one sentence in `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` stating the ordering rule (REQ-005).
 4. **Phase 4: Deployment & Verification**
    - [ ] Hand-off to `skills/deploy/SKILL.md`: the change is committed and pushed first, and deploying is the user's decision (approval gate); then run the targeted pytest set in Tests and the fast validation gates for the changed files (REQ-004; REQ-005; all target rows).
 
@@ -139,9 +139,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | `run_http` ordering move and comment rewrite | Pending | — | — | |
-| 2 | Gate-refusal and eager-bootstrap tests | Pending | — | — | |
-| 3 | Docs ordering sentence | Pending | — | — | |
+| 1 | `run_http` ordering move and comment rewrite | In Progress | — | — |  |
+| 2 | Gate-refusal and eager-bootstrap tests | In Progress | — | — |  |
+| 3 | Docs ordering sentence | In Progress | — | — |  |
 | 4 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -152,11 +152,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-105859_01_scripts_mcp_servers_server.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-105859_02_tests_mcp_servers_test_posture_gate_start_path.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-105859_03_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261221-035104_mcpstartrev003_store-init-before-gate.md`
+- **Source issue**: `issues/done/20261221-035104_mcpstartrev003_store-init-before-gate.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -173,3 +175,5 @@ N/A: no release unit
 | REQ-003 | Constraints (config isolation before the gate, landed `issues/done/20261219-215125_mcpstartrev001_config-error-semantics.md`); `scripts/mcp_servers/server.py:349-357`; mcpdl003 REQ-006 (`plans/done/20261121-172154_mcpdl003_dedup-config-isolation.md:51`); mcp001 SystemExit | `scripts/mcp_servers/server.py` | Phase 1 | AC-3 | Validation plan rows 1 and 3 | Confirmed by repository evidence |
 | REQ-004 | Required Changes and Testing Expectations (gate-refusal scenario asserting store-file state) | `tests/mcp_servers/test_posture_gate_start_path.py` | Phase 2 | AC-4 | Validation plan row 2 | Confirmed by repository evidence |
 | REQ-005 | Required Changes (recorded decision) and Documentation Impact; `docs/22_mcp/mcp_02_02_startup-modes-and-health.md:73` verified in Step 2 | `scripts/mcp_servers/server.py`, `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` | Phase 1, Phase 3 | AC-5 | Validation plan rows 1 and 4 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-105859 -->
