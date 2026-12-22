@@ -213,7 +213,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261222-153302
-- **Evidence revision**: b796f65eea945f7f2d7e0d88728f8cea61688597
+- **Evidence revision**: 1ce800106462dce4c7f1c05ee11d385612f37f9d
 - **Related target files**: `scripts/rag/stage.py`, `scripts/rag/stage_lifecycle.py`, `tests/rag/test_stage_lifecycle.py`, `scripts/rag/augment.py`, `scripts/rag/pipeline.py`, `tests/rag/test_augment_refiner.py`, `tests/rag/test_augment_integration.py`, `tests/rag/test_pipeline_refiner_fallback_counters.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py`, `tests/rag/test_pipeline_concurrency.py`, `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md`, `docs/21_rag/rag_04_dto-models-types.md`, `docs/21_rag/rag_03_01_query_pipeline-overview.md`, `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md`
 
 ### Requirement Traceability

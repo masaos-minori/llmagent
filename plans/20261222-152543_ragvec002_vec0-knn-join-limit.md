@@ -165,7 +165,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261222-152543
-- **Evidence revision**: b796f65eea945f7f2d7e0d88728f8cea61688597
+- **Evidence revision**: 1ce800106462dce4c7f1c05ee11d385612f37f9d
 - **Related target files**: `scripts/rag/repository.py`, `tests/rag/test_rag_repository.py`, `tests/integration/test_rag_repository_vec0.py`, `docs/21_rag/rag_03_04_query_pipeline-search-stages.md`
 
 ### Requirement Traceability
