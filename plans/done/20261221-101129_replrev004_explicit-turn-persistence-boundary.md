@@ -198,11 +198,11 @@ Recorded decision (proceeding on recommendations; owner may override — see Unk
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the public seam, route TurnPersistence through it, add its pins | In Progress | — | — |  |
-| 2 | Migrate consumers to the explicit boundary parameter | In Progress | — | — |  |
-| 3 | Remove the ambient field and rewrite the UNK-01 paragraph | In Progress | — | — |  |
-| 4 | Regenerate the manifest and the generated reference page | In Progress | — | — |  |
-| 5 | Move test fixtures and add the construction cases | In Progress | — | — |  |
+| 1 | Add the public seam, route TurnPersistence through it, add its pins | Completed | 20261222-160731 | 20261222-161554 | Phase 1 closed by the plan batch seq 01-03: filtered full suite rc=0, 20273 passed, 1 skipped (156 deselected of 20430 collected) |
+| 2 | Migrate consumers to the explicit boundary parameter | Pending | — | — |  |
+| 3 | Remove the ambient field and rewrite the UNK-01 paragraph | Pending | — | — |  |
+| 4 | Regenerate the manifest and the generated reference page | Pending | — | — |  |
+| 5 | Move test fixtures and add the construction cases | Pending | — | — |  |
 | 6 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -213,9 +213,9 @@ Recorded decision (proceeding on recommendations; owner may override — see Unk
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-103203_01_scripts_agent_session.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-103203_02_scripts_agent_turn_persistence.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-103203_03_tests_agent_test_turn_persistence.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-103203_01_scripts_agent_session.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-103203_02_scripts_agent_turn_persistence.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-103203_03_tests_agent_test_turn_persistence.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261222-103203_04_scripts_agent_conversation_state_manager.py.md | 2 | Procedure | Pending | — | — |
 | implementations/20261222-103203_05_scripts_agent_tool_round_completion.py.md | 2 | Procedure | Pending | — | — |
 | implementations/20261222-103203_06_scripts_agent_tool_runner.py.md | 2 | Procedure | Pending | — | — |

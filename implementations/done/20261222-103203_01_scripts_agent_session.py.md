@@ -59,8 +59,8 @@ N/A: revert the commit; the release unit lands as one commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Widen `save` and `save_many` and add the delegating methods | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`); tests are covered by `seq` 03 | Pending | — | — | |
+| 1 | Widen `save` and `save_many` and add the delegating methods | Completed | 20261222-160731 | 20261222-161009 | Files: scripts/agent/session.py. Added in the seq 02 cycle: the save content parameter widened to str or None to match the repository signature (mypy to_thread arg-type finding); fallout, no caller or test changed. |
+| 2 | Run the validation sequence (`rules/toolchain.md`); tests are covered by `seq` 03 | Completed | 20261222-162532 | 20261222-162532 | Step 3e passed (ruff format/check, mypy 707 files, lint-imports 10 kept, bandit, run_validation_gates: all listed gates Pass, 3 gates need a runtime argument). Step 4 targeted run: 195 passed (test_agent_session, test_turn_persistence, test_undo_db_memory_parity, test_regression_undo_artifact, test_session_message_repo); no test change here (pins land in seq 03). Row held In Progress: select_cycle_tests.py --dry-run scoped this cycle to the filtered full suite because the modified procedure .md is invisible to testmon, and batch mode runs the full suite once at the end of the batch. End-of-batch filtered full suite: pytest rc=0, 20273 passed, 1 skipped (156 deselected of 20430 collected) at 20261222-161554; coverage measured at the release-unit end diff-cover run. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

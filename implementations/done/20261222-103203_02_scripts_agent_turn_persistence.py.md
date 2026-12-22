@@ -54,8 +54,8 @@ N/A: revert the commit; the release unit lands as one commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Route the eight reaches through the public methods | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Route the eight reaches through the public methods | Completed | 20261222-161131 | 20261222-161245 | Step 3b correction: AgentSession.save had to be widened to content: str or None (mypy reported "Argument 3 to to_thread has incompatible type str or None; expected str" once the boundary called the facade). Fallout per rules/workflow-lifecycle.md Plan Amendment Approval Classes: kept behavior, no TurnPersistence signature changed; also recorded in seq 01 row-1 Notes. Files: scripts/agent/turn_persistence.py, scripts/agent/session.py (save content type widened) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-162532 | 20261222-162532 | Step 3e passed after the fix: ruff format/check, mypy 707 files, lint-imports 10 kept, bandit, run_validation_gates (all listed gates Pass, 3 gates need a runtime argument). Step 4 targeted run: 126 passed (test_turn_persistence, test_tool_round_completion, test_history_compression_consistency, test_agent_session); no test change here, the scan test lands in seq 03. Row held In Progress for the batch-end full-suite run (batch mode). End-of-batch filtered full suite: pytest rc=0, 20273 passed, 1 skipped (156 deselected of 20430 collected) at 20261222-161554; coverage measured at the release-unit end diff-cover run. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

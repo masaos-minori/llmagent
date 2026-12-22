@@ -7,6 +7,10 @@ the single ``ConversationPersistenceError`` type on failure, compensation that
 deletes exactly the failed turn's rows, and memory restore to the turn-start
 snapshot (REQ-001..REQ-004).
 
+Also pins the REQ-004 public seam: the boundary reaches the message repository
+only through ``AgentSession`` methods, and those wrappers return the written row
+count.
+
 Also covers the REQ-005 offload (REQ-001 off-loop-thread proof: boundary
 writes run on a worker thread) and the REQ-006 contention acceptance (a held
 write lock must not stall the event loop; the write completes within
@@ -21,6 +25,7 @@ shared in-memory connection.
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import sqlite3
 import threading
@@ -859,3 +864,64 @@ class TestSafePublicErrorString:
         assert "sk-secret-value" not in str(err)
         assert err.cause is cause
         assert err.compensation is CompensationStatus.NOT_NEEDED
+
+
+# ── Public seam (REQ-004) ─────────────────────────────────────────────────────
+
+_TURN_PERSISTENCE_SOURCE = (
+    Path(__file__).resolve().parents[2] / "scripts" / "agent" / "turn_persistence.py"
+)
+
+
+class TestPublicSeam:
+    def test_turn_persistence_has_no_private_repo_reach(self) -> None:
+        """The boundary may only write through public AgentSession methods.
+
+        The scan is AST-based: the module docstring's ``session_message_repo``
+        mention is a string constant, not an attribute access.
+        """
+        tree = ast.parse(_TURN_PERSISTENCE_SOURCE.read_text(encoding="utf-8"))
+        reaches = [
+            node.attr
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Attribute) and node.attr == "_message_repo"
+        ]
+        assert reaches == []
+
+    async def test_session_wrappers_return_written_counts(self, wired) -> None:
+        """The public wrappers return the repository's written-row count."""
+        conn, _state = wired
+        session = AgentSession(db_config=MIN_DB_CONFIG)
+        session.session_id = 1
+
+        assert session.save("user", "one") == 1
+        assert (
+            session.save_many(
+                [("user", "two", None, None), ("assistant", "three", None, None)]
+            )
+            == 2
+        )
+        assert session.save_phase_grouped([("user", "four", None, None)]) == 1
+        assert [role for _, role, _ in _message_rows(conn)] == [
+            "user",
+            "user",
+            "assistant",
+            "user",
+        ]
+
+    async def test_replace_session_messages_returns_boundary(self, wired) -> None:
+        """The by-session-id wrapper returns the persisted /undo boundary."""
+        conn, _state = wired
+        session = AgentSession(db_config=MIN_DB_CONFIG)
+        session.session_id = 1
+        messages: list[LLMMessage] = [{"role": "user", "content": "kept"}]
+
+        boundary = session.replace_session_messages(1, messages)
+
+        assert isinstance(boundary, int)
+        assert (
+            conn.execute(
+                "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
+            ).fetchone()[0]
+            == boundary
+        )

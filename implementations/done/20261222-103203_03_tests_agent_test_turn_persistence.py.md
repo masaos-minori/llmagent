@@ -53,8 +53,8 @@ N/A: revert the commit; the release unit lands as one commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the source scan and the written-count test | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the source scan and the written-count test | Completed | 20261222-161400 | 20261222-161600 | Files: tests/agent/test_turn_persistence.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-162532 | 20261222-162532 | Step 3e passed: ruff format/check, mypy 707 files, run_validation_gates (all listed gates Pass incl. check_test_taxonomy; 3 gates need a runtime argument). One test-data failure fixed on attempt 1 (save_many needs 4-element tuples); mypy skipped in the re-run (test-only data fix, passed earlier). Step 4 targeted run: 31 passed on tests/agent/test_turn_persistence.py (3 new tests: AST no-private-reach scan, written counts, replace_session_messages boundary). Row held In Progress for the batch-end full-suite run (batch mode). End-of-batch filtered full suite: pytest rc=0, 20273 passed, 1 skipped (156 deselected of 20430 collected) at 20261222-161554; coverage measured at the release-unit end diff-cover run. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

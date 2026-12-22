@@ -142,7 +142,7 @@ class TurnPersistence:
                 "phase group rejected: no session_id",
                 compensation=CompensationStatus.NOT_NEEDED,
             )
-        valid = self.session._message_repo.get_valid_roles()
+        valid = self.session.get_valid_roles()
         invalid = [role for role in roles if role not in valid]
         if invalid:
             raise ConversationPersistenceError(
@@ -179,7 +179,7 @@ class TurnPersistence:
         self._validate_phase_group([role])
         try:
             written = await asyncio.to_thread(
-                self.session._message_repo.save, role, content, tool_calls, tool_call_id
+                self.session.save, role, content, tool_calls, tool_call_id
             )
         except sqlite3.Error as exc:
             await self._fail_from_error(exc)
@@ -196,9 +196,7 @@ class TurnPersistence:
         """
         self._validate_phase_group([role for role, _, _, _ in messages])
         try:
-            written = await asyncio.to_thread(
-                self.session._message_repo.save_many, messages
-            )
+            written = await asyncio.to_thread(self.session.save_many, messages)
         except sqlite3.Error as exc:
             await self._fail_from_error(exc)
         await self._commit_write(len(messages), written)
@@ -215,9 +213,7 @@ class TurnPersistence:
         """
         self._validate_phase_group([role for role, _, _, _ in messages])
         try:
-            written = await asyncio.to_thread(
-                self.session._message_repo.save_phase_grouped, messages
-            )
+            written = await asyncio.to_thread(self.session.save_phase_grouped, messages)
         except sqlite3.Error as exc:
             await self._fail_from_error(exc)
         await self._commit_write(len(messages), written)
@@ -265,8 +261,8 @@ class TurnPersistence:
             return None  # defensive: replace_messages guards before dispatching
         image = self._pre_rewrite_image
         if image is None:
-            image = self.session._message_repo.capture_session_image(self.session_id)
-        result = self.session._message_repo.replace_messages(self.session_id, messages)
+            image = self.session.capture_session_image(self.session_id)
+        result = self.session.replace_session_messages(self.session_id, messages)
         self._pre_rewrite_image = image  # stored only after the rewrite returns
         return result
 
@@ -285,14 +281,14 @@ class TurnPersistence:
         image = self._pre_rewrite_image
         if image is not None:
             return await asyncio.to_thread(
-                self.session._message_repo.restore_session_image,
+                self.session.restore_session_image,
                 self.session_id,
                 image,
                 image[1],
                 self.turn_start_message_id,
             )
         return await asyncio.to_thread(
-            self.session._message_repo.delete_messages_from,
+            self.session.delete_messages_from,
             self.session_id,
             self.turn_start_message_id,
         )

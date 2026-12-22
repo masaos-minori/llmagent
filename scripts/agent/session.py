@@ -19,6 +19,7 @@ from agent.turn_persistence import TurnPersistence
 
 if TYPE_CHECKING:
     from agent.context import ConversationState
+    from agent.session_message_repo import SessionImage
 
 logger = logging.getLogger(__name__)
 
@@ -169,19 +170,66 @@ class AgentSession:
     def save(
         self,
         role: str,
-        content: str,
+        content: str | None,
         tool_calls: list[dict] | None = None,
         tool_call_id: str | None = None,
-    ) -> None:
-        """Persist a single message under the current session."""
-        self._message_repo.save(role, content, tool_calls, tool_call_id)
+    ) -> int:
+        """Persist a single message under the current session.
+
+        Returns the number of rows actually inserted by the repo.
+        """
+        return self._message_repo.save(role, content, tool_calls, tool_call_id)
 
     def save_many(
         self,
         messages: list[tuple[str, str | None, list[dict] | None, str | None]],
-    ) -> None:
-        """Persist multiple messages in a single DB transaction."""
-        self._message_repo.save_many(messages)
+    ) -> int:
+        """Persist multiple messages in a single DB transaction.
+
+        Returns the number of rows actually inserted by the repo.
+        """
+        return self._message_repo.save_many(messages)
+
+    def save_phase_grouped(
+        self,
+        messages: list[tuple[str, str | None, list[dict] | None, str | None]],
+    ) -> int:
+        """Delegate to the message repo: persist one phase group in a transaction."""
+        return self._message_repo.save_phase_grouped(messages)
+
+    def get_valid_roles(self) -> frozenset[str]:
+        """Delegate to the message repo: return the active valid roles set."""
+        return self._message_repo.get_valid_roles()
+
+    def capture_session_image(self, session_id: int | None) -> SessionImage:
+        """Delegate to the message repo: capture the session's row image."""
+        return self._message_repo.capture_session_image(session_id)
+
+    def restore_session_image(
+        self,
+        session_id: int | None,
+        image: SessionImage,
+        undo_floor: int,
+        marker: int,
+    ) -> int:
+        """Delegate to the message repo: restore a captured pre-image."""
+        return self._message_repo.restore_session_image(
+            session_id, image, undo_floor, marker
+        )
+
+    def delete_messages_from(self, session_id: int, marker: int) -> int:
+        """Delegate to the message repo: delete every message after the marker."""
+        return self._message_repo.delete_messages_from(session_id, marker)
+
+    def replace_session_messages(
+        self, session_id: int, messages: list[LLMMessage]
+    ) -> int | None:
+        """Delegate to the message repo: replace a session's messages by session id.
+
+        Unlike :meth:`replace_messages` this takes no current-session guard, so the
+        turn-persistence boundary can rewrite the session it was given.
+        """
+        return self._message_repo.replace_messages(session_id, messages)
 
     def replace_messages(self, messages: list[LLMMessage]) -> int | None:
         """Persist compressed history snapshot back to DB.
