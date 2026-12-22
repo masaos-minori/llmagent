@@ -113,10 +113,10 @@ rollback here does not invalidate them.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-094338 | 20261222-094338 | Snapshot before edit recorded; four vocab sites replaced with unique tokens (EVENT_TYPES, RESOLUTION_STATES, RELATION_TYPES, STATE_DEFAULT), substituted in `build_session_schema_sql` via a `_quoted_values` helper (single-quoted, `, ` separators, alignment kept). Deviation (owner-approved): the mirror-pin comment is a Python comment block outside the template string; inside-template SQL comments conflicted with the raw sha256 pins in `tests/db/test_create_schema.py` (`test_enabled_ddl_is_byte_identical_to_the_historical_ddl[4]/[1024]` failed with SQL comments) |
+| 2 | Add or update tests per Validation plan | Completed | 20261222-094338 | 20261222-094338 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-094338 | 20261222-094338 | After snapshot: raw byte-identical in both modes and workflow hash unchanged (also equal via normalize_ddl as backup); tests green without editing embedded copies (102); ruff/mypy/lint-imports/check_docstrings Pass; end-of-batch full suite Pass, diff-cover Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

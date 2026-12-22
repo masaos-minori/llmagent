@@ -20,7 +20,9 @@ from contextlib import contextmanager
 from typing import Any
 
 import pytest
+from agent.memory.enums import ResolutionState
 from db.episodic_retention import (
+    _EXPIRING_STATES,
     EpisodicRetentionPolicy,
     count_blocked_events,
     run_retention,
@@ -28,6 +30,11 @@ from db.episodic_retention import (
 )
 from db.schema_sql import build_session_schema_sql
 from db.session_consistency import check_session_consistency, is_consistent
+from shared.episodic_values import (
+    EXPIRING_RESOLUTION_STATES,
+    RESOLUTION_STATE_DEFAULT,
+    RESOLUTION_STATE_VALUES,
+)
 
 pytestmark = pytest.mark.contract
 
@@ -507,3 +514,24 @@ class TestVectorDisabledRetention:
 
         assert result.deleted == 0
         assert _surviving_ids(db) == {"important"}
+
+
+class TestExpiringStatePins:
+    """Drift pin for the retention-side expiring subset (REQ-005): the module alias, the
+    shared contract-home tuple, and the protected-state complement must stay equal. Static
+    comparisons only; no database is created. The full-set pin lives in
+    `tests/db/test_session_consistency.py`, because the DDL `CHECK` set includes the
+    protected default state."""
+
+    def test_alias_equals_the_shared_contract_home(self) -> None:
+        assert _EXPIRING_STATES == EXPIRING_RESOLUTION_STATES
+
+    def test_expiring_states_equal_the_canonical_set_minus_the_default(self) -> None:
+        assert set(EXPIRING_RESOLUTION_STATES) == set(RESOLUTION_STATE_VALUES) - {
+            RESOLUTION_STATE_DEFAULT
+        }
+
+    def test_expiring_order_follows_the_enum_declaration_order(self) -> None:
+        assert EXPIRING_RESOLUTION_STATES == tuple(
+            state for state in ResolutionState if state != RESOLUTION_STATE_DEFAULT
+        )

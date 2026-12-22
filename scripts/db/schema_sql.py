@@ -16,6 +16,13 @@ Functions:
 
 import logging
 
+from shared.episodic_values import (
+    EVENT_TYPE_VALUES,
+    RELATION_TYPE_VALUES,
+    RESOLUTION_STATE_DEFAULT,
+    RESOLUTION_STATE_VALUES,
+)
+
 logger = logging.getLogger(__name__)
 
 _RAG_SCHEMA_TEMPLATE: str = """
@@ -81,6 +88,11 @@ _RAG_SCHEMA_TEMPLATE: str = """
 # (conversation history and episodic memory) is not re-derivable from an
 # external source, so ADR-008 Decision Detail #22 requires the operator to export
 # conversations with /session export before archiving and recreating the file.
+# Episodic vocabularies come from shared/episodic_values (tests/db pins equality):
+# the template carries the placeholder tokens EVENT_TYPES, RESOLUTION_STATES,
+# RELATION_TYPES, and STATE_DEFAULT, substituted in build_session_schema_sql below.
+# The comment stays outside the template string so the built DDL bytes are unchanged
+# by the composition.
 _SESSION_SCHEMA_TEMPLATE: str = """
     CREATE TABLE IF NOT EXISTS sessions (
         session_id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -112,8 +124,8 @@ _SESSION_SCHEMA_TEMPLATE: str = """
     -- Canonical Episodic shape (amem003 REQ-001).
     CREATE TABLE IF NOT EXISTS episodic_events (
         event_id         TEXT PRIMARY KEY,
-        event_type       TEXT NOT NULL CHECK (event_type IN ('failure', 'resolution', 'review_finding', 'investigation_result', 'work_result', 'decision_history')),
-        resolution_state TEXT NOT NULL DEFAULT 'unresolved' CHECK (resolution_state IN ('unresolved', 'resolved', 'verified')),
+        event_type       TEXT NOT NULL CHECK (event_type IN (EVENT_TYPES)),
+        resolution_state TEXT NOT NULL DEFAULT STATE_DEFAULT CHECK (resolution_state IN (RESOLUTION_STATES)),
         repository       TEXT NOT NULL DEFAULT '',
         branch           TEXT NOT NULL DEFAULT '',
         session_id       INTEGER,
@@ -131,7 +143,7 @@ _SESSION_SCHEMA_TEMPLATE: str = """
     CREATE TABLE IF NOT EXISTS episodic_relations (
         source_event_id  TEXT NOT NULL REFERENCES episodic_events(event_id) ON DELETE CASCADE,
         target_event_id  TEXT NOT NULL REFERENCES episodic_events(event_id) ON DELETE CASCADE,
-        relation_type    TEXT NOT NULL CHECK (relation_type IN ('duplicate_of', 'resolution_of', 'evidence_of')),
+        relation_type    TEXT NOT NULL CHECK (relation_type IN (RELATION_TYPES)),
         created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
         PRIMARY KEY (source_event_id, target_event_id)
     );
@@ -175,6 +187,11 @@ def build_rag_schema_sql(dims: int) -> str:
     return _RAG_SCHEMA_TEMPLATE.replace("DIMS", str(dims))
 
 
+def _quoted_values(values: tuple[str, ...]) -> str:
+    """Render a vocabulary tuple as the DDL IN-list form: 'a', 'b'."""
+    return ", ".join(f"'{v}'" for v in values)
+
+
 def build_session_schema_sql(dims: int, *, vector_enabled: bool = True) -> str:
     """Return DDL for session.sqlite with the given embedding dimension.
 
@@ -185,7 +202,13 @@ def build_session_schema_sql(dims: int, *, vector_enabled: bool = True) -> str:
     template = _SESSION_SCHEMA_TEMPLATE
     if vector_enabled:
         template += _SESSION_VECTOR_DDL
-    return template.replace("DIMS", str(dims))
+    return (
+        template.replace("DIMS", str(dims))
+        .replace("EVENT_TYPES", _quoted_values(EVENT_TYPE_VALUES))
+        .replace("RESOLUTION_STATES", _quoted_values(RESOLUTION_STATE_VALUES))
+        .replace("RELATION_TYPES", _quoted_values(RELATION_TYPE_VALUES))
+        .replace("STATE_DEFAULT", _quoted_values((RESOLUTION_STATE_DEFAULT,)))
+    )
 
 
 _WORKFLOW_SCHEMA: str = """

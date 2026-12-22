@@ -96,10 +96,10 @@ Restore the literal right-hand sides; the shared module stays valid for the `db`
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-094338 | 20261222-094338 | Right-hand-side swap only; member names, order, docstrings, RetrievalMode, and the `agent/shared` re-export unchanged (AC-003). Deviation: the file is in the baseline (`agent/memory/enums.py` missing separator, `:37`) contrary to the Details claim; no gate impact |
+| 2 | Add or update tests per Validation plan | Completed | 20261222-094338 | 20261222-094338 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-094338 | 20261222-094338 | tests/agent 5881 passed; ruff/mypy/lint-imports (10 kept, 0 broken with the new agent to shared edge inside the existing contracts)/check_docstrings Pass; end-of-batch full suite Pass, diff-cover Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

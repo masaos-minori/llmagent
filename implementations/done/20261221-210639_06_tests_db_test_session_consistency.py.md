@@ -103,10 +103,10 @@ Delete the added class; the implementation rows do not depend on it.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-094338 | 20261222-094338 | Class `TestEpisodicVocabularyPins` added; local `CHECK`-set parser mirrors `tests/db/test_create_schema.py:750-763` against `build_session_schema_sql`; four pin groups green; existing tests unchanged |
 | 2 | N/A: this document is the test procedure for Step 1 | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-094338 | 20261222-094338 | Targeted 30 passed; mutation drill (T-004): single-value edit `RESOLUTION_STATE_VERIFIED` to `verify` made `tests/db/test_episodic_retention.py::TestProtectionPrecedence::test_resolved_and_verified_states_reach_the_age_rule` fail (DDL CHECK IntegrityError), then reverted with a clean tree (revert by file rewrite; the leaf was untracked at drill time); ruff/format Pass; end-of-batch full suite Pass, diff-cover Pass. Deviation: the assumed function-level import style drifted to a module-level import list |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

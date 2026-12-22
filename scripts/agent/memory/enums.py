@@ -8,6 +8,21 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
+from shared.episodic_values import (
+    EVENT_TYPE_DECISION_HISTORY,
+    EVENT_TYPE_FAILURE,
+    EVENT_TYPE_INVESTIGATION_RESULT,
+    EVENT_TYPE_RESOLUTION,
+    EVENT_TYPE_REVIEW_FINDING,
+    EVENT_TYPE_WORK_RESULT,
+    RELATION_TYPE_DUPLICATE_OF,
+    RELATION_TYPE_EVIDENCE_OF,
+    RELATION_TYPE_RESOLUTION_OF,
+    RESOLUTION_STATE_RESOLVED,
+    RESOLUTION_STATE_UNRESOLVED,
+    RESOLUTION_STATE_VERIFIED,
+)
+
 
 class RetrievalMode(StrEnum):
     """Modes for retrieving memory entries."""
@@ -20,28 +35,28 @@ class RetrievalMode(StrEnum):
 class EventType(StrEnum):
     """Canonical episodic event types."""
 
-    FAILURE = "failure"
-    RESOLUTION = "resolution"
-    REVIEW_FINDING = "review_finding"
-    INVESTIGATION_RESULT = "investigation_result"
-    WORK_RESULT = "work_result"
-    DECISION_HISTORY = "decision_history"
+    FAILURE = EVENT_TYPE_FAILURE
+    RESOLUTION = EVENT_TYPE_RESOLUTION
+    REVIEW_FINDING = EVENT_TYPE_REVIEW_FINDING
+    INVESTIGATION_RESULT = EVENT_TYPE_INVESTIGATION_RESULT
+    WORK_RESULT = EVENT_TYPE_WORK_RESULT
+    DECISION_HISTORY = EVENT_TYPE_DECISION_HISTORY
 
 
 class ResolutionState(StrEnum):
     """Canonical episodic resolution states."""
 
-    UNRESOLVED = "unresolved"
-    RESOLVED = "resolved"
-    VERIFIED = "verified"
+    UNRESOLVED = RESOLUTION_STATE_UNRESOLVED
+    RESOLVED = RESOLUTION_STATE_RESOLVED
+    VERIFIED = RESOLUTION_STATE_VERIFIED
 
 
 class RelationType(StrEnum):
     """Canonical episodic relation types."""
 
-    DUPLICATE_OF = "duplicate_of"
-    RESOLUTION_OF = "resolution_of"
-    EVIDENCE_OF = "evidence_of"
+    DUPLICATE_OF = RELATION_TYPE_DUPLICATE_OF
+    RESOLUTION_OF = RELATION_TYPE_RESOLUTION_OF
+    EVIDENCE_OF = RELATION_TYPE_EVIDENCE_OF
 
 
 @dataclass

@@ -98,10 +98,10 @@ Delete the added class; the implementation row does not depend on it.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-094338 | 20261222-094338 | Class `TestExpiringStatePins` added with the three asserted relations; existing classes and fixtures unchanged |
 | 2 | N/A: this document is the test procedure for Step 1 | N/A | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-094338 | 20261222-094338 | Targeted 30 passed; mutation drill recorded jointly with row 6 (1 test failed during the drill, reverted, clean tree); ruff/format Pass; end-of-batch full suite Pass, diff-cover Pass. Deviation: the `:19` alias and `:23-28` function-level import claims drifted to a module-level import list; pins added to the import list per house style |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

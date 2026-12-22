@@ -92,9 +92,9 @@ Remove the added paragraph.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-094338 | 20261222-094338 | One paragraph added after the capacity_metrics paragraph; names the home, what it owns, the import-layer reason, and both pin files; Front Matter/Keywords/Related Documents unchanged |
 | 2 | Add or update tests per Validation plan | N/A | — | — | docs-only row, no test target row |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-094338 | 20261222-094338 | check_docs_structure Pass, check_docs_consistency --domain shared Pass, run_validation_gates Pass (file tracked, no `git add -N` needed); the pins the prose claims are green in the end-of-batch full suite with diff-cover Pass |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this document is the documentation change |
 
 ### Blocker Log

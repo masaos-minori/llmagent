@@ -98,10 +98,10 @@ harmless if unused.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-094338 | 20261222-094338 | Alias kept bound to the shared tuple; comment reworded per Design decisions; SQL sites `:92`/`:98` untouched. Deviation: the baseline entry `:93` claim is stale (file not in baseline at HEAD, clean pass kept). AC-001 rg clean over scripts/db after this row |
+| 2 | Add or update tests per Validation plan | Completed | 20261222-094338 | 20261222-094338 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-094338 | 20261222-094338 | Targeted tests green (27); ruff/mypy/lint-imports/check_docstrings Pass; end-of-batch full suite Pass, diff-cover Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

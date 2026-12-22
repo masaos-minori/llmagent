@@ -90,6 +90,14 @@ The embedding vector contract is `shared/vector_validation.py`: the element coun
 
 The capacity vocabulary is `shared/capacity_metrics.py`: the metric names, the units, the severity levels, the severity-direction rule, the warning and critical classification, and the revalidation state. It is a pure vocabulary leaf that imports no layer module, which is the claim the import-direction rule enforces; the measurements, the integrity condition, and the thresholds are supplied by the caller, and an unconfigured threshold assigns no level. No numeric value is stated here: the values live in configuration.
 
+The episodic vocabulary is `shared/episodic_values.py`: the event-type, resolution-state, and
+relation-type value sets, the expiring resolution-state subset, and the default resolution state,
+each defined once as a constant and assembled into ordered tuples. It is a pure vocabulary leaf
+that imports no layer module, which is the claim the import-direction rule enforces and the reason
+the vocabularies could not live in `agent`: `shared` is the leaf both `db` and `agent` may import.
+The consumers read the values from this home, and the pins that keep them equal live in
+`tests/db/test_session_consistency.py` and `tests/db/test_episodic_retention.py`.
+
 **NOT in `shared/`:**
 - Schema definitions, query execution, DB connection management → `db/`
 - Business logic for tool calls → `agent/`

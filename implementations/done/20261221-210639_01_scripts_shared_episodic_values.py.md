@@ -104,10 +104,10 @@ A single new file: revert by deleting it, which also invalidates rows 2-5 that i
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-094338 | 20261222-094338 | Created; house-style header resolves at HEAD; constants annotated, tuples assembled from constants; orders per Plan pins |
+| 2 | Add or update tests per Validation plan | Completed | 20261222-094338 | 20261222-094338 | N/A per Validation plan: pins live in Plan row 6; import smoke check ran here |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-094338 | 20261222-094338 | ruff/ruff format/mypy/lint-imports (10 kept, 0 broken)/check_docstrings (no baseline entry, clean) Pass; tuple contents equal HEAD literals of the three sources (completion criteria); end-of-batch full suite Pass, diff-cover Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -15,6 +15,11 @@ import math
 import sqlite3
 import struct
 
+from shared.episodic_values import (
+    EVENT_TYPE_VALUES,
+    RELATION_TYPE_VALUES,
+    RESOLUTION_STATE_VALUES,
+)
 from shared.schema_fingerprint import assert_matches
 
 from db.helper import SQLiteHelper
@@ -22,24 +27,14 @@ from db.models import SessionConsistencyReport
 from db.schema_sql import build_session_schema_sql
 from db.store_protocols import get_embedding_dims, validate_embedding_blob
 
-#: Enum and importance bounds mirror the canonical DDL CHECK constraints, which are the
-#: SSOT for the canonical shape. The enums themselves live in `agent/memory/enums.py`, and the
-#: import-layer contract forbids db → agent, so these counters read the same literals
-#: from the db side rather than importing the DTO contract.
-_EVENT_TYPE_VALUES: tuple[str, ...] = (
-    "failure",
-    "resolution",
-    "review_finding",
-    "investigation_result",
-    "work_result",
-    "decision_history",
-)
-_RESOLUTION_STATE_VALUES: tuple[str, ...] = ("unresolved", "resolved", "verified")
-_RELATION_TYPE_VALUES: tuple[str, ...] = (
-    "duplicate_of",
-    "resolution_of",
-    "evidence_of",
-)
+#: The enum values come from `shared.episodic_values`, the contract home that both layers
+#: import because the import-layer contract forbids db → agent; the pins live in
+#: `tests/db/test_session_consistency.py`. The canonical DDL CHECK constraints, composed
+#: from the same shared values, stay the SSOT for the canonical shape. The importance
+#: bounds are numeric mirrors that remain local definitions in this module.
+_EVENT_TYPE_VALUES = EVENT_TYPE_VALUES
+_RESOLUTION_STATE_VALUES = RESOLUTION_STATE_VALUES
+_RELATION_TYPE_VALUES = RELATION_TYPE_VALUES
 _IMPORTANCE_MIN = 0.0
 _IMPORTANCE_MAX = 1.0
 

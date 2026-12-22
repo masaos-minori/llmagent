@@ -16,11 +16,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from shared.episodic_values import EXPIRING_RESOLUTION_STATES
+
 from db.helper import SQLiteHelper
 
-# Resolution states the state rule does not protect. An unresolved row is non-expiring
-# by age, so the state rule decides it before the age rule is reached.
-_EXPIRING_STATES = ("resolved", "verified")
+# Resolution states the state rule does not protect, taken from `shared.episodic_values`,
+# the contract home; the pin lives in `tests/db/test_episodic_retention.py`. An unresolved
+# row is non-expiring by age, so the state rule decides it before the age rule is reached.
+_EXPIRING_STATES = EXPIRING_RESOLUTION_STATES
 
 # The protection checks are one statement (REQ-003 to REQ-008). The relation rule reads
 # `episodic_relations`, whose rows follow the canonical delete through ON DELETE CASCADE

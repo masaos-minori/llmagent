@@ -14,8 +14,21 @@ import sqlite3
 import struct
 
 import pytest
+from agent.memory.enums import EventType, RelationType, ResolutionState
 from db.schema_sql import build_session_schema_sql
-from db.session_consistency import check_session_consistency, is_consistent
+from db.session_consistency import (
+    _EVENT_TYPE_VALUES,
+    _RELATION_TYPE_VALUES,
+    _RESOLUTION_STATE_VALUES,
+    check_session_consistency,
+    is_consistent,
+)
+from shared.episodic_values import (
+    EVENT_TYPE_VALUES,
+    RELATION_TYPE_VALUES,
+    RESOLUTION_STATE_DEFAULT,
+    RESOLUTION_STATE_VALUES,
+)
 
 # ── In-memory SQLite helper ───────────────────────────────────────────────────
 
@@ -456,3 +469,51 @@ class TestVectorDisabledMode:
         db = _make_session_db()
         with pytest.raises(RuntimeError, match="episodic_events_vec"):
             check_session_consistency(db, vector_enabled=False)
+
+
+class TestEpisodicVocabularyPins:
+    """Drift pins for the episodic vocabularies (REQ-005): the db tuples, the built session
+    DDL `CHECK` sets, the `agent.memory.enums` members, and the `shared.episodic_values`
+    contract home must stay equal. Static comparisons only; no database is created."""
+
+    def _ddl_check_set(self, table: str, column: str) -> set[str]:
+        ddl = build_session_schema_sql(384)
+        block = re.search(
+            rf"CREATE TABLE IF NOT EXISTS {table} \((.*?)\n    \);", ddl, re.S
+        )
+        assert block is not None, f"table {table} not found in the built session DDL"
+        check = re.search(
+            rf"{column}\s+TEXT NOT NULL[^,]*?CHECK\s*\(\s*{column}\s+IN\s*\((.*?)\)\s*\)",
+            block.group(1),
+        )
+        assert check is not None, f"CHECK on {table}.{column} not found"
+        return {part.strip().strip("'") for part in check.group(1).split(",")}
+
+    def test_db_tuples_equal_the_shared_contract_home(self) -> None:
+        assert _EVENT_TYPE_VALUES == EVENT_TYPE_VALUES
+        assert _RESOLUTION_STATE_VALUES == RESOLUTION_STATE_VALUES
+        assert _RELATION_TYPE_VALUES == RELATION_TYPE_VALUES
+
+    def test_db_tuples_equal_the_enum_member_values(self) -> None:
+        assert _EVENT_TYPE_VALUES == tuple(EventType)
+        assert _RESOLUTION_STATE_VALUES == tuple(ResolutionState)
+        assert _RELATION_TYPE_VALUES == tuple(RelationType)
+
+    def test_ddl_check_sets_equal_the_shared_tuples(self) -> None:
+        assert self._ddl_check_set("episodic_events", "event_type") == set(
+            EVENT_TYPE_VALUES
+        )
+        assert self._ddl_check_set("episodic_events", "resolution_state") == set(
+            RESOLUTION_STATE_VALUES
+        )
+        assert self._ddl_check_set("episodic_relations", "relation_type") == set(
+            RELATION_TYPE_VALUES
+        )
+
+    def test_default_clause_equals_the_shared_default(self) -> None:
+        ddl = build_session_schema_sql(384)
+        match = re.search(r"resolution_state TEXT NOT NULL DEFAULT '([^']*)'", ddl)
+        assert match is not None, (
+            "DEFAULT clause on episodic_events.resolution_state not found"
+        )
+        assert match.group(1) == RESOLUTION_STATE_DEFAULT

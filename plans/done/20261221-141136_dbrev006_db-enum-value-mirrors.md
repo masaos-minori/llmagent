@@ -152,9 +152,9 @@ Adopt the shared-leaf route (recommended proposal, UNK-01): create `scripts/shar
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: contract home + derivation | In Progress | — | — |  |
-| 2 | Phase 2: DDL composition (byte-identical) | In Progress | — | — |  |
-| 3 | Phase 3: drift pins + docs | In Progress | — | — |  |
+| 1 | Phase 1: contract home + derivation | Completed | — | 20261222-094403 |  |
+| 2 | Phase 2: DDL composition (byte-identical) | Completed | — | 20261222-094359 |  |
+| 3 | Phase 3: drift pins + docs | Completed | — | 20261222-094412 |  |
 | 4 | Phase 4: verification, deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -165,14 +165,14 @@ Adopt the shared-leaf route (recommended proposal, UNK-01): create `scripts/shar
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261221-210639_01_scripts_shared_episodic_values.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-210639_02_scripts_db_session_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-210639_03_scripts_db_episodic_retention.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-210639_04_scripts_db_schema_sql.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261221-210639_05_scripts_agent_memory_enums.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261221-210639_06_tests_db_test_session_consistency.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261221-210639_07_tests_db_test_episodic_retention.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261221-210639_08_docs_40_shared_shared_01_overview.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261221-210639_01_scripts_shared_episodic_values.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-210639_02_scripts_db_session_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-210639_03_scripts_db_episodic_retention.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-210639_04_scripts_db_schema_sql.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261221-210639_05_scripts_agent_memory_enums.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261221-210639_06_tests_db_test_session_consistency.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261221-210639_07_tests_db_test_episodic_retention.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261221-210639_08_docs_40_shared_shared_01_overview.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

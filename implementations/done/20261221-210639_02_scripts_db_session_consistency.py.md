@@ -104,10 +104,10 @@ without breaking this module.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-094338 | 20261222-094338 | Import added to the existing shared block; tuple literals swapped; comment reworded per Design decisions. Deviations: the `:17` import citation drifted (shared block at `:18`, `ConsistencyReport` now via `db.models` `:21`); the baseline entry `:104` claim is stale (file not in baseline at HEAD, clean pass kept); annotation dropped because AC-001's `NAME: tuple` pattern conflicts with keeping it — mypy still sees `tuple[str, ...]` via inference from the annotated shared tuples (AC-001 wins) |
+| 2 | Add or update tests per Validation plan | Completed | 20261222-094338 | 20261222-094338 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-094338 | 20261222-094338 | Targeted tests green (26); ruff/mypy/lint-imports/check_docstrings Pass; no value literals remain (AC-001 rg clean); end-of-batch full suite Pass, diff-cover Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
