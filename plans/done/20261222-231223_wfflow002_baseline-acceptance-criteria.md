@@ -35,7 +35,7 @@ Add the baseline step to the plan stage, and make the test suite hermetic for th
 | `templates/plan.md` | Modify the Validation plan table and its guidance | There is no place for the baseline result | `REQ-003` | `## Validation plan` in `templates/plan.md` has four columns (checked in Step 3) | N/A: template | Verified |
 | `skills/issue-to-plan/workflow-edge.md` | Modify by adding a baseline section | `workflow.md` has 0 B of headroom | `REQ-001`, `REQ-002` | `check_skill_size.py --headroom`: 9236 B of 20480 B (checked in Step 3) | N/A: instruction text | Verified |
 | `skills/issue-to-plan/workflow.md` | Modify Step 5 by replacing text with a pointer to the new section, adding no bytes | The rule must be reached from Step 5 | `REQ-001` | `#### Validation quality analysis` in Step 5; size 39583 B equals its ceiling (checked in Step 3) | N/A: instruction text | Verified |
-| `tests/conftest.py` | Modify `_WRITABLE_STATE_RE`, the rewritten pattern, and `_build_isolated_root` to include `docs` | Three mdq tests depend on a host directory | `REQ-004` | `_WRITABLE_STATE_RE` in `tests/conftest.py`; trial edit in a temporary worktree gave 50 passed (checked in Step 3) | itself | Verified |
+| `tests/conftest.py` | Modify `_build_isolated_root` to point the copied `mdq_mcp_server.toml` allowed directory at a `docs` directory under the isolation root | Three mdq tests depend on a host directory | `REQ-004` | `_build_isolated_root` in `tests/conftest.py` already rewrites one value of `git_mcp_server.toml` this way; `test_roots_match_the_conftest_roots` pins `_WRITABLE_STATE_RE` (checked in Step 3) | itself | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -45,6 +45,7 @@ Add the baseline step to the plan stage, and make the test suite hermetic for th
 | `tests/mcp_servers/test_posture_gate_start_path.py` | Its mdq entry-module test fails today. | `REQ-004` |
 | `config/mdq_mcp_server.toml` | Holds the `/opt/llm/docs` value that the test copy rewrites. | `REQ-004` |
 | `tools/compare_test_baseline.py` | Reads the baseline that the wording rule cites. | `REQ-002` |
+| `tests/tools/test_run_tests_isolated.py` | Pins the writable-state regex that this change must not alter. | `REQ-004` |
 
 ## Acceptance Criteria
 - `AC-1` (`REQ-001`): The workflow states the rule.
@@ -81,7 +82,7 @@ N/A: no `docs/*.md` change; the change is confined to the files in Implementatio
 
 ## Design
 - Fix the cause instead of baselining: the baseline file needs the owner's approval per entry, and CI already passes because it creates `/opt/llm/docs`.
-- Rewrite `docs` like the other state directories and create `docs` under the isolation root. Tests that pass `/opt/llm/docs` as a literal string do not read the config copy.
+- Replace the quoted `/opt/llm/docs` value in the copied `mdq_mcp_server.toml` only, after the `git_mcp_server.toml` replacement, and create the directory. `_WRITABLE_STATE_RE` stays unchanged: `test_roots_match_the_conftest_roots` requires it to equal `WRITABLE_STATE_ROOTS` of `tools/run_tests_isolated.py`, and `docs` is a read-only resource there. Tests that pass `/opt/llm/docs` as a literal string do not read the config copy.
 - No parser reads the columns of the Plan's `Validation plan`, so adding a column keeps existing plans valid.
 - Architecture, dependency, and operational analysis: the change touches instruction text and test setup only; no service, port, or database. `tests/conftest.py` triggers `check_conftest_integrity`.
 - Consumer scan: no public symbol changes. Skill size: `workflow.md` must stay at or below 39583 B.
@@ -93,7 +94,7 @@ N/A: no `docs/*.md` change; the change is confined to the files in Implementatio
    - [ ] Add the baseline section with the wording rules to `skills/issue-to-plan/workflow-edge.md` (REQ-001, REQ-002).
    - [ ] Replace text in Step 5 of `skills/issue-to-plan/workflow.md` with a pointer to that section, adding no bytes (REQ-001).
 3. **Phase 3: Test isolation and verification**
-   - [ ] Extend the state-directory rewrite in `tests/conftest.py` to `docs` and create the directory (REQ-004).
+   - [ ] Set the copied mdq allowed directory to an isolated `docs` directory in `tests/conftest.py` (REQ-004).
 
 ### Release units
 N/A: no release unit
@@ -106,7 +107,7 @@ N/A: no release unit
 | instructions | Gate | `uv run python tools/run_validation_gates.py` | no Fail |
 
 ## Risks
-- **Risk**: A test relies on `/opt/llm/docs` staying literal in the config copy → **Mitigation**: Run the full suite in Phase 3.
+- **Risk**: A test relies on `/opt/llm/docs` staying literal in the config copy → **Mitigation**: run the full suite in Phase 3.
 - **Risk**: The pointer grows `workflow.md` → **Mitigation**: Check `tools/check_skill_size.py` before commit.
 
 ## Execution Status
@@ -114,9 +115,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Template | Pending | — | — | |
-| 2 | Plan-stage rule | Pending | — | — | |
-| 3 | Test isolation and verification | Pending | — | — | |
+| 1 | Template | In Progress | — | — |  |
+| 2 | Plan-stage rule | In Progress | — | — |  |
+| 3 | Test isolation and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -126,7 +127,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-001731_01_templates_plan.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-001731_02_skills_issue-to-plan_workflow-edge.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-001731_03_skills_issue-to-plan_workflow.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-001731_04_tests_conftest.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -147,3 +151,5 @@ N/A: no release unit
 | REQ-002 | Required Changes: wording rule | `skills/issue-to-plan/workflow-edge.md` | 2 | AC-2 | N/A | Confirmed by repository evidence |
 | REQ-001 | Required Changes: baseline step | `skills/issue-to-plan/workflow.md` | 2 | AC-1 | N/A | Confirmed by repository evidence |
 | REQ-004 | Unresolved Questions: owner decision, fix the host dependency | `tests/conftest.py` | 3 | AC-4 | `tests/mcp_servers/mdq/test_mdq_health_posture.py`, `tests/mcp_servers/mdq/test_mdq_capacity_wiring.py`, `tests/mcp_servers/test_posture_gate_start_path.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-001731 -->
