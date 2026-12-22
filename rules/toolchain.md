@@ -118,16 +118,19 @@ Address high/medium severity findings before proceeding.
 ```bash
 uv run pytest tests/<package>/test_<affected_module>.py -v    # targeted (tests mirror scripts/; see skills/python-test-and-fix/workflow.md Test structure)
 uv run python tools/select_cycle_tests.py            # cycle scope decision: delegates the chosen pytest run (--base, --max-age-hours, --dry-run)
-uv run pytest -n logical -m "not repo_scan" -v       # full suite (parallel); see the repo_scan note below
+uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"  # full suite (parallel); see the repo_scan note below
 uv run pytest tests/mcp_servers/mdq/test_mdq_rag_boundary.py -v     # boundary enforcement (MDQ/RAG cross-DB and agent-layer direct access)
 uv run pytest -m characterization tests/ -q          # characterization suite only (see the taxonomy note below)
 uv run pytest -m contract tests/ -q                  # contract suite only (see the taxonomy note below)
 uv run python tools/check_test_taxonomy.py           # test-taxonomy gate: marker, citation, baseline
 ```
 
+Run the full suite with its output redirected to a file outside the repository (`mktemp -d`) and read only
+the summary line and the `FAIL`/`ERROR` lines.
+
 The added command is a cycle-time decision, not a validation gate, so the gate table has no mapping for it. Its
 delegated runs share one filter, `-m "not integration and not production_paths_allowed and not repo_scan"`, which
-is the filter of the section 7 coverage command and not the `repo_scan`-only line above, because selection counts
+is the filter of the section 7 coverage command and of the filtered full-suite command above, because selection counts
 depend on the filter the trace database was built with. The tool escalates to that filtered full suite when a
 changed path is invisible to the trace database, and a selected run that collects nothing is never a pass, so it
 runs the filtered full suite once instead. The freshness rule and the escalation table are in the

@@ -299,8 +299,8 @@ Use `uv run python tools/select_cycle_tests.py` while iterating on a fix within 
 decides the cycle scope from the change set and delegates the run with the documented filter of
 `rules/toolchain.md` section 6, so the cycle runs the tool's selection. Run the repository's full suite
 once before considering the task complete (Step 11), at the end of a plan batch or release unit, and CI runs
-everything regardless of what the tool selected; the selection never replaces that run. The full run is `uv run pytest -n logical -m "not integration and not production_paths_allowed and not repo_scan"` (the
-suite is large; its size was not measured when this was written, so expect a long run); run `-m integration` too only when the
+everything regardless of what the tool selected; the selection never replaces that run. The full run is the section 6 filtered full-suite command of
+`rules/toolchain.md` (20459 collected, 20304 filtered, 308 s wall, 1089 s summed, measured 2026-12-22 on a 4-logical-CPU host; host-dependent); run `-m integration` too only when the
 change touches code those tests cover or the user asks. Record the pass/fail counts. Run it in the background with the output redirected to a file in a temporary directory outside the repository (`mktemp -d`), and read only the summary line and the `FAIL`/`ERROR` lines.
 
 Full-suite runs use `-n logical` (`pytest-xdist`; the worker count is explained in `rules/toolchain.md` section 6; each worker has its own isolation root). Serial execution (no `-n`, or `-n 0`) stays the mode for flaky-test investigation and mutation runs. The Step 11 coverage run is parallel through `pytest --cov`.

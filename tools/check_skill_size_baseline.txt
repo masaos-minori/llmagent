@@ -27,7 +27,12 @@ rules/tool-gates.md	21241
 # Re-recorded at 41135 (2026-12-19, wfopt002): Step 0 loads coding and toolchain only for a code change and the lifecycle rules by section. The ceiling equals the accepted size.
 # Re-recorded at 41055 (2026-12-19, wfopt005): the freshness exit codes and the issue-archive prohibition are stated once in the shared rules. The ceiling equals the accepted size.
 skills/code-implementation/workflow.md	40715
-skills/git-commit-and-sync/workflow.md	22559
+# Re-recorded at 22858 (2026-12-22, hookout001 cycle): Phase 6's commit block becomes the verified filter pipeline
+# with `rc=${PIPESTATUS[0]}` and `test $rc -eq 0`, and gains a two-line read passage; the foreground-run sentence is
+# compressed to pay part of it. The Plan's REQ-004 budget was infeasible: the shortest verified form still adds 299 B
+# over a ceiling with 0 B headroom. The passage cannot move to an edge-case file: every commit cycle reads Phase 6.
+# The ceiling equals the accepted size.
+skills/git-commit-and-sync/workflow.md	22858
 # Re-recorded at 22831 (2026-12-12, issuecite001 row 5): the Step 9c checklist gains the citation-check item
 # (REQ-004), which is one line of 79 B. The file was already at 22807 B against a 55 B headroom, so any addition
 # exceeds it and the item cannot be moved to an edge-case file -- the checklist is what every filing cycle walks.
@@ -65,5 +70,7 @@ skills/python-refactoring/workflow.md	20890
 # 27339 B ceiling, so any addition exceeds it and the rule cannot be moved to an edge-case file -- the
 # classification obligation applies to every test module, not to a rarely used branch. The ceiling was re-recorded
 # below at 27804 B by testsel001 row 9.
-skills/python-test-and-fix/workflow.md	27655
+# Re-recorded at 27652 (2026-12-22, fullsuite001): Step 10 cites the section 6 filtered full-suite command instead of
+# restating it and carries the measured figures; 3 B below the prior ceiling, tightened to the accepted size.
+skills/python-test-and-fix/workflow.md	27652
 # Re-recorded at 31214 (2026-12-18, wfimp009): plan-to-implementation-procedure workflow.md 30824 -> 31214 B; Step 2 reads the Plan by sections (one command naming five sections) instead of in full, which costs about 390 B once and saves a Plan-sized read per cycle.

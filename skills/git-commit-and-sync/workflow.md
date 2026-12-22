@@ -200,13 +200,17 @@ choice) and its summary describes only what is actually staged.
 ## Phase 6: Commit
 
 ```bash
-git commit -m "<type>[(<scope>)]: <summary>" -m "<body>" -m "<trailer>"
+git commit -m "<type>[(<scope>)]: <summary>" -m "<body>" -m "<trailer>" 2>&1 | grep -vE '(Passed|Skipped)$'
+rc=${PIPESTATUS[0]}
+test $rc -eq 0
 ```
 
 Omit the `-m` parts that are not needed (each `-m` adds one paragraph). The trailer goes
 last, as its own `-m`, so it stays separated from the body by a blank line.
 
-Run `git commit` in the foreground with the longest command timeout the environment allows (600000 ms in Claude Code): hooks take about a minute on this host. Use a background run only when that limit is exceeded.
+On success the surviving lines are the whole decision-bearing output: a failing hook keeps its name
+line and error output. `rc`, not the filtered text, decides success, and a non-zero `rc` mandates reading the whole unfiltered output.
+Run the block in the foreground with the longest command timeout the environment allows (600000 ms in Claude Code): hooks take about a minute on this host; a background run only when that limit is exceeded.
 
 Then verify:
 
