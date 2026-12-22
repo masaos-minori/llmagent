@@ -1686,10 +1686,12 @@ class TestTurnEndBracket:
         assert events[0]["details_json"]["was_compensated"] == "true"
 
     @pytest.mark.asyncio
-    async def test_committed_partial_text_reports_both_signals(self) -> None:
-        # A committed write followed by a partial-text exception reports both
-        # signals true: partial_completion (had_partial_text) and was_compensated
-        # independently (REQ-001, REQ-002).
+    async def test_cancelled_turn_after_commit_reports_compensation_without_partial_text(
+        self,
+    ) -> None:
+        # A committed write followed by an escaping CancelledError reports
+        # was_compensated true and partial_completion false: partial text reaches
+        # the audit only through the adapter's typed flag (REQ-001, REQ-002).
         ctx = _make_ctx()
         orch = _make_orchestrator(ctx)
         captured = self._install_audit_capture(ctx)
@@ -1701,16 +1703,17 @@ class TestTurnEndBracket:
         engine = orch._workflow_adapter._workflow_engine
 
         async def _raise_partial(task, plan_fn, execute_fn, verify_fn) -> None:
-            raise _make_err(kind="PREMATURE_EOF", partial_text="partial text here")
+            raise asyncio.CancelledError()
 
         engine.run = AsyncMock(side_effect=_raise_partial)
 
-        with pytest.raises(LLMTransportError):
+        with pytest.raises(asyncio.CancelledError):
             await orch.handle_turn("hello")
 
         events = self._turn_end_events(captured)
         assert len(events) == 1
-        assert events[0]["details_json"]["partial_completion"] == "true"
+        assert events[0]["details_json"]["error_kind"] == "CancelledError"
+        assert events[0]["details_json"]["partial_completion"] == "false"
         assert events[0]["details_json"]["was_compensated"] == "true"
 
     @pytest.mark.asyncio

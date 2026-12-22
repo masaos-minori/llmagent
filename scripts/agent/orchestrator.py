@@ -215,7 +215,9 @@ class Orchestrator:
             error_kind = exc.__class__.__name__
             if boundary is not None:
                 compensated = await boundary.rollback_partial_turn()
-                had_partial_text = bool(getattr(exc, "partial_text", ""))
+                # Partial text reaches the audit only through the adapter's typed
+                # returned_is_partial; an escaping exception carries none.
+                had_partial_text = False
                 was_compensated = bool(compensated)
             raise
         finally:

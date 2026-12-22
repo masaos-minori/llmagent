@@ -359,12 +359,6 @@ entries:
   summary: Typed result of select_turns_to_compress().
 - file: scripts/agent/history_selection_policy.py
   kind: class
-  name: ReductionCandidate
-  signature: class ReductionCandidate
-  summary: One whole turn unit the reduction stage may drop, as counts and identity
-    only.
-- file: scripts/agent/history_selection_policy.py
-  kind: class
   name: HistorySelectionPolicy
   signature: class HistorySelectionPolicy
   summary: Determines which messages to compress based on importance scoring.

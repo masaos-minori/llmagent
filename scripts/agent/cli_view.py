@@ -106,11 +106,6 @@ class CLIView:
         """Notify the user of an LLM request failure."""
         self._port.write_llm_error(e)
 
-    def write_progress(self, msg: str) -> None:
-        """Overwrite the current line with a progress indicator."""
-        self.stop_spinner()
-        self._port.write_progress(msg)
-
     async def start_spinner(self, msg: str = "Thinking") -> None:
         """Start an async spinner animation on the current line."""
         self.stop_spinner()

@@ -84,7 +84,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `CompressResult` | `class CompressResult` | Metadata returned by compress() and force_compress(). |
 |  | `HistoryManager` | `class HistoryManager` | Manages conversation history size via LLM-based compression. |
 | `scripts/agent/history_selection_policy.py` | `SelectionResult` | `class SelectionResult` | Typed result of select_turns_to_compress(). |
-|  | `ReductionCandidate` | `class ReductionCandidate` | One whole turn unit the reduction stage may drop, as counts and identity only. |
 |  | `HistorySelectionPolicy` | `class HistorySelectionPolicy` | Determines which messages to compress based on importance scoring. |
 | `scripts/agent/http_lifecycle.py` | `HttpServerLifecycleManager` | `class HttpServerLifecycleManager` | Manages HTTP subprocess MCP servers: start, health-poll, restart, shutdown. |
 | `scripts/agent/http_lifecycle_command_validator.py` | `CommandValidator` | `class CommandValidator` | Validates commands for HTTP subprocess MCP servers. |

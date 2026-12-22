@@ -166,7 +166,7 @@ Full details: [agent_07_03_cli-and-commands-command-registry.md](agent_07_03_cli
 ## CLIView (`agent/cli_view.py`)
 
 - **Role:** CLI presentation layer. Readline, progress display, multi-line input.
-- **Primary API:** `setup_readline()`, `write_token()`, `write_progress()`, `async read_multiline()`
+- **Primary API:** `setup_readline()`, `write_token()`, `async read_multiline()`
 - **Caller:** `AgentREPL`, `Orchestrator` (via Writer protocol callback)
 - **Callee:** `readline`, `sys.stdout`
 - **Configuration:** No direct configuration. Callbacks are wired during construction.

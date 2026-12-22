@@ -138,16 +138,6 @@ class TestDisplayHelpers:
         captured = capsys.readouterr()
         assert "connection failed" in captured.out
 
-    def test_write_progress(self, view: CLIView, capsys: CaptureFixture[str]) -> None:
-        view.write_progress("searching...")
-        captured = capsys.readouterr()
-        assert "searching..." in captured.out
-
-    def test_clear_progress(self, view: CLIView, capsys: CaptureFixture[str]) -> None:
-        view.port.clear_progress()
-        captured = capsys.readouterr()
-        assert len(captured.out) >= 32
-
     def test_write_warning(self, view: CLIView, capsys: CaptureFixture[str]) -> None:
         view.write_warning("disk space low")
         captured = capsys.readouterr()
@@ -198,12 +188,6 @@ class TestDelegationVerification:
         exc = RuntimeError("connection failed")
         view_with_mock_port.write_llm_error(exc)
         mock_port.write_llm_error.assert_called_once_with(exc)
-
-    def test_delegates_write_progress_to_outputport(
-        self, view_with_mock_port: CLIView, mock_port: MagicMock
-    ) -> None:
-        view_with_mock_port.write_progress("searching...")
-        mock_port.write_progress.assert_called_once_with("searching...")
 
     def test_delegates_write_warning_to_outputport(
         self, view_with_mock_port: CLIView, mock_port: MagicMock

@@ -64,14 +64,6 @@ class OutputPort(Protocol):
         """Notify the user of an LLM request failure."""
         ...
 
-    def write_progress(self, msg: str) -> None:
-        """Overwrite the current line with a progress indicator."""
-        ...
-
-    def clear_progress(self) -> None:
-        """Erase the progress line."""
-        ...
-
     def write_warning(self, msg: str) -> None:
         """Print a startup or runtime warning prefixed with [warn]."""
         ...
@@ -107,7 +99,7 @@ class OutputPort(Protocol):
         ...
 
 
-# Blanking width shared by the view and the port when a progress or spinner line is cleared.
+# Blanking width used by CLIView.stop_spinner when it clears the spinner line.
 PROGRESS_CLEAR_WIDTH = 40
 
 
@@ -192,14 +184,6 @@ class CliOutputPort:
     def write_llm_error(self, e: Exception) -> None:
         """Notify the user of an LLM request failure."""
         print(f"\n{OutputTag.ERROR} {e}\n")
-
-    def write_progress(self, msg: str) -> None:
-        """Overwrite the current line with a progress indicator."""
-        print(f"  {msg:<24}", end="\r", flush=True)
-
-    def clear_progress(self) -> None:
-        """Erase the progress line."""
-        print(" " * PROGRESS_CLEAR_WIDTH, end="\r", flush=True)
 
     def write_warning(self, msg: str) -> None:
         """Print a startup or runtime warning prefixed with [warn]."""

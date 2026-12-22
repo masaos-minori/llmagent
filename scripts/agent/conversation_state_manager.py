@@ -15,8 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -336,14 +335,3 @@ class ConversationStateManager:
                 # (rows 02/04): nothing in the compressed snapshot is undoable;
                 # only turns appended after this point are undoable.
                 ctx.conv.undo_floor = len(ctx.conv.history)
-
-    @contextmanager
-    def tool_override(self, allowed: list[str] | None) -> Iterator[None]:
-        """Temporarily override allowed_tools for the duration of a turn."""
-        original = self._ctx.cfg.tool.allowed_tools
-        if allowed is not None:
-            self._ctx.cfg.tool.allowed_tools = allowed
-        try:
-            yield
-        finally:
-            self._ctx.cfg.tool.allowed_tools = original

@@ -12,7 +12,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-from agent.output_port import PROGRESS_CLEAR_WIDTH, CliOutputPort, OutputPort
+from agent.output_port import CliOutputPort, OutputPort
 from agent.output_tags import OutputTag
 
 
@@ -38,8 +38,6 @@ class TestOutputPortProtocolCoverage:
             "write_turn_start",
             "write_turn_end",
             "write_llm_error",
-            "write_progress",
-            "clear_progress",
             "write_warning",
             "write_fatal",
             "write_turn_not_persisted",
@@ -112,14 +110,6 @@ class TestOutputPortProtocolCoverage:
         exc = ValueError("timeout")
         mock_port.write_llm_error(exc)
         mock_port.write_llm_error.assert_called_once_with(exc)
-
-    def test_write_progress_method(self, mock_port: MagicMock) -> None:
-        mock_port.write_progress("loading")
-        mock_port.write_progress.assert_called_once_with("loading")
-
-    def test_clear_progress_method(self, mock_port: MagicMock) -> None:
-        mock_port.clear_progress()
-        mock_port.clear_progress.assert_called_once()
 
     def test_write_warning_method(self, mock_port: MagicMock) -> None:
         mock_port.write_warning("disk low")
@@ -260,22 +250,6 @@ class TestOutputPortProtocolCoverage:
         args = mock_print.call_args[0]
         assert len(args) >= 1
         assert "[error]" in str(args[0])
-
-    @patch("builtins.print")
-    def test_clioutputport_write_progress_overwrites_line(
-        self, mock_print: MagicMock
-    ) -> None:
-        port = CliOutputPort()
-        port.write_progress("loading")
-        args = mock_print.call_args[0]
-        kwargs = mock_print.call_args[1]
-        assert "loading" in str(args[0])
-        assert kwargs.get("end") == "\r"
-
-    def test_clioutputport_clear_progress(self, capsys: Any) -> None:
-        port = CliOutputPort()
-        port.clear_progress()
-        assert capsys.readouterr().out == " " * PROGRESS_CLEAR_WIDTH + "\r"
 
     def test_clioutputport_write_kv_aligned(self, capsys: Any) -> None:
         port = CliOutputPort()

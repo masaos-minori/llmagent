@@ -10,12 +10,8 @@ than inferred.  No case asserts message wording; row 38 owns the CLI text.
 from __future__ import annotations
 
 from typing import Any, cast
-from unittest.mock import MagicMock
 
-import httpx
 import pytest
-from agent.history import HistoryManager
-from agent.history_selection_policy import HistorySelectionPolicy
 from agent.services.config_reload_transaction import (
     CommitPhase,
     PreparedStep,
@@ -150,20 +146,6 @@ def _make_llm_instance() -> Any:
                 setattr(self, attr, None)
 
     return _LLM()
-
-
-def _make_history_manager() -> HistoryManager:
-    """Build a HistoryManager with the fixture limits the reload path reports."""
-    return HistoryManager(
-        http=MagicMock(spec=httpx.AsyncClient),
-        llm_url="http://localhost:8002/v1/chat/completions",
-        char_limit=1000,
-        compress_turns=2,
-        compress_temperature=0.1,
-        compress_max_tokens=200,
-        protect_turns=0,
-        token_limit=0,
-    )
 
 
 class TestCommitOrder:
@@ -486,52 +468,6 @@ class TestLiveServiceRestorePairs:
         assert txn.rollback() == ()
         assert registry.get("read_file") is original
         assert registry.get("read_file").enabled_for_llm is True
-
-    def test_history_restore_puts_back_the_limits_and_rebuilds_the_policy(self) -> None:
-        manager = _make_history_manager()
-        before = manager.snapshot_config()
-        txn = ReloadTransaction()
-
-        def apply() -> UndoToken:
-            manager.apply_config(char_limit=500, compress_turns=9, token_limit=10)
-            return UndoToken(
-                service="history",
-                field_paths=("context_char_limit", "context_compress_turns"),
-                restore=lambda: manager.restore_config(before),
-            )
-
-        txn.add_step(
-            CommitPhase.HISTORY,
-            PreparedStep(
-                "history", ("context_char_limit", "context_compress_turns"), apply
-            ),
-        )
-        txn.commit()
-        assert manager.compress_turns == 9
-
-        assert txn.rollback() == ()
-        restored = manager.snapshot_config()
-        assert restored.values["char_limit"] == 1000
-        assert restored.values["compress_turns"] == 2
-        assert manager.compress_turns == 2
-        # The derived policy is a new object built from the restored value, not the
-        # one the failed commit left behind.
-        policy = restored.values["selection_policy"]
-        assert isinstance(policy, HistorySelectionPolicy)
-        assert policy is not before.values["selection_policy"]
-        assert policy._compress_turns == 2
-
-    def test_history_restore_leaves_the_compression_counters_alone(self) -> None:
-        manager = _make_history_manager()
-        before = manager.snapshot_config()
-        manager.stat_compress_count = 3
-        manager.stat_fallback_truncate_count = 2
-
-        manager.apply_config(char_limit=500, compress_turns=9, token_limit=10)
-        manager.restore_config(before)
-
-        assert manager.stat_compress_count == 3
-        assert manager.stat_fallback_truncate_count == 2
 
 
 class TestOutcomeStage:

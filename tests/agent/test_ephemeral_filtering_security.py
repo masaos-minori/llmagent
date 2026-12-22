@@ -7,12 +7,22 @@ Verifies current behavior of message_schema.validate_message().
 
 from __future__ import annotations
 
+import sqlite3
+from collections.abc import Generator
+from unittest.mock import patch
+
+import pytest
 from agent.message_schema import (
     TRUSTED_SOURCES,
     get_allowed_ephemeral_keys,
     is_trusted_source,
     validate_message,
 )
+from agent.session_message_repo import SessionMessageRepository
+from shared.types import LLMMessage
+
+from tests.agent._config_test_defaults import MIN_DB_CONFIG
+from tests.agent._session_test_store import FakeSQLiteHelper, session_ddl
 
 # ── Fake ephemeral key injection — message with fake _ephemeral key filtered out ──
 
@@ -351,3 +361,38 @@ class TestFilteringPreservesPersistentMessages:
         result = validate_message({"role": "assistant", "content": "simple response"})
         assert result.success is True
         assert result.reason == ""
+
+
+# ── Persistence-time enforcement — the repository filter is source-independent ──
+
+
+@pytest.fixture
+def repo() -> Generator[SessionMessageRepository]:
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(session_ddl())
+    conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
+    conn.commit()
+    fake = FakeSQLiteHelper(conn)
+
+    with patch("agent.session_message_repo.SQLiteHelper", return_value=fake):
+        yield SessionMessageRepository(session_id=1, db_config=MIN_DB_CONFIG)
+
+
+class TestPersistenceFilterEnforcement:
+    def test_replace_messages_drops_ephemeral_and_injected_rows(
+        self, repo: SessionMessageRepository
+    ) -> None:
+        """Rows carrying _ephemeral or _memory_injected are not persisted."""
+        messages: list[LLMMessage] = [
+            {"role": "user", "content": "keep user"},
+            {"role": "system", "content": "notice", "_ephemeral": True},
+            {"role": "system", "content": "memory", "_memory_injected": True},
+            {"role": "assistant", "content": "keep assistant"},
+        ]
+        repo.replace_messages(1, messages)
+
+        fetched, _found, _floor = repo.fetch_messages(1)
+        assert [(m["role"], m["content"]) for m in fetched] == [
+            ("user", "keep user"),
+            ("assistant", "keep assistant"),
+        ]

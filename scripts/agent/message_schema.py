@@ -4,6 +4,12 @@ Prevents LLM from manipulating ephemeral message filtering by injecting/removing
 keys like ``_ephemeral`` or ``_memory_injected``.
 
 Ephemeral key injection is restricted to trusted sources only (command handlers).
+
+Ephemeral keys are enforced at append time by ``validate_message()`` through
+``TRUSTED_SOURCES``, and at persistence time by the repository's source-independent
+filter. ``is_trusted_source()`` and ``get_allowed_ephemeral_keys()`` are kept as the
+public read API of ``TRUSTED_SOURCES`` (an intentional contract owned by this module,
+pinned by the security suite) and are not on either enforcement path.
 """
 
 from __future__ import annotations

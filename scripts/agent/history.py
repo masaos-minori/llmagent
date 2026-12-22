@@ -12,7 +12,6 @@ from dataclasses import dataclass, replace
 from typing import cast
 
 import httpx
-from shared.config_undo import ServiceSnapshot
 from shared.json_utils import (
     extract_llm_content,
     parse_http_json,
@@ -22,7 +21,6 @@ from shared.token_counter import (
     TokenizerUnavailableError,
     _WarnOnce,
     get_exact_token_count,
-    get_token_count,
 )
 from shared.token_estimation import estimate_tokens
 from shared.types import LLMMessage
@@ -150,40 +148,6 @@ class HistoryManager:
         if tokenize_url is not None:
             self._tokenize_url = tokenize_url
 
-    def snapshot_config(self) -> ServiceSnapshot:
-        """Capture the config-derived state `apply_config` changes.
-
-        The derived `_selection_policy` is captured with the four values: restoring
-        the limits alone would leave a policy built from the old `compress_turns`.
-        Conversation history and the compression counters are not part of the
-        snapshot — a restore must not touch them (REQ-006).
-        """
-        return ServiceSnapshot(
-            service="history",
-            values={
-                "char_limit": self._char_limit,
-                "compress_turns": self._compress_turns,
-                "token_limit": self._token_limit,
-                "tokenize_url": self._tokenize_url,
-                "selection_policy": self._selection_policy,
-            },
-        )
-
-    def restore_config(self, snapshot: ServiceSnapshot) -> None:
-        """Write the captured values back into the same instance and rebuild the policy.
-
-        The instance is not replaced: `ServiceSyncer` and the display commands hold
-        this object.  `_selection_policy` is rebuilt from the restored
-        `compress_turns`, the same way `apply_config` rebuilds it.
-        """
-        self._char_limit = snapshot.values["char_limit"]
-        self._compress_turns = snapshot.values["compress_turns"]
-        self._token_limit = snapshot.values["token_limit"]
-        self._tokenize_url = snapshot.values["tokenize_url"]
-        self._selection_policy = HistorySelectionPolicy(
-            self._compress_turns, self._protect_turns
-        )
-
     async def force_compress(
         self, history: list[LLMMessage]
     ) -> tuple[list[LLMMessage], CompressResult]:
@@ -232,35 +196,11 @@ class HistoryManager:
         messages (3.5).  This is more accurate than a simple ``chars // 4``
         heuristic, especially for multilingual text and tool payloads.
 
-        When ``last_input_tokens`` is ``None`` the returned value is an estimate
-        (``is_exact=False`` in async context).
+        When ``last_input_tokens`` is ``None`` the returned value is an estimate.
         """
         if last_input_tokens is not None:
             return last_input_tokens
         return estimate_tokens(history)[0]
-
-    async def count_tokens_async(
-        self,
-        history: list[LLMMessage],
-        last_input_tokens: int | None = None,
-    ) -> tuple[int, bool]:
-        """Return (token_count, is_exact) using the best available source.
-
-        This is the display entry point: a caller that must decide uses
-        `_exact_token_count()`, which never falls back to the estimate.
-
-        Priority:
-          1. last_input_tokens (from LLM usage.prompt_tokens) — exact
-          2. /tokenize endpoint (llamacpp)                    — exact
-          3. chars // 4                                       — estimate
-
-        Returns is_exact=True for sources 1 and 2.
-        """
-        if last_input_tokens is not None:
-            return last_input_tokens, True
-        return await get_token_count(
-            history, self._tokenize_url, self._http, warn_once=self._warn_once
-        )
 
     async def _exact_token_count(
         self, history: list[LLMMessage]
