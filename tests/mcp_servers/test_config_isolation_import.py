@@ -13,24 +13,15 @@ from pathlib import Path
 
 import pytest
 
+from tests.mcp_servers._server_inventory import config_key, discovered_servers
+
 _ROOT = Path(__file__).resolve().parents[2]
 _SCRIPTS = _ROOT / "scripts"
 
 # Fresh interpreters bypass the conftest shutil.which shim; give them a stub firejail.
 pytestmark = pytest.mark.usefixtures("firejail_on_path")
 
-_SERVERS = [
-    ("mcp_servers.shell.shell_server", "shell_mcp_server.toml"),
-    ("mcp_servers.git.git_server", "git_mcp_server.toml"),
-    ("mcp_servers.web_search.web_search_server", "web_search_mcp_server.toml"),
-    ("mcp_servers.file.delete_server", "file_delete_mcp_server.toml"),
-    ("mcp_servers.file.write_server", "file_write_mcp_server.toml"),
-    ("mcp_servers.file.read_server", "file_read_mcp_server.toml"),
-    ("mcp_servers.github.github_server", "github_mcp_server.toml"),
-    ("mcp_servers.cicd.cicd_server", "cicd_mcp_server.toml"),
-    ("mcp_servers.rag_pipeline.rag_pipeline_server", "rag_pipeline_mcp_server.toml"),
-    ("mcp_servers.mdq.mdq_server", "mdq_mcp_server.toml"),
-]
+_SERVERS = [(meta.module, meta.own_config_file) for meta in discovered_servers()]
 _TOKEN_VARS = [
     "MCP_SHELL_AUTH_TOKEN",
     "MCP_GIT_AUTH_TOKEN",
@@ -136,49 +127,15 @@ print(json.dumps({"entry": ENTRY, "target": TARGET, "second_imports": len(_secon
 # module whose real-name re-import signals a second body execution. For the mdq
 # entry point the entry module is mcp_servers.mdq (__main__.py) and the gated
 # module is its mdq_server submodule.
+# The mdq entry point is the package (`__main__.py`); its gated module is the submodule.
+_ENTRY_OVERRIDES = {"mcp_servers.mdq.mdq_server": "mcp_servers.mdq"}
 _ONCE_SERVERS: list[tuple[str, str, str]] = [
     (
-        "mcp_servers.shell.shell_server",
-        "mcp_servers.shell.shell_server",
-        "shell_mcp_server.toml",
-    ),
-    ("mcp_servers.git.git_server", "mcp_servers.git.git_server", "git_mcp_server.toml"),
-    (
-        "mcp_servers.web_search.web_search_server",
-        "mcp_servers.web_search.web_search_server",
-        "web_search_mcp_server.toml",
-    ),
-    (
-        "mcp_servers.file.delete_server",
-        "mcp_servers.file.delete_server",
-        "file_delete_mcp_server.toml",
-    ),
-    (
-        "mcp_servers.file.write_server",
-        "mcp_servers.file.write_server",
-        "file_write_mcp_server.toml",
-    ),
-    (
-        "mcp_servers.file.read_server",
-        "mcp_servers.file.read_server",
-        "file_read_mcp_server.toml",
-    ),
-    (
-        "mcp_servers.github.github_server",
-        "mcp_servers.github.github_server",
-        "github_mcp_server.toml",
-    ),
-    (
-        "mcp_servers.cicd.cicd_server",
-        "mcp_servers.cicd.cicd_server",
-        "cicd_mcp_server.toml",
-    ),
-    (
-        "mcp_servers.rag_pipeline.rag_pipeline_server",
-        "mcp_servers.rag_pipeline.rag_pipeline_server",
-        "rag_pipeline_mcp_server.toml",
-    ),
-    ("mcp_servers.mdq", "mcp_servers.mdq.mdq_server", "mdq_mcp_server.toml"),
+        _ENTRY_OVERRIDES.get(meta.module, meta.module),
+        meta.module,
+        meta.own_config_file,
+    )
+    for meta in discovered_servers()
 ]
 
 
@@ -341,9 +298,20 @@ def _entries() -> list[tuple[str, str, str]]:
     return parsed
 
 
+def test_token_vars_match_the_inventory() -> None:
+    expected = {
+        f"MCP_{config_key(meta).upper()}_AUTH_TOKEN" for meta in discovered_servers()
+    }
+    assert expected == set(_TOKEN_VARS)
+
+
 def test_entries_table_matches_the_server_classes() -> None:
     entries = _entries()
-    assert len(entries) == len(_SERVERS)
+    inventory = {
+        (meta.module, meta.class_name, meta.own_config_file)
+        for meta in discovered_servers()
+    }
+    assert set(entries) == inventory
     for module, class_name, config_file in entries:
         server_cls = getattr(importlib.import_module(module), class_name)
         assert server_cls.own_config_file == config_file

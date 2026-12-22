@@ -37,6 +37,8 @@ from agent.http_lifecycle_launch_spec import build_child_env
 from mcp_servers.mdq.db_schema import create_production_tables
 from shared.mcp_config import _ENV_KEY_DENYLIST, McpServerConfig, _build_mcp_servers
 
+from tests.mcp_servers._server_inventory import config_key, discovered_servers
+
 pytestmark = pytest.mark.contract
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -104,22 +106,13 @@ _OTHER_PROCESS_CONFIGS: frozenset[str] = frozenset(
 # Store path inside the sandbox the gate's children are pointed at.
 _SANDBOX_STORE = "db/mdq.sqlite"
 
-# Entry module for each `startup_mode = "subprocess"` server in config/agent.toml.
-# The repository holds no binary-name to module build manifest (the binaries are built
-# on the deployment host), so this table is the mapping, and
-# test_server_entry_mapping_covers_every_subprocess_server fails loudly when a server
-# is added to the config without extending it.
+# Entry module for each `startup_mode = "subprocess"` server in config/agent.toml, keyed by
+# the `[mcp_servers.<key>]` section name. The mapping comes from the shared server inventory
+# (the section key is the config file stem), so a server added to the sources appears here;
+# test_server_entry_mapping_covers_every_subprocess_server fails loudly when config/agent.toml
+# and the inventory disagree.
 _SERVER_ENTRY_MODULES: dict[str, str] = {
-    "shell": "mcp_servers.shell.shell_server",
-    "git": "mcp_servers.git.git_server",
-    "web_search": "mcp_servers.web_search.web_search_server",
-    "file_read": "mcp_servers.file.read_server",
-    "file_write": "mcp_servers.file.write_server",
-    "file_delete": "mcp_servers.file.delete_server",
-    "github": "mcp_servers.github.github_server",
-    "cicd": "mcp_servers.cicd.cicd_server",
-    "rag_pipeline": "mcp_servers.rag_pipeline.rag_pipeline_server",
-    "mdq": "mcp_servers.mdq.mdq_server",
+    config_key(meta): meta.module for meta in discovered_servers()
 }
 
 

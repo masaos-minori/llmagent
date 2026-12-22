@@ -20,30 +20,23 @@ from tests.mcp_servers._route_inventory import (
     DEFAULT_APPROVED_NON_EXECUTION_GET,
     assert_single_call_tool_post,
 )
+from tests.mcp_servers._server_inventory import server_modules
 
-# (module, approved non-execution GET set) for every MCP app. Every app approves the
-# two standard diagnostics; the read app additionally retains /list_allowed_directories
-# (AC-4 disposition). Keep this list in step with the apps in scripts/mcp_servers.
+# (module, approved non-execution GET set) for every MCP app, from the shared server
+# inventory. Every app approves the two standard diagnostics; the read app additionally
+# retains /list_allowed_directories (AC-4 disposition).
+_READ_APP = "mcp_servers.file.read_server"
+_READ_APPROVED = {"/health", "/v1/tools", "/list_allowed_directories"}
 _APPS: Sequence[tuple[str, set[str]]] = [
-    ("mcp_servers.shell.shell_server", set(DEFAULT_APPROVED_NON_EXECUTION_GET)),
-    ("mcp_servers.git.git_server", set(DEFAULT_APPROVED_NON_EXECUTION_GET)),
     (
-        "mcp_servers.web_search.web_search_server",
-        set(DEFAULT_APPROVED_NON_EXECUTION_GET),
-    ),
-    ("mcp_servers.file.delete_server", set(DEFAULT_APPROVED_NON_EXECUTION_GET)),
-    ("mcp_servers.file.write_server", set(DEFAULT_APPROVED_NON_EXECUTION_GET)),
-    (
-        "mcp_servers.file.read_server",
-        {"/health", "/v1/tools", "/list_allowed_directories"},
-    ),
-    ("mcp_servers.github.github_server", set(DEFAULT_APPROVED_NON_EXECUTION_GET)),
-    ("mcp_servers.cicd.cicd_server", set(DEFAULT_APPROVED_NON_EXECUTION_GET)),
-    (
-        "mcp_servers.rag_pipeline.rag_pipeline_server",
-        set(DEFAULT_APPROVED_NON_EXECUTION_GET),
-    ),
-    ("mcp_servers.mdq.mdq_server", set(DEFAULT_APPROVED_NON_EXECUTION_GET)),
+        module,
+        set(
+            _READ_APPROVED
+            if module == _READ_APP
+            else DEFAULT_APPROVED_NON_EXECUTION_GET
+        ),
+    )
+    for module in server_modules()
 ]
 
 

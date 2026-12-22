@@ -10,19 +10,9 @@ import pytest
 from mcp_servers.audit import build_event
 
 from tests.conftest import build_audit_fixture
+from tests.mcp_servers._server_inventory import server_modules
 
-_SERVER_MODULES = [
-    "mcp_servers.shell.shell_server",
-    "mcp_servers.git.git_server",
-    "mcp_servers.web_search.web_search_server",
-    "mcp_servers.file.delete_server",
-    "mcp_servers.file.write_server",
-    "mcp_servers.file.read_server",
-    "mcp_servers.github.github_server",
-    "mcp_servers.cicd.cicd_server",
-    "mcp_servers.rag_pipeline.rag_pipeline_server",
-    "mcp_servers.mdq.mdq_server",
-]
+_SERVER_MODULES = server_modules()
 
 
 def _stdlib_logger(module_name: str) -> logging.Logger:

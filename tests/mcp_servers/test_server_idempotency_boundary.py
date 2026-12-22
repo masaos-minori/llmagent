@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient
 from mcp_servers import server as server_module
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+from tests.mcp_servers._server_inventory import server_modules
 
 _SIDE_EFFECTING = {"shell_run", "delete_document"}
 _READ_ONLY = {"read_config"}
@@ -268,19 +269,8 @@ class TestNonCallToolPathsUntouched:
         assert response.json()["status"] == "ok"
 
 
-# Every production MCP app. Keep in step with the apps in scripts/mcp_servers.
-_APP_MODULES = (
-    "mcp_servers.shell.shell_server",
-    "mcp_servers.git.git_server",
-    "mcp_servers.web_search.web_search_server",
-    "mcp_servers.file.delete_server",
-    "mcp_servers.file.write_server",
-    "mcp_servers.file.read_server",
-    "mcp_servers.github.github_server",
-    "mcp_servers.cicd.cicd_server",
-    "mcp_servers.rag_pipeline.rag_pipeline_server",
-    "mcp_servers.mdq.mdq_server",
-)
+# Every production MCP app, from the shared server inventory.
+_APP_MODULES = tuple(server_modules())
 
 
 class TestBoundaryRegisteredOnEveryApp:

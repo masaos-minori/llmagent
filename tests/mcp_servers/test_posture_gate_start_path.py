@@ -15,18 +15,9 @@ import shared.security.startup_flow as startup_flow
 from mcp_servers.server import MCPServer
 from shared.mcp_dedup_config import DEFAULT_DB_PATH
 
-_SERVERS = [
-    ("mcp_servers.shell.shell_server", "ShellMCPServer"),
-    ("mcp_servers.git.git_server", "GitMCPServer"),
-    ("mcp_servers.web_search.web_search_server", "WebSearchMCPServer"),
-    ("mcp_servers.file.delete_server", "FileDeleteMCPServer"),
-    ("mcp_servers.file.write_server", "FileWriteMCPServer"),
-    ("mcp_servers.file.read_server", "FileReadMCPServer"),
-    ("mcp_servers.github.github_server", "GithubMCPServer"),
-    ("mcp_servers.cicd.cicd_server", "CiCdMCPServer"),
-    ("mcp_servers.rag_pipeline.rag_pipeline_server", "RagPipelineMCPServer"),
-    ("mcp_servers.mdq.mdq_server", "MdqMCPServer"),
-]
+from tests.mcp_servers._server_inventory import server_classes
+
+_SERVERS = server_classes()
 _FAILED = SimpleNamespace(validated=False, checks=[])
 _OK = SimpleNamespace(validated=True, checks=[])
 

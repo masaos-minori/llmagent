@@ -18,18 +18,32 @@ from shared.security.result_dto import (
 )
 from shared.security.startup_flow import enforce_posture_gate
 
-_SERVERS = [
-    ("mcp_servers.git.git_server", "git-mcp"),
-    ("mcp_servers.shell.shell_server", "shell-mcp"),
-    ("mcp_servers.mdq.mdq_server", "mdq-mcp"),
-    ("mcp_servers.file.read_server", "file-read-mcp"),
-    ("mcp_servers.file.write_server", "file-write-mcp"),
-    ("mcp_servers.file.delete_server", "file-delete-mcp"),
-    ("mcp_servers.rag_pipeline.rag_pipeline_server", "rag-pipeline-mcp"),
-    ("mcp_servers.github.github_server", "github-mcp"),
-    ("mcp_servers.cicd.cicd_server", "cicd-mcp"),
-    ("mcp_servers.web_search.web_search_server", "web-search-mcp"),
-]
+from tests.mcp_servers._server_inventory import (
+    assert_table_covers_inventory,
+    server_modules,
+)
+
+# Pinned characterization data: the label each server's posture gate logs. It stays literal
+# (deriving it from the class would make the pin tautological) and is keyed by module.
+_LABELS = {
+    "mcp_servers.git.git_server": "git-mcp",
+    "mcp_servers.shell.shell_server": "shell-mcp",
+    "mcp_servers.mdq.mdq_server": "mdq-mcp",
+    "mcp_servers.file.read_server": "file-read-mcp",
+    "mcp_servers.file.write_server": "file-write-mcp",
+    "mcp_servers.file.delete_server": "file-delete-mcp",
+    "mcp_servers.rag_pipeline.rag_pipeline_server": "rag-pipeline-mcp",
+    "mcp_servers.github.github_server": "github-mcp",
+    "mcp_servers.cicd.cicd_server": "cicd-mcp",
+    "mcp_servers.web_search.web_search_server": "web-search-mcp",
+}
+# A server without a label yields a failing case rather than a collection error.
+_SERVERS = [(module, _LABELS.get(module, "")) for module in server_modules()]
+
+
+def test_label_table_covers_every_server() -> None:
+    assert_table_covers_inventory(_LABELS, "_LABELS")
+
 
 _PIN_CHECK_ID = "gate.characterization"
 _GATE_MARK = "refusing to bind"
