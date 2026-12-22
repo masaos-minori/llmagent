@@ -111,8 +111,8 @@ N/A: no release unit
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Phase 1: Test (`tests/rag/ingestion/test_ingester.py`) | Pending | — | — | |
 | 2 | Phase 2: Documentation (`docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`) | Pending | — | — | |
-| 3 | Phase 3: Record close (`plans/done/20261108-170725_ragrev016_stale-recrawl-replaces-content.md`) | Pending | — | — | |
-| 4 | Phase 4: Verification | Pending | — | — | |
+| 3 | Phase 3: Record close (`plans/done/20261108-170725_ragrev016_stale-recrawl-replaces-content.md`) | In Progress | — | — |  |
+| 4 | Phase 4: Verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -122,7 +122,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-204325_01_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-204325_02_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-204325_03_plans_done_20261108-170725_ragrev016_stale-recrawl-replaces-content.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -142,3 +144,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Background; the missing AC-3 test gap and fixture pattern confirmed in Step 2 (`tests/rag/ingestion/test_ingester.py:1777` (`test_ingest_all_ingests_only_the_active_generation`), `tests/rag/ingestion/test_ingester.py:219` (`_route_capture`)) | `tests/rag/ingestion/test_ingester.py` | 1 | AC-1 | `tests/rag/ingestion/test_ingester.py` | Confirmed by repository evidence |
 | REQ-002 | Documentation Impact; status-list section confirmed in Step 2 (`docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md:120` (`statuses`)) | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | 2 | AC-2 | N/A | Explicit in issue |
 | REQ-003 | Constraint (side action); record state confirmed in Step 2 (`plans/done/20261108-170725_ragrev016_stale-recrawl-replaces-content.md:140` (`Phase`)) | `plans/done/20261108-170725_ragrev016_stale-recrawl-replaces-content.md` | 3 | AC-3 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-204325 -->

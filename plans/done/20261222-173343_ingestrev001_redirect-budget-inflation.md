@@ -111,9 +111,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Counter and normalized persist-point add (`scripts/rag/ingestion/orchestrator.py`) | Pending | — | — | |
-| 2 | Phase 2: Tests (`tests/rag/ingestion/test_crawler_integration.py`, `tests/rag/ingestion/test_crawler_redirects.py`) | Pending | — | — | |
-| 3 | Phase 3: Deployment & Verification | Pending | — | — | |
+| 1 | Phase 1: Counter and normalized persist-point add (`scripts/rag/ingestion/orchestrator.py`) | In Progress | — | — |  |
+| 2 | Phase 2: Tests (`tests/rag/ingestion/test_crawler_integration.py`, `tests/rag/ingestion/test_crawler_redirects.py`) | In Progress | — | — |  |
+| 3 | Phase 3: Deployment & Verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -123,7 +123,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-201825_01_scripts_rag_ingestion_orchestrator.py.md | 1,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -145,3 +145,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Required Changes item 3; Acceptance Criteria | `tests/rag/ingestion/test_crawler_integration.py` | 2, 3 | AC-1, AC-2 | Validation plan row 2 | Explicit in issue |
 | REQ-002 | Testing Expectations; Step 3 finding: no existing dedup assertion on the hop path | `tests/rag/ingestion/test_crawler_redirects.py` | 2, 3 | AC-3 | Validation plan row 3 | Derived from confirmed evidence |
 | REQ-003 | Testing Expectations (targeted pytest on the two test files) | `tests/rag/ingestion/test_crawler_redirects.py` | 2, 3 | AC-3 | Validation plan row 3 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-201825 -->

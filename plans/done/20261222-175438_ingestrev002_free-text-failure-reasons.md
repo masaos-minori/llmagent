@@ -151,10 +151,10 @@ N/A: no release unit
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Phase 1: Vocabulary and shared mapper (`scripts/rag/enums.py`, `scripts/rag/ingestion/pipeline_utils.py`, `scripts/rag/ingestion/chunk_splitter.py`) | Pending | — | — | |
-| 2 | Phase 2: Catch points and detail field (`scripts/rag/ingestion/embedding.py`, `scripts/rag/ingestion/file_routing.py`, `scripts/rag/ingestion/ingester.py`) | Pending | — | — | |
+| 2 | Phase 2: Catch points and detail field (`scripts/rag/ingestion/embedding.py`, `scripts/rag/ingestion/file_routing.py`, `scripts/rag/ingestion/ingester.py`) | In Progress | — | — |  |
 | 3 | Phase 3: Tests (`tests/rag/ingestion/test_ingester.py`, `tests/rag/ingestion/test_ingestion_summary.py`, `tests/rag/ingestion/test_file_routing.py`) | Pending | — | — | |
 | 4 | Phase 4: Documentation (`docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`) | Pending | — | — | |
-| 5 | Phase 5: Deployment & Verification | Pending | — | — | |
+| 5 | Phase 5: Deployment & Verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -164,7 +164,15 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-202326_01_scripts_rag_enums.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-202326_02_scripts_rag_ingestion_pipeline_utils.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-202326_03_scripts_rag_ingestion_chunk_splitter.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-202326_04_scripts_rag_ingestion_embedding.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-202326_05_scripts_rag_ingestion_file_routing.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-202326_06_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-202326_07_tests_rag_ingestion_test_ingester.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-202326_08_tests_rag_ingestion_test_ingestion_summary.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-202326_10_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -197,3 +205,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Testing Expectations; sidecar key-set pin confirmed in Step 3 | `tests/rag/ingestion/test_file_routing.py` | 3 | AC-2 | `tests/rag/ingestion/test_file_routing.py` | Derived from confirmed evidence |
 | REQ-004 | Required Changes item 3; Testing Expectations | `tests/rag/ingestion/test_file_routing.py` | 3 | AC-2 | `tests/rag/ingestion/test_file_routing.py` | Explicit in issue |
 | REQ-003 | Documentation Impact (`docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md:155` checked in Step 2) | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | 4 | AC-3 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-202326 -->

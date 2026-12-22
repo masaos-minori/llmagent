@@ -134,11 +134,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Decide contract (`scripts/rag/ingestion/document_manager.py`) | Pending | — | — | |
-| 2 | Phase 2: Pre-check and abort counts (`scripts/rag/ingestion/ingester.py`) | Pending | — | — | |
+| 1 | Phase 1: Decide contract (`scripts/rag/ingestion/document_manager.py`) | In Progress | — | — |  |
+| 2 | Phase 2: Pre-check and abort counts (`scripts/rag/ingestion/ingester.py`) | In Progress | — | — |  |
 | 3 | Phase 3: Tests (`tests/rag/ingestion/test_ingestion_freshness.py`, `tests/rag/ingestion/test_ingestion_summary.py`, `tests/rag/ingestion/test_rag_ingester.py`) | Pending | — | — | |
 | 4 | Phase 4: Documentation (`docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md`) | Pending | — | — | |
-| 5 | Phase 5: Deployment & Verification | Pending | — | — | |
+| 5 | Phase 5: Deployment & Verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -148,7 +148,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-205448_01_scripts_rag_ingestion_document_manager.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-205448_02_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-205448_06_docs_21_rag_rag_02_06_ingestion_pipeline-supporting-components.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -172,3 +174,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 |  | `tests/rag/ingestion/test_ingestion_summary.py` | 3 | AC-3 | `tests/rag/ingestion/test_ingestion_summary.py` |  |
 | REQ-001 |  | `tests/rag/ingestion/test_rag_ingester.py` | 3 | AC-1 | `tests/rag/ingestion/test_rag_ingester.py` |  |
 | REQ-002 |  | `docs/21_rag/rag_02_06_ingestion_pipeline-supporting-components.md` | 4 | AC-4 | N/A |  |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-205448 -->

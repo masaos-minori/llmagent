@@ -114,8 +114,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Annotations and import alignment (`scripts/rag/ingestion/ingester.py`, `scripts/rag/ingestion/file_routing.py`) | Pending | — | — | |
-| 2 | Phase 2: Verification | Pending | — | — | |
+| 1 | Phase 1: Annotations and import alignment (`scripts/rag/ingestion/ingester.py`, `scripts/rag/ingestion/file_routing.py`) | In Progress | — | — |  |
+| 2 | Phase 2: Verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -125,7 +125,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-210328_01_scripts_rag_ingestion_ingester.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-210328_02_scripts_rag_ingestion_file_routing.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -145,3 +146,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 |  | `scripts/rag/ingestion/ingester.py` | 1 | AC-1 | N/A |  |
 | REQ-002 |  | `scripts/rag/ingestion/file_routing.py` | 1 | AC-1 | N/A |  |
 | REQ-003 |  | `scripts/rag/ingestion/file_routing.py` | 1 | AC-1 | N/A |  |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-210328 -->
