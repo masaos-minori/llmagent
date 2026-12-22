@@ -24,7 +24,7 @@ Keep the documented behavior "token output stops the spinner first", make the li
 ## Requirements
 - `REQ-001`: `CLIView.stop_spinner` emits the clear sequence only when the spinner task was live at the call.
 - `REQ-002`: The clear width has one definition shared by the view clear and the port's progress clear; both read it.
-- `REQ-003`: Tests assert that a token written while no spinner is active performs no clear print, and a token written while the spinner is active produces exactly one clear.
+- `REQ-003`: Tests assert that a token written while no spinner is active performs no clear print, and a single token written while the spinner is active produces exactly one clear, and a token written after the spinner task has exited (awaited past one 0.1 s animation tick) produces none.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
@@ -46,7 +46,7 @@ Keep the documented behavior "token output stops the spinner first", make the li
 
 ## Acceptance Criteria
 - AC-1 (REQ-001): With no spinner active, `CLIView.write_token` writes the token only, with no blanking bytes.
-- AC-2 (REQ-001): With the spinner active, the clear runs exactly once at stop, not once per token.
+- AC-2 (REQ-001): With the spinner active, the first stop emits the clear; once the spinner task has exited (at most one 0.1 s animation tick later), further tokens emit no clear, so the clear is no longer per token.
 - AC-3 (REQ-002): The width constant has one definition; the view and the port both read it.
 - AC-4 (REQ-003): Targeted cli_view/output_port tests pass and `uv run ruff check` reports no finding on the changed files.
 
@@ -60,6 +60,7 @@ Verify the cliview documentation sentence stays accurate after the fix (`agent_0
 
 ## Assumptions
 - The recommended shared width value is 40: it fully covers every line the clears blank, preserves the existing view clear behavior, and keeps the `tests/test_cli_view.py:149` lower-bound pin green; the owner may override with 32 or 24 (see Unknowns; 24 would break that pin, 32 would not fully cover the view clear).
+- Adversarial finding (Step 3a): `stop_spinner` keys its guard on `not self._spinner_task.done()`, and `_spinner_task` is never reset to `None` after a stop (`scripts/agent/cli_view.py:50`, `:129`, `:133`); the task stays not-done until `_spin` wakes from its `0.1 s` sleep, so repeated calls inside that window each still clear. Recommended decision: keep the guard as designed (the defect is a clear per token for the whole stream, which the guard removes after at most one tick) and state the window in AC-2; resetting `_spinner_task` to `None` would give a strict single clear but changes the `tests/test_cli_view.py:331` `count("\r") >= 3` pin, so it is not taken here. Tests must `await asyncio.sleep(0.15)` between the active-case token and the post-stop token.
 - The `write_progress` 24-column pad is a content width, not a clear width; the Issue's Required Changes scope covers only the clear width, so the pad stays as is unless the owner decides otherwise.
 - The constant lives in `scripts/agent/output_port.py` because the port owns output-format formats per the replrev010 precedent, and `cli_view.py` already imports `agent.output_port` (no new dependency edge).
 
@@ -113,9 +114,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Define the shared clear-width constant in the port | Pending | — | — | |
-| 2 | Move the clear inside the spinner-active guard | Pending | — | — | |
-| 3 | Add the two test-module assertions | Pending | — | — | |
+| 1 | Define the shared clear-width constant in the port | In Progress | — | — |  |
+| 2 | Move the clear inside the spinner-active guard | In Progress | — | — |  |
+| 3 | Add the two test-module assertions | In Progress | — | — |  |
 | 4 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -126,7 +127,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-101045_01_scripts_agent_output_port.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261222-101045_02_scripts_agent_cli_view.py.md | 2,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,3 +148,5 @@ N/A: no release unit
 | REQ-002 | Required Changes; three width owners verified at `scripts/agent/cli_view.py:136`, `scripts/agent/output_port.py:194`, `:198` | `scripts/agent/output_port.py` | Phase 1 | AC-3 | Validation plan row 2 | Confirmed by repository evidence |
 | REQ-003 | Testing Expectations; unpinned byte behavior verified at `tests/test_output_port.py:275-279` | `tests/test_cli_view.py` | Phase 3 | AC-4 | Validation plan row 1 | Explicit in issue |
 | REQ-003 | Testing Expectations; unpinned clear width at `tests/test_output_port.py:275-279` | `tests/test_output_port.py` | Phase 3 | AC-4 | Validation plan row 2 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-101045 -->

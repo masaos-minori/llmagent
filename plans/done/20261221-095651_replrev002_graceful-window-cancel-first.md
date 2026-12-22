@@ -10,7 +10,7 @@ Medium
 - **Dependencies**: cliplc004 (archived, landed) defines the bounded window this branch must honor; no open dependency.
 
 ## Background
-`scripts/agent/repl_input_loop.py` `_await_turn` races the dispatch task against the shutdown event (`:337-344`). In the shutdown-first branch (`:356-371`), the code runs `dispatch_task.cancel()` (`:363`) and only then `await asyncio.wait_for(dispatch_task, timeout=window)` (`:364`); awaiting an already-cancelled task returns `CancelledError` at once, so the sibling `except TimeoutError` report (`:367-368`) is unreachable for a cooperative turn. The claim that the handler is dead is true only for cooperative turns: it is reachable when the turn swallows `CancelledError`, and the existing test `test_uncooperative_turn_is_bounded_by_the_budget` (`tests/agent/test_repl_shutdown_machine.py:190-230`) already reaches it through that path (confirmed in Step 2). The other path (shutdown already set before the wait, `:372-383`) does the reverse correctly via `asyncio.wait_for(dispatch_task, timeout=bounded)`. `_graceful_window` documents "How long a running turn may finish for once shutdown began" (`:143-147`). `docs/23_agent/agent_02_runtime-architecture.md:158` and `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md:47` describe the branch as "the in-flight dispatch is cancelled and the wait for that cancellation is bounded", which states the current cancel-first shape, not the window-first design.
+`scripts/agent/repl_input_loop.py` `_await_turn` races the dispatch task against the shutdown event (`:337-344`). In the shutdown-first branch (`:356-371`), the code runs `dispatch_task.cancel()` (`:363`) and only then `await asyncio.wait_for(dispatch_task, timeout=window)` (`:364`); awaiting an already-cancelled task returns `CancelledError` at once, so the sibling `except TimeoutError` report (`:367-368`) is unreachable for a cooperative turn. The claim that the handler is dead is true only for cooperative turns: it is reachable when the turn swallows `CancelledError`, and the existing test `test_uncooperative_turn_is_bounded_by_the_budget` (`tests/agent/test_repl_shutdown_machine.py:190-230`) already reaches it through that path (confirmed in Step 2). The other path (shutdown already set before the wait, `:374-385`) does the reverse correctly via `asyncio.wait_for(dispatch_task, timeout=bounded)`. `_graceful_window` documents "How long a running turn may finish for once shutdown began" (`:143-147`). `docs/23_agent/agent_02_runtime-architecture.md:158` and `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md:47` describe the branch as "the in-flight dispatch is cancelled and the wait for that cancellation is bounded", which states the current cancel-first shape, not the window-first design.
 
 ## Problem
 The graceful window is unimplemented on the branch that actually races shutdown for the common case: a cooperative turn in flight when shutdown fires is cancelled with zero elapsed time and no chance to finish, so the operator-facing "shutdown timeout" report this path exists to produce can never appear for it. The two documentation sentences match today's shipped behavior and will become inaccurate once the order is inverted.
@@ -32,7 +32,7 @@ In the shutdown-first race branch, await the dispatch task with `asyncio.wait_fo
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/repl_input_loop.py` | Modify: invert the shutdown-first race branch so wait_for owns the timeout cancellation | REQ-001 requires the window to bound the turn before cancellation; the branch at `:362-368` cancels at `:363` before the wait at `:364` | REQ-001; REQ-002 | `scripts/agent/repl_input_loop.py` `_await_turn` `:362-368`: cancel-first, `TimeoutError` handler `:367-368` unreachable for cooperative turns; correct mirror in the already-set path `:372-383` (checked in Step 2) | `tests/agent/test_repl_shutdown_machine.py` | Verified |
+| `scripts/agent/repl_input_loop.py` | Modify: invert the shutdown-first race branch so wait_for owns the timeout cancellation | REQ-001 requires the window to bound the turn before cancellation; the branch at `:363-371` cancels at `:365` before the wait at `:367` | REQ-001; REQ-002 | `scripts/agent/repl_input_loop.py` `_await_turn` `:363-371`: cancel-first, `TimeoutError` handler `:370-371` unreachable for cooperative turns; correct mirror in the already-set path `:374-385` (checked in Step 2) | `tests/agent/test_repl_shutdown_machine.py` | Verified |
 | `tests/agent/test_repl_shutdown_machine.py` | Modify: add the two race-branch cases (window-bounded cooperative turn, in-window finish) | REQ-003 locks the new order; the existing race-branch test `test_uncooperative_turn_is_bounded_by_the_budget` `:190-230` reaches the timeout report only via a cancellation-swallowing turn | REQ-003 | `tests/agent/test_repl_shutdown_machine.py` `:190-230` (passes under both orders), `:240-295` "Turn cancelled" tests do not enter the race branch (checked in Step 2) | itself | Verified |
 | `docs/23_agent/agent_02_runtime-architecture.md` | Modify: update the shutdown sentence to the window-first order | REQ-004; `:158` states "the in-flight dispatch is cancelled and the wait for that cancellation is bounded", which describes the pre-fix shape | REQ-004 | `docs/23_agent/agent_02_runtime-architecture.md:158` (checked in Step 2) | N/A: documentation only | Verified |
 | `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md` | Modify: update the same shutdown sentence to the window-first order | REQ-004; `:47` carries the same wording | REQ-004 | `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md:47` (checked in Step 2) | N/A: documentation only | Verified |
@@ -59,6 +59,8 @@ Two documentation sentences are modification targets (the `agent_02 :158` and `a
 
 ## Assumptions
 - The documentation updates are limited to the single affected sentence in each page; no other shutdown wording changes.
+- Step 3a finding (probed on Python 3.13.5, `asyncio.wait_for` semantics): with the current order a cooperative turn ends with `CancelledError` at once (0.00 s) and no timeout report; with the window-first order it runs the full window and ends with `TimeoutError` (0.30 s for a 0.3 s window), which confirms REQ-001 and REQ-002. The new cooperative-turn test must therefore assert both the timeout warning and an elapsed time near the window, since only that combination fails under the old order.
+- Step 3a finding (residual, not changed here): `wait_for` bounds a turn only through its own second cancellation. A turn that swallows every `CancelledError` and keeps running is not bounded in either order (probe: 2.95 s cancel-first, 2.99 s window-first, window 0.3 s). `test_uncooperative_turn_is_bounded_by_the_budget` passes because its cleanup is one `sleep`, which the second cancel interrupts. This stays under the Out-of-Scope item on cancellation-handler work; a hard bound is a candidate for a separate Issue.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -109,9 +111,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Invert the shutdown-first race branch | Pending | — | — | |
-| 2 | Add the two race-branch test cases | Pending | — | — | |
-| 3 | Update the two documentation sentences | Pending | — | — | |
+| 1 | Invert the shutdown-first race branch | In Progress | — | — |  |
+| 2 | Add the two race-branch test cases | In Progress | — | — |  |
+| 3 | Update the two documentation sentences | In Progress | — | — |  |
 | 4 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -122,7 +124,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-101726_01_scripts_agent_repl_input_loop.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261222-101726_03_docs_23_agent_agent_02_runtime-architecture.md.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261222-101726_04_docs_23_agent_agent_07_05_cli-and-commands-repl-io.md.md | 3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -138,7 +142,9 @@ N/A: no release unit
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Required Changes; cancel-first verified at `scripts/agent/repl_input_loop.py:363-364` | `scripts/agent/repl_input_loop.py` | Phase 1 | AC-1 | Validation plan row 1 | Confirmed by repository evidence |
-| REQ-002 | Required Changes + Constraints; unreachable report for cooperative turns verified at `:367-368`, reachable only via cancellation-swallowing turns (`tests/agent/test_repl_shutdown_machine.py:190-230`) | `scripts/agent/repl_input_loop.py` | Phase 1 | AC-1, AC-2 | Validation plan row 1 | Confirmed by repository evidence |
+| REQ-001 | Required Changes; cancel-first verified at `scripts/agent/repl_input_loop.py:365-367` | `scripts/agent/repl_input_loop.py` | Phase 1 | AC-1 | Validation plan row 1 | Confirmed by repository evidence |
+| REQ-002 | Required Changes + Constraints; unreachable report for cooperative turns verified at `:370-371`, reachable only via cancellation-swallowing turns (`tests/agent/test_repl_shutdown_machine.py:190-230`) | `scripts/agent/repl_input_loop.py` | Phase 1 | AC-1, AC-2 | Validation plan row 1 | Confirmed by repository evidence |
 | REQ-003 | Testing Expectations + Acceptance Criteria; existing pins `:225` `:230` checked in Step 3 | `tests/agent/test_repl_shutdown_machine.py` | Phase 2 | AC-3 | Validation plan row 2 | Explicit in issue |
 | REQ-004 | Documentation Impact; both sentences verified at `docs/23_agent/agent_02_runtime-architecture.md:158`, `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md:47` | `docs/23_agent/agent_02_runtime-architecture.md`, `docs/23_agent/agent_07_05_cli-and-commands-repl-io.md` | Phase 3 | AC-4 | Validation plan row 3 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-101726 -->

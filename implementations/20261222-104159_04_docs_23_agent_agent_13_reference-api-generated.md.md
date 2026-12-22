@@ -1,0 +1,74 @@
+## Goal
+Regenerate the generated agent reference page so it matches the manifest (`REQ-008`: generated reference matches the surface).
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+
+## Assumptions
+- Depends on `seq` 03.
+- The page is generated between guard comments and never hand-edited.
+
+## Design decisions
+- Run the generator for the agent domain and review the diff.
+
+## Alternatives considered
+N/A: the Plan records the chosen design and the owner-decision recommendations (UNK-03, UNK-04, UNK-05); no further file-level alternative applies.
+
+## Implementation
+### Target file
+`docs/23_agent/agent_13_reference-api-generated.md`
+
+### Procedure
+- Run `uv run python tools/generate_reference_table.py --type agent`.
+
+### Method
+- Expected change: one new row under `scripts/agent/turn_persistence.py` (`:262-264` today) for `commit_compressed_history`.
+
+### Details
+- No other row may change beyond what a landed replrev004 already changed.
+
+## Compatibility considerations
+N/A: no behavior of a successful turn or a successful `/compact` changes; only `/compact` failure handling and its in-memory swap change, as recorded in the Plan.
+
+## Security considerations
+N/A: no input, path, or trust boundary changes; compensation and audit behavior of the boundary stay unchanged.
+
+## Rollback considerations
+N/A: revert the commit.
+
+## Validation plan
+- `uv run python tools/generate_reference_table.py --check`; `uv run python tools/check_docs_quality.py`; `uv run python tools/check_docs_content_policy.py --strict`.
+
+## Completion criteria
+- The page is consistent with the manifest and `--check` reports no drift.
+
+## Out of Scope
+- Hand-written reference pages.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Regenerate the page and review the diff | Pending | — | — | |
+| 2 | Run the documentation checkers | Pending | — | — | |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-008` (generated reference)
+- **Source issue**: issues/20261221-010542_replrev005_compressed-history-owner-split.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261221-101918_replrev005_compressed-history-owner-split.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261222-104159
+- **Related target files**: `docs/23_agent/agent_13_reference-api-generated.md`
