@@ -14,7 +14,7 @@ Sub-modules:
   scoring           : canonical event scoring functions for FTS5 search results
   services          : MemoryServices facade
   snippet_filter    : filtering policies for memory snippets before injection
-  store             : CRUD layer for the canonical episodic tables
+  store             : read accessors for the canonical episodic tables
   types             : Runtime types (EmbeddingResult, EmbeddingErrorKind)
   write_ops         : canonical event write path
 """

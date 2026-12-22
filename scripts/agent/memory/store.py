@@ -6,8 +6,6 @@ reads run on (REQ-005). The retired shape's read path and the maintenance write 
 so this class is no longer the single owner of a Memory maintenance run.
 
 Responsibilities:
-  - get_event()        : Return one canonical event as the canonical DTO
-  - search_events()    : Select canonical events for the hard repository and branch filters
   - iter_events()      : Walk every canonical event in the scope in ordered batches
 """
 
@@ -33,12 +31,12 @@ class MemoryStore:
         """Initialize the store with the typed DB configuration and an optional embedding dimension.
 
         `db_config` is the typed configuration supplied by the process that owns the
-        configuration file; the store resolves no path itself. `embed_dim` stays as the accessor
-        the companion test asserts; the write path that validated embeddings against it is gone,
-        so no retained consumer reads it.
+        configuration file; the store resolves no path itself. `embed_dim` is the
+        expected embedding length: ingestion passes it to `save_event`, which validates
+        each stored vector against it.
         """
         self._db_config = db_config
-        # Kept as the accessor the companion test asserts; no retained write reads it.
+        # Expected embedding length: ingestion validates stored vectors against it.
         self._embed_dim = embed_dim
 
     @property
@@ -47,62 +45,6 @@ class MemoryStore:
         return self._embed_dim
 
     # ── Canonical read API ───────────────────────────────────────────────────
-
-    def get_event(self, event_id: str) -> EpisodicEvent | None:
-        """Return one EpisodicEvent by event_id, or None if not found."""
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            row_factory=True
-        ) as db:
-            rows = db.fetchall(
-                f"""SELECT {_EVENT_COLUMNS}
-                   FROM episodic_events WHERE event_id=?""",  # nosec B608 — _EVENT_COLUMNS is a static module constant, no user input; params via ?
-                (event_id,),
-            )
-        return row_to_event(rows[0]) if rows else None
-
-    def search_events(
-        self,
-        event_type: str | None = None,
-        *,
-        repository: str | None = None,
-        branch: str | None = None,
-        exclude_session_id: int | None = None,
-        limit: int = 10,
-    ) -> list[EpisodicEvent]:
-        """Return canonical events for the hard repository and branch filters.
-
-        The filters themselves are defined by the retrieval row; this accessor only selects the
-        rows they pick. A value that is not None must match the row exactly, so an event from
-        another repository or branch is never returned, and `exclude_session_id` removes the
-        current session. Rows are selected, not ranked: ordering is `event_time DESC` and the
-        score is added by the scoring and retrieval rows.
-        """
-        where_clauses = []
-        params: list[object] = []
-        if event_type:
-            where_clauses.append("event_type = ?")
-            params.append(event_type)
-        if repository is not None:
-            where_clauses.append("repository = ?")
-            params.append(repository)
-        if branch is not None:
-            where_clauses.append("branch = ?")
-            params.append(branch)
-        if exclude_session_id is not None:
-            where_clauses.append("session_id != ?")
-            params.append(exclude_session_id)
-        where = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
-        params.append(limit)
-        sql = f"""SELECT {_EVENT_COLUMNS}
-                  FROM episodic_events
-                  {where}
-                  ORDER BY event_time DESC
-                  LIMIT ?"""  # nosec B608 — where clause uses only literal strings; params via ?
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            row_factory=True
-        ) as db:
-            rows = db.fetchall(sql, tuple(params))
-        return [row_to_event(dict(r)) for r in rows]
 
     def iter_events(
         self,
@@ -113,12 +55,11 @@ class MemoryStore:
     ) -> Iterator[EpisodicEvent]:
         """Yield every canonical event in the scope, one batch at a time.
 
-        The accessor covers the whole scope and is independent of a ranking limit: unlike
-        `search_events` it has no `limit`, so a walk reaches rows older than the ranked
-        window. The hard `repository` and `branch` filters are the same ones `search_events`
-        applies. Rows are ordered `event_time DESC, event_id DESC`, a total order that keeps
-        the keyset cursor stable under concurrent inserts; the next batch is fetched only
-        after the current one is consumed.
+        The accessor covers the whole scope with no ranking limit, so a walk reaches rows
+        older than any ranked window. The hard `repository` and `branch` filters match the
+        row value exactly when not None. Rows are ordered `event_time DESC, event_id DESC`,
+        a total order that keeps the keyset cursor stable under concurrent inserts; the next
+        batch is fetched only after the current one is consumed.
         """
         where_clauses: list[str] = []
         base_params: list[object] = []

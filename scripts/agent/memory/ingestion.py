@@ -302,5 +302,3 @@ class MemoryIngestionService:
                 error_kind=EmbeddingErrorKind.UNKNOWN_ERROR,
                 embedding=None,
             )
-
-    # ── Manual write ──────────────────────────────────────────────────────────

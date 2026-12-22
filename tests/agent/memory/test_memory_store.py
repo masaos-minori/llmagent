@@ -1,6 +1,6 @@
 """
 tests/agent/memory/test_memory_store.py
-Behavior-lock tests for the store's canonical Episodic read accessors (get_event, search_events).
+Behavior-lock tests for the store's canonical Episodic read accessor (iter_events).
 
 SQLiteHelper is patched with _FakeSQLiteHelper backed by in-memory SQLite. The legacy `memories*`
 fixtures are gone with the retired read path, so only the canonical shape is asserted here.
@@ -62,26 +62,6 @@ CREATE TABLE episodic_relations (
 """
 
 
-def _insert_event(
-    db_conn: sqlite3.Connection,
-    event_id: str,
-    *,
-    event_type: str = "failure",
-    content: str = "the run failed with a traceback in the worker loop",
-    repository: str = "repo-a",
-    branch: str = "main",
-    session_id: int | None = 7,
-    entities: str = '["db"]',
-) -> None:
-    """Insert one canonical event row on the read path's fixture, without the write row."""
-    db_conn.execute(
-        "INSERT INTO episodic_events (event_id, event_type, content, repository, branch,"
-        " session_id, entities) VALUES (?,?,?,?,?,?,?)",
-        (event_id, event_type, content, repository, branch, session_id, entities),
-    )
-    db_conn.commit()
-
-
 class _FakeSQLiteHelper:
     def __init__(self, conn: sqlite3.Connection) -> None:
         self._conn = conn
@@ -137,57 +117,6 @@ def test_embed_dim_accessor_mirrors_constructor() -> None:
     assert MemoryStore(db_config=MIN_DB_CONFIG).embed_dim is None
 
 
-# ── get_event() / search_events() ─────────────────────────────────────────────
-
-
-class TestCanonicalRead:
-    """The store's canonical read accessors return the canonical DTO (REQ-007)."""
-
-    def test_get_event_returns_the_canonical_dto(
-        self, store: MemoryStore, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_event(db_conn, "ev-1")
-        event = store.get_event("ev-1")
-        assert isinstance(event, EpisodicEvent)
-        assert event.event_id == "ev-1"
-        assert event.event_type is EventType.FAILURE
-        assert event.entities == ["db"]
-
-    def test_get_event_returns_none_when_not_found(self, store: MemoryStore) -> None:
-        assert store.get_event("nonexistent") is None
-
-    def test_search_events_returns_canonical_dtos(
-        self, store: MemoryStore, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_event(db_conn, "ev-1")
-        _insert_event(db_conn, "ev-2", event_type="resolution")
-        hits = store.search_events(repository="repo-a", branch="main")
-        assert all(isinstance(h, EpisodicEvent) for h in hits)
-        assert {h.event_id for h in hits} == {"ev-1", "ev-2"}
-
-    def test_repository_and_branch_are_hard_filters(
-        self, store: MemoryStore, db_conn: sqlite3.Connection
-    ) -> None:
-        """An event from another repository or branch is not returned, and the retired permissive
-        empty-value fallback is not part of the canonical read."""
-        _insert_event(db_conn, "ev-keep")
-        _insert_event(db_conn, "ev-other-repo", repository="repo-b")
-        _insert_event(db_conn, "ev-other-branch", branch="release")
-        _insert_event(db_conn, "ev-unscoped", repository="", branch="")
-        hits = store.search_events(repository="repo-a", branch="main")
-        assert {h.event_id for h in hits} == {"ev-keep"}
-
-    def test_current_session_is_excluded(
-        self, store: MemoryStore, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_event(db_conn, "ev-other-session", session_id=8)
-        _insert_event(db_conn, "ev-current-session", session_id=7)
-        hits = store.search_events(
-            repository="repo-a", branch="main", exclude_session_id=7
-        )
-        assert {h.event_id for h in hits} == {"ev-other-session"}
-
-
 # ── iter_events() ─────────────────────────────────────────────────────────────
 
 
@@ -209,7 +138,7 @@ def _insert_timed_event(
 
 
 class TestIterEvents:
-    """iter_events walks the whole scope in ordered batches, independent of a limit."""
+    """iter_events walks the whole scope in ordered batches, independent of a limit (REQ-001)."""
 
     def test_batch_boundary_covers_every_row(
         self, store: MemoryStore, db_conn: sqlite3.Connection
@@ -222,8 +151,38 @@ class TestIterEvents:
         assert [e.event_id for e in events] == [
             f"ev-{i:02d}" for i in range(24, -1, -1)
         ]
-        # The 10 newest rows are all search_events would return; the walk is not bounded.
-        assert len(store.search_events(repository="repo-a", branch="main")) == 10
+        # The walk is not bounded: a batch size of 10 still returns all 25 rows.
+        assert len(events) == 25
+
+    def test_repository_and_branch_are_hard_filters(
+        self, store: MemoryStore, db_conn: sqlite3.Connection
+    ) -> None:
+        """An event from another repository or branch is not returned, and the retired permissive
+        empty-value fallback is not part of the canonical read."""
+        _insert_timed_event(db_conn, "ev-keep", event_time="2026-01-01T00:00:00")
+        _insert_timed_event(
+            db_conn,
+            "ev-other-repo",
+            event_time="2026-01-01T00:01:00",
+            repository="repo-b",
+        )
+        _insert_timed_event(
+            db_conn,
+            "ev-other-branch",
+            event_time="2026-01-01T00:02:00",
+            branch="release",
+        )
+        _insert_timed_event(
+            db_conn,
+            "ev-unscoped",
+            event_time="2026-01-01T00:03:00",
+            repository="",
+            branch="",
+        )
+        events = list(store.iter_events("repo-a", "main"))
+        assert [e.event_id for e in events] == ["ev-keep"]
+        assert isinstance(events[0], EpisodicEvent)
+        assert events[0].event_type is EventType.FAILURE
 
     def test_empty_scope_yields_nothing(
         self, store: MemoryStore, db_conn: sqlite3.Connection

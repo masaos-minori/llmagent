@@ -47,8 +47,8 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 
 ### Core and Store
 
-- `MemoryStore` read accessors (`get_event`, `search_events`, `iter_events` in `scripts/agent/memory/store.py`) return canonical events under exact `repository` and `branch` filters (a filter value that is not `None` must match the row exactly), optionally exclude one session, and order by `event_time` descending; `iter_events` walks the whole scope in ordered batches and carries no cap. Ranking belongs to retrieval.
-- `embed_dim` is owned by `MemoryStore`: a constructor argument exposed as a read-only accessor (`scripts/agent/memory/store.py`). The dimension is a fixed code-level constant from `scripts/db/store_protocols.py::get_embedding_dims()`, not a config field; the caller supplies it at construction, and the write path falls back to the same constant when it is unset. No production construction site exists in `scripts/` and this page states no wiring.
+- The `MemoryStore` read accessor `iter_events` in `scripts/agent/memory/store.py` walks every canonical event of the scope in ordered batches (`event_time` descending, then `event_id` descending) under exact `repository` and `branch` filters (a filter value that is not `None` must match the row exactly) and carries no cap. Ranking belongs to retrieval.
+- `embed_dim` is owned by `MemoryStore`: a constructor argument exposed as a read-only accessor (`scripts/agent/memory/store.py`). The dimension is a fixed code-level constant from `scripts/db/store_protocols.py::get_embedding_dims()`, not a config field; the caller supplies it at construction, and the write path falls back to the same constant when it is unset. `_build_memory_services` in `scripts/agent/factory.py` constructs `MemoryStore(embed_dim=get_embedding_dims(), ...)`, and ingestion passes the value to `save_event` as the expected embedding length.
 
 ### Retrieval and Injection
 
