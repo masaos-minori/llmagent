@@ -108,9 +108,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the empty-corpus branch of `main` to report an error and return 1 | Pending | — | — | |
-| 2 | Add regression tests for the empty folder, the missing subfolder, and the populated folder | Pending | — | — | |
-| 3 | Verify all domains, tests, lint, type, and validation gates (no deploy) | Pending | — | — | |
+| 1 | Change the empty-corpus branch of `main` to report an error and return 1 | In Progress | — | — |  |
+| 2 | Add regression tests for the empty folder, the missing subfolder, and the populated folder | In Progress | — | — |  |
+| 3 | Verify all domains, tests, lint, type, and validation gates (no deploy) | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +120,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-141459_01_tools_check_docs_consistency.py.md | 1,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -140,3 +140,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Issue Required Changes (non-zero exit on empty domain); `tools/check_docs_consistency.py` `main` `if not files:` branch | `tools/check_docs_consistency.py` | 1, 3 | AC-1, AC-2 | `tests/tools/test_check_docs_consistency_checks.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Constraints (no domain starts failing); all eight domains exit 0 on the current tree | `tools/check_docs_consistency.py` | 1, 3 | AC-1, AC-2 | `tests/tools/test_check_docs_consistency_checks.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Testing Expectations (empty and populated cases); no existing test covers the empty branch | `tests/tools/test_check_docs_consistency_checks.py` | 2, 3 | AC-3 | `tests/tools/test_check_docs_consistency_checks.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-141459 -->
