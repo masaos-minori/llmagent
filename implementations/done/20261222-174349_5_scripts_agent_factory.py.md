@@ -1,33 +1,33 @@
 ## Goal
-Give the fake HTTP manager in the starter tests a synchronous `iter_records` over its `_records` dict (REQ-002).
+Replace the false module-docstring claim `Both implement LifecycleManagerProtocol.` in `factory.py` with a router-only statement (REQ-004).
 
 ## Scope
-**Release unit**: cleanup-accessor rename
+**Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- `fake_http_mgr = AsyncMock()` carries `_records` only; `start_http_subprocess` now reads `iter_records()`.
+- The wiring `lifecycle: LifecycleManagerProtocol = _ServerLifecycleRouter(` stays as is.
 
 ## Design decisions
-- `fake_http_mgr.iter_records = MagicMock(side_effect=lambda: iter(fake_http_mgr._records.items()))` after `_records = {}`, so the `_start` side effect that fills `_records` keeps working.
+- Docstring-only edit.
 
 ## Alternatives considered
-- Replace the fake with a real manager: rejected, heavier.
+- None.
 
 ## Implementation
 ### Target file
-`tests/agent/test_startup_mcp_starter.py`
+`scripts/agent/factory.py`
 
 ### Procedure
-- Add the `iter_records` double at the fake's construction (near `fake_http_mgr._records = {}`).
+- Rewrite the docstring lines describing the two lifecycle classes: the router implements `LifecycleManagerProtocol`; the subprocess manager is its collaborator.
 
 ### Method
-- Locate by `fake_http_mgr._records = {}`; confirm `MagicMock` is imported.
+- Locate by the quoted text (`Both implement LifecycleManagerProtocol.`).
 
 ### Details
-- No assertion changes.
+- Docstring-only change; no code.
 
 ## Compatibility considerations
-N/A: no behavior change; tests only.
+N/A: no behavior change; docstring only.
 
 ## Security considerations
 N/A: no input, path, or trust boundary changes.
@@ -39,18 +39,18 @@ N/A: revert the commit.
 - `uv run pytest tests/agent/test_lifecycle.py tests/agent/test_http_lifecycle_health_check.py tests/agent/test_agent_factory.py tests/agent/test_startup_mcp_starter.py -q`; `uv run ruff check`, `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`, `PYTHONPATH=scripts uv run lint-imports`, `uv run python tools/run_validation_gates.py`; diff-cover per `rules/toolchain.md`.
 
 ## Completion criteria
-- The starter retry tests pass unchanged in assertions.
+- The docstring no longer says both classes implement the protocol.
 
 ## Out of Scope
-- Test assertions.
+- The wiring code.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `iter_records` double to the fake HTTP manager | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the module docstring to the router-only claim | Completed | 20261222-1825 | 20261222-1825 | |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-1825 | 20261222-1825 | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -64,10 +64,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-004`
 - **Source issue**: issues/20261221-020059_flowrev003_divergent-subprocess-lifecycle.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261221-222726_flowrev003_divergent-subprocess-lifecycle.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-174349
-- **Related target files**: `tests/agent/test_startup_mcp_starter.py`
+- **Related target files**: `scripts/agent/factory.py`

@@ -2,8 +2,8 @@
 
 Coordinating layer between ToolExecutor and agent/http_lifecycle.py:
   _ServerLifecycleRouter: coordinator (state tracking, cooldown, shutdown guard)
-  _SubprocessLifecycleManager: subprocess operations (start/restart/shutdown)
-Both implement LifecycleManagerProtocol.
+  _SubprocessLifecycleManager: subprocess collaborator (start/restart/shutdown)
+Only the router implements LifecycleManagerProtocol.
 """
 
 from __future__ import annotations
@@ -28,7 +28,6 @@ from agent.http_lifecycle_errors import (
 )
 from agent.http_lifecycle_process_terminator import ProcessTerminator
 from agent.lifecycle import LifecycleState, assert_valid_transition
-from agent.lifecycle_protocol import LifecycleManagerProtocol
 from agent.services.models import ProcessInfoSnapshot
 
 if TYPE_CHECKING:
@@ -65,11 +64,13 @@ class StartSuppressedError(RuntimeError):
     """Raised when a start is refused because the lifecycle router is shutting down."""
 
 
-class _SubprocessLifecycleManager(LifecycleManagerProtocol):
-    """Manages HTTP subprocess server lifecycle operations.
+class _SubprocessLifecycleManager:
+    """Subprocess collaborator of ``_ServerLifecycleRouter``.
 
-    Handles subprocess start/restart/shutdown while delegating state/cooldown
-    logic to _ServerLifecycleRouter which coordinates via this instance.
+    Handles HTTP subprocess start/restart/shutdown/verify operations on
+    ``HttpServerLifecycleManager``. It is not a ``LifecycleManagerProtocol``
+    implementation: ``ensure_ready``, cooldown, suppression, and state recording
+    live only on the router.
     """
 
     def __init__(
@@ -90,25 +91,6 @@ class _SubprocessLifecycleManager(LifecycleManagerProtocol):
             process_terminator=process_terminator
         )
 
-    async def ensure_ready(self, server_key: str) -> None:
-        """Ensure the HTTP subprocess server is running; start it if needed."""
-        cfg = self._server_configs.get(server_key)
-        if cfg is None or not _is_http_subprocess_server(cfg):
-            return
-        os_alive = self._http_mgr.verify_running(server_key)
-        if not os_alive:
-            _logger.info(
-                "Lifecycle: %r not running; starting via ensure_ready", server_key
-            )
-            await self._http_mgr.start(server_key, cfg)
-        else:
-            app_healthy = await self._http_mgr.verify_running_async(server_key, cfg)
-            if not app_healthy:
-                _logger.warning(
-                    "Lifecycle: %r OS-alive but app-unhealthy; restarting", server_key
-                )
-                await self._http_mgr.restart(server_key, cfg)
-
     async def shutdown_all(
         self, *, budget: ShutdownBudget | None = None
     ) -> list[tuple[str, TerminationOutcome]]:
@@ -125,10 +107,6 @@ class _SubprocessLifecycleManager(LifecycleManagerProtocol):
     async def shutdown_idle(self) -> None:
         """No-op for idle shutdown — only applies to stdio servers."""
 
-    def get_transport_state(self, server_key: str) -> LifecycleState:
-        """Return the current lifecycle state for a server."""
-        return LifecycleState.UNKNOWN
-
     async def start_http_subprocess(
         self,
         server_key: str,
@@ -137,12 +115,15 @@ class _SubprocessLifecycleManager(LifecycleManagerProtocol):
     ) -> subprocess.Popen[bytes] | None:
         """Start a single HTTP subprocess MCP server; returns the Popen object or None."""
         await self._http_mgr.start(server_key, cfg, shutdown_event=shutdown_event)
-        record = self._http_mgr._records.get(server_key)
+        record = next(
+            (rec for key, rec in self._http_mgr.iter_records() if key == server_key),
+            None,
+        )
         return record.process if record is not None else None
 
     def cleanup_server_resources(self, server_key: str) -> str:
         """Clean up resources for a removed MCP server. Delegates to HttpServerLifecycleManager."""
-        return self._http_mgr._cleanup_server_resources(server_key)
+        return self._http_mgr.cleanup_server_resources(server_key)
 
     def verify_running(self, server_key: str) -> bool:
         """Return whether the HTTP subprocess server is running; delegates to HttpServerLifecycleManager."""

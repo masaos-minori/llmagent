@@ -993,6 +993,90 @@ class TestEntryWorkFailureIsNotRetried:
         statuses = orch._state_store._db.fetchall("SELECT status FROM tasks")
         assert statuses[0]["status"] == "halted"
 
+    @pytest.mark.asyncio
+    async def test_prep_failure_halted_write_error_does_not_replace_the_halt(
+        self, tmp_path, monkeypatch, caplog
+    ) -> None:
+        """A DB error from the prep-failure halted write is logged and the halt still routes."""
+        import logging
+        import sqlite3
+
+        from agent.workflow.state_store import StateStore
+        from agent.workflow.workflow_engine import WorkflowEngine
+        from db.config import DbConfig
+        from db.create_schema import create_workflow_schema
+
+        cfg = DbConfig(
+            rag_db_path=str(tmp_path / "rag.sqlite"),
+            session_db_path=str(tmp_path / "session.sqlite"),
+            workflow_db_path=str(tmp_path / "workflow.sqlite"),
+        )
+        create_workflow_schema(db_config=cfg)
+
+        class FailingHaltStore(StateStore):
+            def __init__(self, *, db_config: DbConfig) -> None:
+                super().__init__(db_config=cfg)
+
+            def update_task_status(self, task_id: str, status: str, *args, **kwargs):
+                if status == "halted":
+                    raise sqlite3.OperationalError("database is locked")
+                return super().update_task_status(task_id, status, *args, **kwargs)
+
+        monkeypatch.setattr("agent.orchestrator.StateStore", FailingHaltStore)
+        monkeypatch.setattr(
+            "agent.workflow_engine_adapter.WorkflowEngine", WorkflowEngine
+        )
+        ctx = _make_ctx()
+        _wire_entry_services(ctx)
+        monkeypatch.setattr(
+            "agent.workflow_engine_adapter.classify_and_inject_mode", AsyncMock()
+        )
+
+        on_error = MagicMock()
+        orch = _make_orchestrator(ctx, on_error=on_error)
+
+        async def _raise_history_error(*, boundary: object) -> None:
+            raise HistoryCompressionError("context compression failed")
+
+        orch._conversation_manager.handle_history_compression = _raise_history_error
+
+        stages = [
+            StageDefinition(id="plan", timeout_sec=5, retryable=False),
+            StageDefinition(id="execute", timeout_sec=60, retryable=True),
+            StageDefinition(id="verify", timeout_sec=5, retryable=False),
+        ]
+        policy = RetryPolicy(max_attempts=3, retry_wait_sec=0, retry_on=("exception",))
+        orch._workflow_def = WorkflowDef(
+            name="default", version="1.0.0", stages=stages, retry_policy=policy
+        )
+        orch._workflow_adapter._workflow_engine._wdef = orch._workflow_def
+
+        with (
+            caplog.at_level(logging.ERROR, logger="agent.workflow_engine_adapter"),
+            patch.object(
+                orch._workflow_adapter,
+                "_activate_workflow",
+                side_effect=lambda ctx_obj, task: None,
+            ),
+            patch.object(
+                orch._workflow_adapter,
+                "deactivate_workflow",
+                side_effect=lambda ctx_obj: None,
+            ),
+        ):
+            _answer, error_kind, _partial = await orch._workflow_adapter.execute_turn(
+                "boom entry", 0.0, "", boundary=ctx.boundary
+            )
+
+        # The halt routed: typed kind, handler ran, cause chain reaches the prep failure.
+        assert error_kind == "workflow_halted"
+        assert on_error.call_count == 1
+        halt = on_error.call_args[0][0]
+        assert isinstance(halt, WorkflowHaltError)
+        assert isinstance(halt.__cause__, HistoryCompressionError)
+        # The write failure is logged by the guard (not the exit-status writer's message).
+        assert any("after turn-entry failure" in r.getMessage() for r in caplog.records)
+
 
 # ── entry work runs outside the execute-stage timeout (AC-4 / REQ-006) ────────
 

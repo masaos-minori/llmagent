@@ -140,11 +140,11 @@ Validation quality baseline (Step 5): tree clean against `master`, so `diff-cove
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Promote the cleanup accessor (`scripts/agent/http_lifecycle.py`, `scripts/agent/http_lifecycle_health_checker.py`) | In Progress | — | — |  |
-| 2 | Phase 2: Narrow the subprocess manager (`scripts/agent/lifecycle_router.py`) | In Progress | — | — |  |
-| 3 | Phase 3: Fix the contract claims (`scripts/agent/lifecycle_protocol.py`, `scripts/agent/factory.py`) | In Progress | — | — |  |
-| 4 | Phase 4: Test updates (`tests/agent/test_lifecycle.py`) | In Progress | — | — |  |
-| 5 | Phase 5: Verification and deployment hand-off | Pending | — | — | |
+| 1 | Phase 1: Promote the cleanup accessor (`scripts/agent/http_lifecycle.py`, `scripts/agent/http_lifecycle_health_checker.py`) | Completed | — | 20261222-1825 |  |
+| 2 | Phase 2: Narrow the subprocess manager (`scripts/agent/lifecycle_router.py`) | Completed | — | 20261222-1825 |  |
+| 3 | Phase 3: Fix the contract claims (`scripts/agent/lifecycle_protocol.py`, `scripts/agent/factory.py`) | Completed | — | 20261222-1825 |  |
+| 4 | Phase 4: Test updates (`tests/agent/test_lifecycle.py`) | Completed | — | 20261222-1825 |  |
+| 5 | Phase 5: Verification and deployment hand-off | Pending | — | — | Verification done 20261222-1825; deployment not executed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -154,15 +154,15 @@ Validation quality baseline (Step 5): tree clean against `master`, so `diff-cove
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-174349_1_scripts_agent_lifecycle_router.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261222-174349_2_scripts_agent_http_lifecycle.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261222-174349_3_scripts_agent_http_lifecycle_health_checker.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261222-174349_4_scripts_agent_lifecycle_protocol.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261222-174349_5_scripts_agent_factory.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261222-174349_6_tests_agent_test_lifecycle.py.md | 4,5 | Procedure | Pending | — | — |
-| implementations/20261222-174349_7_tests_agent_test_http_lifecycle_health_check.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261222-174349_8_tests_agent_test_agent_factory.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261222-174349_9_tests_agent_test_startup_mcp_starter.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261222-174349_1_scripts_agent_lifecycle_router.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261222-174349_2_scripts_agent_http_lifecycle.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261222-174349_3_scripts_agent_http_lifecycle_health_checker.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261222-174349_4_scripts_agent_lifecycle_protocol.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261222-174349_5_scripts_agent_factory.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261222-174349_6_tests_agent_test_lifecycle.py.md | 4,5 | Procedure | Completed | — | — |
+| implementations/20261222-174349_7_tests_agent_test_http_lifecycle_health_check.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-174349_8_tests_agent_test_agent_factory.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-174349_9_tests_agent_test_startup_mcp_starter.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

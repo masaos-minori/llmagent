@@ -166,7 +166,7 @@ class TestHealthPollClientLifecycle:
 
         with (
             patch.object(hc_module.httpx, "AsyncClient", side_effect=_factory),
-            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(mgr, "cleanup_server_resources", return_value=""),
             patch.object(
                 mgr._process_terminator,
                 "terminate_with_timeout",
@@ -201,7 +201,7 @@ class TestHealthPollClientLifecycle:
 
         with patch.object(hc_module.httpx, "AsyncClient", side_effect=_factory):
             with (
-                patch.object(mgr, "_cleanup_server_resources", return_value=""),
+                patch.object(mgr, "cleanup_server_resources", return_value=""),
                 patch.object(
                     mgr._process_terminator,
                     "terminate_with_timeout",
@@ -339,7 +339,7 @@ class TestStartupPollWithDistinctServerToken:
         with (
             patch.object(hc_module.httpx, "AsyncClient", _asgi_client_factory(app)),
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
-            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(mgr, "cleanup_server_resources", return_value=""),
             patch.object(
                 mgr._process_terminator,
                 "terminate_with_timeout",
@@ -534,7 +534,7 @@ class TestReportBasedReadiness:
         with (
             respx.mock as router,
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
-            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(mgr, "cleanup_server_resources", return_value=""),
             patch.object(
                 mgr._process_terminator,
                 "terminate_with_timeout",
@@ -565,7 +565,7 @@ class TestReportBasedReadiness:
             patch.object(
                 hl_module, "required_capability_or_none", return_value="github.api"
             ),
-            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(mgr, "cleanup_server_resources", return_value=""),
             patch.object(
                 mgr._process_terminator,
                 "terminate_with_timeout",
@@ -594,7 +594,7 @@ class TestReportBasedReadiness:
         with (
             respx.mock as router,
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
-            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(mgr, "cleanup_server_resources", return_value=""),
             patch.object(
                 mgr._process_terminator,
                 "terminate_with_timeout",
@@ -624,7 +624,7 @@ class TestReportBasedReadiness:
         with (
             respx.mock as router,
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
-            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(mgr, "cleanup_server_resources", return_value=""),
             patch.object(
                 mgr._process_terminator,
                 "terminate_with_timeout",
@@ -672,7 +672,7 @@ class TestTimeoutReasonNamesTheRequiredCapability:
                 return_value=required_capability,
             ),
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
-            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(mgr, "cleanup_server_resources", return_value=""),
             patch.object(
                 mgr._process_terminator,
                 "terminate_with_timeout",
@@ -702,7 +702,7 @@ class TestTimeoutReasonNamesTheRequiredCapability:
                 hl_module, "required_capability_or_none", return_value="shell.execution"
             ),
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
-            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(mgr, "cleanup_server_resources", return_value=""),
             patch.object(
                 mgr._process_terminator,
                 "terminate_with_timeout",
@@ -888,7 +888,7 @@ class TestPerServerTimeoutAndDeadlineCap:
 
         with (
             patch.object(hc_module.httpx, "AsyncClient", side_effect=_factory),
-            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(mgr, "cleanup_server_resources", return_value=""),
         ):
             await mgr._health_poll_until_ready(
                 "srv", cfg, proc, deadline=time.monotonic() + 100, shutdown_event=None
@@ -944,7 +944,7 @@ class TestPerServerTimeoutAndDeadlineCap:
             patch.object(hc_module, "interruptible_sleep", _advance),
             patch.object(hc_module.httpx, "AsyncClient", lambda *a, **k: client),
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
-            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(mgr, "cleanup_server_resources", return_value=""),
             patch.object(
                 mgr._process_terminator,
                 "terminate_with_timeout",
@@ -1140,7 +1140,7 @@ class TestRedactBeforeTruncate:
                 "AsyncClient",
                 lambda *a, **k: _RecordingAsyncClient(**k),
             ),
-            patch.object(mgr, "_cleanup_server_resources", return_value=stderr_full),
+            patch.object(mgr, "cleanup_server_resources", return_value=stderr_full),
             patch.object(
                 mgr._process_terminator,
                 "terminate_with_timeout",
@@ -1179,7 +1179,7 @@ class TestHealthPathTerminationWindow:
 
         with (
             patch.object(hl_module, "HEALTH_POLL_INTERVAL_SEC", 0.01),
-            patch.object(mgr, "_cleanup_server_resources", return_value=""),
+            patch.object(mgr, "cleanup_server_resources", return_value=""),
             patch.object(mgr._process_terminator, "terminate_with_timeout", term),
             pytest.raises(HttpStartupError),
         ):

@@ -8,8 +8,8 @@ REPL instance state directly.
 
 Lifecycle classes live in agent/lifecycle_router.py:
   _ServerLifecycleRouter — coordinator (state tracking, cooldown, shutdown guard)
-  _SubprocessLifecycleManager — subprocess operations (start/restart/shutdown)
-Both implement LifecycleManagerProtocol.
+  _SubprocessLifecycleManager — subprocess collaborator (start/restart/shutdown)
+Only the router implements LifecycleManagerProtocol.
 """
 
 from __future__ import annotations

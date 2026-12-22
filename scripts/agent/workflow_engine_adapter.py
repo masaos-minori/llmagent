@@ -253,9 +253,18 @@ class WorkflowEngineAdapter:
                 # existing halt handler so on_error receives a WorkflowHaltError
                 # — identical end state to a stage halt.
                 if task.task_id:
-                    await run_store_call(
-                        self._state_store.update_task_status, task.task_id, "halted"
-                    )
+                    try:
+                        await run_store_call(
+                            self._state_store.update_task_status,
+                            task.task_id,
+                            "halted",
+                        )
+                    except Exception as write_exc:  # noqa: BLE001 — marking the task halted is best-effort; a status-write failure must not replace the routed WorkflowHaltError
+                        logger.error(
+                            "Failed to record halted status for task %s after turn-entry failure: %s",
+                            task.task_id,
+                            write_exc,
+                        )
                 raise WorkflowHaltError(
                     f"Turn-entry preparation failed: {prepared_exc}"
                 ) from prepared_exc

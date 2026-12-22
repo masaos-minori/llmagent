@@ -210,6 +210,9 @@ class TestEnsureReadySubprocess:
         mock_mgr = _AsyncMock()
         mock_mgr.verify_running = MagicMock(return_value=False)
         mock_mgr._records = {}
+        mock_mgr.iter_records = MagicMock(
+            side_effect=lambda: iter(mock_mgr._records.items())
+        )
         mgr._subprocess_mgr._http_mgr = mock_mgr
         await mgr.ensure_ready("srv")
         mock_mgr.start.assert_awaited_once()
@@ -1395,7 +1398,7 @@ class TestCleanupServerResources:
         mgr._stderr_files["srv"] = MagicMock()
         mgr._stderr_log_manager._log_paths["srv"] = "/tmp/test.log"
 
-        result = mgr._cleanup_server_resources("srv")
+        result = mgr.cleanup_server_resources("srv")
 
         assert "srv" not in mgr._last_health_check
         assert "srv" not in mgr._stderr_files
@@ -1408,7 +1411,7 @@ class TestCleanupServerResources:
         mgr._stderr_files["srv"] = mock_fh
         mgr._stderr_log_manager._log_paths["srv"] = "/tmp/test.log"
 
-        mgr._cleanup_server_resources("srv")
+        mgr.cleanup_server_resources("srv")
 
         mock_fh.close.assert_called_once_with()
 
@@ -1417,14 +1420,14 @@ class TestCleanupServerResources:
         mgr._stderr_files["srv"] = MagicMock()
         mgr._stderr_log_manager._log_paths["srv"] = "/tmp/test.log"
 
-        result = mgr._cleanup_server_resources("srv")
+        result = mgr.cleanup_server_resources("srv")
 
         assert result == ""
 
     def test_graceful_on_missing_keys(self) -> None:
         mgr = HttpServerLifecycleManager()
 
-        result = mgr._cleanup_server_resources("nonexistent")
+        result = mgr.cleanup_server_resources("nonexistent")
 
         assert result == ""
 
@@ -1532,66 +1535,6 @@ class TestSubprocessManagerGuardAndDelegation:
     """Characterization tests for _SubprocessLifecycleManager guards and delegation."""
 
     @pytest.mark.asyncio
-    async def test_ensure_ready_ignores_non_subprocess_server(self) -> None:
-        mgr = _SubprocessLifecycleManager({"web": _http_cfg()}, _mock_tool_executor())
-        start = AsyncMock()
-        mgr._http_mgr.start = start
-
-        await mgr.ensure_ready("web")
-
-        start.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_ensure_ready_ignores_unknown_server_key(self) -> None:
-        mgr = _SubprocessLifecycleManager({}, _mock_tool_executor())
-        start = AsyncMock()
-        mgr._http_mgr.start = start
-
-        await mgr.ensure_ready("missing")
-
-        start.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_ensure_ready_starts_when_os_not_alive(self) -> None:
-        cfg = _http_subprocess_cfg()
-        mgr = _SubprocessLifecycleManager({"s": cfg}, _mock_tool_executor())
-        mgr._http_mgr.verify_running = MagicMock(return_value=False)
-        start = AsyncMock()
-        mgr._http_mgr.start = start
-
-        await mgr.ensure_ready("s")
-
-        start.assert_awaited_once_with("s", cfg)
-
-    @pytest.mark.asyncio
-    async def test_ensure_ready_restarts_when_os_alive_but_app_unhealthy(self) -> None:
-        cfg = _http_subprocess_cfg()
-        mgr = _SubprocessLifecycleManager({"s": cfg}, _mock_tool_executor())
-        mgr._http_mgr.verify_running = MagicMock(return_value=True)
-        mgr._http_mgr.verify_running_async = AsyncMock(return_value=False)
-        restart = AsyncMock()
-        mgr._http_mgr.restart = restart
-
-        await mgr.ensure_ready("s")
-
-        restart.assert_awaited_once_with("s", cfg)
-
-    @pytest.mark.asyncio
-    async def test_ensure_ready_does_nothing_when_os_alive_and_app_healthy(
-        self,
-    ) -> None:
-        cfg = _http_subprocess_cfg()
-        mgr = _SubprocessLifecycleManager({"s": cfg}, _mock_tool_executor())
-        mgr._http_mgr.verify_running = MagicMock(return_value=True)
-        mgr._http_mgr.verify_running_async = AsyncMock(return_value=True)
-        restart = AsyncMock()
-        mgr._http_mgr.restart = restart
-
-        await mgr.ensure_ready("s")
-
-        restart.assert_not_awaited()
-
-    @pytest.mark.asyncio
     async def test_restart_ignores_unknown_server_key(self) -> None:
         mgr = _SubprocessLifecycleManager({}, _mock_tool_executor())
         restart = AsyncMock()
@@ -1601,19 +1544,12 @@ class TestSubprocessManagerGuardAndDelegation:
 
         restart.assert_not_awaited()
 
-    def test_get_transport_state_returns_unknown(self) -> None:
-        mgr = _SubprocessLifecycleManager(
-            {"s": _http_subprocess_cfg()}, _mock_tool_executor()
-        )
-
-        assert mgr.get_transport_state("s") is LifecycleState.UNKNOWN
-
     def test_cleanup_server_resources_delegates(self) -> None:
         mgr = _SubprocessLifecycleManager(
             {"s": _http_subprocess_cfg()}, _mock_tool_executor()
         )
         cleanup = MagicMock(return_value="cleaned s")
-        mgr._http_mgr._cleanup_server_resources = cleanup
+        mgr._http_mgr.cleanup_server_resources = cleanup
 
         assert mgr.cleanup_server_resources("s") == "cleaned s"
         cleanup.assert_called_once_with("s")

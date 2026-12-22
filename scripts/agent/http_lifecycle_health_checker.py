@@ -192,7 +192,7 @@ class HealthChecker:
             last_report: HealthReport | None = None
             while time.monotonic() < deadline:
                 if proc.poll() is not None:
-                    stderr_full = manager._cleanup_server_resources(server_key)
+                    stderr_full = manager.cleanup_server_resources(server_key)
                     logger.error(
                         "Lifecycle: %r exited early; stderr (%s chars): %s",
                         server_key,
@@ -235,7 +235,7 @@ class HealthChecker:
                         manager, server_key, proc, terminate_timeout_sec
                     )
                     if outcome.confirmed:
-                        stderr_full = manager._cleanup_server_resources(server_key)
+                        stderr_full = manager.cleanup_server_resources(server_key)
                         manager._raise_startup_failure(
                             server_key, "shutdown requested", stderr_full
                         )
@@ -259,7 +259,7 @@ class HealthChecker:
                 last_report,
             )
             if outcome.confirmed:
-                stderr_full = manager._cleanup_server_resources(server_key)
+                stderr_full = manager.cleanup_server_resources(server_key)
                 manager._raise_startup_failure(server_key, timeout_reason, stderr_full)
             else:
                 stderr_full = manager._stderr_log_manager.read_tail(server_key).decode(

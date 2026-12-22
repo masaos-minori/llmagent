@@ -375,6 +375,9 @@ def _make_router(
     router._subprocess_mgr = subprocess_mgr
     subprocess_mgr._http_mgr = AsyncMock()
     subprocess_mgr._http_mgr._records = {}
+    subprocess_mgr._http_mgr.iter_records = MagicMock(
+        side_effect=lambda: iter(subprocess_mgr._http_mgr._records.items())
+    )
     subprocess_mgr._http_mgr.shutdown_all = AsyncMock(return_value=[])
     return router, subprocess_mgr
 
@@ -438,6 +441,9 @@ def _make_router_with_mock_mgr(
     mock_mgr = AsyncMock()
     mock_mgr.verify_running = MagicMock(return_value=verify_running_result)
     mock_mgr._records = {}
+    mock_mgr.iter_records = MagicMock(
+        side_effect=lambda: iter(mock_mgr._records.items())
+    )
     router._subprocess_mgr._http_mgr = mock_mgr
     return router, mock_mgr
 
@@ -764,7 +770,7 @@ class TestRouterCleanupDelegation:
     def test_cleanup_server_resources_delegates_to_http_manager(self) -> None:
         router, subprocess_mgr = _make_router()
         cleanup = MagicMock(return_value="cleaned srv")
-        subprocess_mgr._http_mgr._cleanup_server_resources = cleanup
+        subprocess_mgr._http_mgr.cleanup_server_resources = cleanup
 
         assert router.cleanup_server_resources("srv") == "cleaned srv"
         cleanup.assert_called_once_with("srv")

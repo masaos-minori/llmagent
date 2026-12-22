@@ -165,7 +165,7 @@ class HttpServerLifecycleManager:
         self._last_health_check.pop(server_key, None)
         self._last_health_result.pop(server_key, None)
 
-    def _cleanup_server_resources(self, server_key: str) -> str:
+    def cleanup_server_resources(self, server_key: str) -> str:
         """Read stderr tail, close stderr file handle, and remove tracking data for a server."""
         stderr_content = self._stderr_log_manager.read_tail(server_key).decode(
             errors="replace"
@@ -420,7 +420,7 @@ class HttpServerLifecycleManager:
         )
         record.last_outcome = outcome
         if outcome.confirmed:
-            stderr_full = self._cleanup_server_resources(server_key)
+            stderr_full = self.cleanup_server_resources(server_key)
             self._records.pop(server_key, None)
         else:
             stderr_full = self._stderr_log_manager.read_tail(server_key).decode(

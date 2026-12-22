@@ -56,9 +56,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Narrow `_SubprocessLifecycleManager` in `lifecycle_router.py` (delete the two methods, drop the base, update docstrings) | Pending | — | — | |
-| 2 | Switch the record lookup to `iter_records` and the cleanup delegation to the public name | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Narrow `_SubprocessLifecycleManager` in `lifecycle_router.py` (delete the two methods, drop the base, update docstrings) | Completed | 20261222-1825 | 20261222-1825 | |
+| 2 | Switch the record lookup to `iter_records` and the cleanup delegation to the public name | Completed | 20261222-1825 | 20261222-1825 | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-1825 | 20261222-1825 | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -4,7 +4,7 @@ LifecycleManager protocol types for structural subtyping.
 
 Two protocols:
   LifecycleManagerProtocol — shared methods implemented by HTTP lifecycle managers
-    Implementations: _ServerLifecycleRouter (coordinator), _SubprocessLifecycleManager (subprocess operations)
+    Implementation: _ServerLifecycleRouter (the only implementation; its subprocess collaborator is _SubprocessLifecycleManager)
   HttpLifecycleProtocol    — HTTP-only: start_http_subprocess
 """
 
@@ -28,9 +28,9 @@ if TYPE_CHECKING:
 class LifecycleManagerProtocol(Protocol):
     """Protocol for MCP server lifecycle managers.
 
-    _ServerLifecycleRouter in lifecycle_router.py is the coordinator implementation.
-    _SubprocessLifecycleManager in lifecycle_router.py is the subprocess operations implementation.
-    HttpServerLifecycleManager is the low-level subprocess manager they delegate to.
+    _ServerLifecycleRouter in lifecycle_router.py is the only implementation.
+    _SubprocessLifecycleManager (its collaborator) and HttpServerLifecycleManager are
+    not protocol implementations; the router delegates subprocess operations to them.
     """
 
     async def ensure_ready(self, server_key: str) -> None:

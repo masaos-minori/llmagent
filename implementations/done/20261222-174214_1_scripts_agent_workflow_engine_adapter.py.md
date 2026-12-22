@@ -60,9 +60,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Guard the prep-failure `halted` write in `_run_turn_entry` with a logged best-effort `except Exception` | Pending | — | — | |
-| 2 | Add the failure-injection test next to `TestEntryWorkFailureIsNotRetried` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, lint-imports, fast gates, diff-cover | Pending | — | — | |
+| 1 | Guard the prep-failure `halted` write in `_run_turn_entry` with a logged best-effort `except Exception` | Completed | 20261222-175426 | 20261222-175426 | Files: scripts/agent/workflow_engine_adapter.py, tests/agent/test_orchestrator.py; new test fails without the guard; diff-cover 100%; docs N/A (Plan) |
+| 2 | Add the failure-injection test next to `TestEntryWorkFailureIsNotRetried` | Completed | 20261222-175426 | 20261222-175426 | Files: scripts/agent/workflow_engine_adapter.py, tests/agent/test_orchestrator.py; new test fails without the guard; diff-cover 100%; docs N/A (Plan) |
+| 3 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, lint-imports, fast gates, diff-cover | Completed | 20261222-175426 | 20261222-175426 | Files: scripts/agent/workflow_engine_adapter.py, tests/agent/test_orchestrator.py; new test fails without the guard; diff-cover 100%; docs N/A (Plan) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

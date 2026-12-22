@@ -438,6 +438,9 @@ def _real_router_ctx(failures):
     router = _ServerLifecycleRouter({"srv": cfg}, MagicMock())
     fake_http_mgr = AsyncMock()
     fake_http_mgr._records = {}
+    fake_http_mgr.iter_records = MagicMock(
+        side_effect=lambda: iter(fake_http_mgr._records.items())
+    )
     proc = MagicMock(spec=subprocess.Popen)
     record = ManagedProcessRecord(
         process=proc,

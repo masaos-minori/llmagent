@@ -50,8 +50,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the module and class docstrings to the router-only implementation list | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the module and class docstrings to the router-only implementation list | Completed | 20261222-1825 | 20261222-1825 | |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-1825 | 20261222-1825 | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

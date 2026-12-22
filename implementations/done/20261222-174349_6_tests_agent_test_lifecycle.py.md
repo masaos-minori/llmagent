@@ -52,9 +52,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the manager-direct `ensure_ready` and `get_transport_state` tests | Pending | — | — | |
-| 2 | Switch the cleanup pins to the public name | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the manager-direct `ensure_ready` and `get_transport_state` tests | Completed | 20261222-1825 | 20261222-1825 | |
+| 2 | Switch the cleanup pins to the public name | Completed | 20261222-1825 | 20261222-1825 | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-1825 | 20261222-1825 | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
