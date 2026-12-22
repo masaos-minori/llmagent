@@ -126,8 +126,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Runner deletion (sort/return, helper accumulations, import trim) | In Progress | — | — |  |
-| 2 | Test reader sites rewritten to `collected`; ordering pins held in round-completion module | In Progress | — | — |  |
+| 1 | Runner deletion (sort/return, helper accumulations, import trim) | Completed | — | 20261222-201035 |  |
+| 2 | Test reader sites rewritten to `collected`; ordering pins held in round-completion module | Completed | — | 20261222-201035 |  |
 | 3 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -138,8 +138,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-171501_1_scripts_agent_tool_runner.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-171501_3_tests_agent_test_tool_round_completion.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-171501_1_scripts_agent_tool_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-171501_3_tests_agent_test_tool_round_completion.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

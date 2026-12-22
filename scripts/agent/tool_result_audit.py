@@ -40,6 +40,10 @@ from agent.tool_result_formatter import mask_args
 if TYPE_CHECKING:
     from agent.context import AgentContext
 
+# One length for the CLI display threshold, the tool-result log cap and the audit slice, so
+# the three cannot drift apart.
+TOOL_RESULT_MAX_CHARS = 500
+
 
 def record_tool_intent(
     ctx: AgentContext,
@@ -151,7 +155,7 @@ async def record_transport_failure(
             session_id=getattr(ctx.session, "session_id", None),
             tool_name=name,
             server_key=result.server_key or "",
-            error_msg=result.output[:500],
+            error_msg=result.output[:TOOL_RESULT_MAX_CHARS],
             call_id=call_id,
             request_id=result.request_id,
             task_id=ctx.workflow.current_task_id or "",

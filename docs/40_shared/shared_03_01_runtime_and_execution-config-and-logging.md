@@ -72,9 +72,9 @@ The production configuration validator (`ProductionConfigValidator`) lives in th
 - **Configuration validation messages:** shared-layer validation errors carry the field name, expected type, received type name, and a safe category; they never contain the configured value.
 
 - **Known Limitations — value-based coverage:** `_RedactionFilter` redacts only `Bearer <token>`-pattern matches and exact matches against values registered via `register_secret()`; it rewrites `record.msg` for those matches and does not parse or scrub arbitrary log bodies. Coverage is therefore limited to Bearer headers and registered secrets.
-- **Tool-result pass-through:** full-text tool results emitted from `tool_runner._emit_tool_result` flow through the same filter unchanged, except for any registered secret that happens to appear in the message. The filter never regex-masks the result body itself.
-- **Residual gap:** an unregistered secret embedded in a tool response body (for example an API key returned in a JSON payload) is written to the log file unmasked. This is an inherent limitation of value-based redaction, not a code defect.
-- **Why tool results are not regex-masked:** tool results must reach the LLM intact, so they cannot be masked in the log path without also corrupting what the LLM sees.
+- **Tool-result log line:** `tool_runner._emit_tool_result` logs a result longer than `TOOL_RESULT_MAX_CHARS` as a pattern-masked excerpt capped at that length, never the full text. The masking uses the `agent.secrets_masker` patterns and runs before the cap; the registered-secret and `Bearer` filter still applies on top.
+- **Residual gap:** an unregistered secret that no `agent.secrets_masker` pattern recognizes, inside the capped excerpt (for example a bare API key returned in a JSON payload), is still written to the log file unmasked. This is an inherent limitation of pattern-based redaction, not a code defect.
+- **Why only the logged copy is masked:** tool results must reach the LLM intact, so the LLM copy is never masked; only the copy written to the log is masked and capped.
 - **Extending coverage:** registering additional high-value secrets via `register_secret()` extends redaction coverage.
 
 ### Logging-port decision (2026-12-21)

@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the three tool-result bullets (pass-through, residual gap, why not regex-masked) | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`, `check_docs_consistency.py --domain agent`, `tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Rewrite the three tool-result bullets (pass-through, residual gap, why not regex-masked) | Completed | 20261222-195718 | 20261222-195718 | Files: docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`, `check_docs_consistency.py --domain agent`, `tools/run_validation_gates.py`) | Completed | 20261222-195718 | 20261222-195718 | full suite + diff-cover pass; targeted test_tool_runner 128 passed; mypy/lint-imports/bandit/check_docstrings clean; docs checker No issues; gates: only expected detect_stale_references on the procedure itself (deleted symbol it describes) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

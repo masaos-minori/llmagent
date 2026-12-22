@@ -65,9 +65,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the sort, the `call_order` map, and the returned lists from `_execute_with_dag`, `_run_plan_batches`, and `_run_group_calls`; add the docstring ownership sentence; trim the `typing.Any` import | Pending | — | — | |
-| 2 | Convert the 21 return-value reader sites in `tests/agent/test_tool_runner.py` to `collected` reads and remove the runner-side ordering assertions | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, lint-imports, fast gates, diff-cover | Pending | — | — | |
+| 1 | Remove the sort, the `call_order` map, and the returned lists from `_execute_with_dag`, `_run_plan_batches`, and `_run_group_calls`; add the docstring ownership sentence; trim the `typing.Any` import | Completed | 20261222-201031 | 20261222-201031 | Files: scripts/agent/tool_runner.py, tests/agent/test_tool_runner.py |
+| 2 | Convert the 21 return-value reader sites in `tests/agent/test_tool_runner.py` to `collected` reads and remove the runner-side ordering assertions | Completed | 20261222-201031 | 20261222-201031 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, lint-imports, fast gates, diff-cover | Completed | 20261222-201031 | 20261222-201031 | full suite + diff-cover pass; tool_runner/round_completion 140 passed; ruff, mypy, lint-imports, bandit, gates clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

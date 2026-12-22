@@ -50,8 +50,8 @@ N/A: no change to revert.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm the existing declared-order pins still pass and cover the out-of-order input case; make no edit | Pending | — | — | |
-| 2 | Run the targeted pytest and the fast gates (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Confirm the existing declared-order pins still pass and cover the out-of-order input case; make no edit | Completed | 20261222-201030 | 20261222-201030 | No edit: tests/agent/test_tool_round_completion.py passes unchanged (12 tests), declared-order pins confirmed |
+| 2 | Run the targeted pytest and the fast gates (`rules/toolchain.md`) | Completed | 20261222-201030 | 20261222-201030 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

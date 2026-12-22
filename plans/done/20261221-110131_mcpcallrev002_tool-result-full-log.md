@@ -137,10 +137,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Shared constant in tool_result_audit | In Progress | — | — |  |
-| 2 | Emitter rewrite (capped masked INFO) | In Progress | — | — |  |
-| 3 | Test pin rewrite | In Progress | — | — |  |
-| 4 | Docs sentence update | In Progress | — | — |  |
+| 1 | Shared constant in tool_result_audit | Completed | — | 20261222-195732 |  |
+| 2 | Emitter rewrite (capped masked INFO) | Completed | — | 20261222-195732 |  |
+| 3 | Test pin rewrite | Completed | — | 20261222-195732 |  |
+| 4 | Docs sentence update | Completed | — | 20261222-195732 |  |
 | 5 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -151,9 +151,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-171256_1_scripts_agent_tool_result_audit.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-171256_2_scripts_agent_tool_runner.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-171256_4_docs_40_shared_shared_03_01_runtime_and_execution-config-and-logging.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261222-171256_1_scripts_agent_tool_result_audit.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-171256_2_scripts_agent_tool_runner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-171256_4_docs_40_shared_shared_03_01_runtime_and_execution-config-and-logging.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

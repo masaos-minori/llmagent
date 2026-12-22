@@ -62,9 +62,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite `_emit_tool_result` to log the masked, capped line and read the shared constant | Pending | — | — | |
-| 2 | Rewrite the `TestLongResultDisplay` log pin and add the masked, capped and straddling-token tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, lint-imports, fast gates, diff-cover | Pending | — | — | |
+| 1 | Rewrite `_emit_tool_result` to log the masked, capped line and read the shared constant | Completed | 20261222-195718 | 20261222-195718 | Files: scripts/agent/tool_runner.py, tests/agent/test_tool_runner.py |
+| 2 | Rewrite the `TestLongResultDisplay` log pin and add the masked, capped and straddling-token tests | Completed | 20261222-195718 | 20261222-195718 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`): targeted pytest, ruff, mypy, lint-imports, fast gates, diff-cover | Completed | 20261222-195718 | 20261222-195718 | full suite + diff-cover pass; targeted test_tool_runner 128 passed; mypy/lint-imports/bandit/check_docstrings clean; docs checker No issues; gates: only expected detect_stale_references on the procedure itself (deleted symbol it describes) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

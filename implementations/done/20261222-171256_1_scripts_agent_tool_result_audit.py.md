@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Define `TOOL_RESULT_MAX_CHARS` (new) and use it in `record_transport_failure` | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`): `tests/agent/test_tool_result_audit.py`, ruff, mypy, fast gates | Pending | — | — | |
+| 1 | Define `TOOL_RESULT_MAX_CHARS` (new) and use it in `record_transport_failure` | Completed | 20261222-195718 | 20261222-195718 | Files: scripts/agent/tool_result_audit.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`): `tests/agent/test_tool_result_audit.py`, ruff, mypy, fast gates | Completed | 20261222-195718 | 20261222-195718 | full suite + diff-cover pass; targeted test_tool_runner 128 passed; mypy/lint-imports/bandit/check_docstrings clean; docs checker No issues; gates: only expected detect_stale_references on the procedure itself (deleted symbol it describes) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

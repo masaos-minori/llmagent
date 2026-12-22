@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from audit_store.client import AuditUnavailableError
@@ -28,6 +28,7 @@ from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolCallResult
 from shared.write_outcome import CONFIRMED_NOT_APPLIED
 
+from agent.secrets_masker import mask_secrets
 from agent.tool_call_identity import (
     _classify_retry_class,
     _logical_call_id,
@@ -46,6 +47,7 @@ from agent.tool_policy import (
 )
 from agent.tool_preparation import PreparedToolCall, prepare_tool_calls
 from agent.tool_result_audit import (
+    TOOL_RESULT_MAX_CHARS,
     classify_completion_audit_failure,
     record_tool_exec,
     record_tool_intent,
@@ -75,8 +77,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# Display threshold: results longer than this are shown as line/char counts
-_TOOL_RESULT_MAX_CHARS = 500
 
 # The closed code an intent-phase failure maps to (owner decision of 2026-12-06): no new code
 # is registered in scripts/audit_store/events.py, which is outside the Plan's frozen target
@@ -195,22 +195,20 @@ async def _run_group_calls(
     guard: ToolLoopGuard,
     collected: dict[str, tuple],
     dispatched: set[str],
-) -> list[Any]:
+) -> None:
     """Execute one group of tool calls, sequentially when serialize=True, gathered otherwise.
 
-    A sequential group ends early once the guard's empty-result scan trips.
+    Every result lands in ``collected``; nothing is returned. A sequential group ends
+    early once the guard's empty-result scan trips.
     """
     if serialize:
-        results: list[Any] = []
         for pc in group:
-            results.append(await _recorded_call(ctx, pc, guard, collected, dispatched))
+            await _recorded_call(ctx, pc, guard, collected, dispatched)
             if guard.scan_empty_result_repeat():
                 break
-        return results
-    return list(
-        await asyncio.gather(
-            *(_recorded_call(ctx, pc, guard, collected, dispatched) for pc in group)
-        )
+        return
+    await asyncio.gather(
+        *(_recorded_call(ctx, pc, guard, collected, dispatched) for pc in group)
     )
 
 
@@ -497,10 +495,18 @@ def _log_and_emit_tool_call(turn: int, name: str, masked: dict) -> None:
 
 
 def _emit_tool_result(text: str, name: str) -> None:
-    """Emit tool result with truncation display if needed."""
-    if len(text) > _TOOL_RESULT_MAX_CHARS:
+    """Emit the tool result; a long one shows as counts and logs a masked, capped excerpt."""
+    # Results longer than the cap show as line/char counts; the log carries only the
+    # secret-masked excerpt. Mask first, then cap: a JWT straddling the cap needs its
+    # complete three-segment shape to be recognised.
+    if len(text) > TOOL_RESULT_MAX_CHARS:
         n_lines = len(text.splitlines())
-        logger.info("Tool result %s (full): %s", name, text)
+        logger.info(
+            "Tool result %s (masked, capped at %d chars): %s",
+            name,
+            TOOL_RESULT_MAX_CHARS,
+            mask_secrets(text)[:TOOL_RESULT_MAX_CHARS],
+        )
         emit_tool_result(name, f"{n_lines} lines / {len(text)} chars (truncated)")
     else:
         emit_tool_result(name, text)
@@ -531,12 +537,11 @@ async def _run_plan_batches(
     guard: ToolLoopGuard,
     collected: dict[str, tuple],
     dispatched: set[str],
-) -> list[Any]:
-    """Run every batch of the plan, flattening group results into one list.
+) -> None:
+    """Run every batch of the plan; results land in ``collected``.
 
     No further batch is dispatched once the guard's empty-result scan trips.
     """
-    results: list[Any] = []
     for batch in plan.batches:
         is_concurrent = len(batch.groups) > 1
         logger.debug(
@@ -547,7 +552,7 @@ async def _run_plan_batches(
         pc_groups = [
             [pc_by_id[spec.call_id] for spec in group.calls] for group in batch.groups
         ]
-        batch_results = await asyncio.gather(
+        await asyncio.gather(
             *(
                 _run_group_calls(
                     pcs, group.sequential, ctx, guard, collected, dispatched
@@ -555,10 +560,8 @@ async def _run_plan_batches(
                 for pcs, group in zip(pc_groups, batch.groups)
             )
         )
-        results.extend(r for group_res in batch_results for r in group_res)
         if guard.scan_empty_result_repeat():
             break
-    return results
 
 
 async def _execute_with_dag(
@@ -568,7 +571,7 @@ async def _execute_with_dag(
     collected: dict[str, tuple],
     force_serial: bool = False,
     dispatched: set[str] | None = None,
-) -> list[Any]:
+) -> None:
     """Run approved calls through the single DAG execution plan.
 
     Delegates to build_execution_groups(), the sole scheduling engine — passing
@@ -578,6 +581,10 @@ async def _execute_with_dag(
     comes entirely from each PreparedToolCall.spec (already resolved via
     RuntimeToolRegistry.tool_spec_for_call() during the preparation phase) —
     this function performs no registry lookups of its own.
+
+    Results land in ``collected``; the persisted declared order is owned by
+    ``complete_round`` (``agent.tool_round_completion``), which re-merges ``collected``
+    in declared order.
     """
     call_specs: dict[str, ToolSpec] = {pc.call_id: pc.spec for pc in approved_calls}
     pc_by_id: dict[str, PreparedToolCall] = {pc.call_id: pc for pc in approved_calls}
@@ -595,9 +602,7 @@ async def _execute_with_dag(
     serialization_events = plan.serialization_events
     _record_serialization_stats(serialization_events)
 
-    call_order = {pc.call_id: i for i, pc in enumerate(approved_calls)}
-    results = await _run_plan_batches(ctx, plan, pc_by_id, guard, collected, dispatched)
-    results.sort(key=lambda r: call_order.get(r[0], 0))
+    await _run_plan_batches(ctx, plan, pc_by_id, guard, collected, dispatched)
 
     elapsed_ms = (time.perf_counter() - t0) * 1000
     await _record_round_serialization_events(
@@ -612,7 +617,6 @@ async def _execute_with_dag(
         elapsed_ms,
         plan.batches,
     )
-    return results
 
 
 async def execute_all_tool_calls(

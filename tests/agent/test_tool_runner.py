@@ -31,6 +31,7 @@ from agent.tool_preparation import (
     _canonical_args_hash,
     prepare_tool_calls,
 )
+from agent.tool_result_audit import TOOL_RESULT_MAX_CHARS
 from agent.tool_run_recorder import get_serialization_stats
 from agent.tool_runner import (
     _apply_turn_char_limit,
@@ -335,10 +336,11 @@ class TestExecuteWithDag:
                 call_id="call_read_text_file", name="read_text_file", is_write=False
             ),
         )
-        results = await _execute_with_dag(
-            ctx, [pc], guard=ToolLoopGuard(ctx), collected={}
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
+            ctx, [pc], guard=ToolLoopGuard(ctx), collected=collected
         )
-        assert len(results) == 1
+        assert len(collected) == 1
 
     @pytest.mark.asyncio
     async def test_conflicting_writes_execute_in_group_order(self) -> None:
@@ -441,10 +443,9 @@ class TestExecuteWithDag:
     @pytest.mark.asyncio
     async def test_empty_approved_calls_returns_empty(self) -> None:
         ctx = _make_ctx()
-        results = await _execute_with_dag(
-            ctx, [], guard=ToolLoopGuard(ctx), collected={}
-        )
-        assert results == []
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(ctx, [], guard=ToolLoopGuard(ctx), collected=collected)
+        assert collected == {}
 
     @pytest.mark.asyncio
     async def test_two_scope_groups_all_execute(self) -> None:
@@ -489,10 +490,14 @@ class TestExecuteWithDag:
             )
 
         ctx.services_required.tools.execute = AsyncMock(side_effect=_record)
-        results = await _execute_with_dag(
-            ctx, [write_pc, github_pc, read_pc], guard=ToolLoopGuard(ctx), collected={}
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
+            ctx,
+            [write_pc, github_pc, read_pc],
+            guard=ToolLoopGuard(ctx),
+            collected=collected,
         )
-        assert len(results) == 3
+        assert len(collected) == 3
         assert set(executed) == {"write_file", "github_push_files", "read_text_file"}
 
     @pytest.mark.asyncio
@@ -517,13 +522,13 @@ class TestExecuteWithDag:
                 output="ok", is_error=False, request_id="req", server_key=""
             )
         )
-        results = await _execute_with_dag(
-            ctx, [read_pc, write_pc], guard=ToolLoopGuard(ctx), collected={}
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
+            ctx, [read_pc, write_pc], guard=ToolLoopGuard(ctx), collected=collected
         )
-        assert len(results) == 2
+        assert len(collected) == 2
         # tc_id at index 0 should be "call_read_text_file"
-        assert results[0][0] == "call_read_text_file"
-        assert results[1][0] == "call_write_file"
+        assert sorted(collected) == ["call_read_text_file", "call_write_file"]
 
     @pytest.mark.asyncio
     async def test_tool_meta_is_keyed_by_call_id_not_tool_name(self) -> None:
@@ -1012,15 +1017,15 @@ class TestBatchFailureTotality:
         )
 
         with patch("agent.tool_runner.build_execution_groups", return_value=plan):
-            results = await _execute_with_dag(
+            await _execute_with_dag(
                 ctx, pcs, guard=ToolLoopGuard(ctx), collected=collected
             )
 
-        assert [r[0] for r in results] == ["c1", "c2"]
-        assert results[0][4] is True  # c1 raised -> captured as an error row
-        assert "Tool execution failed" in results[0][3]
-        assert results[1][4] is False  # c2 succeeded -> its real output survives
-        assert results[1][1] == "list_directory"
+        assert sorted(collected) == ["c1", "c2"]
+        assert collected["c1"][4] is True  # c1 raised -> captured as an error row
+        assert "Tool execution failed" in collected["c1"][3]
+        assert collected["c2"][4] is False  # c2 succeeded -> its real output survives
+        assert collected["c2"][1] == "list_directory"
 
     @pytest.mark.asyncio
     async def test_error_row_carries_marker_class_and_message(self) -> None:
@@ -1225,13 +1230,11 @@ class TestMidRoundGuardStop:
         ]
         collected: dict[str, tuple] = {}
 
-        results = await _execute_with_dag(
-            ctx, pcs, guard=ToolLoopGuard(ctx), collected=collected
-        )
+        await _execute_with_dag(ctx, pcs, guard=ToolLoopGuard(ctx), collected=collected)
 
         assert ctx.services_required.tools.execute.await_count == 2
         assert sorted(collected) == ["w0", "w1"]
-        assert [r[0] for r in results] == ["w0", "w1"]
+        assert sorted(collected) == ["w0", "w1"]
 
 
 class TestCancellationDispatchState:
@@ -2081,9 +2084,8 @@ class TestExecuteStandardSerialization:
         pair land in different ScheduledGroups within the same batch (which
         run concurrently via asyncio.gather, in no particular relative
         order): execute_all_tool_calls() must still collect/save results in
-        the original tool_calls order, exercising
-        results.sort(key=lambda r: call_order.get(r[0], 0)) under the new
-        ExecutionPlan-based iteration."""
+        the original tool_calls order, which complete_round
+        owns by re-merging the collected results in declared order."""
         cfg = _cfg()
         ctx = _make_ctx(cfg)
         attach_audit(ctx)
@@ -2376,7 +2378,7 @@ class TestLongResultDisplay:
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
         text = "\n".join(["a" * 60] * 12)
-        assert len(text) > 500
+        assert len(text) > TOOL_RESULT_MAX_CHARS
 
         with (
             caplog.at_level(logging.INFO, logger="agent.tool_runner"),
@@ -2388,9 +2390,47 @@ class TestLongResultDisplay:
             "read_text_file",
             f"{len(text.splitlines())} lines / {len(text)} chars (truncated)",
         )
-        assert any(
-            "Tool result read_text_file (full): " in r.message for r in caplog.records
+        lines = [r.message for r in caplog.records if "Tool result" in r.message]
+        assert len(lines) == 1
+        assert lines[0].startswith(
+            f"Tool result read_text_file (masked, capped at {TOOL_RESULT_MAX_CHARS} chars): "
         )
+        assert "(full)" not in lines[0]
+
+    def test_long_result_log_line_is_masked_and_capped(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        text = "password=hunter2secret " + "x" * 2000
+
+        with (
+            caplog.at_level(logging.INFO, logger="agent.tool_runner"),
+            patch("agent.tool_runner.emit_tool_result"),
+        ):
+            _emit_tool_result(text, "read_text_file")
+
+        (line,) = [r.getMessage() for r in caplog.records if "Tool result" in r.message]
+        excerpt = line.split(": ", 1)[1]
+        assert "hunter2secret" not in line
+        assert "***MASKED***" in excerpt
+        assert len(excerpt) <= TOOL_RESULT_MAX_CHARS
+
+    def test_log_masks_a_token_that_straddles_the_cap(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        segment = "A" * 40
+        jwt = f"eyJ{segment}.eyJ{segment}.{segment}"
+        pad = "y" * (TOOL_RESULT_MAX_CHARS - 20)
+        text = f"{pad} {jwt} " + "z" * 200
+        assert text.index(jwt) < TOOL_RESULT_MAX_CHARS < text.index(jwt) + len(jwt)
+
+        with (
+            caplog.at_level(logging.INFO, logger="agent.tool_runner"),
+            patch("agent.tool_runner.emit_tool_result"),
+        ):
+            _emit_tool_result(text, "read_text_file")
+
+        (line,) = [r.getMessage() for r in caplog.records if "Tool result" in r.message]
+        assert "eyJ" not in line
 
     def test_short_result_is_emitted_verbatim(self) -> None:
         with patch("agent.tool_runner.emit_tool_result") as mock_emit:
@@ -2630,11 +2670,11 @@ class TestToolCallStateProducer:
         pc = _pc("read_text_file", {"path": "/tmp/a"}, call_id="c1")
         collected: dict[str, tuple] = {}
 
-        results = await _execute_with_dag(
+        await _execute_with_dag(
             ctx, [pc], guard=ToolLoopGuard(ctx), collected=collected
         )
 
-        assert results[0][4] is False
+        assert collected[pc.call_id][4] is False
         finals = recorder.finalizes()
         assert [f[5] for f in finals] == [
             "dispatch_starting",
@@ -2655,11 +2695,11 @@ class TestToolCallStateProducer:
         pc = _pc("read_text_file", {"path": "/tmp/a"}, call_id="c1")
         collected: dict[str, tuple] = {}
 
-        results = await _execute_with_dag(
+        await _execute_with_dag(
             ctx, [pc], guard=ToolLoopGuard(ctx), collected=collected
         )
 
-        assert results[0][4] is True
+        assert collected[pc.call_id][4] is True
         finals = recorder.finalizes()
         assert [f[5] for f in finals] == [
             "dispatch_starting",
@@ -2682,14 +2722,14 @@ class TestToolCallStateProducer:
             recorder_a = FakeRecorder(fail_record=True)
             ctx = _state_ctx(recorder_a)
             collected: dict[str, tuple] = {}
-            results = await _execute_with_dag(
+            await _execute_with_dag(
                 ctx,
                 [_pc("read_text_file", {"path": "/tmp/a"}, call_id="ca")],
                 guard=ToolLoopGuard(ctx),
                 collected=collected,
             )
             assert (
-                results[0][4] is False
+                collected["ca"][4] is False
             )  # success row: recorder failure is not an error row
             assert recorder_a.records() == []
             assert recorder_a.finalizes() == []
@@ -2701,13 +2741,13 @@ class TestToolCallStateProducer:
             caplog.clear()
             recorder_b = FakeRecorder(fail_finalize=True)
             ctx = _state_ctx(recorder_b)
-            results = await _execute_with_dag(
+            await _execute_with_dag(
                 ctx,
                 [_pc("read_text_file", {"path": "/tmp/b"}, call_id="cb")],
                 guard=ToolLoopGuard(ctx),
                 collected=collected,
             )
-            assert results[0][4] is False
+            assert collected["cb"][4] is False
             assert len(recorder_b.records()) == 1
             assert recorder_b.finalizes() == []  # the raising finalize wrote nothing
             assert any(
@@ -2750,12 +2790,11 @@ class TestToolCallStateProducer:
         pc = _pc("read_text_file", {"path": "/tmp/a"}, call_id="c1")
         collected: dict[str, tuple] = {}
 
-        results = await _execute_with_dag(
+        await _execute_with_dag(
             ctx, [pc], guard=ToolLoopGuard(ctx), collected=collected
         )
 
-        assert results[0][4] is False
-        assert collected[pc.call_id] == results[0]
+        assert collected[pc.call_id][4] is False
         # Defensive half: finalize is a no-op even when handed a key with the
         # recorder unwired again between record and finalize.
         _finalize_state(ctx, "some-key", "completed")
@@ -2846,13 +2885,14 @@ class TestFailClosedRecording:
     async def test_record_failure_denies_side_effecting_call(self) -> None:
         recorder = FakeRecorder(fail_record=True)
         ctx = _state_ctx(recorder)
-        results = await _execute_with_dag(
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
             ctx,
             [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
             guard=ToolLoopGuard(ctx),
-            collected={},
+            collected=collected,
         )
-        assert results[0][4] is True
+        assert collected["cw"][4] is True
         ctx.services_required.tools.execute.assert_not_called()
         assert recorder.records() == []
         assert recorder.finalizes() == []
@@ -2863,13 +2903,14 @@ class TestFailClosedRecording:
         before the executor is reached — no side effect on a dead row."""
         recorder = FakeRecorder(fail_finalize=True)
         ctx = _state_ctx(recorder)
-        results = await _execute_with_dag(
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
             ctx,
             [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
             guard=ToolLoopGuard(ctx),
-            collected={},
+            collected=collected,
         )
-        assert results[0][4] is True
+        assert collected["cw"][4] is True
         ctx.services_required.tools.execute.assert_not_called()
         assert len(recorder.records()) == 1
         assert recorder.finalizes() == []
@@ -2877,13 +2918,14 @@ class TestFailClosedRecording:
     @pytest.mark.asyncio
     async def test_unwired_recorder_denies_side_effecting_call(self) -> None:
         ctx = _state_ctx(None)
-        results = await _execute_with_dag(
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
             ctx,
             [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
             guard=ToolLoopGuard(ctx),
-            collected={},
+            collected=collected,
         )
-        assert results[0][4] is True
+        assert collected["cw"][4] is True
         ctx.services_required.tools.execute.assert_not_called()
 
     @pytest.mark.asyncio
@@ -2891,10 +2933,11 @@ class TestFailClosedRecording:
         """AC-3: no logical call id, no side effect — even with a grant present."""
         ctx = _state_ctx(FakeRecorder())
         pc = _pc("write_file", {"path": "/tmp/w"}, call_id="cw", context=False)
-        results = await _execute_with_dag(
-            ctx, [pc], guard=ToolLoopGuard(ctx), collected={}
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
+            ctx, [pc], guard=ToolLoopGuard(ctx), collected=collected
         )
-        assert results[0][4] is True
+        assert collected[pc.call_id][4] is True
         ctx.services_required.tools.execute.assert_not_called()
 
     @pytest.mark.asyncio
@@ -2970,13 +3013,14 @@ class TestFailClosedRecording:
                 dispatch_stage="sent",
             )
         )
-        results = await _execute_with_dag(
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
             ctx,
             [_pc("read_text_file", {}, call_id="c1")],
             guard=ToolLoopGuard(ctx),
-            collected={},
+            collected=collected,
         )
-        assert results[0][4] is True
+        assert collected["c1"][4] is True
         assert [f[5] for f in recorder.finalizes()] == [
             "dispatch_starting",
             "dispatched",
@@ -2998,13 +3042,14 @@ class TestFailClosedRecording:
                 dispatch_stage="response",
             )
         )
-        results = await _execute_with_dag(
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
             ctx,
             [_pc("read_text_file", {}, call_id="c1")],
             guard=ToolLoopGuard(ctx),
-            collected={},
+            collected=collected,
         )
-        assert results[0][4] is True
+        assert collected["c1"][4] is True
         assert [f[5] for f in recorder.finalizes()] == [
             "dispatch_starting",
             "dispatched",
@@ -3018,12 +3063,13 @@ class TestFailClosedRecording:
         internal id or derived key."""
         ctx = _state_ctx(None)
         pc = _pc("write_file", {"path": "/tmp/w"}, call_id="cw")
-        results = await _execute_with_dag(
-            ctx, [pc], guard=ToolLoopGuard(ctx), collected={}
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
+            ctx, [pc], guard=ToolLoopGuard(ctx), collected=collected
         )
-        assert results[0][4] is True
-        assert "cw" not in results[0][3]
-        assert "write_file" in results[0][3]
+        assert collected[pc.call_id][4] is True
+        assert "cw" not in collected[pc.call_id][3]
+        assert "write_file" in collected[pc.call_id][3]
 
 
 class TestIntentGateBeforeDispatch:
@@ -3238,11 +3284,12 @@ class TestGrantEnforcementAtExecution:
         recorder = FakeRecorder()
         ctx = _state_ctx(recorder)
         pc = _pc("write_file", {"path": "/tmp/w"}, call_id="cw", grant=False)
-        results = await _execute_with_dag(
-            ctx, [pc], guard=ToolLoopGuard(ctx), collected={}
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
+            ctx, [pc], guard=ToolLoopGuard(ctx), collected=collected
         )
-        assert results[0][4] is True
-        assert "Grant denied" in results[0][3]
+        assert collected[pc.call_id][4] is True
+        assert "Grant denied" in collected[pc.call_id][3]
         ctx.services_required.tools.execute.assert_not_called()
         assert [f[5] for f in recorder.finalizes()][-1] == "failed"
 
@@ -3254,11 +3301,12 @@ class TestGrantEnforcementAtExecution:
         ctx = _state_ctx(FakeRecorder())
         ctx.services_required.gateway = gateway
         pc = _pc("shell_run", {"command": "ls"}, call_id="cs", grant=False)
-        results = await _execute_with_dag(
-            ctx, [pc], guard=ToolLoopGuard(ctx), collected={}
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
+            ctx, [pc], guard=ToolLoopGuard(ctx), collected=collected
         )
-        assert results[0][4] is True
-        assert "Grant denied" in results[0][3]
+        assert collected[pc.call_id][4] is True
+        assert "Grant denied" in collected[pc.call_id][3]
         executor.execute.assert_not_called()
 
 
@@ -3460,10 +3508,11 @@ class TestToolCallSinkScrub:
             call_id="call_scrub_shell",
             spec=ToolSpec(call_id="call_scrub_shell", name="shell_run", is_write=False),
         )
-        results = await _execute_with_dag(
-            ctx, [pc], guard=ToolLoopGuard(ctx), collected={}
+        collected: dict[str, tuple] = {}
+        await _execute_with_dag(
+            ctx, [pc], guard=ToolLoopGuard(ctx), collected=collected
         )
-        await _collect_tool_result_msgs(ctx, results, 0, None)
+        await _collect_tool_result_msgs(ctx, list(collected.values()), 0, None)
 
     @pytest.mark.asyncio
     async def test_log_line_scrubs_free_form_secret(
