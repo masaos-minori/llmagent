@@ -5,7 +5,8 @@ pending/finalize `tool_call_state` writes, exec record, and round-exec record le
 (REQ-002, REQ-004).
 
 ## Scope
-**Release unit**: flowrev001 batch; depends on rows 01 (store lock), 04 (executor), 05/06 (writer call contract).
+**Release unit**: N/A: no release unit (the Plan lists no release units)
+- Execution order (memo3 Batch 7): depends on rows 01 (store lock), 04 (executor), 05/06 (writer call contract)
 
 ## Assumptions
 - The private helpers `_commit_intent` (~90), `_record_pending_state` (~213), `_finalize_state` (~262) stay synchronous defs: tests import and sync-call them (`test_tool_runner.py:40-41,2692,3379`, `test_tool_preparation.py:24,514`); REQ-007 requires those suites unchanged.
@@ -61,10 +62,10 @@ Helper signature changes; audit content changes; DAG scheduling changes.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-22 | 2026-12-22 | 9 async call-site wraps landed via `run_store_call` (deviation, see row 02): intent gate, `_record_pending_state`, `_finalize_state`, `record_tool_exec`, `_record_round_exec`; sync helper bodies unchanged. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | No test change in this row; the pins live in row 08 (the gathered-group submission-order pin covers this row). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-22 | 2026-12-22 | Green in the `tests/agent` confirmation run (6434 passed, `-p no:randomly`, 2026-12-22); `check_module_size.py` green under the 32768 B gate (Plan Risks monitor); ruff, mypy, `check_docstrings.py` green. Batch-end full run + diff-cover: Pass, recorded in row 10. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Row 09 owns the Threading boundary text. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

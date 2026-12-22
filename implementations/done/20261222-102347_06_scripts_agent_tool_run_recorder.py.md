@@ -4,7 +4,8 @@ Run the round-exec audit append off the event loop on the row 04 dedicated execu
 already-offloaded serialization events in the same module (REQ-004).
 
 ## Scope
-**Release unit**: flowrev001 batch; depends on row 04; consumed by the `tool_runner.py` call site (row 07).
+**Release unit**: N/A: no release unit (the Plan lists no release units)
+- Execution order (memo3 Batch 7): depends on row 04; consumed by the `tool_runner.py` call site (row 07)
 
 ## Assumptions
 - `_record_round_exec` (~143) stays a synchronous def: `tests/agent/test_tool_run_recorder.py:18,79` imports and sync-calls it; REQ-007 requires that suite unchanged.
@@ -57,10 +58,10 @@ Round-exec appends from turn-path call sites execute on the dedicated executor i
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-22 | 2026-12-22 | Verification row, no body change: `append_event` import confirmed (:30, used ~63); the round-exec append executes on the row 04 dedicated executor through the awaited row 07 call site (`run_store_call` deviation, see row 02); sync def preserved per Assumptions. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | This row adds no tests; row 08 covers round-exec arrival order. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-22 | 2026-12-22 | `tests/agent/test_tool_run_recorder.py` green unchanged (within the `tests/agent` confirmation run, 6434 passed, `-p no:randomly`, 2026-12-22); audit-correlation integration pins green (568 passed targeted `-m integration` run); per-file gates green. Batch-end full run + diff-cover: Pass, recorded in row 10. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Row 09 owns the Threading boundary text. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

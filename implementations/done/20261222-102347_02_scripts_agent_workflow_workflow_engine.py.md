@@ -5,7 +5,8 @@ and `_run_stage` is awaited through `asyncio.to_thread`, so a busy workflow DB c
 loop (REQ-002, AC-2).
 
 ## Scope
-**Release unit**: flowrev001 batch; depends on row 01's serialization lock being in place.
+**Release unit**: N/A: no release unit (the Plan lists no release units)
+- Execution order (memo3 Batch 7): depends on row 01's serialization lock being in place
 
 ## Assumptions
 - `async def run` and `async def _run_stage` are the only callers of these store methods on the loop (verified call sites: `update_task_status` "running"/"halted"/"failed"/"completed", `begin_stage_if_new`, `finish_attempt` x5, `record_artifact`).
@@ -60,10 +61,10 @@ Store lock/`check_same_thread` change (row 01); startup-thread recovery (`recove
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-22 | 2026-12-22 | 11 call sites in `run` and `_run_stage` wrapped with `await run_store_call(...)`. Deviation: the procedure cited `asyncio.to_thread`; the landed mechanism is the dedicated single-worker `store-offload` executor (`scripts/shared/store_offload.py`, plan row 11) because completion order must be observable (FIFO); owner decision recorded in memo3, plan amended with row 11. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | No test change in this row; the pins live in row 08. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-22 | 2026-12-22 | Characterization gate green: `uv run pytest tests/agent/workflow -q` 255 passed (`-p no:randomly`); per-file gates green (ruff, mypy, `check_docstrings.py`, `check_module_size.py`). Batch-end full run + diff-cover: Pass, recorded in row 10. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Row 09 owns the Threading boundary text. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

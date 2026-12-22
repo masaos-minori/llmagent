@@ -5,7 +5,8 @@ event loop through the row 04 dedicated executor, and route `record_transport_fa
 through that executor instead of the default pool (REQ-004, AC-4).
 
 ## Scope
-**Release unit**: flowrev001 batch; depends on row 04 (executor and `append_event` routing).
+**Release unit**: N/A: no release unit (the Plan lists no release units)
+- Execution order (memo3 Batch 7): depends on row 04 (executor and `append_event` routing)
 
 ## Assumptions
 - `record_tool_intent` (~42) and `record_tool_exec` (~93) stay synchronous defs: pinned sync test calls exist (`tests/integration/test_shell_audit_correlation.py:252`; `tests/agent/test_tool_preparation.py` via `_commit_intent` at `tool_runner.py:90`); REQ-007 requires the suites to pass unchanged.
@@ -59,10 +60,10 @@ Writer signatures; `tool_runner` call sites (row 07); `audit_store` internals.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-22 | 2026-12-22 | `record_transport_failure` swapped from the default executor to the dedicated append worker via `append_executor()` (:148); the other bodies unchanged; `TimeoutError`/`AuditUnavailableError` still surface at the same call sites. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | No test change in this row; the pins live in row 08 (`test_transport_failure_offload_uses_the_dedicated_append_worker`). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-22 | 2026-12-22 | Green in the `tests/agent` confirmation run (6434 passed, `-p no:randomly`, 2026-12-22); per-file gates green (ruff, mypy, `check_docstrings.py`, `check_module_size.py`). Batch-end full run + diff-cover: Pass, recorded in row 10. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Row 09 owns the Threading boundary text. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

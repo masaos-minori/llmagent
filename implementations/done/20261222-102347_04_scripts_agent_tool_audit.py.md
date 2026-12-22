@@ -5,14 +5,15 @@ turn-path Writer append executes on that worker in FIFO submission order, so the
 runs an append and gathered groups cannot scramble Writer arrival order.
 
 ## Scope
-**Release unit**: flowrev001 batch; the executor is consumed by rows 03 (via `append_event`), 05, 06, 07.
+**Release unit**: N/A: no release unit (the Plan lists no release units)
+- Execution order (memo3 Batch 7): the executor is consumed by rows 03 (via `append_event`), 05, 06, 07
 
 ## Assumptions
 - `append_event` currently performs the blocking client exchange directly (verified `def append_event`, tool_audit.py ~210); the typed `AuditUnavailableError` and the 5 s `TimeoutError` semantics come from `audit_store.client`/`SocketWriter` and must not change (`scripts/audit_store/socket_writer.py`, `scripts/audit_store/ipc_protocol.py` are reference files, not modified).
 - The sync call sites of `append_event` outside the enumerated turn-path writers (`audit_approval` via `tool_approval.py`, `audit_stage_completed`, `audit_event_emitter.py`, `repository_gateway.py`, `commands/session_title.py`) keep their current behavior; they are not enumerated in REQ-004 and are not target rows.
 
 ## Design decisions
-- Reconciliation of REQ-004 wording with REQ-007 test pins: the writer functions stay synchronous defs. Evidence pins: `tests/agent/test_tool_run_recorder.py:79` (`_record_round_exec(...)` sync call), `tests/integration/test_shell_audit_correlation.py:252` (`record_tool_exec(...)` sync call), `tests/agent/test_tool_preparation.py` imports and sync-calls `_commit_intent`/`_record_pending_state`, `test_orchestrator.py` patches `audit_workflow_start` with sync `MagicMock`. Making the writers `async def` would break these pinned suites. Instead, the append itself is routed to the dedicated executor: a sync `append_event` submits the blocking core exchange to the single-worker executor and awaits its result (FIFO preserved; the blocking work leaves the loop when the caller is itself an offloaded worker call), plus an async variant `append_event_async` that `await loop.run_in_executor(_APPEND_EXECUTOR, core)` for already-async call sites (`record_transport_failure`).
+- Reconciliation of REQ-004 wording with REQ-007 test pins: the writer functions stay synchronous defs. Evidence pins: `tests/agent/test_tool_run_recorder.py:79` (`_record_round_exec(...)` sync call), `tests/integration/test_shell_audit_correlation.py:252` (`record_tool_exec(...)` sync call), `tests/agent/test_tool_preparation.py` imports and sync-calls `_commit_intent`/`_record_pending_state`, `test_orchestrator.py` patches `audit_workflow_start` with sync `MagicMock`. Making the writers `async def` would break these pinned suites. Instead, the append itself is routed to the dedicated executor: a sync `append_event` submits the blocking core exchange to the single-worker executor and awaits its result (FIFO preserved; the blocking work leaves the loop when the caller is itself an offloaded worker call), plus an async variant `append_event_async` (new) that `await loop.run_in_executor(_APPEND_EXECUTOR, core)` for already-async call sites (`record_transport_failure`).
 - Lock-free rule to avoid self-deadlock: the blocking core never submits to the executor while running on the executor itself; only outer call paths submit.
 
 ## Alternatives considered
@@ -34,7 +35,7 @@ Internal refactor plus one new async helper; no public sync signature changes.
 
 ### Details
 - Exceptions from the executor future must propagate unchanged (`AuditUnavailableError`, `TimeoutError`) at the same call sites (AC-4d).
-- `record_transport_failure` (`tool_result_audit.py`, row 05) switches from `asyncio.to_thread` (default executor) to `append_event_async` per AC-4.
+- `record_transport_failure` (`tool_result_audit.py`, row 05) switches from `asyncio.to_thread` (default executor) to `append_event_async` (new) per AC-4.
 - Module size 20253 B, ample headroom.
 
 ## Compatibility considerations
@@ -63,10 +64,10 @@ Dedicated single-worker executor owned by `tool_audit`; all turn-path appends ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-22 | 2026-12-22 | Module-level `_APPEND_EXECUTOR` (`max_workers=1`, prefix `audit-append`, :217) with accessor `append_executor()` (:220); sync `append_event` submits the blocking core to the worker and awaits its result; `append_event_async` added; sync writer entry points unchanged; `AuditUnavailableError`/`TimeoutError` propagate at the same call sites. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | No test change in this row; the pins live in row 08. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-22 | 2026-12-22 | Audit pins green in the `tests/agent` confirmation run (6434 passed, `-p no:randomly`, 2026-12-22); audit-correlation integration pins green in the targeted `-m integration` run (568 passed); per-file gates green (ruff, mypy, `check_docstrings.py`, `check_module_size.py`). Batch-end full run + diff-cover: Pass, recorded in row 10. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Row 09 owns the Threading boundary text. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

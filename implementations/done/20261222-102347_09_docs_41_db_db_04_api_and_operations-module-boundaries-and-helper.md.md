@@ -5,7 +5,8 @@ exist (serialized cross-thread `StateStore` reuse; dedicated single-worker audit
 and the recorded posture decision (offload, not an event-loop exception).
 
 ## Scope
-**Release unit**: flowrev001 batch; final row, documents the behavior landed in rows 01-08.
+**Release unit**: N/A: no release unit (the Plan lists no release units)
+- Execution order (memo3 Batch 7): final row of the original pass; documents the behavior landed in rows 01-08
 
 ## Assumptions
 - The shipped code matches the procedure designs of rows 01-07 when this row is executed last in the batch order.
@@ -50,10 +51,10 @@ The section describes exactly the shipped patterns and names the posture decisio
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-22 | 2026-12-22 | The Threading boundary section now names the two shipped instances (`StateStore` per-operation lock, `AuditStore` whole-transaction lock) and the dedicated single-worker audit-append executor with the FIFO arrival-order guarantee; the synchronous halt-write exception sentence added (:56-58). |
+| 2 | Add or update tests per Validation plan | N/A | — | — | Docs-only row. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-22 | 2026-12-22 | `check_docs_consistency.py --domain db` and `check_docs_structure.py` green (2026-12-22). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This row is the documentation itself. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -33,6 +33,8 @@ Keep `StateStore`'s synchronous API for non-async callers. Open its connection `
 
 ## Implementation Target Files
 **Freeze status**: Frozen
+Amended 2026-12-22 (scope): added tests/agent/test_tool_loop_guard_wiring.py — The row 07 offload moved the guard increment behind an executor await, so the pinned visibility now depends on scheduler timing (red under CPU contention 4/8, deterministic at HEAD 6/6); approved by the owner 2026-12-22
+Amended 2026-12-22 (fallout): added scripts/shared/store_offload.py — The offload mechanism chosen by the owner (dedicated single-worker executor, prefix store-offload) requires a shared module not enumerated when the table was frozen; completion order must be observable for the FIFO pins (REQ-005)
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -45,6 +47,8 @@ Keep `StateStore`'s synchronous API for non-async callers. Open its connection `
 | `scripts/agent/tool_runner.py` | Modify: async call sites await the offloaded helpers (`_record_pending_state`, `_finalize_state` recorder writes, intent gate, exec record) | Tool-loop `tool_call_state` writes and audit appends run synchronously on the loop, including inside gathered groups | REQ-002; REQ-004 | `scripts/agent/tool_runner.py` intent gate calls `record_tool_intent(...)`; `_run_group_calls` gathers `_recorded_call` concurrently; `_record_pending_state`/`_finalize_state` call `recorder.record_tool_call(`/`recorder.finalize_tool_call(` (`recorder` is the `StateStore` wired at `scripts/agent/factory.py` `ctx.workflow.tool_call_recorder = store`); `def _record_round_exec(` call site after the awaited serialization events (checked in Step 2, Step 3) | `tests/agent/test_tool_preparation.py`, `tests/agent/test_dedup_audit_correlation.py` | Verified |
 | `tests/agent/test_turn_path_write_offload.py` | Create: regression tests for offload, serialization, and ordering | New file: no test currently asserts the loop never performs these writes | REQ-005 | `scripts/agent/turn_persistence.py` module docstring documents the offload pattern this test mirrors (checked in Step 3) | itself | Verified |
 | `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md` | Modify: threading-boundary section records the shipped `StateStore` serialized-reuse pattern and the audit-append executor | The doc must match the shipped posture decision | REQ-006 | `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md` "Threading boundary" ("The event loop never executes turn-path SQLite calls.", single authorized exception paragraph) (checked in Step 2) | N/A: doc file | Verified |
+| `tests/agent/test_tool_loop_guard_wiring.py` | Modify: replace the fixed-sleep race in the non-serial parametrization with a recorded-completion event so the cross-call visibility pin is deterministic under the row 07 offload | The row 07 offload moved the guard increment behind an executor await, so the pinned visibility now depends on scheduler timing (red under CPU contention 4/8, deterministic at HEAD 6/6); approved by the owner 2026-12-22 | REQ-007 / AC-7 | tests/agent/test_tool_loop_guard_wiring.py:112-115 (sleep-based observation); scripts/agent/tool_runner.py:412-414 (run_store_call), 437 (guard.record_tool_result) | itself | Verified |
+| `scripts/shared/store_offload.py` | New: helper module exposing run_store_call, the single-worker store executor shared by rows 02/03/05/06/07 | The offload mechanism chosen by the owner (dedicated single-worker executor, prefix store-offload) requires a shared module not enumerated when the table was frozen; completion order must be observable for the FIFO pins (REQ-005) | REQ-005 / AC-5 | scripts/shared/store_offload.py:run_store_call; call sites in scripts/agent/workflow/workflow_engine.py:244-260, scripts/agent/tool_runner.py:157-163 | `tests/agent/test_turn_path_write_offload.py` | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -98,6 +102,8 @@ Required: the DB "module boundaries and helper" doc (docs/00_index.md task area:
 | `scripts/agent/tool_runner.py` | Modify | High | 7 | High (95% single author) | not applicable (rsynced) |
 | `tests/agent/test_turn_path_write_offload.py` | Create | Low | N/A (new file) | N/A (new file) | not applicable (rsynced) |
 | `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
+| `tests/agent/test_tool_loop_guard_wiring.py` | Modify | Not assessed (amendment 2026-12-22) | N/A | N/A | Not assessed (amendment 2026-12-22) |
+| `scripts/shared/store_offload.py` | Modify | Not assessed (amendment 2026-12-22) | N/A | N/A | Not assessed (amendment 2026-12-22) |
 
 ## Design
 Consumer scan (Step 3, `tools/scan_change_consumers.py` per symbol `update_task_status`, `begin_stage_if_new`, `finish_attempt`, `record_artifact`, `record_tool_call`, `finalize_tool_call`): candidates are ADR test citations plus `scripts/agent/startup_mcp_starter.py` (`record_tool_call`/`finalize_tool_call` citation row) — `scripts/agent/startup_mcp_starter.py` is not affected: it calls the sync API on the startup thread (REQ-003 keeps sync methods); not affected: `tests/` pins are characterization consumers of the unchanged sync API. No persisted-schema change (no DDL, no column change) — `rules/persisted-schema-change.md` not loaded.
@@ -121,8 +127,10 @@ Architecture (Step 5, `lint-imports` contracts): no new cross-layer imports (all
    - [ ] Make `record_tool_intent`/`record_tool_exec` awaitable offloads in `scripts/agent/tool_result_audit.py` (REQ-004; `scripts/agent/tool_result_audit.py`).
    - [ ] Make `_record_round_exec` an awaited offload in `scripts/agent/tool_run_recorder.py` (REQ-004; `scripts/agent/tool_run_recorder.py`).
    - [ ] Await the offloaded helpers at the intent gate, state-pending/finalize writes, and round-exec call sites in `scripts/agent/tool_runner.py` (REQ-002; REQ-004; `scripts/agent/tool_runner.py`).
+   - [ ] New: helper module exposing run_store_call, the single-worker store executor shared by rows 02/03/05/06/07 (REQ-005; `scripts/shared/store_offload.py`) — amendment 2026-12-22
 3. **Phase 3: Regression tests**
    - [ ] Create `tests/agent/test_turn_path_write_offload.py` covering thread identity, serialization, append ordering, and preserved failure semantics (REQ-005; `tests/agent/test_turn_path_write_offload.py`).
+   - [ ] Modify: replace the fixed-sleep race in the non-serial parametrization with a recorded-completion event so the cross-call visibility pin is deterministic under the row 07 offload (REQ-007; `tests/agent/test_tool_loop_guard_wiring.py`) — amendment 2026-12-22
 4. **Phase 4: Documentation**
    - [ ] Record the shipped patterns and the posture decision in the "Threading boundary" section of `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md` (REQ-006; `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md`).
 5. **Phase 5: Verification and deployment hand-off**
@@ -153,11 +161,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Store serialization foundation (`scripts/agent/workflow/state_store.py`) | Pending | — | — | |
-| 2 | Phase 2: Turn-path call-site offloads (`scripts/agent/workflow/workflow_engine.py`, `scripts/agent/workflow_engine_adapter.py`, `scripts/agent/tool_audit.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/tool_run_recorder.py`, `scripts/agent/tool_runner.py`) | Pending | — | — | |
-| 3 | Phase 3: Regression tests (`tests/agent/test_turn_path_write_offload.py`) | Pending | — | — | |
-| 4 | Phase 4: Documentation (`docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md`) | Pending | — | — | |
-| 5 | Phase 5: Verification and deployment hand-off | Pending | — | — | |
+| 1 | Phase 1: Store serialization foundation (`scripts/agent/workflow/state_store.py`) | Completed | — | 20261222-134934 |  |
+| 2 | Phase 2: Turn-path call-site offloads (`scripts/agent/workflow/workflow_engine.py`, `scripts/agent/workflow_engine_adapter.py`, `scripts/agent/tool_audit.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/tool_run_recorder.py`, `scripts/agent/tool_runner.py`) | Completed | — | 20261222-134934 |  |
+| 3 | Phase 3: Regression tests (`tests/agent/test_turn_path_write_offload.py`) | Completed | — | — | Rows 08 and 10 archived: contract suite 6 pins green; loop-guard contention fix verified 24/24 (red baseline 4/8, HEAD 6/6). |
+| 4 | Phase 4: Documentation (`docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md`) | Completed | — | 20261222-134934 |  |
+| 5 | Phase 5: Verification and deployment hand-off | Completed | — | — | Full suite + diff-cover Pass (exit 0, 2026-12-22, captured at /tmp/opencode/full_gate4.log); lint-imports 10 kept; audit-correlation integration tests green (568 passed). Deploy hand-off delivered to owner 2026-12-22 (approval gate); deploy not executed pending owner decision; prerequisite recorded: commit and push first, agent restart after deploy. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -167,7 +175,17 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-102347_01_scripts_agent_workflow_state_store.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261222-102347_02_scripts_agent_workflow_workflow_engine.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261222-102347_03_scripts_agent_workflow_engine_adapter.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261222-102347_04_scripts_agent_tool_audit.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261222-102347_05_scripts_agent_tool_result_audit.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261222-102347_06_scripts_agent_tool_run_recorder.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261222-102347_07_scripts_agent_tool_runner.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261222-102347_08_tests_agent_test_turn_path_write_offload.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-102347_09_docs_41_db_db_04_api_and_operations-module-boundaries-and-helper.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-125710_10_tests_agent_test_tool_loop_guard_wiring.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-131600_11_scripts_shared_store_offload.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -177,7 +195,7 @@ N/A: no release unit
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261221-221813
 - **Evidence revision**: e0364488b8d63ccc706b2a30aa35f0f5034f724b
-- **Related target files**: `scripts/agent/workflow/state_store.py`, `scripts/agent/workflow/workflow_engine.py`, `scripts/agent/workflow_engine_adapter.py`, `scripts/agent/tool_audit.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/tool_run_recorder.py`, `scripts/agent/tool_runner.py`, `tests/agent/test_turn_path_write_offload.py`, `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md`
+- **Related target files**: `scripts/agent/workflow/state_store.py`, `scripts/agent/workflow/workflow_engine.py`, `scripts/agent/workflow_engine_adapter.py`, `scripts/agent/tool_audit.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/tool_run_recorder.py`, `scripts/agent/tool_runner.py`, `tests/agent/test_turn_path_write_offload.py`, `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md`, `tests/agent/test_tool_loop_guard_wiring.py`, `scripts/shared/store_offload.py`
 
 ### Requirement Traceability
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
@@ -195,5 +213,7 @@ N/A: no release unit
 | REQ-006 | Issue Summary ("recorded decision") | `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md` | 4 | AC-6 | `uv run python tools/check_docs_consistency.py --domain db` | Explicit in issue |
 | REQ-007 | Issue Constraints (no behavior change) | `scripts/agent/workflow/state_store.py` | 5 | AC-7 | characterization suites in Validation plan | Derived from confirmed evidence |
 | REQ-008 | Issue Acceptance Criteria (verification) | `scripts/agent/workflow/workflow_engine.py` | 5 | AC-7 | `uv run python tools/run_validation_gates.py --full` | Explicit in issue |
+| REQ-007 | Amendment 2026-12-22: The row 07 offload moved the guard increment behind an executor await, so the pinned visibility now depends on scheduler timing (red under CPU contention 4/8, deterministic at HEAD 6/6); approved by the owner 2026-12-22 | tests/agent/test_tool_loop_guard_wiring.py | Phase 3 | AC-7 | itself | Confirmed by repository evidence |
+| REQ-005 | Amendment 2026-12-22: The offload mechanism chosen by the owner (dedicated single-worker executor, prefix store-offload) requires a shared module not enumerated when the table was frozen; completion order must be observable for the FIFO pins (REQ-005) | scripts/shared/store_offload.py | Phase 2 | AC-5 | tests/agent/test_turn_path_write_offload.py | Confirmed by repository evidence |
 
 <!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-102347 -->

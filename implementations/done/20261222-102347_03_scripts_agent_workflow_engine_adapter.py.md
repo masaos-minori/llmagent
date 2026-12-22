@@ -4,7 +4,8 @@ Offload the adapter's turn-entry task creation/read, the exit-status write, and 
 from the event loop: `execute_turn` awaits them through `asyncio.to_thread` (REQ-002).
 
 ## Scope
-**Release unit**: flowrev001 batch; depends on row 01 (store lock) and row 04 (audit executor routing inside `append_event`).
+**Release unit**: N/A: no release unit (the Plan lists no release units)
+- Execution order (memo3 Batch 7): depends on row 01 (store lock) and row 04 (audit executor routing inside `append_event`)
 
 ## Assumptions
 - `_init_workflow_task` and `_record_exit_status` must stay synchronous defs: tests call them synchronously (`tests/integration/test_orchestrator_integration.py:744,769,794`, `tests/agent/workflow/test_adapter_store_ownership.py:109`); converting them to async defs would violate REQ-007.
@@ -58,10 +59,10 @@ Entry create/read/audit-start and exit-status/halt writes execute off the loop; 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-22 | 2026-12-22 | Two sites offloaded via `run_store_call` (deviation, see row 02): `_init_workflow_task` (~139) and the `_run_turn_entry` halt write (~243). Deviation: the procedure's third wrap (`_record_exit_status`) was not applied — the cancel-boundary status row must be committed before `CancelledError` propagates, so that write stays synchronous (owner decision, 2026-12-22; documented in the `docs/41_db/db_04` Threading boundary exception, row 09). |
+| 2 | Add or update tests per Validation plan | N/A | — | — | No test change in this row; the pins live in row 08. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-22 | 2026-12-22 | Adapter pins green in the `tests/agent` confirmation run (6434 passed, `-p no:randomly`, 2026-12-22); per-file gates green (ruff, mypy, `check_docstrings.py`, `check_module_size.py`). Batch-end full run + diff-cover: Pass, recorded in row 10. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Row 09 owns the Threading boundary text. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
