@@ -66,7 +66,7 @@ The Agent does not run retrieval before the LLM call. RAG runs only when the LLM
 
 The execution order within a turn is hardcoded (`orchestrator.py`):
 
-1. **Memory Injection** — Adds memory retrieved for the user prompt as a system message with flags; injection timing and scope are defined in [agent_11_01_memory-overview-and-modes.md](../23_agent/agent_11_01_memory-overview-and-modes.md).
+1. **Memory Injection (conditional)** — Runs only when a Memory service is wired and returns snippets for the user prompt; it then adds them as a system message with flags (ephemeral, removed at the next system prompt synchronization), and otherwise adds nothing. A failure never blocks the turn: Memory is marked degraded until the next successful injection clears it. Injection timing and scope are defined in [agent_11_01_memory-overview-and-modes.md](../23_agent/agent_11_01_memory-overview-and-modes.md).
 2. **MDQ/RAG Hint Injection** — Adds hints as a system message with flags.
 3. **User Message Addition** — Added to `history` after synchronizing the system prompt, then saved to `session.sqlite`.
 4. **History Compression** — LLM summarization is performed only when character/token limits are exceeded.

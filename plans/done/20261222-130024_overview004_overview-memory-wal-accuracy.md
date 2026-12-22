@@ -132,10 +132,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Per-turn order: Memory injection conditional | In Progress | — | — |  |
-| 2 | Features page: WAL step and retired name | In Progress | — | — |  |
-| 3 | db_08: retired-name sentence | In Progress | — | — |  |
-| 4 | Evidence tests, consistency check, validation gates | Pending | — | — | |
+| 1 | Per-turn order: Memory injection conditional | Completed | — | 20261222-155040 |  |
+| 2 | Features page: WAL step and retired name | Completed | — | 20261222-155040 |  |
+| 3 | db_08: retired-name sentence | Completed | — | 20261222-155040 |  |
+| 4 | Evidence tests, consistency check, validation gates | Completed | — | 20261222-155040 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -145,9 +145,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-144600_01_docs_01_overview_overview_01_02-arch-pipelines.md.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261222-144600_02_docs_01_overview_overview_01_03-arch-features.md.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261222-144600_03_docs_41_db_db_08_active_databases.md.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261222-144600_01_docs_01_overview_overview_01_02-arch-pipelines.md.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261222-144600_02_docs_01_overview_overview_01_03-arch-features.md.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261222-144600_03_docs_41_db_db_08_active_databases.md.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

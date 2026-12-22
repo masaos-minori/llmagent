@@ -56,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite list item 1 of "Processing Order within a Turn" | Pending | — | — | |
-| 2 | Run the evidence tests and the documentation checkers (`rules/tool-gates.md`, `tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Rewrite list item 1 of "Processing Order within a Turn" | Completed | 20261222-154955 | 20261222-155011 | Files: docs/01_overview/overview_01_02-arch-pipelines.md |
+| 2 | Run the evidence tests and the documentation checkers (`rules/tool-gates.md`, `tools/run_validation_gates.py`) | Completed | 20261222-155011 | 20261222-155011 | tests/agent/memory 370 pass; gates pass; documentation-only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

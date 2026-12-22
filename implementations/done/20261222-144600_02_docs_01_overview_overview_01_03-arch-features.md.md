@@ -64,9 +64,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the "WAL Checkpoint" list item | Pending | — | — | Caveat: `UNK-01` resolved by recommendation; see Assumptions |
-| 2 | Delete the `memories_vec` sentence | Pending | — | — | |
-| 3 | Run the evidence tests, the consistency check, and the validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Rewrite the "WAL Checkpoint" list item | Completed | 20261222-155011 | 20261222-155027 | Caveat: `UNK-01` resolved by recommendation; see Assumptions Files: docs/01_overview/overview_01_03-arch-features.md |
+| 2 | Delete the `memories_vec` sentence | Completed | — | 20261222-155027 |  |
+| 3 | Run the evidence tests, the consistency check, and the validation gates (`rules/tool-gates.md`) | Completed | 20261222-155027 | 20261222-155027 | test_session_persister 46 pass; tests/agent/memory 370 pass; check_docs_consistency --domain overview,db pass (bare call now needs --domain); gates pass; rg no match; documentation-only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

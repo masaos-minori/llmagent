@@ -53,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the `memories_vec` sentence | Pending | — | — | |
-| 2 | Run the consistency check and the validation gates (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Delete the `memories_vec` sentence | Completed | 20261222-155027 | 20261222-155040 | Files: docs/41_db/db_08_active_databases.md |
+| 2 | Run the consistency check and the validation gates (`rules/tool-gates.md`) | Completed | 20261222-155040 | 20261222-155040 | check_docs_consistency --domain db pass; gates pass; documentation-only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
