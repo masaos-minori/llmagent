@@ -340,6 +340,12 @@ The lookup is auditable: a query run appends one `maintenance_op` record, as sta
   writes on the retention tables, and reads on the audit tables plus `store_meta`, and refuses every DDL action;
   the runtime authorizer keeps its denials. The two connections are never shared, so a maintenance run does not
   use the runtime connection and an append does not use the maintenance one.
+- The runtime connection is one of the two instances that ship the documented cross-thread exception
+  (see [db_04, Threading boundary](db_04_api_and_operations-module-boundaries-and-helper.md)): it is opened
+  `check_same_thread=False` and used sequentially under one per-instance operation lock held for the whole
+  append transaction, so the append path can reach it from `agent.tool_audit`'s dedicated append worker and
+  two appends never interleave statements. Within the Writer process the append path still runs on one worker
+  thread; that is the shipped posture, while serialization under the lock is the enforcement mechanism.
 - The import-layer contract keeps the package a leaf: it is importable by `agent` and `mcp_servers` and
   imports nothing from them, from `rag`, or from `db`. `tests/audit_store/test_package_contract.py` reads the
   contract from `.importlinter` rather than restating it.
@@ -380,8 +386,10 @@ serves, and a finding there stops the process with the integrity exit code.
   so the two vocabularies never share a connection.
 - Callers on that socket are authenticated against its own allow-list, which is separate from the runtime one:
   a caller permitted on the runtime path is not therefore permitted on the maintenance path.
-- One worker thread owns both connections, so the maintenance connection never shares the runtime connection's
-  authorizer or its transaction.
+- The two connections are distinct, so the maintenance connection never shares the runtime connection's
+  authorizer or its transaction: the runtime connection is used sequentially under its per-instance operation
+  lock and the maintenance connection sequentially on its own worker, so the two paths cannot interleave
+  statements.
 - The maintenance socket reads and replies with its own configured frame limit (`maintenance_frame_bytes`), so
   the largest reply a bounded query can produce is deliverable on that socket. The runtime socket keeps
   `max_frame_bytes` in both directions.

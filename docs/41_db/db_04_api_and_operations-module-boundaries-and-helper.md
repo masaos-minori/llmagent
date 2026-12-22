@@ -42,15 +42,33 @@ The documents/chunks storage path stays in `scripts/rag/ingestion/`. Add embeddi
   creating thread raises `sqlite3.ProgrammingError`.
 - Turn-boundary writes (`agent/turn_persistence.py` delegating to
   `agent/session_message_repo.py`) execute on worker threads via
-  `asyncio.to_thread`. Each repository call opens its own short-lived
+  `shared/store_offload.py`'s dedicated single worker (`run_store_call`). Each repository call
+  opens its own short-lived
   connection and uses it inside the same worker thread; sequential awaits in
   the boundary preserve within-turn write ordering. The event loop never
-  executes turn-path SQLite calls.
+  executes turn-path SQLite calls: the workflow turn path (`agent/workflow/workflow_engine.py`,
+  `agent/workflow_engine_adapter.py`, `agent/tool_runner.py`) awaits its store writes and audit
+  appends through an offloaded call, so the loop runs no SQLite call and no Writer exchange.
+  Store offload uses one single worker rather than the default multi-worker pool, so submission
+  order is completion order and the scheduler's plan order stays observable at execution time.
+  One named exception: the adapter's exit-status write at the cancellation boundary runs
+  synchronously, because the status row must be committed before `CancelledError` propagates.
 - Single authorized exception: a connection intentionally reused across
   threads must be opened with `check_same_thread=False` and used
-  sequentially only, never concurrently. No turn-boundary connection is reused
-  across threads today; the per-call pattern inside the worker thread is what
-  ships.
+  sequentially only, never concurrently. Two instances ship this exception.
+  `agent/workflow/state_store.py`'s `StateStore` holds its per-instance operation lock per
+  connection operation on the workflow turn path; `audit_store/store.py`'s `AuditStore` holds its
+  per-instance operation lock for the whole append transaction, so an append reaching the store from
+  `agent.tool_audit`'s dedicated append worker is serialized rather than concurrent — the append
+  ordering contract depends on the transaction being held as one unit. Every other turn-boundary
+  write keeps the per-call pattern inside the worker thread.
+- Audit appends use one dedicated single-worker executor owned by
+  `agent.tool_audit`. The sync writer entry submits the blocking client exchange to that worker
+  and waits for its result; the async entry awaits the submission. With exactly one worker,
+  appends submitted in order arrive at the Writer in submission order, including the appends of a
+  gathered tool group, and the append arrival order is the ordering contract the audit `seq`
+  assignment depends on. The recorded posture decision is offload on that worker, not an exception
+  to the loop rule.
 
 The session persistence boundary these rules apply to is described in
 [agent_04_03](../23_agent/agent_04_03_state-and-persistence-platform-databases.md).
