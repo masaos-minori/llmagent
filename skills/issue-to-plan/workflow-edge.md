@@ -40,6 +40,16 @@ name still resolves there.
   - Generated blocks: a change under a generated-reference domain needs the regenerated
     output (`generate_reference_table.py --check`).
 
+### Step 5: baseline the acceptance criteria
+
+- Before the freeze, run each command-based acceptance criterion once and record the result in
+  the `Baseline` column of the Plan's `Validation plan`.
+- A criterion the host cannot run is recorded as `Not run on host: {reason}; hand off to {who}`.
+- Phrase a full-suite criterion as no new failure against
+  `tools/known_test_failures_baseline.txt`, not as a fully passing run.
+- A detector (stress loop, flake finder, new check) counts as evidence only if it fails before
+  the fix.
+
 ### Step 5: design decisions (Path B only)
 
 - **Design decisions (Path B only)**: when the Issue leaves a design choice open (a new

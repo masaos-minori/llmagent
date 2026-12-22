@@ -309,14 +309,12 @@ Using the Path A/B classification from Step 3:
 
 #### Validation quality analysis (baseline — run regardless of Path A/B)
 
-Record it whenever at least one `Implementation Target Files` row changes a Python file under
-`scripts/`. When none is (a `tools/`-, docs-, skills-, or templates-only change), record the
-baseline as `N/A: no scripts/ Python target`: `rules/toolchain.md` section 7 measures coverage
-only for `scripts/`.
+Record it when a row changes a `scripts/` Python file; otherwise record `N/A: no scripts/
+Python target`. Commands: `rules/toolchain.md` section 7, without `--fail-under`. The Plan
+MUST include raising coverage to that section's threshold.
 
-See `rules/toolchain.md` section 7 for the diff-cover baseline command sequence (run
-without `--fail-under` here, just to record the current number). The Plan MUST include
-raising it to the threshold defined in `rules/toolchain.md` section 7.
+Before the freeze, baseline the acceptance criteria: read the "Step 5: baseline the
+acceptance criteria" section of `skills/issue-to-plan/workflow-edge.md`.
 
 #### Generate the Plan
 

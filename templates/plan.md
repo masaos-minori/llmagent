@@ -92,9 +92,9 @@ requires updating.]
 N/A: no release unit
 
 ## Validation plan
-| Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
-|---|---|---|---|
-| | | | |
+| Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome | Baseline (run at plan time) |
+|---|---|---|---|---|
+| | | | | |
 
 ## Risks
 - **Risk**: [Description] → **Mitigation**: [Description]
@@ -228,6 +228,12 @@ the step as `uncertain` otherwise.
 
 - Accepted modify verbs: add, create, write, edit, replace, remove, delete, rewrite, set, update, change, extend, reword, move, rename, fix, repoint, retarget, retype, inline, drop, insert, implement, shorten, fold, state, describe, append, split, merge, register, name, retire
 - Accepted check verbs: run, confirm, verify, check, record, hand off, deploy, deployment, wait, compare, measure, read, review, list, present, ask, re-run
+
+### Validation plan
+
+`Baseline` holds the result of running the command once before the freeze, or `Not run on host:
+{reason}; hand off to {who}`. See the baseline section of
+`skills/issue-to-plan/workflow-edge.md`.
 
 ### Execution Status
 

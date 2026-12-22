@@ -89,6 +89,16 @@ def _build_isolated_root() -> Path:
         git_toml.read_text(encoding="utf-8").replace('"~/llmagent"', f'"{repo}"'),
         encoding="utf-8",
     )
+    # mdq-mcp refuses to bind unless its allowed directory exists, and
+    # `/opt/llm/docs` exists only on a deployed host and in CI.
+    mdq_toml = root / "config" / "mdq_mcp_server.toml"
+    (root / "docs").mkdir()
+    mdq_toml.write_text(
+        mdq_toml.read_text(encoding="utf-8").replace(
+            '"/opt/llm/docs"', f'"{root}/docs"'
+        ),
+        encoding="utf-8",
+    )
     for name in ("db", "logs", "memory", "storage", "offsets", "deadletter"):
         (root / name).mkdir(exist_ok=True)
     return root
