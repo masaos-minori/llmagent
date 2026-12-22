@@ -77,11 +77,6 @@ class TestAugmentRefinerConstructor:
         refiner._on_status("hello")
         assert status_calls == ["hello"]
 
-    def test_last_stage_results_returns_empty_when_no_diagnostics(self) -> None:
-        """last_stage_results returns an empty list on a freshly built refiner."""
-        refiner = _make_refiner()
-        assert refiner.last_stage_results == []
-
     @pytest.mark.asyncio
     async def test_llm_required_for_refiner(self) -> None:
         """run_refiner should raise ValueError when llm is not injected."""

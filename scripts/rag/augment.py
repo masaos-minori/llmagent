@@ -12,6 +12,7 @@ Module layout:
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import time
 from collections.abc import Callable
@@ -24,6 +25,14 @@ from rag.pipeline_refiner import RefineResult, refine_reranked_chunks
 from rag.stage import StageResult
 
 logger = logging.getLogger(__name__)
+
+
+@dataclasses.dataclass(frozen=True)
+class RefinerRun:
+    """One run_refiner() call: the refine result and its own stage record."""
+
+    refined: RefineResult
+    stage_result: StageResult
 
 
 class AugmentRefiner:
@@ -44,30 +53,17 @@ class AugmentRefiner:
         self._cfg = cfg
         self._on_status = on_status or (lambda _: None)
         self._llm = llm
-        self._last_stage_results: list[StageResult] = []
-
-    @property
-    def last_stage_results(self) -> list[StageResult]:
-        """Return accumulated stage results."""
-        return self._last_stage_results
-
-    def reset_request_state(self) -> None:
-        """Reset per-request refiner state to the frozen defaults.
-
-        Called once at the top of every ``RagPipeline.augment()`` (on every path) so
-        a long-lived pipeline does not accumulate stage records across requests.
-        Assigns fresh objects rather than clearing the existing list, so a list
-        previously handed to ``RagPipeline.last_stage_results`` is never mutated
-        in place.
-        """
-        self._last_stage_results = []
 
     async def run_refiner(
         self,
         reranked: list[RagHit],
         query: str,
-    ) -> RefineResult:
-        """Run refiner and return result."""
+    ) -> RefinerRun:
+        """Run refiner and return its result with its own stage record.
+
+        The refiner holds no per-request state, so overlapping requests on a shared
+        pipeline cannot see each other's record.
+        """
         if self._llm is None:
             raise ValueError("RagLLM dependency not injected")
         t0 = time.perf_counter()
@@ -84,17 +80,15 @@ class AugmentRefiner:
         refiner_status = (
             StageStatus.SUCCESS if refined.text is not None else StageStatus.DEGRADED
         )
-        self.last_stage_results.append(
-            StageResult(
-                stage_name=RefinerStageName.REFINER.value,
-                status=refiner_status,
-                elapsed_seconds=elapsed,
-                fallback_reason=refined.reason,
-            )
+        stage_result = StageResult(
+            stage_name=RefinerStageName.REFINER.value,
+            status=refiner_status,
+            elapsed_seconds=elapsed,
+            fallback_reason=refined.reason,
         )
         if refined.text is None:
             logger.info(
                 "augment: refiner fallback (reason=%s); using raw chunks",
                 refined.reason,
             )
-        return refined
+        return RefinerRun(refined=refined, stage_result=stage_result)

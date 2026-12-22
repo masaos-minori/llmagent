@@ -74,11 +74,11 @@ Returns `RefineResult` produced by `refine_reranked_chunks()` (`scripts/rag/pipe
 
 Raises `ValueError` if `llm` dependency not injected.
 
-Side effects: appends a `StageResult` recorded under the `refiner` stage name with status `success` when it produced text or `degraded` when it handed over to the raw chunks, and logs at INFO level when the refiner hands over.
+Return value: the `RefineResult` together with its own `StageResult` record (`RefinerRun`), recorded under the `refiner` stage name with status `success` when it produced text or `degraded` when it handed over to the raw chunks. It logs at INFO level when the refiner hands over and holds no state across calls.
 
 #### Integration with RagPipeline
 
-`RagPipeline` instantiates `AugmentRefiner` via constructor injection and delegates refiner operations to it. The class maintains its own `StageResult` tracking separate from `RagPipeline`'s own diagnostics, which `RagPipeline` exposes through `get_diagnostics()` (see [rag_03_03_query_pipeline-context-and-diagnostics.md](rag_03_03_query_pipeline-context-and-diagnostics.md)).
+`RagPipeline` instantiates `AugmentRefiner` via constructor injection and delegates refiner operations to it. The class holds no per-request state, so overlapping requests on a shared pipeline cannot see each other's refiner record; `RagPipeline` merges the returned record with the run's stage results and exposes the diagnostics through `get_diagnostics()` (see [rag_03_03_query_pipeline-context-and-diagnostics.md](rag_03_03_query_pipeline-context-and-diagnostics.md)).
 
 #### Refiner Fallback Reasons
 

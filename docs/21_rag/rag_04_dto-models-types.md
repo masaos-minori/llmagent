@@ -91,11 +91,13 @@ The remaining result DTOs (`SkipInfo`, `SanitizeResult`, `SearchDiagnostics`) ha
 
 ## stage.py (`scripts/rag/stage.py`)
 
-**PipelineRunResult** — Returned by `RagPipeline.run()`: the expanded queries, per-query search results, merged hits (RRF), reranked hits, the `augment_result` raw-chunk block the augment stage produced for the run, per-stage `StageResult` list, and `SearchDiagnostics`.
+**PipelineRunResult** — Returned by `RagPipeline.run()`: the expanded queries, per-query search results, merged hits (RRF), reranked hits, the `augment_result` raw-chunk block the augment stage produced for the run, per-stage `StageResult` list, `SearchDiagnostics`, and the run's fetch result and timings.
+
+**AugmentRunResult** — Returned by `RagPipeline.augment_run()`: the per-request result holding the context text, the fetch result, the timings, the stage results (including the refiner record), the `SearchDiagnostics`, and the derived `PipelineOutcome`. It is built only from the request's own values, so the service reads it instead of the shared `last_*` snapshot.
 
 **StageResult** — A `TypedDict` recorded once per stage per run and never mutated after recording: `stage_name`, `status`, `elapsed_seconds`, `fallback_reason`. `status` is a `StageStatus` and takes one of the five canonical values: `success`, `degraded`, `skipped`, `disabled`, `failure`. `fallback_reason` is set only for `degraded` and `failure`, and a `skipped` result names the stage it could not depend on. `stage_name` is the stage class name for a stage object and the `RefinerStageName` value for the refiner record.
 
-**PipelineOutcome** — The outcome of one pipeline run, derived once from the recorded stage results and the search diagnostics, and exposed as `RagPipeline.last_outcome`: `success`, `empty`, `degraded`, `failure`. It is a decision value, not presentation text, and the service boundary uses it to decide the tool result. Derivation order and conditions are defined by `derive_outcome()`.
+**PipelineOutcome** — The outcome of one pipeline run, derived once from the recorded stage results and the search diagnostics, and carried by `AugmentRunResult` (mirrored in `RagPipeline.last_outcome` as the latest-run snapshot of the shared instance): `success`, `empty`, `degraded`, `failure`. It is a decision value, not presentation text, and the service boundary uses it to decide the tool result. Derivation order and conditions are defined by `derive_outcome()`.
 
 ## rag_pipeline_models.py (`scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`)
 

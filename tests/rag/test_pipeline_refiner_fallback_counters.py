@@ -311,10 +311,10 @@ async def test_raw_chunk_block_is_per_request_fresh() -> None:
 
 
 @pytest.mark.asyncio
-async def test_stage_records_held_by_first_request_are_not_mutated() -> None:
-    """REQ-001/AC-4: reset_request_state() assigns fresh objects, so the stage
-    records handed out by the first augment() are never mutated in place by a
-    second request on the same long-lived pipeline (scripts/rag/augment.py).
+async def test_refiner_records_of_two_requests_are_independent() -> None:
+    """The refiner holds no cross-request state: the stage records the first request
+    saw are untouched by a second request on the same long-lived pipeline, and each
+    request's refiner record is its own (scripts/rag/augment.py).
     """
     pipeline = _make_pipeline(use_refiner=True)
     await _augment_with_refiner(
@@ -324,20 +324,24 @@ async def test_stage_records_held_by_first_request_are_not_mutated() -> None:
     held_refiner_records = [
         dict(record) for record in held_records if record["stage_name"] == "refiner"
     ]
-    refiner_list = pipeline._augment_refiner.last_stage_results
 
     await _augment_with_refiner(
-        pipeline, RefineResult(text="second request refined", reason=None)
+        pipeline, RefineResult(text=None, reason="refiner_returned_empty")
     )
 
     assert len(held_refiner_records) == 1
     assert held_refiner_records[0]["status"] == "success"
     assert held_refiner_records[0]["fallback_reason"] is None
+    # The records held by the first request are unchanged by the second request.
     assert held_refiner_records == [
         dict(record) for record in held_records if record["stage_name"] == "refiner"
     ]
-    assert pipeline._augment_refiner.last_stage_results is not refiner_list
-    assert len(refiner_list) == 1
+    # The second request's snapshot has exactly one refiner record, its own.
+    second = [r for r in pipeline.last_stage_results if r["stage_name"] == "refiner"]
+    assert len(second) == 1
+    assert second[0]["status"] == "degraded"
+    assert second[0]["fallback_reason"] == "refiner_returned_empty"
+    assert not hasattr(pipeline._augment_refiner, "last_stage_results")
 
 
 @pytest.mark.asyncio

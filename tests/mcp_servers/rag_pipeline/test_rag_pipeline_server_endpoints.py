@@ -37,6 +37,7 @@ from mcp_servers.rag_pipeline.rag_pipeline_models import RagPipelineConfig
 from mcp_servers.rag_pipeline.rag_pipeline_service import RagPipelineMCPService
 from rag.enums import PipelineOutcome
 from rag.exceptions import RagPipelineError
+from rag.stage import AugmentRunResult
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 
@@ -733,10 +734,9 @@ def _outcome_service(
     response reflects the structured outcome rather than a transport error.
     """
     pipeline = MagicMock()
-    pipeline.augment = AsyncMock(return_value=text)
-    pipeline.last_fetch_result = None
-    pipeline.last_timings = {}
-    pipeline.last_outcome = outcome
+    pipeline.augment_run = AsyncMock(
+        return_value=AugmentRunResult(text=text, outcome=outcome)
+    )
 
     svc = RagPipelineMCPService.__new__(RagPipelineMCPService)
     svc._http = MagicMock()
@@ -766,7 +766,7 @@ class TestCallToolOutcomeMapping:
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         svc = _outcome_service(monkeypatch, PipelineOutcome.FAILURE, "")
-        svc._pipeline.augment = AsyncMock(
+        svc._pipeline.augment_run = AsyncMock(
             side_effect=RagPipelineError(
                 "embed unreachable: http://localhost:9999/v1/embeddings /opt/llm/rag.db"
             )

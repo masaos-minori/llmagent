@@ -135,11 +135,12 @@ class RagPipelineStageLifecycle:
 
         # Store for two-stage fetch callers: RagPipeline.run() copies this, get_diagnostics()
         # exports it as fetch_result, and the rag-pipeline MCP service reads its hits.
-        self.last_fetch_result = TwoStageFetchResult(
+        fetch_result = TwoStageFetchResult(
             hits=ctx.reranked,
             min_score_applied=ctx.min_score_applied,
             max_chunks_per_doc=self._cfg.max_chunks_per_doc,
         )
+        self.last_fetch_result = fetch_result
         self.last_stage_results = tuple(ctx.stage_results)
         # Save this run's search diagnostics
         self.last_search_diagnostics = ctx.search_diagnostics
@@ -160,4 +161,6 @@ class RagPipelineStageLifecycle:
             augment_result=ctx.augment_result,
             stage_results=list(ctx.stage_results),
             diagnostics=ctx.search_diagnostics,
+            fetch_result=fetch_result,
+            timings=dict(self.last_timings),
         )

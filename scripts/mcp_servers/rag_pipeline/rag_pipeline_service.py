@@ -18,6 +18,7 @@ import orjson
 from rag.enums import PipelineOutcome
 from rag.exceptions import RagLayerError
 from rag.models_data import TwoStageFetchResult
+from rag.stage import AugmentRunResult
 from shared.types import RagConfig, RagHit
 
 from mcp_servers.models import ToolArgs
@@ -37,18 +38,14 @@ logger = logging.getLogger(__name__)
 class RagPipelineLike(Protocol):
     """Structural protocol for the pipeline object; avoids circular imports."""
 
-    async def augment(
+    async def augment_run(
         self,
         query: str,
         debug_fn: Callable[..., None] | None = ...,
         history_context: str = ...,
-    ) -> str:
-        """Augment the query with relevant context from the document store."""
+    ) -> AugmentRunResult:
+        """Run the pipeline and return this request's own result (text, hits, timings, outcome)."""
         ...
-
-    last_fetch_result: TwoStageFetchResult | None
-    last_timings: dict[str, float]
-    last_outcome: PipelineOutcome
 
 
 def _hit_to_dict(hit: RagHit) -> dict[str, Any]:
@@ -169,22 +166,24 @@ class RagPipelineMCPService:
             return []
         return _hits_to_dicts(last_fetch_result.hits)
 
-    async def run_pipeline(self, req: RagRunRequest) -> RagRunResponse:
-        """Execute MQE→Search→RRF→Rerank→Dedup→Augment and return formatted result."""
+    async def _run_result(
+        self, req: RagRunRequest, debug_fn: Callable[..., None] | None
+    ) -> AugmentRunResult:
+        """Run the pipeline once and return that request's own result."""
         pipeline = self._pipeline_or_raise()
         history_str = "\n".join(req.history_context)
-        capture_fn, _ = self._make_capture_fn()
-        augmented_text = await self._augment_or_convert(
-            pipeline,
-            req.query,
-            capture_fn if req.debug else None,
-            history_str,
+        return await self._augment_or_convert(
+            pipeline, req.query, debug_fn, history_str
         )
-        selected_hits = self._build_selected_hits(pipeline.last_fetch_result)
+
+    async def run_pipeline(self, req: RagRunRequest) -> RagRunResponse:
+        """Execute MQE→Search→RRF→Rerank→Dedup→Augment and return formatted result."""
+        capture_fn, _ = self._make_capture_fn()
+        result = await self._run_result(req, capture_fn if req.debug else None)
         return RagRunResponse(
             query=req.query,
-            augmented_text=augmented_text,
-            selected_hits=selected_hits,
+            augmented_text=result.text,
+            selected_hits=self._build_selected_hits(result.fetch_result),
         )
 
     @staticmethod
@@ -193,10 +192,10 @@ class RagPipelineMCPService:
         query: str,
         debug_fn: Callable[..., None] | None,
         history_context: str,
-    ) -> str:
+    ) -> AugmentRunResult:
         """Run the pipeline and convert a rag-layer failure into the service error."""
         try:
-            return await pipeline.augment(
+            return await pipeline.augment_run(
                 query, debug_fn=debug_fn, history_context=history_context
             )
         except RagLayerError as e:
@@ -204,22 +203,17 @@ class RagPipelineMCPService:
 
     async def run_debug_pipeline(self, req: RagRunRequest) -> RagDebugResponse:
         """Execute pipeline capturing all intermediate stage outputs."""
-        pipeline = self._pipeline_or_raise()
-        history_str = "\n".join(req.history_context)
         capture_fn, captured = self._make_capture_fn()
-        augmented_text = await self._augment_or_convert(
-            pipeline, req.query, capture_fn, history_str
-        )
-        selected_hits = self._build_selected_hits(pipeline.last_fetch_result)
+        result = await self._run_result(req, capture_fn)
 
         return RagDebugResponse(
             query=req.query,
-            augmented_text=augmented_text,
-            selected_hits=selected_hits,
+            augmented_text=result.text,
+            selected_hits=self._build_selected_hits(result.fetch_result),
             queries=captured.get("queries", []),
             merged_hits=captured.get("merged", []),
             reranked_hits=captured.get("reranked", []),
-            elapsed=dict(pipeline.last_timings),
+            elapsed=dict(result.timings),
         )
 
     # ── MCP tool dispatch formatters ──────────────────────────────────────────
@@ -233,16 +227,16 @@ class RagPipelineMCPService:
             history_context=args.get("history_context", []),
             debug=args.get("debug", False),
         )
-        pipeline = self._pipeline_or_raise()
-        result = await self.run_pipeline(req)
-        outcome = pipeline.last_outcome
+        capture_fn, _ = self._make_capture_fn()
+        result = await self._run_result(req, capture_fn if req.debug else None)
+        outcome = result.outcome
         if outcome is PipelineOutcome.EMPTY:
             return _EMPTY_RESULT_TEXT
         if outcome is PipelineOutcome.FAILURE:
             raise RagPipelineServiceError(
                 f"RAG pipeline failed: outcome={outcome.value}"
             )
-        text: str = result.augmented_text
+        text: str = result.text
         return text
 
     async def fmt_list_documents(self, args: ToolArgs) -> str:

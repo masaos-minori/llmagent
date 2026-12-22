@@ -189,11 +189,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the result types and return the fetch result and timings from the lifecycle | Pending | — | — | |
-| 2 | Make the refiner stateless and add `augment_run` with the `last_*` snapshot | Pending | — | — | |
-| 3 | Switch the service and its test fakes to `augment_run` | Pending | — | — | |
-| 4 | Create the overlapping-request regression test | Pending | — | — | |
-| 5 | Update the four RAG documents | Pending | — | — | |
+| 1 | Add the result types and return the fetch result and timings from the lifecycle | Completed | — | 20261222-174314 |  |
+| 2 | Make the refiner stateless and add `augment_run` with the `last_*` snapshot | Completed | — | 20261222-174314 |  |
+| 3 | Switch the service and its test fakes to `augment_run` | Completed | — | 20261222-174314 |  |
+| 4 | Create the overlapping-request regression test | Completed | — | 20261222-174314 |  |
+| 5 | Update the four RAG documents | Completed | — | 20261222-174314 |  |
 | 6 | Deploy hand-off and verification gates | Pending | — | — | |
 
 ### Blocker Log
@@ -204,7 +204,18 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-171905_1_scripts_rag_stage.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-171905_2_scripts_rag_stage_lifecycle.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-171905_3_tests_rag_test_stage_lifecycle.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-171905_4_scripts_rag_augment.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-171905_5_scripts_rag_pipeline.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-171905_7_tests_rag_test_augment_integration.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-171905_9_scripts_mcp_servers_rag_pipeline_rag_pipeline_service.py.md | 3,6 | Procedure | Completed | — | — |
+| implementations/20261222-171905_12_tests_rag_test_pipeline_concurrency.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-171905_13_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261222-171905_14_docs_21_rag_rag_04_dto-models-types.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261222-171905_15_docs_21_rag_rag_03_01_query_pipeline-overview.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261222-171905_16_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -247,3 +258,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Documentation Impact; documents describing `last_outcome`, `PipelineRunResult`, and the refiner found in Step 2 | `docs/21_rag/rag_03_01_query_pipeline-overview.md` | 5 | AC-7 | Validation plan row 7 (docs consistency check) | Confirmed by repository evidence |
 | REQ-005 | Implementation Intent (keep or retire `last_*`); about 130 test references (Step 2) | `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md` | 5 | AC-7 | N/A | Derived from confirmed evidence |
 | REQ-007 | Documentation Impact; documents describing `last_outcome`, `PipelineRunResult`, and the refiner found in Step 2 | `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md` | 5 | AC-7 | Validation plan row 7 (docs consistency check) | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-171905 -->

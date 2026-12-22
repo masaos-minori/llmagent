@@ -14,10 +14,12 @@ from shared.types import (
     RawHit,
 )
 
-from rag.enums import StageStatus
+from rag.enums import PipelineOutcome, StageStatus
+from rag.models_data import TwoStageFetchResult
 from rag.models_result import SearchDiagnostics
 
 __all__ = [
+    "AugmentRunResult",
     "PipelineContext",
     "PipelineRunResult",
     "PipelineStage",
@@ -83,3 +85,22 @@ class PipelineRunResult:
     augment_result: str
     stage_results: list[StageResult]
     diagnostics: SearchDiagnostics
+    # Fetch result and per-stage seconds of this run, carried so callers need not read
+    # the shared RagPipeline.last_* snapshot.
+    fetch_result: TwoStageFetchResult | None = None
+    timings: dict[str, float] = dataclasses.field(default_factory=dict)
+
+
+@dataclasses.dataclass(frozen=True)
+class AugmentRunResult:
+    """Per-request result of RagPipeline.augment_run(); built only from the request's own values."""
+
+    text: str = ""
+    fetch_result: TwoStageFetchResult | None = None
+    timings: dict[str, float] = dataclasses.field(default_factory=dict)
+    # Run stage results plus the refiner record when the refiner ran.
+    stage_results: tuple[StageResult, ...] = ()
+    diagnostics: SearchDiagnostics = dataclasses.field(
+        default_factory=SearchDiagnostics
+    )
+    outcome: PipelineOutcome = PipelineOutcome.SUCCESS

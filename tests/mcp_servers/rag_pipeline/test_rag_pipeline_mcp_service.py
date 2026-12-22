@@ -23,6 +23,7 @@ from mcp_servers.rag_pipeline.rag_pipeline_service import (
 from rag.enums import PipelineOutcome
 from rag.exceptions import RagPipelineError
 from rag.models_data import TwoStageFetchResult
+from rag.stage import AugmentRunResult
 from shared.types import MergedHit, RankedHit, RawHit
 
 # ── _hit_to_dict helper ───────────────────────────────────────────────────────
@@ -86,9 +87,13 @@ class TestRunPipeline:
             url="U",
         )
         pipeline = MagicMock()
-        pipeline.augment = AsyncMock(return_value="[Source: T | U]\nhello")
-        pipeline.last_fetch_result = TwoStageFetchResult(
-            hits=[hit], min_score_applied=0.0, max_chunks_per_doc=0
+        pipeline.augment_run = AsyncMock(
+            return_value=AugmentRunResult(
+                text="[Source: T | U]\nhello",
+                fetch_result=TwoStageFetchResult(
+                    hits=[hit], min_score_applied=0.0, max_chunks_per_doc=0
+                ),
+            )
         )
 
         svc = _make_service_with_pipeline(pipeline)
@@ -99,13 +104,12 @@ class TestRunPipeline:
         assert result.query == "test query"
         assert result.augmented_text == "[Source: T | U]\nhello"
         assert result.selected_hits == [dataclasses.asdict(hit)]
-        pipeline.augment.assert_awaited_once()
+        pipeline.augment_run.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_empty_augmented_text(self) -> None:
         pipeline = MagicMock()
-        pipeline.augment = AsyncMock(return_value="")
-        pipeline.last_fetch_result = None
+        pipeline.augment_run = AsyncMock(return_value=AugmentRunResult(text=""))
 
         svc = _make_service_with_pipeline(pipeline)
         req = RagRunRequest(query="nothing matches")
@@ -117,27 +121,25 @@ class TestRunPipeline:
     @pytest.mark.asyncio
     async def test_history_context_joined(self) -> None:
         pipeline = MagicMock()
-        pipeline.augment = AsyncMock(return_value="ctx")
-        pipeline.last_fetch_result = None
+        pipeline.augment_run = AsyncMock(return_value=AugmentRunResult(text="ctx"))
 
         svc = _make_service_with_pipeline(pipeline)
         req = RagRunRequest(query="q", history_context=["utt1", "utt2"])
         await svc.run_pipeline(req)
 
-        _call_kwargs = pipeline.augment.call_args.kwargs
+        _call_kwargs = pipeline.augment_run.call_args.kwargs
         assert _call_kwargs["history_context"] == "utt1\nutt2"
 
     @pytest.mark.asyncio
     async def test_debug_fn_passed_when_debug_true(self) -> None:
         pipeline = MagicMock()
-        pipeline.augment = AsyncMock(return_value="ctx")
-        pipeline.last_fetch_result = None
+        pipeline.augment_run = AsyncMock(return_value=AugmentRunResult(text="ctx"))
 
         svc = _make_service_with_pipeline(pipeline)
         req = RagRunRequest(query="q", debug=True)
         await svc.run_pipeline(req)
 
-        _call_kwargs = pipeline.augment.call_args.kwargs
+        _call_kwargs = pipeline.augment_run.call_args.kwargs
         assert _call_kwargs.get("debug_fn") is not None
 
     @pytest.mark.asyncio
@@ -146,7 +148,7 @@ class TestRunPipeline:
 
         async def fake_augment_calls_debug(
             query: str, *, debug_fn: Any = None, history_context: str = ""
-        ) -> str:
+        ) -> AugmentRunResult:
             if debug_fn:
                 debug_fn(
                     ["q1"],
@@ -154,15 +156,17 @@ class TestRunPipeline:
                     [MergedHit(chunk_id=1, content="")],
                     [RankedHit(chunk_id=2, content="")],
                 )
-            return "txt"
+            return AugmentRunResult(
+                text="txt",
+                fetch_result=TwoStageFetchResult(
+                    hits=[RankedHit(chunk_id=2, content="")],
+                    min_score_applied=0.0,
+                    max_chunks_per_doc=0,
+                ),
+            )
 
         pipeline = MagicMock()
-        pipeline.augment = fake_augment_calls_debug
-        pipeline.last_fetch_result = TwoStageFetchResult(
-            hits=[RankedHit(chunk_id=2, content="")],
-            min_score_applied=0.0,
-            max_chunks_per_doc=0,
-        )
+        pipeline.augment_run = fake_augment_calls_debug
 
         svc = _make_service_with_pipeline(pipeline)
         req = RagRunRequest(query="q", debug=True)
@@ -172,14 +176,13 @@ class TestRunPipeline:
     @pytest.mark.asyncio
     async def test_debug_fn_none_when_debug_false(self) -> None:
         pipeline = MagicMock()
-        pipeline.augment = AsyncMock(return_value="ctx")
-        pipeline.last_fetch_result = None
+        pipeline.augment_run = AsyncMock(return_value=AugmentRunResult(text="ctx"))
 
         svc = _make_service_with_pipeline(pipeline)
         req = RagRunRequest(query="q", debug=False)
         await svc.run_pipeline(req)
 
-        _call_kwargs = pipeline.augment.call_args.kwargs
+        _call_kwargs = pipeline.augment_run.call_args.kwargs
         assert _call_kwargs.get("debug_fn") is None
 
     @pytest.mark.asyncio
@@ -187,9 +190,13 @@ class TestRunPipeline:
         """run_pipeline must serialize dataclass hits without TypeError."""
         hit_raw = RawHit(chunk_id=1, content="raw", url="http://r", title="R")
         pipeline = MagicMock()
-        pipeline.augment = AsyncMock(return_value="augmented")
-        pipeline.last_fetch_result = TwoStageFetchResult(
-            hits=[hit_raw], min_score_applied=0.0, max_chunks_per_doc=0
+        pipeline.augment_run = AsyncMock(
+            return_value=AugmentRunResult(
+                text="augmented",
+                fetch_result=TwoStageFetchResult(
+                    hits=[hit_raw], min_score_applied=0.0, max_chunks_per_doc=0
+                ),
+            )
         )
 
         svc = _make_service_with_pipeline(pipeline)
@@ -227,17 +234,19 @@ class TestRunDebugPipeline:
             *,
             debug_fn: Any = None,
             history_context: str = "",
-        ) -> str:
+        ) -> AugmentRunResult:
             if debug_fn is not None:
                 debug_fn(["q1", "q2"], [], [hit_merged], [hit_reranked])
-            return "result"
+            return AugmentRunResult(
+                text="result",
+                fetch_result=TwoStageFetchResult(
+                    hits=[hit_reranked], min_score_applied=0.0, max_chunks_per_doc=0
+                ),
+                timings={"MqeStage": 0.1, "SearchStage": 0.2},
+            )
 
         pipeline = MagicMock()
-        pipeline.augment = fake_augment
-        pipeline.last_fetch_result = TwoStageFetchResult(
-            hits=[hit_reranked], min_score_applied=0.0, max_chunks_per_doc=0
-        )
-        pipeline.last_timings = {"MqeStage": 0.1, "SearchStage": 0.2}
+        pipeline.augment_run = fake_augment
 
         svc = _make_service_with_pipeline(pipeline)
         req = RagRunRequest(query="debug query")
@@ -261,17 +270,19 @@ class TestRunDebugPipeline:
             *,
             debug_fn: Any = None,
             history_context: str = "",
-        ) -> str:
+        ) -> AugmentRunResult:
             if debug_fn is not None:
                 debug_fn(["q"], [], [hit_merged], [hit_reranked])
-            return "result"
+            return AugmentRunResult(
+                text="result",
+                fetch_result=TwoStageFetchResult(
+                    hits=[hit_reranked], min_score_applied=0.0, max_chunks_per_doc=0
+                ),
+                timings={"MqeStage": 0.1},
+            )
 
         pipeline = MagicMock()
-        pipeline.augment = fake_augment
-        pipeline.last_fetch_result = TwoStageFetchResult(
-            hits=[hit_reranked], min_score_applied=0.0, max_chunks_per_doc=0
-        )
-        pipeline.last_timings = {"MqeStage": 0.1}
+        pipeline.augment_run = fake_augment
 
         svc = _make_service_with_pipeline(pipeline)
         req = RagRunRequest(query="debug query")
@@ -303,19 +314,14 @@ class TestPipelineOrRaise:
 class TestFmtRunPipeline:
     def _pipeline(self, outcome: PipelineOutcome, text: str) -> MagicMock:
         pipeline = MagicMock()
-        pipeline.augment = AsyncMock(return_value=text)
-        pipeline.last_fetch_result = None
-        pipeline.last_outcome = outcome
+        pipeline.augment_run = AsyncMock(
+            return_value=AugmentRunResult(text=text, outcome=outcome)
+        )
         return pipeline
 
     @pytest.mark.asyncio
     async def test_returns_augmented_text(self) -> None:
         pipeline = self._pipeline(PipelineOutcome.SUCCESS, "RAG context block")
-        pipeline.last_fetch_result = TwoStageFetchResult(
-            hits=[RawHit(chunk_id=1, content="")],
-            min_score_applied=0.0,
-            max_chunks_per_doc=0,
-        )
 
         svc = _make_service_with_pipeline(pipeline)
         result = await svc.fmt_run_pipeline({"query": "q"})
@@ -348,7 +354,7 @@ class TestFmtRunPipeline:
     @pytest.mark.asyncio
     async def test_domain_exception_converted_with_cause(self) -> None:
         pipeline = self._pipeline(PipelineOutcome.FAILURE, "")
-        pipeline.augment = AsyncMock(side_effect=RagPipelineError("DB open failed"))
+        pipeline.augment_run = AsyncMock(side_effect=RagPipelineError("DB open failed"))
 
         svc = _make_service_with_pipeline(pipeline)
         with pytest.raises(RagPipelineServiceError, match="DB open failed") as exc_info:
@@ -361,15 +367,13 @@ class TestFmtDebugPipeline:
     async def test_returns_json_summary(self) -> None:
         async def fake_augment(
             query: str, *, debug_fn: Any = None, history_context: str = ""
-        ) -> str:
+        ) -> AugmentRunResult:
             if debug_fn:
                 debug_fn(["q1"], [], [], [])
-            return "augmented"
+            return AugmentRunResult(text="augmented")
 
         pipeline = MagicMock()
-        pipeline.augment = fake_augment
-        pipeline.last_fetch_result = None
-        pipeline.last_timings = {}
+        pipeline.augment_run = fake_augment
 
         svc = _make_service_with_pipeline(pipeline)
         result = await svc.fmt_debug_pipeline({"query": "q"})
@@ -588,13 +592,11 @@ class TestServiceBoundaryArguments:
     async def test_debug_tool_ignores_a_debug_argument(self) -> None:
         pipeline = MagicMock()
 
-        async def fake_augment(*args: Any, **kwargs: Any) -> str:
+        async def fake_augment(*args: Any, **kwargs: Any) -> AugmentRunResult:
             kwargs["debug_fn"](["q"], [], [], [])
-            return "augmented"
+            return AugmentRunResult(text="augmented")
 
-        pipeline.augment = fake_augment
-        pipeline.last_fetch_result = None
-        pipeline.last_timings = {}
+        pipeline.augment_run = fake_augment
         svc = _make_service_with_pipeline(pipeline)
 
         result = await svc.fmt_debug_pipeline({"query": "q", "debug": False})

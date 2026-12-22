@@ -59,7 +59,7 @@ RagPipeline.augment(query)
 
 ### Per-run outcome (Explicit in code)
 
-The per-run outcome is derived once, from the recorded stage results and the search diagnostics, and exposed as `RagPipeline.last_outcome`. It is a decision value, not presentation text, and the vocabulary is `PipelineOutcome`:
+The per-run outcome is derived once, from the recorded stage results and the search diagnostics, and returned in the request's `AugmentRunResult`; `RagPipeline.last_outcome` mirrors the latest completed run. It is a decision value, not presentation text, and the vocabulary is `PipelineOutcome`:
 
 | Outcome | Condition |
 |---|---|

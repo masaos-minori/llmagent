@@ -84,11 +84,6 @@ class TestAugmentRefinerConstructor:
         refiner._on_status("hello")
         assert status_calls == ["hello"]
 
-    def test_last_stage_results_returns_empty_when_no_diagnostics(self) -> None:
-        """last_stage_results returns an empty list on a freshly built refiner."""
-        refiner = _make_refiner()
-        assert refiner.last_stage_results == []
-
     @pytest.mark.asyncio
     async def test_llm_required_for_refiner(self) -> None:
         """run_refiner should raise ValueError when llm is not injected."""
@@ -278,12 +273,15 @@ async def test_refiner_output_is_wrapped_in_the_canonical_block() -> None:
     llm.refine_context = AsyncMock(return_value="key facts from the documents")
     refiner = _make_refiner(llm=llm)
 
-    result = await refiner.run_refiner([], "query")
+    run = await refiner.run_refiner([], "query")
 
-    assert result.reason is None
-    assert result.text == (
+    assert run.refined.reason is None
+    assert run.refined.text == (
         f"{RAG_BLOCK_START}\nkey facts from the documents\n{RAG_BLOCK_END}"
     )
+    assert run.stage_result["stage_name"] == "refiner"
+    assert run.stage_result["status"] == "success"
+    assert run.stage_result["fallback_reason"] is None
 
 
 @pytest.mark.asyncio
@@ -296,7 +294,7 @@ async def test_model_output_marker_cannot_close_the_boundary() -> None:
     )
     refiner = _make_refiner(llm=llm)
 
-    result = await refiner.run_refiner([], "query")
+    result = (await refiner.run_refiner([], "query")).refined
 
     assert result.text.count(RAG_BLOCK_START) == 1
     assert result.text.count(RAG_BLOCK_END) == 1
@@ -314,7 +312,7 @@ async def test_refiner_output_audit_trail_carries_no_document_text(caplog) -> No
     refiner = _make_refiner(llm=llm)
 
     caplog.set_level(logging.INFO)
-    result = await refiner.run_refiner([], "query")
+    result = (await refiner.run_refiner([], "query")).refined
 
     record = next(r for r in caplog.records if "Refiner output sanitized" in r.message)
     assert "boundary marker" in record.message

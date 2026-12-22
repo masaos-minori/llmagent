@@ -39,7 +39,7 @@ from rag.exceptions import RagPipelineError
 from rag.llm_client import RagLLM
 from rag.models_data import TwoStageFetchResult
 from rag.models_result import SearchDiagnostics
-from rag.stage import PipelineRunResult, StageResult
+from rag.stage import AugmentRunResult, PipelineRunResult, StageResult
 from rag.stage_lifecycle import RagPipelineStageLifecycle
 
 logger = logging.getLogger(__name__)
@@ -93,13 +93,17 @@ class RagPipeline:
         self._http = http
         self._on_status = on_status or (lambda _: None)
         self._on_clear = on_clear or (lambda: None)
+        # The last_* fields are a snapshot of the latest completed run() / augment_run()
+        # of this shared instance (for get_diagnostics() and tests). They are not
+        # request-scoped: with overlapping requests, read request state from the
+        # returned PipelineRunResult / AugmentRunResult instead.
         # Populated after each run(); enables two-stage fetch by callers
         self.last_fetch_result: TwoStageFetchResult | None = None
         # Per-step wall-clock seconds from the most recent run() call
         self.last_timings: dict[str, float] = {}
-        # Per-stage outcomes from the most recent run() call
+        # Per-stage outcomes from the most recent run() / augment_run() call
         self.last_stage_results: tuple[StageResult, ...] = ()
-        # Derived per-run outcome from the most recent run() / augment() call
+        # Derived outcome from the most recent run() / augment_run() call
         self.last_outcome: PipelineOutcome = PipelineOutcome.SUCCESS
         # Search diagnostics from the most recent run() call
         self.last_search_diagnostics: SearchDiagnostics = SearchDiagnostics()
@@ -176,12 +180,32 @@ class RagPipeline:
     ) -> str:
         """Run full pipeline and return a context block; '' when disabled or no results.
 
-        Return values:
-            - ``str`` (non-empty): Augmented context from one of the pipeline stages
-            - ``""`` (empty string): Pipeline disabled (``use_search=False``), no search results,
+        Thin wrapper over :meth:`augment_run` that returns only its text. Callers that
+        need the fetch result, timings, stage records, or outcome of the same request
+        use ``augment_run`` instead of the shared ``last_*`` snapshot.
+        """
+        return (
+            await self.augment_run(
+                query, debug_fn=debug_fn, history_context=history_context
+            )
+        ).text
+
+    async def augment_run(
+        self,
+        query: str,
+        debug_fn: Callable[..., None] | None = None,
+        history_context: str = "",
+    ) -> AugmentRunResult:
+        """Run the full pipeline and return this request's own result.
+
+        ``AugmentRunResult.text`` is the context block: '' when disabled or no results.
+
+        Text values:
+            - non-empty: augmented context from one of the pipeline stages
+            - ``""``: pipeline disabled (``use_search=False``), no search results,
               or all stages produced empty output
 
-        Fallback chain (each step produces the final result unless it returns None):
+        Fallback chain (each step produces the final text unless it returns None):
             1. Search pipeline: semantic + FTS5 + RRF merge + rerank → reranked hits
             2. Refiner: ``refine_reranked_chunks()`` (``scripts/rag/pipeline_refiner.py``)
                → refined text (final) or None (fallback)
@@ -192,23 +216,18 @@ class RagPipeline:
             - ``use_refiner=False`` (config disabled) → skip refiner, go to raw chunks
             - Refiner returned ``None`` (empty LLM output or error) → use raw reranked hits
 
-        Raw-chunk format:
-            The augment-stage formatter wraps reranked hits in
-            ``[RAG_CONTEXT_START]...[RAG_CONTEXT_END]`` markers with chunk content and
-            metadata (title, URL, score); ``augment()`` reads that block from
-            ``PipelineRunResult.augment_result``.
+        Every field of the result comes from this request's own run result and refiner
+        record; nothing is read back from the shared ``last_*`` fields after an await.
 
         Side effects:
-            - Updates ``self.last_stage_results`` with per-stage status
+            - Assigns the ``last_stage_results`` / ``last_outcome`` snapshot once, in a
+              single block with no await (not request-scoped; see ``__init__``).
 
         Raises:
             RagPipelineError: If the underlying database connection fails.
         """
         if not self._cfg.use_search:
-            return ""
-        # Reset per-request refiner state so a long-lived pipeline never accumulates
-        # stage records.
-        self._augment_refiner.reset_request_state()
+            return AugmentRunResult()
         try:
             with RagDatabaseConnection(
                 rag_db_path=self._rag_db_path,
@@ -236,31 +255,43 @@ class RagPipeline:
                     "rrf_k": self._cfg.rrf_k,
                 },
             )
-        if not pipeline_result.reranked:
-            return ""
-        # Refiner: compress chunks to query-relevant key points before injection
-        if self._cfg.use_refiner:
-            refined = await self._augment_refiner.run_refiner(
-                pipeline_result.reranked, query
-            )
-            # The refiner result joins the same collection, then the outcome is
-            # derived once from the merged stage records.
-            self.last_stage_results = self.last_stage_results + tuple(
-                self._augment_refiner.last_stage_results
-            )
-            self.last_outcome = derive_outcome(
-                self.last_stage_results,
-                self.last_search_diagnostics,
-                has_results=any(bool(hits) for hits in pipeline_result.search_results),
-            )
-            if refined.text is not None:
-                refined_text: str = refined.text
-                return refined_text
-        context_block: str = pipeline_result.augment_result
-        return context_block
+        stage_results = tuple(pipeline_result.stage_results)
+        text = ""
+        if pipeline_result.reranked:
+            text = pipeline_result.augment_result
+            # Refiner: compress chunks to query-relevant key points before injection
+            if self._cfg.use_refiner:
+                refiner_run = await self._augment_refiner.run_refiner(
+                    pipeline_result.reranked, query
+                )
+                # The refiner record joins this request's stage results, then the
+                # outcome is derived once from them.
+                stage_results = stage_results + (refiner_run.stage_result,)
+                if refiner_run.refined.text is not None:
+                    text = refiner_run.refined.text
+        outcome = derive_outcome(
+            stage_results,
+            pipeline_result.diagnostics,
+            has_results=any(bool(hits) for hits in pipeline_result.search_results),
+        )
+        result = AugmentRunResult(
+            text=text,
+            fetch_result=pipeline_result.fetch_result,
+            timings=dict(pipeline_result.timings),
+            stage_results=stage_results,
+            diagnostics=pipeline_result.diagnostics,
+            outcome=outcome,
+        )
+        # Snapshot of the latest completed run: one block, no await in between.
+        self.last_stage_results = stage_results
+        self.last_outcome = outcome
+        return result
 
     def get_diagnostics(self) -> dict:
-        """Return structured diagnostics for the last pipeline execution.
+        """Return structured diagnostics for the latest completed pipeline execution.
+
+        Describes the ``last_*`` snapshot of this shared instance, not a single request:
+        read request-specific state from the returned ``AugmentRunResult``.
 
         Safe to call before ``run()`` / ``augment()`` — returns empty/zero values.
         Callers should serialize with ``orjson.dumps(pipeline.get_diagnostics())``.

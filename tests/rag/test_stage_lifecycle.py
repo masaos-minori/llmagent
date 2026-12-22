@@ -205,6 +205,39 @@ class TestStageExecutionOrder:
             assert lifecycle.last_fetch_result is not None
 
     @pytest.mark.asyncio
+    async def test_run_result_carries_the_fetch_result(self, lifecycle, mock_cfg):
+        """The returned run result holds the same fetch result the lifecycle recorded."""
+        with patch.object(lifecycle, "_run_stage") as mock_run_stage:
+            mock_run_stage.return_value = None
+            result = await lifecycle.run(query="test query", db=MagicMock())
+
+        assert result.fetch_result is lifecycle.last_fetch_result
+        assert result.fetch_result.hits == result.reranked
+
+    @pytest.mark.asyncio
+    async def test_run_result_timings_are_an_independent_copy(
+        self, lifecycle, mock_cfg
+    ):
+        """A later change to the lifecycle timings does not alter an earlier result."""
+
+        async def record_timing(stage, ctx, db):
+            lifecycle.last_timings[type(stage).__name__] = 0.25
+
+        with patch.object(lifecycle, "_run_stage", side_effect=record_timing):
+            result = await lifecycle.run(query="test query", db=MagicMock())
+
+        assert result.timings == {
+            "MqeStage": 0.25,
+            "SearchStage": 0.25,
+            "FusionStage": 0.25,
+            "RerankStage": 0.25,
+            "AugmentStage": 0.25,
+        }
+        assert result.timings is not lifecycle.last_timings
+        lifecycle.last_timings["later"] = 1.0
+        assert "later" not in result.timings
+
+    @pytest.mark.asyncio
     async def test_last_search_diagnostics_set(self, lifecycle, mock_cfg):
         """last_search_diagnostics is set after run()."""
         with patch.object(lifecycle, "_run_stage") as mock_run_stage:
