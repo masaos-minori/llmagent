@@ -121,7 +121,7 @@ Degradation rule: when the dedup store is unavailable or the open is refused, `d
 | `fingerprint` | 64-character lowercase hex digest over the server's non-secret security settings (scalars and counts only) |
 | `checks` | Ordered list of that server's checks; each entry carries `id`, `status`, `reason_code`, `message` |
 
-`status` is one of `ok`, `warning`, `failed`, `not_applicable`. Only `failed` blocks `validated`. `warning` is reported and the server still binds. `not_applicable` means the check does not apply to that server and is never treated as a failure. Check messages carry setting names and counts, never secrets, allowlist entries, or absolute paths. The posture check runs in the common start path used by the Agent-launched binaries, `mcp_launcher.py` and `python -m`, so no launch route skips it.
+`status` is one of `ok`, `warning`, `failed`, `not_applicable`. Only `failed` blocks `validated`. `warning` is reported and the server still binds. `not_applicable` means the check does not apply to that server and is never treated as a failure. Check messages carry setting names and counts, never secrets, allowlist entries, or absolute paths. The posture check runs in the common start path used by the Agent-launched binaries, `mcp_launcher.py` and `python -m`, so no launch route skips it. The posture gate runs at most once per server process: a launch-path gate call after a completed gate run in the same process is a no-op.
 
 The published posture is a snapshot taken at startup (`scripts/mcp_servers/file/common.py` calls it the startup-time view); later permission or directory changes do not change a published posture.
 
