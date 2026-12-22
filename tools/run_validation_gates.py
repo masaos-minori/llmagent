@@ -16,7 +16,9 @@ Fast mode runs only the matched routing gates; full mode adds every toolchain ga
 (full ``pytest`` + ``diff-cover``). Fast mode is a subset of full mode.
 
 Result classification uses the canonical vocabulary from ``rules/ai-execution.md`` item 11;
-a skipped or unavailable gate is ``Not available``, never ``Pass``.
+a skipped or unavailable gate is ``Not available``, never ``Pass``. A sentinel gate whose
+matched changed paths were all archived or deleted has no file left to pass to its checker,
+so it is reported ``Not available`` instead of running with no arguments.
 
 Sub commands: default runs the selected gates (``--base`` sets the git ref, default
 ``master``; ``--full`` selects full mode, and ``--ci-parity`` runs the ``pytest`` gate the way CI
@@ -284,7 +286,8 @@ def run_gate(
     Runs each of the gate's commands in order, stopping at the first non-zero exit (a
     ``Fail``). A missing local tool (e.g. ``ast-grep``/``diff-cover``) is ``Not available``,
     never ``Pass``. ``runner`` is injectable for tests. Sentinel and per-file expansion
-    receive only the matched changed paths that exist in the working tree.
+    receive only the matched changed paths that exist in the working tree; when none exists
+    the gate is not run and is ``Not available``.
     """
     effective_runner: Runner = runner or _subprocess_runner
     if gate.requires_context:
@@ -307,6 +310,17 @@ def run_gate(
                 for p in changed_files
                 if _matches([p], gate.patterns) and Path(p).exists()
             ]
+            if not matched:
+                # The gate was selected by a changed path that no longer exists (an archived
+                # rename or a deleted document). Running it would pass no file to a checker
+                # that needs one, so it is reported as unavailable rather than run.
+                return GateResult(
+                    gate.name,
+                    "Not available",
+                    gate.display_command,
+                    "no matched changed path exists in the working tree",
+                    "no-matched-files",
+                )
             commands = tuple(
                 each
                 for cmd in gate.command

@@ -294,13 +294,33 @@ def test_workitem_structure_gate_expands_sentinel_to_matched_paths() -> None:
     )
 
 
-def test_workitem_structure_gate_fail_and_pass_via_runner() -> None:
+def test_workitem_structure_gate_fail_and_pass_via_runner(
+    _tmp_repo_cwd,
+) -> None:
     """AC-5: the expanded command runs, and a non-zero checker exit is a ``Fail``."""
     gate = _workitem_structure_gate()
     assert run_gate(gate, runner=_runner_for(0)).status == "Pass"
-    fail_result = run_gate(gate, changed_files=["issues/i.md"], runner=_runner_for(1))
+    _tmp_repo_cwd("issues/i.md")
+    fail_result = run_gate(gate, runner=_runner_for(1), changed_files=["issues/i.md"])
     assert fail_result.status == "Fail"
     assert "exit code 1" in fail_result.detail
+
+
+def test_sentinel_gate_with_no_existing_matched_path_is_not_available() -> None:
+    """A gate selected by an archived or deleted path runs nothing: ``Not available``, never a usage error."""
+    gate = _workitem_structure_gate()
+    calls: list[list[str]] = []
+
+    def _record(
+        argv: list[str], env: dict[str, str] | None
+    ) -> subprocess.CompletedProcess:
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 0)
+
+    result = run_gate(gate, runner=_record, changed_files=["implementations/p.md"])
+    assert result.status == "Not available"
+    assert result.reason == "no-matched-files"
+    assert calls == []  # the checker is never invoked with an empty file list
 
 
 def test_workitem_structure_id_is_shared_by_gate_routing_cell_and_hook() -> None:
@@ -868,17 +888,19 @@ def _ruff_gate():
     return next(g for g in ROUTING_GATES if g.name == "ruff_format_check_changed")
 
 
-def test_ruff_gate_passes_on_clean_changed_file() -> None:
+def test_ruff_gate_passes_on_clean_changed_file(_tmp_repo_cwd) -> None:
     """A clean changed scripts/ file yields Pass (AC-002)."""
     gate = _ruff_gate()
     assert gate.mode == MODE_FAST
+    _tmp_repo_cwd("scripts/clean.py")
     result = run_gate(gate, runner=_runner_for(0), changed_files=["scripts/clean.py"])
     assert result.status == "Pass"
 
 
-def test_ruff_gate_fails_on_i001_changed_file() -> None:
+def test_ruff_gate_fails_on_i001_changed_file(_tmp_repo_cwd) -> None:
     """A non-zero ruff exit on a changed scripts/ file yields Fail naming the file (AC-001)."""
     gate = _ruff_gate()
+    _tmp_repo_cwd("scripts/bad.py")
     result = run_gate(gate, runner=_runner_for(1), changed_files=["scripts/bad.py"])
     assert result.status == "Fail"
     assert "bad.py" in result.detail or "exit code 1" in result.detail
