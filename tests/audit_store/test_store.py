@@ -6,19 +6,25 @@ Covers: durability pragmas applied; authorizer denies UPDATE on audit_events,
 DELETE, and DDL; duplicate event_id and stream-sequence conflict rejected;
 insert and stream-head update atomic; committed events visible after reopen;
 hash chain recomputable from stored rows, including a stored `previous_hash`
-resolved from the stream head (AC-4, AC-5, AC-6).
+resolved from the stream head (AC-4, AC-5, AC-6); the shipped connection policy:
+cross-thread-capable connection used sequentially under the instance operation
+lock (auditrev001).
 """
 
 from __future__ import annotations
 
 import dataclasses
 import sqlite3
+import threading
+import time
 
 import pytest
 from audit_store import events as events_mod
 from audit_store import store as mod
 
 STREAM = "instance-a"
+# The injected slow operation: long enough to observe overlap or serialization.
+SLOW_SEC = 0.1
 
 
 def _event(**overrides: object) -> events_mod.AuditEvent:
@@ -292,3 +298,75 @@ class TestAppend:
             assert head[0] == 1
         finally:
             store2.close()
+
+    def test_connection_is_cross_thread_serialized(self, tmp_path, monkeypatch) -> None:
+        """The shipped connection policy (auditrev001): cross-thread, serialized.
+
+        Red baseline before `store.py` landed (procedure row 02): the connection refused
+        cross-thread use, so the pins below record the shipped mechanism by behavior — appends
+        from helper threads succeed, one private per-instance operation lock exists, and two
+        simultaneous appends produce non-overlapping connection intervals.
+        """
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            lock = getattr(store, "_op_lock", None)
+            assert isinstance(lock, type(threading.Lock()))
+            # `sqlite3.Connection` exposes no `check_same_thread` attribute at runtime, so the
+            # cross-thread posture is pinned by behavior: in the red baseline the first append
+            # from another thread raised `ProgrammingError`; here the appends below must succeed.
+
+            intervals: list[tuple[str, float, float]] = []
+            original_execute = store._execute
+
+            def recorded_execute(
+                sql: str, params: tuple[object, ...] = ()
+            ) -> sqlite3.Cursor:
+                started = time.perf_counter()
+                time.sleep(SLOW_SEC)
+                result = original_execute(sql, params)
+                intervals.append(
+                    (threading.current_thread().name, started, time.perf_counter())
+                )
+                return result
+
+            monkeypatch.setattr(store, "_execute", recorded_execute)
+
+            barrier = threading.Barrier(2)
+            errors: list[Exception] = []
+
+            def append_via_thread(event: events_mod.AuditEvent) -> None:
+                try:
+                    barrier.wait(timeout=5.0)
+                    store.append(event)
+                except Exception as exc:  # noqa: BLE001 — capturing thread failures for the assertion below, not swallowing
+                    errors.append(exc)
+
+            threads = [
+                threading.Thread(
+                    target=append_via_thread, args=(_event(event_id=f"e{i}"),)
+                )
+                for i in (1, 2)
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10.0)
+
+            assert not errors
+            # Five `_execute` statements per append transaction (BEGIN, head SELECT, INSERT,
+            # head upsert, COMMIT): the recorded windows must not overlap at all, and both
+            # threads must have completed their transaction, so serialization — not failure or
+            # a skipped call — is the observed outcome.
+            assert len(intervals) == 10
+            ordered = sorted(intervals, key=lambda row: row[1])
+            for prev, nxt in zip(ordered, ordered[1:]):
+                assert nxt[1] >= prev[2]
+            threads_seen = {name for name, _, _ in intervals}
+            assert len(threads_seen) == 2
+            counts = {
+                name: sum(1 for n, _, _ in intervals if n == name)
+                for name in threads_seen
+            }
+            assert all(count == 5 for count in counts.values())
+        finally:
+            store.close()

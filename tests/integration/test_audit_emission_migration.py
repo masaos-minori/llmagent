@@ -7,20 +7,30 @@ rows agree on shape, vocabulary, and identity.
 The Writer process is still open (SHARED-009), so the store side is reached through the client seam
 by a stand-in Writer that satisfies the `AuditWriter` protocol and delegates to a real store on a
 temp path. The `integration` marker keeps this run out of the default suite.
+
+The run also pins the shipped store connection policy (auditrev001): appends through the client
+reach the real store on `agent.tool_audit`'s dedicated append worker, serialize behind the store's
+instance operation lock, and complete in submission order on that single worker. This is the
+reproduction home: before `store.py` shipped the cross-thread exception, the first append failed on
+the worker with `sqlite3.ProgrammingError` (red baseline, 2026-12-22).
 """
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import hashlib
 import json
 import sqlite3
+import threading
+import time
 from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from agent.tool_audit import append_event as agent_append_event
+from agent.tool_audit import append_event_async
 from agent.tool_audit import build_event as agent_build_event
 from audit_store import events as contract
 from audit_store.client import ACTOR_TYPE, AuditClient
@@ -39,6 +49,9 @@ TOOL_NAME = "write_file"
 TARGET_HASH = "sha256:6f2c1a0b9d3e4578"
 CALLER_IDENTITY = "cross-layer-caller"
 FIELDS = tuple(field.name for field in dataclasses.fields(contract.AuditEvent))
+APPEND_PREFIX = "audit-append"
+# The injected slow operation: long enough to observe overlap or serialization.
+SLOW_SEC = 0.1
 
 
 class _StoreWriter:
@@ -189,3 +202,74 @@ class TestCrossLayerEmission:
         names = sorted(p.name for p in tmp_path.iterdir())
         assert [name for name in names if name.endswith(".log")] == []
         assert "audit.sqlite" in names
+
+    def test_the_store_connection_is_cross_thread_serialized(
+        self, store: AuditStore, monkeypatch: Any
+    ) -> None:
+        """The shipped connection policy (auditrev001): append worker, serialized, FIFO.
+
+        Red baseline 2026-12-22 (AC-002): before the store shipped the cross-thread exception,
+        an append reaching the real store through the client seam failed on the `audit-append`
+        worker with `sqlite3.ProgrammingError`. The pin records the mechanism by behavior:
+        `check_same_thread` is not exposed on `sqlite3.Connection`, so cross-thread capability is
+        proven by appends succeeding off the constructing thread; gathered appends run on the
+        dedicated append worker, the recorded `_execute` windows never overlap (the instance lock
+        holds the whole append transaction), and completion order equals submission order.
+        """
+        assert isinstance(getattr(store, "_op_lock", None), type(threading.Lock()))
+
+        writer = _StoreWriter(store)
+        client = AuditClient(
+            writer, service="agent", service_instance_id="agent-instance"
+        )
+        ctx = SimpleNamespace()
+        attach_audit(ctx, AuditClientFixture(client, writer.recorded, writer))
+
+        intervals: list[tuple[str, float, float, str]] = []
+        original_execute = store._execute
+
+        def recorded_execute(
+            sql: str, params: tuple[object, ...] = ()
+        ) -> sqlite3.Cursor:
+            started = time.perf_counter()
+            time.sleep(SLOW_SEC)
+            result = original_execute(sql, params)
+            marker = (
+                str(params[0]) if sql.startswith("INSERT INTO audit_events") else ""
+            )
+            intervals.append(
+                (threading.current_thread().name, started, time.perf_counter(), marker)
+            )
+            return result
+
+        monkeypatch.setattr(store, "_execute", recorded_execute)
+
+        events = [
+            contract.AuditEvent(
+                event_id=f"cross-thread-{index}",
+                event_type="turn_start",
+                outcome="ok",
+                service="agent",
+                service_instance_id="agent-instance",
+                stream_id="agent-instance",
+                source="agent",
+            )
+            for index in range(3)
+        ]
+
+        async def run() -> None:
+            await asyncio.gather(
+                *(append_event_async(ctx, event, mandatory=True) for event in events)
+            )
+
+        asyncio.run(run())
+
+        assert len(intervals) == 15
+        assert all(name.startswith(APPEND_PREFIX) for name, _, _, _ in intervals)
+        ordered = sorted(intervals, key=lambda row: row[1])
+        for prev, nxt in zip(ordered, ordered[1:]):
+            assert nxt[1] >= prev[2]
+        # Single worker: the arrival order recorded at the seam is the submission order.
+        assert [marker for _, _, _, marker in intervals if marker] == [
+            f"cross-thread-{index}" for index in range(3)
+        ]

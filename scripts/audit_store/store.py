@@ -15,12 +15,18 @@ with the fixed canonical serialization.
 The identity check from `scripts/audit_store/identity.py` runs on open before any
 statement. Committed events remain visible after the connection is reopened
 without a clean close (AC-6).
+
+The connection ships the documented cross-thread exception (`docs/41_db/db_04`, Threading
+boundary, auditrev001): it is opened `check_same_thread=False` and used sequentially under one
+per-instance operation lock, held for the full public connection operation, so the append path can
+reach the store from `agent.tool_audit`'s dedicated append worker without crossing the lock.
 """
 
 from __future__ import annotations
 
 import hashlib
 import sqlite3
+import threading
 from dataclasses import asdict
 
 import orjson
@@ -182,7 +188,12 @@ class AuditStore:
 
     def __init__(self, db_path: str) -> None:
         self._db_path = db_path
-        self._conn = sqlite3.connect(db_path, isolation_level=None)
+        # Cross-thread exception instance (auditrev001): opened `check_same_thread=False`
+        # and used sequentially under the operation lock below, never concurrently.
+        self._conn = sqlite3.connect(
+            db_path, isolation_level=None, check_same_thread=False
+        )
+        self._op_lock = threading.Lock()
         # Identity check runs on open before any statement (procedure 4); the
         # authorizer is installed after it so the creation stamp can run.
         self._identity = verify_identity(self._conn, db_path)
@@ -200,11 +211,16 @@ class AuditStore:
         return self._identity
 
     def close(self) -> None:
-        """Close the connection."""
-        self._conn.close()
+        """Close the connection under the operation lock."""
+        with self._op_lock:
+            self._conn.close()
 
     def _execute(self, sql: str, params: tuple[object, ...] = ()) -> sqlite3.Cursor:
-        """Single execution point for the append path (the test suite patches it)."""
+        """Single execution point for the append path (the test suite patches it).
+
+        Lock-free: called under the lock held by the public entry point, so one append
+        transaction is never interleaved with another writer's statements.
+        """
         return self._conn.execute(sql, params)
 
     def append(self, event: AuditEvent) -> str:
@@ -220,73 +236,78 @@ class AuditStore:
         head is replaced by the resolved pointer.
         """
         validate_event(event)
-        self._execute("BEGIN IMMEDIATE")
-        try:
-            head = self._execute(
-                "SELECT last_event_seq, last_record_hash FROM audit_stream_heads "
-                "WHERE stream_id = ?",
-                (event.stream_id,),
-            ).fetchone()
-            if head is None:
-                previous_hash = ""
-                next_seq = 1
-            else:
-                stored_seq, previous_hash = int(head[0]), str(head[1])
-                next_seq = stored_seq + 1
-            if event.event_seq not in (0, next_seq):
-                raise AuditStoreError(
-                    f"stream-sequence conflict: event_seq {event.event_seq} "
-                    f"does not match the allocated {next_seq} for stream "
-                    f"{event.stream_id!r}"
-                )
-            # The stored `previous_hash` is the resolved pointer, so the row and the hash input
-            # agree for every append, including one that carried an empty value.
-            event = event.__class__(
-                **{
-                    **asdict(event),
-                    "event_seq": next_seq,
-                    "previous_hash": previous_hash,
-                }
-            )
-            record_hash = compute_record_hash(event, previous_hash)
-            # details_json is stored as canonical TEXT; the chain input is the
-            # same canonical serialization (the stored form must be fixed).
-            row = {
-                **asdict(event),
-                "details_json": orjson.dumps(
-                    event.details_json, option=orjson.OPT_SORT_KEYS
-                ).decode("utf-8"),
-                "record_hash": record_hash,
-            }
+        # The lock is held for the whole transaction: entry-point granularity keeps the
+        # insert and head update atomic against another append (auditrev001).
+        with self._op_lock:
+            self._execute("BEGIN IMMEDIATE")
             try:
-                self._execute(_INSERT_AUDIT_EVENT, tuple(row.values()))
-            except sqlite3.IntegrityError as exc:
-                # A duplicate with identical contract content is a resend, not a
-                # defect: the stored hash is returned as it is, with no head
-                # write (REQ-002, AC-2). A content mismatch stays a refusal.
-                stored_cursor = self._execute(
-                    "SELECT * FROM audit_events WHERE event_id = ?",
-                    (event.event_id,),
-                )
-                stored = stored_cursor.fetchone()
-                if stored is not None:
-                    stored_row = dict(
-                        zip((name[0] for name in stored_cursor.description), stored)
+                head = self._execute(
+                    "SELECT last_event_seq, last_record_hash FROM audit_stream_heads "
+                    "WHERE stream_id = ?",
+                    (event.stream_id,),
+                ).fetchone()
+                if head is None:
+                    previous_hash = ""
+                    next_seq = 1
+                else:
+                    stored_seq, previous_hash = int(head[0]), str(head[1])
+                    next_seq = stored_seq + 1
+                if event.event_seq not in (0, next_seq):
+                    raise AuditStoreError(
+                        f"stream-sequence conflict: event_seq {event.event_seq} "
+                        f"does not match the allocated {next_seq} for stream "
+                        f"{event.stream_id!r}"
                     )
-                    if _stored_content_matches(stored_row, event):
-                        raise AuditPersistedDuplicateError(
-                            str(stored_row["record_hash"])
-                        ) from exc
-                raise AuditStoreError(f"duplicate event_id rejected: {exc}") from exc
-            self._execute(
-                "INSERT INTO audit_stream_heads (stream_id, service_instance_id, "
-                "last_event_seq, last_record_hash) VALUES (?, ?, ?, ?) "
-                "ON CONFLICT(stream_id) DO UPDATE SET last_event_seq = excluded.last_event_seq, "
-                "last_record_hash = excluded.last_record_hash",
-                (event.stream_id, event.service_instance_id, next_seq, record_hash),
-            )
-            self._execute("COMMIT")
-        except Exception:
-            self._execute("ROLLBACK")
-            raise
-        return record_hash
+                # The stored `previous_hash` is the resolved pointer, so the row and the hash input
+                # agree for every append, including one that carried an empty value.
+                event = event.__class__(
+                    **{
+                        **asdict(event),
+                        "event_seq": next_seq,
+                        "previous_hash": previous_hash,
+                    }
+                )
+                record_hash = compute_record_hash(event, previous_hash)
+                # details_json is stored as canonical TEXT; the chain input is the
+                # same canonical serialization (the stored form must be fixed).
+                row = {
+                    **asdict(event),
+                    "details_json": orjson.dumps(
+                        event.details_json, option=orjson.OPT_SORT_KEYS
+                    ).decode("utf-8"),
+                    "record_hash": record_hash,
+                }
+                try:
+                    self._execute(_INSERT_AUDIT_EVENT, tuple(row.values()))
+                except sqlite3.IntegrityError as exc:
+                    # A duplicate with identical contract content is a resend, not a
+                    # defect: the stored hash is returned as it is, with no head
+                    # write (REQ-002, AC-2). A content mismatch stays a refusal.
+                    stored_cursor = self._execute(
+                        "SELECT * FROM audit_events WHERE event_id = ?",
+                        (event.event_id,),
+                    )
+                    stored = stored_cursor.fetchone()
+                    if stored is not None:
+                        stored_row = dict(
+                            zip((name[0] for name in stored_cursor.description), stored)
+                        )
+                        if _stored_content_matches(stored_row, event):
+                            raise AuditPersistedDuplicateError(
+                                str(stored_row["record_hash"])
+                            ) from exc
+                    raise AuditStoreError(
+                        f"duplicate event_id rejected: {exc}"
+                    ) from exc
+                self._execute(
+                    "INSERT INTO audit_stream_heads (stream_id, service_instance_id, "
+                    "last_event_seq, last_record_hash) VALUES (?, ?, ?, ?) "
+                    "ON CONFLICT(stream_id) DO UPDATE SET last_event_seq = excluded.last_event_seq, "
+                    "last_record_hash = excluded.last_record_hash",
+                    (event.stream_id, event.service_instance_id, next_seq, record_hash),
+                )
+                self._execute("COMMIT")
+            except Exception:
+                self._execute("ROLLBACK")
+                raise
+            return record_hash
