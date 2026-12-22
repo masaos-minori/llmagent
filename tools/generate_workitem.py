@@ -9,8 +9,9 @@ five work-item document kinds (`issues/*.md`, `plans/*.md`,
 the corresponding template file (`templates/issue.md`, `templates/plan.md`,
 `templates/implementation-procedure.md`, `templates/unknowns-issue.md`,
 `templates/risks-issue.md`) verbatim and writing it to a computed output path.
-Placeholder text only — this tool never invents substantive field content, and
-never modifies the template files it reads from.
+The skeleton holds placeholder text, except that a procedure's Traceability lines that the
+source Plan and the arguments determine are filled (`fill_traceability`). This tool never
+invents substantive field content, and never modifies the template files it reads from.
 
 Refuses to overwrite an existing file: if the computed output path already
 exists in the target directory or its `done/` counterpart, the tool exits
@@ -57,8 +58,8 @@ test files"). The scaffold then names the target under `### Target file`, lists 
 first and every companion in `Related target files`, and adds a `### Companion test files`
 block with a `Procedure:` and `Validation:` placeholder per companion. A companion must lie
 under `tests/` and differ from the target and from the other companions, or the tool exits
-non-zero before writing. Without `--companion` the scaffold is the unchanged template
-skeleton. `--companion` is rejected with `--all-rows`, which never groups rows.
+non-zero before writing. Without `--companion` the scaffold is the template skeleton with
+only the derivable Traceability lines filled. `--companion` is rejected with `--all-rows`, which never groups rows.
 
 Batch mode (`--all-rows`, implementation-procedure only): generates one
 placeholder skeleton per row of the source Plan's own `## Implementation
@@ -83,6 +84,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
+from tools._workitem_fields import field_value
 from tools._workitem_markdown import TARGET_FILES_HEADING, target_rows
 from tools._workitem_slug_rules import normalize_issue_slug
 
@@ -103,6 +105,7 @@ IMPLEMENTATIONS_DIR = REPO_ROOT / "implementations"
 _FENCE_OPEN_RE = re.compile(r"^```markdown\s*$")
 _FENCE_CLOSE_RE = re.compile(r"^```\s*$")
 _NON_PATH_SLUG_RE = re.compile(r"[^A-Za-z0-9_.-]")
+_REQUIREMENT_ID_RE = re.compile(r"REQ-\d+")
 _TIMESTAMP_PREFIX_RE = re.compile(r"^\d{8}-\d{6}_")
 _ISSUE_STEM_RE = re.compile(r"^\d{8}-\d{6}_(?P<id>[a-z0-9]+)_(?P<slug>.+)$")
 _ISSUE_ID_RE = re.compile(r"(?=[a-z0-9]*[a-z])[a-z0-9]+")
@@ -368,6 +371,48 @@ def apply_companions(skeleton: str, target: str, companions: list[str]) -> str:
     )
 
 
+def fill_traceability(
+    skeleton: str,
+    plan_path: Path,
+    plan_content: str,
+    target: str,
+    companions: list[str],
+    timestamp: str,
+) -> str:
+    """Fill the Traceability lines of *skeleton* that the Plan and arguments determine.
+
+    A value that cannot be derived keeps its placeholder.
+    """
+    plan = plan_path.resolve()
+    root = REPO_ROOT.resolve()
+    plan_ref = plan.relative_to(root) if plan.is_relative_to(root) else plan
+    values = {
+        "Source plan": plan_ref.as_posix(),
+        "Generated at": timestamp,
+        "Related target files": ", ".join(f"`{p}`" for p in [target, *companions]),
+    }
+    requirement_ids = dict.fromkeys(
+        requirement_id
+        for row in target_rows(plan_content)
+        if row.path == target
+        for requirement_id in _REQUIREMENT_ID_RE.findall(row.requirement)
+    )
+    if requirement_ids:
+        values["Requirement ID"] = ", ".join(requirement_ids)
+    issue = field_value(plan_content, "Source issue")
+    if issue and "{" not in issue:
+        values["Source issue"] = issue
+    for label, value in values.items():
+        line = f"- **{label}**: {value}"
+        skeleton = re.sub(
+            rf"^- \*\*{re.escape(label)}\*\*:.*$",
+            line.replace("\\", "\\\\"),
+            skeleton,
+            flags=re.MULTILINE,
+        )
+    return skeleton
+
+
 def _validate_companions(target: str, companions: list[str]) -> None:
     """Reject a companion outside `tests/` or repeating the target or another companion."""
     for index, path in enumerate(companions):
@@ -427,6 +472,14 @@ def generate_all_rows(args: argparse.Namespace, timestamp: str) -> int:
         output_path = implementation_procedure_output_path(
             pass_timestamp, seq, target_file_path
         )
+        skeleton = fill_traceability(
+            skeleton,
+            source_plan_path,
+            plan_content,
+            target_file_path,
+            [],
+            pass_timestamp,
+        )
         collision = check_collision(output_path)
         if collision is not None:
             print(f"SKIP (exists): {collision.relative_to(REPO_ROOT)}")
@@ -480,6 +533,14 @@ def render_implementation_procedure(
     skeleton = extract_fenced_skeleton(TEMPLATE_IMPLEMENTATION_PROCEDURE)
     if companions:
         skeleton = apply_companions(skeleton, args.target_file_path, companions)
+    skeleton = fill_traceability(
+        skeleton,
+        source_plan_path,
+        source_plan_path.read_text(encoding="utf-8"),
+        args.target_file_path,
+        companions,
+        pass_timestamp,
+    )
     output_path = implementation_procedure_output_path(
         pass_timestamp, args.seq, args.target_file_path
     )

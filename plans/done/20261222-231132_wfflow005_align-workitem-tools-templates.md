@@ -119,9 +119,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Templates | In Progress | — | — |  |
-| 2 | Scaffold fields | In Progress | — | — |  |
-| 3 | Pinned documentation and validation | In Progress | — | — |  |
+| 1 | Templates | Completed | — | 20261222-234214 |  |
+| 2 | Scaffold fields | Completed | — | 20261222-234214 |  |
+| 3 | Pinned documentation and validation | Completed | — | 20261222-234214 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -131,10 +131,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-233141_01_templates_plan.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-233141_02_templates_requirement-traceability.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-233141_03_tools_generate_workitem.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-233141_05_tests_tools_test_propose_step_mapping.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-233141_01_templates_plan.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-233141_02_templates_requirement-traceability.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-233141_03_tools_generate_workitem.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-233141_05_tests_tools_test_propose_step_mapping.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

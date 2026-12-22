@@ -51,3 +51,7 @@ Leave fields that do not apply as `N/A: {short reason}`.
   phases that need the same requirement-level traceability table (e.g. a future revision
   of `prompts/02_plan-to-implementation-procedure.md`), so they are not forced to
   redefine it independently.
+- `tools/generate_requirement_traceability.py --columns FILE` reads a JSON object keyed by
+  Requirement ID. Each value is an object with the string keys `source` (Source Issue section or
+  evidence), `status` (Status), and `test` (Test or validation item). Only an empty cell, or a
+  cell equal to `N/A`, is filled. An unknown key is refused.

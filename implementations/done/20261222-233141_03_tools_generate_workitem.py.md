@@ -77,10 +77,10 @@ Filling `### Target file` without companions; other document kinds.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-234214 | 20261222-234214 | Files: tools/generate_workitem.py, tests/tools/test_generate_workitem.py |
+| 2 | Add or update tests per Validation plan | Completed | 20261222-234214 | 20261222-234214 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-234214 | 20261222-234214 | Full suite 20369 passed, 3 failed (pre-existing host failures: mdq allowed_dirs /opt/llm/docs absent, wfflow002); gates pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261222-234214 | 20261222-234214 | N/A: no docs/00_index.md task-scope mapping |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

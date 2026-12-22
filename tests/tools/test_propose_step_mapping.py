@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 import tools.propose_step_mapping as tool
+from tools._workitem_markdown import acceptance_ids_for
 
 PLAN_NAME = "20260101-000000_demo_plan.md"
 CODE = "tools/demo.py"
@@ -377,3 +378,31 @@ def test_toolretire_shape_maps_every_step(tmp_path: Path) -> None:
     assert all(item.verdict == "mapped" for item in proposal.steps)
     assert not (set(deleted) & set(proposal.gaps))
     assert tool.main([str(plan), "--root", str(tmp_path)]) == 0
+
+
+_PLAN_TEMPLATE = Path(__file__).resolve().parents[2] / "templates" / "plan.md"
+
+
+@pytest.mark.parametrize(
+    ("prefix", "verbs"),
+    [
+        ("- Accepted modify verbs:", tool.MODIFY_VERBS),
+        ("- Accepted check verbs:", tool.CHECK_VERBS),
+    ],
+)
+def test_template_lists_exactly_the_accepted_verbs(
+    prefix: str, verbs: tuple[str, ...]
+) -> None:
+    lines = _PLAN_TEMPLATE.read_text(encoding="utf-8").splitlines()
+    (line,) = [item for item in lines if item.startswith(prefix)]
+
+    listed = {verb.strip() for verb in line.removeprefix(prefix).split(",")}
+
+    assert listed == set(verbs)
+
+
+def test_template_acceptance_example_is_read_as_a_criterion() -> None:
+    lines = _PLAN_TEMPLATE.read_text(encoding="utf-8").splitlines()
+    example = [item for item in lines if item.startswith("- `AC-1`")]
+
+    assert acceptance_ids_for(example, "REQ-001") == ["AC-1"]

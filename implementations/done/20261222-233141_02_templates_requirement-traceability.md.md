@@ -54,9 +54,9 @@ Changing the tool.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run `uv run python tools/run_validation_gates.py` | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261222-234214 | 20261222-234214 | Files: templates/requirement-traceability.md |
+| 3 | Run `uv run python tools/run_validation_gates.py` | Completed | 20261222-234214 | 20261222-234214 | Full suite 20369 passed, 3 failed (pre-existing host failures: mdq allowed_dirs /opt/llm/docs absent, wfflow002); gates pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261222-234214 | 20261222-234214 | N/A: no docs/00_index.md task-scope mapping |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

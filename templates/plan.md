@@ -51,6 +51,7 @@ High / Medium / Low
 
 ## Acceptance Criteria
 [Verifiable completion criteria, each referencing a Requirement ID]
+- `AC-1` (`REQ-001`): [Criterion]
 
 ## Tests
 [Testing expectations, each referencing a Requirement ID]
@@ -199,6 +200,11 @@ columns. The `File` column here MUST be a subset of `Implementation Target Files
 rows — this table analyzes change-impact risk for those same files; it is not a
 separate scope-of-record.
 
+### Acceptance Criteria
+
+Write each criterion as a bullet that starts with `AC-n` (backticks optional) and names its `REQ-n`.
+`tools/generate_requirement_traceability.py` reads no other form.
+
 ### Implementation steps
 
 Each step description MUST cite the exact file path(s) it touches by referencing rows
@@ -216,6 +222,12 @@ as a unit; `N/A` is only for a Plan whose every phase passes validation alone.
 A step that can be carried out only after the change is pushed, such as reading the CI run of the
 pushed commit, is not a Plan step: an archived Plan's unfinished row is detected by no gate, so
 it would stay `Pending`. Report that check as a next step of the cycle instead.
+
+Start each checklist item with an accepted first verb; `tools/propose_step_mapping.py` reports
+the step as `uncertain` otherwise.
+
+- Accepted modify verbs: add, create, write, edit, replace, remove, delete, rewrite, set, update, change, extend, reword, move, rename, fix, repoint, retarget, retype, inline, drop, insert, implement, shorten, fold, state, describe, append, split, merge, register, name, retire
+- Accepted check verbs: run, confirm, verify, check, record, hand off, deploy, deployment, wait, compare, measure, read, review, list, present, ask, re-run
 
 ### Execution Status
 

@@ -682,11 +682,17 @@ class TestCompanionOption:
         assert rc == 1
         assert "--companion applies only" in capsys.readouterr().err
 
-    def test_without_companion_the_scaffold_is_the_unchanged_skeleton(self) -> None:
+    def test_without_companion_only_traceability_lines_differ(self) -> None:
         assert self._run() == 0
 
         text = self._created()[0].read_text(encoding="utf-8")
-        assert text == gw.extract_fenced_skeleton(gw.TEMPLATE_IMPLEMENTATION_PROCEDURE)
+        skeleton = gw.extract_fenced_skeleton(gw.TEMPLATE_IMPLEMENTATION_PROCEDURE)
+        changed = [
+            new.split("**")[1]
+            for old, new in zip(skeleton.splitlines(), text.splitlines(), strict=True)
+            if old != new
+        ]
+        assert changed == ["Source plan", "Generated at", "Related target files"]
         assert "Companion test files" not in text
 
     def test_companion_heading_matches_the_template_note(self) -> None:
@@ -698,6 +704,85 @@ class TestCompanionOption:
     def test_apply_companions_fails_when_an_anchor_is_missing(self) -> None:
         with pytest.raises(gw.GenerationError):
             gw.apply_companions("## Implementation\n", self.TARGET, [self.TEST_A])
+
+
+class TestProcedureTraceability:
+    """A procedure scaffold holds every Traceability value the Plan determines."""
+
+    TARGET = "scripts/agent/foo.py"
+    TEST = "tests/agent/test_foo.py"
+    ISSUE = "issues/20260901-100000_nc020_fix-the-thing.md"
+
+    @pytest.fixture(autouse=True)
+    def _setup(
+        self,
+        workitem_dirs: dict[str, Path],
+        fixed_timestamp: str,
+        tmp_path: Path,
+    ) -> None:
+        self.implementations = workitem_dirs["implementations"]
+        self.timestamp = fixed_timestamp
+        self.plan = workitem_dirs["plans"] / "source_plan.md"
+        self.plan.write_text(
+            "## Implementation Target Files\n"
+            "| File Path | Change Responsibility | Reason | "
+            "Related Requirement | Evidence | Related Tests | Status |\n"
+            "|---|---|---|---|---|---|---|\n"
+            f"| `{self.TARGET}` | Modify | r | `REQ-002`, `REQ-003` | e | n | v |\n\n"
+            "## Traceability\n"
+            f"- **Source issue**: {self.ISSUE}\n",
+            encoding="utf-8",
+        )
+
+    def _scaffold(self, *extra: str) -> str:
+        argv = [
+            "--kind",
+            "implementation-procedure",
+            "--source-plan",
+            str(self.plan),
+            *extra,
+        ]
+        assert gw.main(argv) == 0
+        (created,) = [p for p in self.implementations.iterdir() if p.is_file()]
+        return created.read_text(encoding="utf-8")
+
+    def _assert_filled(self, text: str, related: str) -> None:
+        for line in (
+            "- **Requirement ID**: REQ-002, REQ-003",
+            f"- **Source issue**: {self.ISSUE}",
+            "- **Source plan**: plans/source_plan.md",
+            f"- **Generated at**: {self.timestamp}",
+            f"- **Related target files**: {related}",
+        ):
+            assert f"{line}\n" in text
+        assert "{" not in text.split("## Traceability")[1]
+
+    def test_single_target(self) -> None:
+        text = self._scaffold("--target-file-path", self.TARGET, "--seq", "01")
+
+        self._assert_filled(text, f"`{self.TARGET}`")
+
+    def test_with_companion(self) -> None:
+        text = self._scaffold(
+            "--target-file-path",
+            self.TARGET,
+            "--seq",
+            "01",
+            "--companion",
+            self.TEST,
+        )
+
+        self._assert_filled(text, f"`{self.TARGET}`, `{self.TEST}`")
+
+    def test_all_rows(self) -> None:
+        text = self._scaffold("--all-rows")
+
+        self._assert_filled(text, f"`{self.TARGET}`")
+
+    def test_underivable_values_keep_their_placeholders(self) -> None:
+        text = self._scaffold("--target-file-path", "scripts/agent/x.py", "--seq", "01")
+
+        assert "- **Requirement ID**: {the Requirement ID(s)" in text
 
 
 class TestDryRun:
