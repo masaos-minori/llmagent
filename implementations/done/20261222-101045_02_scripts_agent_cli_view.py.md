@@ -61,9 +61,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Guard the clear and read the shared width in `stop_spinner` | Pending | — | — | |
-| 2 | Add the no-spinner and active-spinner byte-capture tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Guard the clear and read the shared width in `stop_spinner` | Completed | 20261222-114334 | 20261222-114334 | Files: scripts/agent/output_port.py scripts/agent/cli_view.py tests/test_output_port.py tests/test_cli_view.py; targeted 5171 passed; full suite 20277 passed |
+| 2 | Add the no-spinner and active-spinner byte-capture tests | Completed | 20261222-114334 | 20261222-114334 | Files: scripts/agent/output_port.py scripts/agent/cli_view.py tests/test_output_port.py tests/test_cli_view.py; targeted 5171 passed; full suite 20277 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-114334 | 20261222-114334 | Files: scripts/agent/output_port.py scripts/agent/cli_view.py tests/test_output_port.py tests/test_cli_view.py; targeted 5171 passed; full suite 20277 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

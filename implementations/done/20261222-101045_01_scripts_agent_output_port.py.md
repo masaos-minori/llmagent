@@ -61,9 +61,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `PROGRESS_CLEAR_WIDTH` (new) and read it in `clear_progress` | Pending | — | — | |
-| 2 | Strengthen `test_clioutputport_clear_progress` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `PROGRESS_CLEAR_WIDTH` (new) and read it in `clear_progress` | Completed | 20261222-114334 | 20261222-114334 | Files: scripts/agent/output_port.py scripts/agent/cli_view.py tests/test_output_port.py tests/test_cli_view.py; targeted 5171 passed; full suite 20277 passed |
+| 2 | Strengthen `test_clioutputport_clear_progress` | Completed | 20261222-114334 | 20261222-114334 | Files: scripts/agent/output_port.py scripts/agent/cli_view.py tests/test_output_port.py tests/test_cli_view.py; targeted 5171 passed; full suite 20277 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-114334 | 20261222-114334 | Files: scripts/agent/output_port.py scripts/agent/cli_view.py tests/test_output_port.py tests/test_cli_view.py; targeted 5171 passed; full suite 20277 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

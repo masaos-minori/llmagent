@@ -13,7 +13,7 @@ import logging
 import readline
 from pathlib import Path
 
-from agent.output_port import CliOutputPort, OutputPort
+from agent.output_port import PROGRESS_CLEAR_WIDTH, CliOutputPort, OutputPort
 
 logger = logging.getLogger(__name__)
 
@@ -129,11 +129,11 @@ class CLIView:
         self._spinner_task = asyncio.create_task(_spin())
 
     def stop_spinner(self) -> None:
-        """Stop the spinner and clear the line."""
+        """Stop the spinner and clear the line only when a spinner was running."""
         if self._spinner_task is not None and not self._spinner_task.done():
             assert self._stop_spinner_event is not None
             self._stop_spinner_event.set()
-        print("\r" + " " * 40 + "\r", end="", flush=True)
+            print("\r" + " " * PROGRESS_CLEAR_WIDTH + "\r", end="", flush=True)
 
     def write_warning(self, msg: str) -> None:
         """Print a startup or runtime warning prefixed with [warn]."""

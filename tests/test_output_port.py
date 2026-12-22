@@ -12,7 +12,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-from agent.output_port import CliOutputPort, OutputPort
+from agent.output_port import PROGRESS_CLEAR_WIDTH, CliOutputPort, OutputPort
 from agent.output_tags import OutputTag
 
 
@@ -274,8 +274,8 @@ class TestOutputPortProtocolCoverage:
 
     def test_clioutputport_clear_progress(self, capsys: Any) -> None:
         port = CliOutputPort()
-        with patch("builtins.print"):
-            port.clear_progress()
+        port.clear_progress()
+        assert capsys.readouterr().out == " " * PROGRESS_CLEAR_WIDTH + "\r"
 
     def test_clioutputport_write_kv_aligned(self, capsys: Any) -> None:
         port = CliOutputPort()

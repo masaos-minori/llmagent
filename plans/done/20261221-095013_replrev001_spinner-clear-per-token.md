@@ -114,8 +114,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Define the shared clear-width constant in the port | In Progress | — | — |  |
-| 2 | Move the clear inside the spinner-active guard | In Progress | — | — |  |
+| 1 | Define the shared clear-width constant in the port | Completed | — | 20261222-114349 |  |
+| 2 | Move the clear inside the spinner-active guard | Completed | — | 20261222-114349 |  |
 | 3 | Add the two test-module assertions | In Progress | — | — |  |
 | 4 | Deploy hand-off and targeted verification | Pending | — | — | |
 
@@ -127,8 +127,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-101045_01_scripts_agent_output_port.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261222-101045_02_scripts_agent_cli_view.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261222-101045_01_scripts_agent_output_port.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261222-101045_02_scripts_agent_cli_view.py.md | 2,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

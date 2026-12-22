@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from agent.cli_view import CLIView
-from agent.output_port import CliOutputPort, OutputPort
+from agent.output_port import PROGRESS_CLEAR_WIDTH, CliOutputPort, OutputPort
 
 if TYPE_CHECKING:
     from pytest import CaptureFixture
@@ -344,6 +344,27 @@ class TestSpinner:
         captured = capsys.readouterr()
         assert "hello" in captured.out
         assert "Waiting" in captured.out
+
+    def test_write_token_without_spinner_emits_only_the_token(
+        self, view: CLIView, capsys: CaptureFixture[str]
+    ) -> None:
+        view.write_token("hello")
+        assert capsys.readouterr().out == "hello"
+
+    @pytest.mark.asyncio
+    async def test_spinner_clear_is_emitted_once_not_per_token(
+        self, view: CLIView, capsys: CaptureFixture[str]
+    ) -> None:
+        clear = "\r" + " " * PROGRESS_CLEAR_WIDTH + "\r"
+        await view.start_spinner("Waiting")
+        await asyncio.sleep(0.05)
+        capsys.readouterr()
+        view.write_token("a")
+        assert capsys.readouterr().out.count(clear) == 1
+        await asyncio.sleep(0.15)
+        capsys.readouterr()
+        view.write_token("b")
+        assert capsys.readouterr().out == "b"
 
     @pytest.mark.asyncio
     async def test_start_spinner_stops_previous(

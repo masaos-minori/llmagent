@@ -107,6 +107,10 @@ class OutputPort(Protocol):
         ...
 
 
+# Blanking width shared by the view and the port when a progress or spinner line is cleared.
+PROGRESS_CLEAR_WIDTH = 40
+
+
 class CliOutputPort:
     """Concrete OutputPort that writes to stdout via print().
 
@@ -195,7 +199,7 @@ class CliOutputPort:
 
     def clear_progress(self) -> None:
         """Erase the progress line."""
-        print(" " * 32, end="\r", flush=True)
+        print(" " * PROGRESS_CLEAR_WIDTH, end="\r", flush=True)
 
     def write_warning(self, msg: str) -> None:
         """Print a startup or runtime warning prefixed with [warn]."""
