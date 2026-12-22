@@ -124,9 +124,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-101726_01_scripts_agent_repl_input_loop.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261222-101726_03_docs_23_agent_agent_02_runtime-architecture.md.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261222-101726_04_docs_23_agent_agent_07_05_cli-and-commands-repl-io.md.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261222-101726_01_scripts_agent_repl_input_loop.py.md | 1,4 | Procedure | Superseded | — | — |
+| implementations/20261222-101726_03_docs_23_agent_agent_02_runtime-architecture.md.md | 3,4 | Procedure | Superseded | — | — |
+| implementations/20261222-101726_04_docs_23_agent_agent_07_05_cli-and-commands-repl-io.md.md | 3,4 | Procedure | Superseded | — | — |
+
+## Withdrawal
+Withdrawn on 2026-12-22 before implementation. The premise (the graceful window should let a cooperative turn finish) contradicts the documented, test-pinned design: `docs/23_agent/agent_02_runtime-architecture.md` and `agent_07_05_cli-and-commands-repl-io.md` state that the in-flight dispatch is cancelled and the wait for that cancellation is bounded, and `tests/agent/test_repl.py::TestMidTurnSignalIsBounded` pins a cooperative turn ending without a timeout warning. A window-first trial passed `test_repl_shutdown_machine.py` but failed four `test_repl.py` tests. The Plan's check had read only `test_repl_shutdown_machine.py`. Residual, not changed: the `_graceful_window` docstring says "may finish for" while the mid-turn branch uses it as the cancellation-unwind bound.
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -49,8 +49,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the shutdown clause at line 158 | Pending | — | — | |
-| 2 | Run the documentation checkers | Pending | — | — | |
+| 1 | Reword the shutdown clause at line 158 | Superseded | — | — | Superseded: Withdrawn: the plan premise was wrong. Cancel-first is the documented, test-pinned design (agent_02:158, agent_07_05:47, test_repl.py TestMidTurnSignalIsBounded); a cooperative turn ending without a timeout warning is correct. Window-first broke 4 test_repl.py tests. |
+| 2 | Run the documentation checkers | Superseded | — | — | Superseded: Withdrawn: the plan premise was wrong. Cancel-first is the documented, test-pinned design (agent_02:158, agent_07_05:47, test_repl.py TestMidTurnSignalIsBounded); a cooperative turn ending without a timeout warning is correct. Window-first broke 4 test_repl.py tests. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
