@@ -34,8 +34,8 @@ Document the accepted forms in the templates, fill derivable fields at scaffold 
 |---|---|---|---|---|---|---|
 | `templates/plan.md` | Modify the Acceptance Criteria guidance and the Implementation steps guidance | The template does not ask for `AC-n` and lists no verbs | `REQ-001`, `REQ-003` | `_ACCEPTANCE_BULLET` in `tools/_workitem_markdown.py` matches only `AC-n`; `## Acceptance Criteria` in `templates/plan.md` asks only for a Requirement ID (checked in Step 3) | N/A: template | Verified |
 | `templates/requirement-traceability.md` | Modify the Notes section | The `--columns` keys are documented nowhere in a template | `REQ-004` | `_COLUMN_KEYS` in `tools/generate_requirement_traceability.py` (checked in Step 3) | N/A: template | Verified |
-| `tools/generate_workitem.py` | Modify `render_implementation_procedure` to fill the derivable fields | The scaffold leaves placeholders | `REQ-002` | `render_implementation_procedure` and `apply_companions` in `tools/generate_workitem.py` (checked in Step 3) | `tests/tools/test_generate_workitem.py` | Verified |
-| `tests/tools/test_generate_workitem.py` | Modify by adding field assertions | New behavior needs tests | `REQ-002` | `TEMPLATE_PLAN` and the procedure-mode tests in `tests/tools/test_generate_workitem.py` (checked in Step 3) | itself | Verified |
+| `tools/generate_workitem.py` | Modify `render_implementation_procedure` and `generate_all_rows` to fill the derivable fields | The scaffold leaves placeholders | `REQ-002` | `render_implementation_procedure` and `apply_companions` in `tools/generate_workitem.py` (checked in Step 3) | `tests/tools/test_generate_workitem.py` | Verified |
+| `tests/tools/test_generate_workitem.py` | Modify by adding field assertions and updating the unchanged-skeleton assertion | New behavior needs tests | `REQ-002` | `TEMPLATE_PLAN` and the procedure-mode tests in `tests/tools/test_generate_workitem.py` (checked in Step 3) | itself | Verified |
 | `tests/tools/test_propose_step_mapping.py` | Modify by adding the verb-list and `AC-n` form tests | The documented list must not drift | `REQ-001`, `REQ-003` | `MODIFY_VERBS`, `CHECK_VERBS`, `_item_kind` in `tools/propose_step_mapping.py` (checked in Step 3) | itself | Verified |
 
 ## Reference Files
@@ -84,7 +84,7 @@ N/A: no `docs/*.md` change; the change is confined to the files in Implementatio
 - Keep the existing bracket line of `## Acceptance Criteria`: `plan_bracket_lines` derives the leftover rule from it. Add the `AC-n` form in the guidance text and as an example bullet.
 - Verbs: document the accepted list instead of adding `settle` and `event-synchronize`. An open verb list cannot be closed by adding words.
 - Scaffold: read `Source issue` from the Plan with the existing field reader, and the requirement ids from the target row whose `File Path` equals the target. A value that cannot be derived keeps its placeholder.
-- Apply the fill on every procedure scaffold path, `--all-rows` included.
+- Apply the fill on every procedure scaffold path. `generate_all_rows` builds its skeleton without calling `render_implementation_procedure`, so both call one shared helper.
 - Architecture and dependency analysis: `tools/generate_procedures_from_spec.py` imports the generator and rewrites the four bullets by label, so prefilled lines stay compatible. Operational inspection: no service, port, or database is involved.
 - Consumer scan: no symbol is removed or renamed. Module size: `tools/generate_workitem.py` is 28518 B of 32768 B; extract a helper module if the change passes the gate (fallout amendment).
 
@@ -93,7 +93,7 @@ N/A: no `docs/*.md` change; the change is confined to the files in Implementatio
    - [ ] Update the Acceptance Criteria and Implementation steps guidance in `templates/plan.md` (REQ-001, REQ-003).
    - [ ] Add the `--columns` keys to the Notes of `templates/requirement-traceability.md` (REQ-004).
 2. **Phase 2: Scaffold fields**
-   - [ ] Update `render_implementation_procedure` in `tools/generate_workitem.py` to fill the derivable fields (REQ-002).
+   - [ ] Update `render_implementation_procedure` and `generate_all_rows` in `tools/generate_workitem.py` to fill the derivable fields (REQ-002).
    - [ ] Add the field tests to `tests/tools/test_generate_workitem.py` (REQ-002).
 3. **Phase 3: Pinned documentation and validation**
    - [ ] Add the verb-list and `AC-n` form tests to `tests/tools/test_propose_step_mapping.py` (REQ-001, REQ-003).
@@ -111,6 +111,7 @@ N/A: no release unit
 
 ## Risks
 - **Risk**: The template exceeds its size ceiling → **Mitigation**: Run `tools/check_skill_size.py --headroom` before editing; stay under 900 B.
+- **Risk**: `test_without_companion_the_scaffold_is_the_unchanged_skeleton` asserts that the scaffold equals the template skeleton → **Mitigation**: update that test to the filled form in the same phase.
 - **Risk**: A prefilled field breaks a spec-driven generation → **Mitigation**: Run the tests of the spec generator with the generator tests.
 
 ## Execution Status
@@ -118,9 +119,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Templates | Pending | — | — | |
-| 2 | Scaffold fields | Pending | — | — | |
-| 3 | Pinned documentation and validation | Pending | — | — | |
+| 1 | Templates | In Progress | — | — |  |
+| 2 | Scaffold fields | In Progress | — | — |  |
+| 3 | Pinned documentation and validation | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -130,7 +131,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-233141_01_templates_plan.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-233141_02_templates_requirement-traceability.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-233141_03_tools_generate_workitem.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261222-233141_05_tests_tools_test_propose_step_mapping.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -153,3 +157,5 @@ N/A: no release unit
 | REQ-002 | Required Changes: procedure scaffold | `tests/tools/test_generate_workitem.py` | 2 | AC-2 | `tests/tools/test_generate_workitem.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes: `AC-n` form | `tests/tools/test_propose_step_mapping.py` | 3 | AC-1 | `tests/tools/test_propose_step_mapping.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes: step verbs | `tests/tools/test_propose_step_mapping.py` | 3 | AC-3 | `tests/tools/test_propose_step_mapping.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-233141 -->
