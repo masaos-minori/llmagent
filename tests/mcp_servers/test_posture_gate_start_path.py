@@ -7,9 +7,10 @@ import runpy
 import sys
 import types
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+import shared.security.startup_flow as startup_flow
 from mcp_servers.server import MCPServer
 
 _SERVERS = [
@@ -30,6 +31,37 @@ _OK = SimpleNamespace(validated=True, checks=[])
 
 class _Reached(Exception):
     """Raised by the patched uvicorn.Config to show the gate let the start proceed."""
+
+
+class _GateCounter:
+    """Counts `enforce_posture_gate` calls in place of the pure rule (REQ-001)."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def __call__(self, posture: object, logger: object, label: str) -> None:
+        self.calls += 1
+
+
+@pytest.fixture(autouse=True)
+def clear_gate_record() -> None:
+    """Clear the process-global gate-run record before and after every test here.
+
+    The launch-path gate records one run per module per process, so a validated-posture
+    test must not leak its record into a failed-posture test (or into another test module
+    that consults the record). Named for reuse by later plans' bootstrap tests.
+    """
+    startup_flow._POSTURE_GATE_RUNS.clear()
+    yield
+    startup_flow._POSTURE_GATE_RUNS.clear()
+
+
+def _restore_module(name: str, saved: types.ModuleType | None) -> None:
+    """Put `sys.modules[name]` back as it was, removing any fresh copy left behind."""
+    if saved is not None:
+        sys.modules[name] = saved
+    else:
+        sys.modules.pop(name, None)
 
 
 @pytest.mark.parametrize(("module_name", "class_name"), _SERVERS)
@@ -121,3 +153,131 @@ def test_running_the_mdq_entry_module_goes_through_real_run_http(
     finally:
         if saved is not None:
             sys.modules["mcp_servers.mdq.mdq_server"] = saved
+
+
+def test_main_block_gates_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`python -m` (runpy body copy as `__main__`) gates exactly once, on the rag module.
+
+    CPython's `-m` registers the running copy only as `__main__`; the gate resolves it
+    through that fallback and registers it under its real name via `setdefault`, so the
+    fresh body copy reaches uvicorn without a second gate run (REQ-001).
+    """
+    name = "mcp_servers.rag_pipeline.rag_pipeline_server"
+    counter = _GateCounter()
+    monkeypatch.setattr("shared.security.startup_flow.enforce_posture_gate", counter)
+    saved = sys.modules.pop(name, None)
+    running = importlib.import_module(name)
+    sys.modules.pop(name, None)
+    monkeypatch.setitem(sys.modules, "__main__", running)
+    try:
+        with (
+            patch("shared.config_loader.ConfigLoader.restrict_to"),
+            patch("uvicorn.Config", side_effect=_Reached),
+            pytest.raises(_Reached),
+        ):
+            runpy.run_module(name, run_name="__main__")
+        assert counter.calls == 1
+        assert startup_flow.posture_gate_has_run(name)
+    finally:
+        _restore_module(name, saved)
+
+
+def test_mdq_entry_gates_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`python -m mcp_servers.mdq` (gate-less entry module) gates exactly once (REQ-001)."""
+    name = "mcp_servers.mdq.mdq_server"
+    counter = _GateCounter()
+    monkeypatch.setattr("shared.security.startup_flow.enforce_posture_gate", counter)
+    saved = sys.modules.pop(name, None)
+    try:
+        with (
+            patch("shared.config_loader.ConfigLoader.restrict_to"),
+            patch("uvicorn.Config", side_effect=_Reached),
+            pytest.raises(_Reached),
+        ):
+            sys.modules.pop("mcp_servers.mdq.__main__", None)
+            runpy.run_module("mcp_servers.mdq", run_name="__main__")
+        assert counter.calls == 1
+        assert startup_flow.posture_gate_has_run(name)
+    finally:
+        _restore_module(name, saved)
+
+
+def test_launcher_run_http_gates_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The launcher path `<Cls>().run_http()` gates exactly once and records the run."""
+    name = "mcp_servers.shell.shell_server"
+    saved = sys.modules.pop(name, None)
+    try:
+        module = importlib.import_module(name)
+        counter = _GateCounter()
+        monkeypatch.setattr(module, "enforce_posture_gate", counter)
+        monkeypatch.setattr(module, "_security_posture", _OK)
+        with (
+            patch("shared.config_loader.ConfigLoader.restrict_to"),
+            patch("uvicorn.Config", side_effect=_Reached),
+            pytest.raises(_Reached),
+        ):
+            module.ShellMCPServer().run_http()
+        assert counter.calls == 1
+        assert startup_flow.posture_gate_has_run(name)
+    finally:
+        _restore_module(name, saved)
+
+
+async def test_rag_served_path_lifespan_skips_after_run_http(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On the rag served path the lifespan consults the record `run_http` wrote and skips."""
+    name = "mcp_servers.rag_pipeline.rag_pipeline_server"
+    saved = sys.modules.pop(name, None)
+    try:
+        module = importlib.import_module(name)
+        counter = _GateCounter()
+        monkeypatch.setattr(module, "enforce_posture_gate", counter)
+        monkeypatch.setattr(module, "_security_posture", _OK)
+        svc = MagicMock()
+        svc.start = AsyncMock()
+        svc.stop = AsyncMock()
+        monkeypatch.setattr(module, "_service", svc)
+        with (
+            patch("shared.config_loader.ConfigLoader.restrict_to"),
+            patch("uvicorn.Config", side_effect=_Reached),
+            pytest.raises(_Reached),
+        ):
+            module.RagPipelineMCPServer().run_http()
+        assert counter.calls == 1
+        assert startup_flow.posture_gate_has_run(name)
+        async with module._lifespan(module.app):
+            pass
+        assert counter.calls == 1
+        assert svc.start.await_count == 1
+        assert svc.stop.await_count == 1
+    finally:
+        _restore_module(name, saved)
+
+
+def test_launcher_second_run_http_gates_no_op(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A second `run_http` in one process skips the gate through the record (REQ-001)."""
+    name = "mcp_servers.shell.shell_server"
+    saved = sys.modules.pop(name, None)
+    try:
+        module = importlib.import_module(name)
+        counter = _GateCounter()
+        monkeypatch.setattr(module, "enforce_posture_gate", counter)
+        monkeypatch.setattr(module, "_security_posture", _OK)
+        server = module.ShellMCPServer()
+        with (
+            patch("shared.config_loader.ConfigLoader.restrict_to"),
+            patch("uvicorn.Config", side_effect=_Reached),
+            pytest.raises(_Reached),
+        ):
+            server.run_http()
+        assert counter.calls == 1
+        with (
+            patch("shared.config_loader.ConfigLoader.restrict_to"),
+            patch("uvicorn.Config", side_effect=_Reached),
+            pytest.raises(_Reached),
+        ):
+            server.run_http()
+        assert counter.calls == 1
+    finally:
+        _restore_module(name, saved)
