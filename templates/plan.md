@@ -54,7 +54,7 @@ High / Medium / Low
 - `AC-1` (`REQ-001`): [Criterion]
 
 ## Tests
-[Testing expectations, each referencing a Requirement ID]
+[Testing expectations, each referencing a Requirement ID; one test for each branch the design adds]
 
 ## Documentation Impact
 [State whether `docs/*.md` must be updated for this Plan, and which Requirement(s)

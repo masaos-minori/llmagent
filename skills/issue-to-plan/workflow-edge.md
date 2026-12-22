@@ -8,13 +8,21 @@ name still resolves there.
 ### Step 3: consumer scan
 
 - **Consumer scan** (a change to a persisted schema, a public API, or a shared
-  constant, or the removal or rename of a class, method, function, or field that other
-  modules call or read): before Step 5, run `uv run python tools/scan_change_consumers.py --seed
+  constant, a method that a mocked class gains or changes, or the removal or rename of a
+  class, method, function, or field that other modules call or read): before Step 5, run
+  `uv run python tools/scan_change_consumers.py --seed
   <seed>` once per changed symbol, column or table name, constant, or file, and record
   every candidate in the Plan's `Design` section as a target row, a reference row, or
   `not affected: {reason}` (format: `templates/plan.md`). The report lists candidates
   only, so a missing consumer is not evidence of absence; read its testmon state line.
   The scan is guidance and does not block the Plan.
+- **Mocked methods**: for a class that tests mock, also run the search below once per gained or
+  changed method, and classify each hit like a scan candidate. It finds mocks and hand-written
+  fakes that do not name the class.
+
+  ```bash
+  rg -n "\.<method>(\.(return_value|side_effect|assert\w*|call\w*|await\w*))|\.<method> = |def <method>\(|[\"']<method>[\"']|\b<method>=(Async|Magic)?Mock" tests/
+  ```
 
 ### Step 3: predictable fallout check
 

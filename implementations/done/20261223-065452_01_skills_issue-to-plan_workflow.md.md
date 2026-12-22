@@ -56,9 +56,9 @@ Other lines of Step 3.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run `uv run python tools/run_validation_gates.py` | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-070637 | 20261223-070637 | Files: skills/issue-to-plan/workflow.md |
+| 3 | Run `uv run python tools/run_validation_gates.py` | Completed | 20261223-070637 | 20261223-070637 | Full suite 20417 passed, 1 skipped, 0 failed; gates pass (tree shared with a parallel session) |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-070637 | 20261223-070637 | N/A: no docs/00_index.md task-scope mapping |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

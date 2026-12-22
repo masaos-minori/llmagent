@@ -238,7 +238,7 @@ Step 2's same-cycle dedup rule and depth ceiling apply to this step.
   the same target without a changed input (`rules/ai-execution.md` Tool Usage). This
   does not change `workflow-path-b.md`'s "once all four analyses are complete" gate.
 
-- **Consumer scan** (a change to a persisted schema, a public API, or a shared constant, or the removal or rename of a symbol that other modules call or read): read the "Step 3: consumer scan" section of `skills/issue-to-plan/workflow-edge.md`.
+- **Consumer scan** (a change to a persisted schema, public API, shared constant, or mocked class method, or removal or rename of a symbol other modules use): read the "Step 3: consumer scan" section of `skills/issue-to-plan/workflow-edge.md`.
 
 - **Predictable fallout check** (any Plan that adds code to a file, changes a list or inventory, adds or removes a tool, or adds text to a covered instruction file): read the "Step 3: predictable fallout check" section of `skills/issue-to-plan/workflow-edge.md`.
 
