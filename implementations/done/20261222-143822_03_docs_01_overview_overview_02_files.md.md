@@ -59,8 +59,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the first sentence of the "Database Domains (db/)" paragraph | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` (`tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Rewrite the first sentence of the "Database Domains (db/)" paragraph | Completed | 20261222-145244 | 20261222-145253 | Files: docs/01_overview/overview_02_files.md |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` (`tools/run_validation_gates.py`) | Completed | 20261222-145253 | 20261222-145253 | gates pass; link target exists; documentation-only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

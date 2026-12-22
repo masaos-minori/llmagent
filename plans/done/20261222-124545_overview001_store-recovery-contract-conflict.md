@@ -144,10 +144,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | ADR-008 status and recovery wording | In Progress | — | — |  |
-| 2 | db_08 persistence-role sentence | In Progress | — | — |  |
-| 3 | Overview seven-store classification | In Progress | — | — |  |
-| 4 | Dedup test evidence, size check, validation gates | Pending | — | — | |
+| 1 | ADR-008 status and recovery wording | Completed | — | 20261222-145258 |  |
+| 2 | db_08 persistence-role sentence | Completed | — | 20261222-145258 |  |
+| 3 | Overview seven-store classification | Completed | — | 20261222-145258 |  |
+| 4 | Dedup test evidence, size check, validation gates | Completed | — | 20261222-145258 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -157,9 +157,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-143822_01_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261222-143822_02_docs_41_db_db_08_active_databases.md.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261222-143822_03_docs_01_overview_overview_02_files.md.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261222-143822_01_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261222-143822_02_docs_41_db_db_08_active_databases.md.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261222-143822_03_docs_01_overview_overview_02_files.md.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

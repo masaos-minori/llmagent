@@ -76,9 +76,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the three "not yet implemented" phrases | Pending | — | — | |
-| 2 | Reword the `mcp_dedup.sqlite` bullet and the Recovery Source line (size-neutral wording) | Pending | — | — | Caveat: `UNK-01` resolved by recommendation; see Assumptions |
-| 3 | Check the byte size, run the dedup test evidence and the validation gates | Pending | — | — | |
+| 1 | Replace the three "not yet implemented" phrases | Completed | 20261222-145231 | 20261222-145231 | Files: docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md; stale check clean |
+| 2 | Reword the `mcp_dedup.sqlite` bullet and the Recovery Source line (size-neutral wording) | Completed | 20261222-145231 | 20261222-145231 | Caveat: `UNK-01` resolved by recommendation; see Assumptions |
+| 3 | Check the byte size, run the dedup test evidence and the validation gates | Completed | 20261222-145231 | 20261222-145231 | wc -c 68242 (<=68254); test_mcp_dedup.py pass; gates pass; documentation-only, replaced by run_validation_gates.py; docs/00_index.md task-scope row not applied beyond the doc edits themselves |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -56,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the disposable-cache clause | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` (`tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Reword the disposable-cache clause | Completed | 20261222-145235 | 20261222-145244 | Files: docs/41_db/db_08_active_databases.md |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` (`tools/run_validation_gates.py`) | Completed | 20261222-145244 | 20261222-145244 | gates pass; documentation-only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

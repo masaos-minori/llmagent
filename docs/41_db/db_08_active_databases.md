@@ -30,7 +30,7 @@ Each database is owned by a single component (see the **Owner** line of each sec
 
 ## Classification
 
-Two axes classify every store section. The persistence role axis answers what the store holds: authoritative system of record for the data it owns, derived store for data rebuilt from an authoritative source, and disposable cache for a store recreated empty on loss. The operational status axis answers how it is reached at runtime: active database, optional database, configured database, and unavailable database. `platform database` names the four databases that have path keys in the DB-layer configuration (`rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`); it is narrower than the inventory of the seven stores in this document.
+Two axes classify every store section. The persistence role axis answers what the store holds: authoritative system of record for the data it owns, derived store for data rebuilt from an authoritative source, and disposable cache for a store with no backup source, which the operator archives and recreates empty when its open is refused. The operational status axis answers how it is reached at runtime: active database, optional database, configured database, and unavailable database. `platform database` names the four databases that have path keys in the DB-layer configuration (`rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`); it is narrower than the inventory of the seven stores in this document.
 
 The axes are defined once here; each store section carries its own role and status line. Future approved store: one new section in this document, with its role and status lines, and no new inventory statement elsewhere in `docs/`.
 
