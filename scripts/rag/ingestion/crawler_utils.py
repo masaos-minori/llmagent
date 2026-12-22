@@ -22,7 +22,7 @@ from urllib.parse import ParseResult, urldefrag, urljoin, urlparse
 import trafilatura
 from bs4 import BeautifulSoup
 
-from rag.utils import MIN_TEXT_LENGTH_FOR_DETECTION, validate_url
+from rag.utils import MIN_TEXT_LENGTH_FOR_DETECTION, is_local_file_url, validate_url
 
 logger = logging.getLogger(__name__)
 
@@ -62,15 +62,13 @@ CRAWLER_REQUEST_HEADERS: Mapping[str, str] = MappingProxyType(
 
 
 def _validate_target_url(url: str) -> bool:
-    """Return True when url has an accepted scheme (http, https, or file).
+    """Return True when url is accepted by the shared predicates in rag.utils.
 
-    Unlike validate_url() in rag.utils, this function also accepts file://
-    URIs used by the --targets-file crawl path.
+    validate_url() owns the http/https rule; is_local_file_url() owns the
+    file:// rule, so the bare `file://` prefix and slash-less `file:/x` forms
+    are rejected at --targets-file parsing time.
     """
-    from urllib.parse import urlparse
-
-    scheme = urlparse(url).scheme
-    return scheme in {"http", "https", "file"}
+    return validate_url(url) or is_local_file_url(url)
 
 
 def _entry_pair(entry: object, origin: str) -> tuple[str, str]:

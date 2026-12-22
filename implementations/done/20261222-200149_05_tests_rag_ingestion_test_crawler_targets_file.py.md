@@ -8,6 +8,7 @@
 - Evidence freshness judgment: shared with the sibling documents of this Plan — pins verified unchanged at revision ce4c9bee2aba: `tests/rag/ingestion/test_crawler_targets_file.py:27` (`test_parse_targets_file_file_url`), `:37` (`test_parse_targets_file_invalid_scheme`), `:108` (`test_crawl_dispatches_file_url_to_crawl_file`).
 - Depends on the sibling code documents landing first (extractor/builder in rag/utils.py, dispatch in crawler.py, validator in crawler_utils.py); run this file's new cases after them in the same implementation pass.
 - New test names are written in plain words here; the implementing pass names them following the file's existing `test_parse_targets_file_*` / `test_crawl_*` naming style.
+- 20261223 adversarial re-verification: pins confirmed unchanged at `:27` (`test_parse_targets_file_file_url`, uses `file:///path/to/file.py`, still accepted by the new validator), `:37` (`test_parse_targets_file_invalid_scheme`, `ftp://`, message match `unsupported URL scheme`), `:108` (`test_crawl_dispatches_file_url_to_crawl_file`, `file:///`-form URL, still dispatches).
 
 ## Design decisions
 - Each edge gets its own case rather than parametrizing the existing dispatch test: the edges assert different outcomes (decoded dispatch vs. refusal-without-attempt vs. parse-time ValueError), matching AC-3's enumeration.
@@ -55,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add dispatch-edge and parse-time validation cases | Pending | — | — | Run after the sibling code documents land |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add dispatch-edge and parse-time validation cases | Completed | 20261223 | 20261223 | 6 new cases: percent-encoded decoded dispatch, `file://localhost` positive, `file://`/`file://host/path` refusal without attempt, `file:/x` and bare `file://` parse-time `ValueError`; pins `:27` `:37` `:108` unmodified |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223 | 20261223 | 14 passed for this file (88 for the Plan Validation plan row 1 set, 20261223); full suite + diff-cover run once at end of the pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,9 +72,9 @@
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-005` (dispatch-edge tests), `REQ-004` (parse-time rejection cases)
-- **Source issue**: `issues/20261221-045559_crawlrev005_file-url-predicate-residue.md`
+- **Source issue**: `issues/done/20261221-045559_crawlrev005_file-url-predicate-residue.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: `plans/20261222-190958_crawlrev005_file-url-predicate-residue.md`
+- **Source plan**: `plans/done/20261222-190958_crawlrev005_file-url-predicate-residue.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-200149
 - **Related target files**: `tests/rag/ingestion/test_crawler_targets_file.py`, `scripts/rag/ingestion/crawler.py`, `scripts/rag/ingestion/crawler_utils.py`

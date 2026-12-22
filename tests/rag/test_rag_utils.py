@@ -4,6 +4,7 @@ These serve as the reference pattern for unit tests in this project.
 """
 
 import struct
+from pathlib import Path
 
 import pytest
 from hypothesis import given
@@ -13,6 +14,8 @@ from rag.utils import (
     floats_to_blob,
     format_chunk_content,
     is_local_file_url,
+    local_file_url,
+    local_file_url_path,
     normalize_unicode,
     sanitize_document_full,
     validate_url,
@@ -174,6 +177,35 @@ class TestIsLocalFileUrl:
     )
     def test_is_local_file_url_decision_table(self, url: str, expected: bool) -> None:
         assert is_local_file_url(url) is expected
+
+
+# ── local_file_url_path / local_file_url (REQ-001, REQ-003, REQ-005) ─────────
+
+
+class TestLocalFileUrlPath:
+    """REQ-001/REQ-005: decision table for the shared path extractor."""
+
+    @pytest.mark.parametrize(
+        ("url", "expected"),
+        [
+            ("file:///abs/path", Path("/abs/path")),
+            ("file://localhost/abs", Path("/abs")),
+            ("file://host/path", None),
+            ("file://", None),
+            ("file:///a%20b", Path("/a b")),
+            ("http://host/path", None),
+        ],
+    )
+    def test_local_file_url_path_decision_table(
+        self, url: str, expected: Path | None
+    ) -> None:
+        assert local_file_url_path(url) == expected
+
+    def test_builder_is_byte_identical(self, tmp_path: Path) -> None:
+        """REQ-003: the builder output equals the persist f-string form exactly."""
+        path = tmp_path / "doc.md"
+        path.write_text("x", encoding="utf-8")
+        assert local_file_url(path) == f"file://{path.resolve()}"
 
 
 # ── sanitize_document_full audit trail (REQ-004, AC-3, AC-4) ─────────────────

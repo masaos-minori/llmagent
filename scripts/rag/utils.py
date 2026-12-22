@@ -9,7 +9,8 @@ import logging
 import re
 import struct
 import unicodedata
-from urllib.parse import urlparse
+from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from shared.vector_validation import VectorFault, first_element_violation
 
@@ -199,6 +200,30 @@ def is_local_file_url(url: str) -> bool:
     also False.
     """
     return url.startswith(_LOCAL_FILE_URL_PREFIX) and url != _LOCAL_FILE_URL_PREFIX
+
+
+def local_file_url_path(url: str) -> Path | None:
+    """Return the decoded local path for a file:// URL, or None.
+
+    None unless is_local_file_url(url) and the URL authority is empty or
+    "localhost"; a foreign authority names no local file. The returned path
+    is percent-decoded.
+    """
+    if not is_local_file_url(url):
+        return None
+    parsed = urlparse(url)
+    if parsed.netloc not in ("", "localhost"):
+        return None
+    return Path(unquote(parsed.path))
+
+
+def local_file_url(path: Path) -> str:
+    """Return the stored file URL form for a local path.
+
+    Single owner of the "file://" literal: "file://" plus the resolved
+    absolute path, byte-identical to the producer f-string form it replaces.
+    """
+    return _LOCAL_FILE_URL_PREFIX + str(path.resolve())
 
 
 # ------------------------------------------------------------------

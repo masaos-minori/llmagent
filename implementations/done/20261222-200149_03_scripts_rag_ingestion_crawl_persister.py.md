@@ -8,6 +8,7 @@
 - Evidence freshness judgment: shared with the sibling documents of this Plan — `scripts/rag/ingestion/crawl_persister.py:103` (`url = f"file://{path.resolve()}"`) verified unchanged at revision ce4c9bee2aba.
 - UNK-01 (non-blocking, the Issue's `Needs confirmation` on the producer form): proceed with the recommended shared builder per the Issue's Required Changes (literal single-owned). Caveat: an owner veto before implementation reverts only this row — the f-string form stays and the builder stays unused.
 - Depends on the sibling document `implementations/20261222-200149_01_scripts_rag_utils.py.md` (defines the builder).
+- 20261223 adversarial re-verification: `crawl_persister.py:103` confirmed unchanged; confirmed the module has no `rag.utils` import today, so the procedure's create-the-import-line branch applies (ruff `I` places it after the `rag.ingestion.*` group; `rag.ingestion` -> `rag.utils` is an existing contract edge, other ingestion modules already import `rag.utils`). UNK-01: proceed with the recommended shared builder per the owner instruction.
 
 ## Design decisions
 - Builder call replaces the f-string verbatim: `url = local_file_url(path)` where the builder is `_LOCAL_FILE_URL_PREFIX + str(path.resolve())` — byte-identical output is a hard constraint (stored `documents.url` values are not rewritten, persisted-schema check recorded not applicable in the Plan Design).
@@ -54,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Route the producer through the shared builder | Pending | — | — | Land after the rag/utils sibling document; owner-veto fallback reverts only this row (UNK-01) |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Route the producer through the shared builder | Completed | 20261223 | 20261223 | New `from rag.utils import local_file_url` line created (module had no direct import); `rg` confirms no producer literal site outside `scripts/rag/utils.py` |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223 | 20261223 | ruff Pass; persist pins 11 passed (20261223); byte-identical output proven by builder test (row 1) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -70,9 +71,9 @@
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-003` (producer through shared builder, byte-identical)
-- **Source issue**: `issues/20261221-045559_crawlrev005_file-url-predicate-residue.md`
+- **Source issue**: `issues/done/20261221-045559_crawlrev005_file-url-predicate-residue.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: `plans/20261222-190958_crawlrev005_file-url-predicate-residue.md`
+- **Source plan**: `plans/done/20261222-190958_crawlrev005_file-url-predicate-residue.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-200149
 - **Related target files**: `scripts/rag/ingestion/crawl_persister.py`, `scripts/rag/utils.py`

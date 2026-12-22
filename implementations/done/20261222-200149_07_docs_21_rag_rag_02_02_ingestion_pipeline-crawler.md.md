@@ -7,6 +7,7 @@
 ## Assumptions
 - Evidence freshness judgment: shared with the sibling documents of this Plan — the producer wording at `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:105` ("The URL is stored as `file://{absolute_path}`.") verified unchanged at revision ce4c9bee2aba.
 - Cross-plan overlap judgment (`rag_02_02` shared with the crawlrev001 and crawlrev002 doc procedures, already generated in this batch): compatible — those edit the "Redirect Handling" bullet (`:99`); this document edits the Local File Injection section (`:105`). No shared sentence.
+- 20261223 adversarial re-verification: the producer sentence is still at `:105` (the freshness tool flagged the file as changed; the change is the Redirect Handling bullet `:99` from the crawlrev001/002 doc procedures, confirmed in a different section, no shared sentence — judgment holds).
 
 ## Design decisions
 - Replace the storage sentence in place and add one clause naming the dispatch/validation consumers, keeping the bullet's mtime/etag and payload claims intact.
@@ -50,8 +51,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the Local File Injection producer/dispatch wording | Pending | — | — | |
-| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Pending | — | — | Validate after the sibling code documents land |
+| 1 | Update the Local File Injection producer/dispatch wording | Completed | 20261223 | 20261223 | Producer sentence replaced at `:105`; dispatch clause names the shared predicate + extractor |
+| 2 | Run the documentation checkers via `uv run python tools/run_validation_gates.py` | Completed | 20261223 | 20261223 | Fast gates Pass; `check_docs_consistency.py --domain rag` Pass (20261223), claims match the landed sibling code |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -66,9 +67,9 @@
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-006` (crawler doc names predicate/extractor/builder)
-- **Source issue**: `issues/20261221-045559_crawlrev005_file-url-predicate-residue.md`
+- **Source issue**: `issues/done/20261221-045559_crawlrev005_file-url-predicate-residue.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: `plans/20261222-190958_crawlrev005_file-url-predicate-residue.md`
+- **Source plan**: `plans/done/20261222-190958_crawlrev005_file-url-predicate-residue.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-200149
 - **Related target files**: `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md`

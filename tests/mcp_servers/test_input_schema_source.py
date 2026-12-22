@@ -227,7 +227,7 @@ def _record(**changes: object) -> ExceptionRecord:
         "expiry": date(2099, 1, 1),
     }
     fields.update(changes)
-    return ExceptionRecord(**fields)  # type: ignore[arg-type]
+    return ExceptionRecord(**fields)  # type: ignore[arg-type] — object-typed dict kwargs
 
 
 _LITERAL = "TOOL_LIST = [{'inputSchema': {'type': 'object'}}]\n"

@@ -102,7 +102,7 @@ errors after, before the crawl starts. A key the crawler treats as optional is n
 
 ##### Generating Freshness Data (Note on Responsibility Boundaries)
 
-`crawl_file()` only calculates the mtime (ISO string) and SHA-256 hash of the file content and stores them in the `last_modified` and `etag` fields of the crawl payload; it does not perform any skip/decision logic. The JSON payload is always output unconditionally. The URL is stored as `file://{absolute_path}`.
+`crawl_file()` only calculates the mtime (ISO string) and SHA-256 hash of the file content and stores them in the `last_modified` and `etag` fields of the crawl payload; it does not perform any skip/decision logic. The JSON payload is always output unconditionally. Stored file URLs are produced by the shared builder in `rag/utils.py`, which resolves the path and applies the single `file://` prefix. Dispatch uses the shared predicate plus the shared extractor: the path is percent-decoded, the URL authority must be empty or `localhost`, otherwise the target is refused.
 
 Decisions on whether to skip or re-ingest are made by `DocumentManager` (`handle_existing_document()`, `scripts/rag/ingestion/document_manager.py`), NOT by `WebCrawler`.
 

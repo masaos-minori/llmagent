@@ -33,6 +33,7 @@ from rag.ingestion.link_discovery import LinkDiscovery
 from rag.ingestion.orchestrator import CrawlOrchestrator
 from rag.ingestion.page_content import ContentExtractor, LanguageResolver
 from rag.ingestion.robots import RobotsCache
+from rag.utils import is_local_file_url, local_file_url_path
 
 logger = Logger(__name__, "/opt/llm/logs/crawl.log", structured_log=True)
 
@@ -160,8 +161,16 @@ class WebCrawler:
         for url, lang in targets or self._target_urls:
             logger.info("=== start: %s (lang=%s) ===", url, lang)
             try:
-                if url.startswith("file://"):
-                    self.crawl_file(Path(url[len("file://") :]), lang)
+                if is_local_file_url(url):
+                    path = local_file_url_path(url)
+                    if path is None:
+                        logger.warning(
+                            "refused file URL target: %s "
+                            "(file authority must be empty or localhost)",
+                            url,
+                        )
+                        continue
+                    self.crawl_file(path, lang)
                 else:
                     await self.orchestrator.crawl_site(url, lang)
             except (httpx.RequestError, httpx.HTTPStatusError, OSError) as _crawl_err:

@@ -21,6 +21,7 @@ from rag.ingestion.pipeline_utils import (
     ENVELOPE_SCHEMA_VERSION,
     compute_crawl_generation_id,
 )
+from rag.utils import local_file_url
 
 if TYPE_CHECKING:
     from rag.ingestion.pipeline_utils import CrawlJsonPayload
@@ -100,7 +101,7 @@ class CrawlPersister:
                 "lang=%r not supported, skipping local file: %s", resolved_lang, path
             )
             return 0
-        url = f"file://{path.resolve()}"
+        url = local_file_url(path)
         # File-mtime conversion for freshness detection in the ingester, not a "now" value
         stat = path.stat()
         mtime_utc = datetime.fromtimestamp(stat.st_mtime, tz=UTC).strftime(

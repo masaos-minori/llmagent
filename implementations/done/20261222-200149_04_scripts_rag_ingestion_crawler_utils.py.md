@@ -7,6 +7,7 @@
 ## Assumptions
 - Evidence freshness judgment: shared with the sibling documents of this Plan — `scripts/rag/ingestion/crawler_utils.py:64-73` (private validator with its own scheme set) and `:105` (its use in `parse_targets_file`) verified unchanged at revision ce4c9bee2aba.
 - `is_local_file_url` and `validate_url` already exist (ingestrev004 landed); `crawler_utils.py:25` already imports `validate_url` from `rag.utils` — extend that import line with `is_local_file_url`.
+- 20261223 adversarial re-verification: `:64-73` and `:105` confirmed unchanged; the function-local `urlparse` import (`:70`) is the only one removed — the module-level `urlparse` import (`:20`) stays because `:167` `:177` `:186` `:200` `:201` still use it. Behavior delta confirmed as exactly the two added rejections: `file:/x` (scheme `file` but no `//` authority part) and bare `file://`; the error message at `:105-107` stays byte-identical.
 
 ## Design decisions
 - Two-predicate composition rather than a third scheme set: `validate_url` owns http/https (ingestrev004 settled its behavior), `is_local_file_url` owns the `file://` rule with the non-empty-remainder edge; the local `{"http", "https", "file"}` set and the function-local `urlparse` import disappear.
@@ -54,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-express _validate_target_url via the shared predicates | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Re-express _validate_target_url via the shared predicates | Completed | 20261223 | 20261223 | Function-local import dropped; module-level `urlparse` kept (still used elsewhere); message at `:105-107` unchanged |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223 | 20261223 | ruff/mypy Pass; all pins green in the combined run (82 passed, 20261223); new rejection cases pinned by row 5 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -70,9 +71,9 @@
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: `REQ-004` (validator delegates to shared predicates)
-- **Source issue**: `issues/20261221-045559_crawlrev005_file-url-predicate-residue.md`
+- **Source issue**: `issues/done/20261221-045559_crawlrev005_file-url-predicate-residue.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: `plans/20261222-190958_crawlrev005_file-url-predicate-residue.md`
+- **Source plan**: `plans/done/20261222-190958_crawlrev005_file-url-predicate-residue.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261222-200149
 - **Related target files**: `scripts/rag/ingestion/crawler_utils.py`, `scripts/rag/utils.py`, `tests/rag/ingestion/test_crawler_targets_file.py`
