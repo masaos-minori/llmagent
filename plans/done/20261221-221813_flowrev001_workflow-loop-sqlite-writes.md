@@ -126,7 +126,7 @@ Architecture (Step 5, `lint-imports` contracts): no new cross-layer imports (all
 4. **Phase 4: Documentation**
    - [ ] Record the shipped patterns and the posture decision in the "Threading boundary" section of `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md` (REQ-006; `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md`).
 5. **Phase 5: Verification and deployment hand-off**
-   - [ ] Run `uv run python tools/run_validation_gates.py --full`, `uv run lint-imports`, and the audit-correlation integration tests; diff coverage of changed `scripts/` lines ≥ 90% (REQ-007; REQ-008; `scripts/agent/workflow/state_store.py`, `scripts/agent/workflow/workflow_engine.py`, `scripts/agent/workflow_engine_adapter.py`, `scripts/agent/tool_audit.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/tool_run_recorder.py`, `scripts/agent/tool_runner.py`).
+   - [ ] Run the canonical full-suite command `uv run python tools/run_validation_gates.py --full --only pytest,diff-cover` (`rules/toolchain.md` section 7; corrected in this cycle), `uv run lint-imports`, and the audit-correlation integration tests; diff coverage of changed `scripts/` lines ≥ 90% (REQ-007; REQ-008; `scripts/agent/workflow/state_store.py`, `scripts/agent/workflow/workflow_engine.py`, `scripts/agent/workflow_engine_adapter.py`, `scripts/agent/tool_audit.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/tool_run_recorder.py`, `scripts/agent/tool_runner.py`).
    - [ ] Hand-off to `skills/deploy/SKILL.md` (deploy is the user's decision, approval gate; prerequisite: the change is committed and pushed first; the running agent must be restarted after deploy so the new threading posture takes effect) (REQ-008; `scripts/agent/workflow/state_store.py`).
 
 ### Release units
@@ -171,7 +171,7 @@ N/A: no release unit
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261221-020057_flowrev001_workflow-loop-sqlite-writes.md`
+- **Source issue**: `issues/done/20261221-020057_flowrev001_workflow-loop-sqlite-writes.md` (archived at `dfa357733`; corrected in this cycle per Step 3a)
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -195,3 +195,5 @@ N/A: no release unit
 | REQ-006 | Issue Summary ("recorded decision") | `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md` | 4 | AC-6 | `uv run python tools/check_docs_consistency.py --domain db` | Explicit in issue |
 | REQ-007 | Issue Constraints (no behavior change) | `scripts/agent/workflow/state_store.py` | 5 | AC-7 | characterization suites in Validation plan | Derived from confirmed evidence |
 | REQ-008 | Issue Acceptance Criteria (verification) | `scripts/agent/workflow/workflow_engine.py` | 5 | AC-7 | `uv run python tools/run_validation_gates.py --full` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-102347 -->
