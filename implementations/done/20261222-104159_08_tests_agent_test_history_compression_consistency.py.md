@@ -55,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the four compact-path cases | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the four compact-path cases | Completed | 20261222-165425 | 20261222-165425 |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-165425 | 20261222-165425 | gates pass; mypy clean; lint-imports 10 kept; tests/agent 5969 passed; diff-cover 100% on changed scripts |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

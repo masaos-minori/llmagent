@@ -330,6 +330,131 @@ async def test_compact_path_sets_undo_floor_to_snapshot_length(
     assert boundary == len(history)
 
 
+def _seed_rows(
+    session: AgentSession, conn: sqlite3.Connection, history: list[LLMMessage]
+) -> None:
+    """Persist `history` as the session's rows with the undo floor at its end."""
+    for m in history:
+        session.save(m["role"], m["content"])  # type: ignore[arg-type]  — test messages always carry string content
+    conn.execute(
+        "UPDATE sessions SET undo_floor_message_id = ? WHERE session_id = 1",
+        (len(history),),
+    )
+    conn.commit()
+
+
+def _compact_mixin(ctx: object) -> tuple[_ContextMixin, MagicMock]:
+    mixin = _ContextMixin()
+    mixin._ctx = cast(AgentContext, ctx)
+    out = MagicMock()
+    mixin._out = out
+    return mixin, out
+
+
+def _compact_state(conn: sqlite3.Connection) -> tuple[int, int]:
+    rows = conn.execute(
+        "SELECT COUNT(*) FROM messages WHERE session_id = 1"
+    ).fetchone()[0]
+    floor = conn.execute(
+        "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
+    ).fetchone()[0]
+    return rows, floor
+
+
+async def test_compact_failure_restores_rows_floor_and_memory(
+    session_and_conn: tuple[AgentSession, sqlite3.Connection],
+) -> None:
+    session, conn = session_and_conn
+    history = _make_history(4)
+    _seed_rows(session, conn, history)
+    ctx = cast(AgentContext, _compression_ctx(session, history, force=True))
+    ctx.conv.undo_floor = len(history)
+    before = _compact_state(conn)
+    mixin, out = _compact_mixin(ctx)
+
+    with patch.object(
+        SessionMessageRepository,
+        "replace_messages",
+        side_effect=sqlite3.OperationalError("injected disk failure"),
+    ):
+        await mixin._cmd_compact()
+
+    assert "Compression failed" in out.write_error.call_args.args[0]
+    assert _compact_state(conn) == before
+    assert [m["content"] for m in ctx.conv.history] == [m["content"] for m in history]
+    assert ctx.conv.undo_floor == len(history)
+    assert not session.is_degraded
+
+
+async def test_compact_failed_compensation_degrades_the_session(
+    session_and_conn: tuple[AgentSession, sqlite3.Connection],
+) -> None:
+    session, conn = session_and_conn
+    history = _make_history(4)
+    _seed_rows(session, conn, history)
+    ctx = cast(AgentContext, _compression_ctx(session, history, force=True))
+    mixin, out = _compact_mixin(ctx)
+
+    with (
+        patch.object(
+            SessionMessageRepository,
+            "replace_messages",
+            side_effect=sqlite3.OperationalError("injected disk failure"),
+        ),
+        patch.object(
+            SessionMessageRepository,
+            "delete_messages_from",
+            side_effect=sqlite3.OperationalError("injected compensation failure"),
+        ),
+    ):
+        await mixin._cmd_compact()
+
+    assert session.is_degraded
+    out.write_error.assert_called_once()
+
+
+async def test_compact_refuses_a_degraded_session(
+    session_and_conn: tuple[AgentSession, sqlite3.Connection],
+) -> None:
+    session, conn = session_and_conn
+    history = _make_history(4)
+    _seed_rows(session, conn, history)
+    ctx = cast(AgentContext, _compression_ctx(session, history, force=True))
+    session.mark_degraded()
+    before = _compact_state(conn)
+    mixin, out = _compact_mixin(ctx)
+
+    await mixin._cmd_compact()
+
+    ctx.services_required.hist_mgr.force_compress.assert_not_awaited()
+    assert "degraded" in out.write_error.call_args.args[0]
+    assert _compact_state(conn) == before
+
+
+async def test_compact_keeps_rows_appended_during_force_compress(
+    session_and_conn: tuple[AgentSession, sqlite3.Connection],
+) -> None:
+    session, conn = session_and_conn
+    history = _make_history(4)
+    _seed_rows(session, conn, history)
+    ctx = cast(AgentContext, _compression_ctx(session, history, force=True))
+    late: LLMMessage = {"role": "user", "content": "appended during compress"}
+    compressed: list[LLMMessage] = [{"role": "assistant", "content": "[SUMMARY]"}]
+    result = SimpleNamespace(compressed_count=1, summary_added=True, is_fallback=False)
+
+    async def _force(base: list[LLMMessage]) -> tuple[list[LLMMessage], object]:
+        ctx.conv.history.append(late)
+        return compressed, result
+
+    ctx.services_required.hist_mgr.force_compress = _force
+    mixin, _out = _compact_mixin(ctx)
+
+    await mixin._cmd_compact()
+
+    assert late in ctx.conv.history
+    assert ctx.conv.history[0] is compressed[0]
+
+
 # --- Mid-turn compression failure compensates (rows 06/07) ---
 
 

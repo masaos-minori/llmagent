@@ -36,8 +36,10 @@ from agent.turn_persistence import (
     CompensationStatus,
     ConversationPersistenceError,
     TurnPersistence,
+    commit_compressed_history,
 )
 from db.helper import SQLiteHelper
+from shared.types import LLMMessage
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 from tests.agent._session_test_store import (
@@ -135,6 +137,56 @@ class TestHappyPath:
 
         roles = [role for _, role, _ in _message_rows(conn)]
         assert roles == ["system"]  # replace cleared the user row, inserted system
+
+
+class TestCommitCompressedHistory:
+    async def test_commit_compressed_history_sets_undo_floor_after_write(
+        self, wired
+    ) -> None:
+        conn, _state = wired
+        session = AgentSession(db_config=MIN_DB_CONFIG)
+        session.session_id = 1
+        conv = ConversationState()
+        conv.undo_floor = 0
+        boundary = await _boundary(session, conv, marker=0)
+        history: list[LLMMessage] = [
+            {"role": "user", "content": "a"},
+            {"role": "assistant", "content": "b"},
+        ]
+
+        await commit_compressed_history(boundary, conv, history)
+
+        assert conv.undo_floor == len(history)
+        stored = conn.execute(
+            "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
+        ).fetchone()[0]
+        assert stored == len(history)
+
+    async def test_commit_compressed_history_keeps_the_floor_when_the_write_fails(
+        self, wired
+    ) -> None:
+        _conn, _state = wired
+        session = AgentSession(db_config=MIN_DB_CONFIG)
+        session.session_id = 1
+        conv = ConversationState()
+        conv.history = [{"role": "user", "content": "before"}]
+        conv.undo_floor = 1
+        boundary = await _boundary(session, conv, marker=0)
+
+        with (
+            patch.object(
+                SessionMessageRepository,
+                "replace_messages",
+                side_effect=sqlite3.OperationalError("injected rewrite failure"),
+            ),
+            pytest.raises(ConversationPersistenceError),
+        ):
+            await commit_compressed_history(
+                boundary, conv, [{"role": "user", "content": "after"}]
+            )
+
+        assert conv.undo_floor == 1
+        assert [m["content"] for m in conv.history] == ["before"]
 
 
 # ── Exception type ─────────────────────────────────────────────────────────────

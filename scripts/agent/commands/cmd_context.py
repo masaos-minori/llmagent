@@ -28,6 +28,10 @@ from agent.history import HistoryCompressionError
 from agent.services.context_view import collect_context_state
 from agent.services.conversation_service import clear_conversation
 from agent.services.exceptions import ContextStateBuildError
+from agent.turn_persistence import (
+    ConversationPersistenceError,
+    commit_compressed_history,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -218,20 +222,25 @@ class _ContextMixin(TokenDisplay, MixinBase):
         if len(turn_msgs) <= n_compress:
             self._out.write("Nothing to compact: history too short.")
             return
+        if ctx.session.is_degraded:
+            self._out.write_error("Compression refused: session is degraded")
+            return
         try:
-            (
-                ctx.conv.history,
-                result,
-            ) = await ctx.services_required.hist_mgr.force_compress(ctx.conv.history)
+            # The boundary is built before the compress: compensation restores
+            # memory from the snapshot it takes here.
+            boundary = await ctx.session.turn_boundary(ctx.conv)
+            base = ctx.conv.history
+            base_len = len(base)
+            new_history, result = await ctx.services_required.hist_mgr.force_compress(
+                base
+            )
+            await ctx.conv.swap_history(new_history, base, base_len)
             if (
                 result.compressed_count > 0
                 or result.summary_added
                 or result.is_fallback
             ):
-                ctx.session.replace_messages(ctx.conv.history)
-                # establish the /undo boundary at the end of the new snapshot
-                # (rows 02/04); mirrors the manager path in row 08.
-                ctx.conv.undo_floor = len(ctx.conv.history)
-        except HistoryCompressionError as e:
+                await commit_compressed_history(boundary, ctx.conv, ctx.conv.history)
+        except (HistoryCompressionError, ConversationPersistenceError) as e:
             self._out.write_error(f"Compression failed: {e}")
             return

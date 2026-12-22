@@ -37,6 +37,7 @@ from agent.repository_context import (
     select,
     swap,
 )
+from agent.turn_persistence import commit_compressed_history
 
 logger = logging.getLogger(__name__)
 
@@ -330,8 +331,6 @@ class ConversationStateManager:
                 assert boundary is not None, (
                     "persistence boundary not set for this turn"
                 )  # noqa: B101 — boundary required inside a turn; None means writes bypass the atomic boundary
-                await boundary.replace_messages(ctx.conv.history)
-                # establish the /undo boundary at the end of the new snapshot
-                # (rows 02/04): nothing in the compressed snapshot is undoable;
-                # only turns appended after this point are undoable.
-                ctx.conv.undo_floor = len(ctx.conv.history)
+                # The helper also establishes the /undo boundary at the end of
+                # the new snapshot (rows 02/04).
+                await commit_compressed_history(boundary, ctx.conv, ctx.conv.history)

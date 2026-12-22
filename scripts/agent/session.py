@@ -232,9 +232,10 @@ class AgentSession:
         return self._message_repo.count_messages_up_to(session_id, message_id)
 
     async def turn_boundary(self, conv: ConversationState) -> TurnPersistence:
-        """Materialize the turn-persistence boundary for the turn about to run.
+        """Materialize the persistence boundary for one write scope (a turn or ``/compact``).
 
-        Captures the turn-start ``message_id`` marker (``MAX(message_id)``,
+        Call it before the scope mutates history: compensation restores memory from
+        the snapshot taken here. Captures the turn-start ``message_id`` marker (``MAX(message_id)``,
         ``0`` when the session has no rows yet) and takes a memory snapshot via
         :meth:`ConversationState.snapshot_messages`, then returns the
         :class:`TurnPersistence` boundary that owns every write of the turn.

@@ -93,7 +93,7 @@ number of dropped messages, and increments `HistoryManager.stat_fallback_truncat
 
 ### Compression Persistence Model
 
-After each history compression (automatic or via `/compact`), the compressed snapshot is written back to `session.sqlite` via `AgentSession.replace_messages()`. This ensures that `/session load` restores a semantically consistent state.
+After each history compression (automatic or via `/compact`), the compressed snapshot is written back to `session.sqlite` through the persistence boundary, by one shared helper (`commit_compressed_history` in `scripts/agent/turn_persistence.py`) that both entry points call. The turn path uses the turn's boundary; `/compact` builds its own with `AgentSession.turn_boundary` before it compresses. This ensures that `/session load` restores a semantically consistent state.
 
 Key behaviors:
 
@@ -103,6 +103,7 @@ Key behaviors:
 - The in-memory `ctx.conv.history` remains the source of truth for the current session; database persistence serves as a backup for reloads.
 - `/history` and `/session export` operate against `ctx.conv.history`.
 - In-memory statistics such as `stat_turns` are reset upon reload.
+- A failed `/compact` rewrite is compensated like a turn write: the session rows, `sessions.undo_floor_message_id`, and the in-memory history return to their pre-compress values, and the command reports `Compression failed`. A failed compensation marks the session degraded, and a degraded session refuses `/compact` before it compresses.
 - Each compression updates the undo boundary (`sessions.undo_floor_message_id`) in the same transaction as the snapshot. Messages at or before the boundary, including the summary and the protected recent turns, cannot be undone.
 
 ## Responsibility Boundary

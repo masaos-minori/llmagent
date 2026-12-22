@@ -263,6 +263,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/turn_persistence.py` | `CompensationStatus` | `class CompensationStatus` | Outcome of a turn's compensation, reported on the error and the result. |
 |  | `ConversationPersistenceError` | `class ConversationPersistenceError` | Raised when a turn's session-DB persistence fails and is compensated. |
 |  | `TurnPersistence` | `class TurnPersistence` | Owns all session-DB writes of one agent turn (all-or-nothing). |
+|  | `commit_compressed_history` | `async def commit_compressed_history(boundary, conv, history) -> None` | Persist a compressed history snapshot through the boundary, then set the memory undo floor. |
 | `scripts/agent/turn_result.py` | `ContextBudgetExceededError` | `class ContextBudgetExceededError` | Domain exception for a final payload that does not fit the context budget. |
 |  | `TurnResult` | `class TurnResult` | Typed result of one LLM turn. |
 | `scripts/agent/wal_checkpoint_manager.py` | `format_sqlite_error` | `def format_sqlite_error(exc) -> str` | Render a failure as the error type name plus a masked, path-reduced message. |

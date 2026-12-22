@@ -155,10 +155,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the shared commit helper, its tests, and regenerate the reference | In Progress | — | — |  |
-| 2 | Migrate both callers to the helper | In Progress | — | — |  |
-| 3 | Add the compact-path failure, degraded, and swap cases | In Progress | — | — |  |
-| 4 | Update the compression page | In Progress | — | — |  |
+| 1 | Add the shared commit helper, its tests, and regenerate the reference | Completed | — | 20261222-165426 |  |
+| 2 | Migrate both callers to the helper | Completed | — | 20261222-165426 |  |
+| 3 | Add the compact-path failure, degraded, and swap cases | Completed | — | 20261222-165426 |  |
+| 4 | Update the compression page | Completed | — | 20261222-165426 |  |
 | 5 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -169,14 +169,14 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-104159_01_scripts_agent_turn_persistence.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-104159_03_registry_manifests_agent_api.yaml.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-104159_04_docs_23_agent_agent_13_reference-api-generated.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-104159_05_scripts_agent_session.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-104159_06_scripts_agent_conversation_state_manager.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-104159_07_scripts_agent_commands_cmd_context.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-104159_08_tests_agent_test_history_compression_consistency.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261222-104159_09_docs_23_agent_agent_04_02_state-and-persistence-history-compression.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261222-104159_01_scripts_agent_turn_persistence.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-104159_03_registry_manifests_agent_api.yaml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-104159_04_docs_23_agent_agent_13_reference-api-generated.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-104159_05_scripts_agent_session.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-104159_06_scripts_agent_conversation_state_manager.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-104159_07_scripts_agent_commands_cmd_context.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-104159_08_tests_agent_test_history_compression_consistency.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-104159_09_docs_23_agent_agent_04_02_state-and-persistence-history-compression.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

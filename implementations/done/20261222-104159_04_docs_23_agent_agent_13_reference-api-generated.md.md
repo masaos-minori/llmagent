@@ -50,8 +50,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the page and review the diff | Pending | — | — | |
-| 2 | Run the documentation checkers | Pending | — | — | |
+| 1 | Regenerate the page and review the diff | Completed | 20261222-165424 | 20261222-165424 |  |
+| 2 | Run the documentation checkers | Completed | 20261222-165424 | 20261222-165424 | gates pass; mypy clean; lint-imports 10 kept; tests/agent 5969 passed; diff-cover 100% on changed scripts |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the compress and commit sequence of `_cmd_compact` | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Rewrite the compress and commit sequence of `_cmd_compact` | Completed | 20261222-165425 | 20261222-165425 |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-165425 | 20261222-165425 | gates pass; mypy clean; lint-imports 10 kept; tests/agent 5969 passed; diff-cover 100% on changed scripts |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

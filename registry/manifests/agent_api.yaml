@@ -2358,6 +2358,12 @@ entries:
   name: TurnPersistence
   signature: class TurnPersistence
   summary: Owns all session-DB writes of one agent turn (all-or-nothing).
+- file: scripts/agent/turn_persistence.py
+  kind: async function
+  name: commit_compressed_history
+  signature: async def commit_compressed_history(boundary, conv, history) -> None
+  summary: Persist a compressed history snapshot through the boundary, then set the
+    memory undo floor.
 - file: scripts/agent/turn_result.py
   kind: class
   name: ContextBudgetExceededError

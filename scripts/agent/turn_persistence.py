@@ -14,7 +14,10 @@ tool round's assistant + tool-result messages) is persisted in a single
 ``begin_immediate`` transaction on a single connection via
 :meth:`SessionMessageRepository.save_phase_grouped`. The boundary delegates its
 writes to the repository so every turn write flows through one object; no
-turn-path component may call ``ctx.session.save*`` directly (AC-001).
+turn-path component, and no ``/compact`` command path, may call
+``ctx.session.save*`` or the session's ``replace_messages`` directly (AC-001).
+The command reaches the boundary through ``AgentSession.turn_boundary`` and
+:func:`commit_compressed_history`.
 
 The boundary itself never touches SQLite: it offloads every repository write
 (and the compensation delete) to a worker thread with :func:`asyncio.to_thread`. Each repository call opens its own short-lived connection, so the
@@ -349,3 +352,15 @@ class TurnPersistence:
             await self.conv.restore_messages(self._snapshot)
             self.conv.undo_floor = self._undo_floor_at_turn_start
         return True
+
+
+async def commit_compressed_history(
+    boundary: TurnPersistence,
+    conv: ConversationState,
+    history: list[LLMMessage],
+) -> None:
+    """Persist a compressed history snapshot through the boundary, then set the memory undo floor."""
+    await boundary.replace_messages(history)
+    # Nothing in the compressed snapshot is undoable; only turns appended after
+    # this point are.
+    conv.undo_floor = len(history)
