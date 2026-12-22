@@ -68,7 +68,7 @@ N/A: no `docs/*.md` change; the change is confined to the files in Implementatio
 | `templates/plan.md` | Modify | Medium | 11 | High | not applicable |
 
 ## Design
-- Search recipe: `uv run python tools/scan_change_consumers.py --seed <ClassName>` for imports and `patch(...)` targets (it lists `patch("agent.orchestrator.WorkflowEngine")`-style targets of importing modules), then `rg -n "\.<method>\b" tests/` for `MagicMock` attributes that do not name the class.
+- Search recipe: `uv run python tools/scan_change_consumers.py --seed <ClassName>` for imports and `patch(...)` targets, then `rg -n "\.<method>(\.(return_value|side_effect|assert\w*|call\w*|await\w*))|\.<method> = |def <method>\(|[\"']<method>[\"']|\b<method>=(Async|Magic)?Mock" tests/` for mocks and hand-written fakes that do not name the class. Measured on 2026-12-23 for `execute`: a plain `\.execute\b` search gives 1812 lines, this pattern 388.
 - No tool change: the documented search is enough to start, as the Issue recommends.
 - Predictable fallout: `workflow.md` must not grow. Path A: three files, no runtime interface change.
 
@@ -96,8 +96,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Trigger and search | Pending | — | — | |
-| 2 | Test rule | Pending | — | — | |
+| 1 | Trigger and search | In Progress | — | — |  |
+| 2 | Test rule | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -107,7 +107,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-065452_01_skills_issue-to-plan_workflow.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-065452_02_skills_issue-to-plan_workflow-edge.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-065452_03_templates_plan.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -126,3 +128,5 @@ N/A: no release unit
 | REQ-001 | Required Changes: scan trigger | `skills/issue-to-plan/workflow.md` | 1 | AC-1 | N/A | Confirmed by repository evidence |
 | REQ-001 | Required Changes: scan trigger | `skills/issue-to-plan/workflow-edge.md` | 1 | AC-1 | N/A | Confirmed by repository evidence |
 | REQ-002 | Required Changes: per-branch test rule | `templates/plan.md` | 2 | AC-2 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-065452 -->
