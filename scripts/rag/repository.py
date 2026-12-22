@@ -23,6 +23,8 @@ logger = logging.getLogger(__name__)
 _MAX_FTS_TOKENS = 20
 # Sudachi POS categories retained for Japanese FTS5 query tokens (content words only)
 _FTS_KEEP_POS: frozenset[str] = frozenset({"名詞", "動詞", "形容詞"})
+# sqlite-vec vec0 rejects a KNN bound (k) above this value (probed against v0.1.10-alpha.4)
+_VEC0_MAX_K = 4096
 
 
 class _SudachiTokenizer:
@@ -116,13 +118,20 @@ class RagRepository:
     Logs query / fts_query / top_k / elapsed_ms on every call for observability.
     """
 
+    # vec0 rejects a query that joins the vec0 table and applies an outer LIMIT, so the
+    # KNN scan runs in a subquery with its own bound (k) and chunks/documents are joined
+    # afterwards. The bound applies before the joins: a chunks_vec row without a chunks
+    # row shortens the result below top_k.
     _SQL_VEC = """
-        SELECT c.chunk_id, c.content, d.url, d.title, cv.distance
-        FROM   chunks_vec cv
-        JOIN   chunks     c  ON c.chunk_id = cv.chunk_id
+        SELECT c.chunk_id, c.content, d.url, d.title, v.distance
+        FROM (
+            SELECT chunk_id, distance
+            FROM   chunks_vec
+            WHERE  embedding MATCH ? AND k = ?
+        ) v
+        JOIN   chunks     c  ON c.chunk_id = v.chunk_id
         JOIN   documents  d  ON d.doc_id   = c.doc_id
-        WHERE  cv.embedding MATCH ?
-        ORDER  BY cv.distance
+        ORDER  BY v.distance
         LIMIT  ?
     """
 
@@ -160,7 +169,9 @@ class RagRepository:
         """Retrieve top_k chunks by L2-distance KNN (smaller distance = higher similarity)."""
         self._validate_top_k(top_k)
         rows, elapsed_ms = self._execute_with_timing(
-            self._SQL_VEC, (floats_to_blob(embedding), top_k), self._db
+            self._SQL_VEC,
+            (floats_to_blob(embedding), min(top_k, _VEC0_MAX_K), top_k),
+            self._db,
         )
         results: list[RagHit] = [
             RawHit(

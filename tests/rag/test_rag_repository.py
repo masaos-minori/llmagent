@@ -523,6 +523,23 @@ class TestRagRepository:
         assert result[0].bm25_score is None
         mock_db.fetchall.assert_called_once()
 
+    @pytest.mark.parametrize(
+        ("top_k", "expected_k"),
+        [(5, 5), (4096, 4096), (5000, 4096)],
+    )
+    def test_vector_search_binds_k_bounded_to_the_vec0_maximum(
+        self, top_k: int, expected_k: int
+    ) -> None:
+        mock_db = MagicMock()
+        mock_db.fetchall.return_value = []
+        repo = RagRepository(mock_db)
+
+        repo.vector_search([0.1, 0.2, 0.3], top_k=top_k)
+
+        sql, params = mock_db.fetchall.call_args.args
+        assert "embedding MATCH ? AND k = ?" in sql
+        assert params[1:] == (expected_k, top_k)
+
     def test_fts_search_delegates_to_db(self) -> None:
         mock_db = MagicMock()
         mock_db.fetchall.return_value = [

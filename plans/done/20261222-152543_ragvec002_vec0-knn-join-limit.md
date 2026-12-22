@@ -16,7 +16,7 @@ Verified at current source and by execution (Step 2, 2026-12-22):
 - `Verified by execution`: with an orphan `chunks_vec` row (no `chunks` row) nearest to the query and `k = 3`, the `k = ?` forms return 2 rows, because the bound applies before the JOIN; vec0 rejects `k` above 4096 (`k value in knn query too large, provided 4097 and the limit is 4096`) (checked in Step 2).
 - `Explicit in code`: `scripts/agent/memory/retriever.py` `:195-230` already uses the subquery shape (`WHERE embedding MATCH ? AND k = ?` inside a subquery, joined to `episodic_events` afterward) and documents that filters after the bound can return fewer than `limit` rows (checked in Step 2).
 - `Explicit in code`: `RagRepository._validate_top_k` (`scripts/rag/repository.py` `:143-147`) accepts any positive integer; `top_k_search` has only a minimum of 1 in `scripts/shared/config_validator.py` (checked in Step 2).
-- `Explicit in code`: `tests/integration/conftest.py` `_VEC_SO` (`:137`) and `apply_session_schema` (`:140`) load the extension for the session schema and fall back to a schema without vec tables when the file is absent; no test builds the rag schema or runs `RagRepository` against a real extension; `tests/rag/test_rag_repository.py` `test_vector_search_delegates_to_db` (`:507-524`) mocks the helper and asserts only `fetchall.assert_called_once()` (checked in Step 2).
+- `Explicit in code`: `tests/integration/conftest.py` `_VEC_SO` (`:137`) and `apply_session_schema` (`:141`) load the extension for the session schema and fall back to a schema without vec tables when the file is absent; no test builds the rag schema or runs `RagRepository` against a real extension; `tests/rag/test_rag_repository.py` `test_vector_search_delegates_to_db` (`:507-524`) mocks the helper and asserts only `fetchall.assert_called_once()` (checked in Step 2).
 - Corrections to the Issue: it cited `scripts/db/store_impl.py`, which does not exist; it named the extension `vec0` (the file is `vec0.so`); it expected `k = ?` to preserve `top_k` for the JOINs (refuted for orphan rows). All three are reflected here rather than in the Issue's original claims.
 - Coverage baseline at HEAD `76e4a9326` (targeted run, Step 5): `scripts/rag/repository.py` 98% (uncovered `:59-60`, `:109`, none in the changed region); `tests/rag` plus `tests/mcp_servers/rag_pipeline` 1493 passed before any change.
 - Path B: 4 target rows (more than 3 files).
@@ -47,7 +47,7 @@ Production RAG quality is degraded on every query that has an embedding, and the
 |---|---|---|---|---|---|---|
 | `scripts/rag/repository.py` | Modify: replace `RagRepository._SQL_VEC` with the vec0-subquery shape, add a module constant for the vec0 `k` maximum, and pass `(blob, k, top_k)` from `vector_search` with `k = min(top_k, maximum)` | the current JOIN plus outer `LIMIT` is rejected by vec0, so every vector leg fails | REQ-001; REQ-002; AC-1; AC-2; AC-3 | `scripts/rag/repository.py` `_SQL_VEC` `:119-127` and `vector_search` `:159-181`; precedent `scripts/agent/memory/retriever.py` `:195-230`; probe 2026-12-22 (checked in Step 2) | `tests/rag/test_rag_repository.py`; `tests/integration/test_rag_repository_vec0.py` | Verified |
 | `tests/rag/test_rag_repository.py` | Modify: add a mock-based unit test that `vector_search` passes `k` bounded to 4096 and the original `top_k` as the limit, and that invalid `top_k` still raises | pins the bound in CI, where the extension is absent | REQ-002; REQ-003; AC-3; AC-5 | `tests/rag/test_rag_repository.py` `TestRagRepository.test_vector_search_delegates_to_db` `:507-524` and the invalid-`top_k` cases `:975-981` (checked in Step 2) | itself | Verified |
-| `tests/integration/test_rag_repository_vec0.py` | Create: new test building the rag schema with `build_rag_schema_sql`, loading `/opt/llm/sqlite-vec/vec0.so`, inserting known embeddings plus one orphan `chunks_vec` row, and asserting row presence, distance order, the `top_k` bound, the orphan shortfall without error, and a `top_k` above 4096; skips when the extension file is absent | the only real-extension coverage of the repository SQL; fails on the pre-fix shape | REQ-001; REQ-003; AC-1; AC-4 | `tests/integration/conftest.py` `_VEC_SO` `:137` and `apply_session_schema` `:140` (pattern to reuse, its fallback does not skip); `scripts/db/schema_sql.py` `build_rag_schema_sql` `:185` (checked in Step 2) | itself | Verified |
+| `tests/integration/test_rag_repository_vec0.py` | Create: new test building the rag schema with `build_rag_schema_sql`, loading `/opt/llm/sqlite-vec/vec0.so`, inserting known embeddings plus one orphan `chunks_vec` row, and asserting row presence, distance order, the `top_k` bound, the orphan shortfall without error, and a `top_k` above 4096; skips when the extension file is absent | the only real-extension coverage of the repository SQL; fails on the pre-fix shape | REQ-001; REQ-003; AC-1; AC-4 | `tests/integration/conftest.py` `_VEC_SO` `:137` and `apply_session_schema` `:141` (pattern to reuse, its fallback does not skip); `scripts/db/schema_sql.py` `build_rag_schema_sql` `:185` (checked in Step 2) | itself | Verified |
 | `docs/21_rag/rag_03_04_query_pipeline-search-stages.md` | Modify: extend the `SearchStage` KNN bullet (`### 5.2 SearchStage`) with the vec0 constraint and the orphan-row property, stated as intent and failure behavior without SQL text | the constraint is recorded nowhere and a future reshaping would reintroduce the failure | REQ-004; AC-6 | `docs/21_rag/rag_03_04_query_pipeline-search-stages.md` KNN bullet `:42` states only that KNN uses `RagRepository.vector_search` via `sqlite-vec` (checked in Step 2) | N/A: documentation | Verified |
 
 ## Reference Files
@@ -143,9 +143,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the KNN query with the vec0 subquery shape and bound `k` in `scripts/rag/repository.py` | Pending | — | — | |
-| 2 | Add the bound unit test and the real-extension integration test | Pending | — | — | |
-| 3 | Record the vec0 constraint in `docs/21_rag/rag_03_04_query_pipeline-search-stages.md` | Pending | — | — | |
+| 1 | Replace the KNN query with the vec0 subquery shape and bound `k` in `scripts/rag/repository.py` | Completed | — | 20261222-160609 |  |
+| 2 | Add the bound unit test and the real-extension integration test | Completed | — | 20261222-160609 |  |
+| 3 | Record the vec0 constraint in `docs/21_rag/rag_03_04_query_pipeline-search-stages.md` | Completed | — | 20261222-160638 |  |
 | 4 | Deploy hand-off and verification gates | Pending | — | — | |
 
 ### Blocker Log
@@ -156,7 +156,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261222-155047_1_scripts_rag_repository.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261222-155047_4_docs_21_rag_rag_03_04_query_pipeline-search-stages.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -180,3 +181,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Required Changes; failure and accepted shapes verified by execution against the real extension (Step 2) | `tests/integration/test_rag_repository_vec0.py` | 2 | AC-1, AC-4 | `tests/integration/test_rag_repository_vec0.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes and Testing Expectations; no committed test runs the SQL against vec0 (Step 2) | `tests/integration/test_rag_repository_vec0.py` | 2 | AC-1, AC-4 | `tests/integration/test_rag_repository_vec0.py` | Confirmed by repository evidence |
 | REQ-004 | Documentation Impact; no document states the constraint (Step 2) | `docs/21_rag/rag_03_04_query_pipeline-search-stages.md` | 3 | AC-6 | Validation plan row 5 (docs consistency check) | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261222-155047 -->

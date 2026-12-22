@@ -40,6 +40,9 @@ related:
 - Database searches are executed sequentially (one connection per query to avoid contention).
 - Each query adds 0–2 `list[RawHit]` items to `ctx.search_results` (KNN + BM25). The vector leg runs only when an embedding is available and the BM25 leg always runs, so an embedding failure or a vector-search error does not suppress the BM25 hits for that query.
 - KNN: Uses `RagRepository.vector_search(embedding, top_k)` via `sqlite-vec`.
+  - `sqlite-vec` rejects a query that joins its vector table and applies an outer limit, so the KNN scan is the only row source of an inner query with its own neighbor count, and the content and document columns are joined outside it.
+  - The neighbor count is `top_k` capped at the extension maximum (4096); a larger `top_k` returns at most that many rows instead of failing.
+  - The neighbor count applies before the joins, so a vector row whose chunk no longer exists shortens the result below `top_k`; this is not an error.
 - BM25: Uses `RagRepository.fts_search(query, top_k)` via FTS5.
 - Logs to the search log file: warnings for embedding failures and search degradation (count of `embed_failed` and retrieval-leg errors `fts_errors`).
 - If `db=None`, it processes with an empty result and a warning.
