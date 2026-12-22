@@ -26,7 +26,7 @@
 ### Target file
 `scripts/rag/ingestion/chunk_japanese.py`
 ### Procedure
-- Change the append in `emit_and_overlap` (`scripts/rag/ingestion/chunk_japanese.py:165` (`emit_and_overlap`)) at `scripts/rag/ingestion/chunk_japanese.py:170` (`result`) to normalize the normalized element as `buf[1] or None`, matching the other three flush sites.
+- Change the append in `emit_and_overlap` (`scripts/rag/ingestion/chunk_japanese.py:165` (`emit_and_overlap`)) at `scripts/rag/ingestion/chunk_japanese.py:170` (`result`) to normalize the normalized element as `buf[1] or None`, matching the other three flush sites. Correction at execution: the recorded line references shifted by +3 (now `:168`/`:173`) because plan 20261222-185632 landed its `Callable` contract declaration in the same file earlier in the execution sequence; constructs verified, change applied at the same append.
 ### Method
 - Expression-level change only; the pair is appended as `(buf[0], buf[1] or None)`.
 ### Details
@@ -57,7 +57,7 @@
 | Target file | Strategy | Tool / Command | Expected outcome |
 |---|---|---|---|
 | `scripts/rag/ingestion/chunk_japanese.py` | Unit | `uv run pytest tests/rag/ingestion/test_chunk_splitter.py` | AC-1, AC-2 |
-| `scripts/` diff coverage | Coverage on changed lines | `uv run python tools/run_validation_gates.py`; diff-cover `--fail-under=90` | changed expression covered by the new pin |
+| `scripts/` diff coverage | Coverage on changed lines | `uv run python tools/run_validation_gates.py`; diff-cover `--fail-under=90` | Correction at execution: `chunk_japanese.py` is in the pyproject `[tool.coverage.run]` omit list, so diff-cover cannot measure its changed lines; the gate passes with the measured files only. Expression verified instead by the new pin plus a mutation check (1/1 caught) |
 | Structure | Work item structure check | `uv run python tools/check_workitem_structure.py --file implementations/20261222-200147_01_scripts_rag_ingestion_chunk_japanese.py.md` | clean |
 
 ## Completion criteria
@@ -73,9 +73,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the `buf[1] or None` change in `emit_and_overlap` | Pending | — | — | `UNK-01` pending owner confirmation; proceeds under the recommended option |
-| 2 | Add the companion pair-shape pin per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the `buf[1] or None` change in `emit_and_overlap` | Completed | — | 20261222-211500 | `UNK-01` pending owner confirmation; proceeds under the recommended option Changed files: scripts/rag/ingestion/chunk_japanese.py |
+| 2 | Add the companion pair-shape pin per Validation plan | Completed | 20261222-211500 | 20261222-211600 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-211600 | 20261222-211900 | targeted pytest green (149 passed, pins incl. heading-path pin unmodified); ruff/mypy green; diff-cover N/A: chunk_japanese.py in pyproject coverage omit list (correction recorded); expression verified by mutation check (1/1 caught); line refs shifted +3 by earlier plan 185632 landing (correction recorded); UNK-01 proceeded under recommended option; batch full suite run once in cycle 1 per memo3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

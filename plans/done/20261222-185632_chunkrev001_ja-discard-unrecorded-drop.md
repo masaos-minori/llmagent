@@ -117,9 +117,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Counter record (`scripts/rag/ingestion/chunk_japanese.py`) | In Progress | — | — |  |
-| 2 | Phase 2: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | In Progress | — | — |  |
-| 3 | Phase 3: Documentation (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`) | In Progress | — | — |  |
+| 1 | Phase 1: Counter record (`scripts/rag/ingestion/chunk_japanese.py`) | Completed | — | 20261222-210718 |  |
+| 2 | Phase 2: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | Completed | — | 20261222-210718 |  |
+| 3 | Phase 3: Documentation (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`) | Completed | — | 20261222-212118 |  |
 | 4 | Phase 4: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -130,8 +130,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-194333_01_scripts_rag_ingestion_chunk_japanese.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-194333_03_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261222-194333_01_scripts_rag_ingestion_chunk_japanese.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-194333_03_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

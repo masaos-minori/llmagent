@@ -5,7 +5,7 @@
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- One optional parameter and its calls at the two drop sites in `merge_text_items`; merging behavior is unchanged. No tests are added for this row; the existing pins must stay green unmodified.
+- One optional parameter and its calls at the two drop sites in `merge_text_items`; merging behavior is unchanged. The existing pins stay green unmodified. Correction (Step 3b): the row originally added no tests, but this document's own Validation plan requires the new callback-call branches to be diff-cover covered, which no existing test can satisfy; six callback-coverage tests (`TestOnDiscardedCallback`) were added in `tests/rag/ingestion/test_chunk_utils.py` during execution.
 
 ## Assumptions
 
@@ -65,8 +65,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the `on_discarded` (new) parameter and the two drop-site calls | Pending | — | — | `UNK-01` pending owner confirmation; proceeds under the recommended option |
-| 2 | Run the validation sequence (`rules/toolchain.md`); no tests added by this row, pins stay green | Pending | — | — | |
+| 1 | Implement the `on_discarded` (new) parameter and the two drop-site calls | Completed | 20261222-202254 | 20261222-203000 | `UNK-01` pending owner confirmation; proceeds under the recommended option Changed files: scripts/rag/ingestion/chunk_utils.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`); no tests added by this row, pins stay green | Completed | 20261222-203100 | 20261222-210000 | ruff/mypy green (mypy file-level 2 errors are pre-existing at HEAD, out of CI scan scope); targeted + full filtered suite passed (20335 passed, 1 skipped); 6 callback-coverage tests added per correction; 4/4 mutation checks caught; diff-cover 100%; all fast gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

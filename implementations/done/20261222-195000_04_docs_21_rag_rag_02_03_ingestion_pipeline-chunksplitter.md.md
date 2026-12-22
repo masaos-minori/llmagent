@@ -62,8 +62,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the code-path basis sentence to the discard-accounting wording | Pending | — | — | wording assumes the `UNK-01` recommended option |
-| 2 | Run the docs checkers named in `rules/tool-gates.md` (documentation check) | Pending | — | — | |
+| 1 | Add the code-path basis sentence to the discard-accounting wording | Completed | — | 20261222-212300 | wording assumes the `UNK-01` recommended option Changed files: docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md dropped-items basis sentence added after the measurement-basis sentence in the size-rule paragraph; matches the landed _chunk_code callback recording (UNK-01 recommended option) |
+| 2 | Run the docs checkers named in `rules/tool-gates.md` (documentation check) | Completed | 20261222-212300 | 20261222-212400 | docs gates Pass (quality, content policy --strict, consistency --domain rag, structure); no other docs page touched |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

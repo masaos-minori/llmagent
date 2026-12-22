@@ -5,7 +5,7 @@
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- One `else` branch in `finalize_buffer`; the companion test file gains the `ja` pins (see Companion test files).
+- One `else` branch in `finalize_buffer`; the companion test file gains the `ja` pins (see Companion test files). Correction (Step 3e): the `_record_discard: Callable[[int, int], None]` hook contract annotation was added to `ChunkJapaneseMixin` mirroring `ChunkEnglishMixin` (with the `Callable` import), the root-cause fix for the mypy `attr-defined` error the new call produced.
 
 ## Assumptions
 
@@ -57,7 +57,7 @@
 | Target file | Strategy | Tool / Command | Expected outcome |
 |---|---|---|---|
 | `scripts/rag/ingestion/chunk_japanese.py` | Unit | `uv run pytest tests/rag/ingestion/test_chunk_splitter.py` | AC-1, AC-2 |
-| `scripts/` diff coverage | Coverage on changed lines | `uv run python tools/run_validation_gates.py`; diff-cover `--fail-under=90` | new branch line covered by the `ja` test |
+| `scripts/` diff coverage | Coverage on changed lines | `uv run python tools/run_validation_gates.py`; diff-cover `--fail-under=90` | Correction at execution: `chunk_japanese.py` is in the pyproject `[tool.coverage.run]` omit list, so diff-cover cannot measure its changed lines; the gate passes with the measured files only. Branch behavior verified instead by the `ja` test plus mutation checks (3/3 caught) |
 | Suppression/format gates | Gate run | `uv run python tools/run_validation_gates.py` | clean |
 
 ## Completion criteria
@@ -73,9 +73,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the `else` branch in `finalize_buffer` | Pending | — | — | REQ-002 is a recommended option pending owner confirmation (`UNK-01`); the fix lands under `below_min_chunk` meanwhile |
-| 2 | Add companion test pins per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the `else` branch in `finalize_buffer` | Completed | — | 20261222-210300 | REQ-002 is a recommended option pending owner confirmation (`UNK-01`); the fix lands under `below_min_chunk` meanwhile Changed files: scripts/rag/ingestion/chunk_japanese.py |
+| 2 | Add companion test pins per Validation plan | Completed | 20261222-210230 | 20261222-210400 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-210400 | 20261222-210659 | targeted pytest green (107 passed); diff-cover N/A: chunk_japanese.py in pyproject coverage omit list (correction recorded); branch verified by 3/3 mutation checks; gates clean; batch full suite run once in cycle 1 per memo3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

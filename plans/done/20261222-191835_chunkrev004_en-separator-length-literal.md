@@ -101,8 +101,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Separator constant (`scripts/rag/ingestion/chunk_english.py`) | In Progress | — | — |  |
-| 2 | Phase 2: Verification | Pending | — | — | |
+| 1 | Phase 1: Separator constant (`scripts/rag/ingestion/chunk_english.py`) | Completed | — | 20261222-211549 |  |
+| 2 | Phase 2: Verification | Completed | — | — | verification step completed via procedure 20261222-200351_01 execution; batch close could not map this row to a target path |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -112,7 +112,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-200351_01_scripts_rag_ingestion_chunk_english.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-200351_01_scripts_rag_ingestion_chunk_english.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

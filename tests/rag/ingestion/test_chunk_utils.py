@@ -168,6 +168,97 @@ class TestMergeTextItemsCharacterization:
         assert result == ["CD" * 5]
 
 
+# ── TestOnDiscardedCallback (chunkrev002 REQ-001, procedure 20261222-195000_01) ──
+# Pins the optional dropped-buffer callback at its two drop sites: it fires with
+# the dropped buffer's character length at the place_oversized and finalize_buffer
+# drop paths, stays silent when the buffer is empty or merged, and a positional
+# call without the callback keeps the pre-change behavior. The plan 2 reproduction
+# plan 2 reproduction (blocks 5/30/5, min_chunk 10, max_chunk 18) surfaces the
+# true 5 dropped
+# characters through the callback.
+
+
+class TestOnDiscardedCallback:
+    def test_reproduction_drops_surface_through_callback(self) -> None:
+        dropped: list[int] = []
+        result = merge_text_items(
+            ["a" * 5, "b" * 30, "c" * 5],
+            "\n\n",
+            min_chunk=10,
+            max_chunk=18,
+            chunk_overlap=0,
+            on_discarded=dropped.append,
+        )
+        # The first short buffer (5 chars) is dropped at place_oversized; the
+        # final short buffer merges into the last chunk, so it is not dropped.
+        assert dropped == [5]
+        assert result == ["b" * 18, "b" * 12 + "\n\n" + "c" * 5]
+
+    def test_place_oversized_drop_fires_with_buffer_length(self) -> None:
+        dropped: list[int] = []
+        result = merge_text_items(
+            ["short5", "x" * 30],
+            " ",
+            min_chunk=10,
+            max_chunk=18,
+            chunk_overlap=0,
+            on_discarded=dropped.append,
+        )
+        assert dropped == [6]
+        assert result == ["x" * 18, "x" * 12]
+
+    def test_finalize_empty_result_drop_fires(self) -> None:
+        dropped: list[int] = []
+        result = merge_text_items(
+            ["short"],
+            " ",
+            min_chunk=10,
+            max_chunk=20,
+            chunk_overlap=0,
+            on_discarded=dropped.append,
+        )
+        assert dropped == [5]
+        assert result == []
+
+    def test_empty_buffer_at_place_oversized_does_not_fire(self) -> None:
+        # The guard fires only for a real dropped buffer, never for 0 on the
+        # empty lead buffer.
+        dropped: list[int] = []
+        result = merge_text_items(
+            ["A" * 25],
+            " ",
+            min_chunk=10,
+            max_chunk=10,
+            chunk_overlap=0,
+            on_discarded=dropped.append,
+        )
+        assert dropped == []
+        assert result == ["A" * 10, "A" * 10, "A" * 5]
+
+    def test_short_tail_merge_into_last_does_not_fire(self) -> None:
+        # The elif-result path merges, so the callback stays silent.
+        dropped: list[int] = []
+        result = merge_text_items(
+            ["A" * 30, "xy"],
+            " ",
+            min_chunk=10,
+            max_chunk=12,
+            chunk_overlap=0,
+            on_discarded=dropped.append,
+        )
+        assert dropped == []
+        assert result == ["A" * 12, "A" * 12, "AAAAAA xy"]
+
+    def test_without_callback_behavior_is_unchanged(self) -> None:
+        # Positional calls without the callback behave exactly as before.
+        assert (
+            merge_text_items(
+                ["short"], " ", min_chunk=10, max_chunk=20, chunk_overlap=0
+            )
+            == []
+        )
+
+
 # ── TestAccumulateOutputCharacterization (chunkrev003 REQ-004) ─────────────────
 # Exact golden lists recorded from the code before the unused-parameter removal,
 # so the shared loop's output is pinned by data rather than by review. Each

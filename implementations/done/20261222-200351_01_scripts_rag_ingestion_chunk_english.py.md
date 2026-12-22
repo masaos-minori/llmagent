@@ -49,7 +49,7 @@
 | Target file | Strategy | Tool / Command | Expected outcome |
 |---|---|---|---|
 | `scripts/rag/ingestion/chunk_english.py` | Unit | `uv run pytest tests/rag/ingestion/test_chunk_splitter.py` | AC-1, AC-2 |
-| `scripts/` diff coverage | Coverage on changed lines | `uv run python tools/run_validation_gates.py`; diff-cover `--fail-under=90` | changed lines covered |
+| `scripts/` diff coverage | Coverage on changed lines | `uv run python tools/run_validation_gates.py`; diff-cover `--fail-under=90` | Correction at execution: `chunk_english.py` is in the pyproject `[tool.coverage.run]` omit list, so diff-cover cannot measure its changed lines; the gate passes with the measured files only. The change is value-preserving (the separator stays a space), so no mutation check can distinguish it; verified by the existing pins staying green and the AC-2 grep |
 | `scripts/rag/ingestion/chunk_english.py` | Static check (no `+ 1` size literal) | `rg -n "\+ 1" scripts/rag/ingestion/chunk_english.py` | AC-2: no match |
 | Structure | Work item structure check | `uv run python tools/check_workitem_structure.py --file implementations/20261222-200351_01_scripts_rag_ingestion_chunk_english.py.md` | clean |
 
@@ -66,8 +66,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the local separator constant, `len(sep)` size test, and join use | Pending | — | — | `UNK-01` pending owner confirmation; proceeds under the recommended option (join uses the constant) |
-| 2 | Run the validation sequence (`rules/toolchain.md`); no tests added by this row | Pending | — | — | includes the AC-2 grep check |
+| 1 | Implement the local separator constant, `len(sep)` size test, and join use | Completed | — | 20261222-211600 | `UNK-01` pending owner confirmation; proceeds under the recommended option (join uses the constant) Changed files: scripts/rag/ingestion/chunk_english.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`); no tests added by this row | Completed | 20261222-211600 | 20261222-211750 | includes the AC-2 grep check AC-2 grep no match; targeted pytest green (109 passed, TestEnglishSentenceSplitRule unmodified); ruff/mypy green; diff-cover N/A: chunk_english.py in pyproject coverage omit list (correction recorded); value-preserving change so no mutation check applies; UNK-01 proceeded under recommended option (join uses the constant); batch full suite run once in cycle 1 per memo3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

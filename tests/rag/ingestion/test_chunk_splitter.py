@@ -528,6 +528,20 @@ class TestJapaneseMergeRetention:
         # None-normalized COALESCE fallback preserved for both chunks.
         assert all(n is None for _, n in chunks)
 
+    def test_merged_stopword_only_pair_flushes_none_normalized(self) -> None:
+        # chunkrev003 REQ-002: a merged pair whose normalized element is the
+        # empty working value (stopword-only) is flushed as None through
+        # emit_and_overlap, matching the documented pair shape at every flush site.
+        mixin = _make_ja_mixin(_max_chunk=500, _min_chunk=40, _chunk_overlap=50)
+        p1 = ("a" * 20, "")
+        p2 = ("b" * 20, "")
+        # 41 chars merged; this pair does not fit, so emit_and_overlap flushes.
+        p3 = ("c" * 460, "")
+        chunks = mixin._merge_ja_sentence_pairs([p1, p2, p3])
+        flushed = chunks[0]
+        # Normalized element is None, not the "" working value.
+        assert flushed == ("a" * 20 + " " + "b" * 20, None)
+
 
 # ── TestJapaneseMergeOversized (ragcrv001) ───────────────────────────────────
 
@@ -1854,6 +1868,41 @@ class TestDiscardOwnership:
         assert splitter._discarded_count == 2
         assert splitter._discarded_chars == 8
 
+    def test_reproduction_5_30_5_records_true_dropped_chars(self) -> None:
+        # chunkrev002 REQ-002/REQ-003 reproduction (blocks 5/30/5, sep "\n\n",
+        # min_chunk 10, max_chunk 18): the old length-diff basis recorded 3,
+        # masking the true dropped item of 5 characters; the callback basis
+        # records 5.
+        splitter = ChunkSplitter(
+            config={
+                "rag_src_dir": "",
+                "min_chunk": 10,
+                "max_chunk": 18,
+                "chunk_overlap": 0,
+                "en_stopwords": [],
+                "ja_stop_pos": [],
+                "md_index_enable": False,
+                "md_snippet_max_chars": 600,
+            }
+        )
+        assert splitter._chunk_code("\n\n".join(["a" * 5, "b" * 30, "c" * 5])) == [
+            "b" * 18,
+            "b" * 12 + "\n\n" + "c" * 5,
+        ]
+        assert splitter._discarded_count == 1
+        assert splitter._discarded_chars == 5
+
+    def test_japanese_finalize_buffer_drop_is_recorded(self) -> None:
+        # chunkrev001 REQ-001: the Japanese empty-result drop in finalize_buffer
+        # is recorded through the host hook, so the boundary contract holds for
+        # the ja path as well.
+        splitter = _make_splitter()
+        text = "短いテキスト"
+        doc = _make_chunk_doc("http://example.com/ja", content=text, lang="ja")
+        assert splitter._build_chunk_list(doc) == []
+        assert splitter._discarded_count == 1
+        assert splitter._discarded_chars == len(text)
+
     def test_counters_and_hook_are_owned_by_chunk_splitter(self) -> None:
         # chunkrev009 REQ-001/REQ-004, written after the seq 01/02 edits: the
         # English mixin keeps only the hook contract annotation, while
@@ -1980,6 +2029,26 @@ class TestDiscardLogging:
         assert self._int(rec, "discarded_count") >= 1
         assert self._int(rec, "discarded_chars") > 0
         assert "Tiny" not in rec.getMessage()
+
+    def test_T_005_below_min_chunk_japanese_logs_warning(self, tmp_path: Path) -> None:
+        # chunkrev001 REQ-001/REQ-002: the ja path reaches the discard-report
+        # gate; the recorded reason keeps the existing below_min_chunk vocabulary.
+        text = "短いテキスト"
+        written, records = self._run_capture(
+            tmp_path,
+            lang="ja",
+            content=text,
+            url="http://example.com/ja.txt",
+        )
+        assert written == 0
+        disc = self._discards(records)
+        assert len(disc) == 1
+        rec = disc[0]
+        assert rec.levelno == logging.WARNING
+        assert self._int(rec, "discarded_count") == 1
+        assert self._int(rec, "discarded_chars") == len(text)
+        # REQ-004: no document content in the message.
+        assert text not in rec.getMessage()
 
 
 class TestRunAllAndMainExitStatus:

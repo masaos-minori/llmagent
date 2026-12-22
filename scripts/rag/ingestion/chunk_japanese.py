@@ -10,7 +10,7 @@ _merge_ja_sentence_pairs. Mixed into ChunkSplitter via multiple inheritance.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Protocol, cast
 
 from shared.logger import Logger
@@ -74,6 +74,9 @@ class ChunkJapaneseMixin:
     # ChunkSplitter behind the local Protocol above.
     _settings: ChunkSettings
     _tokenizer: Tokenizer
+    # Recording hook provided by the host (ChunkSplitter, chunkrev009): this
+    # mixin declares the contract it calls but owns no discard storage.
+    _record_discard: Callable[[int, int], None]
 
     def _chunk_japanese(self, text: str) -> list[tuple[str, str | None]]:
         """Split Japanese text into (original, normalized) chunk pairs via NFKC normalization, sentence splitting, and Sudachi morphological analysis."""
@@ -167,7 +170,7 @@ class ChunkJapaneseMixin:
             buf: tuple[str, str | None],
             item: tuple[str, str | None],
         ) -> tuple[str, str | None]:
-            result.append((buf[0], buf[1]))
+            result.append((buf[0], buf[1] or None))
             buf_norm = buf[1] if buf[1] is not None else ""
             item_norm = item[1] if item[1] is not None else ""
             new_orig = start_next_buf(
@@ -205,6 +208,10 @@ class ChunkJapaneseMixin:
                     (last_o + sep + buf[0]).strip(),
                     (last_n + sep + buf_norm).strip() if last_n is not None else None,
                 )
+            else:
+                # Empty-result case: the short buffer is dropped, so the host
+                # hook records it; the reason is set by the process_file report.
+                self._record_discard(1, len(buf[0]))
 
         return accumulate_items(
             pairs,

@@ -99,8 +99,9 @@ def merge_text_items(
     min_chunk: int,
     max_chunk: int,
     chunk_overlap: int,
+    on_discarded: Callable[[int], None] | None = None,
 ) -> list[str]:
-    """Accumulate items into chunks satisfying min_chunk <= len <= max_chunk.
+    """Accumulate items into chunks satisfying min_chunk <= len <= max_chunk, with the short-tail merge exemption: the merged last chunk can exceed max_chunk.
 
     A short tail item is merged into the last chunk instead of discarded.
 
@@ -126,6 +127,8 @@ def merge_text_items(
         buf: str, item: str, pieces: list[str]
     ) -> tuple[list[str], str]:
         # The short (< min_chunk) buffer is dropped, exactly as before.
+        if on_discarded is not None and buf:
+            on_discarded(len(buf))
         return (pieces, "")
 
     def should_emit(buf: str) -> bool:
@@ -145,6 +148,8 @@ def merge_text_items(
             result.append(buf)
         elif result:
             result[-1] = (result[-1] + sep + buf).strip()
+        elif on_discarded is not None:
+            on_discarded(len(buf))
 
     return accumulate_items(
         items,

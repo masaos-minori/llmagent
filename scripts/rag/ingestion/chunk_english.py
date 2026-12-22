@@ -108,9 +108,10 @@ class ChunkEnglishMixin:
         sentences = re.split(r"(?<=[.!?])\s+", text)
         buf = ""
         chunks: list[str] = []
+        sep = " "
         for s in sentences:
-            if len(buf) + len(s) + 1 <= self._settings.max_chunk:
-                buf = (buf + " " + s).strip()
+            if len(buf) + len(s) + len(sep) <= self._settings.max_chunk:
+                buf = (buf + sep + s).strip()
             else:
                 if buf:
                     chunks.append(buf)

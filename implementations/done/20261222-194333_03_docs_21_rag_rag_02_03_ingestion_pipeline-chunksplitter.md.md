@@ -65,8 +65,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the Japanese drop sentence to the size-rule paragraph | Pending | — | — | |
-| 2 | Run the docs checkers named in `rules/tool-gates.md` (documentation check) | Pending | — | — | |
+| 1 | Add the Japanese drop sentence to the size-rule paragraph | Completed | — | 20261222-212130 | Changed files: docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md sentence added to the size-rule paragraph after the Japanese retention clause, matching the landed finalize_buffer empty-result branch |
+| 2 | Run the docs checkers named in `rules/tool-gates.md` (documentation check) | Completed | 20261222-212130 | 20261222-212230 | docs gates Pass (quality, content policy --strict, consistency --domain rag, structure, japanese); no other docs page touched |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

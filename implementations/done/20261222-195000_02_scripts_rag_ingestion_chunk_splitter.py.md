@@ -58,7 +58,7 @@
 |---|---|---|---|
 | `scripts/rag/ingestion/chunk_splitter.py` | Unit | `uv run pytest tests/rag/ingestion/test_chunk_splitter.py` | AC-1, AC-2 |
 | Companion pins | Unit | `uv run pytest tests/rag/ingestion/test_chunk_utils.py` | AC-2, pins green unmodified |
-| `scripts/` diff coverage | Coverage on changed lines | `uv run python tools/run_validation_gates.py`; diff-cover `--fail-under=90` | recording branch covered by the regression test |
+| `scripts/` diff coverage | Coverage on changed lines | `uv run python tools/run_validation_gates.py`; diff-cover `--fail-under=90` | Correction at execution: `chunk_splitter.py` is in the pyproject `[tool.coverage.run]` omit list, so diff-cover cannot measure its changed lines; the gate passes with the measured files only. Recording branch verified instead by the regression test plus mutation checks (3/3 caught) |
 | Imports | Import contract | `uv run lint-imports` | 10 kept, 0 broken |
 | Structure | Work item structure check | `uv run python tools/check_workitem_structure.py --file implementations/20261222-195000_02_scripts_rag_ingestion_chunk_splitter.py.md` | clean |
 
@@ -75,9 +75,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the callback recording in `_chunk_code` and restate the comment/docstring | Pending | — | — | `UNK-01` pending owner confirmation; proceeds under the recommended option |
-| 2 | Add the companion regression test per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | includes `lint-imports`, module-size gate, diff-cover `--fail-under=90` |
+| 1 | Implement the callback recording in `_chunk_code` and restate the comment/docstring | Completed | — | 20261222-211400 | `UNK-01` pending owner confirmation; proceeds under the recommended option Changed files: scripts/rag/ingestion/chunk_splitter.py |
+| 2 | Add the companion regression test per Validation plan | Completed | 20261222-211400 | 20261222-211600 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-211600 | 20261222-212100 | includes `lint-imports`, module-size gate, diff-cover `--fail-under=90` targeted pytest green (148 passed); ruff/mypy/lint-imports green (10 kept, 0 broken); diff-cover N/A: chunk_splitter.py in pyproject coverage omit list (correction recorded); wiring verified by 3/3 mutation checks; module-size headroom OK; batch full suite run once in cycle 1 per memo3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

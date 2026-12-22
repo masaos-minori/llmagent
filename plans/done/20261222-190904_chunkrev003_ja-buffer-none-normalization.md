@@ -108,9 +108,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Flush-site normalization (`scripts/rag/ingestion/chunk_japanese.py`) | In Progress | — | — |  |
-| 2 | Phase 2: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | In Progress | — | — |  |
-| 3 | Phase 3: Verification | Pending | — | — | |
+| 1 | Phase 1: Flush-site normalization (`scripts/rag/ingestion/chunk_japanese.py`) | Completed | — | 20261222-211435 |  |
+| 2 | Phase 2: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | Completed | — | 20261222-211435 |  |
+| 3 | Phase 3: Verification | Completed | — | 20261222-211435 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +120,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-200147_01_scripts_rag_ingestion_chunk_japanese.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261222-200147_01_scripts_rag_ingestion_chunk_japanese.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

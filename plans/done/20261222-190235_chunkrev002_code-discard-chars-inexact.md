@@ -129,10 +129,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Helper accounting surface (`scripts/rag/ingestion/chunk_utils.py`) | In Progress | — | — |  |
-| 2 | Phase 2: Recording and wording (`scripts/rag/ingestion/chunk_splitter.py`) | In Progress | — | — |  |
-| 3 | Phase 3: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | In Progress | — | — |  |
-| 4 | Phase 4: Documentation (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`) | In Progress | — | — |  |
+| 1 | Phase 1: Helper accounting surface (`scripts/rag/ingestion/chunk_utils.py`) | Completed | — | 20261222-205946 |  |
+| 2 | Phase 2: Recording and wording (`scripts/rag/ingestion/chunk_splitter.py`) | Completed | — | 20261222-211115 |  |
+| 3 | Phase 3: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | Completed | — | 20261222-211115 |  |
+| 4 | Phase 4: Documentation (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`) | Completed | — | 20261222-212217 |  |
 | 5 | Phase 5: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -143,9 +143,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261222-195000_01_scripts_rag_ingestion_chunk_utils.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261222-195000_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-195000_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261222-195000_01_scripts_rag_ingestion_chunk_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261222-195000_02_scripts_rag_ingestion_chunk_splitter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-195000_04_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -447,21 +447,28 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
     def _chunk_code(self, code: str) -> list[str]:
         """Split a code block at blank lines (function/class boundaries); not subject to stopword removal or morphological analysis."""
         blocks = re.split(r"\n{2,}", code.strip())
+        dropped_chars = 0
+
+        def on_discarded(n: int) -> None:
+            nonlocal dropped_chars
+            dropped_chars += n
+
         chunks: list[str] = merge_text_items(
             blocks,
             "\n\n",
             self._settings.min_chunk,
             self._settings.max_chunk,
             self._settings.chunk_overlap,
+            on_discarded,
         )
-        # Measure size-rule discard by character difference. Merging only inserts
-        # the separator (net-negative diff), so a positive diff means characters
-        # were dropped below min_chunk. The character total is exact; the item
-        # count is a best-effort approximation (see _approx_discarded_block_count).
-        diff = sum(len(b) for b in blocks) - sum(len(c) for c in chunks)
-        if diff > 0:
+        # Record size-rule discard from the dropped item characters surfaced by
+        # the helper's callback: the accumulator is the exact dropped-items
+        # basis, so a separator-covered drop is no longer skipped by the old
+        # diff > 0 guard. The item count stays a best-effort approximation (see
+        # _approx_discarded_block_count).
+        if dropped_chars > 0:
             self._record_discard(
-                self._approx_discarded_block_count(blocks, chunks), diff
+                self._approx_discarded_block_count(blocks, chunks), dropped_chars
             )
         return chunks
 
@@ -473,8 +480,9 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
         A block counts as discarded when its non-empty stripped text is not a
         substring of the concatenated output chunks. Approximate by design: merging
         can embed part of a block inside a larger chunk without an exact match, so
-        this over-counts slightly. The character total (discarded_chars) is exact;
-        this only estimates the discarded item count.
+        this over-counts slightly. The character total (discarded_chars) is the
+        exact sum of the dropped item lengths surfaced by the merge callback; this
+        only estimates the discarded item count.
         """
         joined = "".join(chunks)
         discarded = 0

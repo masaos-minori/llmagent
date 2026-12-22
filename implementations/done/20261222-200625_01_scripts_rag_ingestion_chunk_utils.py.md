@@ -67,8 +67,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Qualify the first docstring sentence with the short-tail exemption | Pending | — | — | `UNK-01` pending owner confirmation; proceeds under the recommended option (prose, no path) |
-| 2 | Run the validation sequence (`rules/tool-gates.md` docstring check, targeted pytest, docs-unchanged confirmation); no tests added by this row | Pending | — | — | |
+| 1 | Qualify the first docstring sentence with the short-tail exemption | Completed | — | 20261222-211900 | `UNK-01` pending owner confirmation; proceeds under the recommended option (prose, no path) Changed files: scripts/rag/ingestion/chunk_utils.py prose exemption added to the first sentence, matching docs-page wording (rule-plus-exemption, merged chunk can exceed max_chunk); no path reference; existing short-tail sentence kept; recorded line refs shifted +1 by the callback parameter landed earlier in the sequence (constructs verified) |
+| 2 | Run the validation sequence (`rules/tool-gates.md` docstring check, targeted pytest, docs-unchanged confirmation); no tests added by this row | Completed | 20261222-211900 | 20261222-212030 | check_docstrings OK (no new violations); targeted pytest green (40 passed, pins unmodified); docs page confirmed unmodified via git diff; ruff/mypy green; no tests added per procedure; UNK-01 proceeded under recommended option (prose, no path) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
