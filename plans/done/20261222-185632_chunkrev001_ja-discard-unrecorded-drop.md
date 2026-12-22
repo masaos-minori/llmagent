@@ -120,7 +120,7 @@ N/A: no release unit
 | 1 | Phase 1: Counter record (`scripts/rag/ingestion/chunk_japanese.py`) | Completed | — | 20261222-210718 |  |
 | 2 | Phase 2: Tests (`tests/rag/ingestion/test_chunk_splitter.py`) | Completed | — | 20261222-210718 |  |
 | 3 | Phase 3: Documentation (`docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`) | Completed | — | 20261222-212118 |  |
-| 4 | Phase 4: Verification | Pending | — | — | |
+| 4 | Phase 4: Verification | Completed | — | 20261223-002914 | merged-tree end-of-batch verification: targeted trio 166 passed; full suite 20388 passed 1 skipped (313s) + mdq boundary 13 passed; diff-cover --fail-under 90 Pass (97%, 89 changed lines since 9cb1e124f); batch landed via commit 9ea62586a, verified on origin/master e4a10658e |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

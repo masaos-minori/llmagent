@@ -27,7 +27,7 @@
 - Do not modify existing classes: `TestSessionDbParameter`, `TestSessionConnectionLifecycle`, `TestNotModifiedLinkDiscovery` stay green unmodified (AC-2).
 
 ### Method
-- Reuse the file's existing helpers and fixtures rather than new shared infrastructure: `mock_config` fixture, the `_config`-style tmp_path redirection, respx async routes; seed nothing before run 1 (run 1 itself produces the `documents` row via the persist path).
+- Reuse the file's existing helpers and fixtures rather than new shared infrastructure: `mock_config` fixture, the `_config`-style tmp_path redirection, respx async routes; seed no `documents` rows before run 1 (the crawl path writes no `documents` rows; per the Procedure correction the test inserts the `/b` row from run 1's persisted payload etag).
 
 ### Details
 - Assert on the captured hop request headers, not on log text, for the `If-None-Match` presence; assert the not-modified outcome by the absence of new persisted artifacts.
