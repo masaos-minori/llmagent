@@ -256,6 +256,25 @@ def enforce_posture_gate(posture: SecurityPosture, logger: Logger, label: str) -
     raise SystemExit(1)
 
 
+_POSTURE_GATE_RUNS: set[str] = set()
+
+
+def mark_posture_gate_run(module_name: str) -> None:
+    """Record that the startup posture gate already ran for a module in this process.
+
+    The record is consulted only by the launch-path mechanisms that gate a server
+    process (`_enforce_startup_posture_gate` in `mcp_servers.server` and the
+    rag_pipeline lifespan); it holds module names only. Tests clear the record
+    directly for per-test isolation.
+    """
+    _POSTURE_GATE_RUNS.add(module_name)
+
+
+def posture_gate_has_run(module_name: str) -> bool:
+    """Report whether this process already ran the startup posture gate for a module."""
+    return module_name in _POSTURE_GATE_RUNS
+
+
 def _log_fatal_stage(
     stage: StartupStage, checks: Iterable[SecurityCheckResult]
 ) -> None:

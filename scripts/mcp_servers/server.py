@@ -22,6 +22,7 @@ from typing import Any, Protocol
 
 from audit_store.client import AuditClient
 from audit_store.socket_writer import SocketWriter, resolve_socket_path
+from shared.security.startup_flow import mark_posture_gate_run, posture_gate_has_run
 from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS
 from starlette.requests import Request
 
@@ -299,9 +300,13 @@ class MCPServer:
         than `mcp_servers.<pkg>.<server>`, so fall back to that instance and register it
         under its real name so uvicorn serves the same single copy. Only modules in the
         `mcp_servers.` namespace are gated, and one that defines no gate fails closed.
+        A completed gate run is recorded per module, so every launch path in one process
+        gates exactly once; a gate that raises never records.
         """
         module_name = self.app_module.partition(":")[0]
         if not module_name.startswith("mcp_servers."):
+            return
+        if posture_gate_has_run(module_name):
             return
         module = sys.modules.get(module_name)
         if module is None:
@@ -321,6 +326,7 @@ class MCPServer:
             )
         sys.modules.setdefault(module_name, module)
         gate()
+        mark_posture_gate_run(module_name)
 
     def run_http(self) -> None:
         """Launch the HTTP server via uvicorn, enforcing loopback-only binding.

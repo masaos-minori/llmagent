@@ -607,6 +607,5 @@ def _enforce_posture_gate() -> None:
 
 
 if __name__ == "__main__":
-    _enforce_posture_gate()
     server = MdqMCPServer()
     server.run_http()

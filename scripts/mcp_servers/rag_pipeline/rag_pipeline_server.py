@@ -23,7 +23,11 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.logger import Logger, server_log_path
 from shared.security.posture_contract import SecurityPosture
-from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
+from shared.security.startup_flow import (
+    enforce_posture_gate,
+    posture_gate_has_run,
+    run_startup_validation,
+)
 
 from mcp_servers.audit import AuditEmission, count_and_report, hash_query_value
 from mcp_servers.dispatch import (
@@ -112,16 +116,20 @@ async def _lifespan(_app: FastAPI) -> AsyncGenerator[None]:
 
     The gate runs here so that every launch path (direct, ASGI import, test client,
     launcher) refuses to serve a failed posture; no route answers before it passes.
+    The gate consults the process execution record, so a launch path that already
+    gated this module (uvicorn's `run_http`) does not gate a second time.
     """
-    try:
-        _enforce_posture_gate()
-    except SystemExit as exc:
-        # A SystemExit inside a lifespan is reported inconsistently by ASGI runners and
-        # test clients (a cancelled portal call), so the failure is raised as an ordinary
-        # startup error; the direct path keeps SystemExit(1) in the `__main__` block.
-        raise RuntimeError(
-            "rag-pipeline-mcp: security posture failed; refusing to start"
-        ) from exc
+    module_name = "mcp_servers.rag_pipeline.rag_pipeline_server"
+    if not posture_gate_has_run(module_name):
+        try:
+            _enforce_posture_gate()
+        except SystemExit as exc:
+            # A SystemExit inside a lifespan is reported inconsistently by ASGI runners and
+            # test clients (a cancelled portal call), so the failure is raised as an ordinary
+            # startup error; the served path keeps SystemExit(1) in `run_http`'s gate.
+            raise RuntimeError(
+                "rag-pipeline-mcp: security posture failed; refusing to start"
+            ) from exc
     svc: RagPipelineMCPService = _service
     await svc.start(_cfg)
     try:
@@ -368,6 +376,5 @@ def _enforce_posture_gate() -> None:
 
 
 if __name__ == "__main__":
-    _enforce_posture_gate()
     server = RagPipelineMCPServer()
     server.run_http()
