@@ -172,9 +172,10 @@ def _make_ctx(cfg: AgentConfig | None = None) -> MagicMock:
     ctx.session = MagicMock()
     ctx.session.session_id = None
     # Tool-result persist routes through the turn's atomic boundary (SEQ-08);
-    # expose an awaitable save_phase_grouped so complete_round()'s round path
-    # resolves it without a real session/DB.
-    ctx.turn.persistence_boundary = _persistence_boundary_mock()
+    # this test-only handle is the boundary every execute_all_tool_calls() call
+    # passes, so the assertions below can read the writes without a real
+    # session/DB.
+    ctx.boundary = _persistence_boundary_mock()
     ctx.workflow.workflow_id = "wf-test-id"
     # mcpai007 REQ-004: the audit writers read the workflow task id from context.
     ctx.workflow.current_task_id = "test-task-id"
@@ -184,8 +185,8 @@ def _make_ctx(cfg: AgentConfig | None = None) -> MagicMock:
 def _persistence_boundary_mock() -> MagicMock:
     """A stand-in TurnPersistence with awaitable write methods.
 
-    Lets execute_all_tool_calls route its round persist through
-    ``ctx.turn.persistence_boundary`` (SEQ-08) without a real session/DB.
+    Passed as ``boundary=`` to execute_all_tool_calls(), which routes the round
+    persist through it (SEQ-08) without a real session/DB.
     """
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
@@ -756,12 +757,12 @@ def _tool_history_ids(ctx: MagicMock) -> list[str]:
 
 
 def _saved_tool_ids(ctx: MagicMock) -> list[str]:
-    rows = ctx.turn.persistence_boundary.save_phase_grouped.call_args.args[0]
+    rows = ctx.boundary.save_phase_grouped.call_args.args[0]
     return [row[3] for row in rows]
 
 
 def _saved_text(ctx: MagicMock, call_id: str) -> str:
-    rows = ctx.turn.persistence_boundary.save_phase_grouped.call_args.args[0]
+    rows = ctx.boundary.save_phase_grouped.call_args.args[0]
     return str(next(row[1] for row in rows if row[3] == call_id))
 
 
@@ -871,7 +872,7 @@ class TestBatchFailureTotality:
     def _assert_paired(ctx: MagicMock, declared: list[str]) -> None:
         assert sorted(_tool_history_ids(ctx)) == sorted(declared)
         assert sorted(_saved_tool_ids(ctx)) == sorted(declared)
-        ctx.turn.persistence_boundary.save_phase_grouped.assert_called_once()
+        ctx.boundary.save_phase_grouped.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_executor_unavailable_yields_error_row_not_raise(self) -> None:
@@ -880,7 +881,9 @@ class TestBatchFailureTotality:
         calls = _declared("read_text_file", "list_directory")
 
         with _approve_all():
-            await execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         self._assert_paired(ctx, [c["id"] for c in calls])
         text = _saved_text(ctx, calls[0]["id"])
@@ -899,7 +902,9 @@ class TestBatchFailureTotality:
                 side_effect=PolicyViolationError("denied", "denied by policy"),
             ),
         ):
-            await execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         self._assert_paired(ctx, [calls[0]["id"]])
         text = _saved_text(ctx, calls[0]["id"])
@@ -915,7 +920,9 @@ class TestBatchFailureTotality:
         calls = _declared("read_text_file")
 
         with _approve_all():
-            await execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         self._assert_paired(ctx, [calls[0]["id"]])
         text = _saved_text(ctx, calls[0]["id"])
@@ -931,7 +938,9 @@ class TestBatchFailureTotality:
         calls = _declared("read_text_file", "list_directory")
 
         with _approve_all():
-            await execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         # Exactly one error row and one real row survive; which call took the
         # raise is non-deterministic under gather, so assert on counts.
@@ -961,7 +970,9 @@ class TestBatchFailureTotality:
         ]
 
         with _approve_all():
-            await execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         self._assert_paired(ctx, ["c0", "c1", "c2"])
         assert "Tool execution failed" in _saved_text(ctx, "c0")
@@ -1058,7 +1069,9 @@ class TestBatchFailureTotality:
         calls = _declared("read_text_file", "list_directory")
 
         with _approve_all(), pytest.raises(asyncio.CancelledError):
-            await execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
     @pytest.mark.asyncio
     async def test_approval_gate_raises_before_any_execution(self) -> None:
@@ -1073,7 +1086,9 @@ class TestBatchFailureTotality:
             ),
             pytest.raises(RuntimeError, match="approval down"),
         ):
-            await execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         self._assert_paired(ctx, [c["id"] for c in calls])
         ctx.services_required.tools.execute.assert_not_called()
@@ -1098,6 +1113,7 @@ class TestBatchFailureTotality:
                     _declared("read_text_file", "list_directory"),
                     0,
                     guard=ToolLoopGuard(ctx),
+                    boundary=ctx.boundary,
                 )
 
         # A non-cancellation BaseException still best-effort completes the round.
@@ -1107,16 +1123,18 @@ class TestBatchFailureTotality:
     async def test_a_failing_completion_still_raises(self) -> None:
         ctx = _make_ctx()
         ctx.services_required.tools = None
-        ctx.turn.persistence_boundary.save_phase_grouped.side_effect = RuntimeError(
-            "db down"
-        )
+        ctx.boundary.save_phase_grouped.side_effect = RuntimeError("db down")
 
         # The per-call failure is now converted to an error row, so the round
         # completes; the surviving exception is the completion (save_phase_grouped)
         # one.
         with _approve_all(), pytest.raises(RuntimeError, match="db down"):
             await execute_all_tool_calls(
-                ctx, _declared("read_text_file"), 0, guard=ToolLoopGuard(ctx)
+                ctx,
+                _declared("read_text_file"),
+                0,
+                guard=ToolLoopGuard(ctx),
+                boundary=ctx.boundary,
             )
 
     @pytest.mark.asyncio
@@ -1125,7 +1143,9 @@ class TestBatchFailureTotality:
         calls = _declared("read_text_file", "list_directory")
 
         with _approve_all():
-            await execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         self._assert_paired(ctx, [c["id"] for c in calls])
         assert "not executed" not in " ".join(_saved_text(ctx, c["id"]) for c in calls)
@@ -1142,7 +1162,9 @@ class TestCompletedResultsSurviveAFailure:
 
         # The failing call is converted to an error row; the round completes.
         with _approve_all():
-            await execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         assert _saved_text(ctx, calls[0]["id"]) == "first-output"
         failed_text = _saved_text(ctx, calls[1]["id"])
@@ -1167,7 +1189,9 @@ class TestMidRoundGuardStop:
         guard = ToolLoopGuard(ctx)
 
         with _approve_all():
-            await execute_all_tool_calls(ctx, calls, 0, guard=guard)
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=guard, boundary=ctx.boundary
+            )
 
         assert ctx.services_required.tools.execute.await_count == 2
         assert "stopped by a loop guard" in _saved_text(ctx, "c2")
@@ -1239,7 +1263,9 @@ class TestCancellationDispatchState:
             {"id": "c1", "function": {"name": "read_text_file", "arguments": "{}"}},
         ]
         task = asyncio.create_task(
-            execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
         )
         with _approve_all():
             await started.wait()
@@ -1248,7 +1274,7 @@ class TestCancellationDispatchState:
                 await task
 
         # Completion is skipped on cancellation: nothing is persisted or synthesized.
-        ctx.turn.persistence_boundary.save_phase_grouped.assert_not_called()
+        ctx.boundary.save_phase_grouped.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_completed_round_keeps_real_results_and_synthesizes_nothing(
@@ -1260,7 +1286,9 @@ class TestCancellationDispatchState:
             {"id": "c1", "function": {"name": "read_text_file", "arguments": "{}"}},
         ]
         with _approve_all():
-            await execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
         # AC-003: dispatched_ids must be drained by completed calls (discard on
         # write), so a completed round carries no synthesized row at all.
         assert _saved_text(ctx, "c0") == "result"
@@ -1285,7 +1313,9 @@ class TestCancellationDispatchState:
             {"id": "c1", "function": {"name": "read_text_file", "arguments": "{}"}},
         ]
         task = asyncio.create_task(
-            execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+            execute_all_tool_calls(
+                ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
         )
         with patch("agent.tool_approval.run_approval_checks", new=blocking_approval):
             await approval_started.wait()
@@ -1294,7 +1324,7 @@ class TestCancellationDispatchState:
                 await task
 
         # No completion runs on cancellation: nothing is persisted or synthesized.
-        ctx.turn.persistence_boundary.save_phase_grouped.assert_not_called()
+        ctx.boundary.save_phase_grouped.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_cancellation_skips_best_effort_completion(self) -> None:
@@ -1322,7 +1352,9 @@ class TestCancellationDispatchState:
             _approve_all(),
         ):
             task = asyncio.create_task(
-                execute_all_tool_calls(ctx, calls, 0, guard=ToolLoopGuard(ctx))
+                execute_all_tool_calls(
+                    ctx, calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+                )
             )
             await started.wait()
             task.cancel()
@@ -1348,7 +1380,9 @@ class TestStatsForRealVsSynthesizedRows:
         guard = ToolLoopGuard(ctx)
 
         with _approve_all():
-            await execute_all_tool_calls(ctx, calls, 0, failed, guard=guard)
+            await execute_all_tool_calls(
+                ctx, calls, 0, failed, guard=guard, boundary=ctx.boundary
+            )
 
         assert ctx.stats.stat_tool_calls == 2
         assert ctx.stats.stat_tool_errors == 2
@@ -1380,7 +1414,7 @@ class TestStatsForRealVsSynthesizedRows:
 
         with _approve_all():
             await execute_all_tool_calls(
-                ctx, calls, 0, failed, guard=ToolLoopGuard(ctx)
+                ctx, calls, 0, failed, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
             )
 
         # The empty-result guard trips after the second empty `read_text_file` result
@@ -1418,12 +1452,13 @@ class TestExecuteAllToolCalls:
                 [_tc("read_text_file", '{"path": "/tmp/f"}')],
                 0,
                 guard=ToolLoopGuard(ctx),
+                boundary=ctx.boundary,
             )
 
         ctx.services_required.tools.execute.assert_awaited_once_with(
             "read_text_file", {"path": "/tmp/f"}, context=ANY
         )
-        ctx.turn.persistence_boundary.save_phase_grouped.assert_called_once()
+        ctx.boundary.save_phase_grouped.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_all_calls_execute_without_gateway(self) -> None:
@@ -1443,10 +1478,7 @@ class TestExecuteAllToolCalls:
         }
         with _approve_all():
             await execute_all_tool_calls(
-                ctx,
-                [write_call],
-                0,
-                guard=ToolLoopGuard(ctx),
+                ctx, [write_call], 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
             )
 
         ctx.services_required.tools.execute.assert_awaited_once_with(
@@ -1459,7 +1491,9 @@ class TestExecuteAllToolCalls:
         ctx = _make_ctx(cfg)
         ctx.audit = attach_audit(ctx)
 
-        await execute_all_tool_calls(ctx, [], 0, guard=ToolLoopGuard(ctx))
+        await execute_all_tool_calls(
+            ctx, [], 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+        )
 
         ctx.services_required.tools.execute.assert_not_called()
         ctx.session.save_many.assert_called_once_with([])
@@ -1486,7 +1520,9 @@ class TestExecuteAllToolCalls:
             new_callable=AsyncMock,
             return_value=([], ["call_write"]),
         ):
-            await execute_all_tool_calls(ctx, [write_call], 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, [write_call], 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         ctx.services_required.tools.execute.assert_not_called()
         # Denied call should appear as tool message in history
@@ -1525,7 +1561,11 @@ class TestExecuteAllToolCalls:
             ),
         ):
             await execute_all_tool_calls(
-                ctx, [write_call, read_call], 0, guard=ToolLoopGuard(ctx)
+                ctx,
+                [write_call, read_call],
+                0,
+                guard=ToolLoopGuard(ctx),
+                boundary=ctx.boundary,
             )
 
         ctx.services_required.tools.execute.assert_awaited_once_with(
@@ -1545,7 +1585,11 @@ class TestExecuteAllToolCalls:
 
         with _approve_all():
             await execute_all_tool_calls(
-                ctx, [no_id_call, valid_call], 0, guard=ToolLoopGuard(ctx)
+                ctx,
+                [no_id_call, valid_call],
+                0,
+                guard=ToolLoopGuard(ctx),
+                boundary=ctx.boundary,
             )
 
         ctx.services_required.tools.execute.assert_awaited_once_with(
@@ -1576,7 +1620,9 @@ class TestExecuteAllToolCalls:
             new_callable=AsyncMock,
             return_value=([], [write_call["id"]]),
         ):
-            await execute_all_tool_calls(ctx, [write_call], 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, [write_call], 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         ctx.services_required.tools.execute.assert_not_called()
         assert len(ctx.conv.history) == 1
@@ -1605,7 +1651,9 @@ class TestExecuteAllToolCalls:
             new_callable=AsyncMock,
             return_value=([], ["call_write"]),
         ):
-            await execute_all_tool_calls(ctx, [write_call], 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, [write_call], 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         ctx.services_required.tools.execute.assert_not_called()
 
@@ -1645,7 +1693,11 @@ class TestExecuteAllToolCalls:
             ),
         ):
             await execute_all_tool_calls(
-                ctx, [write_call, read_call], 0, guard=ToolLoopGuard(ctx)
+                ctx,
+                [write_call, read_call],
+                0,
+                guard=ToolLoopGuard(ctx),
+                boundary=ctx.boundary,
             )
 
         assert ctx.conv.history == [
@@ -1701,7 +1753,9 @@ class TestRunApprovalGateEndToEnd:
             new_callable=AsyncMock,
             return_value=True,
         ) as mock_prompt:
-            await execute_all_tool_calls(ctx, [write_call], 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, [write_call], 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         mock_prompt.assert_awaited_once()
         executor.execute.assert_awaited_once_with("write_file", {})
@@ -1759,7 +1813,9 @@ class TestExecuteAllToolCallsDuplicateCallId:
             new_callable=AsyncMock,
             side_effect=_gate,
         ):
-            await execute_all_tool_calls(ctx, dup_calls, 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, dup_calls, 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         # AC-001: nothing ran — not the shared id twice, not with either arg set.
         assert executed == []
@@ -1779,7 +1835,7 @@ class TestExecuteAllToolCallsDuplicateCallId:
                 in row["content"]
             )
 
-        saved_rows = ctx.turn.persistence_boundary.save_phase_grouped.call_args.args[0]
+        saved_rows = ctx.boundary.save_phase_grouped.call_args.args[0]
         saved_dup = [row for row in saved_rows if row[3] == "call_dup"]
         assert len(saved_dup) == 2
         for row in saved_dup:
@@ -1872,7 +1928,9 @@ class TestExecuteStandardSerialization:
 
         write_call = _tc("write_file", '{"path": "/tmp/f"}')
         with _approve_all():
-            await execute_all_tool_calls(ctx, [write_call], 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, [write_call], 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         assert len(ctx.stats.stat_serialization_events) == 1
         event = ctx.stats.stat_serialization_events[0]
@@ -1899,7 +1957,9 @@ class TestExecuteStandardSerialization:
 
         read_call = _tc("read_text_file", '{"path": "/tmp/f"}')
         with _approve_all():
-            await execute_all_tool_calls(ctx, [read_call], 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, [read_call], 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         assert ctx.stats.stat_serialization_events == []
 
@@ -1919,7 +1979,7 @@ class TestExecuteStandardSerialization:
         unknown_call = _tc("unknown_tool", '{"path": "/tmp/f"}')
         with _approve_all():
             await execute_all_tool_calls(
-                ctx, [unknown_call], 0, guard=ToolLoopGuard(ctx)
+                ctx, [unknown_call], 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
             )
 
         assert ctx.stats.stat_serialization_events == []
@@ -1943,7 +2003,9 @@ class TestExecuteStandardSerialization:
 
         read_call = _tc("read_text_file", '{"path": "/tmp/f"}')
         with _approve_all():
-            await execute_all_tool_calls(ctx, [read_call], 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, [read_call], 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         assert ctx.stats.stat_serialization_events == []
         ctx.services_required.tools.execute.assert_not_called()
@@ -1964,7 +2026,9 @@ class TestExecuteStandardSerialization:
 
         write_call = _tc("write_file", '{"path": "/tmp/f"}')
         with _approve_all():
-            await execute_all_tool_calls(ctx, [write_call], 0, guard=ToolLoopGuard(ctx))
+            await execute_all_tool_calls(
+                ctx, [write_call], 0, guard=ToolLoopGuard(ctx), boundary=ctx.boundary
+            )
 
         ctx.diagnostics.save_serialization_event.assert_called_once()
         call_kwargs = ctx.diagnostics.save_serialization_event.call_args[1]
@@ -1997,7 +2061,11 @@ class TestExecuteStandardSerialization:
         }
         with _approve_all():
             await execute_all_tool_calls(
-                ctx, [write_call_1, write_call_2], 0, guard=ToolLoopGuard(ctx)
+                ctx,
+                [write_call_1, write_call_2],
+                0,
+                guard=ToolLoopGuard(ctx),
+                boundary=ctx.boundary,
             )
 
         assert len(ctx.stats.stat_serialization_events) == 1
@@ -2055,6 +2123,7 @@ class TestExecuteStandardSerialization:
                 [read_call, write_call_1, write_call_2],
                 0,
                 guard=ToolLoopGuard(ctx),
+                boundary=ctx.boundary,
             )
 
         assert [entry["tool_call_id"] for entry in ctx.conv.history] == [
@@ -3583,7 +3652,13 @@ class TestDiagnosticWritesOffEventLoop:
             ) as round_exec,
         ):
             task = asyncio.create_task(
-                execute_all_tool_calls(ctx, [write_call], 0, guard=ToolLoopGuard(ctx))
+                execute_all_tool_calls(
+                    ctx,
+                    [write_call],
+                    0,
+                    guard=ToolLoopGuard(ctx),
+                    boundary=ctx.boundary,
+                )
             )
             try:
                 await self._await_write_started(started)

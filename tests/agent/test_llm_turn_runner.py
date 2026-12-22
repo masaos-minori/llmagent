@@ -69,17 +69,17 @@ def _make_ctx() -> MagicMock:
     # registry stub returns a JSON-serializable list; tests that check the shape set their own.
     ctx.services_required.runtime_tools.llm_tool_definitions.return_value = []
     # Per-round assistant persist routes through the turn's atomic boundary (SEQ-07);
-    # expose an awaitable handle so runner.run()'s tool-call path resolves it.
-    ctx.turn.persistence_boundary = _persistence_boundary_mock()
+    # this test-only handle is the boundary every runner.run() call passes.
+    ctx.boundary = _persistence_boundary_mock()
     return ctx
 
 
 def _persistence_boundary_mock() -> MagicMock:
     """A stand-in TurnPersistence with awaitable write methods.
 
-    Lets LLMTurnRunner route its per-round assistant persist (SEQ-07) and
-    complete_round its round persist (SEQ-08) through
-    ``ctx.turn.persistence_boundary`` without a real session/DB.
+    Passed as ``boundary=`` to LLMTurnRunner.run(), which routes its per-round
+    assistant persist (SEQ-07) and complete_round's round persist (SEQ-08)
+    through it without a real session/DB.
     """
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
@@ -322,7 +322,9 @@ class TestFinalizeAfterGuard:
             ),
         ):
             runner._guard.check_all.return_value = "Blocked by guard"
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         assert result.action == "continue"
         assert "Final answer" in result.answer
@@ -510,7 +512,9 @@ class TestRun:
             finish_reason="stop",
         )
         with patch.object(runner, "_stream_llm", AsyncMock(return_value=stop_response)):
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         assert result.answer == "Hello"
 
@@ -541,7 +545,9 @@ class TestRun:
             runner._guard.check_all.return_value = None
             runner._guard.check_empty_result_repeat.return_value = None
             runner._guard.check_unavailable_repeat.return_value = None
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         assert result.answer == "Done"
         mock_exec.assert_awaited_once()
@@ -549,7 +555,7 @@ class TestRun:
         assert runner._ctx.conv.history[0]["tool_calls"] is not None
         # SEQ-07: assistant tool-call row persists through the turn boundary,
         # not a standalone session.save.
-        runner._ctx.turn.persistence_boundary.save.assert_awaited_once_with(
+        runner._ctx.boundary.save.assert_awaited_once_with(
             "assistant",
             "",
             tool_calls=tool_calls,
@@ -560,7 +566,9 @@ class TestRun:
         """LLMTransportError during run() returns fail TurnResult with error detail."""
         err = LLMTransportError("CONNECT_ERROR", "pre_stream", "http://llm")
         with patch.object(runner, "_stream_llm", AsyncMock(side_effect=err)):
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         assert "CONNECT_ERROR" in result.answer
         assert result.action == "fail"
@@ -590,7 +598,9 @@ class TestRun:
             runner._guard.check_unavailable_repeat.return_value = None
             runner._ctx.cfg.tool.max_tool_turns = 2
 
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         assert "Maximum tool turns reached" in result.answer
 
@@ -616,7 +626,9 @@ class TestRun:
         ):
             runner._guard.check_all.return_value = "Blocked by guard"
 
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         assert result.action == "continue"
         assert "Final answer" in result.answer
@@ -640,7 +652,9 @@ class TestRun:
             runner._guard.check_unavailable_repeat.return_value = None
             runner._guard.check_error_limit.return_value = "Error limit reached"
 
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         assert "Error limit reached" in result.answer
 
@@ -671,7 +685,9 @@ class TestRun:
             runner._guard.check_all.return_value = None
             runner._guard.check_empty_result_repeat.return_value = None
             runner._guard.check_unavailable_repeat.return_value = None
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         assert result.action == "fail"
         assert result.persist_as_assistant is False
@@ -689,6 +705,7 @@ class TestRun:
                 task_id="task-test-1",
                 stage_id="execute",
                 attempt_id="att-test-1",
+                boundary=runner._ctx.boundary,
             )
 
 
@@ -737,7 +754,7 @@ class TestHistoryConstructionRoutedThroughAppendMessage:
             runner._guard.check_all.return_value = None
             runner._guard.check_empty_result_repeat.return_value = None
             runner._guard.check_unavailable_repeat.return_value = None
-            await runner.run("http://llm", **WF_CTX)
+            await runner.run("http://llm", **WF_CTX, boundary=runner._ctx.boundary)
 
         assert runner._ctx.conv.history[0] == {
             "role": "assistant",
@@ -801,7 +818,9 @@ class TestAllFailingRoundGuardReachable:
                 AsyncMock(side_effect=_record_all_fail),
             ),
         ):
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         assert result.action == "fail"
         assert result.reason == "error_limit"
@@ -844,7 +863,9 @@ class TestAllFailingRoundGuardReachable:
                 AsyncMock(side_effect=_record_one_fail),
             ),
         ):
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         # Three partial rounds keep consecutive_errors below the limit, so the
         # turn continues. Had update_errors incremented on partial failure, the
@@ -894,7 +915,6 @@ class TestRunRoundAtomicity:
             guard.flush_guard_hints = AsyncMock(return_value=None)
             ctx = MagicMock()
             ctx.conv = conv
-            ctx.turn.persistence_boundary = boundary
             ctx.stats.stat_tool_errors = 0
             ctx.cfg.tool.max_tool_turns = 5
             runner = LLMTurnRunner(ctx, guard)
@@ -938,7 +958,7 @@ class TestRunRoundAtomicity:
                     SessionMessageRepository, "save", side_effect=_counting_save
                 ):
                     with pytest.raises(ConversationPersistenceError):
-                        await runner.run("http://llm", **WF_CTX)
+                        await runner.run("http://llm", **WF_CTX, boundary=boundary)
 
             # Round 2's failure compensated round 1's assistant row; only the
             # pre-turn user row remains. No partial round rows survive (AC-002).
@@ -1034,7 +1054,9 @@ class TestUnavailableRepeatBoundIntegration:
             "agent.llm_turn_runner.execute_all_tool_calls",
             AsyncMock(side_effect=_observe_hook),
         ):
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         assert result.action == "fail"
         assert result.reason == "unavailable_repeat"
@@ -1060,7 +1082,7 @@ class TestUnavailableRepeatBoundIntegration:
             "agent.llm_turn_runner.execute_all_tool_calls",
             AsyncMock(side_effect=_observe_hook),
         ):
-            await runner.run("http://llm", **WF_CTX)
+            await runner.run("http://llm", **WF_CTX, boundary=runner._ctx.boundary)
 
         captured = [
             call.args[2] for call in ctx.services_required.llm.stream.await_args_list
@@ -1085,7 +1107,9 @@ class TestUnavailableRepeatBoundIntegration:
             "agent.llm_turn_runner.execute_all_tool_calls",
             AsyncMock(side_effect=_observe_hook),
         ):
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
 
         assert result.action == "continue"
         assert result.answer == "Done"
@@ -1273,7 +1297,7 @@ class TestGuardFlushWiring:
                 AsyncMock(return_value=None),
             ),
         ):
-            await runner.run("http://llm", **WF_CTX)
+            await runner.run("http://llm", **WF_CTX, boundary=runner._ctx.boundary)
         assert calls[:6] == [
             "check_all",
             "flush",
@@ -1303,7 +1327,7 @@ class TestGuardFlushWiring:
             ),
             patch.object(runner, "_finalize_after_guard", finalize),
         ):
-            await runner.run("http://llm", **WF_CTX)
+            await runner.run("http://llm", **WF_CTX, boundary=runner._ctx.boundary)
         assert calls == ["check_all", "flush"]
         finalize.assert_awaited_once()
 
@@ -1329,7 +1353,9 @@ class TestGuardFlushWiring:
                 AsyncMock(return_value=None),
             ),
         ):
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run(
+                "http://llm", **WF_CTX, boundary=runner._ctx.boundary
+            )
         assert calls == [
             "check_all",
             "flush",

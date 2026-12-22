@@ -357,17 +357,6 @@ class TestIdleCheck:
         with pytest.raises(SessionTransitionRefusedError):
             await service.load(200)
 
-    async def test_a_stale_persistence_boundary_does_not_block(
-        self, ctx: SimpleNamespace
-    ) -> None:
-        """UNK-01: the boundary is never cleared after a turn, so it is not the flag."""
-        ctx.turn.persistence_boundary = MagicMock()
-        service, _, _ = _service(ctx)
-
-        result = await service.load(200)
-
-        assert result.session_id == 200
-
     @pytest.mark.parametrize("operation", ["load", "clear_new"])
     async def test_transition_allowed_after_refused_turn_end_append(
         self, ctx: SimpleNamespace, operation: str

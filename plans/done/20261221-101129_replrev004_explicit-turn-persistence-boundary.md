@@ -199,10 +199,10 @@ Recorded decision (proceeding on recommendations; owner may override — see Unk
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Add the public seam, route TurnPersistence through it, add its pins | Completed | 20261222-160731 | 20261222-161554 | Phase 1 closed by the plan batch seq 01-03: filtered full suite rc=0, 20273 passed, 1 skipped (156 deselected of 20430 collected) |
-| 2 | Migrate consumers to the explicit boundary parameter | Pending | — | — |  |
-| 3 | Remove the ambient field and rewrite the UNK-01 paragraph | Pending | — | — |  |
-| 4 | Regenerate the manifest and the generated reference page | Pending | — | — |  |
-| 5 | Move test fixtures and add the construction cases | Pending | — | — |  |
+| 2 | Migrate consumers to the explicit boundary parameter | Completed | — | 20261222-171648 |  |
+| 3 | Remove the ambient field and rewrite the UNK-01 paragraph | Completed | — | 20261222-171648 |  |
+| 4 | Regenerate the manifest and the generated reference page | Completed | — | 20261222-171648 |  |
+| 5 | Move test fixtures and add the construction cases | Completed | — | 20261222-171648 |  |
 | 6 | Deploy hand-off and targeted verification | Pending | — | — | |
 
 ### Blocker Log
@@ -216,19 +216,19 @@ Recorded decision (proceeding on recommendations; owner may override — see Unk
 | implementations/20261222-103203_01_scripts_agent_session.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261222-103203_02_scripts_agent_turn_persistence.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261222-103203_03_tests_agent_test_turn_persistence.py.md | 1 | Procedure | Completed | — | — |
-| implementations/20261222-103203_04_scripts_agent_conversation_state_manager.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-103203_05_scripts_agent_tool_round_completion.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-103203_06_scripts_agent_tool_runner.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-103203_07_scripts_agent_llm_turn_runner.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-103203_08_scripts_agent_llm_turn_executor.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-103203_09_scripts_agent_workflow_engine_adapter.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-103203_10_scripts_agent_orchestrator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261222-103203_11_scripts_agent_context.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261222-103203_12_scripts_agent_services_session_transition.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261222-103203_13_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261222-103203_14_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261222-103203_20_tests_agent_test_orchestrator.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261222-103203_25_tests_agent_workflow_test_adapter_guards.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261222-103203_04_scripts_agent_conversation_state_manager.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-103203_05_scripts_agent_tool_round_completion.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-103203_06_scripts_agent_tool_runner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-103203_07_scripts_agent_llm_turn_runner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-103203_08_scripts_agent_llm_turn_executor.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-103203_09_scripts_agent_workflow_engine_adapter.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-103203_10_scripts_agent_orchestrator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261222-103203_11_scripts_agent_context.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-103203_12_scripts_agent_services_session_transition.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261222-103203_13_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-103203_14_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261222-103203_20_tests_agent_test_orchestrator.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261222-103203_25_tests_agent_workflow_test_adapter_guards.py.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

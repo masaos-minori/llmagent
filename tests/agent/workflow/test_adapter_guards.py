@@ -20,7 +20,6 @@ from agent.tool_preparation import ReplayDirective, _canonical_args_hash
 from agent.turn_result import TurnResult
 from agent.workflow.workflow_engine import TurnControl
 from agent.workflow_engine_adapter import (
-    TurnBoundaryMissingError,
     WorkflowEngineAdapter,
     WorkflowEngineWiringError,
     WorkflowHaltError,
@@ -28,6 +27,11 @@ from agent.workflow_engine_adapter import (
 
 from tests.agent.test_orchestrator import _make_ctx
 from tests.conftest import attach_audit
+
+# Stand-in TurnPersistence (replrev004 REQ-002): every execute_turn call below
+# passes it, and the awaitable save covers the persist-as-assistant write.
+_BOUNDARY = MagicMock(name="turn-boundary")
+_BOUNDARY.save = AsyncMock(return_value=None)
 
 
 def _adapter_with_engine(
@@ -62,75 +66,22 @@ async def test_missing_engine_raises_wiring_error() -> None:
     adapter = _adapter_with_engine(workflow_engine=None)
 
     with pytest.raises(WorkflowEngineWiringError):
-        await adapter.execute_turn("line", 0.0, "s-wiring")
+        await adapter.execute_turn("line", 0.0, "s-wiring", boundary=_BOUNDARY)
 
 
 @pytest.mark.asyncio
-async def test_missing_boundary_raises_protocol_error() -> None:
-    """REQ-002 pin: a persist-as-assistant turn with no persistence boundary raises
-    ``TurnBoundaryMissingError`` and never reaches ``audit_stage_completed``."""
-    task_record = MagicMock()
-    task_record.task_id = "task-guard"
-
-    store = MagicMock()
-    store.create_task.return_value = task_record
-
+async def test_execute_turn_requires_a_boundary() -> None:
+    """REQ-006 pin: ``boundary`` is a required keyword of ``execute_turn``. A call
+    without it fails at call binding with ``TypeError`` before any turn work or
+    ``audit_stage_completed`` runs; the retired ``TurnBoundaryMissingError`` has
+    no runtime route (the retired-taxonomy note lives in the Plan, UNK-03)."""
     engine = MagicMock()
     engine.version = "1.0.0"
-    engine.build_turn_control_message.return_value = TurnControl(
-        text="ctrl",
-        directives=[
-            ReplayDirective(
-                original_call_id="018f0000-0000-7000-8000-0000000000b1",
-                task_id="task-guard",
-                tool="calculator__calculate",
-                args_hash=_canonical_args_hash({"expression": "1+1"}),
-            )
-        ],
-    )
-
-    async def _run(
-        task: object, plan_fn: object, execute_fn: object, verify_fn: object
-    ) -> None:
-        await plan_fn()
-        await execute_fn()
-        await verify_fn()
-
-    engine.run = AsyncMock(side_effect=_run)
-
-    llm_executor = MagicMock()
-    llm_executor.handle_llm_turn = AsyncMock(
-        return_value=TurnResult(
-            action="continue", answer="hi", persist_as_assistant=True
-        )
-    )
-
-    conversation_manager = MagicMock()
-    conversation_manager.clear_previous_turn_ephemeral_messages = MagicMock()
-    conversation_manager.handle_memory_injection = AsyncMock()
-    conversation_manager.append_user_message = AsyncMock()
-    conversation_manager.handle_history_compression = AsyncMock()
-
-    ctx = _make_ctx()
-    ctx.turn.persistence_boundary = None
-
-    adapter = WorkflowEngineAdapter(
-        ctx,
-        state_store=store,
-        workflow_engine=engine,
-        conversation_manager=conversation_manager,
-        llm_executor=llm_executor,
-    )
+    adapter = _adapter_with_engine(workflow_engine=engine)
 
     audit = AsyncMock()
-    with (
-        patch(
-            "agent.workflow_engine_adapter.classify_and_inject_mode",
-            new=AsyncMock(),
-        ),
-        patch("agent.workflow_engine_adapter.audit_stage_completed", new=audit),
-    ):
-        with pytest.raises(TurnBoundaryMissingError):
+    with patch("agent.workflow_engine_adapter.audit_stage_completed", new=audit):
+        with pytest.raises(TypeError):
             await adapter.execute_turn("hello", 0.0, "s-boundary")
 
     assert audit.await_count == 0
@@ -197,7 +148,7 @@ async def test_control_directives_are_registered_on_the_turn_state() -> None:
         ),
         patch("agent.workflow_engine_adapter.audit_stage_completed", new=MagicMock()),
     ):
-        await adapter.execute_turn("hello", 0.0, "s-directive")
+        await adapter.execute_turn("hello", 0.0, "s-directive", boundary=_BOUNDARY)
 
     # The text the LLM sees carries no identity value; the id stays on the directive.
     assert llm_executor.handle_llm_turn.call_args.kwargs["control_message"] == "ctrl"
@@ -254,7 +205,7 @@ async def test_cancelled_after_engine_started_writes_halted() -> None:
         ),
     ):
         with pytest.raises(asyncio.CancelledError):
-            await adapter.execute_turn("hello", 0.0, "s-cancel")
+            await adapter.execute_turn("hello", 0.0, "s-cancel", boundary=_BOUNDARY)
 
     # The cancelled exit is the one path the adapter owns: it must still write
     # "halted" for the task, never silently dropped by the state machine.
@@ -313,7 +264,7 @@ async def test_post_engine_run_exception_still_records_status() -> None:
         ),
     ):
         with pytest.raises(RuntimeError):
-            await adapter.execute_turn("hello", 0.0, "s-fresh")
+            await adapter.execute_turn("hello", 0.0, "s-fresh", boundary=_BOUNDARY)
 
     # The engine's terminal write survives; the adapter adds nothing for a
     # post-run exception whose status the engine already recorded.
@@ -360,7 +311,7 @@ async def test_prepared_halt_re_raises() -> None:
         ),
     ):
         answer, error_kind, is_partial = await adapter.execute_turn(
-            "hello", 0.0, "s-prep-halt"
+            "hello", 0.0, "s-prep-halt", boundary=_BOUNDARY
         )
 
     # The halt re-raises through the passthrough route (line 224) and is routed by
@@ -393,6 +344,8 @@ async def test_side_effect_attempt_is_terminal() -> None:
         _session_id: object,
         _task_id: object,
         _turn_started_at: object,
+        *,
+        boundary: object,
     ) -> tuple[str, str | None, bool]:
         # A side effect was attempted mid-attempt (the per-attempt reset above
         # cleared it), so the terminal guard below must treat this as terminal.
@@ -437,7 +390,9 @@ async def test_side_effect_attempt_is_terminal() -> None:
                 new=AsyncMock(),
             ),
         ):
-            _, error_kind, _ = await adapter.execute_turn("hello", 0.0, "s-ac6")
+            _, error_kind, _ = await adapter.execute_turn(
+                "hello", 0.0, "s-ac6", boundary=_BOUNDARY
+            )
 
     # The AC-6 terminal guard converts the failed, side-effecting attempt into a
     # halt routed through execute_turn's handler, recorded as "workflow_halted".

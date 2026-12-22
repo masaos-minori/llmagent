@@ -34,6 +34,11 @@ def _make_executor(
     return LlmTurnExecutor(MagicMock(), on_llm_wait_start=on_llm_wait_start)
 
 
+# Stand-in TurnPersistence. Every handle_llm_turn() call below passes it, and
+# TestBoundaryForwarding asserts the executor carries it unchanged to runner.run().
+_BOUNDARY = MagicMock(name="turn-boundary")
+
+
 async def _run_turn(executor: LlmTurnExecutor) -> TurnResult:
     runner = AsyncMock()
     runner.run.return_value = TurnResult(action="continue", answer="ok")
@@ -41,7 +46,7 @@ async def _run_turn(executor: LlmTurnExecutor) -> TurnResult:
         patch("agent.llm_turn_executor.LLMTurnRunner", return_value=runner),
         patch("agent.llm_turn_executor.ToolLoopGuard"),
     ):
-        return await executor.handle_llm_turn("http://llm.invalid")
+        return await executor.handle_llm_turn("http://llm.invalid", boundary=_BOUNDARY)
 
 
 class TestWaitStartCallback:
@@ -78,10 +83,27 @@ class TestGuardDeferralWiring:
             patch("agent.llm_turn_executor.LLMTurnRunner", return_value=runner),
             patch("agent.llm_turn_executor.ToolLoopGuard", guard_cls),
         ):
-            await executor.handle_llm_turn("http://llm.invalid")
+            await executor.handle_llm_turn("http://llm.invalid", boundary=_BOUNDARY)
 
         guard_cls.assert_called_once()
         assert guard_cls.call_args.kwargs.get("defer_hints") is True
+
+
+class TestBoundaryForwarding:
+    """replrev004 REQ-002: handle_llm_turn takes the turn boundary and forwards it."""
+
+    @pytest.mark.asyncio
+    async def test_handle_llm_turn_forwards_the_boundary_to_the_runner(self) -> None:
+        executor = _make_executor()
+        runner = AsyncMock()
+        runner.run.return_value = TurnResult(action="continue", answer="ok")
+        with (
+            patch("agent.llm_turn_executor.LLMTurnRunner", return_value=runner),
+            patch("agent.llm_turn_executor.ToolLoopGuard"),
+        ):
+            await executor.handle_llm_turn("http://llm.invalid", boundary=_BOUNDARY)
+
+        assert runner.run.call_args.kwargs["boundary"] is _BOUNDARY
 
 
 class TestTurnResultCompensationField:
@@ -195,7 +217,9 @@ class TestBudgetOutcomeMapping:
             patch("agent.llm_turn_executor.LLMTurnRunner", return_value=runner),
             patch("agent.llm_turn_executor.ToolLoopGuard"),
         ):
-            return await executor.handle_llm_turn("http://llm.invalid")
+            return await executor.handle_llm_turn(
+                "http://llm.invalid", boundary=_BOUNDARY
+            )
 
     @pytest.mark.asyncio
     async def test_the_branch_builds_a_fail_result_with_the_documented_kind(
@@ -245,5 +269,5 @@ class TestBudgetOutcomeMapping:
             patch("agent.llm_turn_executor.LLMTurnRunner", return_value=runner),
             patch("agent.llm_turn_executor.ToolLoopGuard"),
         ):
-            await executor.handle_llm_turn("http://llm.invalid")
+            await executor.handle_llm_turn("http://llm.invalid", boundary=_BOUNDARY)
         assert calls == ["Thinking", "end"]

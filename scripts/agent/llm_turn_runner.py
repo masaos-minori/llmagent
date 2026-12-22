@@ -38,6 +38,7 @@ from agent.turn_result import ContextBudgetExceededError, TurnResult
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
+    from agent.turn_persistence import TurnPersistence
 
 logger = logging.getLogger(__name__)
 
@@ -108,12 +109,15 @@ class LLMTurnRunner:
         stage_id: str,
         attempt_id: str,
         control_message: str | None = None,
+        boundary: TurnPersistence,
     ) -> TurnResult:
         """Send ctx.conv.history to LLM, execute tool calls, return TurnResult.
 
         `control_message` (toolexec001 row 09) is the workflow engine's per-turn
         replay control text; when provided it is appended to the per-request
         history copy only — persistent conversation history is never mutated.
+        `boundary` is the turn's persistence boundary: every write this turn
+        makes (the per-round assistant row, the tool-round rows) goes through it.
         """
         if not (workflow_id and task_id and stage_id and attempt_id):
             raise RuntimeError(
@@ -154,8 +158,6 @@ class LLMTurnRunner:
                 return await self._finalize_after_guard()
 
             await ctx.conv.append_message(message)
-            boundary = ctx.turn.persistence_boundary
-            assert boundary is not None, "persistence boundary not set for this turn"  # noqa: B101 — boundary required inside a turn; None means writes bypass the atomic boundary
             await boundary.save(
                 "assistant",
                 message.get("content") or "",
@@ -169,6 +171,7 @@ class LLMTurnRunner:
                 turn,
                 out_failed_keys=state.failed_calls,
                 guard=self._guard,
+                boundary=boundary,
             )
             n_errors = ctx.stats.stat_tool_errors - errors_before
             state.consecutive_errors = ToolLoopGuard.update_errors(

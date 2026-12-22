@@ -1,5 +1,5 @@
 ## Goal
-Remove the `persistence_boundary` field from `TurnState` (`REQ-001`: no ambient field; `REQ-005`: UNK-01 resolved by removal).
+Remove the persistence_boundary field from `TurnState` (`REQ-001`: no ambient field; `REQ-005`: UNK-01 resolved by removal).
 
 ## Scope
 **Release unit**: explicit-turn-boundary
@@ -46,7 +46,7 @@ N/A: revert the commit; the release unit lands as one commit.
 - mypy, ruff, fast gates.
 
 ## Completion criteria
-- `TurnState` has no `persistence_boundary`; the companion suite passes.
+- `TurnState` has no persistence_boundary field; the companion suite passes.
 
 ## Out of Scope
 - The `session_transition.py` record (`seq` 12).
@@ -56,9 +56,9 @@ N/A: revert the commit; the release unit lands as one commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the field | Pending | — | — | |
-| 2 | Update the companion test | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the field | Completed | 20261222-170900 | 20261222-171300 | Files: scripts/agent/context.py. The persistence_boundary field and its four-line comment are deleted from TurnState; the TYPE_CHECKING import of TurnPersistence became unused and was removed (procedure Assumptions). rg persistence_boundary scripts now reports only the session_transition.py prose line, which seq 12 rewrites. |
+| 2 | Update the companion test | Completed | — | 20261222-171300 | Files: tests/agent/test_agent_repl_tool_exec.py. Fixture assignment replaced by the test-only ctx.boundary handle, the prose pin in _persistence_boundary_mock now names the boundary= parameter, and all three execute_all_tool_calls calls pass boundary=ctx.boundary (48 passed). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-171300 | 20261222-171556 | ruff format/check Pass; check_module_size Pass; targeted run 48 passed on tests/agent/test_agent_repl_tool_exec.py. mypy over scripts/, tests/eventbus and tools stays clean. Remaining field readers/writers live in the test suites seq 12, 20 and 25 update. Full validation deferred to the end of the release unit. End of release unit: filtered full suite rc=0, 20419 passed, 12 skipped; mypy clean over 707 source files; coverage diff-cover against origin/master 100% of 25 changed lines (fail-under 90 pass); run_validation_gates fast mode all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

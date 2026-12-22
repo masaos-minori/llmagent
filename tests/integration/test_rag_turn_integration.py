@@ -145,8 +145,8 @@ def _make_turn_ctx(
     # The approval gate appends through the client, so the slot must hold a fixture.
     attach_audit(ctx)
     # Per-round assistant persist routes through the turn's atomic boundary (SEQ-07);
-    # expose an awaitable handle so runner.run()'s tool-call path resolves it.
-    ctx.turn.persistence_boundary = _persistence_boundary_mock()
+    # this test-only handle is the boundary every runner.run() call passes.
+    ctx.boundary = _persistence_boundary_mock()
     # The enforcement point reads the effective budget at every llm.stream() call. These
     # tests are not budget decisions, so the fixture gives it a resolved budget and the
     # length-based count from the autouse `exact_token_counts` fixture below.
@@ -196,9 +196,9 @@ def exact_token_counts():
 def _persistence_boundary_mock() -> MagicMock:
     """A stand-in TurnPersistence with awaitable write methods.
 
-    Lets LLMTurnRunner route its per-round assistant persist (SEQ-07) and
-    complete_round its round persist (SEQ-08) through
-    ``ctx.turn.persistence_boundary`` without a real session/DB.
+    Passed as ``boundary=`` to LLMTurnRunner.run(), which routes its per-round
+    assistant persist (SEQ-07) and complete_round's round persist (SEQ-08)
+    through it without a real session/DB.
     """
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
@@ -242,7 +242,7 @@ async def test_f01_rag_empty_result_turn_continues() -> None:
                 side_effect=[tool_response, final_response]
             )
 
-            result = await runner.run("http://llm", **_WF_CTX)
+            result = await runner.run("http://llm", **_WF_CTX, boundary=ctx.boundary)
 
     assert result.action == "continue"
     assert result.answer == "Done"
@@ -279,7 +279,7 @@ async def test_f02_rag_tool_error_increments_error_count() -> None:
             )
 
             errors_before = ctx.stats.stat_tool_errors
-            await runner.run("http://llm", **_WF_CTX)
+            await runner.run("http://llm", **_WF_CTX, boundary=ctx.boundary)
 
     assert ctx.stats.stat_tool_errors - errors_before == 1
     tool_msgs = [m for m in ctx.conv.history if m.get("role") == "tool"]
@@ -313,7 +313,7 @@ async def test_f03_sse_disconnect_after_rag_result_not_persisted_as_assistant() 
                 side_effect=[tool_response, transport_error]
             )
 
-            result = await runner.run("http://llm", **_WF_CTX)
+            result = await runner.run("http://llm", **_WF_CTX, boundary=ctx.boundary)
 
     assert result.action == "fail"
     assert result.reason == "llm_transport_error"
@@ -363,7 +363,7 @@ async def test_f04_rag_injection_pattern_sanitization_boundary() -> None:
                 side_effect=[tool_response, final_response]
             )
 
-            await runner.run("http://llm", **_WF_CTX)
+            await runner.run("http://llm", **_WF_CTX, boundary=ctx.boundary)
 
     tool_msgs = [m for m in ctx.conv.history if m.get("role") == "tool"]
     assert tool_msgs[0]["content"] == injection_text  # passed through verbatim
@@ -404,7 +404,7 @@ async def test_f05_mixed_success_and_timeout_in_same_round() -> None:
                 side_effect=[tool_response, final_response]
             )
 
-            result = await runner.run("http://llm", **_WF_CTX)
+            result = await runner.run("http://llm", **_WF_CTX, boundary=ctx.boundary)
 
     assert result.action == "continue"
     tool_msgs = [m for m in ctx.conv.history if m.get("role") == "tool"]

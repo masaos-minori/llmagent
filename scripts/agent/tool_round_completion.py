@@ -16,6 +16,7 @@ from agent.tool_result_pairing import build_denied_messages, pair_round_results
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
+    from agent.turn_persistence import TurnPersistence
 
 
 @dataclass
@@ -96,6 +97,8 @@ async def complete_round(
     collect: Callable[
         ..., Awaitable[list[tuple[str, str | None, list | None, str | None]]]
     ],
+    *,
+    boundary: TurnPersistence,
 ) -> None:
     """Persist every row the round owes and answer each unanswered declared id.
 
@@ -129,6 +132,4 @@ async def complete_round(
     # (SEQ-08) in one begin_immediate transaction instead of a standalone
     # save_many commit; a mid-round failure is then compensated atomically with
     # every other turn write (AC-001, AC-005).
-    boundary = ctx.turn.persistence_boundary
-    assert boundary is not None, "persistence boundary not set for this turn"  # noqa: B101 — boundary required inside a turn; None means writes bypass the atomic boundary
     await boundary.save_phase_grouped(tool_msgs)

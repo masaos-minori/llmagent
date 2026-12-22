@@ -437,17 +437,17 @@ def _make_ctx_for_dag(
     ctx.session = MagicMock()
     ctx.session.save_many = MagicMock()
     # Tool-result persist routes through the turn's atomic boundary (SEQ-08);
-    # expose an awaitable save_phase_grouped so complete_round()'s round path
-    # resolves it without a real session/DB.
-    ctx.turn.persistence_boundary = _persistence_boundary_mock()
+    # this test-only handle is the boundary every execute_all_tool_calls() call
+    # passes, so complete_round()'s round path resolves without a real session/DB.
+    ctx.boundary = _persistence_boundary_mock()
     return ctx
 
 
 def _persistence_boundary_mock() -> MagicMock:
     """A stand-in TurnPersistence with awaitable write methods.
 
-    Lets execute_all_tool_calls route its round persist through
-    ``ctx.turn.persistence_boundary`` (SEQ-08) without a real session/DB.
+    Passed as ``boundary=`` to execute_all_tool_calls(), which routes the round
+    persist through it (SEQ-08) without a real session/DB.
     """
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
@@ -494,7 +494,11 @@ async def test_dag_write_executed_before_read() -> None:
         ),
     ):
         await execute_all_tool_calls(
-            ctx, [write_call, read_call], turn=1, guard=ToolLoopGuard(ctx)
+            ctx,
+            [write_call, read_call],
+            turn=1,
+            guard=ToolLoopGuard(ctx),
+            boundary=ctx.boundary,
         )
 
     assert execution_order.index("write_file") < execution_order.index("read_file")
@@ -540,7 +544,11 @@ async def test_dag_serial_tool_calls_overrides_dag() -> None:
         ),
     ):
         await execute_all_tool_calls(
-            ctx, [write_call, read_call], turn=1, guard=ToolLoopGuard(ctx)
+            ctx,
+            [write_call, read_call],
+            turn=1,
+            guard=ToolLoopGuard(ctx),
+            boundary=ctx.boundary,
         )
 
     # serial_tool_calls=True → DAG を使わず直列: LLM 指定順で実行
@@ -585,7 +593,11 @@ async def test_parallel_execution_without_side_effects() -> None:
         ),
     ):
         await execute_all_tool_calls(
-            ctx, [read_call1, read_call2], turn=1, guard=ToolLoopGuard(ctx)
+            ctx,
+            [read_call1, read_call2],
+            turn=1,
+            guard=ToolLoopGuard(ctx),
+            boundary=ctx.boundary,
         )
 
     # 両方が実行されたこと

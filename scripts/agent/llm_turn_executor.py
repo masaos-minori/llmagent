@@ -25,6 +25,7 @@ from agent.turn_result import (
 if TYPE_CHECKING:
     from agent.context import AgentContext
     from agent.diagnostic_store import DiagnosticStore
+    from agent.turn_persistence import TurnPersistence
 
 
 class LlmTurnExecutor:
@@ -82,12 +83,15 @@ class LlmTurnExecutor:
         stage_id: str = "",
         attempt_id: str = "",
         control_message: str | None = None,
+        boundary: TurnPersistence,
     ) -> TurnResult:
         """Execute one LLM turn and return the result.
 
         `control_message` (toolexec001 row 08 hand-off) is the workflow engine's
         per-turn replay control text, constructed by WorkflowEngine and carried to
         LLMTurnRunner unchanged; this module does not interpret it.
+        `boundary` is the turn's persistence boundary, carried unchanged to
+        LLMTurnRunner.run(): every write the turn makes goes through it.
         """
         # defer_hints=True: hint writes queue at event time; LLMTurnRunner.run() flushes
         # them off the event loop (blockio001).
@@ -106,6 +110,7 @@ class LlmTurnExecutor:
                 stage_id=stage_id,
                 attempt_id=attempt_id,
                 control_message=control_message,
+                boundary=boundary,
             )
             if result.exception is not None:
                 self.call_on_error(result.exception)

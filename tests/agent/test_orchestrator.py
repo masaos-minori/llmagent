@@ -111,10 +111,11 @@ async def _make_cancelled(name: str) -> asyncio.Task[object]:
 def _persistence_boundary_mock() -> MagicMock:
     """A stand-in TurnPersistence with awaitable save/replace_messages.
 
-    Used so manager write-routing (through ``ctx.turn.persistence_boundary``) is
-    exercised without a real session/DB. The orchestrator assigns this either
-    directly (direct-call tests) or as ``turn_boundary()``'s return value (tests
-    that drive the full ``execute_turn``).
+    Used so manager write-routing (through the ``boundary=`` parameter) is
+    exercised without a real session/DB. The fixture exposes one such handle as
+    ``ctx.boundary`` and as ``turn_boundary()``'s return value, so tests that
+    call the chain directly (direct-call tests) and tests that drive the full
+    ``execute_turn`` share the same object.
     """
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
@@ -162,12 +163,11 @@ def _make_ctx() -> MagicMock:
     ctx.turn.current_turn_id = None
     ctx.session.session_id = "test-session"
     # Orchestrator creates a per-turn persistence boundary via turn_boundary();
-    # expose an awaitable handle on the turn context so the write-routing callers
-    # (manager.save / manager.replace_messages) resolve without a real DB. Tests
-    # that drive the full execute_turn get this same handle as turn_boundary()'s
-    # return value.
-    ctx.turn.persistence_boundary = _persistence_boundary_mock()
-    ctx.session.turn_boundary = AsyncMock(return_value=_persistence_boundary_mock())
+    # expose one awaitable handle as ctx.boundary and return the same object from
+    # turn_boundary(), so direct-call tests pass ctx.boundary as boundary= and
+    # tests that drive the full execute_turn assert against the same handle.
+    ctx.boundary = _persistence_boundary_mock()
+    ctx.session.turn_boundary = AsyncMock(return_value=ctx.boundary)
     ctx.workflow.workflow_id = None
     # services
     hist_mgr = AsyncMock()
@@ -711,7 +711,9 @@ class TestExecuteStageRetryRunsTurnEntryOnce:
             ),
         ):
             start_turns = ctx.stats.stat_turns
-            turn_result = await orch._workflow_adapter.execute_turn("retry me", 0.0, "")
+            turn_result = await orch._workflow_adapter.execute_turn(
+                "retry me", 0.0, "", boundary=ctx.boundary
+            )
 
         # Entry preparation ran exactly once despite three execute-stage attempts.
         assert classify_mock.await_count == 1
@@ -947,7 +949,7 @@ class TestEntryWorkFailureIsNotRetried:
         on_error = MagicMock()
         orch = _make_orchestrator(ctx, on_error=on_error)
 
-        async def _raise_history_error() -> None:
+        async def _raise_history_error(*, boundary: object) -> None:
             raise HistoryCompressionError("context compression failed")
 
         orch._conversation_manager.handle_history_compression = _raise_history_error
@@ -975,7 +977,9 @@ class TestEntryWorkFailureIsNotRetried:
                 side_effect=lambda ctx_obj: None,
             ),
         ):
-            await orch._workflow_adapter.execute_turn("boom entry", 0.0, "")
+            await orch._workflow_adapter.execute_turn(
+                "boom entry", 0.0, "", boundary=ctx.boundary
+            )
 
         # No retry loop touched the entry step: zero attempts rows were written.
         attempts = orch._state_store._db.fetchall("SELECT COUNT(*) AS n FROM attempts")
@@ -1038,7 +1042,7 @@ class TestEntryWorkOutsideStageTimeout:
 
         orch = _make_orchestrator(ctx)
 
-        async def _slow_compress() -> None:
+        async def _slow_compress(*, boundary: object) -> None:
             # Entry work takes longer than the execute stage timeout below.
             await asyncio.sleep(0.3)
 
@@ -1085,7 +1089,9 @@ class TestEntryWorkOutsideStageTimeout:
         ):
             # Turn-entry completion must not raise even though entry (0.3s) >
             # execute-stage timeout (0.1s): entry work is outside the stage timeout.
-            await orch._workflow_adapter.execute_turn("slow entry", 0.0, "")
+            await orch._workflow_adapter.execute_turn(
+                "slow entry", 0.0, "", boundary=ctx.boundary
+            )
 
         statuses = orch._state_store._db.fetchall("SELECT status FROM tasks")
         assert statuses[0]["status"] == "completed"
@@ -1171,7 +1177,9 @@ class TestEntryWorkOutsideStageTimeout:
             ),
         ):
             # execute_turn handles the timeout internally and returns normally.
-            await orch._workflow_adapter.execute_turn("slow llm", 0.0, "")
+            await orch._workflow_adapter.execute_turn(
+                "slow llm", 0.0, "", boundary=ctx.boundary
+            )
 
         assert on_error.call_count == 1
         assert isinstance(on_error.call_args[0][0], WorkflowTimeoutError)
@@ -1440,7 +1448,7 @@ class TestHandleTurnLLMTransportError:
         # user row first; assert the assistant row is among its saves.
         assistant_calls = [
             c
-            for c in ctx.turn.persistence_boundary.save.call_args_list
+            for c in ctx.boundary.save.call_args_list
             if c.args == ("assistant", "hello")
         ]
         assert len(assistant_calls) == 1
@@ -1937,6 +1945,7 @@ class TestRunTurnLLMTransportError:
                 task_id="task-test",
                 stage_id="execute",
                 attempt_id="att-test",
+                boundary=ctx.boundary,
             )
 
         assert "CONNECT_ERROR" in result.answer
@@ -1964,6 +1973,7 @@ class TestRunTurnLLMTransportError:
             task_id="task-test",
             stage_id="execute",
             attempt_id="att-test",
+            boundary=ctx.boundary,
         )
         assert "CONNECT_ERROR" in result.answer
         synthetic = [
@@ -2008,6 +2018,7 @@ class TestRunTurnLLMTransportError:
                 task_id="task-test",
                 stage_id="execute",
                 attempt_id="att-test",
+                boundary=ctx.boundary,
             )
 
         assert result.action == "fail"
@@ -2031,6 +2042,7 @@ class TestRunTurnLLMTransportError:
             task_id="task-test",
             stage_id="execute",
             attempt_id="att-test",
+            boundary=ctx.boundary,
         )
         assert "READ_TIMEOUT" in result.answer
         ctx.diagnostics.save.assert_called_once()
@@ -2066,6 +2078,7 @@ class TestRunTurnNormalCompletion:
             task_id="task-test",
             stage_id="execute",
             attempt_id="att-test",
+            boundary=ctx.boundary,
         )
 
         assert result.answer == "hello world"
@@ -2098,6 +2111,7 @@ class TestRunTurnNormalCompletion:
             task_id="task-test",
             stage_id="execute",
             attempt_id="att-test",
+            boundary=ctx.boundary,
         )
 
         assert result.answer == ""
@@ -2326,8 +2340,10 @@ class TestHandleHistoryCompressionPersist:
             )
         )
         orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression()
-        ctx.turn.persistence_boundary.replace_messages.assert_awaited_once()
+        await orch._conversation_manager.handle_history_compression(
+            boundary=ctx.boundary
+        )
+        ctx.boundary.replace_messages.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_compress_no_persist_when_noop(self) -> None:
@@ -2341,8 +2357,10 @@ class TestHandleHistoryCompressionPersist:
             )
         )
         orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression()
-        ctx.turn.persistence_boundary.replace_messages.assert_not_awaited()
+        await orch._conversation_manager.handle_history_compression(
+            boundary=ctx.boundary
+        )
+        ctx.boundary.replace_messages.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_compress_persists_on_fallback_truncation(self) -> None:
@@ -2359,8 +2377,10 @@ class TestHandleHistoryCompressionPersist:
             )
         )
         orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression()
-        ctx.turn.persistence_boundary.replace_messages.assert_awaited_once()
+        await orch._conversation_manager.handle_history_compression(
+            boundary=ctx.boundary
+        )
+        ctx.boundary.replace_messages.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_compress_passes_full_history_to_replace_messages(
@@ -2385,8 +2405,10 @@ class TestHandleHistoryCompressionPersist:
             )
         )
         orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression()
-        saved = ctx.turn.persistence_boundary.replace_messages.call_args[0][0]
+        await orch._conversation_manager.handle_history_compression(
+            boundary=ctx.boundary
+        )
+        saved = ctx.boundary.replace_messages.call_args[0][0]
         assert len(saved) == 3
         assert saved[0] == kept
         assert saved[1] == ephemeral_msg
@@ -2575,7 +2597,9 @@ class TestHistoryConstructionRoutedThroughAppendMessage:
         ctx.conv.system_prompt_content = ""  # skip system-prompt sync noise
         orch = _make_orchestrator(ctx)
 
-        await orch._conversation_manager.append_user_message("hello there")
+        await orch._conversation_manager.append_user_message(
+            "hello there", boundary=ctx.boundary
+        )
 
         assert ctx.conv.history == [{"role": "user", "content": "hello there"}]
 
@@ -2639,7 +2663,9 @@ class TestFirstTurnTaskIdentity:
         seen: list[Any] = []
         orch = self._orch_with_recording_first_turn(ctx, seen)
 
-        await orch._conversation_manager.append_user_message("hello")
+        await orch._conversation_manager.append_user_message(
+            "hello", boundary=ctx.boundary
+        )
         # A transition lands before the task runs: it must still see the old target.
         ctx.session.capture_target.return_value = SessionTarget(99, 4)
         await asyncio.gather(*list(ctx.turn.background_tasks))
@@ -2662,7 +2688,9 @@ class TestFirstTurnTaskIdentity:
         orch._diagnostic_store = MagicMock()
         ctx.diagnostics = orch._diagnostic_store
 
-        await orch._conversation_manager.append_user_message("hello")
+        await orch._conversation_manager.append_user_message(
+            "hello", boundary=ctx.boundary
+        )
         await asyncio.gather(*list(ctx.turn.background_tasks), return_exceptions=True)
         await asyncio.sleep(0)  # let the done callbacks run
 
@@ -2956,7 +2984,9 @@ class TestHandleWorkflowEngineStatusPreservation:
                 "agent.workflow_engine_adapter.WorkflowEngine", return_value=mock_engine
             ),
         ):
-            await orch._workflow_adapter.execute_turn("test line", time.time(), "")
+            await orch._workflow_adapter.execute_turn(
+                "test line", time.time(), "", boundary=ctx.boundary
+            )
 
         # The finally block should NOT have overwritten halted
         calls = [
@@ -3001,7 +3031,9 @@ class TestHandleWorkflowEngineStatusPreservation:
                 "agent.workflow_engine_adapter.WorkflowEngine", return_value=mock_engine
             ),
         ):
-            await orch._workflow_adapter.execute_turn("test line", time.time(), "")
+            await orch._workflow_adapter.execute_turn(
+                "test line", time.time(), "", boundary=ctx.boundary
+            )
 
         # The finally block should NOT have overwritten halted
         calls = [
@@ -3027,7 +3059,9 @@ class TestHandleWorkflowEngineStatusPreservation:
         with _status_harness(
             tmp_path, monkeypatch=monkeypatch, execute_stage=execute_stage
         ) as (orch, store):
-            await orch._workflow_adapter.execute_turn("hello", time.time(), "sess-1")
+            await orch._workflow_adapter.execute_turn(
+                "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
+            )
 
         assert store.calls == ["running", "completed"]
         assert store.task_status() == "completed"
@@ -3080,7 +3114,7 @@ class TestHandleWorkflowEngineStatusPreservation:
             orch._state_store = mock_store
             orch._workflow_adapter._state_store = mock_store
             result = await orch._workflow_adapter.execute_turn(
-                "test line", time.time(), ""
+                "test line", time.time(), "", boundary=ctx.boundary
             )
 
         # The adapter must NOT write 'failed' on this exit — the engine owns it.
@@ -3148,6 +3182,7 @@ class TestErrorKindPropagation:
             task_id="task-test",
             stage_id="execute",
             attempt_id="att-test",
+            boundary=ctx.boundary,
         )
 
         assert result.action == "continue"
@@ -3466,7 +3501,9 @@ class TestTaskStatusPerTurnOutcome:
         with _status_harness(
             tmp_path, monkeypatch=monkeypatch, execute_stage=execute_stage
         ) as (orch, store):
-            await orch._workflow_adapter.execute_turn("hello", time.time(), "sess-1")
+            await orch._workflow_adapter.execute_turn(
+                "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
+            )
 
         assert store.task_status() == "completed"
         assert store.calls == ["running", "completed"]
@@ -3493,7 +3530,7 @@ class TestTaskStatusPerTurnOutcome:
         ) as (orch, store):
             with pytest.raises(RuntimeError):
                 await orch._workflow_adapter.execute_turn(
-                    "hello", time.time(), "sess-1"
+                    "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
                 )
 
         assert store.task_status() == "failed"
@@ -3515,7 +3552,7 @@ class TestTaskStatusPerTurnOutcome:
             tmp_path, monkeypatch=monkeypatch, execute_stage=execute_stage
         ) as (orch, store):
             _, error_kind, is_partial = await orch._workflow_adapter.execute_turn(
-                "hello", time.time(), "sess-1"
+                "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
             )
 
         assert is_partial is True
@@ -3536,7 +3573,9 @@ class TestTaskStatusPerTurnOutcome:
             execute_stage=execute_stage,
             max_attempts=2,
         ) as (orch, store):
-            await orch._workflow_adapter.execute_turn("hello", time.time(), "sess-1")
+            await orch._workflow_adapter.execute_turn(
+                "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
+            )
 
         assert store.task_status() == "halted"
         assert store.calls == ["running", "halted"]
@@ -3556,7 +3595,9 @@ class TestTaskStatusPerTurnOutcome:
             execute_stage=execute_stage,
             execute_timeout_sec=1,
         ) as (orch, store):
-            await orch._workflow_adapter.execute_turn("hello", time.time(), "sess-1")
+            await orch._workflow_adapter.execute_turn(
+                "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
+            )
 
         assert store.task_status() == "halted"
         assert ("execute", "failed", "timeout") in store.attempt_rows()
@@ -3576,7 +3617,9 @@ class TestTaskStatusPerTurnOutcome:
             tmp_path, monkeypatch=monkeypatch, execute_stage=execute_stage
         ) as (orch, store):
             runner = asyncio.create_task(
-                orch._workflow_adapter.execute_turn("hello", time.time(), "sess-1")
+                orch._workflow_adapter.execute_turn(
+                    "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
+                )
             )
             await asyncio.sleep(0.05)
             runner.cancel()
@@ -3609,7 +3652,7 @@ class TestTaskStatusPerTurnOutcome:
             )
             with pytest.raises(RuntimeError):
                 await orch._workflow_adapter.execute_turn(
-                    "hello", time.time(), "sess-1"
+                    "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
                 )
 
         assert store.task_status() == "pending"
@@ -3648,7 +3691,7 @@ class TestTaskStatusPerTurnOutcome:
         ) as (orch, store):
             with pytest.raises(RuntimeError, match="db down"):
                 await orch._workflow_adapter.execute_turn(
-                    "hello", time.time(), "sess-1"
+                    "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
                 )
 
         assert store.task_status() == "running"
@@ -3695,7 +3738,9 @@ class TestTurnFailureKinds:
         monkeypatch.setattr(orch._audit_emitter, "emit_turn_start", AsyncMock())
         self._drive_exit_with_fake_engine(orch, WorkflowHaltError("stage halted"))
 
-        result = await orch._workflow_adapter.execute_turn("halt me", 0.0, "")
+        result = await orch._workflow_adapter.execute_turn(
+            "halt me", 0.0, "", boundary=ctx.boundary
+        )
 
         assert result == ("", "workflow_halted", False)
         on_error.assert_called_once()
@@ -3714,7 +3759,9 @@ class TestTurnFailureKinds:
         monkeypatch.setattr(orch._audit_emitter, "emit_turn_start", AsyncMock())
         self._drive_exit_with_fake_engine(orch, WorkflowHaltError("stage halted"))
 
-        result = await orch._workflow_adapter.execute_turn("halt me", 0.0, "")
+        result = await orch._workflow_adapter.execute_turn(
+            "halt me", 0.0, "", boundary=ctx.boundary
+        )
 
         assert result == ("", "workflow_halted", False)
 
@@ -3732,7 +3779,9 @@ class TestTurnFailureKinds:
         monkeypatch.setattr(orch._audit_emitter, "emit_turn_start", AsyncMock())
         self._drive_exit_with_fake_engine(orch, WorkflowTimeoutError("stage timed out"))
 
-        result = await orch._workflow_adapter.execute_turn("timeout me", 0.0, "")
+        result = await orch._workflow_adapter.execute_turn(
+            "timeout me", 0.0, "", boundary=ctx.boundary
+        )
 
         assert result == ("", "workflow_timeout", False)
         on_error.assert_called_once()
@@ -3751,7 +3800,9 @@ class TestTurnFailureKinds:
         monkeypatch.setattr(orch._audit_emitter, "emit_turn_start", AsyncMock())
         self._drive_exit_with_fake_engine(orch, WorkflowTimeoutError("stage timed out"))
 
-        result = await orch._workflow_adapter.execute_turn("timeout me", 0.0, "")
+        result = await orch._workflow_adapter.execute_turn(
+            "timeout me", 0.0, "", boundary=ctx.boundary
+        )
 
         assert result == ("", "workflow_timeout", False)
 
@@ -3789,7 +3840,7 @@ class TestTurnFailureKinds:
             tmp_path, monkeypatch=monkeypatch, execute_stage=execute_stage
         ) as (orch, store):
             answer, error_kind, is_partial = await orch._workflow_adapter.execute_turn(
-                "hello", time.time(), "sess-1"
+                "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
             )
 
         assert (answer, error_kind, is_partial) == ("partial", "CONNECT_ERROR", True)
@@ -3828,7 +3879,7 @@ class TestTurnFailureKinds:
             tmp_path, monkeypatch=monkeypatch, execute_stage=execute_stage, **extra
         ) as (orch, store):
             answer, error_kind, _ = await orch._workflow_adapter.execute_turn(
-                "hello", time.time(), "sess-1"
+                "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
             )
 
         status = store.task_status()
@@ -3851,7 +3902,9 @@ class TestTurnFailureKinds:
             tmp_path, monkeypatch=monkeypatch, execute_stage=execute_stage
         ) as (orch, store):
             runner = asyncio.create_task(
-                orch._workflow_adapter.execute_turn("hello", time.time(), "sess-1")
+                orch._workflow_adapter.execute_turn(
+                    "hello", time.time(), "sess-1", boundary=orch._ctx.boundary
+                )
             )
             await asyncio.sleep(0.05)
             runner.cancel()
@@ -3867,20 +3920,37 @@ class TestTurnFailureKinds:
 
 class TestTurnPersistenceBoundaryWiring:
     @pytest.mark.asyncio
-    async def test_boundary_created_once_and_exposed_on_success(self) -> None:
-        """A successful turn creates exactly one boundary via turn_boundary() and exposes
-        it on ``ctx.turn.persistence_boundary`` so the write-routing callers can reach it
-        without a threaded parameter (AC-001)."""
+    async def test_boundary_created_once_and_passed_to_execute_turn(self) -> None:
+        """A successful turn creates exactly one boundary via turn_boundary() and
+        hands it to execute_turn as the boundary= parameter (REQ-001, REQ-002)."""
         ctx = _make_ctx()
         sentinel = object()
         ctx.session.turn_boundary = AsyncMock(return_value=sentinel)
         orch = _make_orchestrator(ctx)
-        orch._workflow_adapter.execute_turn = AsyncMock(return_value=("", None, False))
+        execute_turn = AsyncMock(return_value=("", None, False))
+        orch._workflow_adapter.execute_turn = execute_turn
 
         await orch._execute_turn("hello")
 
         ctx.session.turn_boundary.assert_awaited_once_with(ctx.conv)
-        assert ctx.turn.persistence_boundary is sentinel
+        assert execute_turn.call_args.kwargs["boundary"] is sentinel
+
+    @pytest.mark.asyncio
+    async def test_missing_boundary_is_impossible_by_construction(self) -> None:
+        """REQ-006: a degraded session makes turn_boundary() raise before any turn
+        work starts, so no code path reaches execute_turn without a boundary."""
+        ctx = _make_ctx()
+        ctx.session.turn_boundary = AsyncMock(
+            side_effect=RuntimeError("session unavailable")
+        )
+        orch = _make_orchestrator(ctx)
+        execute_turn = AsyncMock(return_value=("", None, False))
+        orch._workflow_adapter.execute_turn = execute_turn
+
+        with pytest.raises(RuntimeError, match="session unavailable"):
+            await orch._execute_turn("hello")
+
+        execute_turn.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_persistence_failure_sets_distinct_error_kind_and_reraises(
@@ -3983,8 +4053,9 @@ class TestTurnPersistenceBoundaryWiring:
 
             orch = _make_orchestrator(ctx)
 
-            async def _failing_execute_turn(line: str, started_at: float, _answer: str):
-                boundary = ctx.turn.persistence_boundary
+            async def _failing_execute_turn(
+                line: str, started_at: float, _session_id: str, *, boundary: object
+            ):
                 await boundary.save("user", "turn-row")  # phase 1 commits (id 2)
                 state["fail_next"] = 1
                 await boundary.save_phase_grouped(

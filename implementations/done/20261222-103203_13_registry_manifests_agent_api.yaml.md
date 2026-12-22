@@ -51,8 +51,8 @@ N/A: revert the commit; the release unit lands as one commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the manifests and review the diff | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Regenerate the manifests and review the diff | Completed | 20261222-171800 | 20261222-172000 | Files: registry/manifests/agent_api.yaml. Regenerated with tools/generate_reference_table.py --manifests. git diff --stat registry/manifests: only agent_api.yaml changed. Diff is exactly the expected three edits: complete_round signature now ends with *, boundary; execute_all_tool_calls signature now *, guard, boundary; TurnBoundaryMissingError entry removed. No other manifest drifted. The generator also refreshed docs/23_agent/agent_13_reference-api-generated.md (seq 14). |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-172000 | 20261222-171556 | generate_reference_table.py --check reports No drift found. run_validation_gates.py deferred to the end-of-release-unit validation pass, which also runs the full suite and diff-cover. End of release unit: filtered full suite rc=0, 20419 passed, 12 skipped; mypy clean over 707 source files; coverage diff-cover against origin/master 100% of 25 changed lines (fail-under 90 pass); run_validation_gates fast mode all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

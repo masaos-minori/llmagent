@@ -249,10 +249,10 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/tool_result_pairing.py` | `pair_round_results` | `def pair_round_results(declared, answered, collected, stop_reason) -> tuple[list[LLMMessage], list[tuple[str, str, None, str]]]` | Return (history entries, tool rows) for declared ids that have no result. |
 |  | `build_denied_messages` | `def build_denied_messages(denied_ids) -> tuple[list[LLMMessage], list[tuple[str, str, None, str]]]` | Build history entries and tool_msgs for denied tool calls. |
 | `scripts/agent/tool_round_completion.py` | `RoundState` | `class RoundState` | What one round has produced so far, keyed by tool_call_id where it matters. |
-|  | `complete_round` | `async def complete_round(ctx, state, tool_calls, turn, out_failed_keys, reason, collect) -> None` | Persist every row the round owes and answer each unanswered declared id. |
+|  | `complete_round` | `async def complete_round(ctx, state, tool_calls, turn, out_failed_keys, reason, collect, *, boundary) -> None` | Persist every row the round owes and answer each unanswered declared id. |
 | `scripts/agent/tool_run_recorder.py` | `get_serialization_stats` | `def get_serialization_stats() -> dict[str, int]` | Return current serialization statistics. |
 | `scripts/agent/tool_runner.py` | `execute_one_tool_call` | `async def execute_one_tool_call(ctx, pc, guard, *, state_key) -> tuple[str, str, dict, str, bool, str]` | Execute and truncate one already-prepared tool call. |
-|  | `execute_all_tool_calls` | `async def execute_all_tool_calls(ctx, tool_calls, turn, out_failed_keys, *, guard) -> None` | Execute all tool calls then append results in original order. |
+|  | `execute_all_tool_calls` | `async def execute_all_tool_calls(ctx, tool_calls, turn, out_failed_keys, *, guard, boundary) -> None` | Execute all tool calls then append results in original order. |
 | `scripts/agent/tool_scheduler.py` | `MissingToolSpecError` | `class MissingToolSpecError` | Raised when a tool call's call_id has no entry in the call_specs map |
 |  | `DuplicateToolCallIdError` | `class DuplicateToolCallIdError` | Raised when the same tool call id appears more than once in one batch. |
 |  | `SerializationEvent` | `class SerializationEvent` | Record of one serialization decision made while building an ExecutionPlan. |
@@ -270,6 +270,5 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `wal_step_outcome` | `def wal_step_outcome(errors) -> ShutdownOutcome` | Map the error labels these steps record onto the shutdown outcome vocabulary. |
 |  | `WalCheckpointManager` | `class WalCheckpointManager` | WAL checkpoint and backup manager. |
 | `scripts/agent/workflow_engine_adapter.py` | `WorkflowEngineWiringError` | `class WorkflowEngineWiringError` | Constructor wiring bug: the adapter was built without a WorkflowEngine. |
-|  | `TurnBoundaryMissingError` | `class TurnBoundaryMissingError` | Turn-protocol violation: a persist-as-assistant turn has no persistence boundary. |
 |  | `WorkflowEngineAdapter` | `class WorkflowEngineAdapter` | Wires workflow engine lifecycle around an LLM turn. |
 <!-- END AUTO-GENERATED -->

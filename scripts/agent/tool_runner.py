@@ -71,6 +71,7 @@ from agent.tool_scheduler import (
 if TYPE_CHECKING:
     from agent.context import AgentContext
     from agent.tool_loop_guard import ToolLoopGuard
+    from agent.turn_persistence import TurnPersistence
 
 logger = logging.getLogger(__name__)
 
@@ -621,11 +622,14 @@ async def execute_all_tool_calls(
     out_failed_keys: set[str] | None = None,
     *,
     guard: ToolLoopGuard,
+    boundary: TurnPersistence,
 ) -> None:
     """Execute all tool calls then append results in original order.
 
     *guard* is the per-turn ToolLoopGuard; each executed call records its own
-    result on it (see execute_one_tool_call). Every declared tool_call id is
+    result on it (see execute_one_tool_call). *boundary* is the turn's
+    persistence boundary; the round's rows are persisted through it
+    (see complete_round). Every declared tool_call id is
     answered when the round ends, by a real result (success or a captured
     execution-failure row) or a synthesized "not executed" row for a call that
     never ran. A call that raises during execution is converted into that error
@@ -656,6 +660,7 @@ async def execute_all_tool_calls(
             out_failed_keys,
             reason,
             _collect_tool_result_msgs,
+            boundary=boundary,
         )
 
     try:

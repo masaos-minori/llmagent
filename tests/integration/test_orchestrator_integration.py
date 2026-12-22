@@ -70,10 +70,11 @@ def _make_ctx() -> MagicMock:
     ctx.stats.stat_tool_calls = 0
     ctx.turn.current_turn_id = None
     ctx.session.session_id = "test-session"
-    # Manager writes route through the turn's atomic boundary (SEQ-06); expose an
-    # awaitable handle here (also returned by turn_boundary() for execute_turn).
-    ctx.turn.persistence_boundary = _persistence_boundary_mock()
-    ctx.session.turn_boundary = AsyncMock(return_value=_persistence_boundary_mock())
+    # Manager writes route through the turn's atomic boundary (SEQ-06). The same
+    # handle is what session.turn_boundary() returns, so the assertions below read
+    # the boundary the Orchestrator actually passes to every turn write.
+    ctx.boundary = _persistence_boundary_mock()
+    ctx.session.turn_boundary = AsyncMock(return_value=ctx.boundary)
     ctx.workflow.workflow_id = None
     hist_mgr = AsyncMock()
     hist_mgr.stat_compress_count = 0
@@ -249,7 +250,7 @@ class TestCompleteTurnExecution:
         # row is among its saves.
         assistant_calls = [
             c
-            for c in ctx.turn.persistence_boundary.save.call_args_list
+            for c in ctx.boundary.save.call_args_list
             if c.args == ("assistant", "response")
         ]
         assert len(assistant_calls) == 1
@@ -464,8 +465,10 @@ class TestCompleteTurnExecution:
             )
         )
         orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression()
-        ctx.turn.persistence_boundary.replace_messages.assert_awaited_once()
+        await orch._conversation_manager.handle_history_compression(
+            boundary=ctx.boundary
+        )
+        ctx.boundary.replace_messages.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_handle_turn_history_compression_noop_when_unnecessary(self) -> None:
@@ -480,8 +483,10 @@ class TestCompleteTurnExecution:
             )
         )
         orch = Orchestrator(ctx)
-        await orch._conversation_manager.handle_history_compression()
-        ctx.turn.persistence_boundary.replace_messages.assert_not_awaited()
+        await orch._conversation_manager.handle_history_compression(
+            boundary=ctx.boundary
+        )
+        ctx.boundary.replace_messages.assert_not_awaited()
 
 
 class TestToolCallFlow:
@@ -529,6 +534,7 @@ class TestToolCallFlow:
                 task_id="task-test",
                 stage_id="execute",
                 attempt_id="att-test",
+                boundary=ctx.boundary,
             )
 
         assert len(captured_tool_calls) >= 1
@@ -559,6 +565,7 @@ class TestToolCallFlow:
             task_id="task-test",
             stage_id="execute",
             attempt_id="att-test",
+            boundary=ctx.boundary,
         )
 
         assert result.answer == "tool result"
@@ -646,6 +653,7 @@ class TestToolCallFlow:
             task_id="task-test",
             stage_id="execute",
             attempt_id="att-test",
+            boundary=ctx.boundary,
         )
 
         assert result.answer == "hello world"
@@ -672,6 +680,7 @@ class TestToolCallFlow:
             task_id="task-test",
             stage_id="execute",
             attempt_id="att-test",
+            boundary=ctx.boundary,
         )
 
         assert result.answer == ""
@@ -700,21 +709,23 @@ class TestToolCallFlow:
         ctx.services_required.llm.stream = _mock_stream
 
         adapter = orch._workflow_adapter
-        await adapter._prepare_turn_input("first turn", ctx)
+        await adapter._prepare_turn_input("first turn", ctx, boundary=ctx.boundary)
         await adapter._run_execute_stage(
             ctx,
             ctx.workflow.workflow_id,
             ctx.session.session_id,
             ctx.workflow.current_task_id,
             0.0,
+            boundary=ctx.boundary,
         )
-        await adapter._prepare_turn_input("second turn", ctx)
+        await adapter._prepare_turn_input("second turn", ctx, boundary=ctx.boundary)
         await adapter._run_execute_stage(
             ctx,
             ctx.workflow.workflow_id,
             ctx.session.session_id,
             ctx.workflow.current_task_id,
             0.0,
+            boundary=ctx.boundary,
         )
 
         assert len(seen_payloads) == 2
@@ -843,6 +854,7 @@ class TestWorkflowResumeWithRealDB:
                 0.0,
                 "test-session",
                 existing_task_id="existing-task-id",
+                boundary=ctx.boundary,
             )
 
         assert error_kind is None
@@ -898,6 +910,7 @@ class TestWorkflowResumeWithRealDB:
                 0.0,
                 "test-session",
                 existing_task_id="existing-task-id",
+                boundary=ctx.boundary,
             )
 
         # Prep ran once despite three failed execute-stage attempts.
@@ -944,7 +957,9 @@ class TestWorkflowResumeWithRealDB:
         ctx.conv.system_prompt_content = ""
         orch = _make_orchestrator(ctx)
 
-        await orch._conversation_manager.append_user_message("hello there")
+        await orch._conversation_manager.append_user_message(
+            "hello there", boundary=ctx.boundary
+        )
 
         assert ctx.conv.history == [{"role": "user", "content": "hello there"}]
 

@@ -56,9 +56,9 @@ N/A: revert the commit; the release unit lands as one commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change `complete_round` to take the boundary and drop the assert | Pending | — | — | |
-| 2 | Update the companion test | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Change `complete_round` to take the boundary and drop the assert | Completed | 20261222-163322 | 20261222-163700 | Files: scripts/agent/tool_round_completion.py. complete_round gained keyword-only boundary; assert and ambient read deleted. Sole production caller tool_runner.py:651 (seq 06). |
+| 2 | Update the companion test | Completed | — | 20261222-163700 | Files: tests/agent/test_tool_round_completion.py. All eight complete_round calls pass boundary=; the two fixture field assignments and the atomicity ctx field assignment removed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-163700 | 20261222-171556 | ruff format/check Pass. Targeted run: 12 passed on tests/agent/test_tool_round_completion.py (companion suite green). mypy now reports only caller gaps created by seq 04-05 (adapter 359-360, tool_runner finish); full validation deferred to the end of the release unit per batch mode (Validation plan: after seq 06 lands). End of release unit: filtered full suite rc=0, 20419 passed, 12 skipped; mypy clean over 707 source files; coverage diff-cover against origin/master 100% of 25 changed lines (fail-under 90 pass); run_validation_gates fast mode all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

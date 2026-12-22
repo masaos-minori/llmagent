@@ -53,8 +53,8 @@ N/A: revert the commit; the release unit lands as one commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pass the boundary to `execute_turn` and drop the assignment | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Pass the boundary to `execute_turn` and drop the assignment | Completed | 20261222-170500 | 20261222-170700 | Files: scripts/agent/orchestrator.py. Step 3a re-verify: the assignment was at :193 and the execute_turn call at :197-203 in the current tree; the assignment is removed and boundary=boundary added. The local boundary declaration (TurnPersistence-or-None) and the except BaseException branch are unchanged, as the procedure records. No persistence_boundary reference remains in the module. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-170700 | 20261222-171556 | ruff format/check Pass. mypy over scripts/, tests/eventbus and tools now reports Success with no issues in 707 source files, so the whole production call chain compiles with the boundary as a parameter. Companion suites tests/agent/test_orchestrator.py and tests/agent/workflow/test_adapter_guards.py are updated by seq 20 and seq 25; the full suite and diff-cover run at the end of the release unit. End of release unit: filtered full suite rc=0, 20419 passed, 12 skipped; mypy clean over 707 source files; coverage diff-cover against origin/master 100% of 25 changed lines (fail-under 90 pass); run_validation_gates fast mode all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

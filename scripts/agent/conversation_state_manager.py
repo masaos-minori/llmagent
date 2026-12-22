@@ -44,6 +44,7 @@ logger = logging.getLogger(__name__)
 if TYPE_CHECKING:
     from agent.context import AgentContext
     from agent.diagnostic_store import DiagnosticStore
+    from agent.turn_persistence import TurnPersistence
 
 # Ephemeral keys used to identify messages that should be cleaned up between turns.
 _EPHEMERAL_KEYS: frozenset[str] = frozenset({"_ephemeral", "_memory_injected"})
@@ -123,7 +124,9 @@ class ConversationStateManager:
                 return
             ctx.conv.history.insert(0, msg)
 
-    async def append_user_message(self, line: str) -> None:
+    async def append_user_message(
+        self, line: str, *, boundary: TurnPersistence
+    ) -> None:
         """Append user message to history, sync system prompt, and increment turn counter."""
         ctx = self._ctx
         self.sync_system_prompt()
@@ -147,8 +150,6 @@ class ConversationStateManager:
             _task.add_done_callback(self._on_discard)
         # Persist through the turn's atomic boundary (SEQ-06) so the user row is
         # part of the turn's all-or-nothing unit instead of an independent commit.
-        boundary = ctx.turn.persistence_boundary
-        assert boundary is not None, "persistence boundary not set for this turn"  # noqa: B101 — boundary required inside a turn; None means writes bypass the atomic boundary
         await boundary.save("user", line)
 
     async def handle_memory_injection(self, line: str) -> None:
@@ -305,7 +306,7 @@ class ConversationStateManager:
             )
         return counts
 
-    async def handle_history_compression(self) -> None:
+    async def handle_history_compression(self, *, boundary: TurnPersistence) -> None:
         """Compress conversation history if it exceeds configured limits.
 
         Persists the compressed history through the turn's atomic persistence
@@ -327,10 +328,6 @@ class ConversationStateManager:
                 # Persist the compressed snapshot through the turn's atomic
                 # boundary (SEQ-06); a mid-turn compression failure is then
                 # compensated like any other turn write (AC-006).
-                boundary = ctx.turn.persistence_boundary
-                assert boundary is not None, (
-                    "persistence boundary not set for this turn"
-                )  # noqa: B101 — boundary required inside a turn; None means writes bypass the atomic boundary
                 # The helper also establishes the /undo boundary at the end of
                 # the new snapshot (rows 02/04).
                 await commit_compressed_history(boundary, ctx.conv, ctx.conv.history)

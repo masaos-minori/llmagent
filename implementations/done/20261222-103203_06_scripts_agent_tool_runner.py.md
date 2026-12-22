@@ -65,9 +65,9 @@ N/A: revert the commit; the release unit lands as one commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `boundary` parameter and forward it to `complete_round` | Pending | — | — | |
-| 2 | Update the three companion tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the `boundary` parameter and forward it to `complete_round` | Completed | 20261222-163614 | 20261222-164200 | Files: scripts/agent/tool_runner.py. Step 3a re-verify: execute_all_tool_calls is at :617-645 and finish() at :660-670 in the current tree (mcpcallrev004 landed the run_store_call seams); finish() still ends with the _collect_tool_result_msgs argument, so boundary=boundary was appended there. TYPE_CHECKING import and one docstring sentence added. File size gate still OK. |
+| 2 | Update the three companion tests | Completed | — | 20261222-164200 | Files: tests/agent/test_tool_runner.py. Fixture field assignment removed (ctx.boundary test-only handle), all 37 execute_all_tool_calls calls pass boundary=ctx.boundary, and the 8 assertion/helper field reads now read ctx.boundary; suite green (126 passed). tests/agent/test_tool_loop_guard_wiring.py and tests/integration/test_rag_turn_integration.py carry no direct execute_all_tool_calls call: their only persistence_boundary references are fixture assignments read by LLMTurnRunner.run(), so their boundary= hand-off is made in seq 07 and recorded there. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-164200 | 20261222-171556 | ruff format/check Pass on scripts/agent/tool_runner.py and tests/agent/test_tool_runner.py; check_module_size Pass; targeted run 126 passed on tests/agent/test_tool_runner.py. Companion suites that reach the runner (test_tool_loop_guard_wiring, test_rag_turn_integration) stay red until seq 07 lands; mypy still reports the caller gaps at workflow_engine_adapter.py:359-360 and the llm_turn_runner call, closed by seq 07-09. Full validation (mypy, gates, full suite, diff-cover) deferred to the end of the release unit. End of release unit: filtered full suite rc=0, 20419 passed, 12 skipped; mypy clean over 707 source files; coverage diff-cover against origin/master 100% of 25 changed lines (fail-under 90 pass); run_validation_gates fast mode all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

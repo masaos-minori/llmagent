@@ -29,7 +29,7 @@ N/A: the Plan records the chosen design and the owner-decision recommendations (
 
 ### Companion test files
 - `tests/agent/services/test_session_transition.py`
-  - Procedure: Remove `test_a_stale_persistence_boundary_does_not_block` (`:360-369`), which sets the removed field; the neighboring `current_turn_id` tests already cover the idle check.
+  - Procedure: Remove test_a_stale_persistence_boundary_does_not_block (`:360-369`), which sets the removed field; the neighboring `current_turn_id` tests already cover the idle check.
   - Validation: `uv run pytest tests/agent/services/test_session_transition.py -q`.
 
 ## Compatibility considerations
@@ -55,9 +55,9 @@ N/A: revert the commit; the release unit lands as one commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the paragraph | Pending | — | — | |
-| 2 | Remove the stale-field test | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Rewrite the paragraph | Completed | 20261222-171400 | 20261222-171600 | Files: scripts/agent/services/session_transition.py. Idle check paragraph rewritten to the resolved state (UNK-01, resolved: no ambient field is consulted; active means current_turn_id set or a workflow runs). Finalization UNK-02/UNK-03 paragraphs unchanged. |
+| 2 | Remove the stale-field test | Completed | — | 20261222-171600 | Files: tests/agent/services/test_session_transition.py. test_a_stale_persistence_boundary_does_not_block removed (it set the removed field); the neighboring current_turn_id and running-workflow tests still cover the idle check. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-171600 | 20261222-171556 | ruff format/check Pass. Targeted run: 24 passed on tests/agent/services/test_session_transition.py. check_docstrings Pass (no new violations). Full validation deferred to the end of the release unit. End of release unit: filtered full suite rc=0, 20419 passed, 12 skipped; mypy clean over 707 source files; coverage diff-cover against origin/master 100% of 25 changed lines (fail-under 90 pass); run_validation_gates fast mode all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

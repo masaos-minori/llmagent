@@ -190,7 +190,6 @@ class Orchestrator:
         try:
             await self._audit_emitter.emit_turn_start()
             boundary = await self._ctx.session.turn_boundary(self._ctx.conv)
-            self._ctx.turn.persistence_boundary = boundary
             (
                 answer,
                 error_kind,
@@ -199,6 +198,7 @@ class Orchestrator:
                 line,
                 turn_started_at,
                 format_session_id(self._ctx.session.session_id),
+                boundary=boundary,
             )
             had_partial_text = returned_is_partial
         except ConversationPersistenceError:

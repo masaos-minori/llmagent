@@ -56,7 +56,6 @@ if TYPE_CHECKING:
     from agent.repository_gateway import RepositoryGateway
     from agent.services.maintenance_jobs import MaintenanceJobRegistry
     from agent.tool_preparation import ReplayDirective
-    from agent.turn_persistence import TurnPersistence
 
 
 logger = logging.getLogger(__name__)
@@ -258,11 +257,6 @@ class TurnState:
     # cleared at shutdown by ResourceShutdownCoordinator. Process-lifetime: TurnState is
     # constructed once with AgentContext (context.py:320) and is not reset between turns.
     background_tasks: set[asyncio.Task[Any]] = field(default_factory=set)
-    # The atomic turn-persistence boundary for the running turn (see
-    # scripts/agent/turn_persistence.py). Set by Orchestrator._execute_turn at turn
-    # start; the write-routing callers route every session-DB write through it so a
-    # turn is persisted all-or-nothing (AC-001). None between turns.
-    persistence_boundary: TurnPersistence | None = None
     # Per-attempt side-effect flag (wfretry001): set by tool_runner before a
     # non-READ tool call, cleared at each attempt start by the workflow adapter, read
     # by the adapter's failure wrap to make side-effect-flagged failures terminal.

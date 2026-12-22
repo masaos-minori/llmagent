@@ -2288,7 +2288,7 @@ entries:
   kind: async function
   name: complete_round
   signature: async def complete_round(ctx, state, tool_calls, turn, out_failed_keys,
-    reason, collect) -> None
+    reason, collect, *, boundary) -> None
   summary: Persist every row the round owes and answer each unanswered declared id.
 - file: scripts/agent/tool_run_recorder.py
   kind: function
@@ -2305,7 +2305,7 @@ entries:
   kind: async function
   name: execute_all_tool_calls
   signature: async def execute_all_tool_calls(ctx, tool_calls, turn, out_failed_keys,
-    *, guard) -> None
+    *, guard, boundary) -> None
   summary: Execute all tool calls then append results in original order.
 - file: scripts/agent/tool_scheduler.py
   kind: class
@@ -2589,12 +2589,6 @@ entries:
   name: WorkflowEngineWiringError
   signature: class WorkflowEngineWiringError
   summary: 'Constructor wiring bug: the adapter was built without a WorkflowEngine.'
-- file: scripts/agent/workflow_engine_adapter.py
-  kind: class
-  name: TurnBoundaryMissingError
-  signature: class TurnBoundaryMissingError
-  summary: 'Turn-protocol violation: a persist-as-assistant turn has no persistence
-    boundary.'
 - file: scripts/agent/workflow_engine_adapter.py
   kind: class
   name: WorkflowEngineAdapter

@@ -41,15 +41,12 @@ logger = logging.getLogger(__name__)
 if TYPE_CHECKING:
     from agent.context import AgentContext
     from agent.diagnostic_store import DiagnosticStore
+    from agent.turn_persistence import TurnPersistence
 # ── Typed guard errors ───────────────────────────────────────────────────────
 
 
 class WorkflowEngineWiringError(Exception):
     """Constructor wiring bug: the adapter was built without a WorkflowEngine."""
-
-
-class TurnBoundaryMissingError(Exception):
-    """Turn-protocol violation: a persist-as-assistant turn has no persistence boundary."""
 
 
 # ── Private helpers ───────────────────────────────────────────────────────────
@@ -120,8 +117,15 @@ class WorkflowEngineAdapter:
         turn_started_at: float,
         session_id: str,
         existing_task_id: str | None = None,
+        *,
+        boundary: TurnPersistence,
     ) -> tuple[str, str | None, bool]:
-        """Execute one turn through the workflow engine."""
+        """Execute one turn through the workflow engine.
+
+        *boundary* is the turn's persistence boundary: every write the turn makes
+        (the user row, a mid-turn compression rewrite, the per-round assistant and
+        tool rows, the final answer row) goes through it.
+        """
         answer: str = ""
         error_kind: str | None = None
         is_partial: bool = False
@@ -161,6 +165,7 @@ class WorkflowEngineAdapter:
                     session_id,
                     task.task_id,
                     turn_started_at,
+                    boundary=boundary,
                 )
                 if error_kind is not None:
                     # LLM-level failure results enter the engine as typed stage
@@ -180,7 +185,13 @@ class WorkflowEngineAdapter:
                 return None
 
             await self._run_turn_entry(
-                line, self._ctx, task, plan_fn, execute_fn, verify_fn
+                line,
+                self._ctx,
+                task,
+                plan_fn,
+                execute_fn,
+                verify_fn,
+                boundary=boundary,
             )
             exit_reason = "completed"
         except WorkflowTimeoutError as exc:
@@ -221,6 +232,8 @@ class WorkflowEngineAdapter:
         plan_fn: Callable[[], Awaitable[str | None]],
         execute_fn: Callable[[], Awaitable[str | None]],
         verify_fn: Callable[[], Awaitable[str | None]],
+        *,
+        boundary: TurnPersistence,
     ) -> None:
         """Turn-entry preparation plus the engine run inside one tool-override scope.
 
@@ -231,7 +244,7 @@ class WorkflowEngineAdapter:
         """
         with self._tool_override(self._allowed_tools):
             try:
-                await self._prepare_turn_input(line, ctx)
+                await self._prepare_turn_input(line, ctx, boundary=boundary)
             except (WorkflowHaltError, WorkflowTimeoutError):
                 raise
             except Exception as prepared_exc:
@@ -343,7 +356,9 @@ class WorkflowEngineAdapter:
         if self._on_error:
             self._on_error(exc)
 
-    async def _prepare_turn_input(self, line: str, ctx: AgentContext) -> None:
+    async def _prepare_turn_input(
+        self, line: str, ctx: AgentContext, *, boundary: TurnPersistence
+    ) -> None:
         """Run turn-entry input preparation once, before the engine runs.
 
         Clears the previous turn's ephemeral messages, injects memory, classifies
@@ -356,8 +371,8 @@ class WorkflowEngineAdapter:
         self._conversation_manager.clear_previous_turn_ephemeral_messages()
         await self._conversation_manager.handle_memory_injection(line)
         await classify_and_inject_mode(line, ctx)
-        await self._conversation_manager.append_user_message(line)
-        await self._conversation_manager.handle_history_compression()
+        await self._conversation_manager.append_user_message(line, boundary=boundary)
+        await self._conversation_manager.handle_history_compression(boundary=boundary)
 
     async def _run_execute_attempt(
         self,
@@ -365,6 +380,8 @@ class WorkflowEngineAdapter:
         session_id: str,
         task_id: str,
         turn_started_at: float,
+        *,
+        boundary: TurnPersistence,
     ) -> tuple[str, str | None, bool]:
         """Perform one execute-stage attempt; a failed attempt that already
         attempted a side effect is terminal regardless of retry_on (AC-6).
@@ -379,6 +396,7 @@ class WorkflowEngineAdapter:
                 session_id,
                 task_id,
                 turn_started_at,
+                boundary=boundary,
             )
         except Exception as exc:
             if self._ctx.turn.attempt_side_effect:
@@ -396,6 +414,8 @@ class WorkflowEngineAdapter:
         session_id: str,
         task_id: str,
         turn_started_at: float,
+        *,
+        boundary: TurnPersistence,
     ) -> tuple[str, str | None, bool]:
         """Perform one execute-stage attempt: LLM/tool execution, error and
         partial-answer classification, assistant persistence, and
@@ -417,6 +437,7 @@ class WorkflowEngineAdapter:
             stage_id="execute",
             attempt_id=ctx.turn.current_turn_id or "",
             control_message=control.text if control else None,
+            boundary=boundary,
         )
         answer = result.answer
         error_kind: str | None = None
@@ -432,12 +453,6 @@ class WorkflowEngineAdapter:
             # Persist the final answer through the turn's atomic boundary (SEQ-09)
             # instead of a standalone commit; a later failure compensates it with
             # every other turn write (AC-001, AC-002).
-            boundary = ctx.turn.persistence_boundary
-            if boundary is None:
-                raise TurnBoundaryMissingError(
-                    "persistence boundary not set for this turn; "
-                    "None means writes bypass the atomic boundary"
-                )
             await boundary.save("assistant", answer)
 
         elapsed_ms = round((time.perf_counter() - turn_started_at) * 1000, 1)

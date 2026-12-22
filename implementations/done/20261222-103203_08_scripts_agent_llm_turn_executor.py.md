@@ -55,9 +55,9 @@ N/A: revert the commit; the release unit lands as one commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change `handle_llm_turn` to take and forward the boundary | Pending | — | — | |
-| 2 | Update the companion test | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Change `handle_llm_turn` to take and forward the boundary | Completed | 20261222-165000 | 20261222-165400 | Files: scripts/agent/llm_turn_executor.py. handle_llm_turn gained keyword-only boundary: TurnPersistence after control_message and passes boundary=boundary to runner.run(); TYPE_CHECKING import and one docstring sentence added. Sole production caller is workflow_engine_adapter.py:413 in the current tree (seq 09). |
+| 2 | Update the companion test | Completed | — | 20261222-165400 | Files: tests/agent/test_llm_turn_executor.py. Module-level _BOUNDARY stand-in added; all five handle_llm_turn calls pass boundary=_BOUNDARY; new TestBoundaryForwarding asserts runner.run received the same object (17 passed). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-165400 | 20261222-171556 | ruff format/check Pass on both files. Targeted run: 17 passed on tests/agent/test_llm_turn_executor.py. mypy still reports the caller gaps at workflow_engine_adapter.py:359-360 and :413 (closed by seq 09); tests/agent/test_orchestrator.py and tests/integration/test_orchestrator_integration.py handle_llm_turn calls are updated by seq 09-10/20. Full validation deferred to the end of the release unit. End of release unit: filtered full suite rc=0, 20419 passed, 12 skipped; mypy clean over 707 source files; coverage diff-cover against origin/master 100% of 25 changed lines (fail-under 90 pass); run_validation_gates fast mode all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

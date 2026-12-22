@@ -34,17 +34,17 @@ def _ctx(max_repeats: int, *, serial: bool = False):
     ctx.cfg.tool.max_tool_turns = 3
     ctx.diagnostics = None
     # Per-round assistant persist routes through the turn's atomic boundary (SEQ-07);
-    # expose an awaitable handle so runner.run()'s tool-call path resolves it.
-    ctx.turn.persistence_boundary = _persistence_boundary_mock()
+    # this test-only handle is the boundary every runner.run() call passes.
+    ctx.boundary = _persistence_boundary_mock()
     return ctx
 
 
 def _persistence_boundary_mock() -> MagicMock:
     """A stand-in TurnPersistence with awaitable write methods.
 
-    Lets LLMTurnRunner route its per-round assistant persist (SEQ-07) and
-    complete_round its round persist (SEQ-08) through
-    ``ctx.turn.persistence_boundary`` without a real session/DB.
+    Passed as ``boundary=`` to LLMTurnRunner.run() and execute_all_tool_calls(),
+    which route their per-round assistant persist (SEQ-07) and round persist
+    (SEQ-08) through it without a real session/DB.
     """
     boundary = MagicMock()
     boundary.save = AsyncMock(return_value=None)
@@ -135,7 +135,9 @@ class TestRecordedWhileBatchIsStillRunning:
         ctx.services_required.tools.execute = execute
 
         with _approve_all():
-            await execute_all_tool_calls(ctx, _batch(3), 0, guard=guard)
+            await execute_all_tool_calls(
+                ctx, _batch(3), 0, guard=guard, boundary=ctx.boundary
+            )
 
         # Both earlier results were already on the guard while the third call ran.
         assert seen_by_third_call == [2]
@@ -161,7 +163,7 @@ class TestTurnLevelAcceptance:
             _approve_all(),
             patch.object(runner, "_stream_llm", AsyncMock(return_value=tool_turn)),
         ):
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run("http://llm", **WF_CTX, boundary=ctx.boundary)
 
         assert result.action == "fail"
         assert result.reason == "empty_result_repeat"
@@ -187,7 +189,7 @@ class TestTurnLevelAcceptance:
                 runner, "_stream_llm", AsyncMock(side_effect=[tool_turn, final])
             ),
         ):
-            result = await runner.run("http://llm", **WF_CTX)
+            result = await runner.run("http://llm", **WF_CTX, boundary=ctx.boundary)
 
         assert result.reason != "empty_result_repeat"
         assert guard._empty_result_counts == {}
@@ -199,7 +201,9 @@ class TestTurnLevelAcceptance:
 
         with _approve_all():
             first = ToolLoopGuard(ctx)
-            await execute_all_tool_calls(ctx, _batch(2), 0, guard=first)
+            await execute_all_tool_calls(
+                ctx, _batch(2), 0, guard=first, boundary=ctx.boundary
+            )
             second = ToolLoopGuard(ctx)  # a new turn builds a new guard
 
         assert first._empty_result_counts[TOOL] == 2
@@ -224,9 +228,10 @@ class TestTurnLevelAcceptance:
             ),
             patch("agent.llm_turn_runner.execute_all_tool_calls") as mock_exec,
         ):
-            await runner.run("http://llm", **WF_CTX)
+            await runner.run("http://llm", **WF_CTX, boundary=ctx.boundary)
 
         assert mock_exec.call_args.kwargs["guard"] is guard
+        assert mock_exec.call_args.kwargs["boundary"] is ctx.boundary
 
     def test_old_knob_alone_does_not_arm_unavailable_repeat(self) -> None:
         """REQ-005/REQ-006: tool_empty_result_max_repeats alone never arms the

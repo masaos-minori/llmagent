@@ -93,7 +93,6 @@ class TestCompleteRoundPersistence:
         # Memory advance stays a real append; the DB persist now flows through
         # the turn boundary's begin_immediate transaction (SEQ-08).
         ctx.conv.extend_messages = AsyncMock(return_value=None)
-        ctx.turn.persistence_boundary.save_phase_grouped = AsyncMock(return_value=None)
         return ctx
 
     @staticmethod
@@ -106,6 +105,7 @@ class TestCompleteRoundPersistence:
 
     async def test_persists_tool_results_through_boundary(self) -> None:
         ctx = self._make_ctx()
+        boundary = AsyncMock()
 
         await complete_round(
             ctx,
@@ -115,16 +115,18 @@ class TestCompleteRoundPersistence:
             None,
             ToolCallStopReason.GUARD_STOP,
             AsyncMock(return_value=[("tool", "r", None, "c1")]),
+            boundary=boundary,
         )
 
         # Memory append is preserved; the DB persist goes through the boundary.
         ctx.conv.extend_messages.assert_awaited_once()
-        ctx.turn.persistence_boundary.save_phase_grouped.assert_awaited_once_with(
+        boundary.save_phase_grouped.assert_awaited_once_with(
             [("tool", "r", None, "c1")]
         )
 
     async def test_no_standalone_save_many_commit(self) -> None:
         ctx = self._make_ctx()
+        boundary = AsyncMock()
 
         await complete_round(
             ctx,
@@ -134,6 +136,7 @@ class TestCompleteRoundPersistence:
             None,
             ToolCallStopReason.GUARD_STOP,
             AsyncMock(return_value=[("tool", "r", None, "c1")]),
+            boundary=boundary,
         )
 
         # AC-001: no direct session writes remain in the round path.
@@ -152,11 +155,11 @@ class TestCompleteRoundDispatchPartition:
     def _make_ctx() -> MagicMock:
         ctx = MagicMock()
         ctx.conv.extend_messages = AsyncMock(return_value=None)
-        ctx.turn.persistence_boundary.save_phase_grouped = AsyncMock(return_value=None)
         return ctx
 
     async def test_inflight_and_never_dispatched_get_their_own_texts(self) -> None:
         ctx = self._make_ctx()
+        boundary = AsyncMock()
         state = RoundState(
             declared_ids=["a", "b", "c"],
             collected={"a": ("a", "t", "{}", "real", False, "llm")},
@@ -171,6 +174,7 @@ class TestCompleteRoundDispatchPartition:
             None,
             ToolCallStopReason.ROUND_NOT_COMPLETED,
             AsyncMock(return_value=[("tool", "llm", None, "a")]),
+            boundary=boundary,
         )
 
         synthesized = ctx.conv.extend_messages.await_args.args[0]
@@ -179,7 +183,7 @@ class TestCompleteRoundDispatchPartition:
         assert "verify before repeating" in synthesized[0]["content"]
         assert synthesized[1]["content"] == self._NOT_EXECUTED
 
-        rows = ctx.turn.persistence_boundary.save_phase_grouped.await_args.args[0]
+        rows = boundary.save_phase_grouped.await_args.args[0]
         assert [r[3] for r in rows] == ["a", "b", "c"]  # AC-003, declared order
         assert rows[0][1] == "llm"  # a keeps its real result (AC-004)
         assert "outcome unknown" in rows[1][1]
@@ -187,6 +191,7 @@ class TestCompleteRoundDispatchPartition:
 
     async def test_guard_stop_path_unchanged(self) -> None:
         ctx = self._make_ctx()
+        boundary = AsyncMock()
         state = RoundState(
             declared_ids=["a", "b", "c"],
             collected={"a": ("a", "t", "{}", "real", False, "llm")},
@@ -201,6 +206,7 @@ class TestCompleteRoundDispatchPartition:
             None,
             ToolCallStopReason.GUARD_STOP,
             AsyncMock(return_value=[("tool", "llm", None, "a")]),
+            boundary=boundary,
         )
 
         synthesized = ctx.conv.extend_messages.await_args.args[0]
@@ -212,6 +218,7 @@ class TestCompleteRoundDispatchPartition:
 
     async def test_prep_failure_and_denied_ids_are_not_resynthesized(self) -> None:
         ctx = self._make_ctx()
+        boundary = AsyncMock()
         state = RoundState(
             declared_ids=["a", "b", "c"],
             collected={"a": ("a", "t", "{}", "real", False, "llm")},
@@ -228,6 +235,7 @@ class TestCompleteRoundDispatchPartition:
             None,
             ToolCallStopReason.ROUND_NOT_COMPLETED,
             AsyncMock(return_value=[("tool", "llm", None, "a")]),
+            boundary=boundary,
         )
 
         appended = ctx.conv.extend_messages.await_args.args[0]
@@ -239,6 +247,7 @@ class TestCompleteRoundDispatchPartition:
 
     async def test_duplicate_declared_id_synthesizes_one_row(self) -> None:
         ctx = self._make_ctx()
+        boundary = AsyncMock()
         state = RoundState(declared_ids=["x", "x"])
 
         await complete_round(
@@ -249,6 +258,7 @@ class TestCompleteRoundDispatchPartition:
             None,
             ToolCallStopReason.ROUND_NOT_COMPLETED,
             AsyncMock(return_value=[]),
+            boundary=boundary,
         )
 
         synthesized = ctx.conv.extend_messages.await_args.args[0]
@@ -265,10 +275,9 @@ class TestCompleteRoundRoundAtomicity:
     committed rows through the turn boundary, leaving the turn clean (AC-005)."""
 
     @staticmethod
-    def _guarded_ctx(boundary) -> MagicMock:
+    def _guarded_ctx() -> MagicMock:
         ctx = MagicMock()
         ctx.conv.extend_messages = AsyncMock(return_value=None)
-        ctx.turn.persistence_boundary = boundary
         return ctx
 
     @pytest.mark.asyncio
@@ -296,7 +305,7 @@ class TestCompleteRoundRoundAtomicity:
             conv.history = [user_msg]
             boundary = await session.turn_boundary(conv)
 
-            ctx = self._guarded_ctx(boundary)
+            ctx = self._guarded_ctx()
 
             real_spg = session._message_repo.save_phase_grouped  # bound method
             calls = {"n": 0}
@@ -328,6 +337,7 @@ class TestCompleteRoundRoundAtomicity:
                     None,
                     ToolCallStopReason.GUARD_STOP,
                     AsyncMock(return_value=[("tool", "r1", None, "c1")]),
+                    boundary=boundary,
                 )
 
                 with pytest.raises(ConversationPersistenceError):
@@ -342,6 +352,7 @@ class TestCompleteRoundRoundAtomicity:
                         None,
                         ToolCallStopReason.GUARD_STOP,
                         AsyncMock(return_value=[("tool", "r2", None, "c2")]),
+                        boundary=boundary,
                     )
 
             # Round 2's failure compensated round 1's committed row; only the

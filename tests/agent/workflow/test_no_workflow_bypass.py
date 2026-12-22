@@ -33,6 +33,11 @@ ALLOWLIST: dict[str, set[str]] = {
     "execute_all_tool_calls": {"agent/llm_turn_runner.py"},
 }
 
+# Stand-in TurnPersistence: execute_turn() takes the turn boundary as a required
+# parameter (replrev004 REQ-002), so every call below passes one. AsyncMock so the
+# adapter's awaitable writes resolve.
+_BOUNDARY = AsyncMock(name="turn-boundary")
+
 
 def _scan() -> dict[str, list[str]]:
     """Call sites of the chain symbols, as scripts/-relative paths with line numbers."""
@@ -87,10 +92,10 @@ class _FakeConversationManager:
     async def handle_memory_injection(self, line: str) -> None:
         return None
 
-    async def append_user_message(self, line: str) -> None:
+    async def append_user_message(self, line: str, *, boundary: Any) -> None:
         return None
 
-    async def handle_history_compression(self) -> None:
+    async def handle_history_compression(self, *, boundary: Any) -> None:
         return None
 
 
@@ -146,7 +151,9 @@ class TestNoCallPathOutsideTheEngine:
         """The adapter's only path to the LLM turn is the callback the engine invokes."""
         engine = _RecordingEngine()
         adapter = _adapter_with_engine(engine=engine)
-        await adapter.execute_turn("hello", time.time(), "session-1")
+        await adapter.execute_turn(
+            "hello", time.time(), "session-1", boundary=_BOUNDARY
+        )
 
         assert engine.run_started, "the adapter did not run the engine"
         assert engine.call_seen_inside_run is True, (
@@ -159,7 +166,9 @@ class TestNoCallPathOutsideTheEngine:
     ) -> None:
         engine = _RecordingEngine(fail_before_callback=True)
         adapter = _adapter_with_engine(engine=engine)
-        await adapter.execute_turn("hello", time.time(), "session-1")
+        await adapter.execute_turn(
+            "hello", time.time(), "session-1", boundary=_BOUNDARY
+        )
 
         assert engine.run_started
         assert engine.call_seen_inside_run is False, (

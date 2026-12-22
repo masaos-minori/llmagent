@@ -86,7 +86,9 @@ async def _register_first_turn_task(ctx: MagicMock) -> set[asyncio.Task[object]]
         on_discard=lambda _task: None,
         on_first_turn=_long_running_first_turn,
     )
-    await manager.append_user_message("first")
+    # append_user_message() persists through the turn's atomic boundary (SEQ-06);
+    # give this non-turn test an awaitable stand-in handle.
+    await manager.append_user_message("first", boundary=AsyncMock())
     return ctx.turn.background_tasks
 
 
@@ -102,9 +104,6 @@ def _registry_ctx() -> MagicMock:
     ctx.stats.stat_turns = 0  # append increments to 1, firing the first-turn branch
     ctx.session = MagicMock()
     ctx.turn = TurnState()  # real, empty background_tasks set
-    # append_user_message() persists through the turn's atomic boundary (SEQ-06);
-    # give this non-turn test an awaitable stand-in handle.
-    ctx.turn.persistence_boundary = AsyncMock()
     return ctx
 
 

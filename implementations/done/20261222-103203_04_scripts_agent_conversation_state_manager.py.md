@@ -62,9 +62,9 @@ N/A: revert the commit; the release unit lands as one commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change both methods to take the boundary and drop the asserts | Pending | — | — | |
-| 2 | Update the two companion tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Change both methods to take the boundary and drop the asserts | Completed | 20261222-163027 | 20261222-163400 | Files: scripts/agent/conversation_state_manager.py. Step 3b re-verify: caller lines moved (adapter calls at :359-360, not :347-348); assertion blocks carry noqa comments that the procedure did not quote; both removed as planned. |
+| 2 | Update the two companion tests | Completed | — | 20261222-163400 | Files: tests/agent/test_history_compression_consistency.py, tests/agent/test_resource_shutdown_coordinator.py. Call sites at 306/394/471/587 and 89 now pass boundary=; SimpleNamespace turn stubs dropped. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261222-163400 | 20261222-171556 | ruff format/check Pass on the three changed files. mypy reports only the expected caller gap (workflow_engine_adapter.py:359-360, fixed by seq 09); full validation (mypy, companion suites, gates, full suite, diff-cover) is deferred to the end of the release unit per batch mode and this procedure Validation plan (after seq 09 lands). End of release unit: filtered full suite rc=0, 20419 passed, 12 skipped; mypy clean over 707 source files; coverage diff-cover against origin/master 100% of 25 changed lines (fail-under 90 pass); run_validation_gates fast mode all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

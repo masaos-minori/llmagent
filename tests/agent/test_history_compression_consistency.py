@@ -252,9 +252,9 @@ def test_compress_result_count_matches_replace(repo: SessionMessageRepository) -
 class _TurnBoundaryStub:
     """Minimal persistence-boundary stand-in delegating to the real session.
 
-    Lets ``ConversationStateManager`` route its compression write through
-    ``ctx.turn.persistence_boundary`` (SEQ-06) against the real patched DB used by
-    these consistency tests, without constructing a full ``TurnPersistence``.
+    Lets ``ConversationStateManager`` route its compression write through the
+    ``boundary=`` parameter (SEQ-06) against the real patched DB used by these
+    consistency tests, without constructing a full ``TurnPersistence``.
     """
 
     def __init__(self, session: AgentSession) -> None:
@@ -293,7 +293,6 @@ def _compression_ctx(
     return SimpleNamespace(
         conv=conv,
         session=session,
-        turn=SimpleNamespace(persistence_boundary=_TurnBoundaryStub(session)),
         services_required=SimpleNamespace(hist_mgr=hist_mgr),
     )
 
@@ -305,7 +304,7 @@ async def test_manager_path_sets_undo_floor_to_snapshot_length(
     history = _make_history(4)  # 8 messages
     ctx = cast(AgentContext, _compression_ctx(session, history, force=False))
     mgr = ConversationStateManager(ctx, tasks=set(), on_discard=lambda t: None)
-    await mgr.handle_history_compression()
+    await mgr.handle_history_compression(boundary=_TurnBoundaryStub(session))
     assert ctx.conv.undo_floor == len(history)
     boundary = conn.execute(
         "SELECT undo_floor_message_id FROM sessions WHERE session_id = 1"
@@ -504,7 +503,6 @@ async def test_compression_failure_restores_pre_turn_state(
         SimpleNamespace(
             conv=conv,
             session=session,
-            turn=SimpleNamespace(persistence_boundary=boundary),
             services_required=SimpleNamespace(hist_mgr=hist_mgr),
         ),
     )
@@ -516,7 +514,7 @@ async def test_compression_failure_restores_pre_turn_state(
         side_effect=sqlite3.OperationalError("injected disk failure"),
     ):
         with pytest.raises(ConversationPersistenceError):
-            await mgr.handle_history_compression()
+            await mgr.handle_history_compression(boundary=boundary)
 
     # Rows restored to pre-turn (ids 1..2); this turn's rows were compensated.
     remaining = conn.execute(
@@ -586,14 +584,13 @@ async def test_compress_then_later_write_failure_restores_turn_start_rows(
         SimpleNamespace(
             conv=conv,
             session=session,
-            turn=SimpleNamespace(persistence_boundary=boundary),
             services_required=SimpleNamespace(hist_mgr=hist_mgr),
         ),
     )
     mgr = ConversationStateManager(ctx, tasks=set(), on_discard=lambda t: None)
     # Real manager path: rewrite succeeds, the pre-image is captured, and
     # handle_history_compression sets conv.undo_floor to the snapshot length.
-    await mgr.handle_history_compression()
+    await mgr.handle_history_compression(boundary=boundary)
 
     with patch.object(
         SessionMessageRepository,
@@ -709,7 +706,9 @@ async def test_append_during_compression_survives_swap(
 
     ctx.services_required.hist_mgr.compress = fake_compress
 
-    task = asyncio.create_task(mgr.handle_history_compression())
+    task = asyncio.create_task(
+        mgr.handle_history_compression(boundary=_TurnBoundaryStub(session))
+    )
     await gate.wait()
     await ctx.conv.append_message(
         {"role": "user", "content": "late-during-compression"}
