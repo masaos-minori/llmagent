@@ -50,9 +50,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-102600 | 20261223-103157 | Files: scripts/mcp_servers/server.py (with_availability), tests/mcp_servers/test_tools_endpoint_annotation.py (helper unit test) |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-102600 | 20261223-103157 | Files: scripts/mcp_servers/server.py (with_availability), tests/mcp_servers/test_tools_endpoint_annotation.py (helper unit test) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-105345 | 20261223-105345 | Validation-plan pytest command: 50 passed; targeted selection run 20570 passed / 1 skipped; ruff/mypy/lint-imports (10 kept, 0 broken)/check_import_cycles clean; run_validation_gates all Pass; Steps 5-6: matched docs/00_index.md MCP row 'MCP server implementation'; its reference docs (mcp_02_01:174, mcp_07:32, mcp_07:51) already describe the handler annotating its own TOOL_LIST through build_tools_response() and server_key as added by build_tools_response(), so no edit was needed (Plan Documentation Impact: None required) end-of-batch run (run_validation_gates.py --full --only pytest,diff-cover): pytest Pass, diff-cover Pass (100% of the 3 measured added lines; scripts/mcp_servers/file/*_server.py are coverage-omitted by pyproject [tool.coverage.run]) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -39,6 +39,7 @@ from mcp_servers.server import (
     build_tools_response,
     extract_execution_context,
     require_auth_token,
+    with_availability,
 )
 
 SERVER_NAME = "file-read-mcp"
@@ -135,28 +136,16 @@ async def _dispatch_read_tool(
     )
 
 
-def _annotate_tool(
-    tool: McpTool, enabled: bool, disabled_reason: str
-) -> dict[str, Any]:
-    """Return a copy of tool with server_key and availability fields attached."""
-    return {
-        **tool,
-        "server_key": "file_read",
-        "enabled": enabled,
-        "disabled_reason": disabled_reason,
-    }
-
-
 @app.get("/v1/tools")
 async def list_tools(
     include_disabled: bool = False, disabled_code: str | None = None
 ) -> dict[str, Any]:
     """Return the MCP tool list with schema_version and server_key appended."""
     enabled, disabled_reason = availability_flags(_cfg.allowed_dirs)
-    annotated = [_annotate_tool(t, enabled, disabled_reason) for t in TOOL_LIST]
+    annotated = [with_availability(t, enabled, disabled_reason) for t in TOOL_LIST]
     return build_tools_response(
         cast("list[McpTool]", annotated),
-        "file_read",
+        FILE_READ_SERVER_KEY,
         include_disabled=include_disabled,
         disabled_code=disabled_code,
     )

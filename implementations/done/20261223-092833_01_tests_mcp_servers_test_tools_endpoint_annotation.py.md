@@ -17,7 +17,7 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tests/mcp_servers/test_tools_endpoint_annotation.py` (new)
+`tests/mcp_servers/test_tools_endpoint_annotation.py`
 ### Procedure
 - Create the test and run it green on the unchanged tree.
 - After seq 02, add one unit test of `with_availability` (new).
@@ -51,9 +51,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-102029 | 20261223-102300 | Files: tests/mcp_servers/test_tools_endpoint_annotation.py |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-102300 | 20261223-102400 | 14 tests green on the unchanged tree; the with_availability unit test lands after seq 02 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-105345 | 20261223-105345 | Step 3e gates pass; targeted selection run 1982 passed / 0 failed; Steps 5-6: N/A: no docs/00_index.md task-scope mapping for tests/mcp_servers/test_tools_endpoint_annotation.py; document has no row 4 (Update documentation) end-of-batch run (run_validation_gates.py --full --only pytest,diff-cover): pytest Pass, diff-cover Pass (100% of the 3 measured added lines; scripts/mcp_servers/file/*_server.py are coverage-omitted by pyproject [tool.coverage.run]) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

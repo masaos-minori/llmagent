@@ -80,6 +80,7 @@ from mcp_servers.server import (
     extract_execution_context,
     extract_request_context,
     require_auth_token,
+    with_availability,
 )
 
 SERVER_NAME = "git-mcp"
@@ -344,17 +345,6 @@ def _git_tool_availability(cfg: GitConfig, tool_name: str) -> tuple[bool, str]:
     return True, ""
 
 
-def _annotate_tool(tool: McpTool, cfg: GitConfig) -> dict[str, Any]:
-    """Return a copy of tool with server_key and availability fields attached."""
-    enabled, reason = _git_tool_availability(cfg, tool["name"])
-    return {
-        **tool,
-        "server_key": "git",
-        "enabled": enabled,
-        "disabled_reason": reason,
-    }
-
-
 # ──────────────────────────────────────────────────────────────────────────────
 # Endpoints
 # ──────────────────────────────────────────────────────────────────────────────
@@ -365,10 +355,13 @@ async def list_tools(
     include_disabled: bool = False, disabled_code: str | None = None
 ) -> dict[str, Any]:
     """List available MCP tools with schema_version and server key annotation."""
-    annotated = [_annotate_tool(t, _cfg) for t in TOOL_LIST]
+    annotated = [
+        with_availability(t, *_git_tool_availability(_cfg, t["name"]))
+        for t in TOOL_LIST
+    ]
     return build_tools_response(
         cast("list[McpTool]", annotated),
-        "git",
+        GIT_SERVER_KEY,
         include_disabled=include_disabled,
         disabled_code=disabled_code,
     )

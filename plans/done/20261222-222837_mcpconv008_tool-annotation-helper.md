@@ -143,10 +143,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Characterize the `/v1/tools` bodies | In Progress | — | — |  |
-| 2 | Add the shared helper | In Progress | — | — |  |
-| 3 | Migrate the four modules | In Progress | — | — |  |
-| 4 | Verify and hand off to deploy | Pending | — | — | |
+| 1 | Characterize the `/v1/tools` bodies | Completed | 20261223-102029 | 20261223-102400 | Procedure 01 landed: tests/mcp_servers/test_tools_endpoint_annotation.py (14 endpoint pins, green on the unchanged tree); archived to implementations/done/ |
+| 2 | Add the shared helper | Completed | 20261223-102600 | 20261223-103157 | Procedure 02 landed: with_availability in scripts/mcp_servers/server.py plus its unit test in the same test file |
+| 3 | Migrate the four modules | Completed | 20261223-103300 | 20261223-104240 | Procedures 03-06 landed: _annotate_tool removed in the file read/write/delete and git servers; with_availability and the module key constants used instead |
+| 4 | Verify and hand off to deploy | Completed | 20261223-104348 | 20261223-105048 | End-of-batch run (run_validation_gates.py --full --only pytest,diff-cover) passed: pytest Pass, diff-cover Pass (100% of the 3 measured added lines; scripts/mcp_servers/file/*_server.py are coverage-omitted by pyproject [tool.coverage.run]). Deploy hand-off (skills/deploy/SKILL.md) is the user's decision and was not run. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -156,12 +156,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-092833_01_tests_mcp_servers_test_tools_endpoint_annotation.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261223-092833_02_scripts_mcp_servers_server.py.md | 2,4 | Procedure | Pending | — | — |
-| implementations/20261223-092833_03_scripts_mcp_servers_file_read_server.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261223-092833_04_scripts_mcp_servers_file_write_server.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261223-092833_05_scripts_mcp_servers_file_delete_server.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261223-092833_06_scripts_mcp_servers_git_git_server.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261223-092833_01_tests_mcp_servers_test_tools_endpoint_annotation.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261223-092833_02_scripts_mcp_servers_server.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261223-092833_03_scripts_mcp_servers_file_read_server.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261223-092833_04_scripts_mcp_servers_file_write_server.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261223-092833_05_scripts_mcp_servers_file_delete_server.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261223-092833_06_scripts_mcp_servers_git_git_server.py.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

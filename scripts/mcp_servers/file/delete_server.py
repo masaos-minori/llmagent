@@ -59,6 +59,7 @@ from mcp_servers.server import (
     extract_execution_context,
     extract_request_context,
     require_auth_token,
+    with_availability,
 )
 
 SERVER_NAME = "file-delete-mcp"
@@ -143,28 +144,16 @@ async def _dispatch_delete_tool(
     )
 
 
-def _annotate_tool(
-    tool: McpTool, enabled: bool, disabled_reason: str
-) -> dict[str, Any]:
-    """Return a copy of tool with server_key and availability fields attached."""
-    return {
-        **tool,
-        "server_key": "file_delete",
-        "enabled": enabled,
-        "disabled_reason": disabled_reason,
-    }
-
-
 @app.get("/v1/tools")
 async def list_tools(
     include_disabled: bool = False, disabled_code: str | None = None
 ) -> dict[str, Any]:
     """List available MCP tools with schema_version and server key annotation."""
     enabled, disabled_reason = availability_flags(_cfg.allowed_dirs)
-    annotated = [_annotate_tool(t, enabled, disabled_reason) for t in TOOL_LIST]
+    annotated = [with_availability(t, enabled, disabled_reason) for t in TOOL_LIST]
     return build_tools_response(
         cast("list[McpTool]", annotated),
-        "file_delete",
+        FILE_DELETE_SERVER_KEY,
         include_disabled=include_disabled,
         disabled_code=disabled_code,
     )

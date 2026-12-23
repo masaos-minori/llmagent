@@ -504,6 +504,13 @@ class MCPServer:
             sys.exit(1)
 
 
+def with_availability(
+    tool: McpTool, enabled: bool, disabled_reason: str
+) -> dict[str, Any]:
+    """Return a copy of tool with the availability fields attached; server_key stays the caller's."""
+    return {**tool, "enabled": enabled, "disabled_reason": disabled_reason}
+
+
 def build_tools_response(
     tools: Sequence[McpTool],
     server_key: str,
