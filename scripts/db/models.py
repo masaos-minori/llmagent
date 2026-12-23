@@ -28,14 +28,6 @@ class WalCheckpointCounts:
 
 
 @dataclass(frozen=True)
-class PurgeCounts:
-    """Result of a session retention purge (age_deleted, count_deleted)."""
-
-    age_deleted: int
-    count_deleted: int
-
-
-@dataclass(frozen=True)
 class DbHealthMetrics:
     """DB health metrics returned by SQLiteHelper.health_check()."""
 
@@ -45,17 +37,6 @@ class DbHealthMetrics:
     page_size: int
     freelist_count: int
     db_size_bytes: int
-
-
-@dataclass(frozen=True)
-class DocumentRow:
-    """One row from the documents table (doc_list query result)."""
-
-    doc_id: int
-    url: str
-    title: str | None
-    lang: str
-    fetched_at: str
 
 
 @dataclass(frozen=True)

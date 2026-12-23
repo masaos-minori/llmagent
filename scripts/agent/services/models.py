@@ -3,8 +3,8 @@
 Immutable DTO models for the agent/services subsystem.
 
 Imports from db.models, shared.config_field_types, agent.services.enums,
-and agent.services.exceptions; db-layer DTOs (WalCheckpointCounts,
-PurgeCounts) are defined in db.models and re-exported here for agent-layer
+and agent.services.exceptions; the db-layer DTO
+WalCheckpointCounts is defined in db.models and re-exported here for agent-layer
 callers. Hosts session value types, including SessionTarget, alongside
 DeletedRow.
 """
@@ -17,7 +17,6 @@ from typing import Any
 
 from db.models import (
     ConsistencyFinding,
-    PurgeCounts,
     RagConsistencyReport,
     WalCheckpointCounts,
 )
@@ -419,7 +418,6 @@ class ConfigReloadRequest:
 # ── Re-exports from db.models (available to agent-layer callers) ──────────────
 
 __all__ = [
-    "PurgeCounts",
     "WalCheckpointCounts",
 ]
 

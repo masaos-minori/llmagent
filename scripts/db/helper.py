@@ -29,11 +29,6 @@ logger = logging.getLogger(__name__)
 _DEFAULT_BUSY_TIMEOUT_MS: int = DEFAULT_SQLITE_BUSY_TIMEOUT_MS
 
 
-def coalesce_str(value: str | None, default: str = "") -> str:
-    """Return value if not None, otherwise return default."""
-    return value if value is not None else default
-
-
 def apply_connection_pragmas(
     conn: sqlite3.Connection,
     *,

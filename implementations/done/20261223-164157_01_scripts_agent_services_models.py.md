@@ -1,9 +1,9 @@
 ## Goal
-- Modify: delete the function `coalesce_str`.
+- Modify: delete `PurgeCounts` from the `db.models` import, from `__all__` and from the module docstring.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `scripts/db/helper.py`.
+- One file: `scripts/agent/services/models.py`.
 
 ## Assumptions
 - No consumer outside the repository: the modules are internal to the deployed `scripts/` tree.
@@ -18,14 +18,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/db/helper.py`
+`scripts/agent/services/models.py`
 ### Procedure
-- Delete `coalesce_str` from `scripts/db/helper.py` (REQ-001).
+- Delete `PurgeCounts` from `scripts/agent/services/models.py` (REQ-002).
 ### Method
-- No caller.
+- It re-exports a type that is removed.
 ### Details
-- No caller.
-- `REQ-001`: Delete `DocumentRow` and `PurgeCounts` from `db.models` and `coalesce_str` from `db.helper`.
+- It re-exports a type that is removed.
+- `REQ-002`: Delete the `PurgeCounts` import and `__all__` entry from `agent/services/models.py` and update its module docstring.
 - `REQ-003`: No reference to the three names remains and behavior is unchanged.
 
 ## Compatibility considerations
@@ -57,9 +57,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-170540 | 20261223-170540 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-170540 | 20261223-170540 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-170540 | 20261223-170540 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -73,10 +73,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`, `REQ-003`
+- **Requirement ID**: `REQ-002`, `REQ-003`
 - **Source issue**: issues/20261223-004409_dbref010_unused-db-symbols.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-024448_dbref010_unused-db-symbols.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-164157
-- **Related target files**: `scripts/db/helper.py`
+- **Related target files**: `scripts/agent/services/models.py`

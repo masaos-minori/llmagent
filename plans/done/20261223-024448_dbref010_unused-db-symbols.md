@@ -104,9 +104,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Drop PurgeCounts re-export | In Progress | — | — |  |
-| 2 | Delete the three symbols | In Progress | — | — |  |
-| 3 | Run the checks | In Progress | — | — |  |
+| 1 | Drop PurgeCounts re-export | Completed | — | 20261223-170540 |  |
+| 2 | Delete the three symbols | Completed | — | 20261223-170540 |  |
+| 3 | Run the checks | Completed | — | 20261223-170540 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -116,9 +116,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-164157_01_scripts_agent_services_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-164157_02_scripts_db_models.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261223-164157_03_scripts_db_helper.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-164157_01_scripts_agent_services_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-164157_02_scripts_db_models.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261223-164157_03_scripts_db_helper.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
