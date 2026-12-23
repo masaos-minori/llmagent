@@ -367,7 +367,8 @@ the key inventory is in [mcp_06_01](../22_mcp/mcp_06_01_configuration-file-inven
 fingerprint gate compares the database shape against that canonical DDL.
 
 - Columns: `idempotency_key` (TEXT PK), `task_id` (TEXT NOT NULL), `tool` (TEXT NOT NULL),
-  `state` (TEXT NOT NULL, CHECK `pending|completed|failed|interrupted`), `retry_class`
+  `state` (TEXT NOT NULL, CHECK `pending|dispatch_starting|dispatched|response_received|completed|failed|interrupted|outcome_unknown|reconciliation_required`,
+  the vocabulary `TOOL_CALL_STATES` in `scripts/agent/workflow/models.py`), `retry_class`
   (TEXT NOT NULL), `args_hash` (TEXT NOT NULL, populated by the recording write path; it is the
   value replay-directive reconstruction matches a reissued call against at turn entry),
   `created_at` / `updated_at` (REAL NOT NULL).
@@ -375,24 +376,28 @@ fingerprint gate compares the database shape against that canonical DDL.
 
 Operational notes:
 
-- Every dispatched call writes one row: `pending` before the executor runs, finalized to
-  `completed` or `failed` once the result row exists. A call aborted by a `BaseException` never
-  reaches the finalize step, so its row stays `pending`.
+- A dispatched call writes one row (a preview call writes none) that moves `pending` →
+  `dispatch_starting` → `dispatched` → `response_received` → `completed` or `failed`.
+  `response_received` is entered only when a response arrived. A request that was sent and ended in
+  an error stays at its dispatch-stage state, and a call aborted by a `BaseException` stays at the
+  last state it reached.
 - Timestamps are REAL epoch seconds (wall-clock), unlike the ISO-8601 TEXT columns of the older
   workflow tables; consumers must not assume a single timestamp format across workflow tables
   (see db_02 section 7b).
 - Stale-pending classification: `classify_stale_pending` covers the rows of every task that shares
-  the current task's non-empty `session_id`, plus the current task's own rows. It transitions a
-  `pending` row to `interrupted` when the row is older than the Agent-side
-  `AgentConfig.pending_timeout_minutes`, or at once when another, already ended task left it, inside
-  a WHERE-guarded UPDATE, idempotent on re-run. An offered row still `interrupted` after a completed
+  the current task's non-empty `session_id`, plus the current task's own rows. A row is stale when it
+  is older than the Agent-side `AgentConfig.pending_timeout_minutes`, or at once when another,
+  already ended task left it. A stale `pending` or `dispatch_starting` row becomes `interrupted`; a
+  stale `dispatched` or `response_received` row becomes `outcome_unknown`, which is never replayed,
+  unless the call-state resolver establishes another state. Each transition is a WHERE-guarded
+  UPDATE, idempotent on re-run. An offered row still `interrupted` after a completed
   turn moves to `reconciliation_required`. The rows it transitions are surfaced to the next LLM
   turn as a control message (see
   [agent_04_03](../23_agent/agent_04_03_state-and-persistence-platform-databases.md)). This
   workflow-side classification is separate from the store-side read-time classification described
   above, and it is the agent-side timeout that `config/agent.toml` supplies.
 - A `tool_call_state` row and a dedup-store row for one call describe the same in-flight fact
-  from two owners: the workflow consumes the stale pending row, while the attempt history keeps
+  from two owners: the workflow consumes the stale row, while the attempt history keeps
   the human- and LLM-facing account of the decision.
 
 ## Execution snapshot
