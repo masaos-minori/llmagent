@@ -38,7 +38,11 @@ from mcp_servers.dispatch import (
 from mcp_servers.execution_context import ExecutionContext, ExecutionContextError
 from mcp_servers.health_response import dedup_health_details
 from mcp_servers.mdq.audit_target import extract_audit_target
-from mcp_servers.mdq.health_check import _collect_dependencies, check_health
+from mcp_servers.mdq.health_check import (
+    build_posture_from_probe,
+    check_health,
+    probe_dependencies,
+)
 from mcp_servers.mdq.mdq_capacity import MdqCapacitySampler
 from mcp_servers.mdq.mdq_error_codes import TOOL_DISABLED, code_for_exception
 from mcp_servers.mdq.mdq_models import (
@@ -57,10 +61,14 @@ from mcp_servers.mdq.mdq_models import (
     SearchDocsRequest,
     StatsRequest,
 )
-from mcp_servers.mdq.mdq_security_validation import build_mdq_posture
+from mcp_servers.mdq.mdq_security_validation import MDQ_SERVER_KEY
 from mcp_servers.mdq.mdq_service import MdqService
 from mcp_servers.mdq.mdq_tools import TOOL_LIST
-from mcp_servers.mdq.startup_config import StartupConfig, load_startup_config
+from mcp_servers.mdq.startup_config import (
+    MDQ_CONFIG_FILE,
+    StartupConfig,
+    load_startup_config,
+)
 from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool, ToolArgs
 from mcp_servers.server import (
     MCPServer,
@@ -90,21 +98,10 @@ _service: MdqService = MdqService(_cfg)
 _capacity: MdqCapacitySampler = MdqCapacitySampler(_cfg)
 
 # Build the MDQ security posture once at import from the shared startup result (REQ-007).
-# `_collect_dependencies()` supplies the probe facts the posture judges, so the gate and the
+# `probe_dependencies()` supplies the probe facts the posture judges, so the gate and the
 # /health body read the same probe result and cannot disagree. The gate fails closed at startup
 # when the posture is not validated.
-(
-    _deps,
-    _details,
-    _startup,
-    _db_file_present,
-    _schema_error,
-    _schema_checked,
-    _index_stats,
-) = _collect_dependencies(_cfg)
-_security_posture: SecurityPosture = build_mdq_posture(
-    _cfg, _db_file_present, _schema_error, _schema_checked, _index_stats
-)
+_security_posture: SecurityPosture = build_posture_from_probe(probe_dependencies(_cfg))
 
 
 def _mdq_tool_availability(tool_name: str) -> tuple[bool, str]:
@@ -447,7 +444,7 @@ async def list_tools(
         annotated.append({**tool, "enabled": enabled, "disabled_reason": reason})
     return build_tools_response(
         cast("list[McpTool]", annotated),
-        "mdq",
+        MDQ_SERVER_KEY,
         include_disabled=include_disabled,
         disabled_code=disabled_code,
     )
@@ -569,10 +566,10 @@ class MdqMCPServer(MCPServer):
     server_version = "1.0.0"
     http_host = "127.0.0.1"
     http_port = 8013
-    own_config_file = "mdq_mcp_server.toml"
+    own_config_file = MDQ_CONFIG_FILE
     app_module = "mcp_servers.mdq.mdq_server:app"
     mcp_tools = TOOL_LIST
-    server_key = "mdq"
+    server_key = MDQ_SERVER_KEY
 
     async def dispatch(
         self,
@@ -593,8 +590,9 @@ class MdqMCPServer(MCPServer):
 
 # Attach the common Bearer authentication middleware. allowed_dirs path authorization
 # is applied afterwards, inside the service, and does not replace authentication.
-require_auth_token("mdq-mcp", "MCP_MDQ_AUTH_TOKEN", _cfg.auth_token)
-attach_auth_middleware(app, _cfg.auth_token)
+attach_auth_middleware(
+    app, require_auth_token("mdq-mcp", "MCP_MDQ_AUTH_TOKEN", _cfg.auth_token)
+)
 
 
 def _enforce_posture_gate() -> None:

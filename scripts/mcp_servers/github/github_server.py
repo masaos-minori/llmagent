@@ -1,41 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/mcp_servers/github/github_server.py
-
-GitHub operations MCP server equivalent to @modelcontextprotocol/server-github.
-
-Dependency direction: models -> service -> server_repository/file/issues/pull_requests -> server
-
-Split layout:
-  server_repository.py        — Repository operation routes (6 endpoints)
-  server_file.py              — File operation routes (4 endpoints)
-  server_issues.py            — Issues operation routes (5 endpoints)
-  server_pull_requests.py     — Pull request operation routes (6 endpoints)
-  server.py                   — App, exception handlers, dispatch, MCP integration
-
-Available endpoints:
-  POST /search_repositories    Search repositories
-  POST /get_file_contents      Retrieve file contents from a repository
-  POST /push_files             Push multiple files as a single commit
-  POST /delete_repo_file       Delete a file from a repository
-  POST /list_branches          List branches
-  POST /get_commit             Retrieve details of a specific commit
-  POST /list_issues            List issues
-  POST /get_issue              Retrieve a specific issue
-  POST /create_issue           Create an issue
-  POST /search_issues          Keyword search for issues/PRs
-  POST /list_pull_requests     List pull requests
-  POST /get_pull_request       Retrieve a specific pull request
-  POST /search_pull_requests   Keyword search for pull requests
-  POST /update_pull_request    Update pull request title/body/state
-  POST /merge_pull_request     Merge a pull request
-  POST /list_commits           List commits
-  POST /search_code            Search code
-  POST /create_pull_request    Create a pull request
-  POST /create_branch          Create a branch
-  POST /create_or_update_file  Create or update a file
-  POST /add_issue_comment      Post a comment to an issue
-  GET  /health                 Health check
-"""
+"""scripts/mcp_servers/github/github_server.py — GitHub operations MCP server (GET /health, GET /v1/tools, POST /v1/call_tool)."""
 
 from typing import Any, cast
 
@@ -66,9 +30,15 @@ from mcp_servers.github.exception_handlers import setup_exception_handlers
 from mcp_servers.github.github_models import (
     GitHubConfig,
 )
-from mcp_servers.github.github_models_config import GitHubAppliedAuditError
+from mcp_servers.github.github_models_config import (
+    GITHUB_OWN_CONFIG_FILE,
+    GitHubAppliedAuditError,
+)
 from mcp_servers.github.github_service_dispatch import GitHubService
-from mcp_servers.github.github_service_init import _GITHUB_TOKEN, build_service
+from mcp_servers.github.github_service_init import (
+    build_service,
+    resolve_github_token,
+)
 from mcp_servers.github.github_service_security import (
     bind_call_identity,
     validate_github_security,
@@ -90,10 +60,10 @@ SERVER_NAME = "github-mcp"
 logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 _cfg = GitHubConfig.load()  # noqa: F821
-_service: GitHubService = build_service(_cfg)
+_GITHUB_TOKEN = resolve_github_token()
+_service: GitHubService = build_service(_cfg, _GITHUB_TOKEN)
 
 GITHUB_SERVER_KEY = "github"
-GITHUB_OWN_CONFIG_FILE = "github_mcp_server.toml"
 
 
 def _github_security_view(cfg: GitHubConfig) -> dict[str, object]:
@@ -176,8 +146,9 @@ app = FastAPI(
     description="MCP server equivalent to @modelcontextprotocol/server-github",
 )
 
-require_auth_token("github-mcp", "MCP_GITHUB_AUTH_TOKEN", _cfg.auth_token)
-attach_auth_middleware(app, _cfg.auth_token)
+attach_auth_middleware(
+    app, require_auth_token("github-mcp", "MCP_GITHUB_AUTH_TOKEN", _cfg.auth_token)
+)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -276,7 +247,7 @@ async def list_tools(
     ]
     return build_tools_response(
         cast("list[McpTool]", annotated),
-        "github",
+        GITHUB_SERVER_KEY,
         include_disabled=include_disabled,
         disabled_code=disabled_code,
     )
@@ -362,9 +333,9 @@ class GithubMCPServer(MCPServer):
     server_name = SERVER_NAME
     server_version = "1.0.0"
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
-    server_key = "github"
+    server_key = GITHUB_SERVER_KEY
     http_port = 8006
-    own_config_file = "github_mcp_server.toml"
+    own_config_file = GITHUB_OWN_CONFIG_FILE
     app_module = "mcp_servers.github.github_server:app"
     mcp_tools = TOOL_LIST
 

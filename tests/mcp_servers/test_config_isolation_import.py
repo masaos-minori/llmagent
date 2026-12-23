@@ -191,6 +191,7 @@ def test_importing_one_file_server_does_not_import_its_siblings(
     [
         ("git", "server", "git_server"),
         ("cicd", "server", "cicd_server"),
+        ("github", "server", "github_server"),
         ("mdq", "models", "mdq_models"),
         ("mdq", "tools", "mdq_tools"),
         ("rag_pipeline", "service", "rag_pipeline_service"),
@@ -344,3 +345,66 @@ def test_mcp_servers_never_reference_the_removed_dedup_loader() -> None:
 
     for name in removed:
         assert not hasattr(facade, name), f"facade still exports {name}"
+
+
+def _run_import_probe(
+    statement: str,
+    watched: str,
+    tmp_path: Path,
+    build_env: Callable[..., dict[str, str]],
+    *,
+    tokens: bool,
+) -> bool:
+    """Import `statement` in a fresh interpreter and report whether `watched` is loaded."""
+    extra = {var: "test-token" for var in _TOKEN_VARS} if tokens else {}
+    env = build_env(
+        {
+            **extra,
+            "PYTHONPATH": str(_SCRIPTS),
+            "LLMAGENT_LOG_DIR": str(tmp_path),
+        }
+    )
+    script = f"import sys\n{statement}\nprint('LOADED' if {watched!r} in sys.modules else 'ABSENT')"
+    result = subprocess.run(  # nosec B603 — fixed argv, no shell
+        [sys.executable, "-c", script],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stderr
+    return result.stdout.strip().splitlines()[-1] == "LOADED"
+
+
+def test_github_models_import_needs_no_token_and_skips_the_server(
+    tmp_path: Path,
+    isolated_subprocess_env: Callable[..., dict[str, str]],
+) -> None:
+    loaded = _run_import_probe(
+        "import mcp_servers.github.github_models",
+        "mcp_servers.github.github_server",
+        tmp_path,
+        isolated_subprocess_env,
+        tokens=False,
+    )
+    assert loaded is False
+
+
+@pytest.mark.parametrize(("entry", "target", "config_file"), _ONCE_SERVERS)
+def test_importing_the_parent_package_does_not_import_the_server_module(
+    entry: str,
+    target: str,
+    config_file: str,
+    tmp_path: Path,
+    isolated_subprocess_env: Callable[..., dict[str, str]],
+) -> None:
+    parent = target.rpartition(".")[0]
+    loaded = _run_import_probe(
+        f"import {parent}",
+        target,
+        tmp_path,
+        isolated_subprocess_env,
+        tokens=True,
+    )
+    assert loaded is False, f"importing {parent} loaded {target}"

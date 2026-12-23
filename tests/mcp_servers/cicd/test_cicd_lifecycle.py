@@ -1,7 +1,7 @@
 """tests/mcp_servers/cicd/test_cicd_lifecycle.py
 
-Lifecycle contract tests for scripts/mcp_servers/cicd/cicd_service_init.py and the
-scripts/mcp_servers/cicd/cicd_server.py lifespan (REQ-008, REQ-003, AC-6).
+Lifecycle contract tests for the `build_service` factory and the lifespan of
+scripts/mcp_servers/cicd/cicd_server.py (REQ-008, REQ-003, AC-6).
 
 `build_service()` receives the HTTP client from its caller and never creates one, so the
 lifespan is the single owner. These pin test injection through the same parameter, that
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import gc
+import logging
 import weakref
 from collections.abc import Callable, Generator
 
@@ -21,11 +22,11 @@ import pytest
 from fastapi.testclient import TestClient
 from mcp_servers.cicd import cicd_server
 from mcp_servers.cicd.cicd_models import CicdConfig
+from mcp_servers.cicd.cicd_server import build_service
 from mcp_servers.cicd.cicd_service_github_actions_composite import (
     GitHubActionsCompositeBackend,
 )
 from mcp_servers.cicd.cicd_service_guards import ProbeOutcome
-from mcp_servers.cicd.cicd_service_init import build_service
 from shared.security.result_dto import (
     REASON_AUTH_TOKEN_MISSING,
     REASON_DEPENDENCY_UNREACHABLE,
@@ -141,7 +142,8 @@ def test_missing_credential_keeps_the_rate_limit_warning(
 ) -> None:
     """A service built without an effective credential still warns about the rate limit."""
     monkeypatch.delenv(_ENV_VAR, raising=False)
-    build_service(_cfg(""), client)
+    with caplog.at_level(logging.WARNING, logger="mcp_servers.cicd.cicd_server"):
+        build_service(_cfg(""), client)
     assert "60 req/hr" in caplog.text
 
 
@@ -164,6 +166,42 @@ class TestLifespanOwnership:
             assert service._backend._workflow._http is http
             assert test_client.get("/v1/tools").status_code == 200
         assert http.is_closed
+
+    def test_client_is_closed_when_the_service_build_fails(
+        self, monkeypatch: pytest.MonkeyPatch, lifespan_state: None
+    ) -> None:
+        def failing_build(cfg: CicdConfig, http: httpx.AsyncClient) -> object:
+            raise RuntimeError("build failed")
+
+        monkeypatch.setattr(cicd_server, "build_service", failing_build)
+
+        async def enter() -> None:
+            async with cicd_server._lifespan(cicd_server.app):
+                pass
+
+        with pytest.raises(RuntimeError, match="build failed"):
+            asyncio.run(enter())
+        assert cicd_server._http_client is not None
+        assert cicd_server._http_client.is_closed
+
+    def test_client_is_closed_when_the_probe_raises_a_non_http_error(
+        self, monkeypatch: pytest.MonkeyPatch, lifespan_state: None
+    ) -> None:
+        async def failing_probe(
+            cfg: CicdConfig, http: httpx.AsyncClient, effective_credential: str
+        ) -> ProbeOutcome:
+            raise RuntimeError("probe failed")
+
+        monkeypatch.setattr(cicd_server, "run_read_permission_probe", failing_probe)
+
+        async def enter() -> None:
+            async with cicd_server._lifespan(cicd_server.app):
+                pass
+
+        with pytest.raises(RuntimeError, match="probe failed"):
+            asyncio.run(enter())
+        assert cicd_server._http_client is not None
+        assert cicd_server._http_client.is_closed
 
     def test_probe_outcome_is_stored_for_health(
         self, monkeypatch: pytest.MonkeyPatch, lifespan_state: None

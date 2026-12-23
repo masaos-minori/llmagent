@@ -36,10 +36,9 @@ from shared.security.startup_flow import (
 )
 
 from mcp_servers.mdq.mdq_tools import TOOL_LIST
-from mcp_servers.mdq.startup_config import StartupConfig
+from mcp_servers.mdq.startup_config import MDQ_CONFIG_FILE, StartupConfig
 
 MDQ_SERVER_KEY = "mdq"
-MDQ_OWN_CONFIG_FILE = "mdq_mcp_server.toml"
 
 
 _MDQ_SCALAR_SETTINGS: tuple[str, ...] = (
@@ -83,7 +82,7 @@ def _mdq_config_view(startup: StartupConfig) -> dict[str, object]:
     """
     allowed_dirs = configured_allowed_dirs(startup)
     view: dict[str, object] = {
-        OWN_CONFIG_FILE_VIEW_KEY: MDQ_OWN_CONFIG_FILE,
+        OWN_CONFIG_FILE_VIEW_KEY: MDQ_CONFIG_FILE,
         "auth_token_present": bool(startup.auth_token),
         "db_path_present": bool(startup.db_path),
         "allowed_dirs_count": len(allowed_dirs),
@@ -260,7 +259,7 @@ def build_mdq_posture(
     """
     return run_startup_validation(
         MDQ_SERVER_KEY,
-        own_config_file=MDQ_OWN_CONFIG_FILE,
+        own_config_file=MDQ_CONFIG_FILE,
         config_view=_mdq_config_view(startup),
         auth_token=startup.auth_token,
         declared_tools=tuple(tool["name"] for tool in TOOL_LIST),

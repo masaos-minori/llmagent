@@ -111,8 +111,8 @@ Path B (four files). Architecture, dependency and operational analyses: no impor
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Docstring edits | Pending | — | — | |
-| 2 | Baseline, gates, deploy hand-off | Pending | — | — | |
+| 1 | Docstring edits | Completed | — | 20261223-160141 |  |
+| 2 | Baseline, gates, deploy hand-off | Completed | — | 20261223-160141 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -122,7 +122,10 @@ Path B (four files). Architecture, dependency and operational analyses: no impor
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-160004_1_scripts_mcp_servers_github___init__.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-160004_2_scripts_mcp_servers_github_github_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-160004_3_scripts_mcp_servers_github_github_tools.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-160004_4_tools_check_docstrings_baseline.txt.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -143,3 +146,5 @@ Path B (four files). Architecture, dependency and operational analyses: no impor
 | REQ-001 | Required Changes: correct or remove each layout block | `scripts/mcp_servers/github/github_tools.py` | 1 | AC-1, AC-3 | `tests/mcp_servers/github/test_github_tool_schema.py` | Explicit in issue |
 | REQ-002 | Verification note on the comment's file names | `scripts/mcp_servers/github/github_tools.py` | 1 | AC-1, AC-3 | `tests/mcp_servers/github/test_github_tool_schema.py` | Derived from confirmed evidence |
 | REQ-003 | Required Changes: baseline row | `tools/check_docstrings_baseline.txt` | 2 | AC-4 | docstring checker | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-160004 -->

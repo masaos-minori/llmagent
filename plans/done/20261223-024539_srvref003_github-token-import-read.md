@@ -116,10 +116,10 @@ Consumer scan (`rg`, checked in Step 3): `build_service` of this package has one
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Public resolver and typed factory | Pending | — | — | |
-| 2 | Resolve once in the server | Pending | — | — | |
-| 3 | Update factory tests | Pending | — | — | |
-| 4 | Run the checks | Pending | — | — | |
+| 1 | Public resolver and typed factory | Completed | — | 20261223-160345 |  |
+| 2 | Resolve once in the server | Completed | — | 20261223-160345 |  |
+| 3 | Update factory tests | Completed | — | 20261223-160345 |  |
+| 4 | Run the checks | Completed | — | 20261223-160345 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -129,7 +129,8 @@ Consumer scan (`rg`, checked in Step 3): `build_service` of this package has one
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-160203_1_scripts_mcp_servers_github_github_service_init.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-160203_2_scripts_mcp_servers_github_github_server.py.md | 2,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -151,3 +152,5 @@ Consumer scan (`rg`, checked in Step 3): `build_service` of this package has one
 | REQ-004 | Issue Constraints | `scripts/mcp_servers/github/github_server.py` | 2, 4 | AC-1, AC-3 | `tests/mcp_servers/github/test_github_server_endpoints.py`, `tests/mcp_servers/github/test_github_health_posture.py` | Explicit in issue |
 | REQ-001 | Issue Required Changes | `tests/mcp_servers/github/test_service_init.py` | 3 | AC-2 | `tests/mcp_servers/github/test_service_init.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Acceptance Criteria | `tests/mcp_servers/github/test_service_init.py` | 3 | AC-2 | `tests/mcp_servers/github/test_service_init.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-160203 -->

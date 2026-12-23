@@ -96,8 +96,8 @@ Path A: two files, no interface change. `async with` is chosen over widening the
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add two tests | Pending | — | — | |
-| 2 | Use async with | Pending | — | — | |
+| 1 | Add two tests | Completed | — | 20261223-161411 |  |
+| 2 | Use async with | Completed | — | 20261223-161411 |  |
 | 3 | Run the checks | Pending | — | — | |
 
 ### Blocker Log
@@ -108,7 +108,7 @@ Path A: two files, no interface change. `async with` is chosen over widening the
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-161309_2_scripts_mcp_servers_cicd_cicd_server.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -127,3 +127,5 @@ Path A: two files, no interface change. `async with` is chosen over widening the
 | REQ-001 | Issue Acceptance Criteria | `tests/mcp_servers/cicd/test_cicd_lifecycle.py` | 1 | AC-1 | `tests/mcp_servers/cicd/test_cicd_lifecycle.py` | Explicit in issue |
 | REQ-001 | Issue Acceptance Criteria | `scripts/mcp_servers/cicd/cicd_server.py` | 2, 3 | AC-1, AC-2 | `tests/mcp_servers/cicd/test_cicd_lifecycle.py` | Explicit in issue |
 | REQ-002 | Issue Constraints | `scripts/mcp_servers/cicd/cicd_server.py` | 2, 3 | AC-1, AC-2 | `tests/mcp_servers/cicd/test_cicd_lifecycle.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-161309 -->

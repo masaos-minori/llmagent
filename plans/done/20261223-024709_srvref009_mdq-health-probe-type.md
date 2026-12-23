@@ -103,8 +103,8 @@ Path A: three files, internal to the mdq package; the probe function was private
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retarget the config test | Pending | — | — | |
-| 2 | Dataclass, helper and server | Pending | — | — | |
+| 1 | Retarget the config test | Completed | — | 20261223-161248 |  |
+| 2 | Dataclass, helper and server | Completed | — | 20261223-161248 |  |
 | 3 | Run the checks | Pending | — | — | |
 
 ### Blocker Log
@@ -115,7 +115,9 @@ Path A: three files, internal to the mdq package; the probe function was private
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-161046_1_tests_mcp_servers_mdq_test_mdq_config_error_degradation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-161046_2_scripts_mcp_servers_mdq_health_check.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261223-161046_3_scripts_mcp_servers_mdq_mdq_server.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -137,3 +139,5 @@ Path A: three files, internal to the mdq package; the probe function was private
 | REQ-003 | Issue Constraints | `scripts/mcp_servers/mdq/health_check.py` | 2, 3 | AC-1, AC-2 | `tests/mcp_servers/mdq/test_mdq_health.py`, `tests/mcp_servers/mdq/test_mdq_health_posture.py` | Explicit in issue |
 | REQ-002 | Issue Required Changes | `scripts/mcp_servers/mdq/mdq_server.py` | 2 | AC-1, AC-2 | `tests/mcp_servers/mdq/test_mdq_health_posture.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Constraints | `scripts/mcp_servers/mdq/mdq_server.py` | 2 | AC-1, AC-2 | `tests/mcp_servers/mdq/test_mdq_health_posture.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-161046 -->

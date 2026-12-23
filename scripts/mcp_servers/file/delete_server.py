@@ -40,6 +40,7 @@ from mcp_servers.file.common import (
     setup_exception_handlers,
 )
 from mcp_servers.file.delete_models import (
+    FILE_DELETE_OWN_CONFIG_FILE,
     FileDeleteConfig,
 )
 from mcp_servers.file.delete_service import (
@@ -66,7 +67,6 @@ _cfg = FileDeleteConfig.load()
 _service: DeleteFileService = build_service(_cfg)
 
 FILE_DELETE_SERVER_KEY = "file_delete"
-FILE_DELETE_OWN_CONFIG_FILE = "file_delete_mcp_server.toml"
 
 
 def _delete_security_view(cfg: FileDeleteConfig) -> dict[str, object]:
@@ -109,8 +109,12 @@ app = FastAPI(
     description="MCP server for delete filesystem operations",
 )
 
-require_auth_token("file-delete-mcp", "MCP_FILE_DELETE_AUTH_TOKEN", _cfg.auth_token)
-attach_auth_middleware(app, _cfg.auth_token)
+attach_auth_middleware(
+    app,
+    require_auth_token(
+        "file-delete-mcp", "MCP_FILE_DELETE_AUTH_TOKEN", _cfg.auth_token
+    ),
+)
 
 setup_exception_handlers(app)
 
@@ -267,7 +271,7 @@ class FileDeleteMCPServer(MCPServer):
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
     server_key = FILE_DELETE_SERVER_KEY
     http_port = 8008
-    own_config_file = "file_delete_mcp_server.toml"
+    own_config_file = FILE_DELETE_OWN_CONFIG_FILE
     app_module = "mcp_servers.file.delete_server:app"
     mcp_tools = TOOL_LIST
 

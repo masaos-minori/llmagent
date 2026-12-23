@@ -28,7 +28,7 @@ from mcp_servers.file.common import (
     availability_flags,
     setup_exception_handlers,
 )
-from mcp_servers.file.read_models import FileReadConfig
+from mcp_servers.file.read_models import FILE_READ_OWN_CONFIG_FILE, FileReadConfig
 from mcp_servers.file.read_security import validate_file_read_security
 from mcp_servers.file.read_service import ReadFileService, build_service
 from mcp_servers.file.read_tools import TOOL_LIST
@@ -49,7 +49,6 @@ _cfg = FileReadConfig.load()
 _service: ReadFileService = build_service(_cfg)
 
 FILE_READ_SERVER_KEY = "file_read"
-FILE_READ_OWN_CONFIG_FILE = "file_read_mcp_server.toml"
 
 
 def _read_security_view(cfg: FileReadConfig) -> dict[str, object]:
@@ -93,8 +92,10 @@ app = FastAPI(
     description="MCP server for read-only filesystem operations",
 )
 
-require_auth_token("file-read-mcp", "MCP_FILE_READ_AUTH_TOKEN", _cfg.auth_token)
-attach_auth_middleware(app, _cfg.auth_token)
+attach_auth_middleware(
+    app,
+    require_auth_token("file-read-mcp", "MCP_FILE_READ_AUTH_TOKEN", _cfg.auth_token),
+)
 
 setup_exception_handlers(app)
 
@@ -186,7 +187,7 @@ class FileReadMCPServer(MCPServer):
     server_key = FILE_READ_SERVER_KEY
     server_version = "1.0.0"
     http_port = 8005
-    own_config_file = "file_read_mcp_server.toml"
+    own_config_file = FILE_READ_OWN_CONFIG_FILE
     app_module = "mcp_servers.file.read_server:app"
     mcp_tools = TOOL_LIST
 

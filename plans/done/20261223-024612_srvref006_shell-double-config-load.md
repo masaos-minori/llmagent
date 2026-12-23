@@ -106,9 +106,9 @@ Consumer scan (`rg`, checked in Step 3): `shell_server.py` and `test_shell_mcp_s
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retarget and add tests | Pending | — | — | |
-| 2 | Add build_shell_policy | Pending | — | — | |
-| 3 | Run the checks | Pending | — | — | |
+| 1 | Retarget and add tests | Completed | — | 20261223-160528 |  |
+| 2 | Add build_shell_policy | Completed | — | 20261223-160528 |  |
+| 3 | Run the checks | Completed | — | 20261223-160528 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -118,7 +118,8 @@ Consumer scan (`rg`, checked in Step 3): `shell_server.py` and `test_shell_mcp_s
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-160405_2_scripts_mcp_servers_shell_shell_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-160405_3_scripts_mcp_servers_shell_shell_server.py.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,3 +140,5 @@ Consumer scan (`rg`, checked in Step 3): `shell_server.py` and `test_shell_mcp_s
 | REQ-001 | Issue Acceptance Criteria | `scripts/mcp_servers/shell/shell_models.py` | 2 | AC-2, AC-3 | `tests/mcp_servers/shell/test_shell_mcp_service.py` | Explicit in issue |
 | REQ-002 | Issue Acceptance Criteria | `scripts/mcp_servers/shell/shell_server.py` | 2, 3 | AC-1, AC-4 | `tests/mcp_servers/shell/test_shell_server_endpoints.py` | Explicit in issue |
 | REQ-003 | Issue Constraints | `scripts/mcp_servers/shell/shell_server.py` | 2, 3 | AC-1, AC-4 | `tests/mcp_servers/shell/test_shell_server_endpoints.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-160405 -->

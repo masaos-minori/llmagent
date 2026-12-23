@@ -4,7 +4,8 @@ from typed configuration.
 
 Produces:
   build_client(token, connect_timeout_sec, read_timeout_sec) → Github
-  build_service(cfg) → GitHubService
+  resolve_github_token() → str
+  build_service(cfg, token) → GitHubService
 
 The client is built per service, not at import time: there is no module-level
 `_gh` singleton. Library retry is disabled so a write is sent at most once per
@@ -13,13 +14,22 @@ call (mcpai006 REQ-002); reads rely on the Agent transport's safe read retry.
 Import from here:  from mcp_servers.github.github_service_init import build_service
 """
 
+from __future__ import annotations
+
 import logging
 import os
+from typing import TYPE_CHECKING
 
 from github import Auth, Github
 
-# GITHUB_TOKEN is set via environment variable or config file
-_GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+if TYPE_CHECKING:
+    from mcp_servers.github.github_models_config import GitHubConfig
+    from mcp_servers.github.github_service_dispatch import GitHubService
+
+
+def resolve_github_token() -> str:
+    """Return the GitHub credential; the `GITHUB_TOKEN` environment variable is the only source."""
+    return os.environ.get("GITHUB_TOKEN", "")
 
 
 def build_client(
@@ -46,11 +56,11 @@ def build_client(
     return gh
 
 
-def build_service(cfg):
-    """Construct a GitHubService from a typed config object."""
+def build_service(cfg: GitHubConfig, token: str) -> GitHubService:
+    """Construct a GitHubService from a typed config object and the resolved token."""
     from mcp_servers.github.github_service_dispatch import GitHubService
 
     return GitHubService(
-        gh=build_client(_GITHUB_TOKEN, cfg.connect_timeout_sec, cfg.read_timeout_sec),
+        gh=build_client(token, cfg.connect_timeout_sec, cfg.read_timeout_sec),
         cfg=cfg,
     )

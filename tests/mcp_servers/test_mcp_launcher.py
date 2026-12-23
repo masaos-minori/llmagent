@@ -100,6 +100,26 @@ def test_static_scan_resolves_imported_constant_server_name(
     assert meta.class_name == "AliasServer"
 
 
+def test_static_scan_resolves_imported_constant_own_config_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    registry = _scan_synthetic_servers(
+        tmp_path,
+        monkeypatch,
+        {
+            "cfgmod/models.py": 'CFG_OWN_CONFIG_FILE: str = "cfg_mcp_server.toml"\n',
+            "cfgmod/cfg_server.py": (
+                "from mcp_servers.cfgmod.models import CFG_OWN_CONFIG_FILE\n\n"
+                "class CfgServer(MCPServer):\n"
+                '    server_name = "cfg-mcp"\n'
+                "    http_port = 9104\n"
+                "    own_config_file = CFG_OWN_CONFIG_FILE\n"
+            ),
+        },
+    )
+    assert registry["cfg"].own_config_file == "cfg_mcp_server.toml"
+
+
 def test_static_scan_skips_unresolved_name_server_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -69,10 +69,11 @@ from mcp_servers.shell.shell_audit_details import (
 from mcp_servers.shell.shell_error_codes import AUDIT_UNAVAILABLE, code_for_exception
 from mcp_servers.shell.shell_models import (
     _COMMAND_ARG_CONTRACT,
+    SHELL_OWN_CONFIG_FILE,
     ShellAuthorizationError,
     ShellConfig,
     ShellValidationError,
-    load_shell_policy,
+    build_shell_policy,
 )
 from mcp_servers.shell.shell_outcome_mapping import CODE_OUTCOME
 from mcp_servers.shell.shell_service import (
@@ -86,13 +87,12 @@ SERVER_NAME = "shell-mcp"
 logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 SHELL_SERVER_KEY = "shell"
-SHELL_OWN_CONFIG_FILE = "shell_mcp_server.toml"
 # The capability the tool catalog names for shell (`config/tool_catalog.toml`), so the state the
 # server reports is the state the Agent's startup proof reads.
 SHELL_CAPABILITY = "shell.execution"
 
 _cfg: ShellConfig = ShellConfig.load()
-_service: ShellService = build_service(load_shell_policy())
+_service: ShellService = build_service(build_shell_policy(_cfg))
 
 
 def _shell_security_view(cfg: ShellConfig) -> dict[str, object]:
@@ -235,8 +235,9 @@ app = FastAPI(
     description="MCP server for sandboxed shell command execution",
 )
 
-require_auth_token("shell-mcp", "MCP_SHELL_AUTH_TOKEN", _cfg.auth_token)
-attach_auth_middleware(app, _cfg.auth_token)
+attach_auth_middleware(
+    app, require_auth_token("shell-mcp", "MCP_SHELL_AUTH_TOKEN", _cfg.auth_token)
+)
 
 
 def _error_body(exc: BaseException) -> dict[str, str]:
@@ -323,7 +324,7 @@ async def list_tools(
     ]
     return build_tools_response(
         cast("list[McpTool]", annotated),
-        "shell",
+        SHELL_SERVER_KEY,
         include_disabled=include_disabled,
         disabled_code=disabled_code,
     )
@@ -435,9 +436,9 @@ class ShellMCPServer(MCPServer):
     server_name = SERVER_NAME
     server_version = "1.0.0"
     # The key this process's audit client stamps as its `service`.
-    server_key = "shell"
+    server_key = SHELL_SERVER_KEY
     http_port = 8009
-    own_config_file = "shell_mcp_server.toml"
+    own_config_file = SHELL_OWN_CONFIG_FILE
     app_module = "mcp_servers.shell.shell_server:app"
     mcp_tools = TOOL_LIST
 

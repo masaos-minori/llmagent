@@ -49,6 +49,9 @@ _SHELL_SYNTAX_CHARS: Final[frozenset[str]] = frozenset(";|&<>()$`\\\"'")
 _MAX_CONTROL_CODEPOINT: Final[int] = 0x1F
 
 
+SHELL_OWN_CONFIG_FILE = "shell_mcp_server.toml"
+
+
 class ShellAuthorizationError(RuntimeError):
     """Raised when a command/cwd/permission policy check fails (HTTP 403).
 
@@ -251,7 +254,7 @@ class ShellConfig:
         value, or a negative number is refused as a contract violation, so an explicit invalid
         value is never silently defaulted. The declared key set rejects an unknown key by name.
         """
-        section = "shell_mcp_server.toml"
+        section = SHELL_OWN_CONFIG_FILE
         reject_removed_keys(d, ("audit_log_path",), section=section)
         reject_unknown_keys(d, _SHELL_CONFIG_KEYS, section=section)
         return cls(
@@ -276,7 +279,7 @@ class ShellConfig:
     @classmethod
     def load(cls) -> ShellConfig:
         """Load from shell_mcp_server.toml; raises on failure (fail-fast)."""
-        return cls.from_dict(ConfigLoader().load("shell_mcp_server.toml"))
+        return cls.from_dict(ConfigLoader().load(SHELL_OWN_CONFIG_FILE))
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -284,9 +287,8 @@ class ShellConfig:
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-def load_shell_policy() -> ShellPolicy:
-    """Build ShellPolicy from shell_mcp_server.toml via ShellConfig."""
-    cfg = ShellConfig.load()
+def build_shell_policy(cfg: ShellConfig) -> ShellPolicy:
+    """Build the enforced ShellPolicy from an already loaded ShellConfig."""
     return ShellPolicy(
         allowed_commands=frozenset(cfg.command_allowlist),
         cwd_allowed_dirs=tuple(cfg.shell_cwd_allowed_dirs),

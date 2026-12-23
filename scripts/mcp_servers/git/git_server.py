@@ -61,6 +61,7 @@ from mcp_servers.git.errors import (
     WriteOutcomeError,
 )
 from mcp_servers.git.git_models import (
+    GIT_OWN_CONFIG_FILE,
     GitConfig,
 )
 from mcp_servers.git.git_security import (
@@ -90,7 +91,6 @@ _cfg = GitConfig.load()
 _service = build_service(_cfg)
 
 GIT_SERVER_KEY = "git"
-GIT_OWN_CONFIG_FILE = "git_mcp_server.toml"
 
 
 def _git_security_view(cfg: GitConfig) -> dict[str, object]:
@@ -589,10 +589,10 @@ class GitMCPServer(MCPServer):
     server_name = SERVER_NAME
     server_version = "1.0.0"
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
-    server_key = "git"
+    server_key = GIT_SERVER_KEY
     http_host = "127.0.0.1"
     http_port = 8014
-    own_config_file = "git_mcp_server.toml"
+    own_config_file = GIT_OWN_CONFIG_FILE
     app_module = "mcp_servers.git.git_server:app"
     mcp_tools = TOOL_LIST
 

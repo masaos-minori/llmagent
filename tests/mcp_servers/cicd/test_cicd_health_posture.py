@@ -125,6 +125,15 @@ class TestPosturePublication:
     ) -> None:
         assert _published_checks(client)["server.backend_available"] == "not_applicable"
 
+    def test_posture_build_ignores_the_service_backend(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The builder passes no backend, so a service without `_backend` changes nothing."""
+        monkeypatch.setattr(cicd_server, "_service", object())
+        posture = _posture_with(monkeypatch)
+        statuses = {check.check_id: check.status.value for check in posture.checks}
+        assert statuses["server.backend_available"] == "not_applicable"
+
     def test_shipped_config_validates_only_with_an_effective_credential(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

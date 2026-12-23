@@ -40,6 +40,7 @@ from mcp_servers.execution_context import ExecutionContext, ExecutionContextErro
 from mcp_servers.health_response import dedup_health_details, make_health_response
 from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool, ToolArgs
 from mcp_servers.rag_pipeline.rag_pipeline_models import (
+    RAG_PIPELINE_OWN_CONFIG_FILE,
     RagPipelineConfig,
     RagPipelineServiceError,
 )
@@ -72,7 +73,6 @@ logger = Logger(__name__, server_log_path(SERVER_LOG_STEM))
 _cfg: RagPipelineConfig = RagPipelineConfig.load()
 
 RAG_PIPELINE_SERVER_KEY = "rag_pipeline"
-RAG_PIPELINE_OWN_CONFIG_FILE = "rag_pipeline_mcp_server.toml"
 
 
 def _build_security_posture() -> SecurityPosture:
@@ -256,7 +256,7 @@ async def list_tools(
     ]
     return build_tools_response(
         cast("list[McpTool]", annotated),
-        "rag_pipeline",
+        RAG_PIPELINE_SERVER_KEY,
         include_disabled=include_disabled,
         disabled_code=disabled_code,
     )
@@ -352,7 +352,7 @@ class RagPipelineMCPServer(MCPServer):
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
     server_key = RAG_PIPELINE_SERVER_KEY
     http_port = 8010
-    own_config_file = "rag_pipeline_mcp_server.toml"
+    own_config_file = RAG_PIPELINE_OWN_CONFIG_FILE
     app_module = "mcp_servers.rag_pipeline.rag_pipeline_server:app"
     mcp_tools = TOOL_LIST
 

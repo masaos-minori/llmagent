@@ -26,6 +26,9 @@ logger = logging.getLogger(__name__)
 # ──────────────────────────────────────────────────────────────────────────────
 
 
+FILE_WRITE_OWN_CONFIG_FILE = "file_write_mcp_server.toml"
+
+
 @dataclasses.dataclass
 class FileWriteConfig:
     """Typed configuration for the File Write MCP server."""
@@ -49,7 +52,7 @@ class FileWriteConfig:
     @classmethod
     def load(cls) -> FileWriteConfig:
         """Load from file_write_mcp_server.toml; raises on failure (fail-fast)."""
-        return cls.from_dict(ConfigLoader().load("file_write_mcp_server.toml"))
+        return cls.from_dict(ConfigLoader().load(FILE_WRITE_OWN_CONFIG_FILE))
 
 
 # ──────────────────────────────────────────────────────────────────────────────

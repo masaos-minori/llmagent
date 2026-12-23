@@ -25,6 +25,9 @@ logger = logging.getLogger(__name__)
 # ──────────────────────────────────────────────────────────────────────────────
 
 
+FILE_READ_OWN_CONFIG_FILE = "file_read_mcp_server.toml"
+
+
 @dataclasses.dataclass
 class FileReadConfig:
     """Typed configuration for the File Read MCP server."""
@@ -71,7 +74,7 @@ class FileReadConfig:
     @classmethod
     def load(cls) -> FileReadConfig:
         """Load from file_read_mcp_server.toml; raises on failure (fail-fast)."""
-        return cls.from_dict(ConfigLoader().load("file_read_mcp_server.toml"))
+        return cls.from_dict(ConfigLoader().load(FILE_READ_OWN_CONFIG_FILE))
 
 
 # ──────────────────────────────────────────────────────────────────────────────

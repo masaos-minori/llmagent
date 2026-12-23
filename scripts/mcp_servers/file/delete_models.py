@@ -27,6 +27,9 @@ logger = logging.getLogger(__name__)
 # ──────────────────────────────────────────────────────────────────────────────
 
 
+FILE_DELETE_OWN_CONFIG_FILE = "file_delete_mcp_server.toml"
+
+
 @dataclasses.dataclass(frozen=True)
 class FileDeleteConfig:
     """Typed configuration for the File Delete MCP server."""
@@ -46,7 +49,7 @@ class FileDeleteConfig:
     @classmethod
     def load(cls) -> FileDeleteConfig:
         """Load from file_delete_mcp_server.toml; raises on failure (fail-fast)."""
-        return cls.from_dict(ConfigLoader().load("file_delete_mcp_server.toml"))
+        return cls.from_dict(ConfigLoader().load(FILE_DELETE_OWN_CONFIG_FILE))
 
 
 # ──────────────────────────────────────────────────────────────────────────────

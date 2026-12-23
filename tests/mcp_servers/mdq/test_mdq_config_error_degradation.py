@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 import pytest
 from mcp_servers.mdq import mdq_server, startup_config
-from mcp_servers.mdq.health_check import _collect_dependencies
+from mcp_servers.mdq.health_check import probe_dependencies
 from mcp_servers.mdq.startup_config import StartupConfig
 from shared.config_errors import ConfigMissingError, ConfigParseError, ConfigReadError
 from shared.config_field_types import ConfigFieldTypeError
@@ -133,8 +133,6 @@ class TestConsumersDoNotDegradeAConfigError:
             db_path=str(tmp_path / "absent.sqlite"),
             auth_token="test-token",
         )
-        deps, _details, _startup, _present, _schema_error, _checked, _stats = (
-            _collect_dependencies(startup)
-        )
-        assert "config" not in deps
-        assert deps["db_file"] == HEALTH_REASON_SERVER_UNAVAILABLE
+        probe = probe_dependencies(startup)
+        assert "config" not in probe.deps
+        assert probe.deps["db_file"] == HEALTH_REASON_SERVER_UNAVAILABLE

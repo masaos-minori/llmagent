@@ -47,6 +47,7 @@ from shared.security.startup_flow import enforce_posture_gate, run_startup_valid
 from mcp_servers.audit import AuditEmission, audit_failure_count, count_and_report
 from mcp_servers.cicd.cicd_credential import resolve_effective_credential
 from mcp_servers.cicd.cicd_models import (
+    CICD_OWN_CONFIG_FILE,
     EXCEPTION_ERROR_CODES,
     CicdAuthorizationError,
     CicdConfig,
@@ -58,7 +59,11 @@ from mcp_servers.cicd.cicd_models import (
     canonical_repo_key,
 )
 from mcp_servers.cicd.cicd_service_business import CiCdService
-from mcp_servers.cicd.cicd_service_defs import _GITHUB_API_BASE, build_auth_headers
+from mcp_servers.cicd.cicd_service_defs import (
+    _GITHUB_API_BASE,
+    CiBackend,
+    build_auth_headers,
+)
 from mcp_servers.cicd.cicd_service_github_actions import (
     bind_call_identity,
     dispatch_reconciler,
@@ -68,7 +73,6 @@ from mcp_servers.cicd.cicd_service_guards import (
     probe_check,
     validate_cicd_security,
 )
-from mcp_servers.cicd.cicd_service_init import build_service
 from mcp_servers.cicd.cicd_tools import TOOL_LIST
 from mcp_servers.cicd.exception_handlers import setup_exception_handlers
 from mcp_servers.control_api import register_reconciler
@@ -103,7 +107,6 @@ _service: CiCdService | None = None
 _probe_outcome: ProbeOutcome | None = None
 
 CICD_SERVER_KEY = "cicd"
-CICD_OWN_CONFIG_FILE = "cicd_mcp_server.toml"
 
 
 def _cicd_security_view(cfg: CicdConfig) -> dict[str, object]:
@@ -127,10 +130,10 @@ def _build_security_posture() -> SecurityPosture:
     The flow never raises, so a policy violation still produces a posture the Agent can
     read. Only the server-security stage is supplied: the flow's built-in common stage
     covers own-config, auth-token, and published-tool checks, and this module does not
-    re-read cicd_mcp_server.toml or rebuild the service. The gate runs before bind, so the
-    service the lifespan builds does not exist yet here; the backend availability check is
-    reported not_applicable for that stage and the reachability dimension is reported by the
-    lifespan probe.
+    re-read cicd_mcp_server.toml or rebuild the service. The posture is built at import, before
+    the lifespan builds the service, so the backend argument is always `None`: the backend
+    availability check is reported not_applicable for that stage and the reachability dimension
+    is reported by the lifespan probe.
     """
     return run_startup_validation(
         CICD_SERVER_KEY,
@@ -139,7 +142,7 @@ def _build_security_posture() -> SecurityPosture:
         auth_token=_cfg.auth_token,
         declared_tools=tuple(tool["name"] for tool in TOOL_LIST),
         server_checks=lambda: validate_cicd_security(
-            _service._backend if _service is not None else None,
+            None,
             _cfg.repo_allowlist,
             _cfg.workflow_allowlist,
             resolve_effective_credential(_cfg),
@@ -212,19 +215,41 @@ async def run_read_permission_probe(
     return ProbeOutcome(read, REASON_OK, rate_limit)
 
 
+def build_service(cfg: CicdConfig, http: httpx.AsyncClient) -> CiCdService:
+    """Construct a CiCdService from a typed config object and the injected client.
+
+    The HTTP client is injected by the caller (the lifespan owns it), so this factory never
+    creates one and has no shutdown path of its own. Tests inject their own client through the
+    same parameter.
+    """
+    github_token = resolve_effective_credential(cfg)
+    if not github_token:
+        logger.warning(
+            "cicd-mcp: GITHUB_TOKEN is not set; API rate limit will be 60 req/hr",
+        )
+    from mcp_servers.cicd.cicd_service_github_actions_composite import (
+        GitHubActionsCompositeBackend,
+    )
+
+    backend: CiBackend = GitHubActionsCompositeBackend(
+        github_token=github_token,
+        max_log_size_kb=cfg.max_log_size_kb,
+        http=http,
+    )
+    return CiCdService(cfg=cfg, backend=backend)
+
+
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     """Own the shared client, build the service from it, and run the probe (REQ-008, REQ-003)."""
     global _http_client, _service, _probe_outcome
-    _http_client = httpx.AsyncClient(timeout=30.0)
-    _service = build_service(_cfg, _http_client)
-    _probe_outcome = await run_read_permission_probe(
-        _cfg, _http_client, resolve_effective_credential(_cfg)
-    )
-    try:
+    async with httpx.AsyncClient(timeout=30.0) as http_client:
+        _http_client = http_client
+        _service = build_service(_cfg, http_client)
+        _probe_outcome = await run_read_permission_probe(
+            _cfg, http_client, resolve_effective_credential(_cfg)
+        )
         yield
-    finally:
-        await _http_client.aclose()
 
 
 app = FastAPI(
@@ -344,7 +369,7 @@ async def list_tools(
     ]
     return build_tools_response(
         cast("list[McpTool]", annotated),
-        "cicd",
+        CICD_SERVER_KEY,
         include_disabled=include_disabled,
         disabled_code=disabled_code,
     )
@@ -478,9 +503,9 @@ class CiCdMCPServer(MCPServer):
     server_name = SERVER_NAME
     server_version = "1.0.0"
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
-    server_key = "cicd"
+    server_key = CICD_SERVER_KEY
     http_port = 8012
-    own_config_file = "cicd_mcp_server.toml"
+    own_config_file = CICD_OWN_CONFIG_FILE
     app_module = "mcp_servers.cicd.cicd_server:app"
     mcp_tools = TOOL_LIST
 

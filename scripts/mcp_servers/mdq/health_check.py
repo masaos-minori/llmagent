@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 from db.helper import apply_connection_pragmas
@@ -79,17 +80,23 @@ CAPABILITY_STATE_BY_CONDITION: dict[str, CapabilityStateName] = {
     READY_CONDITION_FAILED: CAPABILITY_STATE_UNAVAILABLE,
 }
 
-# The seven-value shape `build_mdq_posture()` and the health body share: the dependency result,
-# the non-sensitive details, the startup result, and the four probe facts the posture consumes.
-HealthProbe = tuple[
-    dict[str, str],
-    dict[str, object],
-    StartupConfig,
-    bool,
-    tuple[str, str] | None,
-    bool,
-    Mapping[str, object] | None,
-]
+
+@dataclass(frozen=True)
+class HealthProbe:
+    """The probe facts the /health body and the security posture share.
+
+    `deps` holds reason codes, `details` the non-sensitive details the caller may extend (the
+    mapping itself is mutable; freezing prevents only reassignment), `startup` the shared startup
+    result, and the last four fields are the facts `build_mdq_posture()` judges.
+    """
+
+    deps: dict[str, str]
+    details: dict[str, object]
+    startup: StartupConfig
+    db_file_present: bool
+    schema_error: tuple[str, str] | None
+    schema_checked: bool
+    index_stats: Mapping[str, object] | None
 
 
 def _corpus_capability(
@@ -338,14 +345,13 @@ def _readiness_condition(
     return READY_CONDITION_HEALTHY
 
 
-def _collect_dependencies(startup: StartupConfig) -> HealthProbe:
+def probe_dependencies(startup: StartupConfig) -> HealthProbe:
     """Probe the database against the shared startup result for health and the posture.
 
     Shared by `check_health()` (the /health endpoint) and the import-time security-posture build
-    in `mdq_server.py`. Returns `(deps, details, startup, db_file_present, schema_error,
-    schema_checked, index_stats)`. The trailing four values plus the result are the contract
-    `build_mdq_posture()` consumes; `deps` and `details` are returned alongside so the /health
-    body can be composed by the caller.
+    in `mdq_server.py`. Returns a `HealthProbe`. Its trailing four fields plus `startup` are the
+    contract `build_mdq_posture()` consumes; `deps` and `details` are carried alongside so the
+    /health body can be composed by the caller.
 
     No configuration is read here: a missing production configuration is a pre-bind failure
     (AC-6), so no configuration dependency remains for a health request to report. `deps` values
@@ -366,7 +372,15 @@ def _collect_dependencies(startup: StartupConfig) -> HealthProbe:
     if not db_file_present:
         deps["db_file"] = HEALTH_REASON_SERVER_UNAVAILABLE
         details["readiness_condition"] = READY_CONDITION_FAILED
-        return (deps, details, startup, False, None, False, None)
+        return HealthProbe(
+            deps=deps,
+            details=details,
+            startup=startup,
+            db_file_present=False,
+            schema_error=None,
+            schema_checked=False,
+            index_stats=None,
+        )
 
     schema_error: tuple[str, str] | None = None
     schema_checked = False
@@ -386,14 +400,25 @@ def _collect_dependencies(startup: StartupConfig) -> HealthProbe:
 
     details["readiness_condition"] = _readiness_condition(schema_error, index_stats)
 
-    return (
-        deps,
-        details,
-        startup,
-        db_file_present,
-        schema_error,
-        schema_checked,
-        index_stats,
+    return HealthProbe(
+        deps=deps,
+        details=details,
+        startup=startup,
+        db_file_present=db_file_present,
+        schema_error=schema_error,
+        schema_checked=schema_checked,
+        index_stats=index_stats,
+    )
+
+
+def build_posture_from_probe(probe: HealthProbe) -> SecurityPosture:
+    """Build the mdq security posture from one probe result."""
+    return build_mdq_posture(
+        probe.startup,
+        probe.db_file_present,
+        probe.schema_error,
+        probe.schema_checked,
+        probe.index_stats,
     )
 
 
@@ -411,19 +436,10 @@ def check_health(
     capacity sampler's tracker (REQ-011), so the body carries the recorded `mdq` level through
     the corpus-capability mapping.
     """
-    (
-        deps,
-        details,
-        startup,
-        db_file_present,
-        schema_error,
-        schema_checked,
-        index_stats,
-    ) = _collect_dependencies(startup)
+    probe = probe_dependencies(startup)
+    details = probe.details
     if extra_details:
         details.update(dict(extra_details))
     condition = str(details.get("readiness_condition", READY_CONDITION_FAILED))
-    posture = build_mdq_posture(
-        startup, db_file_present, schema_error, schema_checked, index_stats
-    )
-    return _health_response(deps, details, posture, condition, capacity)
+    posture = build_posture_from_probe(probe)
+    return _health_response(probe.deps, details, posture, condition, capacity)

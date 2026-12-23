@@ -169,11 +169,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Resolve own_config_file | Pending | — | — | |
-| 2 | Constants for four packages | Pending | — | — | |
-| 3 | Constants for mdq | Pending | — | — | |
-| 4 | Constants for five servers | Pending | — | — | |
-| 5 | Run the checks | Pending | — | — | |
+| 1 | Resolve own_config_file | Completed | — | 20261223-163053 |  |
+| 2 | Constants for four packages | Completed | — | 20261223-163053 |  |
+| 3 | Constants for mdq | Completed | — | 20261223-163053 |  |
+| 4 | Constants for five servers | Completed | — | 20261223-163053 |  |
+| 5 | Run the checks | Completed | — | 20261223-163053 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -183,7 +183,26 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-162105_2_scripts_mcp_launcher.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261223-162105_3_scripts_mcp_servers_cicd_cicd_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-162105_4_scripts_mcp_servers_cicd_cicd_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-162105_5_scripts_mcp_servers_git_git_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-162105_6_scripts_mcp_servers_git_git_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-162105_7_scripts_mcp_servers_github_github_models_config.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-162105_8_scripts_mcp_servers_github_github_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-162105_9_scripts_mcp_servers_shell_shell_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-162105_10_scripts_mcp_servers_shell_shell_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-162105_12_scripts_mcp_servers_mdq_mdq_security_validation.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-162105_13_scripts_mcp_servers_mdq_mdq_server.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-162105_14_scripts_mcp_servers_file_read_models.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-162105_15_scripts_mcp_servers_file_read_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-162105_16_scripts_mcp_servers_file_write_models.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-162105_17_scripts_mcp_servers_file_write_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-162105_18_scripts_mcp_servers_file_delete_models.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-162105_19_scripts_mcp_servers_file_delete_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-162105_20_scripts_mcp_servers_rag_pipeline_rag_pipeline_models.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-162105_21_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-162105_22_scripts_mcp_servers_web_search_web_search_server.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -232,3 +251,5 @@ N/A: no release unit
 | REQ-002 | Issue Acceptance Criteria | `scripts/mcp_servers/web_search/web_search_server.py` | 4 | AC-3, AC-4 | `tests/mcp_servers/test_server_key_declaration.py` | Confirmed by repository evidence |
 | REQ-003 | Issue Acceptance Criteria | `scripts/mcp_servers/web_search/web_search_server.py` | 4 | AC-3, AC-4 | `tests/mcp_servers/test_server_key_declaration.py` | Confirmed by repository evidence |
 | REQ-004 | Issue Constraints | N/A: verification only, no file row | — | AC-2 | ten-server and isolation tests | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-162105 -->

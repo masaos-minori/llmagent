@@ -7,12 +7,11 @@ the client from the token and the configured timeouts with library retry
 disabled, and `build_service` wires it into `GitHubService`. These tests pin the
 no-retry construction, the `(connect, read)` timeout tuple passed to `requests`
 (accepted at runtime although the annotation says `int`), the warning for an
-empty token, the environment read at import, and the factory wiring.
+empty token, the token resolution, and the factory wiring.
 """
 
 from __future__ import annotations
 
-import importlib
 import logging
 
 import mcp_servers.github.github_service_init as service_init
@@ -59,15 +58,13 @@ class TestBuildClient:
             "GITHUB_TOKEN is not set" in record.message for record in caplog.records
         )
 
-    def test_github_token_is_read_from_the_environment_at_import(
-        self, monkeypatch
-    ) -> None:
-        monkeypatch.setenv("GITHUB_TOKEN", "env-token-at-import")
-        importlib.reload(service_init)
-        try:
-            assert service_init._GITHUB_TOKEN == "env-token-at-import"
-        finally:
-            importlib.reload(service_init)
+    def test_resolve_github_token_reads_the_environment(self, monkeypatch) -> None:
+        monkeypatch.setenv("GITHUB_TOKEN", "env-token")
+        assert service_init.resolve_github_token() == "env-token"
+
+    def test_resolve_github_token_is_empty_when_unset(self, monkeypatch) -> None:
+        monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+        assert service_init.resolve_github_token() == ""
 
     def test_no_module_level_client_is_constructed_at_import(self) -> None:
         assert not hasattr(service_init, "_gh")
@@ -79,11 +76,12 @@ class TestBuildService:
         from mcp_servers.github.github_service_dispatch import GitHubService
 
         cfg = GitHubConfig()
-        result = service_init.build_service(cfg)
+        result = service_init.build_service(cfg, "sentinel-token")
 
         assert isinstance(result, GitHubService)
         assert isinstance(result._gh, Github)
         assert result._gh is not service_init  # built, not a module singleton
         assert result._gh.requester.kwargs["retry"] is None
         assert result._gh.requester.kwargs["timeout"] == (5.0, 30.0)
+        assert isinstance(result._gh.requester.auth, Auth.Token)
         assert result._cfg is cfg

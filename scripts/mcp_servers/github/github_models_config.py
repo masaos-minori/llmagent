@@ -29,6 +29,9 @@ DEFAULT_CONNECT_TIMEOUT_SEC: float = 5.0
 DEFAULT_READ_TIMEOUT_SEC: float = 30.0
 
 
+GITHUB_OWN_CONFIG_FILE = "github_mcp_server.toml"
+
+
 def _get_positive_number(d: dict[str, Any], key: str, default: float) -> float:
     """Return ``d[key]`` as a strictly positive finite number.
 
@@ -98,7 +101,7 @@ class GitHubConfig:
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> GitHubConfig:
         """Construct from a raw config dict (e.g. loaded from TOML)."""
-        reject_removed_keys(d, ("audit_log_path",), section="github_mcp_server.toml")
+        reject_removed_keys(d, ("audit_log_path",), section=GITHUB_OWN_CONFIG_FILE)
         return cls(
             allowed_repos=_normalize_allowed_repos(
                 list(get_typed(d, "allowed_repos", list, "a list", default=[]))
@@ -156,25 +159,25 @@ class GitHubConfig:
         canonical ``owner/repo`` key. from_dict() normalizes what it can and leaves
         the rest visible; only load() decides whether the server may start.
         """
-        cfg = cls.from_dict(ConfigLoader().load("github_mcp_server.toml"))
+        cfg = cls.from_dict(ConfigLoader().load(GITHUB_OWN_CONFIG_FILE))
         if not cfg.protected_branches:
             raise ValueError(
-                "github_mcp_server.toml: protected_branches must not be empty"
+                f"{GITHUB_OWN_CONFIG_FILE}: protected_branches must not be empty"
             )
         if cfg.default_per_page <= 0 or cfg.max_per_page <= 0:
             raise ValueError(
-                "github_mcp_server.toml: default_per_page and max_per_page must be "
+                f"{GITHUB_OWN_CONFIG_FILE}: default_per_page and max_per_page must be "
                 f"greater than 0 (got {cfg.default_per_page}, {cfg.max_per_page})"
             )
         if cfg.default_per_page > cfg.max_per_page:
             raise ValueError(
-                "github_mcp_server.toml: default_per_page must not exceed max_per_page "
+                f"{GITHUB_OWN_CONFIG_FILE}: default_per_page must not exceed max_per_page "
                 f"(got {cfg.default_per_page} > {cfg.max_per_page})"
             )
         malformed = [e for e in cfg.allowed_repos if not is_canonical_repo_key(e)]
         if malformed:
             raise ValueError(
-                "github_mcp_server.toml: allowed_repos entries must be canonical "
+                f"{GITHUB_OWN_CONFIG_FILE}: allowed_repos entries must be canonical "
                 f"'owner/repo' keys (lower-case, exactly one '/'): {malformed!r}"
             )
         return cfg

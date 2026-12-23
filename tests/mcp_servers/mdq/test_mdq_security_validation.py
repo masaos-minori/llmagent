@@ -20,12 +20,11 @@ from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 from mcp_servers.mdq import mdq_server
 from mcp_servers.mdq.mdq_security_validation import (
-    MDQ_OWN_CONFIG_FILE,
     _mdq_config_view,
     build_mdq_posture,
     validate_mdq_security,
 )
-from mcp_servers.mdq.startup_config import StartupConfig
+from mcp_servers.mdq.startup_config import MDQ_CONFIG_FILE, StartupConfig
 from shared.mdq_schema import MDQ_CREATE_STATEMENTS
 from shared.security.posture_contract import (
     COMMON_CHECK_IDS,
@@ -304,8 +303,8 @@ class TestConfigView:
 
     def test_carries_the_own_config_file_key(self, tmp_path: Path) -> None:
         view = _mdq_config_view(_startup(tmp_path))
-        assert MDQ_OWN_CONFIG_FILE == "mdq_mcp_server.toml"
-        assert view[OWN_CONFIG_FILE_VIEW_KEY] == MDQ_OWN_CONFIG_FILE
+        assert MDQ_CONFIG_FILE == "mdq_mcp_server.toml"
+        assert view[OWN_CONFIG_FILE_VIEW_KEY] == MDQ_CONFIG_FILE
 
     def test_is_hashable_with_the_deployed_shape(self, tmp_path: Path) -> None:
         startup = _startup(

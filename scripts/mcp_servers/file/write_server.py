@@ -40,6 +40,7 @@ from mcp_servers.file.common import (
     setup_exception_handlers,
 )
 from mcp_servers.file.write_models import (
+    FILE_WRITE_OWN_CONFIG_FILE,
     FileWriteConfig,
 )
 from mcp_servers.file.write_security_validation import validate_file_write_security
@@ -63,7 +64,6 @@ _cfg = FileWriteConfig.load()
 _service: WriteFileService = build_service(_cfg)
 
 FILE_WRITE_SERVER_KEY = "file_write"
-FILE_WRITE_OWN_CONFIG_FILE = "file_write_mcp_server.toml"
 
 
 def _write_security_view(cfg: FileWriteConfig) -> dict[str, object]:
@@ -107,8 +107,10 @@ app = FastAPI(
     description="MCP server for write filesystem operations",
 )
 
-require_auth_token("file-write-mcp", "MCP_FILE_WRITE_AUTH_TOKEN", _cfg.auth_token)
-attach_auth_middleware(app, _cfg.auth_token)
+attach_auth_middleware(
+    app,
+    require_auth_token("file-write-mcp", "MCP_FILE_WRITE_AUTH_TOKEN", _cfg.auth_token),
+)
 
 setup_exception_handlers(app)
 
@@ -263,7 +265,7 @@ class FileWriteMCPServer(MCPServer):
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
     server_key = FILE_WRITE_SERVER_KEY
     http_port = 8007
-    own_config_file = "file_write_mcp_server.toml"
+    own_config_file = FILE_WRITE_OWN_CONFIG_FILE
     app_module = "mcp_servers.file.write_server:app"
     mcp_tools = TOOL_LIST
 

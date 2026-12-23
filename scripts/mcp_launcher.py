@@ -64,7 +64,7 @@ def _module_bindings(
 
     Constants are `NAME = <Constant or Name>` and `NAME: <type> = <Constant or Name>`
     assignments; bindings map an imported name (or its alias) to the dotted
-    mcp_servers.* module it came from. Only _resolve_server_name_literal reads
+    mcp_servers.* module it came from. Only _resolve_class_attr_literal reads
     them; nothing here imports anything.
     """
     constants: dict[str, ast.expr] = {}
@@ -93,12 +93,13 @@ def _module_bindings(
     return constants, imports
 
 
-def _resolve_server_name_literal(
+def _resolve_class_attr_literal(
     node: ast.ClassDef,
+    attr: str,
     path: Path,
     cache: dict[Path, tuple[dict[str, ast.expr], dict[str, tuple[str, str]]] | None],
 ) -> object | None:
-    """Resolve a `server_name = <Name>` class attribute to a literal string.
+    """Resolve a `<attr> = <Name>` class attribute to a literal string.
 
     Follows same-file module constants and mcp_servers import bindings outward
     from the server module, bounded by a seen set so cycles terminate. Pure AST:
@@ -110,7 +111,7 @@ def _resolve_server_name_literal(
             isinstance(stmt, ast.Assign)
             and len(stmt.targets) == 1
             and isinstance(stmt.targets[0], ast.Name)
-            and stmt.targets[0].id == "server_name"
+            and stmt.targets[0].id == attr
             and isinstance(stmt.value, ast.Name)
         ):
             start = stmt.value
@@ -163,7 +164,7 @@ def discover_server_metadata() -> dict[str, ServerMeta]:
     effect (config loading, log files, database probes) runs. A file that cannot
     be parsed is skipped with a warning. A `server_name` attribute whose value
     names a module-level constant or an `mcp_servers.*` import binding is resolved
-    to that literal by _resolve_server_name_literal.
+    to that literal by _resolve_class_attr_literal, as is `own_config_file`.
     """
     registry: dict[str, ServerMeta] = {}
     cache: dict[
@@ -182,11 +183,15 @@ def discover_server_metadata() -> dict[str, ServerMeta]:
             attrs = _literal_class_attrs(node)
             name = attrs.get("server_name")
             if not isinstance(name, str):
-                name = _resolve_server_name_literal(node, path, cache)
+                name = _resolve_class_attr_literal(node, "server_name", path, cache)
             if not isinstance(name, str):
                 continue
             key = attrs.get("server_key") or name.removesuffix("-mcp")
             config_file = attrs.get("own_config_file")
+            if not isinstance(config_file, str):
+                config_file = _resolve_class_attr_literal(
+                    node, "own_config_file", path, cache
+                )
             port = attrs.get("http_port")
             if not isinstance(key, str) or not isinstance(config_file, str):
                 continue

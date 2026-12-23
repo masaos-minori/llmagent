@@ -17,10 +17,13 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import json
 import os
 import resource
 import signal
-from collections.abc import Iterator
+import subprocess  # nosec B404 — fresh-interpreter import check uses a fixed argv
+import sys
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -34,7 +37,7 @@ from mcp_servers.shell.shell_models import (
     ShellRunRequest,
     ShellRunResponse,
     ShellValidationError,
-    load_shell_policy,
+    build_shell_policy,
 )
 from mcp_servers.shell.shell_service import ShellService
 from mcp_servers.shell.shell_service_static_helpers import init_sandbox as _init_sandbox
@@ -500,10 +503,10 @@ class TestExitCodeResolution:
         assert result.write_outcome == write_outcome.TERMINATION_UNCONFIRMED
 
 
-# ── load_shell_policy ─────────────────────────────────────────────────────────
+# ── build_shell_policy ─────────────────────────────────────────────────────────
 
 
-class TestLoadShellPolicy:
+class TestBuildShellPolicy:
     def test_builds_policy_from_cfg(self, tmp_path: Path) -> None:
         from mcp_servers.shell.shell_models import ShellConfig
 
@@ -522,8 +525,7 @@ class TestLoadShellPolicy:
             env_allowlist=[],
             env_denylist=["LD_PRELOAD"],
         )
-        with patch.object(ShellConfig, "load", return_value=fake_cfg):
-            policy = load_shell_policy()
+        policy = build_shell_policy(fake_cfg)
 
         assert "pytest" in policy.allowed_commands
         assert policy.timeout_sec == 120
@@ -1058,3 +1060,47 @@ class TestHealthResponse:
         assert "sandbox_backend" not in body
         assert "sandbox_backend" in body.get("details", {})
         assert body["details"]["sandbox_backend"] in ("none", "firejail")
+
+
+# ── one config load at server import ─────────────────────────────────────────
+
+_LOAD_COUNT_SCRIPT = """
+import json, sys
+from shared.config_loader import ConfigLoader
+loaded = []
+original = ConfigLoader.load
+def record(self, name, *args, **kwargs):
+    loaded.append(name)
+    return original(self, name, *args, **kwargs)
+ConfigLoader.load = record
+import mcp_servers.shell.shell_service as shell_service
+shell_service.build_service = lambda policy: object()
+import mcp_servers.shell.shell_server
+print(json.dumps({"loaded": loaded}))
+"""
+
+
+class TestServerImportLoadsConfigOnce:
+    def test_importing_the_server_loads_the_config_file_once(
+        self,
+        tmp_path: Path,
+        isolated_subprocess_env: Callable[..., dict[str, str]],
+    ) -> None:
+        env = isolated_subprocess_env(
+            {
+                "MCP_SHELL_AUTH_TOKEN": "test-token",
+                "PYTHONPATH": str(Path(__file__).resolve().parents[3] / "scripts"),
+                "LLMAGENT_LOG_DIR": str(tmp_path),
+            }
+        )
+        result = subprocess.run(  # nosec B603 — fixed argv, no shell
+            [sys.executable, "-c", _LOAD_COUNT_SCRIPT],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        assert result.returncode == 0, result.stderr
+        loaded = json.loads(result.stdout.strip().splitlines()[-1])["loaded"]
+        assert loaded.count("shell_mcp_server.toml") == 1

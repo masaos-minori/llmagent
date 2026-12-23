@@ -106,7 +106,6 @@ mcp_servers/cicd/cicd_service_defs.py	missing separator
 mcp_servers/cicd/cicd_service_github_actions.py	missing separator
 mcp_servers/cicd/cicd_service_github_actions_composite.py	missing separator
 mcp_servers/cicd/cicd_service_github_actions_job.py	missing separator
-mcp_servers/cicd/cicd_service_init.py	missing separator
 mcp_servers/cicd/cicd_tools.py	missing separator
 mcp_servers/cicd/exception_handlers.py	missing separator
 mcp_servers/dispatch.py	missing separator
@@ -130,7 +129,6 @@ mcp_servers/git/git_server.py	missing separator
 mcp_servers/git/git_service.py	empty description
 mcp_servers/git/git_tools.py	missing separator
 mcp_servers/git/repository_state.py	missing separator
-mcp_servers/github/__init__.py	empty description
 mcp_servers/github/exception_handlers.py	missing separator
 mcp_servers/github/github_models.py	empty description
 mcp_servers/github/github_models_base.py	missing separator
@@ -139,14 +137,12 @@ mcp_servers/github/github_models_file.py	missing separator
 mcp_servers/github/github_models_issues.py	missing separator
 mcp_servers/github/github_models_pull_requests.py	missing separator
 mcp_servers/github/github_models_repository.py	missing separator
-mcp_servers/github/github_server.py	empty description
 mcp_servers/github/github_service_business.py	missing separator
 mcp_servers/github/github_service_dispatch.py	missing separator
 mcp_servers/github/github_service_file.py	missing separator
 mcp_servers/github/github_service_issues.py	missing separator
 mcp_servers/github/github_service_pull_requests.py	missing separator
 mcp_servers/github/github_service_repository.py	missing separator
-mcp_servers/github/github_tools.py	empty description
 mcp_servers/github/mapper.py	missing separator
 mcp_servers/github/tools_file.py	missing separator
 mcp_servers/github/tools_issues.py	missing separator

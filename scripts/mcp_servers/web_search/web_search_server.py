@@ -294,7 +294,7 @@ async def list_tools(
     ]
     return build_tools_response(
         cast("list[McpTool]", annotated),
-        "web_search",
+        WEB_SEARCH_SERVER_KEY,
         include_disabled=include_disabled,
         disabled_code=disabled_code,
     )
@@ -438,7 +438,7 @@ class WebSearchMCPServer(MCPServer):
     # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
     server_key = WEB_SEARCH_SERVER_KEY
     http_port = 8004
-    own_config_file = "web_search_mcp_server.toml"
+    own_config_file = WEB_SEARCH_OWN_CONFIG_FILE
     app_module = "mcp_servers.web_search.web_search_server:app"
     mcp_tools = TOOL_LIST
 

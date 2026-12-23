@@ -38,6 +38,9 @@ MAX_ALLOWLIST_SIZE = 100
 # ──────────────────────────────────────────────────────────────────────────────
 
 
+CICD_OWN_CONFIG_FILE = "cicd_mcp_server.toml"
+
+
 class CicdAuthorizationError(RuntimeError):
     """Raised when authentication/authorization fails."""
 
@@ -246,7 +249,7 @@ class CicdConfig:
     @classmethod
     def load(cls) -> CicdConfig:
         """Load from cicd_mcp_server.toml; raises on failure (fail-fast)."""
-        return cls.from_dict(ConfigLoader().load("cicd_mcp_server.toml"))
+        return cls.from_dict(ConfigLoader().load(CICD_OWN_CONFIG_FILE))
 
 
 # ──────────────────────────────────────────────────────────────────────────────

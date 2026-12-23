@@ -109,8 +109,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change six modules | Pending | — | — | |
-| 2 | Run the checks | Pending | — | — | |
+| 1 | Change six modules | Completed | — | 20261223-161015 |  |
+| 2 | Run the checks | Completed | — | 20261223-161015 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +120,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-160557_1_scripts_mcp_servers_github_github_server.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261223-160557_2_scripts_mcp_servers_shell_shell_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-160557_3_scripts_mcp_servers_mdq_mdq_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-160557_4_scripts_mcp_servers_file_read_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-160557_5_scripts_mcp_servers_file_write_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-160557_6_scripts_mcp_servers_file_delete_server.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -148,3 +153,5 @@ N/A: no release unit
 | REQ-002 | Issue Constraints | `scripts/mcp_servers/file/write_server.py` | 1 | AC-1, AC-2 | `tests/mcp_servers/test_require_auth_token.py` | Explicit in issue |
 | REQ-001 | Issue Required Changes | `scripts/mcp_servers/file/delete_server.py` | 1 | AC-1, AC-2 | `tests/mcp_servers/test_require_auth_token.py` | Confirmed by repository evidence |
 | REQ-002 | Issue Constraints | `scripts/mcp_servers/file/delete_server.py` | 1 | AC-1, AC-2 | `tests/mcp_servers/test_require_auth_token.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-160557 -->

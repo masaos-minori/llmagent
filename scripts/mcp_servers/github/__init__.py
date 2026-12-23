@@ -1,17 +1,20 @@
-"""scripts/mcp_servers/github/__init__.py -- GitHub MCP server package.
-
-Sub-modules:
-    service_init   — client init + build_service()
-    service_business — GitHubService core business operations
-    service_dispatch — GitHubService dispatch formatters (extends service_business)
-    github_models  — Pydantic request/response models
-    mapper         — issue/PR to info mappers
-    github_tools   — MCP tool definitions
-    formatter      — GitHub-specific formatting helpers
-"""
+"""scripts/mcp_servers/github/__init__.py — GitHub MCP server package; the `server` alias loads the server module lazily."""
 
 from __future__ import annotations
 
+import importlib
+from types import ModuleType
+
 __all__ = ["server"]
 
-from . import github_server as server
+_ALIASES = {"server": "github_server"}
+
+
+def __getattr__(name: str) -> ModuleType:
+    """Import a submodule alias on first access so importing the package runs no server code."""
+    target = _ALIASES.get(name)
+    if target is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module = importlib.import_module(f"{__name__}.{target}")
+    globals()[name] = module
+    return module

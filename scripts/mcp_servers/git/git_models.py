@@ -48,6 +48,9 @@ RULE_POSITIVE_WINDOW = FieldRule(
 )
 
 
+GIT_OWN_CONFIG_FILE = "git_mcp_server.toml"
+
+
 def _canonical_roots(allowed: list[str]) -> list[str]:
     """Canonicalize and validate ``allowed_repo_paths`` at config load (REQ-001).
 
@@ -171,7 +174,7 @@ class GitConfig:
         availability, and request time read the same value. The empty list stays the
         fail-closed deny-all convention.
         """
-        reject_removed_keys(d, ("audit_log_path",), section="git_mcp_server.toml")
+        reject_removed_keys(d, ("audit_log_path",), section=GIT_OWN_CONFIG_FILE)
         allowed = get_typed(d, "allowed_repo_paths", list, "a list", default=[])
         read_only = get_typed(d, "read_only", bool, "a boolean", default=True)
         max_log = get_typed(d, "max_log_entries", int, "an integer", default=50)
@@ -214,10 +217,10 @@ class GitConfig:
         disabled (ADR-004 fail-closed). Direct construction and from_dict()
         with an empty list remain valid for unit tests.
         """
-        cfg = cls.from_dict(ConfigLoader().load("git_mcp_server.toml"))
+        cfg = cls.from_dict(ConfigLoader().load(GIT_OWN_CONFIG_FILE))
         if not cfg.protected_branches:
             raise ValueError(
-                "git_mcp_server.toml: protected_branches must not be empty"
+                f"{GIT_OWN_CONFIG_FILE}: protected_branches must not be empty"
             )
         return cfg
 

@@ -79,8 +79,9 @@ Path A. Consumer scan: every test imports `from mcp_servers.github import github
 ## Implementation steps
 1. **Phase 1: Make the package import lazy**
    - [ ] Replace the eager import with the `_ALIASES` and `__getattr__` form, keeping the docstring unchanged, in `scripts/mcp_servers/github/__init__.py` (REQ-001, REQ-002)
-2. **Phase 2: Extend the tests and verify**
+2. **Phase 2: Extend the tests**
    - [ ] Add the three tests in `tests/mcp_servers/test_config_isolation_import.py` (REQ-001, REQ-002, REQ-003)
+3. **Phase 3: Verification and deployment hand-off**
    - [ ] Run `ruff`, `mypy`, `lint-imports`, `uv run pytest tests/mcp_servers tests/shared` and the section 7 coverage check for `scripts/mcp_servers/github/__init__.py` (REQ-003)
    - [ ] Hand off the deploy of `scripts/mcp_servers/github/__init__.py` to `skills/deploy/SKILL.md` after commit and push; deploying is the user's decision (REQ-001)
 
@@ -106,8 +107,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Lazy github server alias | Pending | — | — | |
-| 2 | Tests, gates and deploy hand-off | Pending | — | — | |
+| 1 | Lazy github server alias | Completed | — | 20261223-155940 |  |
+| 2 | Tests, gates and deploy hand-off | Completed | — | 20261223-155940 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -117,7 +118,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-155752_1_scripts_mcp_servers_github___init__.py.md | 1,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -137,3 +138,5 @@ N/A: no release unit
 | REQ-002 | Acceptance Criteria | `scripts/mcp_servers/github/__init__.py` | 1, 2 | AC-1, AC-2 | `tests/mcp_servers/test_config_isolation_import.py` | Confirmed by repository evidence |
 | REQ-002 | Acceptance Criteria | `tests/mcp_servers/test_config_isolation_import.py` | 2 | AC-2, AC-3, AC-4 | `tests/mcp_servers/test_config_isolation_import.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes: single-execution test | `tests/mcp_servers/test_config_isolation_import.py` | 2 | AC-2, AC-3, AC-4 | `tests/mcp_servers/test_config_isolation_import.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-155752 -->

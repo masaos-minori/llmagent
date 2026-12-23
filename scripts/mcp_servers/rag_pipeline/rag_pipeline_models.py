@@ -26,6 +26,9 @@ logger = logging.getLogger(__name__)
 # ──────────────────────────────────────────────────────────────────────────────
 
 
+RAG_PIPELINE_OWN_CONFIG_FILE = "rag_pipeline_mcp_server.toml"
+
+
 class RagPipelineServiceError(RuntimeError):
     """Raised when the RAG pipeline service is not ready."""
 
@@ -145,7 +148,7 @@ class RagPipelineConfig:
     @classmethod
     def load(cls) -> RagPipelineConfig:
         """Load from rag_pipeline_mcp_server.toml; raises on failure (fail-fast)."""
-        raw_cfg = ConfigLoader().load("rag_pipeline_mcp_server.toml")
+        raw_cfg = ConfigLoader().load(RAG_PIPELINE_OWN_CONFIG_FILE)
         validator = RagConfigValidator()
         validation_result = validator.validate(raw_cfg)
         for warning in validation_result.warnings:
@@ -172,7 +175,7 @@ class RagPipelineConfig:
         the returned view; the DTO itself is frozen.
         """
         return {
-            "own_config_file": "rag_pipeline_mcp_server.toml",
+            "own_config_file": RAG_PIPELINE_OWN_CONFIG_FILE,
             "llm_url_present": bool(self.llm_url),
             "embed_url_present": bool(self.embed_url),
             "rag_db_path_present": bool(self.rag_db_path),
