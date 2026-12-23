@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from agent.commands.cmd_context import _ContextMixin
 from agent.commands.command_defs_list import _COMMANDS
+from agent.commands.exceptions import CommandValidationError
 from agent.commands.registry import CommandRegistry
 from agent.context import RuntimeStats
 from agent.output_port import CliOutputPort
@@ -581,22 +582,20 @@ class TestCmdHistory:
         out = capsys.readouterr().out
         assert "q1" in out
 
-    def test_history_invalid_n_shows_usage(self, capsys: Any) -> None:
+    def test_history_invalid_n_raises_the_usage_line(self) -> None:
         ctx = _make_ctx()
         cmd = _FakeCmd(ctx)
-        cmd._cmd_history("abc")
-        out = capsys.readouterr().out
-        assert "usage" in out.lower()
+        with pytest.raises(CommandValidationError, match="/history"):
+            cmd._cmd_history("abc")
 
     @pytest.mark.parametrize("arg", ["0", "-3", "201"])
     def test_history_rejects_out_of_range(self, arg: str, capsys: Any) -> None:
         ctx = _make_ctx()
         ctx.conv.history = [_system_msg(), _user_msg("q1"), _assistant_msg("a1")]
         cmd = _FakeCmd(ctx)
-        cmd._cmd_history(arg)
-        out = capsys.readouterr().out
-        assert "usage" in out.lower()
-        assert "q1" not in out
+        with pytest.raises(CommandValidationError, match="/history"):
+            cmd._cmd_history(arg)
+        assert "q1" not in capsys.readouterr().out
 
     def test_history_no_conversation_prints_message(self, capsys: Any) -> None:
         ctx = _make_ctx()

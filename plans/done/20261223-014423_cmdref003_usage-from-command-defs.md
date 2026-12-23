@@ -139,11 +139,11 @@ Regenerate `docs/23_agent/agent_14_reference-api-subpackages-generated.md` and `
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add lookup and usage | In Progress | — | — |  |
-| 2 | Use the definitions and raise | In Progress | — | — |  |
-| 3 | Update cases | In Progress | — | — |  |
-| 4 | Regenerate | In Progress | — | — |  |
-| 5 | Validate and hand off | Pending | — | — | |
+| 1 | Add lookup and usage | Completed | — | 20261223-152406 |  |
+| 2 | Use the definitions and raise | Completed | — | 20261223-152406 |  |
+| 3 | Update cases | Completed | — | 20261223-152406 |  |
+| 4 | Regenerate | Completed | — | 20261223-152406 |  |
+| 5 | Validate and hand off | Completed | — | 20261223-152406 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -153,14 +153,14 @@ Regenerate `docs/23_agent/agent_14_reference-api-subpackages-generated.md` and `
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-150620_01_scripts_agent_commands_command_defs.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-150620_02_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-150620_03_scripts_agent_commands_cmd_session.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261223-150620_04_scripts_agent_commands_cmd_context.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-150620_05_scripts_agent_commands_db_session_ops.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-150620_06_tests_agent_commands_test_command_defs.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-150620_09_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261223-150620_10_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261223-150620_01_scripts_agent_commands_command_defs.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-150620_02_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-150620_03_scripts_agent_commands_cmd_session.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261223-150620_04_scripts_agent_commands_cmd_context.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-150620_05_scripts_agent_commands_db_session_ops.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-150620_06_tests_agent_commands_test_command_defs.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-150620_09_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-150620_10_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -1,9 +1,9 @@
 ## Goal
-- Modify the generated block by regenerating it.
+- Add `CommandDef.usage(subcommand)` next to `usages()`, raising `KeyError` for an unknown name.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`.
+- One file: `scripts/agent/commands/command_defs.py`.
 
 ## Assumptions
 - The purge line may gain its option names (the Issue's Constraints allow this difference).
@@ -24,14 +24,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
+`scripts/agent/commands/command_defs.py`
 ### Procedure
-- Run `uv run python tools/generate_reference_table.py --type agent_subpackages --manifests` (`REQ-006`; `registry/manifests/agent_api.yaml`, `docs/23_agent/agent_14_reference-api-subpackages-generated.md`).
+- Add `usage(subcommand)` (`REQ-001`; `scripts/agent/commands/command_defs.py`).
 ### Method
-- A public function is added.
+- No per-subcommand rendering exists.
 ### Details
-- A public function is added.
-- `REQ-006`: The generated subpackage reference and its manifest match the new public symbol.
+- No per-subcommand rendering exists.
+- `REQ-001`: A function in the definition-list module returns the `CommandDef` of a command name, and `CommandDef.usage(subcommand)` returns that subcommand's usage line (the bare form for an empty name).
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -43,10 +43,15 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `uv run python tools/run_validation_gates.py` passes.
+- `uv run pytest tests/agent/commands`
+- `uv run python tools/generate_reference_table.py --type agent_subpackages --check`; `uv run python tools/check_docs_consistency.py --domain agent`
+- `uv run ruff check scripts/ tests/`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`
+- `PYTHONPATH=scripts uv run lint-imports`
+- `rules/toolchain.md` section 7
+- `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-5` (`REQ-006`): `generate_reference_table.py --type agent_subpackages --check` reports no drift and `check_docs_consistency.py --domain agent` reports no issue.
+- `AC-1` (`REQ-001`): The lookup returns the definition and `usage()` returns the same line `usages()` lists for each subcommand.
 
 ## Out of Scope
 - Adding or removing commands, the `help` texts in the definitions, the `dispatch()` boundary, and accepted arguments.
@@ -56,8 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,10 +77,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-006`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261223-003823_cmdref003_usage-from-command-defs.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-014423_cmdref003_usage-from-command-defs.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-150620
-- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`
+- **Related target files**: `scripts/agent/commands/command_defs.py`

@@ -1,9 +1,9 @@
 ## Goal
-- Add `CommandDef.usage(subcommand)` next to `usages()`, raising `KeyError` for an unknown name.
+- Modify `parse_purge_args` to take the purge usage line from the definition.
 
 ## Scope
-**Release unit**: N/A: not part of a release unit
-- One file: `scripts/agent/commands/command_defs.py`.
+**Release unit**: usage generation
+- One file: `scripts/agent/commands/db_session_ops.py`.
 
 ## Assumptions
 - The purge line may gain its option names (the Issue's Constraints allow this difference).
@@ -24,14 +24,19 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/command_defs.py`
+`scripts/agent/commands/db_session_ops.py`
 ### Procedure
-- Add `usage(subcommand)` (`REQ-001`; `scripts/agent/commands/command_defs.py`).
+- Update the purge usage (`REQ-002`; `scripts/agent/commands/db_session_ops.py`).
 ### Method
-- No per-subcommand rendering exists.
+- It passes the abbreviated literal.
 ### Details
-- No per-subcommand rendering exists.
-- `REQ-001`: A function in the definition-list module returns the `CommandDef` of a command name, and `CommandDef.usage(subcommand)` returns that subcommand's usage line (the bare form for an empty name).
+- It passes the abbreviated literal.
+- `REQ-002`: No handler or handler helper holds a hand-written usage literal.
+
+### Companion test files
+- `tests/agent/commands/test_agent_cmd_session.py`
+  - Procedure: Change the direct-call cases to expect the exceptions and add the unknown-subcommand listing case.
+  - Validation: `uv run pytest tests/agent/commands/test_agent_cmd_session.py` passes.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -51,7 +56,7 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-1` (`REQ-001`): The lookup returns the definition and `usage()` returns the same line `usages()` lists for each subcommand.
+- `AC-2` (`REQ-002`): `rg` over the three handler modules finds no literal that starts with `/session `, `/history [`, or `/jobs {` in a usage position.
 
 ## Out of Scope
 - Adding or removing commands, the `help` texts in the definitions, the `dispatch()` boundary, and accepted arguments.
@@ -61,9 +66,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -77,10 +82,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261223-003823_cmdref003_usage-from-command-defs.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-014423_cmdref003_usage-from-command-defs.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-150620
-- **Related target files**: `scripts/agent/commands/command_defs.py`
+- **Related target files**: `scripts/agent/commands/db_session_ops.py`, `tests/agent/commands/test_agent_cmd_session.py`

@@ -1,9 +1,9 @@
 ## Goal
-- Modify `_cmd_history` to drop the `try` block and take the usage line from the definition.
+- Add cases for the lookup and `usage()`.
 
 ## Scope
 **Release unit**: usage generation
-- One file: `scripts/agent/commands/cmd_context.py`.
+- One file: `tests/agent/commands/test_command_defs.py`.
 
 ## Assumptions
 - The purge line may gain its option names (the Issue's Constraints allow this difference).
@@ -24,20 +24,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/cmd_context.py`
+`tests/agent/commands/test_command_defs.py`
 ### Procedure
-- Update `_cmd_history` (`REQ-002`, `REQ-004`; `scripts/agent/commands/cmd_context.py`).
+- Add and change the cases (`REQ-001`, `REQ-003`, `REQ-004`, `REQ-005`; `tests/agent/commands/test_command_defs.py`, `tests/agent/commands/test_agent_cmd_session.py`, `tests/agent/commands/test_agent_cmd_context.py`).
 ### Method
-- It repeats the literal.
+- New behavior.
 ### Details
-- It repeats the literal.
-- `REQ-002`: No handler or handler helper holds a hand-written usage literal.
-- `REQ-004`: Invalid arguments raise `CommandValidationError`; the redundant `try` blocks are removed; no job is registered and no approval asked for invalid purge arguments.
-
-### Companion test files
-- `tests/agent/commands/test_agent_cmd_context.py`
-  - Procedure: Change the `/history` invalid-argument cases to expect `CommandValidationError`.
-  - Validation: `uv run pytest tests/agent/commands/test_agent_cmd_context.py` passes.
+- New behavior.
+- `REQ-001`: A function in the definition-list module returns the `CommandDef` of a command name, and `CommandDef.usage(subcommand)` returns that subcommand's usage line (the bare form for an empty name).
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -57,7 +51,7 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-3` (`REQ-003`, `REQ-004`): Through `dispatch()`, an unknown `/session` subcommand prints every defined name, invalid arguments print `[usage]`, and no job is registered for invalid purge arguments.
+- `AC-1` (`REQ-001`): The lookup returns the definition and `usage()` returns the same line `usages()` lists for each subcommand.
 
 ## Out of Scope
 - Adding or removing commands, the `help` texts in the definitions, the `dispatch()` boundary, and accepted arguments.
@@ -67,9 +61,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -83,10 +77,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`, `REQ-004`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261223-003823_cmdref003_usage-from-command-defs.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-014423_cmdref003_usage-from-command-defs.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-150620
-- **Related target files**: `scripts/agent/commands/cmd_context.py`, `tests/agent/commands/test_agent_cmd_context.py`
+- **Related target files**: `tests/agent/commands/test_command_defs.py`

@@ -74,5 +74,17 @@ class CommandDef:
             return [format_usage(self.name, s.name, s.args) for s in self.subcommands]
         return [format_usage(self.name, "", self.args)]
 
+    def usage(self, subcommand: str) -> str:
+        """Return the usage line of one subcommand; an empty name gives the bare form.
+
+        Raises KeyError for a name this command does not define.
+        """
+        if not subcommand:
+            return format_usage(self.name, "", self.args)
+        for spec in self.subcommands:
+            if spec.name == subcommand:
+                return format_usage(self.name, spec.name, spec.args)
+        raise KeyError(subcommand)
+
 
 __all__ = ["ArgSpec", "CommandDef", "SubcommandSpec", "format_usage"]

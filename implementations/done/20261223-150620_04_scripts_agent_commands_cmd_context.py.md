@@ -1,9 +1,9 @@
 ## Goal
-- Modify the manifest by regenerating it.
+- Modify `_cmd_history` to drop the `try` block and take the usage line from the definition.
 
 ## Scope
-**Release unit**: N/A: not part of a release unit
-- One file: `registry/manifests/agent_api.yaml`.
+**Release unit**: usage generation
+- One file: `scripts/agent/commands/cmd_context.py`.
 
 ## Assumptions
 - The purge line may gain its option names (the Issue's Constraints allow this difference).
@@ -24,14 +24,20 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`registry/manifests/agent_api.yaml`
+`scripts/agent/commands/cmd_context.py`
 ### Procedure
-- Run `uv run python tools/generate_reference_table.py --type agent_subpackages --manifests` (`REQ-006`; `registry/manifests/agent_api.yaml`, `docs/23_agent/agent_14_reference-api-subpackages-generated.md`).
+- Update `_cmd_history` (`REQ-002`, `REQ-004`; `scripts/agent/commands/cmd_context.py`).
 ### Method
-- A public function is added.
+- It repeats the literal.
 ### Details
-- A public function is added.
-- `REQ-006`: The generated subpackage reference and its manifest match the new public symbol.
+- It repeats the literal.
+- `REQ-002`: No handler or handler helper holds a hand-written usage literal.
+- `REQ-004`: Invalid arguments raise `CommandValidationError`; the redundant `try` blocks are removed; no job is registered and no approval asked for invalid purge arguments.
+
+### Companion test files
+- `tests/agent/commands/test_agent_cmd_context.py`
+  - Procedure: Change the `/history` invalid-argument cases to expect `CommandValidationError`.
+  - Validation: `uv run pytest tests/agent/commands/test_agent_cmd_context.py` passes.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -43,10 +49,15 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `uv run python tools/run_validation_gates.py` passes.
+- `uv run pytest tests/agent/commands`
+- `uv run python tools/generate_reference_table.py --type agent_subpackages --check`; `uv run python tools/check_docs_consistency.py --domain agent`
+- `uv run ruff check scripts/ tests/`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`
+- `PYTHONPATH=scripts uv run lint-imports`
+- `rules/toolchain.md` section 7
+- `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-5` (`REQ-006`): `generate_reference_table.py --type agent_subpackages --check` reports no drift and `check_docs_consistency.py --domain agent` reports no issue.
+- `AC-3` (`REQ-003`, `REQ-004`): Through `dispatch()`, an unknown `/session` subcommand prints every defined name, invalid arguments print `[usage]`, and no job is registered for invalid purge arguments.
 
 ## Out of Scope
 - Adding or removing commands, the `help` texts in the definitions, the `dispatch()` boundary, and accepted arguments.
@@ -56,8 +67,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,10 +83,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-006`
+- **Requirement ID**: `REQ-002`, `REQ-004`
 - **Source issue**: issues/20261223-003823_cmdref003_usage-from-command-defs.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-014423_cmdref003_usage-from-command-defs.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-150620
-- **Related target files**: `registry/manifests/agent_api.yaml`
+- **Related target files**: `scripts/agent/commands/cmd_context.py`, `tests/agent/commands/test_agent_cmd_context.py`

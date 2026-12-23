@@ -192,6 +192,15 @@ _COMMANDS: list[CommandDef] = [
     ),
 ]
 
+
+def command_def(name: str) -> CommandDef:
+    """Return the definition of the built-in command *name*; KeyError when unknown."""
+    for definition in _COMMANDS:
+        if definition.name == name:
+            return definition
+    raise KeyError(name)
+
+
 # REPL-reserved commands: handled by the REPL itself, so absent from _COMMANDS by design.
 # Keep the mapping a flat {"/name": "help"} literal: tools/_docs_consistency_lib.py reads
 # it as source text. The frozenset is derived so the names and the help cannot disagree.

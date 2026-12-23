@@ -43,6 +43,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `format_usage` | `def format_usage(command, subcommand, args) -> str` | Return the usage line, e.g. "/session list [n]". |
 |  | `SubcommandSpec` | `class SubcommandSpec` | Declarative metadata for one subcommand. |
 |  | `CommandDef` | `class CommandDef` | Declarative metadata for one slash command. |
+| `scripts/agent/commands/command_defs_list.py` | `command_def` | `def command_def(name) -> CommandDef` | Return the definition of the built-in command *name*; KeyError when unknown. |
 | `scripts/agent/commands/db_session_ops.py` | `DbSessionOps` | `class DbSessionOps` | Handles session database operations: health, stats, checkpoint, vacuum, purge, recover, retention. |
 | `scripts/agent/commands/exceptions.py` | `CommandValidationError` | `class CommandValidationError` | Raised when parsed command arguments fail domain validation. |
 |  | `CommandDispatchError` | `class CommandDispatchError` | Raised when a command cannot be dispatched (e.g. unknown command name). |

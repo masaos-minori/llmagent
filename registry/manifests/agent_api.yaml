@@ -75,6 +75,11 @@ entries:
   name: CommandDef
   signature: class CommandDef
   summary: Declarative metadata for one slash command.
+- file: scripts/agent/commands/command_defs_list.py
+  kind: function
+  name: command_def
+  signature: def command_def(name) -> CommandDef
+  summary: Return the definition of the built-in command *name*; KeyError when unknown.
 - file: scripts/agent/commands/db_session_ops.py
   kind: class
   name: DbSessionOps

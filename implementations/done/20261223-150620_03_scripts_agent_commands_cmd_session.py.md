@@ -1,9 +1,9 @@
 ## Goal
-- Modify `parse_purge_args` to take the purge usage line from the definition.
+- Modify the handlers to take usage text from the definitions, raise for invalid input and unknown subcommands, and delete `_parse_positive_session_id` and both `try` blocks.
 
 ## Scope
 **Release unit**: usage generation
-- One file: `scripts/agent/commands/db_session_ops.py`.
+- One file: `scripts/agent/commands/cmd_session.py`.
 
 ## Assumptions
 - The purge line may gain its option names (the Issue's Constraints allow this difference).
@@ -24,19 +24,19 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/db_session_ops.py`
+`scripts/agent/commands/cmd_session.py`
 ### Procedure
-- Update the purge usage (`REQ-002`; `scripts/agent/commands/db_session_ops.py`).
+- Replace the literals, raise, and delete the parser (`REQ-002`, `REQ-003`, `REQ-004`, `REQ-005`; `scripts/agent/commands/cmd_session.py`).
+- Run the Validation plan commands (`REQ-006`; `scripts/agent/commands/cmd_session.py`).
+- Hand off deployment to `skills/deploy/SKILL.md` after commit and push; deploying is the user's decision (`REQ-002`; `scripts/agent/commands/cmd_session.py`).
 ### Method
-- It passes the abbreviated literal.
+- The literals have drifted.
 ### Details
-- It passes the abbreviated literal.
+- The literals have drifted.
 - `REQ-002`: No handler or handler helper holds a hand-written usage literal.
-
-### Companion test files
-- `tests/agent/commands/test_agent_cmd_session.py`
-  - Procedure: Change the direct-call cases to expect the exceptions and add the unknown-subcommand listing case.
-  - Validation: `uv run pytest tests/agent/commands/test_agent_cmd_session.py` passes.
+- `REQ-003`: An unknown `/session` subcommand raises `UnknownSubcommandError` with the names taken from the definition.
+- `REQ-004`: Invalid arguments raise `CommandValidationError`; the redundant `try` blocks are removed; no job is registered and no approval asked for invalid purge arguments.
+- `REQ-005`: Session ids are parsed with `parse_int_arg(minimum=1)`, keep the text `Invalid session ID: must be a positive integer`, and accept the same inputs as before.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -57,6 +57,8 @@ N/A: revert the commit
 
 ## Completion criteria
 - `AC-2` (`REQ-002`): `rg` over the three handler modules finds no literal that starts with `/session `, `/history [`, or `/jobs {` in a usage position.
+- `AC-3` (`REQ-003`, `REQ-004`): Through `dispatch()`, an unknown `/session` subcommand prints every defined name, invalid arguments print `[usage]`, and no job is registered for invalid purge arguments.
+- `AC-4` (`REQ-005`): `/session load abc`, `0`, and `-1` print the same invalid-id text and valid ids still load.
 
 ## Out of Scope
 - Adding or removing commands, the `help` texts in the definitions, the `dispatch()` boundary, and accepted arguments.
@@ -66,9 +68,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-152406 | 20261223-152406 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -82,10 +84,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005`
 - **Source issue**: issues/20261223-003823_cmdref003_usage-from-command-defs.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-014423_cmdref003_usage-from-command-defs.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-150620
-- **Related target files**: `scripts/agent/commands/db_session_ops.py`, `tests/agent/commands/test_agent_cmd_session.py`
+- **Related target files**: `scripts/agent/commands/cmd_session.py`

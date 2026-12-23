@@ -16,6 +16,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent.commands.cmd_session import _SessionMixin
+from agent.commands.command_defs_list import command_def
+from agent.commands.exceptions import (
+    CommandValidationError,
+    UnknownSubcommandError,
+)
 from agent.repl_input_controller import (
     InputState,
     InterruptAction,
@@ -236,7 +241,8 @@ class TestCmdSessionList:
     @pytest.mark.parametrize("args", ["list abc", "list 0", "list -1"])
     async def test_list_rejects_invalid_limit(self, args: str) -> None:
         cmd = _make_cmd(sessions=[])
-        await cmd._cmd_session(args)
+        with pytest.raises(CommandValidationError, match="/session list"):
+            await cmd._cmd_session(args)
         cmd._ctx.session.list_sessions.assert_not_called()
 
     @pytest.mark.asyncio
@@ -346,8 +352,8 @@ class TestCmdSessionDelete:
     @pytest.mark.asyncio
     async def test_delete_invalid_id(self, capsys: pytest.CaptureFixture) -> None:
         cmd = _make_cmd()
-        await cmd._cmd_session("delete abc")
-        assert "Invalid" in capsys.readouterr().out
+        with pytest.raises(CommandValidationError, match="Invalid session ID"):
+            await cmd._cmd_session("delete abc")
 
 
 class TestCmdSessionLoad:
@@ -366,9 +372,8 @@ class TestCmdSessionLoad:
     ) -> None:
         cmd = _make_cmd()
         with patch.object(cmd, "_load_session") as mock_load:
-            await cmd._cmd_session("load abc")
-        out = capsys.readouterr().out
-        assert "Invalid session ID" in out
+            with pytest.raises(CommandValidationError, match="Invalid session ID"):
+                await cmd._cmd_session("load abc")
         mock_load.assert_not_called()
 
     @pytest.mark.asyncio
@@ -377,9 +382,8 @@ class TestCmdSessionLoad:
     ) -> None:
         cmd = _make_cmd()
         with patch.object(cmd, "_load_session") as mock_load:
-            await cmd._cmd_session("load 0")
-        out = capsys.readouterr().out
-        assert "Invalid session ID" in out
+            with pytest.raises(CommandValidationError, match="Invalid session ID"):
+                await cmd._cmd_session("load 0")
         mock_load.assert_not_called()
 
 
@@ -540,22 +544,22 @@ class TestCmdSessionRename:
     ) -> None:
         cmd = _make_cmd(session_id=None)
         cmd._ctx.session.set_title.return_value = False
-        await cmd._cmd_session("rename Should Fail")
+        with pytest.raises(CommandValidationError, match="/session rename <title>"):
+            await cmd._cmd_session("rename Should Fail")
         out = capsys.readouterr().out
         cmd._ctx.session.set_title.assert_called_once_with("Should Fail")
-        assert "[usage]" in out
-        assert "/session rename <title>" in out
         assert "renamed" not in out.lower()
 
 
 class TestCmdSessionUsage:
     @pytest.mark.asyncio
-    async def test_unknown_subcommand_shows_usage(
-        self, capsys: pytest.CaptureFixture
-    ) -> None:
+    async def test_unknown_subcommand_lists_every_defined_name(self) -> None:
         cmd = _make_cmd()
-        await cmd._cmd_session("unknown")
-        assert "usage" in capsys.readouterr().out.lower()
+        with pytest.raises(UnknownSubcommandError) as excinfo:
+            await cmd._cmd_session("unknown")
+        assert excinfo.value.valid == tuple(
+            spec.name for spec in command_def("/session").subcommands
+        )
 
     @pytest.mark.asyncio
     async def test_empty_args_defaults_to_list(self) -> None:
@@ -1062,13 +1066,13 @@ class TestCmdSessionPurge:
             mock_svc = MagicMock()
             mock_svc.purge.return_value = DbPurgeResult(sessions_removed=0)
             MockSvc.return_value = mock_svc
-            await cmd._cmd_session("purge --max-sessions not-a-number")
+            with pytest.raises(CommandValidationError, match="/session purge"):
+                await cmd._cmd_session("purge --max-sessions not-a-number")
             mock_svc.purge.assert_not_called()
             # No job was registered and no approval was asked (REQ-001).
             register_spy.assert_not_called()
             cmd._confirm_for_job.assert_not_called()
             out = capsys.readouterr().out
-            assert "[usage]" in out
             assert not any(line.startswith("  job ") for line in out.splitlines())
 
     @pytest.mark.asyncio
@@ -1088,13 +1092,13 @@ class TestCmdSessionPurge:
             mock_svc = MagicMock()
             mock_svc.purge.return_value = DbPurgeResult(sessions_removed=0)
             MockSvc.return_value = mock_svc
-            await cmd._cmd_session("purge --max-age-days not-a-number")
+            with pytest.raises(CommandValidationError, match="/session purge"):
+                await cmd._cmd_session("purge --max-age-days not-a-number")
             mock_svc.purge.assert_not_called()
             # No job was registered and no approval was asked (REQ-001).
             register_spy.assert_not_called()
             cmd._confirm_for_job.assert_not_called()
             out = capsys.readouterr().out
-            assert "[usage]" in out
             assert not any(line.startswith("  job ") for line in out.splitlines())
 
     @pytest.mark.asyncio
@@ -1120,13 +1124,13 @@ class TestCmdSessionPurge:
         with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
             mock_svc = MagicMock()
             MockSvc.return_value = mock_svc
-            await cmd._cmd_session(args)
+            with pytest.raises(CommandValidationError, match="/session purge"):
+                await cmd._cmd_session(args)
             mock_svc.purge.assert_not_called()
             # No job was registered and no approval was asked (REQ-001).
             register_spy.assert_not_called()
             cmd._confirm_for_job.assert_not_called()
             out = capsys.readouterr().out
-            assert "[usage]" in out
             assert not any(line.startswith("  job ") for line in out.splitlines())
 
 
@@ -1928,7 +1932,8 @@ class TestCmdSessionRagPruneVec:
         with patch("agent.commands.cmd_session.RagMaintenanceService") as MockSvc:
             mock_svc = MagicMock()
             MockSvc.return_value = mock_svc
-            await cmd._cmd_session("rag-rebuild-vec")
+            with pytest.raises(UnknownSubcommandError):
+                await cmd._cmd_session("rag-rebuild-vec")
             out = capsys.readouterr().out
 
         assert not any(line.startswith("  job ") for line in out.splitlines())

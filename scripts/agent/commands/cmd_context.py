@@ -20,7 +20,7 @@ from __future__ import annotations
 import logging
 import re
 
-from agent.commands.exceptions import CommandValidationError
+from agent.commands.command_defs_list import command_def
 from agent.commands.mixin_base import MixinBase
 from agent.commands.token_display import TokenDisplay
 from agent.commands.utils import parse_command_args, parse_int_arg
@@ -181,17 +181,13 @@ class _ContextMixin(TokenDisplay, MixinBase):
     def _cmd_history(self, args: str) -> None:
         """Print last N user/assistant messages in compact form."""
         parsed = parse_command_args(args.split())
-        try:
-            n = parse_int_arg(
-                parsed.subcommand or "5",
-                usage="/history [n]",
-                default=5,
-                minimum=1,
-                maximum=200,
-            )
-        except CommandValidationError:
-            self._out.write_validation_error("/history [n]")
-            return
+        n = parse_int_arg(
+            parsed.subcommand or "5",
+            usage=command_def("/history").usage(""),
+            default=5,
+            minimum=1,
+            maximum=200,
+        )
         ctx = self._ctx
         turns = [m for m in ctx.conv.history if m["role"] in ("user", "assistant")]
         recent = turns[-n:]

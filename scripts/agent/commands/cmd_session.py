@@ -21,6 +21,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
 
+from agent.commands.command_defs_list import command_def
 from agent.commands.db_session_ops import DbSessionOps
 from agent.commands.exceptions import CommandValidationError, UnknownSubcommandError
 from agent.commands.mixin_base import MixinBase
@@ -49,6 +50,22 @@ from agent.services.rag_maintenance_service import RagMaintenanceService
 logger = logging.getLogger(__name__)
 
 
+def _session_usage(subcommand: str) -> str:
+    """Return the usage line of one /session subcommand, as the definition states it."""
+    return command_def("/session").usage(subcommand)
+
+
+def _session_id(arg: str) -> int:
+    """Return arg as a positive session ID; raise CommandValidationError otherwise."""
+    # default applies only to an absent argument, which a str never is.
+    return parse_int_arg(
+        arg,
+        usage="Invalid session ID: must be a positive integer",
+        default=0,
+        minimum=1,
+    )
+
+
 class _SessionMixin(MixinBase):
     """Session management slash-command handlers."""
 
@@ -62,31 +79,13 @@ class _SessionMixin(MixinBase):
         """Generate and persist a session title via LLM (background task)."""
         await self._title_gen.generate(first_input)
 
-    def _parse_positive_session_id(self, arg: str) -> int | None:
-        """Parse arg as a positive session ID; write a validation error and return None on failure."""
-        try:
-            sid = int(arg)
-            if sid <= 0:
-                raise ValueError
-        except (ValueError, TypeError):
-            self._out.write_validation_error(
-                "Invalid session ID: must be a positive integer"
-            )
-            return None
-        return sid
-
     async def _session_load_safe(self, arg: str) -> None:
-        """Parse arg as an integer session ID and load it; print error on invalid."""
-        sid = self._parse_positive_session_id(arg)
-        if sid is None:
-            return
-        await self._load_session(sid)
+        """Parse arg as a positive session ID and load it."""
+        await self._load_session(_session_id(arg))
 
     def _session_delete(self, arg: str) -> None:
-        """Parse arg as an integer session ID and delete it; guard current session."""
-        sid = self._parse_positive_session_id(arg)
-        if sid is None:
-            return
+        """Parse arg as a positive session ID and delete it; guard current session."""
+        sid = _session_id(arg)
         if sid == self._ctx.session.session_id:
             self._out.write_validation_error("Cannot delete the current session.")
             return
@@ -103,13 +102,13 @@ class _SessionMixin(MixinBase):
             SESSION_TITLE_TRUNCATE_AT,
         )
 
-        try:
-            limit = parse_int_arg(
-                limit_arg, usage="/session list [n]", default=20, minimum=1, maximum=200
-            )
-        except CommandValidationError:
-            self._out.write_validation_error("/session list [n]")
-            return
+        limit = parse_int_arg(
+            limit_arg,
+            usage=_session_usage("list"),
+            default=20,
+            minimum=1,
+            maximum=200,
+        )
         raw_rows = self._ctx.session.list_sessions(limit)
         if not raw_rows:
             self._out.write_no_data("No sessions found")
@@ -179,7 +178,7 @@ class _SessionMixin(MixinBase):
         because the tokens come from `shlex.split`. An unknown format, a filename without a
         format, or more than one output file is a usage error.
         """
-        usage = "/session export [markdown|md|json] [file] [--output <file>]"
+        usage = _session_usage("export")
         tokens = shlex.split(args.strip())
         parsed = parse_command_args(tokens)
         fmt = "md"
@@ -350,14 +349,10 @@ class _SessionMixin(MixinBase):
     async def _session_purge(self, rest: str) -> None:
         """Run /session purge after validating the arguments, before a job exists.
 
-        An invalid argument prints the usage line and registers no job, so no
-        approval prompt is asked for it.
+        An invalid argument raises before registration, so no job is registered and
+        no approval prompt is asked for it.
         """
-        try:
-            max_sessions, max_age_days = self._db_session_ops.parse_purge_args(rest)
-        except CommandValidationError:
-            self._out.write_validation_error("/session purge …")
-            return
+        max_sessions, max_age_days = self._db_session_ops.parse_purge_args(rest)
         await self._run_maintenance_job(
             "purge",
             StoreTarget.SESSION,
@@ -386,16 +381,14 @@ class _SessionMixin(MixinBase):
         if sub == "rename":
             title = " ".join(parsed.positional)
             if not title:
-                self._out.write_validation_error("/session rename <title>")
-                return
+                raise CommandValidationError(_session_usage("rename"))
             from agent.session_store_repo import (
                 SESSION_TITLE_STORAGE_MAX_CHARS,
             )  # lazy import
 
             persisted = self._ctx.session.set_title(title)
             if not persisted:
-                self._out.write_validation_error("/session rename <title>")
-                return
+                raise CommandValidationError(_session_usage("rename"))
             self._out.write_success(
                 f"Session renamed: {title[:SESSION_TITLE_STORAGE_MAX_CHARS]!r}"
             )
@@ -462,11 +455,8 @@ class _SessionMixin(MixinBase):
             await handler()
             return
 
-        self._out.write_validation_error(
-            "/session list [n] | /session load <id>"
-            " | /session rename <title> | /session delete <id>"
-            " | /session export markdown|md|json [file]"
-            " | /session stats|health|checkpoint|vacuum|purge|recover|rag-consistency|rag-rebuild-fts|rag-prune-vec"
+        raise UnknownSubcommandError(
+            sub, tuple(s.name for s in command_def("/session").subcommands)
         )
 
     def _job_status_pairs(self, job: MaintenanceJob) -> list[tuple[str, str]]:
@@ -517,8 +507,7 @@ class _SessionMixin(MixinBase):
 
         job_id = parsed.positional[0] if parsed.positional else ""
         if not job_id:
-            self._out.write_validation_error(f"/jobs {sub} <id>")
-            return
+            raise CommandValidationError(command_def("/jobs").usage(sub))
 
         if sub == "status":
             job = registry.lookup(job_id)

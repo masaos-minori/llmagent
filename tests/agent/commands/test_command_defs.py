@@ -5,8 +5,9 @@ Unit tests for agent/commands/command_defs.py.
 
 from __future__ import annotations
 
+import pytest
 from agent.commands.command_defs import CommandDef, SubcommandSpec
-from agent.commands.command_defs_list import _COMMANDS
+from agent.commands.command_defs_list import _COMMANDS, command_def
 
 
 class TestCommandDef:
@@ -120,3 +121,24 @@ class TestCommandsList:
         exact_names = {cmd.name for cmd in _COMMANDS if not cmd.prefix}
         assert "/help" in exact_names
         assert "/config" in exact_names
+
+
+class TestCommandDefLookup:
+    def test_lookup_returns_the_definition(self) -> None:
+        assert command_def("/session").name == "/session"
+
+    def test_lookup_rejects_an_unknown_command(self) -> None:
+        with pytest.raises(KeyError):
+            command_def("/nope")
+
+    def test_usage_matches_the_usages_line_of_each_subcommand(self) -> None:
+        definition = command_def("/session")
+        lines = [definition.usage(spec.name) for spec in definition.subcommands]
+        assert lines == definition.usages()
+
+    def test_empty_name_gives_the_bare_form(self) -> None:
+        assert command_def("/history").usage("") == "/history [n]"
+
+    def test_usage_rejects_an_unknown_subcommand(self) -> None:
+        with pytest.raises(KeyError):
+            command_def("/jobs").usage("nope")

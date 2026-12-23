@@ -12,6 +12,7 @@ import threading
 
 from db.episodic_retention import EpisodicRetentionPolicy
 
+from agent.commands.command_defs_list import command_def
 from agent.commands.utils import parse_command_args, parse_int_arg
 from agent.context import AgentContext
 from agent.output_port import OutputPort
@@ -69,14 +70,15 @@ class DbSessionOps:
         reject before a job is registered.
         """
         parsed = parse_command_args(rest.split())
+        usage = command_def("/session").usage("purge")
         max_sessions = parse_int_arg(
             parsed.flags.get("max-sessions"),
-            usage="/session purge …",
+            usage=usage,
             minimum=1,
         )
         max_age_days = parse_int_arg(
             parsed.flags.get("max-age-days"),
-            usage="/session purge …",
+            usage=usage,
             minimum=0,
         )
         return (max_sessions, max_age_days)
