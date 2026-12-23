@@ -26,9 +26,13 @@ from agent.config_builders import (
 )
 from agent.config_dataclasses import (
     AgentConfig,
+    ApprovalConfig,
+    DiagnosticsConfig,
+    LLMConfig,
     MemoryConfig,
     RepositoryContextConfig,
     RepositoryContextSourceConfig,
+    ToolConfig,
 )
 from agent.config_section_builders import (
     _build_approval_config,
@@ -36,8 +40,9 @@ from agent.config_section_builders import (
     _build_llm_config,
     _build_memory_config,
     _build_repository_context_config,
+    _build_source_entry,
     _build_tool_config,
-    _get_or_default,
+    _configured,
     _get_str_or_default,
 )
 from agent.services.config_validators import LLM_RESPONSE_RESERVE_MAX
@@ -272,10 +277,76 @@ class TestRepeatGuardKeys:
         assert cfg.tool_empty_result_max_repeats == -1
 
 
+# ── built defaults come from the dataclasses ─────────────────────────────────
+
+_SECTION_CASES = [
+    (_build_llm_config, LLMConfig, {}),
+    (_build_tool_config, ToolConfig, {}),
+    (_build_memory_config, MemoryConfig, {"memory_embed_url": "http://127.0.0.1:9999"}),
+    (_build_repository_context_config, RepositoryContextConfig, {}),
+    (_build_approval_config, ApprovalConfig, {"allowed_root": "/opt/llm"}),
+    (_build_diagnostics_config, DiagnosticsConfig, {}),
+]
+# Values that intentionally differ from the dataclass default.
+_DEFAULT_EXCEPTIONS: dict[str, Any] = {
+    "allowed_root": "/opt/llm",
+    "memory_embed_url": "http://127.0.0.1:9999",
+    "sensitive_fields": frozenset(),
+    "llm_context_window_tokens": None,
+    "llm_response_reserve_tokens": None,
+    "llm_safety_margin_tokens": None,
+}
+_STRING_KEYS = (
+    "llm_url",
+    "tokenize_url",
+    "tool_policy_mode",
+    "repository_context_reload_behavior",
+)
+
+
+class TestBuiltDefaults:
+    """An unset key builds the dataclass default, whether absent or an empty string."""
+
+    @pytest.mark.parametrize(("builder", "model", "base"), _SECTION_CASES)
+    @pytest.mark.parametrize("empty_strings", [False, True])
+    def test_unset_keys_build_the_dataclass_default(
+        self,
+        builder: Callable[[dict[str, Any]], Any],
+        model: type,
+        base: dict[str, Any],
+        empty_strings: bool,
+    ) -> None:
+        cfg = dict(base)
+        if empty_strings:
+            cfg.update(dict.fromkeys(_STRING_KEYS, ""))
+        built = builder(cfg)
+        default = model(**base)
+
+        for f in dataclasses.fields(model):
+            if f.name in _DEFAULT_EXCEPTIONS:
+                expected = _DEFAULT_EXCEPTIONS[f.name]
+                if expected is None:
+                    continue
+            else:
+                expected = getattr(default, f.name)
+            assert getattr(built, f.name) == expected, f.name
+
+    def test_source_entry_with_only_a_path_builds_the_dataclass_default(self) -> None:
+        built = _build_source_entry({"path": "a.md"})
+
+        assert built == RepositoryContextSourceConfig(path="a.md")
+
+
 # ── builder/field agreement ──────────────────────────────────────────────────
 
 # `messages` is runtime state, not a configuration value.
 _UNREAD_FIELDS = {("AgentConfig", "messages")}
+
+
+def _mapping_keys(module: Any, value: ast.expr) -> list[str]:
+    """Keys of the module-level mapping passed as `**_configured(cfg, MAPPING)`."""
+    assert isinstance(value, ast.Call) and isinstance(value.args[1], ast.Name)
+    return list(getattr(module, value.args[1].id))
 
 
 def _constructed_fields() -> dict[str, set[str]]:
@@ -294,6 +365,12 @@ def _constructed_fields() -> dict[str, set[str]]:
                 continue
             found.setdefault(name, set()).update(
                 kw.arg for kw in node.keywords if kw.arg is not None
+            )
+            found[name].update(
+                key
+                for kw in node.keywords
+                if kw.arg is None
+                for key in _mapping_keys(module, kw.value)
             )
     return found
 
@@ -828,7 +905,7 @@ class TestShutdownConfigSurface:
         assert cfg.shutdown_force_exit_on_second_sigint is False
 
     def test_builder_defaults_match_the_dataclass_defaults(self) -> None:
-        # The builder's _get_or_default fallback and the AgentConfig field default
+        # The value built for an absent key and the AgentConfig field default
         # must be the same number (row 17); config/agent.toml declares the same.
         from dataclasses import fields
 
@@ -1036,12 +1113,14 @@ class TestEmptyStringFallbackIdioms:
         assert _get_str_or_default({"k": ""}, "k", "fallback") == "fallback"
 
     @pytest.mark.characterization
-    def test_get_or_default_treats_empty_string_as_unset(self) -> None:
-        assert _get_or_default({"k": ""}, "k", _get_str, "fallback") == "fallback"
+    def test_configured_leaves_out_unset_keys(self) -> None:
+        getters = {"absent": _get_int, "empty": _get_str, "set": _get_int}
 
-    @pytest.mark.characterization
-    def test_get_or_default_keeps_a_present_value(self) -> None:
-        assert _get_or_default({"k": 7}, "k", _get_int, 3) == 7
+        assert _configured({"empty": "", "set": 7}, getters) == {"set": 7}
+
+    def test_configured_rejects_a_wrong_type(self) -> None:
+        with pytest.raises(ConfigReloadValidationError):
+            _configured({"k": ""}, {"k": _get_int})
 
 
 # ── Builder exception type (P22) ──────────────────────────────────────────────

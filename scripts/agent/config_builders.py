@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -46,8 +47,7 @@ from agent.config_section_builders import (
     _build_memory_config,
     _build_repository_context_config,
     _build_tool_config,
-    _get_or_default,
-    _get_str_or_default,
+    _configured,
 )
 from agent.production_config_validator import (
     _DERIVED_DB_CONFIG_KEYS,
@@ -59,6 +59,7 @@ from agent.services.typed_validators import (
     _get_bool,
     _get_float,
     _get_int,
+    _get_str,
 )
 
 logger = logging.getLogger(__name__)
@@ -175,6 +176,24 @@ def _run_production_validation(
         logger.warning(warning)
 
 
+_OBSERVABILITY_KEYS: Mapping[str, Callable[..., Any]] = {
+    "otel_enabled": _get_bool,
+    "otel_endpoint": _get_str,
+    "otel_service_name": _get_str,
+    "structured_log": _get_bool,
+}
+# AgentConfig-level keys; an unset key takes the dataclass default.
+_AGENT_KEYS: Mapping[str, Callable[..., Any]] = {
+    "pending_timeout_minutes": _get_int,
+    "mdq_rag_mode": _get_str,
+    "approval_grant_ttl_seconds": _get_float,
+    "shutdown_deadline_seconds": _get_float,
+    "shutdown_settle_seconds": _get_float,
+    "shutdown_termination_confirm_seconds": _get_float,
+    "shutdown_force_exit_on_second_sigint": _get_bool,
+}
+
+
 def _assemble_agent_config(cfg: dict[str, Any]) -> AgentConfig:
     """Assemble AgentConfig by delegating to builder functions.
 
@@ -182,8 +201,6 @@ def _assemble_agent_config(cfg: dict[str, Any]) -> AgentConfig:
     it is built, so the startup path applies exactly the rules the reload candidate
     applies (REQ-001, REQ-010).
     """
-    otel_enabled = _get_or_default(cfg, "otel_enabled", _get_bool, False)
-    structured_log = _get_or_default(cfg, "structured_log", _get_bool, False)
     llm = _build_llm_config(cfg)
     tool = _build_tool_config(cfg)
     memory = _build_memory_config(cfg)
@@ -206,40 +223,12 @@ def _assemble_agent_config(cfg: dict[str, Any]) -> AgentConfig:
         repository_context=repository_context,
         mcp=MCPConfig(mcp_servers=_build_mcp_servers(cfg)),
         approval=approval,
-        obs=ObservabilityConfig(
-            otel_enabled=otel_enabled,
-            otel_endpoint=_get_str_or_default(cfg, "otel_endpoint"),
-            otel_service_name=_get_str_or_default(
-                cfg, "otel_service_name", "llm-agent"
-            ),
-            structured_log=structured_log,
-        ),
+        obs=ObservabilityConfig(**_configured(cfg, _OBSERVABILITY_KEYS)),
         diagnostics=_build_diagnostics_config(cfg),
         db=build_db_config(cfg),
         maintenance=DbMaintenanceConfig.from_mapping(cfg),
         capacity=capacity,
-        pending_timeout_minutes=_get_or_default(
-            cfg,
-            "pending_timeout_minutes",
-            _get_int,
-            AgentConfig.pending_timeout_minutes,
-        ),
-        mdq_rag_mode=_get_str_or_default(cfg, "mdq_rag_mode", AgentConfig.mdq_rag_mode),
-        approval_grant_ttl_seconds=_get_or_default(
-            cfg, "approval_grant_ttl_seconds", _get_float, 300.0
-        ),
-        shutdown_deadline_seconds=_get_or_default(
-            cfg, "shutdown_deadline_seconds", _get_float, 45.0
-        ),
-        shutdown_settle_seconds=_get_or_default(
-            cfg, "shutdown_settle_seconds", _get_float, 10.0
-        ),
-        shutdown_termination_confirm_seconds=_get_or_default(
-            cfg, "shutdown_termination_confirm_seconds", _get_float, 2.0
-        ),
-        shutdown_force_exit_on_second_sigint=_get_or_default(
-            cfg, "shutdown_force_exit_on_second_sigint", _get_bool, False
-        ),
+        **_configured(cfg, _AGENT_KEYS),
     )
 
 

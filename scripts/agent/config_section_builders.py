@@ -2,7 +2,7 @@
 """scripts/agent/config_section_builders.py — Default-resolution helpers and per-section config builders.
 
 Owns the key-reading half of agent config construction: `_or_default`,
-`_get_or_default`, `_get_str_or_default`, `_get_entry_list`, `_derive_budget_values`,
+`_configured`, `_get_str_or_default`, `_get_entry_list`, `_derive_budget_values`,
 `_build_model`, and the `_build_*_config` functions for
 the llm, tool, memory, repository_context, approval, capacity and diagnostics sections.
 `agent.config_builders` delegates to them; the assembly entry point
@@ -18,21 +18,11 @@ Import from here:  from agent.config_section_builders import (
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from db.config import CapacityThresholds, build_capacity_thresholds
 from shared.config_field_types import strict_list
-from shared.memory_defaults import (
-    MEMORY_DEDUP_THRESHOLD,
-    MEMORY_EMBED_TIMEOUT_SEC,
-    MEMORY_FTS_LIMIT,
-    MEMORY_MAX_CONTENT_CHARS,
-    MEMORY_MAX_EVENTS_PER_SESSION,
-    MEMORY_MAX_INJECT_EPISODIC,
-    MEMORY_RECENCY_DAYS,
-    MEMORY_RRF_K,
-)
 
 from agent.config_dataclasses import (
     ApprovalConfig,
@@ -42,11 +32,6 @@ from agent.config_dataclasses import (
     RepositoryContextConfig,
     RepositoryContextSourceConfig,
     ToolConfig,
-)
-from agent.constants import (
-    _DEFAULT_PLAN_BLOCKED_TOOLS,
-    _DEFAULT_PROTECTED_PATHS,
-    _DEFAULT_SHELL_SAFE_PREFIXES,
 )
 from agent.services.config_validators import (
     LLM_RESPONSE_RESERVE_MAX,
@@ -72,6 +57,93 @@ _DERIVED_RESERVE_RATIO = 0.20
 _DERIVED_MARGIN_RATIO = 0.05
 
 
+# Keys each section reads; an unset key takes the dataclass default.
+_LLM_KEYS: Mapping[str, Callable[..., Any]] = {
+    "http_timeout": _get_float,
+    "llm_retry_base_delay": _get_float,
+    "sse_heartbeat_timeout": _get_float,
+    "sse_malformed_retry": _get_int,
+    "sse_reconnect_max": _get_int,
+    "llm_stream_retry_on_heartbeat_timeout": _get_bool,
+    "llm_stream_retry_on_malformed_chunk": _get_bool,
+    "llm_temperature": _get_float,
+    "llm_max_tokens": _get_int,
+    "title_llm_temperature": _get_float,
+    "title_llm_max_tokens": _get_int,
+    "llm_compress_temperature": _get_float,
+    "llm_compress_max_tokens": _get_int,
+    "context_token_limit": _get_int,
+    "context_char_limit": _get_int,
+    "context_compress_turns": _get_int,
+    "history_protect_turns": _get_int,
+    "budget_warn_ratio": _get_float,
+    "llm_url": _get_str,
+    "tokenize_url": _get_str,
+}
+_TOOL_KEYS: Mapping[str, Callable[..., Any]] = {
+    "serial_tool_calls": _get_bool,
+    "tool_dedup_max_repeats": _get_int,
+    "tool_cycle_detect_window": _get_int,
+    "tool_error_max_consecutive": _get_int,
+    "tool_error_retry_max": _get_int,
+    "tool_unavailable_repeat_max_repeats": _get_int,
+    "progress_stagnation_window": _get_int,
+    "tool_empty_result_max_repeats": _get_int,
+    "tool_concurrency_limits": _get_dict,
+    "masked_fields": _get_list,
+    "plan_blocked_tools": _get_list,
+    "max_tool_turns": _get_int,
+    "tool_result_max_llm_chars": _get_int,
+    "tool_results_turn_max_chars": _get_int,
+    "allowed_tools": _get_list,
+    "tool_policy_mode": _get_str,
+    "disabled_tools": _get_list,
+}
+_MEMORY_KEYS: Mapping[str, Callable[..., Any]] = {
+    "use_memory_layer": _get_bool,
+    "memory_max_inject_episodic": _get_int,
+    "memory_max_content_chars": _get_int,
+    "memory_embed_enabled": _get_bool,
+    "memory_dedup_threshold": _get_float,
+    "memory_embed_timeout_sec": _get_float,
+    "memory_embed_dim": _get_int,
+    "memory_fts_limit": _get_int,
+    "memory_rrf_k": _get_int,
+    "memory_recency_days": _get_float,
+    "memory_local_only": _get_bool,
+    "memory_max_events_per_session": _get_int,
+    "memory_episodic_retention_periods": _get_dict,
+    "memory_episodic_retention_batch_size": _get_int,
+    "memory_episodic_retention_max_rows_per_cycle": _get_int,
+    "memory_episodic_retention_importance_threshold": _get_float,
+    "memory_episodic_retention_recurrence_step": _get_int,
+    "memory_embed_url": _get_str,
+}
+_SOURCE_ENTRY_KEYS: Mapping[str, Callable[..., Any]] = {
+    "required": _get_bool,
+    "authority": _get_str,
+    "max_chars": _get_int,
+}
+_REPOSITORY_CONTEXT_KEYS: Mapping[str, Callable[..., Any]] = {
+    "repository_context_enabled": _get_bool,
+    "repository_context_max_files": _get_int,
+    "repository_context_max_total_chars": _get_int,
+    "repository_context_reload_behavior": _get_str,
+}
+_APPROVAL_KEYS: Mapping[str, Callable[..., Any]] = {
+    "approval_protected_paths": _get_list,
+    "approval_high_risk_branches": _get_list,
+    "approval_shell_safe_prefixes": _get_list,
+    "approval_github_allowed_repos": _get_list,
+    "gitops_push_blocked": _get_bool,
+    "approval_medium_preview_fallback": _get_bool,
+}
+_DIAGNOSTICS_KEYS: Mapping[str, Callable[..., Any]] = {
+    "encryption_key": _get_str,
+    "retention_days": _get_int,
+}
+
+
 def _or_default[T](value: T | None, default: T) -> T:
     """Return *default* when a config value supplies nothing.
 
@@ -83,17 +155,19 @@ def _or_default[T](value: T | None, default: T) -> T:
     return value
 
 
-def _get_or_default(
-    cfg: dict[str, Any],
-    key: str,
-    getter: Callable[[dict[str, Any], str], Any],
-    default: Any,
-) -> Any:
-    """Extract a value from cfg using *getter*, falling back to *default* when unset.
+def _configured(
+    cfg: dict[str, Any], getters: Mapping[str, Callable[..., Any]]
+) -> dict[str, Any]:
+    """Return the keys of *getters* that *cfg* sets, read with their typed getter.
 
-    Unset means the key is absent or the value is an empty string; see `_or_default`.
+    Unset means absent or an empty string; an unset key is left out so the model's
+    own default applies. The getter runs either way, so a wrong-typed value is
+    rejected.
     """
-    return _or_default(getter(cfg, key), default)
+    values = {key: getter(cfg, key) for key, getter in getters.items()}
+    return {
+        key: value for key, value in values.items() if value is not None and value != ""
+    }
 
 
 def _get_str_or_default(cfg: dict[str, Any], key: str, default: str = "") -> str:
@@ -169,182 +243,24 @@ def _build_llm_config(cfg: dict[str, Any]) -> LLMConfig:
     window, reserve, margin = _derive_budget_values(cfg)
     return _build_model(
         LLMConfig,
-        llm_url=_get_str_or_default(cfg, "llm_url"),
-        http_timeout=_get_or_default(cfg, "http_timeout", _get_float, 30.0),
-        llm_retry_base_delay=_get_or_default(
-            cfg, "llm_retry_base_delay", _get_float, 1.0
-        ),
-        sse_heartbeat_timeout=_get_or_default(
-            cfg, "sse_heartbeat_timeout", _get_float, 30.0
-        ),
-        sse_malformed_retry=_get_or_default(cfg, "sse_malformed_retry", _get_int, 2),
-        sse_reconnect_max=_get_or_default(cfg, "sse_reconnect_max", _get_int, 1),
-        llm_stream_retry_on_heartbeat_timeout=_get_or_default(
-            cfg, "llm_stream_retry_on_heartbeat_timeout", _get_bool, True
-        ),
-        llm_stream_retry_on_malformed_chunk=_get_or_default(
-            cfg, "llm_stream_retry_on_malformed_chunk", _get_bool, False
-        ),
-        llm_temperature=_get_or_default(cfg, "llm_temperature", _get_float, 0.2),
-        llm_max_tokens=_get_or_default(cfg, "llm_max_tokens", _get_int, 1024),
-        title_llm_temperature=_get_or_default(
-            cfg, "title_llm_temperature", _get_float, 0.1
-        ),
-        title_llm_max_tokens=_get_or_default(cfg, "title_llm_max_tokens", _get_int, 20),
-        llm_compress_temperature=_get_or_default(
-            cfg, "llm_compress_temperature", _get_float, 0.3
-        ),
-        llm_compress_max_tokens=_get_or_default(
-            cfg, "llm_compress_max_tokens", _get_int, 300
-        ),
-        tokenize_url=_get_str_or_default(cfg, "tokenize_url"),
-        context_token_limit=_get_or_default(cfg, "context_token_limit", _get_int, 0),
+        **_configured(cfg, _LLM_KEYS),
         llm_context_window_tokens=window,
         llm_response_reserve_tokens=reserve,
         llm_safety_margin_tokens=margin,
-        context_char_limit=_get_or_default(cfg, "context_char_limit", _get_int, 8000),
-        context_compress_turns=_get_or_default(
-            cfg, "context_compress_turns", _get_int, 4
-        ),
-        history_protect_turns=_get_or_default(
-            cfg, "history_protect_turns", _get_int, 2
-        ),
-        budget_warn_ratio=_get_or_default(cfg, "budget_warn_ratio", _get_float, 0.8),
     )
 
 
 def _build_tool_config(cfg: dict[str, Any]) -> ToolConfig:
     """Build ToolConfig from a raw config dict."""
-    return _build_model(
-        ToolConfig,
-        serial_tool_calls=_get_or_default(cfg, "serial_tool_calls", _get_bool, False),
-        tool_dedup_max_repeats=_get_or_default(
-            cfg, "tool_dedup_max_repeats", _get_int, 3
-        ),
-        tool_cycle_detect_window=_get_or_default(
-            cfg, "tool_cycle_detect_window", _get_int, 2
-        ),
-        tool_error_max_consecutive=_get_or_default(
-            cfg, "tool_error_max_consecutive", _get_int, 3
-        ),
-        tool_error_retry_max=_get_or_default(cfg, "tool_error_retry_max", _get_int, 1),
-        tool_unavailable_repeat_max_repeats=_get_or_default(
-            cfg, "tool_unavailable_repeat_max_repeats", _get_int, 0
-        ),
-        progress_stagnation_window=_get_or_default(
-            cfg, "progress_stagnation_window", _get_int, 3
-        ),
-        tool_empty_result_max_repeats=_get_or_default(
-            cfg, "tool_empty_result_max_repeats", _get_int, 0
-        ),
-        tool_concurrency_limits=_get_or_default(
-            cfg, "tool_concurrency_limits", _get_dict, {}
-        ),
-        masked_fields=_get_or_default(
-            cfg, "masked_fields", _get_list, ["content", "old_text", "new_text"]
-        ),
-        plan_blocked_tools=_get_or_default(
-            cfg, "plan_blocked_tools", _get_list, list(_DEFAULT_PLAN_BLOCKED_TOOLS)
-        ),
-        max_tool_turns=_get_or_default(cfg, "max_tool_turns", _get_int, 5),
-        tool_result_max_llm_chars=_get_or_default(
-            cfg, "tool_result_max_llm_chars", _get_int, 8000
-        ),
-        tool_results_turn_max_chars=_get_or_default(
-            cfg, "tool_results_turn_max_chars", _get_int, 50000
-        ),
-        allowed_tools=_get_or_default(cfg, "allowed_tools", _get_list, []),
-        tool_policy_mode=_get_or_default(
-            cfg, "tool_policy_mode", _get_str, "explicit_allowlist"
-        ),
-        disabled_tools=_get_or_default(cfg, "disabled_tools", _get_list, []),
-    )
+    return _build_model(ToolConfig, **_configured(cfg, _TOOL_KEYS))
 
 
 def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
-    """Build MemoryConfig from a raw config dict."""
-    use_memory_layer = _get_or_default(cfg, "use_memory_layer", _get_bool, True)
-    memory_max_inject_episodic = _get_or_default(
-        cfg, "memory_max_inject_episodic", _get_int, MEMORY_MAX_INJECT_EPISODIC
-    )
-    memory_max_content_chars = _get_or_default(
-        cfg, "memory_max_content_chars", _get_int, MEMORY_MAX_CONTENT_CHARS
-    )
-    memory_embed_enabled = _get_or_default(cfg, "memory_embed_enabled", _get_bool, True)
-    memory_embed_url = _get_str_or_default(cfg, "memory_embed_url")
-    memory_dedup_threshold = _get_or_default(
-        cfg, "memory_dedup_threshold", _get_float, MEMORY_DEDUP_THRESHOLD
-    )
-    memory_embed_timeout_sec = _get_or_default(
-        cfg, "memory_embed_timeout_sec", _get_float, MEMORY_EMBED_TIMEOUT_SEC
-    )
-    memory_embed_dim = _get_or_default(cfg, "memory_embed_dim", _get_int, 1024)
-    memory_fts_limit = _get_or_default(
-        cfg, "memory_fts_limit", _get_int, MEMORY_FTS_LIMIT
-    )
-    memory_rrf_k = _get_or_default(cfg, "memory_rrf_k", _get_int, MEMORY_RRF_K)
-    memory_recency_days = _get_or_default(
-        cfg, "memory_recency_days", _get_float, MEMORY_RECENCY_DAYS
-    )
-    memory_local_only = _get_or_default(cfg, "memory_local_only", _get_bool, False)
-    memory_max_events_per_session = _get_or_default(
-        cfg, "memory_max_events_per_session", _get_int, MEMORY_MAX_EVENTS_PER_SESSION
-    )
-    # An absent key keeps the approved policy, so this mapping default is the same
-    # table the MemoryConfig factory carries (Plan row 2); values are checked by the
-    # validators, not here (REQ-004).
-    memory_episodic_retention_periods = _get_or_default(
-        cfg,
-        "memory_episodic_retention_periods",
-        _get_dict,
-        {
-            "failure": 180,
-            "resolution": 180,
-            "review_finding": 180,
-            "investigation_result": 90,
-            "work_result": 90,
-            "decision_history": 365,
-        },
-    )
-    memory_episodic_retention_batch_size = _get_or_default(
-        cfg, "memory_episodic_retention_batch_size", _get_int, 500
-    )
-    memory_episodic_retention_max_rows_per_cycle = _get_or_default(
-        cfg, "memory_episodic_retention_max_rows_per_cycle", _get_int, 1000
-    )
-    memory_episodic_retention_importance_threshold = _get_or_default(
-        cfg, "memory_episodic_retention_importance_threshold", _get_float, 0.8
-    )
-    memory_episodic_retention_recurrence_step = _get_or_default(
-        cfg, "memory_episodic_retention_recurrence_step", _get_int, 0
-    )
-    return _build_model(
-        MemoryConfig,
-        use_memory_layer=use_memory_layer,
-        memory_max_inject_episodic=memory_max_inject_episodic,
-        memory_max_content_chars=memory_max_content_chars,
-        memory_embed_enabled=memory_embed_enabled,
-        memory_embed_url=memory_embed_url,
-        memory_embed_dim=memory_embed_dim,
-        memory_dedup_threshold=memory_dedup_threshold,
-        memory_embed_timeout_sec=memory_embed_timeout_sec,
-        memory_fts_limit=memory_fts_limit,
-        memory_rrf_k=memory_rrf_k,
-        memory_recency_days=memory_recency_days,
-        memory_local_only=memory_local_only,
-        memory_max_events_per_session=memory_max_events_per_session,
-        memory_episodic_retention_periods=memory_episodic_retention_periods,
-        memory_episodic_retention_batch_size=memory_episodic_retention_batch_size,
-        memory_episodic_retention_max_rows_per_cycle=(
-            memory_episodic_retention_max_rows_per_cycle
-        ),
-        memory_episodic_retention_importance_threshold=(
-            memory_episodic_retention_importance_threshold
-        ),
-        memory_episodic_retention_recurrence_step=(
-            memory_episodic_retention_recurrence_step
-        ),
-    )
+    """Build MemoryConfig from a raw config dict.
+
+    Values are checked by the field validators, not here (REQ-004).
+    """
+    return _build_model(MemoryConfig, **_configured(cfg, _MEMORY_KEYS))
 
 
 def _build_source_entry(
@@ -367,34 +283,21 @@ def _build_source_entry(
     return _build_model(
         RepositoryContextSourceConfig,
         path=_get_str_or_default(entry, "path"),
-        required=_get_or_default(entry, "required", _get_bool, False),
-        authority=_get_str_or_default(entry, "authority", "observed"),
-        max_chars=_get_or_default(entry, "max_chars", _get_int, 0),
+        **_configured(entry, _SOURCE_ENTRY_KEYS),
     )
 
 
 def _build_repository_context_config(cfg: dict[str, Any]) -> RepositoryContextConfig:
     """Build RepositoryContextConfig from a raw config dict.
 
-    Unconfigured keys fall back to the dataclass defaults, which keeps the section inert
+    Unconfigured keys take the dataclass defaults, which keeps the section inert
     until the owner sets values; the limit and authority rules are row 2's validators.
     """
     sources = _get_entry_list(cfg, "repository_context_sources")
     return _build_model(
         RepositoryContextConfig,
-        repository_context_enabled=_get_or_default(
-            cfg, "repository_context_enabled", _get_bool, False
-        ),
         repository_context_sources=[_build_source_entry(entry) for entry in sources],
-        repository_context_max_files=_get_or_default(
-            cfg, "repository_context_max_files", _get_int, 0
-        ),
-        repository_context_max_total_chars=_get_or_default(
-            cfg, "repository_context_max_total_chars", _get_int, 0
-        ),
-        repository_context_reload_behavior=_get_str_or_default(
-            cfg, "repository_context_reload_behavior", "atomic_candidate"
-        ),
+        **_configured(cfg, _REPOSITORY_CONTEXT_KEYS),
     )
 
 
@@ -405,39 +308,15 @@ def _build_approval_config(cfg: dict[str, Any]) -> ApprovalConfig:
     key in the config is rejected as an unknown key by ProductionConfigValidator
     (REQ-011).
     """
-    approval_protected_paths = _get_or_default(
-        cfg, "approval_protected_paths", _get_list, list(_DEFAULT_PROTECTED_PATHS)
-    )
-    approval_high_risk_branches = _get_or_default(
-        cfg, "approval_high_risk_branches", _get_list, ["main", "master"]
-    )
-    approval_shell_safe_prefixes = _get_or_default(
-        cfg,
-        "approval_shell_safe_prefixes",
-        _get_list,
-        list(_DEFAULT_SHELL_SAFE_PREFIXES),
-    )
     allowed_root = _get_str_or_default(cfg, "allowed_root")
     if not allowed_root.strip():
         raise ConfigReloadValidationError(
             "allowed_root is empty or absent; an empty value would disable the path jail"
         )
-    approval_github_allowed_repos = _get_or_default(
-        cfg, "approval_github_allowed_repos", _get_list, []
-    )
-    gitops_push_blocked = _get_or_default(cfg, "gitops_push_blocked", _get_bool, False)
-    approval_medium_preview_fallback = _get_or_default(
-        cfg, "approval_medium_preview_fallback", _get_bool, True
-    )
     return _build_model(
         ApprovalConfig,
-        approval_protected_paths=approval_protected_paths,
-        approval_high_risk_branches=approval_high_risk_branches,
-        approval_shell_safe_prefixes=approval_shell_safe_prefixes,
         allowed_root=allowed_root,
-        approval_github_allowed_repos=approval_github_allowed_repos,
-        gitops_push_blocked=gitops_push_blocked,
-        approval_medium_preview_fallback=approval_medium_preview_fallback,
+        **_configured(cfg, _APPROVAL_KEYS),
     )
 
 
@@ -456,14 +335,12 @@ def _build_capacity_config(cfg: dict[str, Any]) -> CapacityThresholds:
 def _build_diagnostics_config(cfg: dict[str, Any]) -> DiagnosticsConfig:
     """Build DiagnosticsConfig from a raw config dict's [diagnostics] table."""
     diagnostics_raw = _get_dict(cfg, "diagnostics") or {}
-    encryption_key = _get_str_or_default(diagnostics_raw, "encryption_key")
-    retention_days = _get_or_default(diagnostics_raw, "retention_days", _get_int, 30)
     raw_sf = diagnostics_raw.get("sensitive_fields", [])
     # A non-list value means "no sensitive fields"; it is not a validation error.
+    # An absent key also builds an empty set, not the dataclass default.
     sensitive_fields = frozenset(raw_sf) if isinstance(raw_sf, list) else frozenset()
     return _build_model(
         DiagnosticsConfig,
-        encryption_key=encryption_key,
-        retention_days=retention_days,
+        **_configured(diagnostics_raw, _DIAGNOSTICS_KEYS),
         sensitive_fields=sensitive_fields,
     )
