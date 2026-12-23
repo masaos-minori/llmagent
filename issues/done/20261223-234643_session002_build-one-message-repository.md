@@ -26,7 +26,7 @@ Construct one repository in `__init__` and pass `session_id` to the two methods 
 ## Required Changes
 - Remove the property, setter, and class defaults.
 - Pass the session id as an argument.
-- Update the tests that assign `_message_repo`.
+- Update the tests that construct the repository with a session id or call `save` or `save_phase_grouped` on it.
 
 ## Constraints
 - Every write must use the current session id.
@@ -38,7 +38,7 @@ Construct one repository in `__init__` and pass `session_id` to the two methods 
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-None; confirm with a search of `docs/`.
+Update the lazy-rebinding sentences in `docs/23_agent/agent_04_01_*` and `docs/23_agent/agent_09_01_*`.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.

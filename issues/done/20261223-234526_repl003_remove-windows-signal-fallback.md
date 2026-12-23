@@ -22,9 +22,11 @@ Remove the Windows fallback and the test-only constructor parameter. The owner's
 
 ## Target Files or Areas
 - `scripts/agent/signal_handler.py`
+- `pyproject.toml`
 
 ## Required Changes
 - Remove the fallback functions and constants.
+- Remove the mypy `attr-defined` override for `agent.signal_handler`, which exists for the Windows attributes.
 - Make `NotImplementedError` a clear failure or log, not silent.
 - Update tests and the shutdown-event sentence in the docs.
 

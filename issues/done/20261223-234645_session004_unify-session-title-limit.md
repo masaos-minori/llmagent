@@ -4,10 +4,11 @@
 Low
 
 ## Summary
-Three constants express the same 32-character title limit and one truncation branch cannot fire.
+Two constants express the same 32-character title limit, a third derives a truncation point from it, and one truncation branch cannot fire.
 
 ## Background
-- The display, storage, and truncation constants in `session.py`, `session_store_repo.py`, and `commands/session_title.py` are all 32.
+- The display constant in `session.py` and the storage constant in `session_store_repo.py` are both 32; `SESSION_TITLE_TRUNCATE_AT` in `commands/session_title.py` is the display constant minus 3 (29).
+- A comment in `services/session_title.py` refers to three title length constants.
 - The only title update truncates before writing, so the listing's longer-than-32 branch is dead.
 
 ## Problem
@@ -24,9 +25,10 @@ Keep one constant next to the store and delete the listing truncation and the la
 - `scripts/agent/session_store_repo.py`
 - `scripts/agent/commands/session_title.py`
 - `scripts/agent/commands/cmd_session.py`
+- `scripts/agent/services/session_title.py`
 
 ## Required Changes
-- Replace the three constants with one.
+- Replace the three constants with one limit; keep the ellipsis arithmetic of the fallback title.
 - Remove the dead truncation branch and update tests.
 
 ## Constraints

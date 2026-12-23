@@ -9,6 +9,7 @@ The orchestrator's pause on critical background failure has no way to be enabled
 ## Background
 - The only production construction, in `startup_component_init.py`, does not pass `pause_on_critical_failure`; `rg pause_on_critical scripts config deploy` hits only `orchestrator.py` and `bg_task_monitor.py`.
 - `Orchestrator._tracer`, `_on_first_turn`, and `_pause_on_critical_failure` are assigned and not read.
+- `OutputTag.WORKFLOW` is used only by the blocked-turn message, so it becomes unused with that block.
 
 ## Problem
 An unreachable branch sits in the turn path.
@@ -22,10 +23,11 @@ Delete the flag, the pause state, the turn block, and the unread attributes; kee
 ## Target Files or Areas
 - `scripts/agent/orchestrator.py`
 - `scripts/agent/bg_task_monitor.py`
+- `scripts/agent/output_tags.py`
 
 ## Required Changes
 - Remove the pause flag, state, and blocked-turn handling.
-- Remove the unread attributes.
+- Remove the unread attributes and the `OutputTag.WORKFLOW` member.
 - Update the tests and the diagram and bullets that describe pausing.
 
 ## Constraints
@@ -39,7 +41,7 @@ Delete the flag, the pause state, the turn block, and the unread attributes; kee
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Update `docs/23_agent/agent_03_01_*` pause bullets and diagram.
+Update `docs/23_agent/agent_03_01_*` pause bullets, heading, and diagram, and the two pause sentences in `docs/23_agent/agent_02_runtime-architecture.md`.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.

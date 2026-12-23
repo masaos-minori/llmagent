@@ -9,7 +9,8 @@ Low
 ## Background
 - The only production `False` is set together with `action="fail"`, and the adapter checks the action first, so the `elif` on the field is always true.
 - `rg 'OutputTag.RAG'` finds only the definition.
-- The docstring of `tool_call_identity.py` says only `tool_runner` calls it, but `tool_state_rows.py` also imports it.
+- The docstring of `tool_call_identity.py` says only `tool_runner` calls it, but `tool_state_rows.py` also imports it; the ADR-019 table and Exceptions record one production importer for the same reason.
+- `tool_models.py` has three production importers, but ADR-019 lists it with zero.
 
 ## Problem
 Dead state and a stale docstring.
@@ -30,7 +31,7 @@ Delete the field and tag, simplify the branch, and correct the docstring. Do not
 ## Required Changes
 - Remove the field and replace the branch with `else`.
 - Remove the tag member.
-- Correct the docstring and the stale `tool_models` row of the ADR-019 inventory.
+- Correct the docstring, and add a dated re-verification note to ADR-019 for the stale `tool_models` and `tool_call_identity` importer counts.
 
 ## Constraints
 - Keep observable behavior other than what Required Changes names.
@@ -42,7 +43,7 @@ Delete the field and tag, simplify the branch, and correct the docstring. Do not
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Annotate the ADR-019 inventory row.
+Annotate the ADR-019 inventory with a dated re-verification note.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.

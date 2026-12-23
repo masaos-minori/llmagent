@@ -26,7 +26,7 @@ Delete the members and their tests, keeping the warning logs and `get_valid_role
 - `scripts/agent/turn_persistence.py`
 
 ## Required Changes
-- Remove the unused method, parameters, counters, and placeholder method.
+- Remove the unused method, parameters, counters, and placeholder method, at both the session and the repository level (`strict_mode`, `roles_source`, `stat_skipped_*`).
 - Fix docstrings that mention them.
 - Update tests and the state-model and reference documents.
 
