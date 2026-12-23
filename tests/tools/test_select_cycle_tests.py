@@ -321,3 +321,32 @@ def test_selection_is_narrow_and_a_blind_change_collects_nothing(
     decision = sct.decide(["config/x.toml"], 0.0, 24.0)
     assert decision.scope == sct.SCOPE_FULL
     assert sct.RULE_BLIND_INPUT in decision.reason
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["issues/a.md", "plans/done/b.md", "implementations/done/c.md"],
+)
+def test_a_workitem_path_does_not_change_the_scope(path: str) -> None:
+    decision = sct.decide([path, "scripts/agent/x.py"], 1.0, 24.0)
+    assert decision.scope == sct.SCOPE_SELECTED
+
+
+def test_workitem_paths_only_run_nothing_even_with_a_stale_database(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(sct, "change_set", lambda base: ["implementations/a.md"])
+    monkeypatch.setattr(sct, "database_age_hours", lambda path, now: None)
+    monkeypatch.setattr(
+        sct, "runner", lambda argv, cwd: (calls.append(argv), (0, ""))[1]
+    )
+
+    assert sct.main([]) == 0
+    assert calls == []
+    assert "no test required" in capsys.readouterr().out
+
+
+def test_a_docs_page_beside_a_workitem_path_still_escalates() -> None:
+    decision = sct.decide(["plans/a.md", "docs/x.md"], 1.0, 24.0)
+    assert decision.scope == sct.SCOPE_FULL

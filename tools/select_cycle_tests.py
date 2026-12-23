@@ -7,6 +7,9 @@ near-full run. It reads the working-tree change set, applies the freshness rule 
 database, escalates when a changed path is invisible to testmon, and delegates the chosen pytest
 command with no shell.
 
+Paths under `issues/`, `plans/`, and `implementations/` are ignored first; when nothing else
+changed, the tool reports `no test required` and runs nothing.
+
 Three rule groups, in the order they are applied:
 
 1. Freshness (D4): `.testmondata` missing or older than `--max-age-hours` (default 24) runs the
@@ -90,7 +93,12 @@ SPAWNED_DIR = "scripts/mcp_servers"
 NO_TESTS_COLLECTED_LINE = "no tests collected"
 NO_TESTS_RAN_LINE = "no tests ran"
 
+# Work-item documents never change what a test sees (tests that read them are `repo_scan`, which the
+# delegated filter deselects), so they are left out of the scope decision.
+WORKITEM_DIRS = frozenset({"issues", "plans", "implementations"})
+
 # The rule names the reason string prints for each choice.
+RULE_WORKITEM_ONLY = "work-item paths only"
 RULE_FRESHNESS = "database freshness"
 RULE_BLIND_INPUT = "blind-input set"
 RULE_SPAWNED_INTERPRETER = "spawned-interpreter set"
@@ -101,6 +109,7 @@ RULE_TRACKED_PYTHON = "testmon-tracked python"
 # Scopes the decision can choose.
 SCOPE_SELECTED = "selected"
 SCOPE_FULL = "full"
+SCOPE_NONE = "none"
 
 # (argv, cwd) -> (exit code, stdout); replaced by tests with a fake runner (no real subprocess).
 Runner = Callable[[list[str], Path], tuple[int, str]]
@@ -187,6 +196,16 @@ def decide(
 ) -> Decision:
     """The pure scope decision over trusted inputs (validated only at the CLI boundary, D2)."""
     python = sys.executable
+    relevant = [
+        path for path in changed_paths if PurePath(path).parts[0] not in WORKITEM_DIRS
+    ]
+    if changed_paths and not relevant:
+        reason = (
+            f"{RULE_WORKITEM_ONLY}: no test required, so nothing is executed "
+            "(this is not a passed test run)"
+        )
+        return Decision([], SCOPE_NONE, reason)
+
     if db_age_hours is None or db_age_hours > max_age_hours:
         state = "missing" if db_age_hours is None else f"{db_age_hours:.1f} h old"
         reason = (
@@ -196,7 +215,7 @@ def decide(
         return Decision(build_full_argv(python, rebuild=True), SCOPE_FULL, reason)
 
     escalated = [
-        path for path in changed_paths if classify_path(path) != RULE_TRACKED_PYTHON
+        path for path in relevant if classify_path(path) != RULE_TRACKED_PYTHON
     ]
     if escalated:
         rules = sorted({classify_path(path) for path in escalated})
@@ -248,7 +267,8 @@ def print_decision(decision: Decision) -> None:
     """The cycle record: the scope chosen, the reason for it, and the command delegated."""
     print(f"scope: {decision.scope}")
     print(f"reason: {decision.reason}")
-    print(f"command: {' '.join(decision.argv)}")
+    if decision.argv:
+        print(f"command: {' '.join(decision.argv)}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -281,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         args.max_age_hours,
     )
     print_decision(decision)
-    if args.dry_run:
+    if args.dry_run or decision.scope == SCOPE_NONE:
         return EXIT_OK
 
     python = sys.executable

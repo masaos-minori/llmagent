@@ -134,6 +134,7 @@ Rules in application order:
 
 | Rule | Condition | Chosen run |
 |---|---|---|
+| Work items | paths under `issues/`, `plans/`, `implementations/` are ignored; a change set holding only such paths | nothing runs; the tool reports `no test required`, which is not a passed run |
 | Freshness | `.testmondata` missing, or older than the age bound (default 24 h) | filtered full suite with `--testmon`, so the run also rebuilds the database |
 | Escalation | a changed path in the blind-input set: directories `config/`, `templates/`, `schemas/`, `deploy/`, `docs/`, `skills/`, `rules/`, `prompts/`, `.github/`, or extensions `.toml`, `.md`, `.json`, `.sql` (`pyproject.toml` is in it by extension); or any path under `scripts/mcp_servers/`, where a test can run the code in a spawned interpreter; or any other path the named sets do not cover, such as `uv.lock`, and any Python path outside `scripts/`, `tests/`, `tools/`, which take the unrecognized-path default | filtered full suite |
 | Selection | otherwise | serial selection run with `--testmon-forceselect`, because plain `--testmon` is deactivated by the `-m` marker |

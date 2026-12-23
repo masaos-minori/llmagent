@@ -132,7 +132,8 @@ The added command is a cycle-time decision, not a validation gate, so the gate t
 delegated runs share one filter, `-m "not integration and not production_paths_allowed and not repo_scan"`, which
 is the filter of the section 7 coverage command and of the filtered full-suite command above, because selection counts
 depend on the filter the trace database was built with. The tool escalates to that filtered full suite when a
-changed path is invisible to the trace database, and a selected run that collects nothing is never a pass, so it
+changed path is invisible to the trace database (paths under `issues/`, `plans/`, and `implementations/` are
+ignored first), and a selected run that collects nothing is never a pass, so it
 runs the filtered full suite once instead. The freshness rule and the escalation table are in the
 `Cycle scope` section of `skills/code-implementation/workflow-edge.md`.
 

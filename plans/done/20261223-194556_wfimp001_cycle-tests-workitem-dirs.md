@@ -109,8 +109,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the rule, the no-test decision, and the tests | Pending | — | — | |
-| 2 | Update the three descriptions | Pending | — | — | |
+| 1 | Add the rule, the no-test decision, and the tests | Completed | — | 20261223-212453 |  |
+| 2 | Update the three descriptions | Completed | — | 20261223-212453 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +120,11 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-212414_01_tools_select_cycle_tests.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-212414_02_tests_tools_test_select_cycle_tests.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-212414_03_skills_code-implementation_workflow-edge.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-212414_04_rules_toolchain.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-212414_05_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -145,3 +149,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-004 | Documentation Impact | `skills/code-implementation/workflow-edge.md` | 2 | AC-4 | reference check | Explicit in issue |
 | REQ-004 | Documentation Impact | `rules/toolchain.md` | 2 | AC-4 | reference check | Explicit in issue |
 | REQ-004 | Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | 2 | AC-4 | reference check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-212414 -->
