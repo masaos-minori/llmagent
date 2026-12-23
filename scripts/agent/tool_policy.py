@@ -114,6 +114,16 @@ def classify_operation_type(
     return OperationType.WRITE
 
 
+def is_side_effecting(
+    tool_name: str, registry: RuntimeToolRegistry | None = None
+) -> bool:
+    """True when the tool is side-effecting: classified as anything but READ.
+
+    UNKNOWN counts as side-effecting (fail closed).
+    """
+    return classify_operation_type(tool_name, registry) != OperationType.READ
+
+
 def check_write_classification(registry: RuntimeToolRegistry) -> list[str]:
     """Return one finding per tool whose declared write classification disagrees with the reference sets.
 

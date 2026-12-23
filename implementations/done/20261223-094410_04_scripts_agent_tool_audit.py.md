@@ -69,9 +69,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/20261223-011849_mcpcallref001_gateway-drops-execution-context.md phase all - it changes the gateway call inside `_execute_prepared_call()` |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: plans/20261223-011849_mcpcallref001_gateway-drops-execution-context.md phase all - it changes the gateway call inside `_execute_prepared_call()` |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261223-011849_mcpcallref001_gateway-drops-execution-context.md phase all - it changes the gateway call inside `_execute_prepared_call()` |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152140 | 20261223-152141 | Denied exemption kept; comment rewritten to state UNKNOWN is mandatory. 14 fixture call sites switched to with_registry=True plus the logical call id for the unknown-tool scope case; asserted behavior unchanged. OperationType import removed as unused. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-152140 | 20261223-152140 | Gated: plans/20261223-011849_mcpcallref001_gateway-drops-execution-context.md phase all - it changes the gateway call inside `_execute_prepared_call()` |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-152140 | 20261223-152140 | Gated: plans/20261223-011849_mcpcallref001_gateway-drops-execution-context.md phase all - it changes the gateway call inside `_execute_prepared_call()` |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

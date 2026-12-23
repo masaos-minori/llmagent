@@ -126,9 +126,9 @@ N/A: `docs/22_mcp/mcp_03_02_tool-registry.md` and ADR-003 already describe the d
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the predicate and use it at every site | In Progress | — | — |  |
-| 2 | Add the pinning tests and adjust the audit fixtures | In Progress | — | — |  |
-| 3 | Verify and hand off deployment | Pending | — | — | |
+| 1 | Add the predicate and use it at every site | Completed | — | 20261223-152141 |  |
+| 2 | Add the pinning tests and adjust the audit fixtures | Completed | — | 20261223-152141 |  |
+| 3 | Verify and hand off deployment | Completed | 20261223-152200 | 20261223-152200 | Validation plan run (gates pass, flaky rerun noted); deployment hand-off remains a user decision. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -138,10 +138,10 @@ N/A: `docs/22_mcp/mcp_03_02_tool-registry.md` and ADR-003 already describe the d
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-094410_01_scripts_agent_tool_policy.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094410_02_scripts_agent_tool_call_identity.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094410_03_scripts_agent_tool_runner.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094410_04_scripts_agent_tool_audit.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-094410_01_scripts_agent_tool_policy.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094410_02_scripts_agent_tool_call_identity.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094410_03_scripts_agent_tool_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094410_04_scripts_agent_tool_audit.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

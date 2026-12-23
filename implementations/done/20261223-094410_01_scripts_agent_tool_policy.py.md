@@ -1,12 +1,12 @@
 ## Goal
-- Modify: delete `_side_effecting()` and the `ALL_SIDE_EFFECTING_TOOLS` import. Reason: It is the static-set rule.
+- Add `is_side_effecting()` after `classify_operation_type()`. Reason: The shared predicate has to live with the classifier.
 
 ## Scope
 **Release unit**: one predicate
-- One file: `scripts/agent/tool_call_identity.py`.
+- One file: `scripts/agent/tool_policy.py`.
 
 ## Assumptions
-- Repository evidence (from the Plan): `_side_effecting` returns `tool_name in ALL_SIDE_EFFECTING_TOOLS` (checked in Step 2).
+- Repository evidence (from the Plan): `classify_operation_type` fails closed to UNKNOWN; `check_write_classification` (checked in Step 3).
 - The issue's premise that `check_write_classification()` compares only `is_write` is out of date: since commit e2d852150 it also compares `side_effect_class != "read_only"` with the same static sets. The two comparisons share one reference value, so any disagreement between the two fields already yields a finding; no source change is needed for REQ-003 and none is planned.
 - An UNKNOWN name cannot reach execution (`tool_preparation` rejects it), so the stricter handling changes no production outcome.
 - The `tool_runner.py` overlap with the sessref003 Plan is on other functions and is compatible.
@@ -27,26 +27,32 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/tool_call_identity.py`
+`scripts/agent/tool_policy.py`
 ### Procedure
-- Delete `_side_effecting()` and the `ALL_SIDE_EFFECTING_TOOLS` import.
+- Add `is_side_effecting()` directly after `classify_operation_type()`.
 ### Method
 - Edit in place; locate code by symbol name, not by line number (earlier Plans may move lines).
 - English comments and docstrings only; no unrelated refactoring.
 ### Details
-- Apply together with the `tool_runner.py` document, which replaces its only callers.
+- `def is_side_effecting(tool_name: str, registry: <same type as classify_operation_type> = None) -> bool:` returning `classify_operation_type(tool_name, registry) != OperationType.READ`.
+- Docstring: UNKNOWN counts as side-effecting (fail closed).
+
+### Companion test files
+- `tests/agent/test_tool_policy.py`
+  - Procedure: Parametrize the predicate over READ, WRITE, DELETE, EXECUTE, API_WRITE and UNKNOWN; add a listed tool declared `is_write=True` / `side_effect_class="read_only"` and an unlisted tool with the two swapped, each yielding a `check_write_classification()` finding.
+  - Validation: `uv run pytest tests/agent/test_tool_policy.py` passes.
 
 ## Compatibility considerations
 N/A: no public interface change
 
 ## Security considerations
-N/A: no new input or privilege
+Every gate that adopts the predicate becomes equal or stricter.
 
 ## Rollback considerations
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/agent/test_tool_runner.py` passes (module level; run after all documents of this Plan are applied).
+- `uv run pytest tests/agent/test_tool_policy.py` passes (module level; run after all documents of this Plan are applied).
 - `uv run ruff check scripts/ tests/` and `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` report nothing.
 - `PYTHONPATH=scripts uv run lint-imports` reports 0 broken contracts.
 - `uv run python tools/run_validation_gates.py` passes.
@@ -62,9 +68,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/20261223-011849_mcpcallref001_gateway-drops-execution-context.md phase all - it changes the gateway call inside `_execute_prepared_call()` |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: plans/20261223-011849_mcpcallref001_gateway-drops-execution-context.md phase all - it changes the gateway call inside `_execute_prepared_call()` |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: plans/20261223-011849_mcpcallref001_gateway-drops-execution-context.md phase all - it changes the gateway call inside `_execute_prepared_call()` |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-152140 | 20261223-152141 | Files: scripts/agent/tool_policy.py. The generated reference and manifest picked up the new entry by generator run (gate); diff touched nothing else. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-152140 | 20261223-152140 | Gated: plans/20261223-011849_mcpcallref001_gateway-drops-execution-context.md phase all - it changes the gateway call inside `_execute_prepared_call()` |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-152140 | 20261223-152141 | Full suite first parallel run failed 2 flaky cases (test_writer_server TestCapacityState, test_agent_session TestSessionIdConcurrency) that passed on single-target rerun; clean rerun 20667 passed, diff-cover 100%. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -78,10 +84,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261223-003813_mcpcallref005_one-side-effect-predicate.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-020138_mcpcallref005_one-side-effect-predicate.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-094410
-- **Related target files**: `scripts/agent/tool_call_identity.py`
+- **Related target files**: `scripts/agent/tool_policy.py`, `tests/agent/test_tool_policy.py`

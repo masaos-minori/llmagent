@@ -44,8 +44,8 @@ from shared.execution_snapshot import build_execution_snapshot, snapshot_json
 from shared.json_utils import dumps as _json_dumps
 from shared.write_outcome import WriteOutcome
 
-from agent.tool_enums import ApprovalDecisionType, OperationType, RiskLevel
-from agent.tool_policy import classify_operation_type
+from agent.tool_enums import ApprovalDecisionType, RiskLevel
+from agent.tool_policy import classify_operation_type, is_side_effecting
 from agent.tool_preparation import _canonical_args_hash
 from agent.tool_result_formatter import mask_args
 
@@ -57,17 +57,6 @@ logger = logging.getLogger(__name__)
 AUDIT_ARGS_PREVIEW_MAX_CHARS = 1500
 
 _ERROR_TYPE_DENIED = "denied"
-
-# Operation types whose tool_exec record is mandatory (mcpdl001 REQ-007):
-# mirrors the ALL_SIDE_EFFECTING_TOOLS classification in agent.tool_policy.
-_MANDATORY_AUDIT_OP_TYPES: frozenset[OperationType] = frozenset(
-    {
-        OperationType.WRITE,
-        OperationType.DELETE,
-        OperationType.EXECUTE,
-        OperationType.API_WRITE,
-    }
-)
 
 # Approval decision to contract outcome (owner decision of 2026-12-04): `decision` stays as
 # an allow-listed detail key, and the closed vocabulary carries the same meaning in
@@ -478,12 +467,11 @@ def audit_tool_exec(
     non-mandatory path counts and reports its failure instead of denying.
     """
     op_type = classify_operation_type(tool_name, ctx.services_required.runtime_tools)
-    # Side-effect classification follows the ALL_SIDE_EFFECTING_TOOLS semantics
-    # of classify_operation_type (static sets + registry is_write). UNKNOWN (an
-    # unclassifiable tool with no registry) is NOT treated as side-effecting:
-    # dispatch itself rejects unregistered tools, so it stays best-effort here.
-    mandatory = (
-        op_type in _MANDATORY_AUDIT_OP_TYPES and error_type != _ERROR_TYPE_DENIED
+    # Side-effect classification follows the shared predicate is_side_effecting()
+    # in agent.tool_policy: anything but READ is mandatory, and UNKNOWN (an
+    # unclassifiable tool with no registry) is mandatory too, fail closed.
+    mandatory = error_type != _ERROR_TYPE_DENIED and is_side_effecting(
+        tool_name, ctx.services_required.runtime_tools
     )
 
     if not mcp_request_id and not source and error_type != _ERROR_TYPE_DENIED:

@@ -24,6 +24,7 @@ from agent.tool_policy import (
     classify_operation_type,
     classify_risk,
     is_plan_mode_blocked,
+    is_side_effecting,
 )
 from shared.runtime_tool import AgentSafetyTier
 from shared.runtime_tool_registry import RuntimeTool, RuntimeToolRegistry
@@ -252,6 +253,41 @@ class TestWriteClassificationDrift:
     def test_consistent_registry_produces_no_findings(self) -> None:
         reg = _write_registry(write_file={"path": "path"})
         assert check_write_classification(reg) == []
+
+    def test_listed_tool_is_write_read_only_class_finds(self) -> None:
+        # listed in the reference sets but declared read_only: the second
+        # comparison disagrees, so the entry yields one finding
+        reg = RuntimeToolRegistry(
+            tools={
+                "delete_file": _runtime_tool(
+                    "delete_file",
+                    {"path": "path"},
+                    is_write=True,
+                    tier="WRITE_DANGEROUS",
+                    side_effect_class="read_only",
+                )
+            },
+            allowed_servers=frozenset({"test_server"}),
+        )
+        findings = check_write_classification(reg)
+        assert any("delete_file" in f for f in findings)
+
+    def test_unlisted_tool_with_swapped_fields_finds(self) -> None:
+        # unlisted, is_write=False with a side-effect class: the two fields
+        # are swapped against the reference sets, so the entry yields one finding
+        reg = RuntimeToolRegistry(
+            tools={
+                "custom_tool": _runtime_tool(
+                    "custom_tool",
+                    {"path": "path"},
+                    is_write=False,
+                    side_effect_class="local_write",
+                )
+            },
+            allowed_servers=frozenset({"test_server"}),
+        )
+        findings = check_write_classification(reg)
+        assert any("custom_tool" in f for f in findings)
 
 
 class TestClassifyRisk:
@@ -2374,3 +2410,61 @@ class TestPlanModeProvenance:
         cfg = _cfg(plan_blocked_tools=["git_status"])
         reg = self._reg_with(git_status="READ_ONLY")
         assert is_plan_mode_blocked(cfg, "git_status", reg) is True
+
+
+class TestIsSideEffecting:
+    """mcpcallref005 REQ-001: the shared predicate is the only side-effecting
+    rule in scripts/agent; anything but READ, including UNKNOWN, is True."""
+
+    def _registry(self) -> RuntimeToolRegistry:
+        return RuntimeToolRegistry(
+            tools={
+                "read_text_file": _runtime_tool("read_text_file", {"path": "path"}),
+                "write_file": _runtime_tool(
+                    "write_file",
+                    {"path": "path"},
+                    is_write=True,
+                    tier="WRITE_DANGEROUS",
+                    side_effect_class="local_write",
+                ),
+                "delete_file": _runtime_tool(
+                    "delete_file",
+                    {"path": "path"},
+                    is_write=True,
+                    tier="WRITE_DANGEROUS",
+                    side_effect_class="local_write",
+                ),
+                "shell_run": _runtime_tool(
+                    "shell_run",
+                    {"path": "path"},
+                    is_write=True,
+                    tier="WRITE_DANGEROUS",
+                    side_effect_class="local_write",
+                ),
+                "github_delete_file": _runtime_tool(
+                    "github_delete_file",
+                    {"path": "path"},
+                    is_write=True,
+                    tier="WRITE_DANGEROUS",
+                    side_effect_class="local_write",
+                ),
+            },
+            allowed_servers=frozenset({"test_server"}),
+        )
+
+    @pytest.mark.parametrize(
+        ("tool_name", "expected"),
+        [
+            ("read_text_file", False),  # READ
+            ("write_file", True),  # WRITE
+            ("delete_file", True),  # DELETE
+            ("shell_run", True),  # EXECUTE
+            ("github_delete_file", True),  # API_WRITE
+            ("mystery_tool", True),  # UNKNOWN counts as side-effecting
+        ],
+    )
+    def test_predicate_per_operation_type(self, tool_name: str, expected: bool) -> None:
+        assert is_side_effecting(tool_name, self._registry()) is expected
+
+    def test_unknown_without_registry_is_side_effecting(self) -> None:
+        assert is_side_effecting("write_file") is True

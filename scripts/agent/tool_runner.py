@@ -32,9 +32,8 @@ from agent.secrets_masker import mask_secrets
 from agent.tool_call_identity import (
     _classify_retry_class,
     _logical_call_id,
-    _side_effecting,
 )
-from agent.tool_enums import OperationType, ToolCallStopReason
+from agent.tool_enums import ToolCallStopReason
 from agent.tool_exceptions import (
     IntentRecordUnavailableError,
     ToolExecutorUnavailableError,
@@ -43,7 +42,7 @@ from agent.tool_output import emit_tool_call, emit_tool_result
 from agent.tool_policy import (
     PolicyViolationError,
     check_preflight,
-    classify_operation_type,
+    is_side_effecting,
 )
 from agent.tool_preparation import PreparedToolCall, prepare_tool_calls
 from agent.tool_result_audit import (
@@ -109,7 +108,7 @@ def _commit_intent(
         # No intent record: the gate is the side-effecting path only (REQ-008). A preview call
         # reaches here with no row, so it produces no client call at all.
         return None
-    if not _side_effecting(pc.name):
+    if not is_side_effecting(pc.name, ctx.services_required.runtime_tools):
         # A read-only call is not required to write an intent record (REQ-008, AC-7), so this
         # gate makes no client call for it; the completion record stays the only one.
         return None
@@ -232,7 +231,7 @@ def _record_pending_state(ctx: AgentContext, pc: PreparedToolCall) -> str | None
     if pc.context.execution_mode == "preview":
         return None
     key = _logical_call_id(pc)
-    side_effecting = _side_effecting(pc.name)
+    side_effecting = is_side_effecting(pc.name, ctx.services_required.runtime_tools)
     recorder = ctx.workflow.tool_call_recorder
     task_id = ctx.workflow.current_task_id
     context = pc.context
@@ -284,7 +283,7 @@ def _finalize_state(
     try:
         recorder.finalize_tool_call(state_key, state)
     except Exception as exc:  # noqa: BLE001 — classification decides fail-closed vs best-effort
-        if _side_effecting(tool_name):
+        if is_side_effecting(tool_name, ctx.services_required.runtime_tools):
             raise IntentRecordUnavailableError(
                 f"tool_call_state {state!r} finalize failed for side-effecting tool {tool_name!r}"
             ) from exc
@@ -332,8 +331,7 @@ async def _execute_prepared_call(
     # Classify once before execution: non-READ (incl. UNKNOWN) sets the
     # per-attempt side-effect flag before running, so a failed side-effect
     # call also blocks retry (the adapter records attempts, not successes).
-    op = classify_operation_type(name, ctx.services_required.runtime_tools)
-    if op != OperationType.READ:
+    if is_side_effecting(name, ctx.services_required.runtime_tools):
         # A preview is not an applied side effect (REQ-009): the flag that blocks
         # retry is set only for a call that actually ran for real.
         if pc.context.execution_mode != "preview":

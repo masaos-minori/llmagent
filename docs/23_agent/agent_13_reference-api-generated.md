@@ -230,6 +230,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `emit_plan_blocked` | `def emit_plan_blocked(tool_name, args_json, output) -> None` | Write plan-mode block notification. |
 |  | `emit_skipped` | `def emit_skipped(tool_name, output) -> None` | Write the 'skipped' confirmation after user denies a tool call. |
 | `scripts/agent/tool_policy.py` | `classify_operation_type` | `def classify_operation_type(tool_name, registry) -> OperationType` | Return the operation type for a tool. |
+|  | `is_side_effecting` | `def is_side_effecting(tool_name, registry) -> bool` | True when the tool is side-effecting: classified as anything but READ. |
 |  | `check_write_classification` | `def check_write_classification(registry) -> list[str]` | Return one finding per tool whose declared write classification disagrees with the reference sets. |
 |  | `is_plan_mode_blocked` | `def is_plan_mode_blocked(cfg, tool_name, registry) -> bool` | Return True when plan mode must reject the tool call. |
 |  | `classify_risk` | `def classify_risk(cfg, tool_name, args, registry) -> RiskLevel` | Return the risk level for a tool call. |

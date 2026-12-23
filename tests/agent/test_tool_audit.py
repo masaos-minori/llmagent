@@ -265,7 +265,7 @@ class TestAuditToolExec:
     ) -> None:
         """Option C: a READ tool is not audit-required, so the failure is counted and
         reported instead of a silent skip (Plan row 41)."""
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         fixture.writer.set_unavailable(False)
         before = audit_failure_count()
         with caplog.at_level(logging.WARNING, logger="agent.tool_audit"):
@@ -277,7 +277,7 @@ class TestAuditToolExec:
     def test_no_identity_counts_and_reports_for_a_read_tool(
         self, audit_client_fixture: Any, caplog: pytest.LogCaptureFixture
     ) -> None:
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         before = audit_failure_count()
         with caplog.at_level(logging.WARNING, logger="agent.tool_audit"):
             audit_tool_exec(ctx, "read_text_file", {}, False, "", source="")
@@ -302,14 +302,14 @@ class TestAuditToolExec:
         assert not fixture.events
 
     def test_source_override_reaches_the_event(self, audit_client_fixture: Any) -> None:
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         audit_tool_exec(ctx, "read_text_file", {}, False, "", source="cache")
         event = _appended(fixture)
         assert event.source == "cache"
         assert event.tool_name == "read_text_file"
 
     def test_source_default_agent(self, audit_client_fixture: Any) -> None:
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         audit_tool_exec(ctx, "read_text_file", {"path": "/tmp/f"}, False, "req-123")
         assert _appended(fixture).source == "agent"
 
@@ -360,7 +360,14 @@ class TestAuditToolExec:
     def test_unknown_tool_yields_empty_scope(self, audit_client_fixture: Any) -> None:
         """No registry means no scope: the config-map fallback is removed."""
         ctx, fixture = _make_ctx(audit_client_fixture)  # runtime_tools None
-        audit_tool_exec(ctx, "mystery_tool", {"path": "/tmp/x"}, False, "req-1")
+        audit_tool_exec(
+            ctx,
+            "mystery_tool",
+            {"path": "/tmp/x"},
+            False,
+            "req-1",
+            idempotency_key=_CALL_ID,
+        )
         assert _scope(_appended(fixture)) == {}
 
 
@@ -499,7 +506,7 @@ class TestAuditToolExecSnapshotDedup:
     def test_snapshot_key_present_and_parseable(
         self, audit_client_fixture: Any
     ) -> None:
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         audit_tool_exec(ctx, "read_text_file", {"path": "/tmp/f"}, False, "req-123")
         snapshot = json.loads(
             _appended(fixture).details_json["execution_snapshot_json"]
@@ -510,12 +517,12 @@ class TestAuditToolExecSnapshotDedup:
         )
 
     def test_dedup_state_omitted_when_empty(self, audit_client_fixture: Any) -> None:
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         audit_tool_exec(ctx, "read_text_file", {}, False, "req-123")
         assert "dedup_state" not in _appended(fixture).details_json
 
     def test_dedup_state_carried_when_provided(self, audit_client_fixture: Any) -> None:
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         audit_tool_exec(
             ctx,
             "read_text_file",
@@ -566,7 +573,7 @@ class TestToolExecWriteOutcomeRecord:
     def test_event_carries_the_contract_field_set(
         self, audit_client_fixture: Any
     ) -> None:
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         audit_tool_exec(ctx, "read_text_file", {"path": "/tmp/f"}, False, "req-123")
         event = _appended(fixture)
         assert event.event_type == "tool_exec"
@@ -586,7 +593,7 @@ class TestToolExecWriteOutcomeRecord:
     def test_caller_supplied_task_linkage_wins_over_context(
         self, audit_client_fixture: Any
     ) -> None:
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         audit_tool_exec(
             ctx, "read_text_file", {}, False, "req-123", task_linkage="caller-task"
         )
@@ -596,7 +603,7 @@ class TestToolExecWriteOutcomeRecord:
         self, audit_client_fixture: Any
     ) -> None:
         """AC-9: the consumer supplies no identity fields; the client stamps them."""
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         audit_tool_exec(ctx, "read_text_file", {}, False, "req-123")
         event = _appended(fixture)
         assert event.service == "agent"
@@ -690,7 +697,7 @@ class TestWorkflowIdSkipWarn:
         missing_id: str | None,
         caplog: pytest.LogCaptureFixture,
     ) -> None:
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         ctx.workflow.workflow_id = missing_id
         with caplog.at_level(logging.WARNING, logger="agent.tool_audit"):
             _call_audit_writer(branch, ctx)  # must not raise on the READ path
@@ -716,7 +723,7 @@ class TestWorkflowIdSkipWarn:
     ) -> None:
         """Plan row 41: the client is never absent, so the workflow check is always
         reached and the failure is reported, never silent."""
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         fixture.writer.set_unavailable(False)
         ctx.workflow.workflow_id = None
         with caplog.at_level(logging.WARNING, logger="agent.tool_audit"):
@@ -736,7 +743,7 @@ class TestWorkflowIdSkipWarn:
         missing_id: str | None,
         caplog: pytest.LogCaptureFixture,
     ) -> None:
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         ctx.workflow.workflow_id = missing_id
         before = audit_failure_count()
         with caplog.at_level(logging.WARNING, logger="agent.tool_audit"):
@@ -787,7 +794,7 @@ class TestDeniedResultAudit:
         error_type: str,
         caplog: pytest.LogCaptureFixture,
     ) -> None:
-        ctx, fixture = _make_ctx(audit_client_fixture)
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
         before = audit_failure_count()
         with caplog.at_level(logging.WARNING, logger="agent.tool_audit"):
             audit_tool_exec(ctx, "read_text_file", {}, False, "", error_type, source="")
