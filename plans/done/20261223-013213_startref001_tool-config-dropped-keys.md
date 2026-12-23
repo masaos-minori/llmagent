@@ -109,8 +109,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read both keys and add tests | Pending | — | — | |
-| 2 | Name the stagnation window | Pending | — | — | |
+| 1 | Read both keys and add tests | In Progress | — | — |  |
+| 2 | Name the stagnation window | In Progress | — | — |  |
 | 3 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -121,7 +121,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-123833_01_scripts_agent_config_section_builders.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261223-123833_03_docs_23_agent_agent_08_03_configuration-tools-memory.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -143,3 +144,5 @@ N/A: no release unit
 | REQ-002 | Constraints; Acceptance Criteria | `tests/agent/test_config_builders.py` | 1 | AC-1, AC-2, AC-3 | `tests/agent/test_config_builders.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes; Implementation Intent | `tests/agent/test_config_builders.py` | 1 | AC-1, AC-2, AC-3 | `tests/agent/test_config_builders.py` | Explicit in issue |
 | REQ-004 | Documentation Impact | `docs/23_agent/agent_08_03_configuration-tools-memory.md` | 2 | AC-4 | Documentation gates | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-123833 -->

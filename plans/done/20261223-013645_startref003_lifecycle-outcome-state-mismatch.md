@@ -119,9 +119,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Carry the outcome | Pending | — | — | |
-| 2 | Select the state from the outcome | Pending | — | — | |
-| 3 | Cover both outcomes | Pending | — | — | |
+| 1 | Carry the outcome | In Progress | — | — |  |
+| 2 | Select the state from the outcome | In Progress | — | — |  |
+| 3 | Cover both outcomes | In Progress | — | — |  |
 | 4 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -132,7 +132,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-124102_01_scripts_agent_http_lifecycle_errors.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-124102_02_scripts_agent_http_lifecycle.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261223-124102_03_scripts_agent_lifecycle_router.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-124102_04_tests_agent_test_lifecycle.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261223-124102_06_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -160,3 +164,5 @@ N/A: no release unit
 | REQ-001 | Required Changes; Acceptance Criteria | `tests/agent/test_http_lifecycle.py` | 3 | AC-1, AC-2 | `tests/agent/test_http_lifecycle.py` | Explicit in issue |
 | REQ-002 | Required Changes | `tests/agent/test_http_lifecycle.py` | 3 | AC-1, AC-2 | `tests/agent/test_http_lifecycle.py` | Explicit in issue |
 | REQ-005 | Documentation Impact | `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md` | 3 | AC-3 | Documentation gates | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-124102 -->

@@ -124,9 +124,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove symbols from the dataclass and builder modules | Pending | — | — | |
-| 2 | Simplify the validator and typed helpers | Pending | — | — | |
-| 3 | Regenerate manifest and page | Pending | — | — | |
+| 1 | Remove symbols from the dataclass and builder modules | In Progress | — | — |  |
+| 2 | Simplify the validator and typed helpers | In Progress | — | — |  |
+| 3 | Regenerate manifest and page | In Progress | — | — |  |
 | 4 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -137,7 +137,12 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-123902_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-123902_02_scripts_agent_config_section_builders.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-123902_03_scripts_agent_production_config_validator.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261223-123902_04_scripts_agent_services_typed_validators.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-123902_06_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-123902_07_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -160,3 +165,5 @@ N/A: no release unit
 | REQ-005 | Implementation Intent | `tests/agent/services/test_typed_validators.py` | 2, 4 | AC-1, AC-3 | `tests/agent/services/test_typed_validators.py` | Explicit in issue |
 | REQ-006 | Acceptance Criteria; Documentation Impact | `registry/manifests/agent_api.yaml` | 3 | AC-2 | Drift check | Explicit in issue |
 | REQ-006 | Acceptance Criteria; Documentation Impact | `docs/23_agent/agent_13_reference-api-generated.md` | 3 | AC-2 | Drift check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-123902 -->

@@ -134,9 +134,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Per-call retention, disk numbering, lock | Pending | — | — | |
-| 2 | Call rotation at spawn and health re-check | Pending | — | — | |
-| 3 | Cover rotation and describe the triggers | Pending | — | — | |
+| 1 | Per-call retention, disk numbering, lock | In Progress | — | — |  |
+| 2 | Call rotation at spawn and health re-check | In Progress | — | — |  |
+| 3 | Cover rotation and describe the triggers | In Progress | — | — |  |
 | 4 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -147,7 +147,11 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-124010_01_scripts_agent_http_lifecycle_stderr_log_manager.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-124010_02_scripts_agent_http_lifecycle_subprocess_launcher.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-124010_03_scripts_agent_http_lifecycle.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261223-124010_05_tests_agent_test_http_lifecycle.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261223-124010_06_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -176,3 +180,5 @@ N/A: no release unit
 | REQ-004 | Implementation Intent; Unresolved Questions | `tests/agent/test_http_lifecycle.py` | 3, 4 | AC-1, AC-3 | `tests/agent/test_http_lifecycle.py` | Derived from confirmed evidence |
 | REQ-005 | Constraints | `tests/agent/test_http_lifecycle.py` | 3, 4 | AC-1, AC-3 | `tests/agent/test_http_lifecycle.py` | Derived from confirmed evidence |
 | REQ-006 | Documentation Impact | `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md` | 3 | AC-4 | Documentation gates | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-124010 -->

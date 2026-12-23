@@ -110,7 +110,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extract the stage functions | Pending | — | — | |
+| 1 | Extract the stage functions | In Progress | — | — |  |
 | 2 | Verify and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -121,7 +121,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-124457_01_scripts_agent_startup_validation.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -141,3 +141,5 @@ N/A: no release unit
 | REQ-002 | Issue Constraints | `scripts/agent/startup_validation.py` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | `tests/agent/test_startup_severity_classification.py`, `tests/agent/test_startup_memory_failures.py`, `tests/agent/shared/test_startup_validation_pipeline.py` | Explicit in issue |
 | REQ-003 | Issue Constraints | `scripts/agent/startup_validation.py` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | `tests/agent/test_startup_severity_classification.py`, `tests/agent/test_startup_memory_failures.py`, `tests/agent/shared/test_startup_validation_pipeline.py` | Explicit in issue |
 | REQ-004 | Issue Acceptance Criteria | `scripts/agent/startup_validation.py` | 1, 2 | AC-1, AC-2, AC-3, AC-4 | `tests/agent/test_startup_severity_classification.py`, `tests/agent/test_startup_memory_failures.py`, `tests/agent/shared/test_startup_validation_pipeline.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-124457 -->

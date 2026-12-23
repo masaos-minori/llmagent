@@ -34,7 +34,7 @@ Keep `_stderr_files` as the single owner, because the handle exists before the r
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/http_lifecycle_process_record.py` | Modify the record: delete the `stderr_log` field and the `confirmed` property and correct the docstrings. | The field is written and never read; the property has no reader. | `REQ-001`, `REQ-002` / `AC-1` | `scripts/agent/http_lifecycle_process_record.py` `stderr_log: IO[bytes] | None`, `def confirmed(self)` (checked in Step 2) | `tests/agent/test_lifecycle.py` | Verified |
+| `scripts/agent/http_lifecycle_process_record.py` | Modify the record: delete the `stderr_log` field and the `confirmed` property and correct the docstrings. | The field is written and never read; the property has no reader. | `REQ-001`, `REQ-002` / `AC-1` | `scripts/agent/http_lifecycle_process_record.py` `stderr_log: IO[bytes] \| None`, `def confirmed(self)` (checked in Step 2) | `tests/agent/test_lifecycle.py` | Verified |
 | `scripts/agent/http_lifecycle_subprocess_launcher.py` | Modify both `ManagedProcessRecord(...)` calls to stop passing the handle. | The field no longer exists. | `REQ-001`, `REQ-003` / `AC-1`, `AC-2` | `scripts/agent/http_lifecycle_subprocess_launcher.py` `stderr_log=stderr_fh,` twice; `self._stderr_files[server_key] = stderr_fh` (checked in Step 2) | `tests/agent/test_http_lifecycle.py` | Verified |
 | `scripts/agent/http_lifecycle.py` | Modify the `_raise_startup_failure_unconfirmed` docstring to say the manager keeps the stderr handle. | It lists the handle as a record member. | `REQ-002` / `AC-3` | `scripts/agent/http_lifecycle.py` `record (process, pgid, stderr-log handle) is retained` (checked in Step 2) | `tests/agent/test_http_lifecycle.py` | Verified |
 | `tests/agent/test_lifecycle.py` | Modify the record fixture to drop `stderr_log=None`. | The constructor no longer accepts it. | `REQ-004` / `AC-2` | `tests/agent/test_lifecycle.py` one `ManagedProcessRecord(` call passing `stderr_log=None` (checked in Step 2) | itself | Verified |
@@ -127,9 +127,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the field and property | Pending | — | — | |
-| 2 | Update record construction | Pending | — | — | |
-| 3 | Correct ownership text | Pending | — | — | |
+| 1 | Remove the field and property | In Progress | — | — |  |
+| 2 | Update record construction | In Progress | — | — |  |
+| 3 | Correct ownership text | In Progress | — | — |  |
 | 4 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -140,7 +140,16 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-124043_01_scripts_agent_http_lifecycle_process_record.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261223-124043_02_scripts_agent_http_lifecycle_subprocess_launcher.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-124043_03_scripts_agent_http_lifecycle.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-124043_05_tests_agent_test_http_lifecycle.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-124043_06_tests_agent_test_http_lifecycle_integration.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-124043_07_tests_agent_test_http_lifecycle_shutdown_coordinator.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-124043_08_tests_agent_test_startup_mcp_starter.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-124043_09_tests_agent_test_startup_mcp_lifecycle.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-124043_10_docs_23_agent_agent_02_runtime-architecture.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-124043_11_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -169,3 +178,5 @@ N/A: no release unit
 | REQ-004 | Acceptance Criteria | `tests/agent/test_startup_mcp_lifecycle.py` | 2 | AC-2 | `tests/agent/test_startup_mcp_lifecycle.py` | Confirmed by repository evidence |
 | REQ-005 | Documentation Impact | `docs/23_agent/agent_02_runtime-architecture.md` | 3 | AC-3 | Documentation gates | Explicit in issue |
 | REQ-005 | Documentation Impact | `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md` | 3 | AC-3 | Documentation gates | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-124043 -->

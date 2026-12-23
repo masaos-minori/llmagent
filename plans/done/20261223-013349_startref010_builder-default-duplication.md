@@ -120,8 +120,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pin current built values | Pending | — | — | |
-| 2 | Remove duplicated defaults | Pending | — | — | |
+| 1 | Pin current built values | In Progress | — | — |  |
+| 2 | Remove duplicated defaults | In Progress | — | — |  |
 | 3 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -132,7 +132,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-123942_01_tests_agent_test_config_builders.py.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261223-123942_02_scripts_agent_config_section_builders.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-123942_03_scripts_agent_config_builders.py.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -155,3 +157,5 @@ N/A: no release unit
 | REQ-003 | Required Changes; Acceptance Criteria | `scripts/agent/config_section_builders.py` | 2 | AC-1, AC-2 | `tests/agent/test_config_builders.py` | Explicit in issue |
 | REQ-004 | Constraints; Unresolved Questions | `scripts/agent/config_section_builders.py` | 2 | AC-1, AC-2 | `tests/agent/test_config_builders.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes; Acceptance Criteria | `scripts/agent/config_builders.py` | 2, 3 | AC-1, AC-2 | `tests/agent/test_config_builders.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-123942 -->

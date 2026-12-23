@@ -34,7 +34,7 @@ Keep the module constants as the only source and remove the copies and the ineff
 |---|---|---|---|---|---|---|
 | `scripts/agent/http_lifecycle_command_validator.py` | Modify: delete the class attribute, the constructor argument, and the stored attribute. | A duplicate and an argument with no effect. | `REQ-002`, `REQ-003` / `AC-1`, `AC-2` | `scripts/agent/http_lifecycle_command_validator.py` `PROTECTED_ENV_VARS: frozenset[str] = frozenset(`, `self._protected_env_vars = protected_env_vars or _DEFAULT_PROTECTED_ENV_VARS` (checked in Step 2) | `tests/agent/test_http_lifecycle_command_validator.py` | Verified |
 | `scripts/agent/http_lifecycle.py` | Modify: delete `_ALLOWED_COMMANDS` and construct `CommandValidator()` with its default. | A duplicate of the module constant. | `REQ-001`, `REQ-003` / `AC-1`, `AC-2` | `scripts/agent/http_lifecycle.py` `_ALLOWED_COMMANDS: frozenset[str] = frozenset(`, `allowed_commands=type(self)._ALLOWED_COMMANDS` (checked in Step 2) | `tests/agent/test_lifecycle.py` | Verified |
-| `tests/agent/test_lifecycle.py` | Modify: delete the `_patch_allowed_commands` fixture. | It patches the removed attribute and adds `uvicorn`, which the set already holds. | `REQ-004` / `AC-3` | `tests/agent/test_lifecycle.py` `def _patch_allowed_commands(self):`, `patched = frozenset(original | {"uvicorn"})` (checked in Step 2) | itself | Verified |
+| `tests/agent/test_lifecycle.py` | Modify: delete the `_patch_allowed_commands` fixture. | It patches the removed attribute and adds `uvicorn`, which the set already holds. | `REQ-004` / `AC-3` | `tests/agent/test_lifecycle.py` `def _patch_allowed_commands(self):`, `patched = frozenset(original \| {"uvicorn"})` (checked in Step 2) | itself | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -111,8 +111,8 @@ N/A: internal cleanup. The generated reference lists the class only, so it does 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the duplicates | Pending | — | — | |
-| 2 | Drop the fixture | Pending | — | — | |
+| 1 | Remove the duplicates | In Progress | — | — |  |
+| 2 | Drop the fixture | In Progress | — | — |  |
 | 3 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -123,7 +123,8 @@ N/A: internal cleanup. The generated reference lists the class only, so it does 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-124419_01_scripts_agent_http_lifecycle_command_validator.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261223-124419_02_scripts_agent_http_lifecycle.py.md | 1,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -144,3 +145,5 @@ N/A: internal cleanup. The generated reference lists the class only, so it does 
 | REQ-001 | Required Changes | `scripts/agent/http_lifecycle.py` | 1, 3 | AC-1, AC-2 | `tests/agent/test_lifecycle.py` | Explicit in issue |
 | REQ-003 | Constraints | `scripts/agent/http_lifecycle.py` | 1, 3 | AC-1, AC-2 | `tests/agent/test_lifecycle.py` | Explicit in issue |
 | REQ-004 | Required Changes | `tests/agent/test_lifecycle.py` | 2 | AC-3 | Lifecycle suite | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-124419 -->

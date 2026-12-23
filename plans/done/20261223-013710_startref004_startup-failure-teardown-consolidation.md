@@ -116,9 +116,9 @@ N/A: internal restructuring; no document names the changed members, and public m
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the teardown method and public names | Pending | — | — | |
-| 2 | Use the public interface | Pending | — | — | |
-| 3 | Retarget the renamed call | Pending | — | — | |
+| 1 | Add the teardown method and public names | In Progress | — | — |  |
+| 2 | Use the public interface | In Progress | — | — |  |
+| 3 | Retarget the renamed call | In Progress | — | — |  |
 | 4 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -129,7 +129,9 @@ N/A: internal restructuring; no document names the changed members, and public m
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-124118_01_scripts_agent_http_lifecycle.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261223-124118_02_scripts_agent_http_lifecycle_health_checker.py.md | 2,4 | Procedure | Pending | — | — |
+| implementations/20261223-124118_03_tests_agent_test_http_lifecycle_integration.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -152,3 +154,5 @@ N/A: internal restructuring; no document names the changed members, and public m
 | REQ-003 | Required Changes; Constraints | `scripts/agent/http_lifecycle_health_checker.py` | 2, 4 | AC-1, AC-2 | `tests/agent/test_http_lifecycle_health_check.py` | Explicit in issue |
 | REQ-004 | Constraints; Acceptance Criteria | `scripts/agent/http_lifecycle_health_checker.py` | 2, 4 | AC-1, AC-2 | `tests/agent/test_http_lifecycle_health_check.py` | Explicit in issue |
 | REQ-003 | Required Changes; Constraints | `tests/agent/test_http_lifecycle_integration.py` | 3 | AC-3 | `tests/agent/test_http_lifecycle_integration.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-124118 -->

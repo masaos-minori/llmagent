@@ -105,8 +105,8 @@ N/A: no document describes the return value or the guard; the generated referenc
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the guard and list | Pending | — | — | |
-| 2 | Assert on lifecycle calls | Pending | — | — | |
+| 1 | Delete the guard and list | In Progress | — | — |  |
+| 2 | Assert on lifecycle calls | In Progress | — | — |  |
 | 3 | Validate and hand off | Pending | — | — | |
 
 ### Blocker Log
@@ -117,7 +117,7 @@ N/A: no document describes the return value or the guard; the generated referenc
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-124348_01_scripts_agent_startup_mcp_starter.py.md | 1,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,3 +139,5 @@ N/A: no document describes the return value or the guard; the generated referenc
 | REQ-001 | Required Changes | `tests/agent/test_startup_mcp_lifecycle.py` | 2, 3 | AC-1, AC-2 | `tests/agent/test_startup_mcp_lifecycle.py` | Explicit in issue |
 | REQ-003 | Implementation Intent | `tests/agent/test_startup_mcp_lifecycle.py` | 2, 3 | AC-1, AC-2 | `tests/agent/test_startup_mcp_lifecycle.py` | Confirmed by repository evidence |
 | REQ-003 | Implementation Intent | `tests/agent/test_startup_mcp_starter.py` | 2 | AC-2 | `tests/agent/test_startup_mcp_starter.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-124348 -->
