@@ -44,7 +44,7 @@ Record `git status --short` first; a target file that already shows as modified 
 
 ## D6: Tests
 
-`workflow.md` Step 4: `uv run python tools/select_cycle_tests.py`, the full suite once per run unit, `uv run diff-cover` when `scripts/` changed. A documentation-only cycle runs `run_validation_gates.py` instead. A 0-collected run is not a pass.
+`workflow.md` Step 4: `uv run python tools/select_cycle_tests.py`, the full suite and coverage once per run unit with `uv run python tools/run_validation_gates.py --full --only pytest,diff-cover`. A documentation-only cycle runs `run_validation_gates.py` instead. A 0-collected run is not a pass.
 
 ## D7: Documentation
 

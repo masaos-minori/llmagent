@@ -115,9 +115,22 @@ Address high/medium severity findings before proceeding.
 
 ### 6. Tests (pytest)
 
+Per step (targeted, then the cycle scope decision):
+
 ```bash
 uv run pytest tests/<package>/test_<affected_module>.py -q    # targeted (tests mirror scripts/; see skills/python-test-and-fix/workflow.md Test structure)
 uv run python tools/select_cycle_tests.py            # cycle scope decision: delegates the chosen pytest run (--base, --max-age-hours, --dry-run)
+```
+
+Once per run unit (full suite with its coverage check):
+
+```bash
+uv run python tools/run_validation_gates.py --full --only pytest,diff-cover
+```
+
+Optional (the first is the wider suite without coverage; the others are for one kind of test):
+
+```bash
 uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"  # full suite (parallel); see the repo_scan note below
 uv run pytest tests/mcp_servers/mdq/test_mdq_rag_boundary.py -q     # boundary enforcement (MDQ/RAG cross-DB and agent-layer direct access)
 uv run pytest -m characterization tests/ -q          # characterization suite only (see the taxonomy note below)
@@ -128,7 +141,7 @@ uv run python tools/check_test_taxonomy.py           # test-taxonomy gate: marke
 Run the full suite with its output redirected to a file outside the repository (`mktemp -d`) and read only
 the summary line and the `FAIL`/`ERROR` lines.
 
-The added command is a cycle-time decision, not a validation gate, so the gate table has no mapping for it. Its
+`tools/select_cycle_tests.py` is a cycle-time decision, not a validation gate, so the gate table has no mapping for it. Its
 delegated runs share one filter, `-m "not integration and not production_paths_allowed and not repo_scan"`, which
 is the filter of the section 7 coverage command and of the filtered full-suite command above, because selection counts
 depend on the filter the trace database was built with. The tool escalates to that filtered full suite when a
@@ -164,6 +177,8 @@ The `repo_scan` marker labels tests that scan the whole repository with a checke
 Per-test times in a parallel run's JUnit XML include worker contention; do not use them to select slow tests — use the serial row above.
 
 ### 7. Diff-scoped coverage (diff-cover)
+
+The suite run here is the once-per-unit run of section 6, not a second one; these are its separate commands.
 
 ```bash
 uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan"

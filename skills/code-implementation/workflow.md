@@ -409,8 +409,7 @@ failure's cause is not immediately obvious, load and apply
   Step 3e as satisfied by its earlier pass.
 - Run the repository-defined full test suite exactly once per run unit: the cycle of a single
   procedure, or the end of a plan batch or release unit (Multi-file processing > Batch mode
-  (plan batch), Batch mode (release unit)). Run it after the targeted tests pass (at least one collected), using the parallel command of `rules/toolchain.md`
-  section 6 (`-n logical`, with `repo_scan` deselected as that section states); Step 6 MUST NOT
+  (plan batch), Batch mode (release unit)). Run it after the targeted tests pass (at least one collected), with the one command below (`rules/toolchain.md` section 6); Step 6 MUST NOT
   run tests again. In a batch a member's Step 4 ends at the tool's selection; CI runs everything. A fix and
   re-run after a failure follow Step 3e's Attempt policy (at the limit: Rollback on Failure
   (below), not a fourth attempt). A re-run follows only a passing targeted

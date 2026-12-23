@@ -572,7 +572,7 @@ After the Phase 4 isolation check still holds (use `-m "not integration and not 
 
 ```bash
 uv run pytest tests/<package>/test_<module>.py -v
-uv run pytest -m "not integration and not production_paths_allowed" -q                 # wider suite (see below)
+uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"  # wider suite (see below)
 uv run ruff check <changed files>
 uv run mypy --no-namespace-packages <changed files>
 uv run python tools/run_validation_gates.py           # project gates for the changed files
@@ -630,7 +630,7 @@ cycle ended in a `Blocked` state per Phase 6b or Phase 9a's own stop condition.
 - every `Inconclusive` hypothesis and every unavailable-tool check is stated as residual uncertainty
 - fix applied or proposed with justification
 - failing test added or adjusted to cover the defect
-- the wider suite (`uv run pytest -m "not integration and not production_paths_allowed"`) and the targeted test pass, and the project gates pass or each unrelated failure is recorded
+- the wider suite (`rules/toolchain.md` section 6) and the targeted test pass, and the project gates pass or each unrelated failure is recorded
 - services restarted if production code changed and the user confirmed; if the user declined or no production code changed, say so (not an unmet item)
 - debug artifacts removed
 - every quoted log, request, or output snippet has its secrets redacted (`SKILL.md` Evidence-Driven)

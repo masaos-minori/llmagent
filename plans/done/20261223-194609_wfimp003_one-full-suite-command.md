@@ -111,7 +111,7 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regroup sections 6 and 7 | Pending | — | — | |
+| 1 | Regroup sections 6 and 7 | Completed | — | 20261223-212651 |  |
 | 2 | Point the skills to section 6 | Pending | — | — | |
 
 ### Blocker Log
@@ -122,7 +122,12 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-212636_01_rules_toolchain.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-212636_02_skills_code-implementation_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-212636_03_skills_code-implementation_quickref.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-212636_04_skills_code-implementation_workflow-direct.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-212636_05_skills_python-implementation_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-212636_06_skills_python-debug-root-cause_workflow.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,3 +151,5 @@ Coverage baseline: N/A: no scripts/ Python target.
 | REQ-003 | Acceptance Criteria | `skills/code-implementation/workflow-direct.md` | 2 | AC-3 | rg check | Confirmed by repository evidence |
 | REQ-003 | Acceptance Criteria | `skills/python-implementation/workflow.md` | 2 | AC-3 | rg check | Confirmed by repository evidence |
 | REQ-003 | Acceptance Criteria | `skills/python-debug-root-cause/workflow.md` | 2 | AC-3 | rg check | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-212636 -->
