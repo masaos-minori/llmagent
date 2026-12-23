@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the reference after the code documents land | Pending | — | — | Plan step 3 |
-| 2 | Run the reference and documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Regenerate the reference after the code documents land | Completed | 20261223-123403 | 20261223-123403 | Implemented; gates and tests/agent pass |
+| 2 | Run the reference and documentation checkers (`rules/tool-gates.md`) | Completed | 20261223-123403 | 20261223-123403 | Implemented; gates and tests/agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

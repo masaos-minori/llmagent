@@ -58,8 +58,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Switch both stream sites to the gate call, delete the six members and unused imports, reword the docstring | Pending | — | — | Applies on top of the replref004 refactor |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Switch both stream sites to the gate call, delete the six members and unused imports, reword the docstring | Completed | 20261223-123403 | 20261223-123403 | Implemented; gates and tests/agent pass |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-123403 | 20261223-123403 | Implemented; gates and tests/agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

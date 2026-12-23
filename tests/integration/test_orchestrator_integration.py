@@ -136,7 +136,7 @@ def exact_token_counts():
     ) -> int:
         return _measured_length(payload)
 
-    with patch("agent.llm_turn_runner.get_exact_token_count", side_effect=_count):
+    with patch("agent.context_budget_gate.get_exact_token_count", side_effect=_count):
         yield
 
 

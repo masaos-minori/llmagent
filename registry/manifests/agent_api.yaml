@@ -297,6 +297,11 @@ entries:
   signature: def evaluate_budget(*, window, reserve, margin, counts, tokenizer_failed,
     model_limit_failed) -> BudgetResult
   summary: Evaluate the final payload against the effective budget.
+- file: scripts/agent/context_budget_gate.py
+  kind: async function
+  name: check_final_payload_budget
+  signature: async def check_final_payload_budget(ctx, history, tool_defs) -> None
+  summary: Raise the typed error when the payload about to be sent does not fit.
 - file: scripts/agent/conversation_state_manager.py
   kind: class
   name: ConversationStateManager

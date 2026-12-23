@@ -103,9 +103,9 @@ N/A: private members only; the generated reference lists the class only.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the helpers and reduce _span_ctx | In Progress | — | — |  |
-| 2 | Update the span cases | In Progress | — | — |  |
-| 3 | Run validation and deployment check | Pending | — | — | |
+| 1 | Add the helpers and reduce _span_ctx | Completed | — | 20261223-123359 |  |
+| 2 | Update the span cases | Completed | — | 20261223-123359 |  |
+| 3 | Run validation and deployment check | Completed | — | 20261223-123359 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -115,7 +115,7 @@ N/A: private members only; the generated reference lists the class only.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-093842_01_scripts_agent_llm_turn_runner.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261223-093842_01_scripts_agent_llm_turn_runner.py.md | 1,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

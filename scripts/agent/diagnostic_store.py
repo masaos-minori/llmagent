@@ -35,21 +35,17 @@ class DiagnosticStore:
     def __init__(
         self,
         diagnostics_cfg: DiagnosticsConfig,
-        session_id: int | None = None,
         *,
         db_config: DbConfig,
     ) -> None:
-        """Initialize the diagnostic store with a validated DiagnosticsConfig
-        snapshot and an optional session ID.
+        """Initialize the diagnostic store with a validated DiagnosticsConfig snapshot.
 
         `diagnostics_cfg` is required (a store that cannot be constructed
         without a validated snapshot cannot fall back to a per-op agent.toml
-        read, which is what keeps AC-6 in force). `session_id` keeps its
-        existing `None` default.
+        read, which is what keeps AC-6 in force).
         """
         self._db_config = db_config
         self.diagnostics_cfg = diagnostics_cfg
-        self.session_id = session_id
 
     def _filter_sensitive_fields(self, content: str, cfg: DiagnosticsConfig) -> str:
         """Redact sensitive fields from a JSON diagnostic payload.

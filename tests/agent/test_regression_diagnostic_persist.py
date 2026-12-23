@@ -35,7 +35,6 @@ class TestDiagnosticCrossSessionIsolation:
         """fetch(session_id=2) returns empty when only session_id=1 has diagnostics."""
         with patch("agent.diagnostic_store.SQLiteHelper", return_value=fake_db):
             store = DiagnosticStore(
-                session_id=1,
                 diagnostics_cfg=DiagnosticsConfig(),
                 db_config=MIN_DB_CONFIG,
             )
@@ -51,7 +50,6 @@ class TestDiagnosticCrossSessionIsolation:
         """fetch(session_id=1) returns entries saved for session_id=1."""
         with patch("agent.diagnostic_store.SQLiteHelper", return_value=fake_db):
             store = DiagnosticStore(
-                session_id=1,
                 diagnostics_cfg=DiagnosticsConfig(),
                 db_config=MIN_DB_CONFIG,
             )
@@ -68,12 +66,10 @@ class TestDiagnosticCrossSessionIsolation:
         """Two stores sharing DB: each sees only its own session's diagnostics."""
         with patch("agent.diagnostic_store.SQLiteHelper", return_value=fake_db):
             store1 = DiagnosticStore(
-                session_id=1,
                 diagnostics_cfg=DiagnosticsConfig(),
                 db_config=MIN_DB_CONFIG,
             )
             store2 = DiagnosticStore(
-                session_id=2,
                 diagnostics_cfg=DiagnosticsConfig(),
                 db_config=MIN_DB_CONFIG,
             )
@@ -89,7 +85,6 @@ class TestDiagnosticNullSessionId:
         """Diagnostics saved with session_id=None are stored and retrievable."""
         with patch("agent.diagnostic_store.SQLiteHelper", return_value=fake_db):
             store = DiagnosticStore(
-                session_id=None,
                 diagnostics_cfg=DiagnosticsConfig(),
                 db_config=MIN_DB_CONFIG,
             )

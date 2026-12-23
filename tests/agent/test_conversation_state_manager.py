@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from agent.context_budget import REDUCTION_ORDER, BudgetCategory
-from agent.llm_turn_runner import LLMTurnRunner
+from agent.context_budget_gate import _message_category
 from agent.memory.models import MemorySnippet
 from agent.memory.snippet_filter import build_memory_block
 from shared.types import LLMMessage
@@ -64,7 +64,7 @@ class TestEpisodicMemoryInjection:
         assert msg["role"] == "system"
         assert msg["_memory_injected"] is True
         assert msg["content"] == build_memory_block(["fix the build", "rerun the gate"])
-        category = LLMTurnRunner._message_category(msg, 0, 99)
+        category = _message_category(msg, 0, 99)
         assert category is BudgetCategory.EPISODIC_MEMORY
 
     @pytest.mark.asyncio

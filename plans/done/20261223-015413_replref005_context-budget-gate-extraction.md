@@ -129,10 +129,10 @@ Regenerate the generated API reference and manifest (`REQ-005`). No hand-written
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the gate and call it from the runner | In Progress | — | — |  |
-| 2 | Retarget tests and patches | In Progress | — | — |  |
-| 3 | Regenerate the manifest and reference | In Progress | — | — |  |
-| 4 | Run validation and deployment check | Pending | — | — | |
+| 1 | Create the gate and call it from the runner | Completed | — | 20261223-123403 |  |
+| 2 | Retarget tests and patches | Completed | — | 20261223-123403 |  |
+| 3 | Regenerate the manifest and reference | Completed | — | 20261223-123403 |  |
+| 4 | Run validation and deployment check | Completed | — | 20261223-123403 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -142,16 +142,16 @@ Regenerate the generated API reference and manifest (`REQ-005`). No hand-written
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-093839_01_scripts_agent_context_budget_gate.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261223-093839_02_scripts_agent_llm_turn_runner.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-093839_03_scripts_agent_context_budget.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-093839_04_tests_agent_test_llm_turn_runner.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093839_05_tests_agent_test_conversation_state_manager.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093839_06_tests_agent_test_orchestrator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093839_07_tests_integration_test_orchestrator_integration.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093839_08_tests_integration_test_rag_turn_integration.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-093839_09_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-093839_10_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-093839_01_scripts_agent_context_budget_gate.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261223-093839_02_scripts_agent_llm_turn_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-093839_03_scripts_agent_context_budget.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-093839_04_tests_agent_test_llm_turn_runner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093839_05_tests_agent_test_conversation_state_manager.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093839_06_tests_agent_test_orchestrator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093839_07_tests_integration_test_orchestrator_integration.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093839_08_tests_integration_test_rag_turn_integration.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-093839_09_registry_manifests_agent_api.yaml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-093839_10_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

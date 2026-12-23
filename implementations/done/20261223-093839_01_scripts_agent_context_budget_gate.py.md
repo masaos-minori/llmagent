@@ -61,8 +61,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the gate module with the moved functions | Pending | — | — | Land with documents 02 and 04-08 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Create the gate module with the moved functions | Completed | 20261223-123403 | 20261223-123403 | Implemented; gates and tests/agent pass |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-123403 | 20261223-123403 | Implemented; gates and tests/agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

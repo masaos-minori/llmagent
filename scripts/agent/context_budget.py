@@ -12,7 +12,7 @@ frozen result.
 No field holds content text: every value in this module is an aggregate count or a
 short reason code, so repository text, Episodic contents, secrets, personal data and
 raw tool results cannot enter the model. The module reads no configuration
-and calls no tokenizer; the enforcement point (`agent.llm_turn_runner`) and the
+and calls no tokenizer; the enforcement point (`agent.context_budget_gate`) and the
 display view (`agent.services.context_view`) pass the values in, which is why no
 other agent module imports from here.
 """

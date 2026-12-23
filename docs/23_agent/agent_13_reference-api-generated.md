@@ -72,6 +72,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `StageReduction` | `class StageReduction` | What one stage contributed to fitting the payload. |
 |  | `BudgetResult` | `class BudgetResult` | Aggregate outcome of one budget evaluation. No content field. |
 |  | `evaluate_budget` | `def evaluate_budget(*, window, reserve, margin, counts, tokenizer_failed, model_limit_failed) -> BudgetResult` | Evaluate the final payload against the effective budget. |
+| `scripts/agent/context_budget_gate.py` | `check_final_payload_budget` | `async def check_final_payload_budget(ctx, history, tool_defs) -> None` | Raise the typed error when the payload about to be sent does not fit. |
 | `scripts/agent/conversation_state_manager.py` | `ConversationStateManager` | `class ConversationStateManager` | Manages conversation history state across turns. |
 | `scripts/agent/diagnostic_store.py` | `DiagnosticStore` | `class DiagnosticStore` | Dedicated store for diagnostic messages, separate from conversation history. |
 | `scripts/agent/error_injection_service.py` | `ErrorInjectionService` | `class ErrorInjectionService` | Service for handling synthetic error injection in agent turns. |

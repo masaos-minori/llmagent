@@ -54,8 +54,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retarget the calls and patch targets to the gate module | Pending | — | — | Land with documents 01 and 02 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Retarget the calls and patch targets to the gate module | Completed | 20261223-123403 | 20261223-123403 | Implemented; gates and tests/agent pass |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-123403 | 20261223-123403 | Implemented; gates and tests/agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

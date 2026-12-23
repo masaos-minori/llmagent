@@ -126,11 +126,11 @@ Required: the Diagnostic Kinds table of `agent_10_05` (`REQ-005`).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the unread parameter | Pending | — | — | |
-| 2 | Record the refusal at the gate | Pending | — | — | |
-| 3 | Add and update tests | Pending | — | — | |
-| 4 | Document the kind | Pending | — | — | |
-| 5 | Run validation and deployment check | Pending | — | — | |
+| 1 | Remove the unread parameter | Completed | — | 20261223-123716 |  |
+| 2 | Record the refusal at the gate | Completed | — | 20261223-123716 |  |
+| 3 | Add and update tests | Completed | — | 20261223-123716 |  |
+| 4 | Document the kind | Completed | — | 20261223-123716 |  |
+| 5 | Run validation and deployment check | Completed | — | 20261223-123716 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -140,7 +140,9 @@ Required: the Diagnostic Kinds table of `agent_10_05` (`REQ-005`).
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-123447_1_scripts_agent_diagnostic_store.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-123447_2_scripts_agent_context_budget_gate.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261223-123447_5_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -165,3 +167,5 @@ Required: the Diagnostic Kinds table of `agent_10_05` (`REQ-005`).
 | REQ-003 | Issue Constraints | `tests/agent/test_llm_turn_runner.py` | 3 | AC-1, AC-2, AC-3 | `tests/agent/test_llm_turn_runner.py` | Derived from confirmed evidence |
 | REQ-004 | Issue Required Changes | `tests/agent/test_regression_diagnostic_persist.py` | 3 | AC-4 | `tests/agent/test_regression_diagnostic_persist.py` | Explicit in issue |
 | REQ-005 | Issue Documentation Impact | `docs/23_agent/agent_10_05_operations-and-observability-monitoring.md` | 4 | AC-5 | doc gates | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-123447 -->

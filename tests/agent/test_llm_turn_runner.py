@@ -24,6 +24,7 @@ from agent.context_budget import (
     REDUCTION_ORDER,
     BudgetCategory,
 )
+from agent.context_budget_gate import check_final_payload_budget
 from agent.llm_turn_runner import LLMTurnRunner
 from agent.memory.snippet_filter import MEMORY_BLOCK_HEADER, build_memory_block
 from agent.repository_context import BLOCK_END, BLOCK_START
@@ -135,7 +136,7 @@ def exact_token_counts():
         return _measured_length(payload)
 
     with patch(
-        "agent.llm_turn_runner.get_exact_token_count", side_effect=_count
+        "agent.context_budget_gate.get_exact_token_count", side_effect=_count
     ) as mock:
         mock.calls = calls
         yield mock
@@ -1483,6 +1484,56 @@ class TestPayloadBudgetEnforcement:
         assert exc_info.value.counts[BudgetCategory.SYSTEM] == 80
 
     @pytest.mark.asyncio
+    async def test_a_refused_payload_records_one_budget_reason_row(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 100, 20, 10)
+        runner._ctx.conv.history.append({"role": "system", "content": "s" * 80})
+
+        with pytest.raises(ContextBudgetExceededError):
+            await runner._stream_llm("http://llm.invalid", 0)
+
+        save = runner._ctx.diagnostics.save_budget_reason
+        save.assert_called_once()
+        args, kwargs = save.call_args
+        assert args == (runner._ctx.session.session_id,)
+        assert kwargs["reason"] == REASON_IRREDUCIBLE_OVERFLOW
+        assert kwargs["counts"][BudgetCategory.SYSTEM] == 80
+        assert "reductions" in kwargs
+
+    @pytest.mark.asyncio
+    async def test_a_failing_budget_write_keeps_the_typed_error_and_warns(
+        self, runner: LLMTurnRunner, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        self._set_budget(runner, 100, 20, 10)
+        runner._ctx.conv.history.append({"role": "system", "content": "s" * 80})
+        runner._ctx.diagnostics.save_budget_reason.side_effect = RuntimeError("disk")
+
+        with (
+            caplog.at_level(logging.WARNING, logger="agent.context_budget_gate"),
+            pytest.raises(ContextBudgetExceededError) as exc_info,
+        ):
+            await runner._stream_llm("http://llm.invalid", 0)
+
+        assert exc_info.value.reason == REASON_IRREDUCIBLE_OVERFLOW
+        assert any("budget_reason" in r.getMessage() for r in caplog.records)
+
+    @pytest.mark.asyncio
+    async def test_a_fitting_payload_and_an_absent_store_write_nothing(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 1000, 20, 10)
+        runner._ctx.conv.history.append({"role": "system", "content": "short"})
+        await runner._stream_llm("http://llm.invalid", 0)
+        runner._ctx.diagnostics.save_budget_reason.assert_not_called()
+
+        self._set_budget(runner, 100, 20, 10)
+        runner._ctx.conv.history.append({"role": "system", "content": "s" * 80})
+        runner._ctx.diagnostics = None
+        with pytest.raises(ContextBudgetExceededError):
+            await runner._stream_llm("http://llm.invalid", 0)
+
+    @pytest.mark.asyncio
     async def test_the_final_answer_path_is_guarded_by_the_same_point(
         self, runner: LLMTurnRunner
     ) -> None:
@@ -1555,12 +1606,12 @@ class TestPayloadBudgetEnforcement:
         self._set_budget(runner, 60, 20, 10)
         runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
 
-        await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+        await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
         first_calls = len(exact_token_counts.calls)
 
         runner._ctx.conv.history.append({"role": "tool", "content": "t" * 40})
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
 
         assert len(exact_token_counts.calls) > first_calls
         assert exc_info.value.counts[BudgetCategory.TOOL_RESULTS] == len("t" * 40)
@@ -1580,7 +1631,7 @@ class TestPayloadBudgetEnforcement:
         )
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
 
         assert exc_info.value.reason == REASON_IRREDUCIBLE_OVERFLOW
         assert dict(exc_info.value.stages)["old_conversation_history"] == 30
@@ -1596,7 +1647,7 @@ class TestPayloadBudgetEnforcement:
             raise TokenizerUnavailableError(REASON_TOKENIZER_FAILURE, category_count=1)
 
         with patch(
-            "agent.llm_turn_runner.get_exact_token_count", side_effect=_unavailable
+            "agent.context_budget_gate.get_exact_token_count", side_effect=_unavailable
         ):
             with pytest.raises(ContextBudgetExceededError) as exc_info:
                 await runner._stream_llm("http://llm.invalid", 0)
@@ -1612,7 +1663,7 @@ class TestPayloadBudgetEnforcement:
         runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
 
         assert exc_info.value.reason == REASON_MODEL_LIMIT_FAILURE
         assert exact_token_counts.calls == []
@@ -1626,7 +1677,7 @@ class TestPayloadBudgetEnforcement:
         runner._ctx.conv.history.append({"role": "assistant", "content": secret_line})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
 
         assert secret_line not in str(exc_info.value)
         assert exc_info.value.counts[BudgetCategory.CONVERSATION_HISTORY] == len(
@@ -1643,7 +1694,7 @@ class TestPayloadBudgetEnforcement:
         runner._ctx.conv.history.append({"role": "developer", "content": "d" * 30})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
 
         assert exc_info.value.reason == REASON_IRREDUCIBLE_OVERFLOW
         assert dict(exc_info.value.stages) == {
@@ -1664,7 +1715,7 @@ class TestPayloadBudgetEnforcement:
         )
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
 
         assert exc_info.value.counts[BudgetCategory.CONVERSATION_HISTORY] == len(block)
         assert BudgetCategory.EPISODIC_MEMORY not in exc_info.value.counts
@@ -1686,7 +1737,7 @@ class TestPayloadBudgetEnforcement:
         )
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
 
         counts = exc_info.value.counts
         assert counts[BudgetCategory.CONVERSATION_HISTORY] >= len(forged)
@@ -1702,7 +1753,7 @@ class TestPayloadBudgetEnforcement:
         runner._ctx.conv.history.append({"role": "system", "content": forged})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
 
         counts = exc_info.value.counts
         assert counts[BudgetCategory.SYSTEM] == len(forged)
@@ -1745,7 +1796,7 @@ class TestPayloadBudgetEnforcement:
         runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
 
         with pytest.raises(ContextBudgetExceededError) as exc_info:
-            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+            await check_final_payload_budget(runner._ctx, runner._ctx.conv.history, [])
 
         assert exc_info.value.reason == REASON_TOKENIZER_FAILURE
         runner._ctx.services_required.llm.stream.assert_not_awaited()
@@ -1762,22 +1813,15 @@ class TestLLMTurnRunnerSpanOwnership:
         with runner._span_ctx("final_answer") as span:
             assert isinstance(span, NoOpSpan)
 
-    def test_tracer_records_final_answer_span_with_attributes(
+    def test_tracer_records_final_answer_span_by_name(
         self, runner: LLMTurnRunner
     ) -> None:
         rec = _RecordingTracer()
         runner = LLMTurnRunner(runner._ctx, runner._guard, tracer=rec)
-        with runner._span_ctx("final_answer", task_id="t1", model_url="http://m"):
-            pass
-        assert [span.name for span in rec.spans] == ["final_answer"]
-        assert rec.spans[0].attributes == {
-            "workflow.task_id": "t1",
-            "llm.model_url": "http://m",
-        }
         with runner._span_ctx("final_answer"):
             pass
-        assert rec.spans[1].name == "final_answer"
-        assert rec.spans[1].attributes is None
+        assert [span.name for span in rec.spans] == ["final_answer"]
+        assert rec.spans[0].attributes is None
 
 
 class _RecordingSpan:

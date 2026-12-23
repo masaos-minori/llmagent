@@ -68,9 +68,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two helpers and replace the five blocks and the `_span_ctx` signature | Pending | — | — | replref005 builds on this module after it lands |
-| 2 | Update the companion span cases | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the two helpers and replace the five blocks and the `_span_ctx` signature | Completed | 20261223-123359 | 20261223-123359 | Implemented; gates and tests/agent pass |
+| 2 | Update the companion span cases | Completed | 20261223-123359 | 20261223-123359 | Implemented; gates and tests/agent pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-123359 | 20261223-123359 | Implemented; gates and tests/agent pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
