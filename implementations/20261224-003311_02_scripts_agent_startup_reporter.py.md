@@ -1,0 +1,77 @@
+## Goal
+- Modify: remove the SKIPPED count, status word, display branch, and the skipped figure in the three summary lines.
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+- One target file: `scripts/agent/startup_reporter.py`, with its companion tests.
+
+## Assumptions
+- `_count_by_status`, `_status_word` (checked while the Plan was verified).
+
+## Design decisions
+- Follow the Design section of the Plan.
+
+## Alternatives considered
+N/A: settled in the Plan.
+
+## Implementation
+### Target file
+`scripts/agent/startup_reporter.py`
+### Procedure
+- Modify: remove the SKIPPED count, status word, display branch, and the skipped figure in the three summary lines.
+### Method
+- Direct edit of the file.
+### Details
+- `REQ-001`: `add_skipped`, `fatal_messages`, `StartupValidationResult.warning_messages`, `StartupCheckStatus.SKIPPED`, and the skipped reporting are removed; fatal and warning output is unchanged.
+
+### Companion test files
+- `tests/agent/test_startup_reporter.py`
+  - Procedure: Modify: delete the skipped-count cases and assert the new summary line.
+  - Validation: the file's tests pass, or the file is gone when deleted.
+
+## Compatibility considerations
+N/A: see the Plan's Risks section.
+
+## Security considerations
+N/A: see the Plan's Risks section.
+
+## Rollback considerations
+N/A: revert the commit.
+
+## Validation plan
+- Targeted tests of the changed module, then the repository validation gates.
+
+## Completion criteria
+- `rg -n 'add_skipped|fatal_messages\(|StartupCheckStatus.SKIPPED' scripts tests` finds nothing and the reporter tests pass with fatal and warning counts only.
+
+## Out of Scope
+- Every other file.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 2 | Add or update tests per Validation plan | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-001`
+- **Source issue**: issues/20261223-234331_agentboot003_remove-dead-startup-code.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261224-000729_agentboot003_remove-dead-startup-code.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261224-003311
+- **Related target files**: `scripts/agent/startup_reporter.py`, `tests/agent/test_startup_reporter.py`

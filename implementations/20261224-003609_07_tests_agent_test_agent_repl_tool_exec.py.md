@@ -1,0 +1,72 @@
+## Goal
+- Modify: replace gateway None with the forwarding stub.
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+- One target file: `tests/agent/test_agent_repl_tool_exec.py`.
+
+## Assumptions
+- ctx.services_required.gateway = None (checked while the Plan was verified).
+
+## Design decisions
+- Follow the Design section of the Plan.
+
+## Alternatives considered
+N/A: settled in the Plan.
+
+## Implementation
+### Target file
+`tests/agent/test_agent_repl_tool_exec.py`
+### Procedure
+- Modify: replace gateway None with the forwarding stub.
+### Method
+- Direct edit of the file.
+### Details
+- `REQ-001`: AppServices requires a gateway, and tool_runner executes only through it with no fallback, duplicate grant check, or helper.
+
+## Compatibility considerations
+N/A: see the Plan's Risks section.
+
+## Security considerations
+N/A: see the Plan's Risks section.
+
+## Rollback considerations
+N/A: revert the commit.
+
+## Validation plan
+- Targeted tests of the changed module, then the repository validation gates.
+
+## Completion criteria
+- rg -n -e 'gateway is (not )?None' -e '_grant_denied_result' scripts finds nothing.
+
+## Out of Scope
+- Every other file.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 2 | Add or update tests per Validation plan | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-001`
+- **Source issue**: issues/20261223-234824_mcpcall001_require-repository-gateway.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261224-001644_mcpcall001_require-repository-gateway.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261224-003609
+- **Related target files**: `tests/agent/test_agent_repl_tool_exec.py`

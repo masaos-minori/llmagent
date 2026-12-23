@@ -1,0 +1,72 @@
+## Goal
+- Modify: change the /debug help text to describe only the verbose and normal log levels.
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+- One target file: `scripts/agent/commands/command_defs_list.py`.
+
+## Assumptions
+- CommandDef /debug help (checked while the Plan was verified).
+
+## Design decisions
+- Follow the Design section of the Plan.
+
+## Alternatives considered
+N/A: settled in the Plan.
+
+## Implementation
+### Target file
+`scripts/agent/commands/command_defs_list.py`
+### Procedure
+- Modify: change the /debug help text to describe only the verbose and normal log levels.
+### Method
+- Direct edit of the file.
+### Details
+- `REQ-002`: Bare /debug writes a usage line and changes nothing, while verbose, normal, and unknown subcommands behave as before.
+
+## Compatibility considerations
+N/A: see the Plan's Risks section.
+
+## Security considerations
+N/A: see the Plan's Risks section.
+
+## Rollback considerations
+N/A: revert the commit.
+
+## Validation plan
+- Targeted tests of the changed module, then the repository validation gates.
+
+## Completion criteria
+- Tests show bare /debug writes the usage line and the verbose and normal tests pass.
+
+## Out of Scope
+- Every other file.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 2 | Add or update tests per Validation plan | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-002`
+- **Source issue**: issues/20261223-234947_agentcmd002_remove-unused-debug-mode.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261224-001729_agentcmd002_remove-unused-debug-mode.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261224-003745
+- **Related target files**: `scripts/agent/commands/command_defs_list.py`
