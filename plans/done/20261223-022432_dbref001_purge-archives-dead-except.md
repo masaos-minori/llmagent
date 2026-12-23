@@ -90,8 +90,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the sqlite3.Error clause | In Progress | — | — |  |
-| 2 | Run the checks | In Progress | — | — |  |
+| 1 | Remove the sqlite3.Error clause | Completed | — | 20261223-164451 |  |
+| 2 | Run the checks | Completed | — | 20261223-164451 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -101,7 +101,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-163130_01_scripts_db_maintenance.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261223-163130_01_scripts_db_maintenance.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

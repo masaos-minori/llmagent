@@ -615,9 +615,6 @@ def purge_corrupt_archives(
             extra_data={"age_deleted": age_deleted, "count_deleted": count_deleted},
         )
 
-    except sqlite3.Error as e:
-        return _stopped_or_error("prune", mode, e)
-
 
 # ── Capacity measurement ────────────────────────────────────────────────────────
 
