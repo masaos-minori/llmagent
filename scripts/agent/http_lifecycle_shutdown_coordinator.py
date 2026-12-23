@@ -131,15 +131,14 @@ class ShutdownCoordinator:
         if record.settle(outcome):
             manager.cleanup_server_key(server_key)
             return outcome
-        pgid = record.pgid
         logger.error(
             "Lifecycle: %r pid=%s pgid=%s not confirmed stopped (%s); pgid and "
-            "stderr-log tracking retained, stop it manually with: kill -TERM -%s",
+            "stderr-log tracking retained, stop it manually with: %s",
             server_key,
             pid,
-            pgid,
+            record.pgid,
             outcome,
-            pgid,
+            record.manual_stop_command(),
         )
         return outcome
 

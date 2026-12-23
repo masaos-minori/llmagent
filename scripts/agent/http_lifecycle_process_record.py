@@ -51,3 +51,9 @@ class ManagedProcessRecord:
             else LifecycleState.EXIT_UNCONFIRMED
         )
         return False
+
+    def manual_stop_command(self) -> str:
+        """Return the command that stops this process by hand: the group form when the pgid is known."""
+        if self.pgid is not None:
+            return f"kill -TERM -{self.pgid}"
+        return f"kill -TERM {self.pid}"

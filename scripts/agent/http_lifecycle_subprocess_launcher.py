@@ -164,7 +164,8 @@ class SubprocessLauncher:
 
         The record (pgid None, the honest state) is registered before the termination
         attempt and released only when the exit is confirmed; an unconfirmed outcome
-        retains the record and logs the pid so the process can be stopped manually.
+        retains the record and logs the pid so the process can be stopped manually. The record
+        is flagged a failed start so a later start() re-terminates it instead of reusing it.
         Stderr resources are always released regardless of the termination outcome.
         """
         logger.warning(
@@ -177,6 +178,7 @@ class SubprocessLauncher:
             pid=proc.pid,
             pgid=None,
             state=LifecycleState.RUNNING,
+            failed_start=True,
         )
         self._records[server_key] = record
         try:

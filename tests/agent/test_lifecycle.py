@@ -4,6 +4,7 @@ Unit tests for agent.lifecycle_router _ServerLifecycleRouter and _SubprocessLife
 
 from __future__ import annotations
 
+import contextlib
 import os
 
 os.environ["PYTHONPATH"] = "."
@@ -532,6 +533,133 @@ class TestStartHttpSubprocess:
             mgr._subprocess_mgr._http_mgr._stderr_log_manager.get_log_path("s") is None
         )
         mock_proc.terminate.assert_called_once()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "case", ["unconfirmed", "undeliverable", "terminator_raises"]
+    )
+    async def test_getpgid_failure_flags_the_retained_record(self, case: str) -> None:
+        cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)
+        mgr = _ServerLifecycleRouter({"s": cfg})
+        http_mgr = mgr._subprocess_mgr._http_mgr
+        mock_proc = _make_mock_proc()
+        mock_proc.poll.return_value = None
+        expected: type[Exception] = OSError
+        if case == "undeliverable":
+            mock_proc.terminate.side_effect = OSError("cannot terminate")
+        if case == "terminator_raises":
+            expected = RuntimeError
+            terminate = patch.object(
+                http_mgr._process_terminator,
+                "terminate_with_timeout",
+                AsyncMock(side_effect=RuntimeError("boom")),
+            )
+        else:
+            terminate = contextlib.nullcontext()
+
+        with (
+            patch("agent.http_lifecycle.subprocess.Popen", return_value=mock_proc),
+            patch("os.getpgid", side_effect=OSError("no such process")),
+            patch("os.killpg", side_effect=OSError("no such process")),
+            terminate,
+            pytest.raises(expected),
+        ):
+            await mgr.start_http_subprocess("s", cfg)
+
+        assert http_mgr._records["s"].failed_start is True
+
+    @pytest.mark.asyncio
+    async def test_start_after_getpgid_failure_launches_only_after_a_confirmed_exit(
+        self,
+    ) -> None:
+        cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)
+        mgr = _ServerLifecycleRouter({"s": cfg})
+        http_mgr = mgr._subprocess_mgr._http_mgr
+        first = _make_mock_proc()
+        first.poll.return_value = None
+        second = _make_mock_proc(pid=4321)
+        popen = MagicMock(side_effect=[first, second])
+
+        with (
+            patch("agent.http_lifecycle.subprocess.Popen", popen),
+            patch("os.getpgid", side_effect=OSError("no such process")),
+            patch("os.killpg", side_effect=OSError("no such process")),
+            pytest.raises(OSError, match="no such process"),
+        ):
+            await mgr.start_http_subprocess("s", cfg)
+        assert popen.call_count == 1
+
+        terminate = AsyncMock(return_value=TerminationOutcome.EXITED)
+        with (
+            patch("agent.http_lifecycle.subprocess.Popen", popen),
+            patch("agent.http_lifecycle.httpx.AsyncClient") as MockClient,
+            patch("os.getpgid", return_value=9999),
+            patch("os.killpg"),
+            patch.object(
+                http_mgr._process_terminator, "terminate_with_timeout", terminate
+            ),
+        ):
+            _wire_http_client(MockClient, status_code=200, body={"ready": True})
+            await http_mgr.start("s", cfg)
+
+        terminate.assert_awaited_once()
+        assert popen.call_count == 2
+        assert http_mgr._records["s"].process is second
+
+    @pytest.mark.asyncio
+    async def test_start_after_getpgid_failure_raises_when_exit_stays_unconfirmed(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)
+        mgr = _ServerLifecycleRouter({"s": cfg})
+        http_mgr = mgr._subprocess_mgr._http_mgr
+        first = _make_mock_proc(pid=4321)
+        first.poll.return_value = None
+        popen = MagicMock(return_value=first)
+
+        with (
+            patch("agent.http_lifecycle.subprocess.Popen", popen),
+            patch("os.getpgid", side_effect=OSError("no such process")),
+            patch("os.killpg", side_effect=OSError("no such process")),
+            pytest.raises(OSError, match="no such process"),
+        ):
+            await mgr.start_http_subprocess("s", cfg)
+
+        terminate = AsyncMock(return_value=TerminationOutcome.EXIT_UNCONFIRMED)
+        with (
+            patch("agent.http_lifecycle.subprocess.Popen", popen),
+            patch.object(
+                http_mgr._process_terminator, "terminate_with_timeout", terminate
+            ),
+            caplog.at_level(logging.ERROR),
+            pytest.raises(HttpStartupError),
+        ):
+            await http_mgr.start("s", cfg)
+
+        assert popen.call_count == 1
+        assert "kill -TERM 4321" in caplog.text
+        assert "kill -TERM -None" not in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_getpgid_failure_with_confirmed_exit_leaves_no_record(self) -> None:
+        cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)
+        mgr = _ServerLifecycleRouter({"s": cfg})
+        http_mgr = mgr._subprocess_mgr._http_mgr
+        mock_proc = _make_mock_proc()
+        mock_proc.poll.return_value = None
+        terminate = AsyncMock(return_value=TerminationOutcome.EXITED)
+
+        with (
+            patch("agent.http_lifecycle.subprocess.Popen", return_value=mock_proc),
+            patch("os.getpgid", side_effect=OSError("no such process")),
+            patch.object(
+                http_mgr._process_terminator, "terminate_with_timeout", terminate
+            ),
+            pytest.raises(OSError, match="no such process"),
+        ):
+            await mgr.start_http_subprocess("s", cfg)
+
+        assert "s" not in http_mgr._records
 
 
 class TestRestart:

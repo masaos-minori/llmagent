@@ -109,8 +109,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the command blocks | Pending | — | — | |
-| 2 | Verification | Pending | — | — | |
+| 1 | Rewrite the command blocks | Completed | — | 20261223-171148 |  |
+| 2 | Verification | Completed | — | 20261223-171148 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -120,7 +120,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-170508_1_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -141,3 +141,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Problem; Required Changes (state the directory of every command) | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | 1, 2 | AC-1, AC-3 | Manual run in a temporary layout; rg check of AC-1 | Confirmed by repository evidence |
 | REQ-003 | Required Changes (quarantine directory and `.corrupted` copies) | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | 1, 2 | AC-2 | Manual run in a temporary layout | Confirmed by repository evidence |
 | REQ-004 | Required Changes (separate the Step 6 removal); Acceptance Criteria (Python command) | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | 1, 2 | AC-3, AC-4 | Step 6 command against a temporary configuration; validation gates | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-170508 -->

@@ -5,9 +5,10 @@ TurnResult frozen dataclass for LLM turn lifecycle.
 Defined separately from orchestrator.py so that llm_turn_runner.py
 can import TurnResult without creating a circular dependency.
 
-Also owns the context-budget domain exception, the contract shared by llm_turn_runner.py
-and orchestrator.py. Its fields are aggregate-only: a reason code, a count, or a stage
-name, so no content, path or secret can be carried.
+Also owns the context-budget domain exception: agent.context_budget_gate raises it,
+agent.llm_turn_executor maps it to a turn outcome, and TurnResult.exception carries it.
+Its fields are aggregate-only: a reason code, a count, or a stage name, so no content,
+path or secret can be carried.
 """
 
 from __future__ import annotations

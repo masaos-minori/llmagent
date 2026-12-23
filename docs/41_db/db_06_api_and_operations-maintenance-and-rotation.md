@@ -65,10 +65,12 @@ When `workflow.sqlite` or `eventbus.sqlite` becomes corrupted (e.g., disk failur
 
 **Step 1 — Stop the writing processes completely** (ensure no remaining subprocesses): stop the Agent process, then stop the standalone EventBus service. The EventBus is a persistent uvicorn HTTP process (`scripts/eventbus/app.py`) that binds `cfg.host:cfg.port` and holds `eventbus.sqlite` open; it is separate from the Agent process, so the Agent's own shutdown does not stop it. Stop it via its service manager (or the process that launched it) and confirm no `eventbus` uvicorn process remains. This step applies when the EventBus is enabled; name it regardless, because `adr_02_05_008` lists the EventBus as a target process that holds `eventbus.sqlite`.
 
-**Step 2 — Preserve the corrupted files for forensics:**
+**Step 2 — Preserve the corrupted files for forensics.** The configured database paths are authoritative: `workflow_db_path` in `config/agent.toml` and `db_path` in `config/eventbus.toml` (`python -m eventbus.db_tools path` prints the EventBus path). Define them once, in the shell used for Steps 2 to 6; every command below uses these absolute paths, so none of them depends on the current directory, and an unset variable stops the command before any file is touched:
 ```bash
-cp workflow.sqlite workflow.sqlite.corrupted
-cp eventbus.sqlite eventbus.sqlite.corrupted
+WORKFLOW_DB="${WORKFLOW_DB:?set to the configured workflow_db_path}"
+EVENTBUS_DB="${EVENTBUS_DB:?set to the configured EventBus db_path}"
+cp "$WORKFLOW_DB" "$WORKFLOW_DB.corrupted"
+cp "$EVENTBUS_DB" "$EVENTBUS_DB.corrupted"
 ```
 
 **Step 3 — Locate available backups.** `rotate_all_dbs()` (`scripts/db/rotation.py`) archives `rag.sqlite`, `session.sqlite`, and `workflow.sqlite` (and `python -m eventbus.db_tools rotate` archives `eventbus.sqlite`) via the SQLite online backup API, writing WAL-consistent copies to the configured archive directory (`sqlite_archive_dir` in `agent.toml`) named `{stem}_{YYYYMMDD_HHMMSS}{suffix}` in UTC (e.g. `workflow_20260901_063000.sqlite`):
@@ -90,29 +92,31 @@ Each must print exactly `ok`. Reject and try the next-older archive otherwise.
 
 **Step 4b — Move `-wal`/`-shm` sidecars aside before restoring.** Leaving stale sidecars in place lets SQLite replay those frames onto the restored file on next open, producing a corrupted or mixed database — the same hazard the automated path closes by quarantining sidecars (`scripts/db/recovery_restore.py::_quarantine_sidecar_files()`). Move each database's sidecars aside to a timestamped quarantine directory before Step 5's `cp`:
 ```bash
-QUARANTINE_DIR="./recovery_quarantine_$(date -u +%Y%m%d_%H%M%S)"
+QUARANTINE_DIR="$(dirname "$WORKFLOW_DB")/recovery_quarantine_$(date -u +%Y%m%d_%H%M%S)"
 mkdir -p "$QUARANTINE_DIR"
-for db in workflow eventbus; do
+for db in "$WORKFLOW_DB" "$EVENTBUS_DB"; do
   for ext in -wal -shm; do
-    [ -f "${db}.sqlite${ext}" ] && mv "${db}.sqlite${ext}" "$QUARANTINE_DIR/"
+    [ -f "${db}${ext}" ] && mv "${db}${ext}" "$QUARANTINE_DIR/"
   done
 done
 ```
 
 **Step 5 — Apply the validated backup, then re-verify:**
 ```bash
-cp "$ARCHIVE_DIR/workflow_<YYYYMMDD_HHMMSS>.sqlite" workflow.sqlite
-cp "$ARCHIVE_DIR/eventbus_<YYYYMMDD_HHMMSS>.sqlite" eventbus.sqlite
-sqlite3 workflow.sqlite "PRAGMA integrity_check;"
-sqlite3 eventbus.sqlite "PRAGMA integrity_check;"
+cp "$ARCHIVE_DIR/workflow_<YYYYMMDD_HHMMSS>.sqlite" "$WORKFLOW_DB"
+cp "$ARCHIVE_DIR/eventbus_<YYYYMMDD_HHMMSS>.sqlite" "$EVENTBUS_DB"
+sqlite3 "$WORKFLOW_DB" "PRAGMA integrity_check;"
+sqlite3 "$EVENTBUS_DB" "PRAGMA integrity_check;"
 ```
 Both must print `ok` again post-copy before starting the agent. Data committed after the backup's timestamp is lost — this is expected; note the gap when escalating if it matters operationally. Then verify the schema of the restored `workflow.sqlite` and `eventbus.sqlite` against the shared schema fingerprint, as described in [db_03](db_03_architecture_and_schema-migration-and-scaling.md): a fingerprint mismatch means the restore did not produce the expected schema, so do not start the agent — revert to the archived original and escalate.
 
 **Step 6 — No valid backup available (all candidates missing or failing integrity check).** Fall back to recreating empty databases — this is a last resort, not the default path. `recover_corruption()` has no reinitialization path for these domains (it returns `no_recovery_allowed` for `workflow` and `unsupported_target` for `eventbus`), so the empty state is produced by removing the corrupted files and running the schema creation functions of `scripts/db/create_schema.py` (Explicit in code — `scripts/db/recovery.py`, `scripts/db/create_schema.py`). The corrupted content is not re-imported; Step 2's `.corrupted` copies are the only remaining record of it.
 ```bash
-rm -f workflow.sqlite workflow.sqlite-wal workflow.sqlite-shm
-rm -f eventbus.sqlite eventbus.sqlite-wal eventbus.sqlite-shm
-# From the deployment root, with PYTHONPATH set to the deployed scripts directory
+rm -f "$WORKFLOW_DB" "$WORKFLOW_DB-wal" "$WORKFLOW_DB-shm"
+rm -f "$EVENTBUS_DB" "$EVENTBUS_DB-wal" "$EVENTBUS_DB-shm"
+```
+Then create the schemas from the deployment root, with `PYTHONPATH` set to the deployed scripts directory (these two commands read the configured paths themselves):
+```bash
 uv run python -c 'from db.config import build_db_config; from shared.config_loader import ConfigLoader; from db.create_schema import create_workflow_schema; create_workflow_schema(build_db_config(ConfigLoader().load("agent.toml")))'
 uv run python -m eventbus.db_tools ensure
 ```

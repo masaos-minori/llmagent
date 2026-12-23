@@ -12,9 +12,10 @@ frozen result.
 No field holds content text: every value in this module is an aggregate count or a
 short reason code, so repository text, Episodic contents, secrets, personal data and
 raw tool results cannot enter the model. The module reads no configuration
-and calls no tokenizer; the enforcement point (`agent.context_budget_gate`) and the
-display view (`agent.services.context_view`) pass the values in, which is why no
-other agent module imports from here.
+and calls no tokenizer; the enforcement point (`agent.context_budget_gate`) passes the
+values in. The reason codes, category names and the evaluation function are the
+vocabulary the agent package shares; `rg -nF "from agent.context_budget import" scripts/`
+lists the importing modules.
 """
 
 from __future__ import annotations

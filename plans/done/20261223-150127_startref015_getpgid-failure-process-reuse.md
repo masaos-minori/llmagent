@@ -104,7 +104,7 @@ Update the Process Ownership paragraph of `docs/22_mcp/mcp_03_04_tool-call-traci
    - [ ] Update the manual-action sentence (`REQ-002`; `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md`)
 4. **Phase 4: Deployment and verification**
    - [ ] Run the validation gates and the agent tests (`REQ-001`, `REQ-002`; `tests/agent/test_lifecycle.py`)
-   - [ ] Hand off deployment to `skills/deploy/SKILL.md` after the change is committed and pushed; deploying is the user's decision (`REQ-001`; `scripts/agent/http_lifecycle_subprocess_launcher.py`)
+   - [ ] Hand off deployment to `skills/deploy/SKILL.md` after the commit and push; deploying is the user's decision (`REQ-001`; `scripts/agent/http_lifecycle_subprocess_launcher.py`)
 
 ### Release units
 N/A: no release unit
@@ -126,10 +126,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Command text helper | Pending | — | — | |
-| 2 | Core logic | Pending | — | — | |
-| 3 | Tests and documentation | Pending | — | — | |
-| 4 | Deployment and verification | Pending | — | — | |
+| 1 | Command text helper | Completed | — | 20261223-171139 |  |
+| 2 | Core logic | Completed | — | 20261223-171139 |  |
+| 3 | Tests and documentation | Completed | — | 20261223-171139 |  |
+| 4 | Deployment and verification | Completed | — | 20261223-171139 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -139,7 +139,13 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-170234_1_scripts_agent_http_lifecycle_process_record.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-170234_2_scripts_agent_http_lifecycle_subprocess_launcher.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261223-170234_3_scripts_agent_http_lifecycle.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-170234_4_scripts_agent_http_lifecycle_shutdown_coordinator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-170234_5_tests_agent_test_lifecycle.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261223-170234_6_tests_agent_test_http_lifecycle_shutdown_coordinator.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-170234_7_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -163,3 +169,5 @@ N/A: no release unit
 | REQ-002 | Problem; Required Changes (manual stop command) | `tests/agent/test_lifecycle.py` | 3, 4 | AC-1, AC-2, AC-3, AC-4 | `tests/agent/test_lifecycle.py` | Explicit in issue |
 | REQ-002 | Problem; Required Changes (manual stop command) | `tests/agent/test_http_lifecycle_shutdown_coordinator.py` | 3 | AC-3 | `tests/agent/test_http_lifecycle_shutdown_coordinator.py` | Explicit in issue |
 | REQ-002 | Problem; Required Changes (manual stop command) | `docs/22_mcp/mcp_03_04_tool-call-tracing-and-lifecycle.md` | 3 | AC-5 | `tests/agent/test_lifecycle.py`, `tests/agent/test_http_lifecycle_shutdown_coordinator.py` command-text tests | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-170234 -->

@@ -107,8 +107,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the docstrings | Pending | — | — | |
-| 2 | Verification | Pending | — | — | |
+| 1 | Rewrite the docstrings | Completed | — | 20261223-171150 |  |
+| 2 | Verification | Completed | — | 20261223-171150 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -118,7 +118,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261223-170509_1_scripts_agent_context_budget.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261223-170509_2_scripts_agent_turn_result.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -139,3 +140,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Constraints (docstring text only) | `scripts/agent/context_budget.py` | 1, 2 | AC-1, AC-2 | check_docstrings; generate_reference_table --check | Explicit in issue |
 | REQ-002 | Required Changes (name the gate in `turn_result.py`); Problem | `scripts/agent/turn_result.py` | 1, 2 | AC-3 | Documentation gates | Confirmed by repository evidence |
 | REQ-003 | Constraints (docstring text only) | `scripts/agent/turn_result.py` | 1, 2 | AC-3 | check_docstrings; generate_reference_table --check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261223-170508 -->

@@ -323,14 +323,19 @@ class HttpServerLifecycleManager:
             )
         pid = record.pid if record is not None else None
         pgid = record.pgid if record is not None else None
+        manual_command = (
+            record.manual_stop_command()
+            if record is not None
+            else "no process record is available"
+        )
         logger.error(
             "Lifecycle: %r pid=%s pgid=%s startup failure with exit not confirmed; "
             "process, pgid and stderr-log tracking retained, stop it manually with: "
-            "kill -TERM -%s",
+            "%s",
             server_key,
             pid,
             pgid,
-            pgid,
+            manual_command,
         )
         raise HttpStartupError(
             StartupFailure(

@@ -79,6 +79,22 @@ class TestShutdownCoordinatorFailureScenarios:
         assert "tracking entry" not in caplog.text
 
     @pytest.mark.asyncio
+    async def test_unconfirmed_exit_without_pgid_logs_the_pid_command(self, caplog):
+        """A record that has no pgid is reported with the pid command, never `-None`."""
+        coordinator = ShutdownCoordinator()
+        server_key = "test-server-key"
+        manager = _records_manager(
+            [server_key], AsyncMock(return_value=TerminationOutcome.EXIT_UNCONFIRMED)
+        )
+        record = manager.records[server_key]
+        record.pgid = None
+
+        await coordinator.shutdown_all(manager)
+
+        assert f"kill -TERM {record.pid}" in caplog.text
+        assert "kill -TERM -None" not in caplog.text
+
+    @pytest.mark.asyncio
     async def test_termination_exception_is_reported_as_unconfirmed(self):
         """An OSError out of the terminator is an unconfirmed exit, not a success."""
         coordinator = ShutdownCoordinator()
