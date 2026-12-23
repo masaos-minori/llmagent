@@ -62,17 +62,16 @@ def test_falsy_own_config_file_raises_config_permission_error(
         server.run_http()
 
 
-def test_truthy_own_config_file_missing_warns_and_continues(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+def test_missing_own_config_file_refuses_startup(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Truthy own_config_file with a missing file warns and continues.
-
-    The dispatcher stays unconfigured (fail-closed at dispatch).
-    """
+    """A truthy own_config_file with a missing file raises before uvicorn runs."""
     import uvicorn
 
+    reached: list[bool] = []
+
     def _fake_run(self: object) -> None:
-        self.started = True  # type: ignore[attr-defined] — uvicorn.Server.started set at runtime
+        reached.append(True)
 
     monkeypatch.setattr(uvicorn.Server, "run", _fake_run)
 
@@ -86,11 +85,34 @@ def test_truthy_own_config_file_missing_warns_and_continues(
     server = _NoConfigFileServer()
     server.own_config_file = "absent_mcp_server.toml"
 
-    server.run_http()
+    with pytest.raises(ConfigMissingError, match="own config file not found"):
+        server.run_http()
 
-    assert "event=dedup_bootstrap_missing_config" in caplog.text
+    assert not reached
     assert dispatch_module._dedup_store is None
     assert dispatch_module._dedup_config is None
+
+
+def test_empty_server_key_refuses_startup(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A server without a server_key raises before uvicorn runs."""
+    import uvicorn
+
+    reached: list[bool] = []
+
+    def _fake_run(self: object) -> None:
+        reached.append(True)
+
+    monkeypatch.setattr(uvicorn.Server, "run", _fake_run)
+    name = "bootstrap_nokey_mcp_server.toml"
+    _write_own_config(name, "[dedup]\n")
+    server = _BootstrapProbeServer()
+    server.own_config_file = name
+    server.server_key = ""
+
+    with pytest.raises(ConfigIsolationError, match="declares no server_key"):
+        server.run_http()
+
+    assert not reached
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -102,6 +124,7 @@ class _BootstrapProbeServer(MCPServer):
     """Minimal server whose own_config_file is set per test."""
 
     server_name = "bootstrap-probe"
+    server_key = "bootstrap_probe"
     server_version = "1.0"
     http_host = "127.0.0.1"
     http_port = 9995

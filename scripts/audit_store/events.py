@@ -57,6 +57,12 @@ EVENT_TYPES: frozenset[str] = frozenset(
 # Live values from scripts/mcp_servers/audit.py and scripts/eventbus/audit.py.
 OUTCOMES: frozenset[str] = frozenset({"ok", "error", "rejected", "allowed"})
 
+# An intent record names an operation before it runs: one of these event types with this
+# outcome. The Writer refuses it at a critical store, retention keeps it until its completion,
+# and the MCP reconciler reads it.
+INTENT_EVENT_TYPES: frozenset[str] = frozenset({"tool_exec", "mcp_tool_exec"})
+INTENT_OUTCOME = "allowed"
+
 # write_outcome is carried as the opaque closed enum from scripts/shared/write_outcome.py;
 # the spelling decision stays there. "" means the event is not a write event.
 WRITE_OUTCOME_VALUES: frozenset[str] = frozenset(get_args(WriteOutcome))

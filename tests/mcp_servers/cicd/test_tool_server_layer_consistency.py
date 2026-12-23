@@ -195,7 +195,7 @@ def _git_schema() -> list[dict[str, Any]]:
 
 
 def _shell_schema() -> list[dict[str, Any]]:
-    from mcp_servers.shell.shell_tools import TOOL_LIST
+    from mcp_servers.shell.shell_server import TOOL_LIST
 
     return list(TOOL_LIST)
 
@@ -207,7 +207,7 @@ def _cicd_schema() -> list[dict[str, Any]]:
 
 
 def _github_schema() -> list[dict[str, Any]]:
-    from mcp_servers.github.github_tools import TOOL_LIST
+    from mcp_servers.github.github_server import TOOL_LIST
 
     return list(TOOL_LIST)
 

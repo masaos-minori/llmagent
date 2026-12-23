@@ -43,7 +43,10 @@ from mcp_servers.github.github_service_security import (
     bind_call_identity,
     validate_github_security,
 )
-from mcp_servers.github.github_tools import TOOL_LIST
+from mcp_servers.github.tools_file import TOOL_LIST as _file_tools
+from mcp_servers.github.tools_issues import TOOL_LIST as _issue_tools
+from mcp_servers.github.tools_pull_requests import TOOL_LIST as _pr_tools
+from mcp_servers.github.tools_repository import TOOL_LIST as _repo_tools
 from mcp_servers.health_response import dedup_health_details, make_health_response
 from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool, ToolArgs
 from mcp_servers.server import (
@@ -64,6 +67,9 @@ _GITHUB_TOKEN = resolve_github_token()
 _service: GitHubService = build_service(_cfg, _GITHUB_TOKEN)
 
 GITHUB_SERVER_KEY = "github"
+
+# Tool schemas of this server, combined from the tools_* domain modules.
+TOOL_LIST: list[McpTool] = _repo_tools + _file_tools + _issue_tools + _pr_tools
 
 
 def _github_security_view(cfg: GitHubConfig) -> dict[str, object]:
@@ -237,9 +243,7 @@ async def _dispatch_github_tool(
 
 
 @app.get("/v1/tools")
-async def list_tools(
-    include_disabled: bool = False, disabled_code: str | None = None
-) -> dict[str, Any]:
+async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
     """Return tool names and descriptions for agent.json definition validation."""
     enabled, reason = _github_tool_availability("")
     annotated = [
@@ -249,7 +253,6 @@ async def list_tools(
         cast("list[McpTool]", annotated),
         GITHUB_SERVER_KEY,
         include_disabled=include_disabled,
-        disabled_code=disabled_code,
     )
 
 

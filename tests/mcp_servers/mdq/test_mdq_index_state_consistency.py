@@ -19,12 +19,11 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from mcp_servers.mdq.index_delete import delete_file_from_index
 from mcp_servers.mdq.index_state import (
     index_state_key_for_path,
     path_from_index_state_key,
 )
-from mcp_servers.mdq.indexer import refresh_paths
+from mcp_servers.mdq.indexer import delete_file_from_index, refresh_paths
 from mcp_servers.mdq.mdq_models import RefreshIndexRequest
 from mcp_servers.mdq.mdq_service import MdqService
 

@@ -120,10 +120,10 @@ class TestRetryClassDriftConsistency:
         "mcp_servers.file.read_tools",
         "mcp_servers.file.write_tools",
         "mcp_servers.git.git_tools",
-        "mcp_servers.github.github_tools",
+        "mcp_servers.github.github_server",
         "mcp_servers.mdq.mdq_tools",
         "mcp_servers.rag_pipeline.rag_pipeline_tools",
-        "mcp_servers.shell.shell_tools",
+        "mcp_servers.shell.shell_server",
         "mcp_servers.web_search.web_search_tools",
     )
 

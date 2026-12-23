@@ -13,7 +13,7 @@ is never silently recreated or migrated; the operator runbook in
 `docs/41_db/db_10_audit_store.md` resolves it. No file is changed on refusal;
 the refusal is the whole behavior.
 
-The first `user_version` is 1, stamped at creation only; there is no migration
+The `user_version` is 2, stamped at creation only; there is no migration
 runner for the audit store. Identity check runs on every open and refuses
 before any write.
 """
@@ -65,7 +65,6 @@ class StoreIdentity:
     generation: int
     user_version: int
     schema_fingerprint: str
-    marker_name: str
 
 
 def fingerprint_text(fingerprint: Fingerprint) -> str:
@@ -173,12 +172,11 @@ def verify_identity(conn: sqlite3.Connection, db_path: str) -> StoreIdentity:
         generation=generation,
         user_version=user_version,
         schema_fingerprint=stored_fingerprint,
-        marker_name=_INSTALL_MARKER_NAME,
     )
 
 
 def _stamp_fresh_store(conn: sqlite3.Connection, db_path: str) -> StoreIdentity:
-    """Create a fresh store from the canonical DDL with version 1."""
+    """Create a fresh store from the canonical DDL with version 2."""
     conn.executescript(AUDIT_CANONICAL_DDL)
     conn.execute(f"PRAGMA user_version = {AUDIT_USER_VERSION}")
     store_uuid = str(uuid.uuid4())
@@ -195,7 +193,6 @@ def _stamp_fresh_store(conn: sqlite3.Connection, db_path: str) -> StoreIdentity:
         generation=1,
         user_version=AUDIT_USER_VERSION,
         schema_fingerprint=fingerprint,
-        marker_name=_INSTALL_MARKER_NAME,
     )
 
 

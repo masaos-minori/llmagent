@@ -266,6 +266,15 @@ already about 12.8 KB and other open Plans edit it, while the gain is one file o
 decision was adopted under the owner's written standing instruction to proceed with the
 recommended option; it is not an individually given approval or refusal.
 
+Decision 2026-12-24 (Plan `mcpboot004`): four merges are approved and executed, each into its single
+production importer with unchanged behavior: `mcp_servers/github/github_tools.py` into
+`github_server.py`, `mcp_servers/shell/shell_tools.py` into `shell_server.py`,
+`mcp_servers/mdq/index_delete.py` into `indexer.py`, and
+`mcp_servers/cicd/cicd_credential.py` (1060 B, not listed above) into `cicd_server.py`.
+`index_delete.py` imports `MdqService` only under `TYPE_CHECKING`, which `indexer.py` already does,
+so no import cycle is added. The decision was adopted under the owner's written small-file merge
+instruction and the standing instruction to proceed with the recommended option.
+
 Re-verified 2026-12-21 at HEAD `4a55b0d88` with `tools/scan_import_graph.py`,
 matching the Plan scan `59a475fe1` (Plan `cmdrev007: commands-models-merge-candidate`):
 `agent.commands.models` fan-in 1, fan-out 0, no cycle, 1046 B; the single

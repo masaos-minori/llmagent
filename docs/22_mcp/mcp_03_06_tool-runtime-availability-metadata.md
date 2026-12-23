@@ -118,13 +118,11 @@ For end-to-end tracing of how `disabled_reason` flows into `/mcp status`, see al
 - `docs/22_mcp/mcp_03_02_tool-registry.md` — `RuntimeToolRegistry` module overview and discovery wiring.
 - `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` — `/mcp status` (health view) and `/mcp tools` (the `RuntimeToolRegistry` diagnostics table) command reference.
 
-## `include_disabled` and `disabled_code`
+## `include_disabled`
 
 **Note:** Top-level `capabilities` (on the response body, not per-tool) is not returned by `build_tools_response()`, which returns only `schema_version` and `tools`.
 
-All MCP servers' `list_tools()` handlers accept `include_disabled` and `disabled_code` and pass them through to `mcp_servers/server.py::build_tools_response()`. `include_disabled` is opt-in: `GET /v1/tools` omits tools with `enabled=False` unless `include_disabled=true` is passed.
-
-`disabled_code`, when provided, is compared against each tool's `disabled_reason` string (the values in section 3); no separate machine-readable enum exists. Because disabled tools are already omitted by default, `disabled_code` is only meaningful together with `include_disabled=true`. `disabled_reason` strings are therefore effectively part of the programmatic contract for this filter. The default applies to a prerequisite state the same way as to a configuration reason: a tool excluded by the readiness derivation is not returned by `/v1/tools` unless `include_disabled=true` is passed, so a prerequisite code from section 3 is filterable only with `include_disabled=true`.
+All MCP servers' `list_tools()` handlers accept `include_disabled` and pass it through to `mcp_servers/server.py::build_tools_response()`. `include_disabled` is opt-in: `GET /v1/tools` omits tools with `enabled=False` unless `include_disabled=true` is passed. The default applies to a prerequisite state the same way as to a configuration reason: a tool excluded by the readiness derivation is not returned by `/v1/tools` unless `include_disabled=true` is passed.
 
 ## Keywords
 

@@ -225,7 +225,6 @@ def _free_mb(directory: Path) -> float | None:
 def sample(
     store_path: str | Path,
     *,
-    data_dir: str | Path | None = None,
     queue_depth: int | None = None,
     last_commit_time: float | None = None,
     window: Window | None = None,
@@ -237,7 +236,6 @@ def sample(
     supplied by the caller because the server owns them.
     """
     store = Path(store_path)
-    directory = Path(data_dir) if data_dir is not None else store.parent
     percentiles = (
         window.percentiles()
         if window is not None
@@ -246,7 +244,7 @@ def sample(
     return Reading(
         store_size_mb=_size_mb(store),
         wal_size_mb=_size_mb(Path(f"{store}-wal")),
-        free_disk_mb=_free_mb(directory),
+        free_disk_mb=_free_mb(store.parent),
         queue_depth=queue_depth,
         last_commit_time=last_commit_time,
         p50_ms=percentiles["p50"],

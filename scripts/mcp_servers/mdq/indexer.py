@@ -8,8 +8,8 @@ it is given and commits it, so a dry-run call can run the same decision without 
 writer here. The decision, path validation, and the deletion set are read from that module;
 this one owns the connection, the tallies, and the transaction.
 
-Dependency direction: indexer → index_decision, index_counters, index_delete, index_scan,
-index_state (path_from_index_state_key), index_write (doc_id_for_path), models, parser's caller contracts only
+Dependency direction: indexer → index_decision, index_counters, index_scan,
+index_state (index_state_key_for_path, path_from_index_state_key), index_write (doc_id_for_path), models, parser's caller contracts only
 Import from here:  from mcp_servers.mdq.indexer import index_paths, refresh_paths
 """
 
@@ -42,9 +42,12 @@ from mcp_servers.mdq.index_decision import (
     decide_file,
     plan_stale_keys,
 )
-from mcp_servers.mdq.index_delete import delete_file_from_index
 from mcp_servers.mdq.index_scan import iter_indexable_files
-from mcp_servers.mdq.index_state import load_index_state, path_from_index_state_key
+from mcp_servers.mdq.index_state import (
+    index_state_key_for_path,
+    load_index_state,
+    path_from_index_state_key,
+)
 from mcp_servers.mdq.index_write import doc_id_for_path, write_document_chunks
 from mcp_servers.mdq.mdq_models import (
     FileOutcome,
@@ -66,6 +69,20 @@ def _rollback_quietly(conn: sqlite3.Connection) -> None:
         conn.execute("ROLLBACK")
     except sqlite3.Error:
         pass
+
+
+def delete_file_from_index(
+    service: MdqService, conn: sqlite3.Connection, path: Path
+) -> None:
+    """Remove a file's chunks and index_state records from the database."""
+    doc_id = doc_id_for_path(path)
+    # chunks_ad trigger fires automatically on DELETE — no manual FTS cleanup needed
+    conn.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
+    conn.execute("DELETE FROM documents WHERE doc_id = ?", (doc_id,))
+    conn.execute(
+        "DELETE FROM index_state WHERE key = ?",
+        (index_state_key_for_path(path),),
+    )
 
 
 def _row_count(conn: sqlite3.Connection, sql: str, params: tuple[object, ...]) -> int:

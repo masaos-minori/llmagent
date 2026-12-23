@@ -32,7 +32,7 @@ PRODUCER_TOOL_LISTS: list[tuple[str, str]] = [
     ("mcp_servers.cicd.cicd_tools", "cicd"),
     ("mcp_servers.rag_pipeline.rag_pipeline_tools", "rag_pipeline"),
     ("mcp_servers.mdq.mdq_tools", "mdq"),
-    ("mcp_servers.shell.shell_tools", "shell"),
+    ("mcp_servers.shell.shell_server", "shell"),
     ("mcp_servers.web_search.web_search_tools", "web_search"),
 ]
 

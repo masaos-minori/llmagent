@@ -32,7 +32,6 @@ class TestFreshStore:
             assert identity.user_version == mod.AUDIT_USER_VERSION == 2
             assert identity.generation == 1
             assert identity.store_uuid
-            assert identity.marker_name == ".audit_store_installed"
             assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
         finally:
             conn.close()

@@ -94,7 +94,7 @@ The response is an object with the envelope key `schema_version` (returned by al
 
 ### Query parameters
 
-`GET /v1/tools` accepts `include_disabled` (default `false`; disabled tools are omitted unless `true`) and `disabled_code` (compared against `disabled_reason`). The response carries no top-level `capabilities` key; `build_tools_response()` returns only `schema_version` and `tools`.
+`GET /v1/tools` accepts `include_disabled` (default `false`; disabled tools are omitted unless `true`). The response carries no top-level `capabilities` key; `build_tools_response()` returns only `schema_version` and `tools`.
 
 The startup drift verification and its FATAL outcome are described in [mcp_06_09](./mcp_06_09_startup-validation-behavior-tool_definitions_strict.md).
 

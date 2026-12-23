@@ -151,23 +151,17 @@ class TestValidation:
         assert f"{pair} pair" in str(info.value)
 
     @pytest.mark.parametrize(
-        ("removed", "replacement"),
-        [
-            ("free_disk_warning_percent", "free_disk_warning_mb"),
-            ("free_disk_critical_percent", "free_disk_critical_mb"),
-        ],
+        "removed", ["free_disk_warning_percent", "free_disk_critical_percent"]
     )
-    def test_a_removed_key_is_refused_by_name_with_its_replacement(
-        self, tmp_path: Path, removed: str, replacement: str
+    def test_a_removed_key_is_refused_as_unknown(
+        self, tmp_path: Path, removed: str
     ) -> None:
         with pytest.raises(mod.WriterConfigError) as info:
             mod.load_writer_config(_write(tmp_path, f"{removed} = 12345"))
         message = str(info.value)
+        assert "unknown configuration keys" in message
         assert removed in message
-        assert "removed" in message
-        assert replacement in message
         assert "12345" not in message
-        assert "unknown" not in message
 
     def test_missing_file_is_refused(self, tmp_path: Path) -> None:
         with pytest.raises(mod.WriterConfigError):

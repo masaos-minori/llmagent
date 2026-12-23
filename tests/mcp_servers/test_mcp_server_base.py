@@ -24,8 +24,18 @@ from shared.config_errors import ConfigPermissionError
 from tests.conftest import build_audit_fixture
 
 
+@pytest.fixture
+def own_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Serve a minimal own config, so fixture servers need no file on disk."""
+    monkeypatch.setattr(
+        "shared.config_loader.ConfigLoader.load",
+        lambda self, *args, **kwargs: {"dedup": {}},
+    )
+
+
 class _SimpleServer(MCPServer):
     server_name = "test-mcp"
+    server_key = "test"
     server_version = "1.0"
     http_host = "127.0.0.1"
     http_port = 9999
@@ -46,6 +56,7 @@ class _SimpleServer(MCPServer):
 
 class _EmptyServer(MCPServer):
     server_name = "empty-mcp"
+    server_key = "test"
     server_version = "1.0"
     http_port = 9998
     app_module = "empty:app"
@@ -59,6 +70,7 @@ class _EmptyServer(MCPServer):
 
 class _PublicBoundServer(MCPServer):
     server_name = "public-mcp"
+    server_key = "test"
     server_version = "1.0"
     http_host = "192.168.1.1"
     http_port = 9997
@@ -71,6 +83,7 @@ class _PublicBoundServer(MCPServer):
 
 class _LoopbackV6Server(MCPServer):
     server_name = "loopback-v6-mcp"
+    server_key = "test"
     server_version = "1.0"
     http_host = "::1"
     http_port = 9996
@@ -84,6 +97,7 @@ class _LoopbackV6Server(MCPServer):
 
 class _WildcardServer(MCPServer):
     server_name = "wildcard-mcp"
+    server_key = "test"
     server_version = "1.0"
     http_host = "0.0.0.0"
     http_port = 9995
@@ -96,6 +110,7 @@ class _WildcardServer(MCPServer):
 
 class _OtherPublicServer(MCPServer):
     server_name = "other-public-mcp"
+    server_key = "test"
     server_version = "1.0"
     http_host = "8.8.8.8"
     http_port = 9994
@@ -106,6 +121,7 @@ class _OtherPublicServer(MCPServer):
         raise NotImplementedError
 
 
+@pytest.mark.usefixtures("own_config")
 class TestConfigIsolationValidation:
     """Tests for run_http()'s config isolation validation."""
 
@@ -123,6 +139,7 @@ class TestConfigIsolationValidation:
 
         class _NoConfigServer(MCPServer):
             server_name = "no-config-mcp"
+            server_key = "test"
             server_version = "1.0"
             http_host = "127.0.0.1"
             http_port = 9993
@@ -146,6 +163,7 @@ class TestConfigIsolationValidation:
 
         class _WithConfigServer(MCPServer):
             server_name = "with-config-mcp"
+            server_key = "test"
             server_version = "1.0"
             http_host = "127.0.0.1"
             http_port = 9992
@@ -161,6 +179,7 @@ class TestConfigIsolationValidation:
             mock_restrict.assert_called_once_with("test_config.toml")
 
 
+@pytest.mark.usefixtures("own_config")
 class TestBindAddressValidation:
     """Tests for run_http()'s loopback-only bind-address validation."""
 
@@ -421,6 +440,7 @@ class TestExecutionContextOnBaseServer:
     async def test_base_dispatch_without_context_still_raises(self) -> None:
         class _NoOverrideServer(MCPServer):
             server_name = "no-override-mcp"
+            server_key = "test"
             server_version = "1.0"
             http_port = 9988
             app_module = "no_override:app"
@@ -448,7 +468,7 @@ class TestExecutionContextOnBaseServer:
         ctx = extract_execution_context(request, "tool_a", {"dry_run": True})
         assert ctx.session_id == "sess-9"
         assert ctx.request_id == "req-state"
-        assert ctx.idempotency_key == "key-state"
+        assert ctx.idempotency_key == "key-9"
         assert ctx.execution_mode == "preview"
 
     def test_extract_execution_context_rejects_a_disagreeing_claim(self) -> None:
@@ -465,6 +485,7 @@ class TestExecutionContextOnBaseServer:
         with pytest.raises(ExecutionContextError, match="disagrees"):
             extract_execution_context(request, "tool_a", {"dry_run": True})
 
+    @pytest.mark.usefixtures("own_config")
     def test_run_http_bootstrap_configures_the_preview_map(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -517,6 +538,7 @@ class _FakeServer:
         pass
 
 
+@pytest.mark.usefixtures("own_config")
 class TestStartupOverride:
     """REQ-002 / REQ-003: drive the real _LoopbackVerifyingServer.startup()
     override through run_http() for the failing-lifespan and normal-loopback cases.
@@ -613,6 +635,7 @@ class TestStartupOverride:
 
         class _FailingServer(MCPServer):
             server_name = "failing-lifespan-mcp"
+            server_key = "test"
             server_version = "1.0"
             http_host = "127.0.0.1"
             http_port = 9991
@@ -652,6 +675,7 @@ class TestStartupOverride:
 
         class _RunServer(MCPServer):
             server_name = "run-exit-mcp"
+            server_key = "test"
             server_version = "1.0"
             http_host = "127.0.0.1"
             http_port = 9992
@@ -685,6 +709,7 @@ class TestStartupOverride:
 
         class _HealthyServer(MCPServer):
             server_name = "healthy-lifespan-mcp"
+            server_key = "test"
             server_version = "1.0"
             http_host = "127.0.0.1"
             http_port = 9990
@@ -712,6 +737,7 @@ class TestStartupOverride:
 
         class _NonLoopbackServer(MCPServer):
             server_name = "nonloopback-bind-mcp"
+            server_key = "test"
             server_version = "1.0"
             http_host = "127.0.0.1"
             http_port = 9989

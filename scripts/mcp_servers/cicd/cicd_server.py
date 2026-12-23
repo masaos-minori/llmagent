@@ -23,6 +23,7 @@ Provided endpoints:
 
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -45,7 +46,6 @@ from shared.security.result_dto import (
 from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
 
 from mcp_servers.audit import AuditEmission, audit_failure_count, count_and_report
-from mcp_servers.cicd.cicd_credential import resolve_effective_credential
 from mcp_servers.cicd.cicd_models import (
     CICD_OWN_CONFIG_FILE,
     EXCEPTION_ERROR_CODES,
@@ -107,6 +107,19 @@ _service: CiCdService | None = None
 _probe_outcome: ProbeOutcome | None = None
 
 CICD_SERVER_KEY = "cicd"
+
+
+def resolve_effective_credential(cfg: CicdConfig) -> str:
+    """Return the effective GitHub credential.
+
+    The environment variable wins; the config value is the fallback. An empty
+    environment variable falls back to the config value. The value is returned
+    without recording it, mirroring require_auth_token() in scripts/mcp_servers/server.py.
+    """
+    env_token = os.environ.get("GITHUB_TOKEN")
+    if env_token:
+        return env_token
+    return cfg.github_token
 
 
 def _cicd_security_view(cfg: CicdConfig) -> dict[str, object]:
@@ -358,9 +371,7 @@ def _emit_audit(
 
 
 @app.get("/v1/tools")
-async def list_tools(
-    include_disabled: bool = False, disabled_code: str | None = None
-) -> dict[str, Any]:
+async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
     """List available CI/CD tools with schema_version and server_key="cicd"."""
     annotated = [
         {**t, "enabled": enabled, "disabled_reason": reason}
@@ -371,7 +382,6 @@ async def list_tools(
         cast("list[McpTool]", annotated),
         CICD_SERVER_KEY,
         include_disabled=include_disabled,
-        disabled_code=disabled_code,
     )
 
 

@@ -156,14 +156,6 @@ class TestBrowserFetchToolsEndpoint:
         assert "browser_fetch" not in names
         assert "search_web" in names
 
-    def test_disabled_code_matches_browser_fetch_when_domains_empty(self) -> None:
-        client = TestClient(web_search_server.app, headers=MCP_TEST_AUTH_HEADERS)
-        resp = client.get(
-            "/v1/tools?include_disabled=true&disabled_code=browser_allowed_domains+is+empty"
-        )
-        names = {t["name"] for t in resp.json()["tools"]}
-        assert names == {"browser_fetch"}
-
 
 class TestBrowserFetchDispatchSuccess:
     def test_success_returns_200(self, monkeypatch: pytest.MonkeyPatch) -> None:

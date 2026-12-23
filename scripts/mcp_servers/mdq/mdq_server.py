@@ -434,9 +434,7 @@ def _build_call_tool_audit_details(
 
 
 @app.get("/v1/tools")
-async def list_tools(
-    include_disabled: bool = False, disabled_code: str | None = None
-) -> dict[str, Any]:
+async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
     """Return the MCP tool list with schema_version and server_key appended."""
     annotated: list[dict[str, Any]] = []
     for tool in TOOL_LIST:
@@ -446,7 +444,6 @@ async def list_tools(
         cast("list[McpTool]", annotated),
         MDQ_SERVER_KEY,
         include_disabled=include_disabled,
-        disabled_code=disabled_code,
     )
 
 

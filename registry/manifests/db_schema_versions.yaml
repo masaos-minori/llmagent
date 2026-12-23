@@ -11,7 +11,7 @@ entries:
   in_agent_toml: true
   kind: db_path
   name: workflow.sqlite
-- content_hash: 24c1fa438d7791155bab8cfabfc63d12d75ca7d1b6c38f08924042a360c51581
+- content_hash: 9363812c779c6e8ca02feb59d6993fd931e58a41738e22bd8ca9923724f6e96d
   kind: schema
   name: audit
   source: scripts/audit_store/ddl.py

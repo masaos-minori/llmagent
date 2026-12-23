@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import dataclasses
 import sqlite3
-from collections.abc import Iterable
 from typing import Any
 
 from audit_store import retention
@@ -90,15 +89,6 @@ class Finding:
     reason: str
 
 
-def covered_by_hold(scopes: Iterable[str], stream_id: str) -> bool:
-    """True when a hold covers the whole store or this stream, the grammar row 7 accepts."""
-    return any(
-        scope == retention.SCOPE_ALL
-        or scope == f"{retention.SCOPE_STREAM_PREFIX}{stream_id}"
-        for scope in scopes
-    )
-
-
 def _row_dict(row: tuple[Any, ...]) -> dict[str, Any]:
     """Map a stored row onto the contract field names.
 
@@ -107,6 +97,11 @@ def _row_dict(row: tuple[Any, ...]) -> dict[str, Any]:
     hash input.
     """
     return dict(zip(ROW_FIELDS, row, strict=True))
+
+
+def _hold_scopes(conn: sqlite3.Connection) -> list[str]:
+    """Read the scopes of every recorded legal hold."""
+    return [str(row[0]) for row in conn.execute(_SELECT_HOLD_SCOPES)]
 
 
 def _gap_reason(covered: bool) -> str:
@@ -127,18 +122,17 @@ def _head_finding(
     return None
 
 
-def verify_stream(
-    conn: sqlite3.Connection, stream_id: str, *, covered: bool = False
-) -> list[Finding]:
+def verify_stream(conn: sqlite3.Connection, stream_id: str) -> list[Finding]:
     """Walk one stream from its anchor and report every row it cannot prove.
 
-    `covered` says whether a legal hold covers the stream, which names a gap: a hold protects
-    every row in the stream, so a missing row inside it is not a retention effect.
+    A legal hold covering the stream names a gap differently: a hold protects every row in the
+    stream, so a missing row inside it is not a retention effect.
 
     The hash input is the chain pointer: the anchor hash at the entry point, then the hash of the
     row before. A stored `previous_hash` that disagrees with the pointer means the row was written
     from a different predecessor, which is what a gap or a modified row shows.
     """
+    covered = retention.scope_covers(_hold_scopes(conn), stream_id)
     anchor = conn.execute(_SELECT_ANCHOR, (stream_id,)).fetchone()
     start = int(anchor[0]) if anchor is not None else 0
     pointer = str(anchor[1]) if anchor is not None else ""
@@ -176,12 +170,9 @@ def verify_stream(
 
 def verify_all(conn: sqlite3.Connection) -> list[Finding]:
     """Verify every stream that has retained rows; one run reports all findings."""
-    scopes = [str(row[0]) for row in conn.execute(_SELECT_HOLD_SCOPES)]
     findings: list[Finding] = []
     for stream_id in [str(row[0]) for row in conn.execute(_SELECT_STREAMS)]:
-        findings.extend(
-            verify_stream(conn, stream_id, covered=covered_by_hold(scopes, stream_id))
-        )
+        findings.extend(verify_stream(conn, stream_id))
     return findings
 
 
@@ -193,9 +184,9 @@ def verify_recent(conn: sqlite3.Connection, *, startup_depth: int) -> None:
     depth is the caller's configuration value (row 15), not a request field. Raises
     `IntegrityError` on the first finding, which is what makes startup refuse to serve.
     """
-    scopes = [str(row[0]) for row in conn.execute(_SELECT_HOLD_SCOPES)]
+    scopes = _hold_scopes(conn)
     for stream_id in [str(row[0]) for row in conn.execute(_SELECT_STREAMS)]:
-        covered = covered_by_hold(scopes, stream_id)
+        covered = retention.scope_covers(scopes, stream_id)
         window = [
             _row_dict(row)
             for row in conn.execute(_SELECT_ROWS_IN_WINDOW, (stream_id, startup_depth))

@@ -52,36 +52,6 @@ class UnauthenticatedCallerError(RuntimeError):
     """Caller identity refused: only kernel-supplied peer credentials are trusted (INV-03)."""
 
 
-class UnavailableWriter:
-    """The explicit unavailable Writer state, for a process whose Writer cannot be reached.
-
-    A consumer that appends through the client attached to this Writer is refused with
-    `AuditUnavailableError`, so the unavailable state is never read as success (INV-04).
-    The processes bind the socket-backed Writer instead; this state remains for tests
-    and for a process that is built without one.
-    """
-
-    def append(self, event: AuditEvent) -> str:
-        """Refuse the append: no Writer can be reached."""
-        raise AuditUnavailableError("audit Writer is unavailable")
-
-    def is_available(self) -> bool:
-        """Always unavailable."""
-        return False
-
-    def capacity_state(self) -> str | None:
-        """No state is reported by a Writer that cannot be reached."""
-        return None
-
-    def accepts_new_operations(self) -> bool:
-        """False: an unreachable Writer is never read as accepting new work (REQ-004)."""
-        return False
-
-    def caller_identity(self) -> str:
-        """No peer credentials exist for an unreachable Writer."""
-        return ""
-
-
 ACTOR_TYPE = "service"  # the kind of actor a client-attached process is attributed to
 
 

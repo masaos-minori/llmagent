@@ -174,12 +174,12 @@ class TestSample:
         assert reading.wal_size_mb is None
 
     def test_free_disk_is_reported_in_mb(self, tmp_path: Path) -> None:
-        reading = mod.sample(tmp_path / "absent.sqlite", data_dir=tmp_path)
+        reading = mod.sample(tmp_path / "absent.sqlite")
         assert reading.free_disk_mb is not None
         assert reading.free_disk_mb > 0.0
 
     def test_missing_store_yields_no_measurement(self, tmp_path: Path) -> None:
-        reading = mod.sample(tmp_path / "absent.sqlite", data_dir=tmp_path)
+        reading = mod.sample(tmp_path / "absent.sqlite")
         assert reading.store_size_mb is None
         assert mod.classify(reading, THRESHOLDS).state == CapacityLevel.CRITICAL
 
@@ -192,7 +192,6 @@ class TestSample:
         window.count_busy()
         reading = mod.sample(
             store,
-            data_dir=tmp_path,
             queue_depth=2,
             last_commit_time=1000.0,
             window=window,

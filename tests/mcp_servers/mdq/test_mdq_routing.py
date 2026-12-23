@@ -225,19 +225,3 @@ class TestMdqV1ToolsEndpoint:
         response = client.get("/v1/tools?include_disabled=false")
         assert response.status_code == 200
         assert response.json()["tools"] == []
-
-    def test_disabled_code_matches_all_tools_when_disabled(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """disabled_code filters to the matching tools (REQ-005)."""
-        from fastapi.testclient import TestClient
-        from mcp_servers.mdq import mdq_server
-
-        monkeypatch.setattr(mdq_server._service, "_allowed_dirs", [])
-        client = TestClient(mdq_server.app, headers=MCP_TEST_AUTH_HEADERS)
-        response = client.get(
-            "/v1/tools?include_disabled=true&disabled_code=allowed_dirs+is+empty"
-        )
-        assert response.status_code == 200
-        tool_names = {t["name"] for t in response.json()["tools"]}
-        assert tool_names == MDQ_TOOLS

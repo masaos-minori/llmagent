@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """scripts/shared/security/startup_flow.py — the one startup-validation ordering every MCP server runs.
 
-Members: StartupStage, StageOutcome, check_own_config_only, check_auth_token_present,
-check_published_tools_declared, run_startup_validation, enforce_posture_gate. Consumers run the
-stages in the order this module defines and gate HTTP bind on the posture they return.
+Members: check_own_config_only, check_auth_token_present, check_published_tools_declared,
+run_startup_validation, enforce_posture_gate. Consumers run the common checks and then their own
+server checks in the order this module defines and gate HTTP bind on the posture they return.
 """
 
 from __future__ import annotations
@@ -11,8 +11,6 @@ from __future__ import annotations
 import hashlib
 import logging
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
-from enum import StrEnum
 
 from shared.logger import Logger
 from shared.security.posture_contract import (
@@ -28,7 +26,6 @@ from shared.security.result_dto import (
     REASON_AUTH_TOKEN_MISSING,
     REASON_CONFIG_INVALID,
     REASON_CONFIG_MISSING,
-    REASON_DEPENDENCY_UNREACHABLE,
     REASON_OK,
     SecurityCheckResult,
     SecurityCheckStatus,
@@ -44,51 +41,10 @@ _REJECTED_VIEW_MARKER = "config_view_rejected"
 logger = logging.getLogger(__name__)
 
 
-class StartupStage(StrEnum):
-    """The stages, in the order every MCP server must run them."""
-
-    CONFIG_LOAD = "config_load"
-    SCHEMA_VALIDATION = "schema_validation"
-    COMMON_SECURITY_VALIDATION = "common_security_validation"
-    SERVER_SECURITY_VALIDATION = "server_security_validation"
-    DEPENDENCY_VALIDATION = "dependency_validation"
-    TOOL_CAPABILITY_VALIDATION = "tool_capability_validation"
-    RUNTIME_STATE_INSTALLATION = "runtime_state_installation"
-    HTTP_BIND = "http_bind"
-    READY = "ready"
-
-
-# CONFIG_LOAD is performed by the caller (scripts/mcp_servers/server.py) and is asserted here
-# through check_own_config_only(). RUNTIME_STATE_INSTALLATION, HTTP_BIND and READY belong to the
-# caller and may only be reached when the returned posture has ready=True.
-EXECUTED_STAGES: tuple[StartupStage, ...] = (
-    StartupStage.SCHEMA_VALIDATION,
-    StartupStage.COMMON_SECURITY_VALIDATION,
-    StartupStage.SERVER_SECURITY_VALIDATION,
-    StartupStage.DEPENDENCY_VALIDATION,
-    StartupStage.TOOL_CAPABILITY_VALIDATION,
-)
-
-# For each stage the flow may be given a callable for: the check-id namespace a raised stage
-# reports under, and the reason code it maps to.
-_STAGE_FAILURE_SHAPE: Mapping[StartupStage, tuple[str, str]] = {
-    StartupStage.SCHEMA_VALIDATION: ("schema", REASON_CONFIG_INVALID),
-    StartupStage.COMMON_SECURITY_VALIDATION: ("common", REASON_CONFIG_INVALID),
-    StartupStage.SERVER_SECURITY_VALIDATION: ("server", REASON_CONFIG_INVALID),
-    StartupStage.DEPENDENCY_VALIDATION: ("dependency", REASON_DEPENDENCY_UNREACHABLE),
-    StartupStage.TOOL_CAPABILITY_VALIDATION: ("tool", REASON_CONFIG_INVALID),
-}
+_COMMON_STAGE = "common_security_validation"
+_SERVER_STAGE = "server_security_validation"
 
 StageCallable = Callable[[], Iterable[SecurityCheckResult]]
-
-
-@dataclass(frozen=True)
-class StageOutcome:
-    """What one stage produced: its checks in order, and whether the stage is fatal."""
-
-    stage: StartupStage
-    checks: tuple[SecurityCheckResult, ...]
-    fatal: bool
 
 
 def _ok(check_id: str, message: str) -> SecurityCheckResult:
@@ -164,16 +120,17 @@ def check_published_tools_declared(
     )
 
 
-def _run_stage(
-    stage: StartupStage, stage_callable: StageCallable
-) -> list[SecurityCheckResult]:
-    """Run one server-supplied stage, turning a raise into a FAILED check."""
-    namespace, reason = _STAGE_FAILURE_SHAPE[stage]
+def _run_server_checks(server_checks: StageCallable) -> list[SecurityCheckResult]:
+    """Run the server-supplied checks, turning a raise into a FAILED check."""
     try:
-        return list(stage_callable())
+        return list(server_checks())
     except Exception as exc:  # noqa: BLE001 — a stage that raises must yield a posture, not a crash
-        message = f"{stage.value} stage raised {type(exc).__name__}"
-        return [_failed(f"{namespace}.stage_error", reason, message)]
+        message = f"{_SERVER_STAGE} stage raised {type(exc).__name__}"
+        return [_failed("server.stage_error", REASON_CONFIG_INVALID, message)]
+
+
+def _has_failure(checks: Iterable[SecurityCheckResult]) -> bool:
+    return any(check.status is SecurityCheckStatus.FAILED for check in checks)
 
 
 def run_startup_validation(
@@ -183,54 +140,31 @@ def run_startup_validation(
     config_view: Mapping[str, object],
     auth_token: str | None = None,
     declared_tools: Iterable[str] = (),
-    schema_checks: StageCallable | None = None,
     server_checks: StageCallable | None = None,
-    dependency_checks: StageCallable | None = None,
-    tool_capability_checks: StageCallable | None = None,
-    policy_version: str = DEFAULT_POLICY_VERSION,
 ) -> SecurityPosture:
-    """Run the stages in order and return the posture; never raises, never binds HTTP.
+    """Run the checks in order and return the posture; never raises, never binds HTTP.
 
-    The caller binds only when the returned posture has validated=True and ready=True. The flow
-    stops at the first stage that yields a FAILED check, so a partially validated server can
-    never reach RUNTIME_STATE_INSTALLATION.
+    The caller binds only when the returned posture has validated=True and ready=True. The
+    server checks run only when no common check failed.
     """
-    stage_callables: Mapping[StartupStage, StageCallable | None] = {
-        StartupStage.SCHEMA_VALIDATION: schema_checks,
-        StartupStage.SERVER_SECURITY_VALIDATION: server_checks,
-        StartupStage.DEPENDENCY_VALIDATION: dependency_checks,
-        StartupStage.TOOL_CAPABILITY_VALIDATION: tool_capability_checks,
-    }
-    checks: list[SecurityCheckResult] = []
-    for stage in EXECUTED_STAGES:
-        if stage is StartupStage.COMMON_SECURITY_VALIDATION:
-            stage_checks = [
-                check_own_config_only(server_key, own_config_file, config_view),
-                check_auth_token_present(server_key, auth_token),
-                check_published_tools_declared(server_key, declared_tools),
-            ]
-        else:
-            stage_callable = stage_callables[stage]
-            if stage_callable is None:
-                continue
-            stage_checks = _run_stage(stage, stage_callable)
-        outcome = StageOutcome(
-            stage=stage,
-            checks=tuple(stage_checks),
-            fatal=any(
-                check.status is SecurityCheckStatus.FAILED for check in stage_checks
-            ),
-        )
-        checks.extend(outcome.checks)
-        if outcome.fatal:
-            _log_fatal_stage(outcome.stage, outcome.checks)
-            break
+    checks = [
+        check_own_config_only(server_key, own_config_file, config_view),
+        check_auth_token_present(server_key, auth_token),
+        check_published_tools_declared(server_key, declared_tools),
+    ]
+    if _has_failure(checks):
+        _log_fatal_stage(_COMMON_STAGE, checks)
+    elif server_checks is not None:
+        server_results = _run_server_checks(server_checks)
+        checks.extend(server_results)
+        if _has_failure(server_results):
+            _log_fatal_stage(_SERVER_STAGE, server_results)
 
-    validated = not any(check.status is SecurityCheckStatus.FAILED for check in checks)
+    validated = not _has_failure(checks)
     return SecurityPosture(
         contract_version=SECURITY_CONTRACT_VERSION,
         server_key=server_key,
-        policy_version=policy_version,
+        policy_version=DEFAULT_POLICY_VERSION,
         validated=validated,
         ready=validated,
         fingerprint=_posture_fingerprint(server_key, config_view),
@@ -275,9 +209,7 @@ def posture_gate_has_run(module_name: str) -> bool:
     return module_name in _POSTURE_GATE_RUNS
 
 
-def _log_fatal_stage(
-    stage: StartupStage, checks: Iterable[SecurityCheckResult]
-) -> None:
+def _log_fatal_stage(stage: str, checks: Iterable[SecurityCheckResult]) -> None:
     """Record which checks failed, by id and reason code only."""
     failed = ", ".join(
         f"{check.check_id}:{check.reason_code}"
@@ -287,7 +219,7 @@ def _log_fatal_stage(
     logger.warning(
         "security startup flow v%s: stage %s failed (%s)",
         FLOW_VERSION,
-        stage.value,
+        stage,
         failed,
     )
 

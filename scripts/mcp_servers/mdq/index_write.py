@@ -3,7 +3,7 @@
 
 Write-side SQL for the mdq indexer — one document's rows, replaced atomically.
 
-Mirrors index_delete.py: both are statement executors that never begin or commit a
+Mirrors the delete helper in indexer.py: both are statement executors that never begin or commit a
 transaction. Chunk ID generation and the token estimate that fill the chunk columns
 live here too. The caller (mcp_servers.mdq.indexer) owns the connection and the
 transaction (REQ-001): it opens the transaction, commits after the postcondition

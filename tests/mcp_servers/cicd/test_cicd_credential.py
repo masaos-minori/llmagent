@@ -1,6 +1,6 @@
 """tests/mcp_servers/cicd/test_cicd_credential.py
 
-Credential matrix for scripts/mcp_servers/cicd/cicd_credential.py (REQ-001, AC-1).
+Credential matrix for scripts/mcp_servers/cicd/cicd_server.py (REQ-001, AC-1).
 
 Environment only, config only, both, and neither, each asserting the documented
 precedence: the environment variable wins, the config value is the fallback. The
@@ -11,8 +11,8 @@ the `server.github_credential` posture check this file asserts against.
 from __future__ import annotations
 
 import pytest
-from mcp_servers.cicd.cicd_credential import resolve_effective_credential
 from mcp_servers.cicd.cicd_models import CicdConfig
+from mcp_servers.cicd.cicd_server import resolve_effective_credential
 from mcp_servers.cicd.cicd_service_guards import validate_cicd_security
 from shared.security.result_dto import (
     REASON_AUTH_TOKEN_MISSING,

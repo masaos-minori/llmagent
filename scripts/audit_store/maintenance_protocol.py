@@ -1,7 +1,7 @@
 """scripts/audit_store/maintenance_protocol.py — Maintenance request vocabulary of the Audit Writer.
 
-The maintenance socket accepts seven kinds only: `purge`, `verify`, `hold`, `release`,
-`query`, `export` and `backup` (REQ-001). The runtime request set in
+The maintenance socket accepts eight kinds only: `purge`, `verify`, `hold`, `release`,
+`query`, `export`, `backup` and `resolve` (REQ-001). The runtime request set in
 `scripts/audit_store/ipc_protocol.py` stays the
 three-kind set pinned by its test, so the two vocabularies cannot serve each other's
 kinds: the append path stays append-only by construction, and this module is the

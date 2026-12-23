@@ -80,7 +80,7 @@ TOOL_REGISTRY_SOURCES: dict[str, ToolRegistrySource] = {
         "cicd": "scripts/mcp_servers/cicd/cicd_tools.py",
         "mdq": "scripts/mcp_servers/mdq/mdq_tools.py",
         "git": "scripts/mcp_servers/git/git_tools.py",
-        "shell": "scripts/mcp_servers/shell/shell_tools.py",
+        "shell": "scripts/mcp_servers/shell/shell_server.py",
         # github splits its tools across tools_*.py in the server directory
         # (its TOOL_LIST is an import merge), so its source is the directory.
         "github": "scripts/mcp_servers/github",

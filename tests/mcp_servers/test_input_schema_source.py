@@ -3,8 +3,8 @@ Every tool `inputSchema` is built through `build_input_schema()`.
 
 `docs/22_mcp/mcp_07_tool_schema_export_policy.md` states the shared-source rule: each server
 builds `inputSchema` from its request model through `build_input_schema()`. This test scans
-`scripts/mcp_servers/*/*_tools.py` and `scripts/mcp_servers/*/tools_*.py` with `ast` only (no
-server module is imported) and reports every `inputSchema` value that is not such a call.
+`scripts/mcp_servers/*/*_tools.py`, `scripts/mcp_servers/*/tools_*.py`, and the shell server
+module (which declares its own `TOOL_LIST`) with `ast` only (no server module is imported) and reports every `inputSchema` value that is not such a call.
 
 Rule `input-schema-source`: for every dictionary key `"inputSchema"`, every subscript
 assignment to `["inputSchema"]`, and every keyword argument `inputSchema=`, the value must be
@@ -89,9 +89,11 @@ def find_violations(source: str, module: str) -> list[str]:
 
 
 def tools_modules() -> list[Path]:
-    """Return the scanned tools modules: `*_tools.py` and `tools_*.py` one level down."""
+    """Return the scanned modules: `*_tools.py`, `tools_*.py`, and `shell_server.py`."""
     return sorted(
-        set(_SERVERS.glob("*/*_tools.py")) | set(_SERVERS.glob("*/tools_*.py"))
+        set(_SERVERS.glob("*/*_tools.py"))
+        | set(_SERVERS.glob("*/tools_*.py"))
+        | {_SERVERS / "shell" / "shell_server.py"}
     )
 
 
@@ -157,7 +159,8 @@ def test_scan_covers_both_filename_patterns() -> None:
     names = {path.name for path in tools_modules()}
     assert "git_tools.py" in names
     assert "tools_issues.py" in names
-    assert len(names) >= 14
+    assert "shell_server.py" in names
+    assert len(names) >= 13
 
 
 def test_scan_imports_no_server_module() -> None:

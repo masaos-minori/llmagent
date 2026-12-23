@@ -38,6 +38,25 @@ def _event() -> AuditEvent:
     )
 
 
+class _UnreachableWriter:
+    """A Writer that cannot be reached: every append is refused."""
+
+    def append(self, event: AuditEvent) -> str:
+        raise mod.AuditUnavailableError("audit Writer is unavailable")
+
+    def is_available(self) -> bool:
+        return False
+
+    def capacity_state(self) -> str | None:
+        return None
+
+    def accepts_new_operations(self) -> bool:
+        return False
+
+    def caller_identity(self) -> str:
+        return ""
+
+
 class TestUnavailableState:
     def test_append_failure_raises_the_typed_unavailable_state_before_the_operation_runs(
         self, audit_client_fixture
@@ -86,12 +105,6 @@ class TestUnavailableState:
         fixture.writer.set_capacity_state(CapacityLevel.CRITICAL)
         fixture.client.append(_event())
         assert len(fixture.events) == 1
-
-    def test_the_unavailable_writer_answers_no_state_and_no_decision(self) -> None:
-        """An unreachable Writer is never read as accepting work (REQ-004)."""
-        writer = mod.UnavailableWriter()
-        assert writer.capacity_state() is None
-        assert writer.accepts_new_operations() is False
 
 
 class TestOneAppendPath:
@@ -183,11 +196,11 @@ class TestNoLocalShape:
             stored.actor_id_hash == hashlib.sha256(b"allow-listed-caller").hexdigest()
         )
 
-    def test_the_unavailable_writer_state_refuses_the_append(
+    def test_an_unreachable_writer_refuses_the_append(
         self, audit_client_fixture
     ) -> None:
-        """The construction state the factory uses while SHARED-009 is open is a refusal, never success (INV-04)."""
-        client = mod.AuditClient(mod.UnavailableWriter(), service="agent")
+        """An unreachable Writer is a refusal, never success (INV-04)."""
+        client = mod.AuditClient(_UnreachableWriter(), service="agent")
         with pytest.raises(mod.AuditUnavailableError):
             client.append(_event())
         with pytest.raises(mod.UnauthenticatedCallerError):

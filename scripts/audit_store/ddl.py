@@ -1,4 +1,4 @@
-"""scripts/audit_store/ddl.py — Canonical DDL for the audit store and the INSERT-only guard.
+"""scripts/audit_store/ddl.py — Canonical DDL for the audit store.
 
 The only place the audit store shape is written (REQ-004). `tools/check_db_separation.py`
 and `tools/generate_reference_table.py` read `AUDIT_CANONICAL_DDL` and `AUDIT_USER_VERSION`;
@@ -10,14 +10,13 @@ The six tables are the issue's canonical set: `audit_events`, `audit_stream_head
 No FTS or virtual tables, so the fingerprint's virtual-statement handling does not apply.
 
 `PRAGMA user_version` is stamped at creation only; the first value is 2 and drift is
-refused, not migrated (`rules/persisted-schema-change.md`). The INSERT-only guard is
-enforced in code, not by triggers, because deletion is exercised only by the maintenance
-connection of the retention work (`scripts/audit_store/maintenance_store.py`).
+refused, not migrated (`rules/persisted-schema-change.md`). Append-only is enforced on the
+runtime connection by the SQLite authorizer `store._authorizer`, not by triggers, because
+deletion is exercised only by the maintenance connection of the retention work
+(`scripts/audit_store/maintenance_store.py`).
 """
 
 from __future__ import annotations
-
-import sqlite3
 
 AUDIT_USER_VERSION = 2
 
@@ -95,36 +94,3 @@ CREATE TABLE IF NOT EXISTS store_meta (
     created_epoch      REAL NOT NULL
 );
 """
-
-_ALLOWED_STATEMENT_PREFIXES = ("INSERT", "PRAGMA user_version")
-
-
-def ensure_insert_only(conn: sqlite3.Connection, statement: str) -> None:
-    """Guard for the append-only rule (REQ-007).
-
-    Raises RuntimeError before executing any statement other than INSERT and the
-    identity stamp (PRAGMA user_version) at creation. Call this before every
-    statement the store runs against the audit tables.
-    """
-    stmt = statement.strip()
-    if not stmt:
-        return
-    if not stmt.startswith(_ALLOWED_STATEMENT_PREFIXES):
-        raise RuntimeError(f"audit store is INSERT-only: rejected statement: {stmt!r}")
-
-
-def assert_insert_only_script(conn: sqlite3.Connection, script: str) -> None:
-    """Check every statement in a multi-statement script before executing it.
-
-    Used by tests and by the store at creation; the creation path additionally
-    stamps PRAGMA user_version, so any CREATE statement is refused here even
-    though the DDL itself creates the tables.
-    """
-    for raw in script.split(";"):
-        stmt = raw.strip()
-        if not stmt:
-            continue
-        if not stmt.startswith("INSERT"):
-            raise RuntimeError(
-                f"audit store is INSERT-only after creation: rejected statement: {stmt!r}"
-            )

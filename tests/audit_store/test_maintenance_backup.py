@@ -174,7 +174,6 @@ class TestVerificationBeforeAcceptance:
             generation=maintenance.identity.generation,
             user_version=maintenance.identity.user_version,
             schema_fingerprint=maintenance.identity.schema_fingerprint,
-            marker_name="",
         )
         copy = mod.open_granted(staged)
         try:

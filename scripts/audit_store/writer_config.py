@@ -86,12 +86,6 @@ _KEYS = frozenset(
 )
 
 
-# Keys the loader no longer reads, each with the key that replaces it.
-_REMOVED_KEYS = {
-    "free_disk_warning_percent": "free_disk_warning_mb",
-    "free_disk_critical_percent": "free_disk_critical_mb",
-}
-
 # The shared capacity metric each threshold pair is classified as, which fixes its direction.
 _PAIR_METRICS = {
     "store_size": METRIC_DB_SIZE,
@@ -163,15 +157,6 @@ def _check_pair(pair: str, warning: float, critical: float) -> None:
         raise WriterConfigError(message)
 
 
-def _refuse_removed_keys(raw: dict[str, Any]) -> None:
-    """Refuse a key this loader no longer reads, naming it and the key that replaces it."""
-    for key, replacement in _REMOVED_KEYS.items():
-        if key in raw:
-            raise WriterConfigError(
-                f"configuration key {key!r} was removed; use {replacement!r}"
-            )
-
-
 def _uids(key: str, value: Any) -> tuple[int, ...]:
     if not isinstance(value, list):
         raise WriterConfigError(f"{key} must be a list of integers")
@@ -193,7 +178,6 @@ def load_writer_config(path: Path | str | None = None) -> WriterConfig:
         raise WriterConfigError("Writer configuration file not found") from exc
     except tomllib.TOMLDecodeError as exc:
         raise WriterConfigError("Writer configuration is not valid TOML") from exc
-    _refuse_removed_keys(raw)
     unknown = set(raw) - _KEYS
     if unknown:
         raise WriterConfigError(f"unknown configuration keys: {sorted(unknown)}")

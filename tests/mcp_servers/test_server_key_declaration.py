@@ -1,8 +1,8 @@
 """tests/mcp_servers/test_server_key_declaration.py
 Every MCPServer subclass declares a non-empty `server_key` tied to its config file name.
 
-`MCPServer.run_http()` binds the audit client with `server_key`, and a subclass without it
-takes the `audit_client_bootstrap_missing_server_key` branch. The rule checked here: the key
+`MCPServer.run_http()` binds the audit client with `server_key`, and refuses to start a
+subclass without it. The rule checked here: the key
 is a non-empty string and `own_config_file` is `<key>_mcp_server.toml`. The server list comes
 from `mcp_launcher.discover_server_metadata()`; each class is imported because four servers
 set the key from a module constant that literal evaluation cannot read.

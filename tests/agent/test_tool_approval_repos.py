@@ -180,7 +180,7 @@ class TestMakeCtxDefaults:
 
     def test_ctx_audit_client_default_is_the_bound_client(self) -> None:
         # Row 8: the helper no longer leaves the slot empty. The no-client state is a client bound
-        # to `UnavailableWriter`, so it is reached through the writer, not through an empty slot.
+        # to an unavailable Writer, so it is reached through the writer, not through an empty slot.
         ctx = _make_ctx()
         assert ctx.services_required.audit_client is ctx.audit.client
         ctx.audit.writer.set_unavailable()

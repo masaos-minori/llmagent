@@ -283,9 +283,7 @@ def _build_audit_target_and_details(
 # Tool listing endpoint (for client-side definition validation)
 # ──────────────────────────────────────────────────────────────────────────────
 @app.get("/v1/tools")
-async def list_tools(
-    include_disabled: bool = False, disabled_code: str | None = None
-) -> dict[str, Any]:
+async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
     """Return tool names and descriptions for agent.json definition validation."""
     annotated = [
         {**t, "enabled": enabled, "disabled_reason": reason}
@@ -296,7 +294,6 @@ async def list_tools(
         cast("list[McpTool]", annotated),
         WEB_SEARCH_SERVER_KEY,
         include_disabled=include_disabled,
-        disabled_code=disabled_code,
     )
 
 

@@ -488,16 +488,6 @@ class TestToolsListEndpoint:
         assert "rag_run_pipeline" not in names
         assert "rag_list_documents" in names
 
-    def test_disabled_code_filters_to_matching_tools(
-        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setattr(server, "_cfg", RagPipelineConfig(embed_url=""))
-        resp = client.get(
-            "/v1/tools?include_disabled=true&disabled_code=embed_url+is+not+configured"
-        )
-        names = {t["name"] for t in resp.json()["tools"]}
-        assert names == {"rag_run_pipeline", "rag_debug_pipeline"}
-
 
 class TestCallToolDisabledGate:
     def test_disabled_tool_returns_error_without_dispatch(

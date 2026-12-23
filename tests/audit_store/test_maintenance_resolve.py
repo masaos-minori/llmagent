@@ -120,7 +120,6 @@ class TestResolve:
             maintenance.connection,
             append=_stamp(runtime),
             request=_request(operation_id=SEED_OPERATION),
-            run_id="run-1",
         )
         assert result.resolved == 1
         assert len(EMITTED) == 1
@@ -142,7 +141,6 @@ class TestResolve:
                 maintenance.connection,
                 append=_record,  # must never be called
                 request=_request(operation_id="no-such-operation"),
-                run_id="run-2",
             )
         assert EMITTED == []
 
@@ -156,7 +154,6 @@ class TestResolve:
             maintenance.connection,
             append=_stamp(runtime),
             request=_request(operation_id=SEED_OPERATION),
-            run_id="run-3",
         )
         # Every stream verifies: the record takes the store's chain position in the default
         # maintenance stream, as the query run record does.
@@ -173,7 +170,6 @@ class TestResolve:
             maintenance.connection,
             append=_stamp(runtime),
             request=_request(operation_id=SEED_OPERATION),
-            run_id="run-4",
         )
         results = retention.run_purge(
             maintenance.connection,
@@ -215,7 +211,6 @@ class TestResolve:
             maintenance.connection,
             append=_stamp(runtime),
             request=_request(operation_id=SEED_OPERATION),
-            run_id="run-6",
         )
         after = maintenance.connection.execute(
             "SELECT record_hash, previous_hash FROM audit_events WHERE event_seq = 1"

@@ -35,10 +35,8 @@ _SELECT_OPERATION = "SELECT event_seq FROM audit_events WHERE operation_id = ? L
 
 @dataclass(frozen=True)
 class ResolveResult:
-    """One resolution run: its run id, the linked operation, and the appended count."""
+    """One resolution run: the appended count."""
 
-    run_id: str = ""
-    operation_id: str = ""
     resolved: int = 0
 
 
@@ -56,7 +54,6 @@ def run_resolve(
     *,
     append: Callable[[AuditEvent], str],
     request: MaintenanceRequest,
-    run_id: str,
 ) -> ResolveResult:
     """Resolve one operation: refuse before appending, then append the link record (REQ-003).
 
@@ -81,4 +78,4 @@ def run_resolve(
             },
         )
     )
-    return ResolveResult(run_id=run_id, operation_id=operation_id, resolved=1)
+    return ResolveResult(resolved=1)

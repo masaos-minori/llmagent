@@ -29,30 +29,29 @@ from __future__ import annotations
 import sqlite3
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from shared.json_utils import now_iso
 
-from audit_store.events import AuditEvent, detail_value
+from audit_store.events import (
+    INTENT_EVENT_TYPES,
+    INTENT_OUTCOME,
+    AuditEvent,
+    detail_value,
+)
+from audit_store.maintenance_protocol import SCOPE_ALL, SCOPE_STREAM_PREFIX
 
 # Source value the purge event carries; the identity fields are stamped by the append path.
 SOURCE = "retention"
 
-INTENT_EVENT_TYPES = frozenset({"tool_exec", "mcp_tool_exec"})
-INTENT_OUTCOME = "allowed"
 COMPLETION_OUTCOMES = frozenset({"ok", "error"})
 UNKNOWN_WRITE_OUTCOME = "outcome_unknown"
 
-# Fixed reason values, the set the tests pin.
+# Fixed reason values.
 REASON_HOLD = "legal_hold"
 REASON_INCOMPLETE = "incomplete_operation"
 REASON_UNKNOWN_OUTCOME = "outcome_unknown"
-PROTECTED_REASONS = frozenset({REASON_HOLD, REASON_INCOMPLETE, REASON_UNKNOWN_OUTCOME})
-
-# Hold scope grammar, the same one `scripts/audit_store/maintenance_protocol.py` accepts.
-SCOPE_ALL = "all"
-SCOPE_STREAM_PREFIX = "stream:"
 
 # Fixed statements with bound parameters only (AC-8).
 _SELECT_STREAMS = "SELECT DISTINCT stream_id FROM audit_events WHERE occurred_at < ? ORDER BY stream_id"
@@ -136,7 +135,7 @@ def protected_row(
     return None
 
 
-def _covered_by_hold(scopes: list[str], stream_id: str) -> bool:
+def scope_covers(scopes: Iterable[str], stream_id: str) -> bool:
     """True when a hold covers the whole store or this stream."""
     return any(
         scope == SCOPE_ALL or scope == f"{SCOPE_STREAM_PREFIX}{stream_id}"
@@ -244,7 +243,7 @@ def run_purge(
         anchor = conn.execute(_SELECT_ANCHOR, (stream,)).fetchone()
         after_seq = int(anchor[0]) if anchor is not None else 0
         hashes, operations = _completion_keys(conn, stream, after_seq)
-        covered = _covered_by_hold(scopes, stream)
+        covered = scope_covers(scopes, stream)
         rows = [
             dict(zip(_ROW_FIELDS, row))
             for row in conn.execute(_SELECT_ROWS, (stream, after_seq, cutoff))

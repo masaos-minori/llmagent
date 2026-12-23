@@ -75,7 +75,7 @@ _TOOL_MODEL_MAP: dict[str, type[BaseModel]] = {
 
 def _tool_by_name(tool_name: str) -> McpTool:
     """Look up one TOOL_LIST entry by name."""
-    from mcp_servers.github.github_tools import TOOL_LIST
+    from mcp_servers.github.github_server import TOOL_LIST
 
     return next(tool for tool in TOOL_LIST if tool["name"] == tool_name)
 
@@ -85,7 +85,7 @@ class TestGitHubToolListConsistency:
 
     def test_tool_list_has_21_tools(self) -> None:
         """TOOL_LIST has exactly 21 GitHub tools."""
-        from mcp_servers.github.github_tools import TOOL_LIST
+        from mcp_servers.github.github_server import TOOL_LIST
 
         assert len(TOOL_LIST) == 21, (
             f"Expected 21 tools in TOOL_LIST, got {len(TOOL_LIST)}"
@@ -93,7 +93,7 @@ class TestGitHubToolListConsistency:
 
     def test_tool_list_names_match_registry(self) -> None:
         """Every TOOL_LIST tool name is registered in ToolRegistry."""
-        from mcp_servers.github.github_tools import TOOL_LIST
+        from mcp_servers.github.github_server import TOOL_LIST
         from shared.tool_registry import get_registry
 
         registry = get_registry()
@@ -105,7 +105,7 @@ class TestGitHubToolListConsistency:
 
     def test_tool_list_all_map_to_github_server_key(self) -> None:
         """Every GitHub tool maps to server_key='github'."""
-        from mcp_servers.github.github_tools import TOOL_LIST
+        from mcp_servers.github.github_server import TOOL_LIST
         from shared.tool_registry import get_registry
 
         registry = get_registry()
@@ -116,7 +116,7 @@ class TestGitHubToolListConsistency:
 
     def test_github_tools_match_tool_list_names(self) -> None:
         """ToolRegistry GitHub tools match TOOL_LIST names exactly."""
-        from mcp_servers.github.github_tools import TOOL_LIST
+        from mcp_servers.github.github_server import TOOL_LIST
         from shared.tool_registry import get_registry
 
         registry = get_registry()
@@ -131,14 +131,14 @@ class TestGitHubToolListConsistency:
 
     def test_tool_list_schema_has_name_field(self) -> None:
         """Every TOOL_LIST entry has a 'name' field."""
-        from mcp_servers.github.github_tools import TOOL_LIST
+        from mcp_servers.github.github_server import TOOL_LIST
 
         for tool in TOOL_LIST:
             assert "name" in tool, f"TOOL_LIST entry missing 'name': {tool}"
 
     def test_tool_list_no_duplicated_names(self) -> None:
         """TOOL_LIST has no duplicate tool names."""
-        from mcp_servers.github.github_tools import TOOL_LIST
+        from mcp_servers.github.github_server import TOOL_LIST
 
         names = [tool["name"] for tool in TOOL_LIST]
         assert len(names) == len(set(names)), (
@@ -151,7 +151,7 @@ class TestGitHubModelSchemaConsistency:
 
     def test_tool_model_map_covers_tool_list(self) -> None:
         """The model map covers exactly the tools in TOOL_LIST, no more and no less."""
-        from mcp_servers.github.github_tools import TOOL_LIST
+        from mcp_servers.github.github_server import TOOL_LIST
 
         tool_list_names = {tool["name"] for tool in TOOL_LIST}
         assert set(_TOOL_MODEL_MAP) == tool_list_names, (
@@ -176,7 +176,7 @@ class TestGitHubModelSchemaConsistency:
 
     def test_write_tools_publish_dry_run(self) -> None:
         """Every write tool publishes dry_run with a generated default of false."""
-        from mcp_servers.github.github_tools import TOOL_LIST
+        from mcp_servers.github.github_server import TOOL_LIST
 
         write_tools = [tool for tool in TOOL_LIST if tool["is_write"]]
         assert len(write_tools) == 9, (

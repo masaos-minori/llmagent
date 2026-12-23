@@ -2,8 +2,8 @@
 tests/audit_store/test_ddl.py
 Unit tests for audit_store/ddl.py (implementation procedure 3).
 
-Covers: canonical DDL builds the six tables through apply_ddl_in_memory, the
-INSERT-only guard holds, user_version is stamped at creation only (AC-3, AC-5).
+Covers: canonical DDL builds the six tables through apply_ddl_in_memory and
+user_version is stamped at creation only (AC-3, AC-5).
 """
 
 from __future__ import annotations
@@ -128,56 +128,5 @@ class TestUserVersion:
         try:
             conn.execute(f"PRAGMA user_version = {mod.AUDIT_USER_VERSION}")
             assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
-        finally:
-            conn.close()
-
-
-class TestInsertOnlyGuard:
-    def test_insert_passes(self) -> None:
-        conn = _fresh_store()
-        try:
-            mod.ensure_insert_only(
-                conn, "INSERT INTO audit_events (event_id) VALUES ('e1')"
-            )
-        finally:
-            conn.close()
-
-    def test_identity_stamp_passes(self) -> None:
-        conn = _fresh_store()
-        try:
-            mod.ensure_insert_only(conn, "PRAGMA user_version = 1")
-        finally:
-            conn.close()
-
-    def test_update_delete_and_ddl_are_rejected_before_execution(self) -> None:
-        conn = _fresh_store()
-        try:
-            for statement in (
-                "UPDATE audit_events SET outcome = 'error' WHERE event_id = 'e1'",
-                "DELETE FROM audit_events WHERE event_id = 'e1'",
-                "DROP TABLE audit_events",
-                "CREATE TABLE unauthorized (id INTEGER PRIMARY KEY)",
-            ):
-                with pytest.raises(RuntimeError, match="INSERT-only"):
-                    mod.ensure_insert_only(conn, statement)
-            # Nothing was executed: the guard raised before the statement ran.
-            assert conn.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0] == 0
-            assert (
-                conn.execute(
-                    "SELECT name FROM sqlite_master WHERE name = 'unauthorized'"
-                ).fetchone()
-                is None
-            )
-        finally:
-            conn.close()
-
-    def test_script_after_creation_is_insert_only(self) -> None:
-        conn = _fresh_store()
-        try:
-            mod.assert_insert_only_script(
-                conn, "INSERT INTO audit_events (event_id) VALUES ('e1');"
-            )
-            with pytest.raises(RuntimeError, match="INSERT-only"):
-                mod.assert_insert_only_script(conn, "DELETE FROM audit_events;")
         finally:
             conn.close()

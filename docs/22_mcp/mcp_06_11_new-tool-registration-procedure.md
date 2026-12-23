@@ -22,7 +22,7 @@ Before registering a new tool, ensure your MCP server responds to `/v1/tools` re
 
 #### Required fields
 
-The fields a `TOOL_LIST` entry must declare are defined once in the Tool Entry Contract of [mcp_07](./mcp_07_tool_schema_export_policy.md). A tool entry missing any of them, or failing validation, is rejected and excluded from the built `RuntimeToolRegistry`; it is never silently defaulted. Enforcement point: `shared/resource_scope.py::validate_tool_schema_v2()` via `agent/services/mcp_tool_discovery.py::McpToolDiscoveryService`. Optional fields and the `include_disabled` / `disabled_code` query parameters are specified in `mcp_03_06_tool-runtime-availability-metadata.md`.
+The fields a `TOOL_LIST` entry must declare are defined once in the Tool Entry Contract of [mcp_07](./mcp_07_tool_schema_export_policy.md). A tool entry missing any of them, or failing validation, is rejected and excluded from the built `RuntimeToolRegistry`; it is never silently defaulted. Enforcement point: `shared/resource_scope.py::validate_tool_schema_v2()` via `agent/services/mcp_tool_discovery.py::McpToolDiscoveryService`. Optional fields and the `include_disabled` query parameter are specified in `mcp_03_06_tool-runtime-availability-metadata.md`.
 
 When adding a new tool to an **existing** MCP server:
 

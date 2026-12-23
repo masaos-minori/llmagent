@@ -207,9 +207,9 @@ class TestFindings:
             )
             # A hold protects every row in the stream, so a gap inside it cannot be a retention
             # effect: it is named by the protected reason instead of the generic one.
-            assert mod.verify_all(maintenance.connection) == [
-                mod.Finding(STREAM, 2, mod.REASON_PROTECTED_GAP)
-            ]
+            expected = [mod.Finding(STREAM, 2, mod.REASON_PROTECTED_GAP)]
+            assert mod.verify_all(maintenance.connection) == expected
+            assert _findings(maintenance, STREAM) == expected
         finally:
             runtime.close()
             maintenance.close()

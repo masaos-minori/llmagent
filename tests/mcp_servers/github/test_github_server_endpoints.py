@@ -303,17 +303,6 @@ class TestToolsListEndpoint:
         assert resp.status_code == 200
         assert resp.json()["tools"] == []
 
-    def test_disabled_code_matches_all_tools_without_token(
-        self, client: TestClient
-    ) -> None:
-        resp = client.get(
-            "/v1/tools?include_disabled=true&disabled_code=GITHUB_TOKEN+is+not+set"
-        )
-        tools = resp.json()["tools"]
-        assert tools
-        for tool in tools:
-            assert tool["disabled_reason"] == "GITHUB_TOKEN is not set"
-
     def test_generated_input_schemas_are_published_on_the_wire(
         self, client: TestClient
     ) -> None:

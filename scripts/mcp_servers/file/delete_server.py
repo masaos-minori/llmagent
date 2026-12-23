@@ -146,9 +146,7 @@ async def _dispatch_delete_tool(
 
 
 @app.get("/v1/tools")
-async def list_tools(
-    include_disabled: bool = False, disabled_code: str | None = None
-) -> dict[str, Any]:
+async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
     """List available MCP tools with schema_version and server key annotation."""
     enabled, disabled_reason = availability_flags(_cfg.allowed_dirs)
     annotated = [with_availability(t, enabled, disabled_reason) for t in TOOL_LIST]
@@ -156,7 +154,6 @@ async def list_tools(
         cast("list[McpTool]", annotated),
         FILE_DELETE_SERVER_KEY,
         include_disabled=include_disabled,
-        disabled_code=disabled_code,
     )
 
 

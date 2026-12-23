@@ -1,6 +1,6 @@
 """tests/shared/test_security_startup_flow.py
 
-Tests for scripts/shared/security/startup_flow.py: the REQ-003 stage ordering, the three
+Tests for scripts/shared/security/startup_flow.py: the check ordering, the three
 built-in common checks, and the fail-closed posture a failed validation run produces.
 """
 
@@ -21,18 +21,14 @@ from shared.security.result_dto import (
     REASON_AUTH_TOKEN_MISSING,
     REASON_CONFIG_INVALID,
     REASON_CONFIG_MISSING,
-    REASON_DEPENDENCY_UNREACHABLE,
     REASON_OK,
     SecurityCheckResult,
     SecurityCheckStatus,
 )
 from shared.security.startup_flow import (
-    EXECUTED_STAGES,
     FLOW_VERSION,
     OWN_CONFIG_FILE_VIEW_KEY,
     StageCallable,
-    StageOutcome,
-    StartupStage,
     check_auth_token_present,
     check_own_config_only,
     check_published_tools_declared,
@@ -75,92 +71,48 @@ def _validate(
     config_view: dict[str, object] | None = None,
     auth_token: str | None = "token-value",
     declared_tools: tuple[str, ...] = SHELL_TOOLS,
-    schema_checks: StageCallable | None = None,
     server_checks: StageCallable | None = None,
-    dependency_checks: StageCallable | None = None,
-    tool_capability_checks: StageCallable | None = None,
 ) -> SecurityPosture:
-    """Run the flow with the optional stages left out unless a test supplies them."""
+    """Run the flow with the server checks left out unless a test supplies them."""
     return run_startup_validation(
         server_key,
         own_config_file=own_config_file,
         config_view=SHELL_VIEW if config_view is None else config_view,
         auth_token=auth_token,
         declared_tools=declared_tools,
-        schema_checks=schema_checks,
         server_checks=server_checks,
-        dependency_checks=dependency_checks,
-        tool_capability_checks=tool_capability_checks,
     )
 
 
 class TestStageOrdering:
-    """The flow runs the REQ-003 stages in one fixed order."""
-
-    def test_the_enum_carries_the_nine_stages_in_order(self) -> None:
-        assert [stage.value for stage in StartupStage] == [
-            "config_load",
-            "schema_validation",
-            "common_security_validation",
-            "server_security_validation",
-            "dependency_validation",
-            "tool_capability_validation",
-            "runtime_state_installation",
-            "http_bind",
-            "ready",
-        ]
-
-    def test_the_flow_executes_only_the_stages_a_server_can_delegate(self) -> None:
-        assert EXECUTED_STAGES == (
-            StartupStage.SCHEMA_VALIDATION,
-            StartupStage.COMMON_SECURITY_VALIDATION,
-            StartupStage.SERVER_SECURITY_VALIDATION,
-            StartupStage.DEPENDENCY_VALIDATION,
-            StartupStage.TOOL_CAPABILITY_VALIDATION,
-        )
+    """The common checks run first, then the server checks."""
 
     def test_checks_appear_in_stage_order(self) -> None:
-        posture = _validate(
-            schema_checks=lambda: [_check("schema.config_schema")],
-            server_checks=lambda: [_check("server.sandbox_backend")],
-            dependency_checks=lambda: [_check("dependency.sandbox_binary")],
-            tool_capability_checks=lambda: [_check("tool.command_allowlist")],
-        )
+        posture = _validate(server_checks=lambda: [_check("server.sandbox_backend")])
 
         assert [check.check_id for check in posture.checks] == [
-            "schema.config_schema",
             CHECK_ID_OWN_CONFIG_ONLY,
             CHECK_ID_AUTH_TOKEN,
             CHECK_ID_PUBLISHED_TOOLS,
             "server.sandbox_backend",
-            "dependency.sandbox_binary",
-            "tool.command_allowlist",
         ]
 
-    def test_the_flow_stops_at_the_first_failed_stage(self) -> None:
-        posture = _validate(
-            server_checks=lambda: [
-                _failed_check("server.command_allowlist", REASON_CONFIG_INVALID)
-            ],
-            dependency_checks=lambda: [_check("dependency.sandbox_binary")],
-            tool_capability_checks=lambda: [_check("tool.command_allowlist")],
-        )
+    def test_a_failed_common_check_skips_the_server_checks(self) -> None:
+        calls: list[bool] = []
 
+        def server_checks() -> list[SecurityCheckResult]:
+            calls.append(True)
+            return [_check("server.sandbox_backend")]
+
+        posture = _validate(declared_tools=(), server_checks=server_checks)
+
+        assert not calls
         assert [check.check_id for check in posture.checks] == [
             CHECK_ID_OWN_CONFIG_ONLY,
             CHECK_ID_AUTH_TOKEN,
             CHECK_ID_PUBLISHED_TOOLS,
-            "server.command_allowlist",
         ]
-
-    def test_a_failed_schema_stage_prevents_the_common_checks(self) -> None:
-        posture = _validate(
-            schema_checks=lambda: [
-                _failed_check("schema.config_schema", REASON_CONFIG_INVALID)
-            ]
-        )
-
-        assert [check.check_id for check in posture.checks] == ["schema.config_schema"]
+        assert posture.validated is False
 
 
 class TestFailClosedPosture:
@@ -208,33 +160,6 @@ class TestFailClosedPosture:
 
         assert posture.validated is False
         assert posture.checks[-1].check_id == "server.stage_error"
-        assert posture.checks[-1].reason_code == REASON_CONFIG_INVALID
-
-    def test_a_raising_schema_stage_maps_to_config_invalid(self) -> None:
-        def boom() -> list[SecurityCheckResult]:
-            raise ValueError("bad value")
-
-        posture = _validate(schema_checks=boom)
-
-        assert posture.checks[-1].check_id == "schema.stage_error"
-        assert posture.checks[-1].reason_code == REASON_CONFIG_INVALID
-
-    def test_a_raising_dependency_stage_maps_to_dependency_unreachable(self) -> None:
-        def boom() -> list[SecurityCheckResult]:
-            raise ConnectionError("unreachable")
-
-        posture = _validate(dependency_checks=boom)
-
-        assert posture.checks[-1].check_id == "dependency.stage_error"
-        assert posture.checks[-1].reason_code == REASON_DEPENDENCY_UNREACHABLE
-
-    def test_a_raising_tool_capability_stage_maps_to_config_invalid(self) -> None:
-        def boom() -> list[SecurityCheckResult]:
-            raise KeyError("tool")
-
-        posture = _validate(tool_capability_checks=boom)
-
-        assert posture.checks[-1].check_id == "tool.stage_error"
         assert posture.checks[-1].reason_code == REASON_CONFIG_INVALID
 
     def test_the_raised_exception_text_is_not_echoed(self) -> None:
@@ -366,18 +291,8 @@ class TestCommonChecks:
         assert posture.fingerprint == expected
 
 
-class TestStageOutcome:
-    """StageOutcome records one stage's checks and whether it is fatal."""
-
-    def test_a_failed_check_makes_the_outcome_fatal(self) -> None:
-        outcome = StageOutcome(
-            stage=StartupStage.SERVER_SECURITY_VALIDATION,
-            checks=(_failed_check("server.command_allowlist", REASON_CONFIG_INVALID),),
-            fatal=True,
-        )
-
-        assert outcome.stage is StartupStage.SERVER_SECURITY_VALIDATION
-        assert outcome.fatal is True
+class TestFlowVersion:
+    """The flow version is part of the logged contract."""
 
     def test_the_flow_version_is_recorded_as_a_string(self) -> None:
         assert FLOW_VERSION == "1"

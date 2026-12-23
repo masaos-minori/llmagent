@@ -54,7 +54,7 @@ _TOOL_LIST_MODULES: list[tuple[str, str]] = [
     ("mcp_servers.cicd.cicd_tools", "TOOL_LIST"),
     ("mcp_servers.rag_pipeline.rag_pipeline_tools", "TOOL_LIST"),
     ("mcp_servers.mdq.mdq_tools", "TOOL_LIST"),
-    ("mcp_servers.shell.shell_tools", "TOOL_LIST"),
+    ("mcp_servers.shell.shell_server", "TOOL_LIST"),
     ("mcp_servers.web_search.web_search_tools", "TOOL_LIST"),
 ]
 

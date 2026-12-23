@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 from mcp_servers.request_contract import build_input_schema
-from mcp_servers.shell import shell_tools
+from mcp_servers.shell import shell_server
 from mcp_servers.shell.shell_models import ShellRunRequest
 from shared.resource_scope import validate_tool_schema_v2
 
@@ -39,7 +39,7 @@ _METADATA_KEYS: set[str] = {
 # list of `McpTool` TypedDicts while the shared entry validator takes a plain mapping, so the entry is
 # read through the module attribute to keep it typed as `dict[str, Any]`, as
 # `tests/mcp_servers/test_tool_schema.py:20-26` does for the other modules.
-_ENTRY: dict[str, Any] = getattr(shell_tools, "TOOL_LIST")[0]
+_ENTRY: dict[str, Any] = getattr(shell_server, "TOOL_LIST")[0]
 _SCHEMA: dict[str, Any] = _ENTRY["inputSchema"]
 _PROPERTIES: dict[str, Any] = _SCHEMA["properties"]
 

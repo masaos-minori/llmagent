@@ -13,18 +13,18 @@ related:
 
 ## Standard Export Name: `TOOL_LIST`
 
-All MCP server tool schema modules (`scripts/mcp_servers/<dir>/<prefix>_tools.py`) must export the standard tool list as `TOOL_LIST`. The path placeholders follow the naming rule in [mcp_06_12_new-mcp-server-addition-checklist.md](mcp_06_12_new-mcp-server-addition-checklist.md).
+All MCP server tool schema modules (`scripts/mcp_servers/<dir>/<prefix>_tools.py`, or the server module when it declares the list itself) must export the standard tool list as `TOOL_LIST`. The path placeholders follow the naming rule in [mcp_06_12_new-mcp-server-addition-checklist.md](mcp_06_12_new-mcp-server-addition-checklist.md).
 
 Related: [mcp_03_02_tool-registry.md](mcp_03_02_tool-registry.md) — describes the ownership and routing roles of `ToolRegistry` (different from the schema export role described in this document).
 
 ### Rationale
 
 - `TOOL_LIST` is a prefix-less public name, clearly indicating it is the primary export.
-- GitHub MCP already uses `TOOL_LIST` as its standard name (see `scripts/mcp_servers/github/github_tools.py`).
+- GitHub MCP already uses `TOOL_LIST` as its standard name (see `scripts/mcp_servers/github/github_server.py`, which combines the `tools_*.py` modules).
 
 ### Verification
 
-`tests/mcp_servers/test_mcp_tool_schema_exports.py` mechanically verifies that every active MCP tool schema module exports `TOOL_LIST` as a non-empty list of dictionaries with a `"name"` key. `tests/mcp_servers/test_input_schema_source.py` scans the tools modules statically and fails an `inputSchema` that is not built through `build_input_schema()`. Per-server service tests are `tests/test_<name>_mcp_service.py`.
+`tests/mcp_servers/test_mcp_tool_schema_exports.py` mechanically verifies that every active MCP tool schema module exports `TOOL_LIST` as a non-empty list of dictionaries with a `"name"` key. `tests/mcp_servers/test_input_schema_source.py` scans the `*_tools.py` and `tools_*.py` modules and `shell_server.py` statically and fails an `inputSchema` that is not built through `build_input_schema()`. Per-server service tests are `tests/test_<name>_mcp_service.py`.
 
 ### Design Constraints
 

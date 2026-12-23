@@ -109,18 +109,14 @@ def attach_auth_middleware(
         Registered before the bearer-auth middleware below, so auth is the
         outermost middleware and runs first; this boundary runs after auth,
         before dispatch. Only governs POST /v1/call_tool. Resolves the
-        idempotency key from the same headers/state as extract_request_context().
+        idempotency key from the same header as extract_request_context().
         Consults the canonical side-effect set from shared.tool_constants, which is
         checked when the gate is attached, so the gate is never inert.
         """
         if request.method != "POST" or request.url.path != "/v1/call_tool":
             return await call_next(request)
-        idempotency_key = getattr(
-            request.state,
-            "idempotency_key",
-            request.headers.get("x-idempotency-key", ""),
-        )
-        if str(idempotency_key).strip():
+        idempotency_key = request.headers.get("x-idempotency-key", "")
+        if idempotency_key.strip():
             # A whitespace-only key counts as missing: it carries no dedup identity.
             return await call_next(request)
         tool_body = await _read_call_tool_body(request)
@@ -223,10 +219,7 @@ def extract_request_context(request: Request) -> tuple[str, str, str]:
     request_id = getattr(
         request.state, "request_id", request.headers.get("x-request-id", "")
     )
-    # idempotency_key may be in state (set by middleware) or fall back to header
-    idempotency_key = getattr(
-        request.state, "idempotency_key", request.headers.get("x-idempotency-key", "")
-    )
+    idempotency_key = request.headers.get("x-idempotency-key", "")
     return session_id, request_id, idempotency_key
 
 
@@ -345,7 +338,8 @@ class MCPServer:
         Bootstrap steps, in execution order:
 
         1. Loopback allow-list check: a non-loopback host raises before anything opens.
-        2. Config isolation and own-config load (mcpdl003 REQ-001).
+        2. Config isolation, own-config load, and server-key check (mcpdl003 REQ-001): a
+           missing own config file or an empty ``server_key`` refuses the start.
         3. Startup posture gate (ADR-004): runs once per process, before the store opens
            (mcpstartrev003), and its ``SystemExit`` propagates uncaught (mcp001).
         4. Dedup config validation and store open (mcpdl003 REQ-001/REQ-006), eager at
@@ -367,21 +361,22 @@ class MCPServer:
                 f"{self.http_host}. Internal MCP servers must bind to loopback only."
             )
 
-        if self.own_config_file:
-            from shared.config_errors import ConfigMissingError
-            from shared.config_loader import ConfigLoader
+        from shared.config_errors import ConfigIsolationError
+        from shared.config_loader import ConfigLoader
 
-            ConfigLoader.restrict_to(self.own_config_file)
-            try:
-                own_data = ConfigLoader().load(self.own_config_file)
-            except ConfigMissingError:
-                own_data = None
-        else:
-            from shared.config_errors import ConfigIsolationError
-
+        if not self.own_config_file:
             raise ConfigIsolationError(
                 "Config Isolation: own_config_file is falsy — "
                 "cannot start without config isolation"
+            )
+        ConfigLoader.restrict_to(self.own_config_file)
+        # A missing own config file raises ConfigMissingError here (ADR-002: no
+        # fallback), before the store opens.
+        own_data = ConfigLoader().load(self.own_config_file)
+        if not self.server_key:
+            raise ConfigIsolationError(
+                f"Config Isolation: {type(self).__name__} declares no server_key — "
+                "cannot bind the audit boundary"
             )
 
         # The gate runs after the own-config load (config errors keep their own
@@ -393,9 +388,7 @@ class MCPServer:
         # [dedup] table and inject it (and the declared retry_policy of its own
         # tools) once the posture gate has passed and before any socket exists. Typed
         # config errors propagate fail-fast; an unconfigured dispatcher would
-        # otherwise degrade to overlay-only mid-service. A missing own config
-        # file (test fixture servers) leaves the dispatcher unconfigured, which
-        # fails side-effecting calls closed in dispatch.
+        # otherwise degrade to overlay-only mid-service.
         from shared.mcp_dedup import load_dedup_section
 
         from mcp_servers.audit_reconciler import register_audit_reconcilers
@@ -411,17 +404,7 @@ class MCPServer:
         )
         from mcp_servers.execution_context import configure_tool_preview_capabilities
 
-        if own_data is not None:
-            dedup_cfg = load_dedup_section(own_data.get("dedup"), self.own_config_file)
-            configure_dedup(dedup_cfg)
-        else:
-            dedup_cfg = None
-            logger.warning(
-                "event=dedup_bootstrap_missing_config server=%s config=%s — "
-                "dedup left unconfigured",
-                self.server_name,
-                self.own_config_file,
-            )
+        configure_dedup(load_dedup_section(own_data.get("dedup"), self.own_config_file))
         # Control plane (mcpdl004 REQ-002): the server's own [control] table is a
         # separate credential from the tool token. An unset variable resolves to an
         # empty token, which closes only the control paths and logs the server name;
@@ -430,7 +413,7 @@ class MCPServer:
 
         from mcp_servers.control_api import configure_control
 
-        control_table = own_data.get("control") if own_data is not None else None
+        control_table = own_data.get("control")
         control_token = resolve_control_token(
             (control_table or {}).get("auth_token", "")
         )
@@ -452,14 +435,7 @@ class MCPServer:
         # INV-03), so no per-server identity derivation remains. When the Writer cannot be
         # reached a side-effecting call is refused at the boundary instead of writing
         # nothing (INV-04).
-        if self.server_key:
-            configure_audit_client(build_audit_client(self.server_key))
-        else:
-            logger.warning(
-                "event=audit_client_bootstrap_missing_server_key server=%s — "
-                "audit boundary left unbound",
-                self.server_name,
-            )
+        configure_audit_client(build_audit_client(self.server_key))
 
         configure_tool_retry_policies(self.mcp_tools)
         configure_tool_preview_capabilities(self.mcp_tools)
@@ -516,7 +492,6 @@ def build_tools_response(
     server_key: str,
     *,
     include_disabled: bool = False,
-    disabled_code: str | None = None,
 ) -> dict[str, Any]:
     """Build the /v1/tools response dict: schema_version + per-tool server_key tagging.
 
@@ -527,7 +502,6 @@ def build_tools_response(
         tools: Tool definitions from the server's TOOL_LIST.
         server_key: Server identifier to tag each tool with.
         include_disabled: When True, include tools even if they are disabled.
-        disabled_code: When provided, further filter to only tools matching that code.
 
     Returns:
         Response dict with schema_version and tools list.
@@ -538,11 +512,6 @@ def build_tools_response(
         # Apply visibility filtering based on annotation fields
         if not include_disabled:
             if tool_dict.get("enabled", True) is False:
-                continue
-        if disabled_code is not None:
-            if tool_dict.get("disabled_reason") != disabled_code and tool_dict.get(
-                "enabled", True
-            ):
                 continue
         result.append(tool_dict)
     return {

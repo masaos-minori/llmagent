@@ -28,7 +28,7 @@ from mcp_servers import dispatch as dispatch_mod
 from mcp_servers import health_response
 from mcp_servers.models import McpTool
 from mcp_servers.server import build_tools_response
-from mcp_servers.shell import shell_tools
+from mcp_servers.shell import shell_server
 from shared.error_codes import UNEXPECTED_ERROR, code_for_reason_code
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.mcp_health_contract import (
@@ -386,7 +386,7 @@ class TestDisabledToolIsNotLlmVisibleByDefault:
 
     async def test_both_readers_report_the_disabled_tool_as_not_visible(self) -> None:
         """REQ-008, AC-7: the tool listing excludes it by default and the row says not visible."""
-        tool = cast(dict[str, object], dict(shell_tools.TOOL_LIST[0]))
+        tool = cast(dict[str, object], dict(shell_server.TOOL_LIST[0]))
         tool["enabled"] = False
         cfg = McpServerConfig(
             transport=TransportType.HTTP,

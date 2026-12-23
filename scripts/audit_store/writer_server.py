@@ -52,7 +52,12 @@ from audit_store import (
 )
 from audit_store import ipc_protocol as proto
 from audit_store import maintenance_protocol as mp
-from audit_store.events import AuditEvent, validate_event
+from audit_store.events import (
+    INTENT_EVENT_TYPES,
+    INTENT_OUTCOME,
+    AuditEvent,
+    validate_event,
+)
 from audit_store.identity import AuditStoreIdentityError, marker_path
 from audit_store.maintenance_store import MaintenanceStore
 from audit_store.store import AuditPersistedDuplicateError, AuditStore
@@ -109,9 +114,6 @@ def ensure_store_not_lost(store_path: str) -> None:
 # Intent records are the ones that name an operation before it runs, so they are the
 # records a critical store refuses; every other append is a completion record and is
 # still written (REQ-003, AC-3).
-INTENT_EVENT_TYPES: frozenset[str] = frozenset({"tool_exec", "mcp_tool_exec"})
-INTENT_OUTCOME = "allowed"
-
 # The key this Writer's store is recorded under in its revalidation tracker.
 _CAPACITY_STORE = "audit"
 
@@ -608,7 +610,7 @@ class AuditWriterServer:
             return mp.maintenance_reply(mp.KIND_EXPORT, manifest=export.manifest)
         if request.kind == mp.KIND_RESOLVE:
             result = maintenance_resolve.run_resolve(
-                conn, append=store.append, request=request, run_id=job.job_id
+                conn, append=store.append, request=request
             )
             return mp.maintenance_reply(mp.KIND_RESOLVE, resolved=result.resolved)
         return mp.maintenance_reply(

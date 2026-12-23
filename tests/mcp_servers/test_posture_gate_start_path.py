@@ -143,6 +143,7 @@ def test_module_without_a_gate_fails_closed(monkeypatch: pytest.MonkeyPatch) -> 
 
     class _NoGate(MCPServer):
         server_name = "no-gate-mcp"
+        server_key = "test"
         server_version = "1.0"
         http_port = 9999
         app_module = "mcp_servers.fake_missing_gate:app"
@@ -150,6 +151,7 @@ def test_module_without_a_gate_fails_closed(monkeypatch: pytest.MonkeyPatch) -> 
 
     with (
         patch("shared.config_loader.ConfigLoader.restrict_to"),
+        patch("shared.config_loader.ConfigLoader.load", return_value={}),
         pytest.raises(RuntimeError, match="_enforce_posture_gate"),
     ):
         _NoGate().run_http()

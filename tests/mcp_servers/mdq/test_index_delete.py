@@ -1,5 +1,5 @@
 """tests/mcp_servers/mdq/test_index_delete.py
-Characterization tests for scripts/mcp_servers/mdq/index_delete.py.
+Characterization tests for `delete_file_from_index` in scripts/mcp_servers/mdq/indexer.py.
 
 Locks current behavior of delete_file_from_index() before refactoring:
 - chunks/documents rows are removed by doc_id = sha256(str(path)).hexdigest()
@@ -23,8 +23,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp_servers.mdq.db_schema import create_production_tables
-from mcp_servers.mdq.index_delete import delete_file_from_index
 from mcp_servers.mdq.index_write import doc_id_for_path
+from mcp_servers.mdq.indexer import delete_file_from_index
 
 pytestmark = pytest.mark.characterization
 

@@ -157,8 +157,8 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Code, tests, and generated data | In Progress | — | — |  |
-| 2 | Documentation | In Progress | — | — |  |
+| 1 | Code, tests, and generated data | Completed | — | 20261224-021849 |  |
+| 2 | Documentation | Completed | — | 20261224-021849 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -168,30 +168,30 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-004159_01_scripts_mcp_servers_github_github_server.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_02_scripts_mcp_servers_github_github_tools.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_03_scripts_mcp_servers_shell_shell_server.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_04_scripts_mcp_servers_shell_shell_tools.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_05_scripts_mcp_servers_mdq_indexer.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_06_scripts_mcp_servers_mdq_index_delete.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_07_scripts_mcp_servers_mdq_index_write.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_08_scripts_mcp_servers_cicd_cicd_server.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_09_scripts_mcp_servers_cicd_cicd_credential.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_10_tools__contract_manifests.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_11_tools_check_docstrings_baseline.txt.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_12_tests_shared_test_tool_constants.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_13_tests_mcp_servers_cicd_test_tool_server_layer_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_14_tests_mcp_servers_test_write_dangerous_audit.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_15_tests_mcp_servers_test_mcp_tool_schema_exports.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_16_tests_mcp_servers_conftest.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_18_tests_mcp_servers_test_tool_schema_contract.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_20_tests_mcp_servers_shell_test_readiness_agreement.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_21_tests_agent__producer_registry.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_22_tests_mcp_servers_test_input_schema_source.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_24_tests_mcp_servers_mdq_test_mdq_index_state_consistency.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004159_26_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-004159_27_docs_22_mcp_mcp_07_tool_schema_export_policy.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-004159_28_docs_22_mcp_mcp_04_04_mdq.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-004159_01_scripts_mcp_servers_github_github_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_02_scripts_mcp_servers_github_github_tools.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_03_scripts_mcp_servers_shell_shell_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_04_scripts_mcp_servers_shell_shell_tools.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_05_scripts_mcp_servers_mdq_indexer.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_06_scripts_mcp_servers_mdq_index_delete.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_07_scripts_mcp_servers_mdq_index_write.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_08_scripts_mcp_servers_cicd_cicd_server.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_09_scripts_mcp_servers_cicd_cicd_credential.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_10_tools__contract_manifests.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_11_tools_check_docstrings_baseline.txt.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_12_tests_shared_test_tool_constants.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_13_tests_mcp_servers_cicd_test_tool_server_layer_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_14_tests_mcp_servers_test_write_dangerous_audit.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_15_tests_mcp_servers_test_mcp_tool_schema_exports.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_16_tests_mcp_servers_conftest.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_18_tests_mcp_servers_test_tool_schema_contract.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_20_tests_mcp_servers_shell_test_readiness_agreement.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_21_tests_agent__producer_registry.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_22_tests_mcp_servers_test_input_schema_source.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_24_tests_mcp_servers_mdq_test_mdq_index_state_consistency.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004159_26_docs_10_adr_adr_02_01_019_platform-small-file-merge-policy.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-004159_27_docs_22_mcp_mcp_07_tool_schema_export_policy.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-004159_28_docs_22_mcp_mcp_04_04_mdq.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

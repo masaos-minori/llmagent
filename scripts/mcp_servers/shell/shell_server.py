@@ -40,6 +40,7 @@ from shared.security.result_dto import (
     SecurityCheckStatus,
 )
 from shared.security.startup_flow import enforce_posture_gate, run_startup_validation
+from shared.tool_metadata import TOOL_FIELD_SET_VERSION
 
 from mcp_servers.audit import AuditEmission, count_and_report
 from mcp_servers.dispatch import (
@@ -52,6 +53,7 @@ from mcp_servers.dispatch import (
 from mcp_servers.execution_context import ExecutionContext, ExecutionContextError
 from mcp_servers.health_response import dedup_health_details, make_health_response
 from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool, ToolArgs
+from mcp_servers.request_contract import build_input_schema
 from mcp_servers.server import (
     MCPServer,
     attach_auth_middleware,
@@ -72,6 +74,7 @@ from mcp_servers.shell.shell_models import (
     SHELL_OWN_CONFIG_FILE,
     ShellAuthorizationError,
     ShellConfig,
+    ShellRunRequest,
     ShellValidationError,
     build_shell_policy,
 )
@@ -81,12 +84,39 @@ from mcp_servers.shell.shell_service import (
     build_service,
 )
 from mcp_servers.shell.shell_service_static_helpers import validate_shell_security
-from mcp_servers.shell.shell_tools import TOOL_LIST
 
 SERVER_NAME = "shell-mcp"
 logger = Logger(__name__, server_log_path(SERVER_NAME))
 
 SHELL_SERVER_KEY = "shell"
+
+TOOL_LIST: list[McpTool] = [
+    {
+        "name": "shell_run",
+        "description": (
+            "Execute a sandboxed shell command. "
+            "argv[0] must be in the configured allowlist. "
+            "cwd must be under an allowed directory."
+        ),
+        # The request model is the single source of the published schema (REQ-006): the bounds and
+        # the required list are the model's, so the wire contract cannot drift from runtime
+        # validation. Tool metadata stays outside the input schema (REQ-007).
+        "inputSchema": build_input_schema(ShellRunRequest),
+        "status": "production",
+        "config_dependent": True,
+        "is_write": True,
+        "agent_safety_tier": "ADMIN",
+        "side_effect_class": "local_write",
+        "retry_policy": "never",
+        "reconciliation_policy": "local_state",
+        "idempotency_required": True,
+        "preview_capability": "dry_run",
+        "policy_version": TOOL_FIELD_SET_VERSION,
+        "requires_serial": True,
+        "resource_scope_kind": "process",
+        "resource_scope_keys": {},
+    },
+]
 # The capability the tool catalog names for shell (`config/tool_catalog.toml`), so the state the
 # server reports is the state the Agent's startup proof reads.
 SHELL_CAPABILITY = "shell.execution"
@@ -313,9 +343,7 @@ async def _dispatch_shell_tool(
 
 
 @app.get("/v1/tools")
-async def list_tools(
-    include_disabled: bool = False, disabled_code: str | None = None
-) -> dict[str, Any]:
+async def list_tools(include_disabled: bool = False) -> dict[str, Any]:
     """List available shell tools with schema_version and server_key="shell"."""
     annotated = [
         {**t, "enabled": enabled, "disabled_reason": reason}
@@ -326,7 +354,6 @@ async def list_tools(
         cast("list[McpTool]", annotated),
         SHELL_SERVER_KEY,
         include_disabled=include_disabled,
-        disabled_code=disabled_code,
     )
 
 

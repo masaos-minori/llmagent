@@ -238,7 +238,7 @@ def test_parametrization_matches_declared_write_dangerous() -> None:
     from mcp_servers.cicd.cicd_tools import TOOL_LIST as CICD_TOOLS
     from mcp_servers.file.delete_tools import TOOL_LIST as DELETE_TOOLS
     from mcp_servers.git.git_tools import TOOL_LIST as GIT_TOOLS
-    from mcp_servers.github.github_tools import TOOL_LIST as _github_tools
+    from mcp_servers.github.github_server import TOOL_LIST as _github_tools
     from mcp_servers.rag_pipeline.rag_pipeline_tools import (
         TOOL_LIST as RAG_PIPELINE_TOOLS,
     )
