@@ -8,6 +8,7 @@ Production uses only two routing validation functions; the rest are reached by t
 
 ## Background
 - `verify_routing_against_live`, `verify_tool_safety_tiers`, `verify_unknown_tool_safety_tiers`, the outcome types, `check_unknown_tool_safety_tiers`, and the registry `get_servers` and `validate_tool_names_match` have no production caller.
+- `check_tool_safety_tiers` loses its only production caller (`check_routing_safety_tiers`) with agentboot002, so it is removed too; the producer-declaration coverage in `tests/shared/test_tool_safety_tiers.py` (cited by ADR-003) is kept as a direct comparison in that test.
 
 ## Problem
 Unused surface around a safety mechanism invites wrong assumptions about what is checked.
@@ -36,13 +37,13 @@ Delete the unused members and their tests; keep `validate_routing_against_live`.
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Update `docs/22_mcp/mcp_03_02_*` and `mcp_05_03`.
+Update `docs/22_mcp/mcp_03_02_*`, `mcp_05_03`, `docs/40_shared/shared_02_02_*`, `shared_03_02_*`, and the `shared/tool_metadata.py` docstring.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
 
 ## Dependencies
-Depends on the inert routing-drift issue (agentboot002), which removes `check_tool_safety_tiers` that one wrapper calls.
+Implement after agentboot002, which removes the last production caller of `check_tool_safety_tiers` (the function itself stays until this issue) and edits `mcp_03_02`.
 
 ## Unresolved Questions
 N/A: none

@@ -1,42 +1,42 @@
-# Remove the unread per-server transport error counters
+# Remove the unused transport error formatter
 
 ## Priority
 Low
 
 ## Summary
-The transport invoker counts errors that nothing reads.
+`format_transport_error` and `TransportErrorInfo` are used only by tests.
 
 ## Background
-- `get_error_counters` has no caller and no production code reads `stat_tool_errors` or `stat_transport_errors` of the invoker; `ctx.stats.stat_tool_errors` is a different, live counter.
+- In `scripts/` only the definitions exist; the tests are in `tests/shared/test_tool_executor_helpers.py` and `tests/agent/test_llm_client.py`. The registry manifests and generated references do not list them.
 
 ## Problem
-Dead bookkeeping documented as a diagnostic.
+Unused types and formatting.
 
 ## Reason for Change
 The owner asked to remove unused and backward-compatibility-only code and to keep the documentation in step.
 
 ## Implementation Intent
-Delete the accessor, both dictionaries, and the increments.
+Delete both and their tests.
 
 ## Target Files or Areas
-- `scripts/shared/tool_transport_invoker.py`
-- `docs/22_mcp`
+- `scripts/shared/tool_executor_helpers.py`
+- `scripts/shared/transport_dto.py`
 
 ## Required Changes
-- Delete the counters and the accessor.
-- Update the tests that assert on them and the document section.
+- Delete the function and the type.
+- Update tests, documents, and generated references.
 
 ## Constraints
-- `ctx.stats` counters are unchanged.
+- Keep observable behavior other than what Required Changes names.
 
 ## Acceptance Criteria
-- No reference to the accessor or dictionaries remains.
+- No reference remains.
 
 ## Testing Expectations
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Remove the per-server error counter section.
+Update `docs/90_shared/` mentions and the reference.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
@@ -56,5 +56,5 @@ Re-verify every unused claim with a repository-wide search, including mock patch
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
-- **Generated at**: 20261223-234827
-- **Related target files**: `scripts/shared/tool_transport_invoker.py`, `docs/22_mcp`
+- **Generated at**: 20261223-234828
+- **Related target files**: `scripts/shared/tool_executor_helpers.py`, `scripts/shared/transport_dto.py`

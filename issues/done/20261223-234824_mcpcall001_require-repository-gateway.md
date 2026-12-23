@@ -8,6 +8,7 @@ Tool execution keeps a path without the gateway that production never takes.
 
 ## Background
 - The only production constructor, in `factory.py`, always sets `gateway`; `_execute_prepared_call` in `tool_runner.py` keeps a preflight and grant check for `gateway is None` that duplicates `RepositoryGateway`.
+- Test fixtures in `tests/agent` and `tests/integration` set `gateway = None` and reach execution through the fallback, and several tests patch `agent.tool_runner.check_preflight`; they need a gateway.
 
 ## Problem
 A second, weaker authorization path exists beside the gateway.
@@ -25,7 +26,7 @@ Require the gateway, delete the fallback preflight, duplicate grant check, and h
 ## Required Changes
 - Make `gateway` required on the service container.
 - Delete the fallback and its helper.
-- Move the tests to the gateway path, covering policy denial there.
+- Move the tests to the gateway path, covering grant and policy denial there, and drop the tests that assert the fallback exists.
 
 ## Constraints
 - A policy violation must still prevent execution; the gateway reports it as a denied result.

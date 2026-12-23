@@ -1,42 +1,42 @@
-# Remove the unused transport error formatter
+# Remove the unread per-server transport error counters
 
 ## Priority
 Low
 
 ## Summary
-`format_transport_error` and `TransportErrorInfo` are used only by tests.
+The transport invoker counts errors that nothing reads.
 
 ## Background
-- In `scripts/` only the definitions exist.
+- `get_error_counters` has no caller and no production code reads `stat_tool_errors` or `stat_transport_errors` of the invoker; `ctx.stats.stat_tool_errors` is a different, live counter.
 
 ## Problem
-Unused types and formatting.
+Dead bookkeeping documented as a diagnostic.
 
 ## Reason for Change
 The owner asked to remove unused and backward-compatibility-only code and to keep the documentation in step.
 
 ## Implementation Intent
-Delete both and their tests.
+Delete the accessor, both dictionaries, and the increments.
 
 ## Target Files or Areas
-- `scripts/shared/tool_executor_helpers.py`
-- `scripts/shared/transport_dto.py`
+- `scripts/shared/tool_transport_invoker.py`
+- `docs/22_mcp`
 
 ## Required Changes
-- Delete the function and the type.
-- Update tests, documents, and generated references.
+- Delete the counters and the accessor.
+- Update the tests that assert on them and the document section.
 
 ## Constraints
-- Keep observable behavior other than what Required Changes names.
+- `ctx.stats` counters are unchanged.
 
 ## Acceptance Criteria
-- No reference remains.
+- No reference to the accessor or dictionaries remains.
 
 ## Testing Expectations
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Update `docs/90_shared/` mentions and the reference.
+Remove the per-server error counter section and the counter mentions in `mcp_02_03`, `mcp_03_03`, `mcp_03_04`, `mcp_06_06`, `mcp_06_10`, and `shared_03_03`.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
@@ -56,5 +56,5 @@ Re-verify every unused claim with a repository-wide search, including mock patch
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
-- **Generated at**: 20261223-234828
-- **Related target files**: `scripts/shared/tool_executor_helpers.py`, `scripts/shared/transport_dto.py`
+- **Generated at**: 20261223-234827
+- **Related target files**: `scripts/shared/tool_transport_invoker.py`, `docs/22_mcp`

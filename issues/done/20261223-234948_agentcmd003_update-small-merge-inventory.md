@@ -7,7 +7,8 @@ Low
 The ADR inventory lists removed files and a rejected merge as open.
 
 ## Background
-- It lists `commands/models.py` and `token_display.py`, which no longer exist, lists `cmd_tooling.py` for merging although cmdref008 rejected that, and states a stale importer count for `mixin_base`.
+- It lists `commands/models.py` and `token_display.py`, which no longer exist, lists `cmd_tooling.py` for merging although cmdref008 rejected that, and states a stale importer count for `mixin_base` (8 recorded, 7 now).
+- The candidate rows for `agent/mdq_rag_classifier.py`, `agent/services/routing_drift.py`, and `mcp_servers/cicd/cicd_service_init.py` also name files that were merged and deleted.
 
 ## Problem
 The canonical inventory is stale.
@@ -22,7 +23,7 @@ Add dated decision entries and correct the count; execute no merge.
 - `docs/10_adr/adr_02_01_019_platform-small-file-merge-policy.md`
 
 ## Required Changes
-- Record the two completed merges and the rejected one.
+- Record the five completed merges (`commands/models.py`, `token_display.py`, `mdq_rag_classifier.py`, `routing_drift.py`, `cicd_service_init.py`) and the rejected `cmd_tooling.py` merge.
 - Correct the importer count.
 
 ## Constraints
@@ -41,7 +42,7 @@ This issue is the documentation change.
 - Behavior changes not named in Required Changes.
 
 ## Dependencies
-N/A: none
+Implement after agentboot004 and repl004, which also add ADR-019 entries.
 
 ## Unresolved Questions
 N/A: none

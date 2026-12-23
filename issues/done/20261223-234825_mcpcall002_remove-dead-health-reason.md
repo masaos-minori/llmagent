@@ -16,7 +16,7 @@ The document describes behavior that does not run.
 The owner asked to remove unused and backward-compatibility-only code and to keep the documentation in step.
 
 ## Implementation Intent
-Delete the function and describe `_display_reason` instead. Keep the summarizers, which have other callers.
+Delete the function and describe `_display_reason` (the first readiness reason code, or an empty string) instead. Keep the summarizers, which have other callers.
 
 ## Target Files or Areas
 - `scripts/agent/shared/health_models.py`
@@ -44,7 +44,7 @@ This issue is partly a documentation correction.
 - Behavior changes not named in Required Changes.
 
 ## Dependencies
-N/A: none
+Implement after agentboot001 and agentboot003, which edit `health_models.py`, the manifest, and the generated reference.
 
 ## Unresolved Questions
 N/A: none

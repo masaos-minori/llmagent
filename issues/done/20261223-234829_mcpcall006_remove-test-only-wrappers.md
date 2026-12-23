@@ -1,42 +1,43 @@
-# Fold the single-use token display class into its mixin
+# Remove test-only approval and audit wrappers
 
 ## Priority
 Low
 
 ## Summary
-`TokenDisplay` has one subclass and no other user.
+`check_approval` and `append_event_async` have no production caller.
 
 ## Background
-- `rg -n TokenDisplay scripts tests registry tools` finds only `cmd_context.py` and the manifest.
+- Tests call them; production calls the underlying approval and append paths. A runtime document names `check_approval` as running preflight.
 
 ## Problem
-A layer with no purpose.
+Tests exercise a path production does not use.
 
 ## Reason for Change
 The owner asked to remove unused and backward-compatibility-only code and to keep the documentation in step.
 
 ## Implementation Intent
-Move its method into `_ContextMixin`.
+Point the approval tests at `_decide_approval` through one shared test helper and the ordering tests at the append worker (`append_executor()` with `_append_core`, the submission `append_event` makes), then delete the wrappers. Keep the append ordering coverage.
 
 ## Target Files or Areas
-- `scripts/agent/commands/cmd_context.py`
-- `registry/manifests/agent_api.yaml`
+- `scripts/agent/tool_approval.py`
+- `scripts/agent/tool_audit.py`
 
 ## Required Changes
-- Move the method and delete the class.
-- Regenerate the manifest and reference.
+- Move the tests to the live functions.
+- Delete the wrappers.
+- Correct the documents.
 
 ## Constraints
 - Keep observable behavior other than what Required Changes names.
 
 ## Acceptance Criteria
-- No `TokenDisplay` reference remains.
+- No reference to the wrappers remains and ordering tests still exist.
 
 ## Testing Expectations
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Generated reference only.
+Correct `docs/23_agent/agent_02_*` and `agent_06_02`.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
@@ -56,5 +57,5 @@ Re-verify every unused claim with a repository-wide search, including mock patch
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
-- **Generated at**: 20261223-234950
-- **Related target files**: `scripts/agent/commands/cmd_context.py`, `registry/manifests/agent_api.yaml`
+- **Generated at**: 20261223-234829
+- **Related target files**: `scripts/agent/tool_approval.py`, `scripts/agent/tool_audit.py`
