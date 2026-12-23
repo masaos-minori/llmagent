@@ -8,7 +8,7 @@ populated from live /v1/tools discovery. ToolRegistry serves one verified produc
       shared/tool_routing_validation.py) and config drift checks
       (agent/production_config_validator.py, agent/startup_validation.py).
 This role is active and maintained, confirmed by the live wiring in
-agent/startup_validation.py (via agent/services/routing_drift.py), mcp_tool_discovery.py, and
+agent/startup_validation.py, mcp_tool_discovery.py, and
 agent/production_config_validator.py. Formalized as ADR-003 Decision Detail #15 / INV-04: see
 docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.
 agent.tool_policy.classify_operation_type() reads RuntimeToolRegistry for risk classification

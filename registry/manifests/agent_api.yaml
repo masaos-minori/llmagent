@@ -1641,11 +1641,6 @@ entries:
   name: RagMaintenanceService
   signature: class RagMaintenanceService
   summary: Maintenance operations scoped exclusively to rag.sqlite.
-- file: scripts/agent/services/routing_drift.py
-  kind: function
-  name: check_routing_safety_tiers
-  signature: def check_routing_safety_tiers(ctx) -> list[str]
-  summary: Return tier-drift findings comparing the seed registry with live declarations.
 - file: scripts/agent/services/session_restore.py
   kind: function
   name: repair_orphan_tool_calls
@@ -1907,6 +1902,11 @@ entries:
   name: ReadinessReporter
   signature: class ReadinessReporter
   summary: Owns pipeline result display and readiness reporting.
+- file: scripts/agent/startup_validation.py
+  kind: function
+  name: check_routing_safety_tiers
+  signature: def check_routing_safety_tiers(ctx) -> list[str]
+  summary: Return tier-drift findings comparing the seed registry with live declarations.
 - file: scripts/agent/startup_validation.py
   kind: class
   name: StartupValidationPipeline

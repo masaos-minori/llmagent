@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from agent.services.routing_drift import check_routing_safety_tiers
+from agent.startup_validation import check_routing_safety_tiers
 from shared.runtime_tool_registry import RuntimeToolRegistry
 from shared.tool_registry import get_registry
 

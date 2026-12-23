@@ -301,7 +301,7 @@ def test_build_agent_config_requires_agent_toml() -> None:
 
 import contextlib
 
-from agent.services.routing_drift import (
+from agent.startup_validation import (
     check_routing_safety_tiers,
 )
 
