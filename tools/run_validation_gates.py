@@ -42,7 +42,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -357,6 +357,16 @@ def run_gate(
     return GateResult(gate.name, "Pass", gate.display_command)
 
 
+def adapt_full_commands(gates: list[Gate], mode: str) -> list[Gate]:
+    """In full mode, run each gate's unscoped command where it declares one."""
+    if mode == MODE_FAST:
+        return gates
+    return [
+        replace(gate, command=gate.full_command) if gate.full_command else gate
+        for gate in gates
+    ]
+
+
 def run_gates(
     gates: Sequence[Gate],
     *,
@@ -417,7 +427,7 @@ def _run_gates(
     if only:
         selected = [gate for gate in selected if gate.name in only]
     gates, coverage_skipped = adapt_coverage(selected, changed, coverage)
-    gates = adapt_ci_parity(gates, ci_parity)
+    gates = adapt_full_commands(adapt_ci_parity(gates, ci_parity), mode)
     results = run_gates(gates, jobs=jobs, changed_files=changed)
     # `mode` stays the canonical selection key; only the printed label carries the option.
     label = f"{mode} (ci-parity)" if ci_parity else mode

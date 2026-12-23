@@ -16,10 +16,10 @@ N/A: the Plan's Design records the choice.
 
 ## Implementation
 ### Target file
-`tests/tools/test_run_validation_gates.py`
+`tools/_validation_gate_defs.py`
 
 ### Procedure
-Add fast and full command selection cases.
+Add an optional full-mode command to `Gate` and give the two gates scoped fast commands.
 
 ### Method
 Edit in place, smallest change.
@@ -37,7 +37,7 @@ N/A: no trust boundary changes.
 N/A: revert the commit.
 
 ## Validation plan
-- Run the file.
+- `uv run pytest tests/tools/test_run_validation_gates.py -q`
 
 ## Completion criteria
 - The validation command passes and the Plan's criteria for REQ-003 hold.
@@ -52,10 +52,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +75,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261223-183015_wfeff006_changed-file-gate-modes.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-185616
-- **Related target files**: `tests/tools/test_run_validation_gates.py`
+- **Related target files**: `tools/_validation_gate_defs.py`

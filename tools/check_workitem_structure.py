@@ -220,6 +220,7 @@ def find_archived_status_findings(
     done_dir: Path | None = None,
     value_dirs: tuple[Path, ...] | None = None,
     value_baseline: set[str] | None = None,
+    only: set[str] | None = None,
 ) -> list[dict[str, str]]:
     """Archived unfinished rows and out-of-vocabulary Status values (see the module)."""
     return _archived_status_findings(
@@ -230,7 +231,15 @@ def find_archived_status_findings(
         done_dir,
         value_dirs,
         value_baseline,
+        only,
     )
+
+
+def _repo_relative(path: Path) -> str:
+    resolved = (ROOT_DIR / path).resolve()
+    if resolved.is_relative_to(ROOT_DIR):
+        return resolved.relative_to(ROOT_DIR).as_posix()
+    return resolved.as_posix()
 
 
 def infer_kind(doc_path: Path) -> str | None:
@@ -402,7 +411,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Check that no procedure under implementations/done/ has an unfinished "
         "Execution Status row and no archived procedure or plan holds a Status value "
         "outside the vocabulary (paths in the two baseline files are skipped); ignores "
-        "the other selection options",
+        "the other selection options except --file, which limits it to the named files",
     )
     parser.add_argument(
         "--baseline",
@@ -430,7 +439,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.baseline is not None
             else None
         )
-        findings = find_archived_status_findings(baseline)
+        only = None if args.file is None else {_repo_relative(p) for p in args.file}
+        findings = find_archived_status_findings(baseline, only=only)
     elif args.file is not None:
         findings = [
             finding

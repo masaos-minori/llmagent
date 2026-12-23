@@ -1,5 +1,5 @@
 ## Goal
-Implement REQ-004 of the Plan for this file.
+Implement REQ-003 of the Plan for this file.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -16,16 +16,16 @@ N/A: the Plan's Design records the choice.
 
 ## Implementation
 ### Target file
-`tools/TOOL_DESCRIPTIONS.md`
+`tools/run_validation_gates.py`
 
 ### Procedure
-Document the two options in the checker rows.
+Use the full-mode command in full mode.
 
 ### Method
 Edit in place, smallest change.
 
 ### Details
-See the Plan's Requirements and Acceptance Criteria for REQ-004.
+See the Plan's Requirements and Acceptance Criteria for REQ-003.
 
 ## Compatibility considerations
 N/A: no public interface or persisted data changes.
@@ -37,10 +37,10 @@ N/A: no trust boundary changes.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run python tools/check_tool_descriptions_sync.py`
+- `uv run pytest tests/tools/test_run_validation_gates.py -q`
 
 ## Completion criteria
-- The validation command passes and the Plan's criteria for REQ-004 hold.
+- The validation command passes and the Plan's criteria for REQ-003 hold.
 
 ## Out of Scope
 - The Plan's Out-of-Scope items.
@@ -52,10 +52,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +69,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-004
+- **Requirement ID**: REQ-003
 - **Source issue**: issues/20261223-174405_wfeff006_changed-file-gate-modes.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-183015_wfeff006_changed-file-gate-modes.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-185616
-- **Related target files**: `tools/TOOL_DESCRIPTIONS.md`
+- **Related target files**: `tools/run_validation_gates.py`

@@ -568,3 +568,26 @@ class TestUnconditionalSkipRule:
         assert _run(root, baseline, "--junit-xml", str(report)) == 0
         junit_out = capsys.readouterr().out
         assert self._skip_lines(plain_out) == self._skip_lines(junit_out)
+
+
+@pytest.mark.parametrize(
+    ("changed", "expected"),
+    [
+        (["tests/test_a.py"], ["tests/test_a.py"]),
+        (["tests/conftest.py", "tests/test_gone.py"], []),
+        (["pyproject.toml"], ["tests/test_a.py", "tests/test_b.py"]),
+        (
+            ["tests/test_a.py", "tools/check_test_taxonomy.py"],
+            ["tests/test_a.py", "tests/test_b.py"],
+        ),
+    ],
+)
+def test_changed_limits_the_scan_unless_a_verdict_input_changed(
+    tmp_path: Path, changed: list[str], expected: list[str]
+) -> None:
+    for name in ("test_a.py", "test_b.py", "conftest.py"):
+        _write(tmp_path / "tests" / name, "def test_x() -> None:\n    pass\n")
+
+    modules = ctt.scan_modules(tmp_path, frozenset(), changed)
+
+    assert [module.path for module in modules] == expected

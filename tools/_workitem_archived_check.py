@@ -35,6 +35,7 @@ def find_archived_status_value_findings(
     value_baseline_path: Path,
     value_dirs: tuple[Path, ...] | None = None,
     value_baseline: set[str] | None = None,
+    only: set[str] | None = None,
 ) -> list[dict[str, str]]:
     """Archived procedures and plans holding an out-of-vocabulary Status value."""
     directories = (
@@ -53,7 +54,7 @@ def find_archived_status_value_findings(
             continue
         for doc in sorted(value_dir.glob("*.md")):
             rel_path = doc.relative_to(root).as_posix()
-            if rel_path in allowed:
+            if rel_path in allowed or (only is not None and rel_path not in only):
                 continue
             findings.extend(
                 find_status_value_findings(doc.read_text(encoding="utf-8"), rel_path)
@@ -90,8 +91,11 @@ def find_archived_status_findings(
     done_dir: Path | None = None,
     value_dirs: tuple[Path, ...] | None = None,
     value_baseline: set[str] | None = None,
+    only: set[str] | None = None,
 ) -> list[dict[str, str]]:
     """Archived unfinished rows and archived out-of-vocabulary Status values.
+
+    ``only`` limits both scans to the named repository-relative paths.
 
     The unfinished-row scan covers `implementations/done/` with the
     `check_archived_status_baseline.txt` grandfathering; the value scan covers
@@ -106,7 +110,7 @@ def find_archived_status_findings(
     findings: list[dict[str, str]] = []
     for doc in sorted(directory.glob("*.md")):
         rel_path = doc.relative_to(root).as_posix()
-        if rel_path in allowed:
+        if rel_path in allowed or (only is not None and rel_path not in only):
             continue
         finding = _archived_unfinished_finding(doc, rel_path)
         if finding is not None:
@@ -116,7 +120,7 @@ def find_archived_status_findings(
         value_directories = (done_dir,)
     findings.extend(
         find_archived_status_value_findings(
-            root, value_baseline_path, value_directories, value_baseline
+            root, value_baseline_path, value_directories, value_baseline, only
         )
     )
     return findings

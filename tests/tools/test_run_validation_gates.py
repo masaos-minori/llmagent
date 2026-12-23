@@ -37,6 +37,7 @@ from tools.run_validation_gates import (
     _resolve_argv,
     _split_md_row,
     adapt_ci_parity,
+    adapt_full_commands,
     build_parser,
     classify,
     drift_report,
@@ -85,7 +86,7 @@ def test_checker_id_from_relative_tool_path():
 def test_checker_id_matches_across_sources():
     """Every mapping id equals the id derived from the equivalent rules/tool-gates.md Run cell."""
     for gate in ROUTING_GATES:
-        command_line = " ".join(gate.command[0])
+        command_line = " ".join((gate.full_command or gate.command)[0])
         from_cell = _checker_id_from_cell(f"`{command_line}`")
         assert gate.checker_id == from_cell
 
@@ -1799,3 +1800,21 @@ def test_summary_header_prints_the_deleted_count(
     assert capsys.readouterr().out.splitlines()[0] == (
         "Validation gates — mode: fast, base: master, changed files: 1, deleted files: 1"
     )
+
+
+@pytest.mark.parametrize(
+    ("name", "scoped_flag"),
+    [("check_test_taxonomy", "--changed"), ("check_archived_status", "--file")],
+)
+def test_scoped_gates_keep_the_full_scan_in_full_mode(
+    name: str, scoped_flag: str
+) -> None:
+    gate = next(g for g in ROUTING_GATES if g.name == name)
+
+    (fast,) = adapt_full_commands([gate], MODE_FAST)
+    (full,) = adapt_full_commands([gate], MODE_FULL)
+
+    assert CHANGED_FILES_SENTINEL in fast.command[0]
+    assert scoped_flag in fast.command[0]
+    assert scoped_flag not in full.command[0]
+    assert CHANGED_FILES_SENTINEL not in full.command[0]

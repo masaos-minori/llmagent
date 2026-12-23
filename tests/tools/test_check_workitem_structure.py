@@ -1377,3 +1377,26 @@ def test_a_direct_plan_that_breaks_a_condition_is_reported(
     assert len(found) == 1
     assert expected in found[0]["detail"]
     assert found[0]["file"] == "plans/20260101-000000_plan.md"
+
+
+def test_archived_status_file_option_judges_only_the_named_documents(
+    done_dir: Path,
+) -> None:
+    _write(done_dir, "a.md", _procedure_with(["Pending"]))
+    _write(done_dir, "b.md", _procedure_with(["Pending"]))
+    full = cwis.find_archived_status_findings(baseline=set(), done_dir=done_dir)
+
+    scoped = cwis.find_archived_status_findings(
+        baseline=set(), done_dir=done_dir, only={"implementations/done/a.md"}
+    )
+
+    assert scoped == [f for f in full if f["file"] == "implementations/done/a.md"]
+    assert scoped
+    assert (
+        cwis.find_archived_status_findings(
+            baseline={"implementations/done/a.md"},
+            done_dir=done_dir,
+            only={"implementations/done/a.md"},
+        )
+        == []
+    )

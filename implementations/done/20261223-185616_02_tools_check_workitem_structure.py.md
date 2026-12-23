@@ -57,10 +57,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-191613 | 20261223-191613 | Verified: tests/tools 3853 passed, drift and gates pass; wall 14.6 s to 9.5 s. Also edited tools/_workitem_archived_check.py (not a Plan row, recorded in the Plan). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

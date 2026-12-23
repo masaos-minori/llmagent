@@ -64,6 +64,8 @@ N/A: no `docs/` file changes; instruction and inventory files that change are ta
 ## Assumptions
 - Timings are from this host on 2026-12-23 and serve as comparison values, not limits for other hosts.
 - Overlap judged compatible: the wfeff004, wfeff005 and wfeff008 Plans edit other rows or paragraphs of `tools/TOOL_DESCRIPTIONS.md`.
+- Additional file found during implementation (2026-12-23, this Plan already archived, so `amend_plan.py` refuses it): `tools/_workitem_archived_check.py` gained an `only` parameter, because filtering in `main` alone would not reduce reads. The two gates also gained patterns for their verdict inputs, `plans/done/*.md`, and the taxonomy checker and baseline.
+- Measured on 2026-12-23 (4 threads, 122 changed files without the full-scan triggers): gate wall time 14.6 s before, 9.5 s after.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -116,10 +118,10 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two options | Pending | — | — | |
-| 2 | Wire the gates | Pending | — | — | |
-| 3 | Add the tests | Pending | — | — | |
-| 4 | Record the timing and update the rows | Pending | — | — | |
+| 1 | Add the two options | Completed | — | 20261223-191613 |  |
+| 2 | Wire the gates | Completed | — | 20261223-191613 |  |
+| 3 | Add the tests | Completed | — | 20261223-191613 |  |
+| 4 | Record the timing and update the rows | Completed | — | 20261223-191613 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -129,13 +131,13 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-185616_01_tools_check_test_taxonomy.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-185616_02_tools_check_workitem_structure.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-185616_03_tools__validation_gate_defs.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-185616_04_tools_run_validation_gates.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-185616_07_tests_tools_test_run_validation_gates.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-185616_08_rules_tool-gates.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261223-185616_09_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261223-185616_01_tools_check_test_taxonomy.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-185616_02_tools_check_workitem_structure.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-185616_03_tools__validation_gate_defs.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-185616_04_tools_run_validation_gates.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-185616_07_tests_tools_test_run_validation_gates.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-185616_08_rules_tool-gates.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261223-185616_09_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -304,14 +304,34 @@ def scan_module(path: Path, root: Path, registry_paths: frozenset[str]) -> Modul
     )
 
 
-def scan_modules(root: Path, registry_paths: frozenset[str]) -> list[ModuleScan]:
-    """Scan every test module under `tests/`, sorted by path."""
+# A change to one of these can change the verdict of any module.
+FULL_SCAN_TRIGGERS = frozenset(
+    {
+        "pyproject.toml",
+        "tools/check_test_taxonomy.py",
+        "tools/test_taxonomy_baseline.txt",
+    }
+)
+
+
+def scan_modules(
+    root: Path, registry_paths: frozenset[str], changed: list[str] | None = None
+) -> list[ModuleScan]:
+    """Scan the test modules under `tests/`, sorted by path.
+
+    With `changed`, scan only the existing test modules it names, unless it names
+    one of `FULL_SCAN_TRIGGERS`.
+    """
     tests_dir = root / "tests"
     if not tests_dir.is_dir():
         raise InputError(f"{tests_dir}: tests directory not found")
+    candidates = sorted(tests_dir.rglob("test_*.py"))
+    if changed is not None and not FULL_SCAN_TRIGGERS.intersection(changed):
+        named = {(root / path).resolve() for path in changed}
+        candidates = [c for c in candidates if c.resolve() in named]
     return [
         scan_module(candidate, root, registry_paths)
-        for candidate in sorted(tests_dir.rglob("test_*.py"))
+        for candidate in candidates
         if "__pycache__" not in candidate.parts
     ]
 
@@ -526,6 +546,13 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         "--baseline", type=Path, default=DEFAULT_BASELINE, help="baseline file"
     )
     parser.add_argument(
+        "--changed",
+        nargs="*",
+        metavar="PATH",
+        help="scan only the named test modules (all when pyproject.toml, this checker, "
+        "or its baseline is named)",
+    )
+    parser.add_argument(
         "--junit-xml",
         type=Path,
         metavar="FILE",
@@ -540,7 +567,7 @@ def main(argv: list[str] | None = None) -> int:
         registered = load_registered_markers(args.root / "pyproject.toml")
         registry_paths = load_registry_paths(args.root)
         baseline = load_baseline(args.baseline)
-        modules = scan_modules(args.root, registry_paths)
+        modules = scan_modules(args.root, registry_paths, args.changed)
         findings = find_findings(modules, baseline, registered)
         print(render_findings(findings), end="")
         skips = find_unconditional_skips(modules)

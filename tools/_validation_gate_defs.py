@@ -27,6 +27,7 @@ class Gate:
     fast mode; a gate with no patterns is a manual/content-based checker that fast mode
     never auto-selects. ``env`` is extra environment as ``(key, value)`` pairs.
     ``exclusive`` marks a gate that must run alone: it rewrites files or uses every CPU.
+    ``full_command``, when set, replaces ``command`` in full mode.
     """
 
     name: str
@@ -36,6 +37,7 @@ class Gate:
     patterns: tuple[str, ...] = ()
     env: tuple[tuple[str, str], ...] = ()
     exclusive: bool = False
+    full_command: tuple[tuple[str, ...], ...] = ()
 
     @property
     def requires_context(self) -> bool:
@@ -58,7 +60,8 @@ class Gate:
         checkers that share a tool basename are disambiguated by their subcommand or flag
         value, so the id is unique per rules/tool-gates.md row.
         """
-        return _checker_id_from_command(self.command[0]) if self.command else ""
+        commands = self.full_command or self.command
+        return _checker_id_from_command(commands[0]) if commands else ""
 
 
 # Which source each gate was transcribed from; also the drift check's filter.
@@ -663,10 +666,25 @@ ROUTING_GATES: tuple[Gate, ...] = (
     ),
     Gate(
         name="check_test_taxonomy",
-        command=(("uv", "run", "python", "tools/check_test_taxonomy.py"),),
+        command=(
+            (
+                "uv",
+                "run",
+                "python",
+                "tools/check_test_taxonomy.py",
+                "--changed",
+                CHANGED_FILES_SENTINEL,
+            ),
+        ),
+        full_command=(("uv", "run", "python", "tools/check_test_taxonomy.py"),),
         source=SOURCE_ROUTING,
         mode=MODE_FAST,
-        patterns=("tests/**", "pyproject.toml"),
+        patterns=(
+            "tests/**",
+            "pyproject.toml",
+            "tools/check_test_taxonomy.py",
+            "tools/test_taxonomy_baseline.txt",
+        ),
     ),
     # Full mode only: measured about 6.5 seconds with the hook's --active-only flag (2026-11-02,
     # two runs), against 0.1 to 1.0 seconds for every other gate above (REQ-004). It is
@@ -702,11 +720,22 @@ ROUTING_GATES: tuple[Gate, ...] = (
                 "python",
                 "tools/check_workitem_structure.py",
                 "--archived-status",
+                "--file",
+                CHANGED_FILES_SENTINEL,
+            ),
+        ),
+        full_command=(
+            (
+                "uv",
+                "run",
+                "python",
+                "tools/check_workitem_structure.py",
+                "--archived-status",
             ),
         ),
         source=SOURCE_ROUTING,
         mode=MODE_FAST,
-        patterns=("implementations/done/*.md",),
+        patterns=("implementations/done/*.md", "plans/done/*.md"),
     ),
     Gate(
         name="ruff_format_check_changed",
