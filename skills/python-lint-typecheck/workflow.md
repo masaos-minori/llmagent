@@ -285,8 +285,8 @@ that failed, or all when unsure):
 | Module size | `uv run python tools/check_module_size.py` | split the module (never raise the baseline to pass) |
 | Pre-commit | `uv run pre-commit run --files <changed files>` (CI uses `--all-files`) | fix what the failing hook id reports; do not use `--no-verify` |
 
-An unrelated failure (output names none of your changed files, and the gate did not pass earlier in
-this run) is recorded in the final report, not fixed here.
+An unrelated failure (definition: `git-commit-and-sync` Phase 4) is recorded in the final report,
+not fixed here.
 
 `tox.ini` defines the envs `lint`, `typecheck`, and `tests` (one Python version, with
 `skip_missing_interpreters`); it is an alternative runner, not a multi-version matrix:

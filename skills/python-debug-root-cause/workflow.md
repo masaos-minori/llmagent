@@ -199,9 +199,8 @@ Before Running Tests": record what the guard in `tests/conftest.py` covers and d
 fails a test that opens a SQLite database or a `FileHandler` under `/opt/llm`; it does not guard
 ports or other kinds of write), and stop only when no mechanism exists for a production path the
 tests you run reach (record `Needs confirmation`). Default to
-`-m "not integration and not production_paths_allowed"`: `integration` tests start real
-subprocesses and `production_paths_allowed` tests are exempt from the guard. Run either group only
-when the failure is in it and the user agrees.
+`-m "not integration and not production_paths_allowed"` (reason: `python-test-and-fix` Core rule
+"Verify Production Isolation"). Run either group only when the failure is in it and the user agrees.
 
 #### pytest (direct — preferred)
 

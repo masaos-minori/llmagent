@@ -331,9 +331,8 @@ Before Running Tests": record what the guard in `tests/conftest.py` covers and d
 a test that opens a SQLite database or a `FileHandler` under `/opt/llm`; it does not guard ports
 or other kinds of write), and stop only when no mechanism exists for a production path the tests
 you run reach (record `Needs confirmation`). Default to
-`-m "not integration and not production_paths_allowed"`: `integration` tests start real
-subprocesses and `production_paths_allowed` tests are exempt from the guard; run either group only
-when the task needs it and the user agrees.
+`-m "not integration and not production_paths_allowed"` (reason: that Core rule); run either group
+only when the task needs it and the user agrees.
 
 Run, in this order, each through `uv run`:
 
@@ -353,8 +352,8 @@ background with the output in a temporary directory outside the repository, chec
 compare `git rev-parse HEAD` and `git status --short` before and after.
 
 `run_validation_gates.py` reports `Fail`/`Blocked` rows that matter and `Not available` rows that
-do not; treat a `Fail` as a stop unless it is unrelated to this change (names none of the
-changed files and the same gate did not pass earlier in this run), in which case record it.
+do not; treat a `Fail` as a stop unless it is unrelated (definition: `git-commit-and-sync`
+Phase 4), in which case record it.
 
 **Completed when**: `pytest`, `ruff check`, `mypy`/`pyright`, `lint-imports` (when imports
 changed), the project gates, and `pre-commit` all pass, and
