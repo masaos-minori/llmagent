@@ -241,7 +241,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/tool_preparation.py` | `ReplayDirective` | `class ReplayDirective` | One-time Agent-managed replay directive for a reissued tool call. |
 |  | `PreparedToolCall` | `class PreparedToolCall` | A raw tool call that has passed preparation and is ready for approval/execution. |
 |  | `new_execution_context` | `def new_execution_context(tool, args, mode, call_id) -> ToolExecutionContext` | Build one prepared call's execution context: the single construction site. |
-|  | `prepare_tool_calls` | `def prepare_tool_calls(ctx, tool_calls) -> tuple[list[PreparedToolCall], list[_PrepFailure]]` | Prepare a batch of raw tool calls, in order. |
+|  | `prepare_tool_calls` | `def prepare_tool_calls(ctx, tool_calls) -> tuple[list[PreparedToolCall], list[ToolExecutionResult]]` | Prepare a batch of raw tool calls, in order. |
 | `scripts/agent/tool_result_audit.py` | `record_tool_intent` | `def record_tool_intent(ctx, name, args, call_id) -> None` | Append the intent record for one call through the client. |
 |  | `classify_completion_audit_failure` | `def classify_completion_audit_failure(dispatch_stage) -> WriteOutcome` | Classify a completion-commit failure by the state reached, not by exception type. |
 |  | `record_tool_exec` | `def record_tool_exec(ctx, name, args, result, call_id) -> None` | Write the tool_exec audit line for one executed call. |
@@ -256,7 +256,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/tool_round_completion.py` | `RoundState` | `class RoundState` | What one round has produced so far, keyed by tool_call_id where it matters. |
 |  | `complete_round` | `async def complete_round(ctx, state, tool_calls, turn, out_failed_keys, reason, collect, *, boundary) -> None` | Persist every row the round owes and answer each unanswered declared id. |
 | `scripts/agent/tool_run_recorder.py` | `get_serialization_stats` | `def get_serialization_stats() -> dict[str, int]` | Return current serialization statistics. |
-| `scripts/agent/tool_runner.py` | `execute_one_tool_call` | `async def execute_one_tool_call(ctx, pc, guard, *, state_key) -> tuple[str, str, dict, str, bool, str]` | Execute and truncate one already-prepared tool call. |
+| `scripts/agent/tool_runner.py` | `execute_one_tool_call` | `async def execute_one_tool_call(ctx, pc, guard, *, state_key) -> ToolExecutionResult` | Execute and truncate one already-prepared tool call. |
 |  | `execute_all_tool_calls` | `async def execute_all_tool_calls(ctx, tool_calls, turn, out_failed_keys, *, guard, boundary) -> None` | Execute all tool calls then append results in original order. |
 | `scripts/agent/tool_scheduler.py` | `MissingToolSpecError` | `class MissingToolSpecError` | Raised when a tool call's call_id has no entry in the call_specs map |
 |  | `DuplicateToolCallIdError` | `class DuplicateToolCallIdError` | Raised when the same tool call id appears more than once in one batch. |

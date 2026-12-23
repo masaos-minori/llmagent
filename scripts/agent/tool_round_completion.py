@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from agent.tool_enums import ToolCallStopReason
+from agent.tool_models import ToolExecutionResult
 from agent.tool_result_pairing import build_denied_messages, pair_round_results
 
 if TYPE_CHECKING:
@@ -24,8 +25,8 @@ class RoundState:
     """What one round has produced so far, keyed by tool_call_id where it matters."""
 
     declared_ids: list[str]
-    collected: dict[str, tuple] = field(default_factory=dict)
-    prep_failures: list[Any] = field(default_factory=list)
+    collected: dict[str, ToolExecutionResult] = field(default_factory=dict)
+    prep_failures: list[ToolExecutionResult] = field(default_factory=list)
     denied_ids: list[str] = field(default_factory=list)
     # Written by tool_runner.py::_recorded_call (added before each transport await,
     # discarded when the result row exists); read by complete_round's partition below.
@@ -34,8 +35,8 @@ class RoundState:
 
 def _merge_in_declared_order(
     tool_calls: list[dict],
-    results: list[tuple],
-) -> list[tuple]:
+    results: list[ToolExecutionResult],
+) -> list[ToolExecutionResult]:
     """Merge collected results and preparation failures into declared batch order.
 
     Each entry of `tool_calls` consumes, in order, the earliest not-yet-consumed
@@ -44,11 +45,11 @@ def _merge_in_declared_order(
     original relative order. Ids are never indexed strictly.
     """
     remaining = list(results)
-    merged: list[tuple] = []
+    merged: list[ToolExecutionResult] = []
     for tc in tool_calls:
         tc_id = tc.get("id") or ""
         for i, r in enumerate(remaining):
-            if r[0] == tc_id:
+            if r.tc_id == tc_id:
                 merged.append(r)
                 del remaining[i]
                 break
@@ -59,7 +60,7 @@ def _merge_in_declared_order(
 def _synthesize_cancelled_rows(
     declared_ids: list[str],
     answered: set[str],
-    collected: dict[str, tuple],
+    collected: dict[str, ToolExecutionResult],
     dispatched_ids: set[str],
     reason: ToolCallStopReason,
 ) -> tuple[list[Any], list[tuple[str, str, None, str]]]:
@@ -110,7 +111,7 @@ async def complete_round(
     )
     tool_msgs = await collect(ctx, results, turn, out_failed_keys)
     denied_history, denied_msgs = build_denied_messages(state.denied_ids)
-    answered = {*(r[0] for r in state.prep_failures), *state.denied_ids}
+    answered = {*(r.tc_id for r in state.prep_failures), *state.denied_ids}
     if reason is ToolCallStopReason.ROUND_NOT_COMPLETED:
         # A cancelled round answers in-flight ids (dispatched, no result) with the
         # outcome-unknown text and never-dispatched ids with the not-executed text

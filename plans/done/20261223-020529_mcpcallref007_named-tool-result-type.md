@@ -132,9 +132,9 @@ Required: regenerate `docs/23_agent/agent_13_reference-api-generated.md`; no nar
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Adopt the dataclass in the three modules | In Progress | — | — |  |
-| 2 | Switch the tests to attribute access | In Progress | — | — |  |
-| 3 | Regenerate the reference artifacts | In Progress | — | — |  |
+| 1 | Adopt the dataclass in the three modules | Completed | — | 20261223-174207 |  |
+| 2 | Switch the tests to attribute access | Completed | — | 20261223-174207 |  |
+| 3 | Regenerate the reference artifacts | Completed | — | 20261223-174207 |  |
 | 4 | Verify and hand off deployment | Pending | — | — | |
 
 ### Blocker Log
@@ -145,14 +145,14 @@ Required: regenerate `docs/23_agent/agent_13_reference-api-generated.md`; no nar
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-094611_01_scripts_agent_tool_preparation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094611_02_scripts_agent_tool_runner.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094611_03_scripts_agent_tool_round_completion.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-094611_07_tests_agent_test_tool_approval_preflight.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094611_08_tests_agent_test_repository_gateway.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094611_09_tests_integration_test_replay_directive_across_restart.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-094611_10_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261223-094611_11_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261223-094611_01_scripts_agent_tool_preparation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094611_02_scripts_agent_tool_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094611_03_scripts_agent_tool_round_completion.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-094611_07_tests_agent_test_tool_approval_preflight.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094611_08_tests_agent_test_repository_gateway.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094611_09_tests_integration_test_replay_directive_across_restart.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-094611_10_registry_manifests_agent_api.yaml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261223-094611_11_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

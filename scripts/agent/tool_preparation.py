@@ -9,7 +9,8 @@ decodes `arguments` JSON exactly once, requires the decoded value to be a
 `ctx.cfg.tool.tool_definitions` fallback), validates the args against the live
 `RuntimeTool.input_schema`, and builds a `PreparedToolCall` carrying a per-call
 `ToolSpec`. Any failure at any step becomes a synthetic tool-error result
-tuple, never a `PreparedToolCall` — closing the silent-acceptance gap where a
+(`ToolExecutionResult`), never a `PreparedToolCall` — closing the
+silent-acceptance gap where a
 tool name absent from the registry but present in a stale
 `ctx.cfg.tool.tool_definitions` entry could previously reach execution.
 """
@@ -32,6 +33,7 @@ from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolCallResult, ToolExecutionContext
 
 from agent.tool_arg_validator import validate_tool_arguments
+from agent.tool_models import ToolExecutionResult
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
@@ -60,12 +62,6 @@ class ReplayDirective:
     tool: str
     args_hash: str
     consumed: bool = False
-
-
-# Matches execute_one_tool_call()'s return shape: (tc_id, name, args, full_text,
-# is_error, llm_text). A prepare-phase failure has no separate "full" vs
-# "truncated" text, so both text fields carry the same rejection reason.
-_PrepFailure = tuple[str, str, dict, str, bool, str]
 
 
 _MAX_TOOL_CALL_ID_LEN = 256  # LLM-supplied tool-call ids are short opaque tokens
@@ -118,13 +114,13 @@ def _canonical_args_hash(args: Mapping[str, Any]) -> str:
 
 def _resolve_replay_call_id(
     ctx: AgentContext, tc_id: str, tool: str, args: dict, args_hash: str
-) -> str | _PrepFailure:
+) -> str | ToolExecutionResult:
     """The logical call id for a prepared call: the directive's, or a fresh one.
 
     Matching is tool name plus canonical argument hash, scoped to the current task
     (REQ-002). A match is consumed here, so one directive serves exactly one call
     (REQ-001). Several matches is fail closed: the helper returns the `ambiguity`
-    rejection tuple — a new `kind` value in `_reject`'s free-string vocabulary —
+    rejection result — a new `kind` value in `_reject`'s free-string vocabulary —
     listing the matching ids, so an ambiguous call never reaches dispatch (REQ-003).
     Keeping the decision here is what limits `_prepare_one` to one added branch.
     """
@@ -194,15 +190,19 @@ def new_execution_context(
     )
 
 
-def _reject(tc_id: str, name: str, args: dict, kind: str, reason: str) -> _PrepFailure:
-    """Build the synthetic failure tuple for a rejected tool call.
+def _reject(
+    tc_id: str, name: str, args: dict, kind: str, reason: str
+) -> ToolExecutionResult:
+    """Build the synthetic failure result for a rejected tool call.
 
     Mirrors `_reject_validation()`'s `ToolCallResult` construction
     (scripts/agent/tool_runner.py:92-102), but tags `error_type` with the
     specific failure `kind` (`configuration`, `unknown_tool`, `validation`,
     `schema`, `metadata`, `duplicate_id`) instead of the single `"validation"`
-    literal, and returns the flat 6-tuple shape `execute_one_tool_call()`
-    produces rather than a `ToolCallResult`.
+    literal, and returns the `ToolExecutionResult` shape `execute_one_tool_call()`
+    produces rather than a `ToolCallResult`. A prepare-phase failure has no
+    separate "full" vs "truncated" text, so both text fields carry the same
+    rejection reason.
     """
     result = ToolCallResult(
         output=reason,
@@ -215,11 +215,18 @@ def _reject(tc_id: str, name: str, args: dict, kind: str, reason: str) -> _PrepF
     logger.warning(
         "tool_preparation_rejected kind=%s tool=%r reason=%s", kind, name, reason
     )
-    return tc_id, name, args, result.output, result.is_error, result.output
+    return ToolExecutionResult(
+        tc_id=tc_id,
+        name=name,
+        args=args,
+        full_text=result.output,
+        is_error=result.is_error,
+        llm_text=result.output,
+    )
 
 
-def _prepare_one(ctx: AgentContext, tc: dict) -> PreparedToolCall | _PrepFailure:
-    """Prepare one raw tool call, returning either a `PreparedToolCall` or a failure tuple."""
+def _prepare_one(ctx: AgentContext, tc: dict) -> PreparedToolCall | ToolExecutionResult:
+    """Prepare one raw tool call, returning a `PreparedToolCall` or a failure result."""
     tc_id = tc.get("id")
     func = tc.get("function") or {}
     name = func.get("name")
@@ -303,7 +310,7 @@ def _prepare_one(ctx: AgentContext, tc: dict) -> PreparedToolCall | _PrepFailure
 
     args_hash = _canonical_args_hash(args)
     resolved = _resolve_replay_call_id(ctx, tc_id, name, args, args_hash)
-    if isinstance(resolved, tuple):
+    if isinstance(resolved, ToolExecutionResult):
         return resolved
 
     return PreparedToolCall(
@@ -318,7 +325,7 @@ def _prepare_one(ctx: AgentContext, tc: dict) -> PreparedToolCall | _PrepFailure
 
 def _move_duplicate_ids(
     prepared: list[PreparedToolCall],
-) -> tuple[list[PreparedToolCall], list[_PrepFailure]]:
+) -> tuple[list[PreparedToolCall], list[ToolExecutionResult]]:
     """Move every prepared call whose `call_id` occurs more than once in the batch
     out of `prepared`, as a `duplicate_id` rejection (AC-001, AC-002).
 
@@ -336,7 +343,7 @@ def _move_duplicate_ids(
     for pc in prepared:
         counts[pc.call_id] = counts.get(pc.call_id, 0) + 1
     kept: list[PreparedToolCall] = []
-    failures: list[_PrepFailure] = []
+    failures: list[ToolExecutionResult] = []
     for pc in prepared:
         if counts[pc.call_id] > 1:
             failures.append(
@@ -356,13 +363,13 @@ def _move_duplicate_ids(
 
 def prepare_tool_calls(
     ctx: AgentContext, tool_calls: list[dict]
-) -> tuple[list[PreparedToolCall], list[_PrepFailure]]:
+) -> tuple[list[PreparedToolCall], list[ToolExecutionResult]]:
     """Prepare a batch of raw tool calls, in order.
 
     Returns `(prepared, failures)`: `prepared` holds one `PreparedToolCall` per
     call that passed every preparation step, in original relative order;
-    `failures` holds one synthetic failure tuple per call that was rejected at
-    any step, also in original relative order. Each failure tuple carries its
+    `failures` holds one synthetic failure result per call that was rejected at
+    any step, also in original relative order. Each failure result carries its
     own `tc_id`, so the caller can reinsert it at its original batch index
     without this function tracking indices itself.
 
@@ -372,7 +379,7 @@ def prepare_tool_calls(
     re-establishes declared batch order downstream.
     """
     prepared: list[PreparedToolCall] = []
-    failures: list[_PrepFailure] = []
+    failures: list[ToolExecutionResult] = []
     for tc in tool_calls:
         outcome = _prepare_one(ctx, tc)
         if isinstance(outcome, PreparedToolCall):

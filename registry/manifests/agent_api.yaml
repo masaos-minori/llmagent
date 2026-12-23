@@ -2243,7 +2243,7 @@ entries:
   kind: function
   name: prepare_tool_calls
   signature: def prepare_tool_calls(ctx, tool_calls) -> tuple[list[PreparedToolCall],
-    list[_PrepFailure]]
+    list[ToolExecutionResult]]
   summary: Prepare a batch of raw tool calls, in order.
 - file: scripts/agent/tool_result_audit.py
   kind: function
@@ -2323,8 +2323,7 @@ entries:
 - file: scripts/agent/tool_runner.py
   kind: async function
   name: execute_one_tool_call
-  signature: async def execute_one_tool_call(ctx, pc, guard, *, state_key) -> tuple[str,
-    str, dict, str, bool, str]
+  signature: async def execute_one_tool_call(ctx, pc, guard, *, state_key) -> ToolExecutionResult
   summary: Execute and truncate one already-prepared tool call.
 - file: scripts/agent/tool_runner.py
   kind: async function

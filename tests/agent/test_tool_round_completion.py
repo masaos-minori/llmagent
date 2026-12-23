@@ -23,6 +23,7 @@ from agent.context import ConversationState
 from agent.session import AgentSession
 from agent.session_message_repo import SessionMessageRepository
 from agent.tool_enums import ToolCallStopReason
+from agent.tool_models import ToolExecutionResult
 from agent.tool_round_completion import (
     RoundState,
     _merge_in_declared_order,
@@ -36,8 +37,15 @@ from tests.agent._session_test_store import FakeSQLiteHelper as _FakeSQLiteHelpe
 from tests.agent._session_test_store import session_ddl
 
 
-def _row(call_id: str, tag: str = "") -> tuple:
-    return (call_id, "tool", {}, tag or call_id, False, "")
+def _row(call_id: str, tag: str = "") -> ToolExecutionResult:
+    return ToolExecutionResult(
+        tc_id=call_id,
+        name="tool",
+        args={},
+        full_text=tag or call_id,
+        is_error=False,
+        llm_text="",
+    )
 
 
 class TestMergeInDeclaredOrder:
@@ -100,7 +108,16 @@ class TestCompleteRoundPersistence:
         # One executed call with a real result; declared order is preserved.
         return RoundState(
             declared_ids=["c1"],
-            collected={"c1": ("c1", "t", "{}", "r", False, "r")},
+            collected={
+                "c1": ToolExecutionResult(
+                    tc_id="c1",
+                    name="t",
+                    args="{}",
+                    full_text="r",
+                    is_error=False,
+                    llm_text="r",
+                )
+            },
         )
 
     async def test_persists_tool_results_through_boundary(self) -> None:
@@ -165,7 +182,16 @@ class TestCompleteRoundDispatchPartition:
         boundary = AsyncMock()
         state = RoundState(
             declared_ids=["a", "b", "c"],
-            collected={"a": ("a", "t", "{}", "real", False, "llm")},
+            collected={
+                "a": ToolExecutionResult(
+                    tc_id="a",
+                    name="t",
+                    args="{}",
+                    full_text="real",
+                    is_error=False,
+                    llm_text="llm",
+                )
+            },
             dispatched_ids={"b"},
         )
 
@@ -197,7 +223,16 @@ class TestCompleteRoundDispatchPartition:
         boundary = AsyncMock()
         state = RoundState(
             declared_ids=["a", "b", "c"],
-            collected={"a": ("a", "t", "{}", "real", False, "llm")},
+            collected={
+                "a": ToolExecutionResult(
+                    tc_id="a",
+                    name="t",
+                    args="{}",
+                    full_text="real",
+                    is_error=False,
+                    llm_text="llm",
+                )
+            },
             dispatched_ids={"b"},
         )
 
@@ -224,8 +259,26 @@ class TestCompleteRoundDispatchPartition:
         boundary = AsyncMock()
         state = RoundState(
             declared_ids=["a", "b", "c"],
-            collected={"a": ("a", "t", "{}", "real", False, "llm")},
-            prep_failures=[("b", "t", {}, "rejected", True, "")],
+            collected={
+                "a": ToolExecutionResult(
+                    tc_id="a",
+                    name="t",
+                    args="{}",
+                    full_text="real",
+                    is_error=False,
+                    llm_text="llm",
+                )
+            },
+            prep_failures=[
+                ToolExecutionResult(
+                    tc_id="b",
+                    name="t",
+                    args={},
+                    full_text="rejected",
+                    is_error=True,
+                    llm_text="",
+                )
+            ],
             denied_ids=["c"],
             dispatched_ids={"b", "c"},
         )
@@ -333,7 +386,16 @@ class TestCompleteRoundRoundAtomicity:
                     ctx,
                     RoundState(
                         declared_ids=["c1"],
-                        collected={"c1": ("c1", "t", "{}", "r", False, "r")},
+                        collected={
+                            "c1": ToolExecutionResult(
+                                tc_id="c1",
+                                name="t",
+                                args="{}",
+                                full_text="r",
+                                is_error=False,
+                                llm_text="r",
+                            )
+                        },
                     ),
                     [{"id": "c1"}],
                     0,
@@ -348,7 +410,16 @@ class TestCompleteRoundRoundAtomicity:
                         ctx,
                         RoundState(
                             declared_ids=["c2"],
-                            collected={"c2": ("c2", "t", "{}", "r", False, "r")},
+                            collected={
+                                "c2": ToolExecutionResult(
+                                    tc_id="c2",
+                                    name="t",
+                                    args="{}",
+                                    full_text="r",
+                                    is_error=False,
+                                    llm_text="r",
+                                )
+                            },
                         ),
                         [{"id": "c2"}],
                         1,

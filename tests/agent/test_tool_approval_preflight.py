@@ -1112,14 +1112,12 @@ class TestExecuteOneToolCall:
         ctx.cfg.masked_fields = []
 
         pc = _pc("read_text_file", {"path": "/tmp/f"}, call_id="call_1")
-        tc_id, name, args, full_text, is_error, llm_text = await execute_one_tool_call(
-            ctx, pc, guard=ToolLoopGuard(ctx)
-        )
+        result = await execute_one_tool_call(ctx, pc, guard=ToolLoopGuard(ctx))
 
-        assert tc_id == "call_1"
-        assert name == "read_text_file"
-        assert full_text == "result text"
-        assert not is_error
+        assert result.tc_id == "call_1"
+        assert result.name == "read_text_file"
+        assert result.full_text == "result text"
+        assert not result.is_error
         ctx.services_required.gateway.execute.assert_awaited_once_with(
             ctx, "read_text_file", {"path": "/tmp/f"}, grant=None, context=pc.context
         )
@@ -1199,20 +1197,13 @@ class TestExecuteOneToolCall:
         # Approval ran nothing, so the applied call is the first execution recorded.
         assert ctx.services_required.gateway.execute.await_count == 0
 
-        (
-            tc_id,
-            name,
-            call_args,
-            full_text,
-            is_error,
-            llm_text,
-        ) = await execute_one_tool_call(ctx, granted, guard=ToolLoopGuard(ctx))
+        result = await execute_one_tool_call(ctx, granted, guard=ToolLoopGuard(ctx))
 
-        assert tc_id == "call_git_pull"
-        assert name == "git_pull"
+        assert result.tc_id == "call_git_pull"
+        assert result.name == "git_pull"
         # The applied call runs once with the approved arguments, without a preview flag.
-        assert call_args == args
-        assert "dry_run" not in call_args
+        assert result.args == args
+        assert "dry_run" not in result.args
         ctx.services_required.gateway.execute.assert_awaited_once()
 
         identity_hash = hashlib.sha256(_APPROVAL_CALL_ID.encode("utf-8")).hexdigest()

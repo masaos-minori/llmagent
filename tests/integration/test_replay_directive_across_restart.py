@@ -240,7 +240,7 @@ async def test_two_matching_rows_are_rejected_rather_than_picked(
         # The call never reaches dispatch.
         assert prepared == []
         assert len(failures) == 1
-        reason = failures[0][3]
+        reason = failures[0].full_text
         assert "2 replay directives match" in reason
         assert _ORIGINAL_ID in reason and _SECOND_ID in reason
         assert "kind=ambiguity" in caplog.text

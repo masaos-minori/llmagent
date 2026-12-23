@@ -97,10 +97,13 @@ class TestPrepareToolCallsConfigurationErrors:
 
         assert prepared == []
         assert len(failures) == 1
-        tc_id, name, args, text, is_error, llm_text = failures[0]
-        assert is_error is True
-        assert "configuration" in text or "RuntimeToolRegistry" in text
-        assert text == llm_text
+        failure = failures[0]
+        assert failure.is_error is True
+        assert (
+            "configuration" in failure.full_text
+            or "RuntimeToolRegistry" in failure.full_text
+        )
+        assert failure.full_text == failure.llm_text
 
 
 class TestPrepareToolCallsUnknownTool:
@@ -118,9 +121,9 @@ class TestPrepareToolCallsUnknownTool:
 
         assert prepared == []
         assert len(failures) == 1
-        tc_id, name, args, text, is_error, llm_text = failures[0]
-        assert name == "stale_tool"
-        assert is_error is True
+        failure = failures[0]
+        assert failure.name == "stale_tool"
+        assert failure.is_error is True
         ctx.services_required.runtime_tools.tool_spec_for_call.assert_not_called()
 
 
@@ -135,9 +138,9 @@ class TestPrepareToolCallsMalformedJson:
 
         assert prepared == []
         assert len(failures) == 1
-        tc_id, name, args, text, is_error, llm_text = failures[0]
-        assert is_error is True
-        assert "Invalid JSON" in text
+        failure = failures[0]
+        assert failure.is_error is True
+        assert "Invalid JSON" in failure.full_text
 
     def test_non_dict_decoded_value_rejected(self) -> None:
         ctx = _make_ctx()
@@ -149,9 +152,9 @@ class TestPrepareToolCallsMalformedJson:
 
         assert prepared == []
         assert len(failures) == 1
-        tc_id, name, args, text, is_error, llm_text = failures[0]
-        assert is_error is True
-        assert "must decode to a JSON object" in text
+        failure = failures[0]
+        assert failure.is_error is True
+        assert "must decode to a JSON object" in failure.full_text
 
 
 class TestPrepareToolCallsSchemaViolation:
@@ -173,9 +176,9 @@ class TestPrepareToolCallsSchemaViolation:
 
         assert prepared == []
         assert len(failures) == 1
-        tc_id, name, args, text, is_error, llm_text = failures[0]
-        assert is_error is True
-        assert "unexpected" in text or "path" in text
+        failure = failures[0]
+        assert failure.is_error is True
+        assert "unexpected" in failure.full_text or "path" in failure.full_text
 
     def test_empty_schema_rejected_with_schema_kind(self) -> None:
         """A registry tool whose input_schema is empty is rejected fail-closed with
@@ -193,10 +196,10 @@ class TestPrepareToolCallsSchemaViolation:
 
         assert prepared == []
         assert len(failures) == 1
-        tc_id, name, args, text, is_error, llm_text = failures[0]
-        assert is_error is True
-        assert "read_text_file" in text
-        assert "input schema" in text
+        failure = failures[0]
+        assert failure.is_error is True
+        assert "read_text_file" in failure.full_text
+        assert "input schema" in failure.full_text
 
 
 class TestPrepareToolCallsHappyPath:
@@ -267,7 +270,7 @@ class TestPrepareToolCallsBatchOrdering:
         assert len(prepared) == 2
         assert [p.call_id for p in prepared] == ["call_a", "call_c"]
         assert len(failures) == 1
-        assert failures[0][0] == "call_b"
+        assert failures[0].tc_id == "call_b"
 
     def test_approval_never_called_for_failed_prep_call(self) -> None:
         """A call that fails preparation cannot structurally reach the approval-gate
@@ -286,14 +289,14 @@ class TestPrepareToolCallsBatchOrdering:
         assert "call_bad" not in prepared_ids
         assert "call_good" in prepared_ids
         assert len(failures) == 1
-        assert failures[0][0] == "call_bad"
+        assert failures[0].tc_id == "call_bad"
 
 
 class TestPrepareToolCallsDuplicateId:
     """REQ-001/AC-002: a call id appearing more than once in a batch is a preparation
     failure (`duplicate_id`) for every occurrence, before the approval gate.
 
-    Asserted through the failure reason text: the flat failure tuple carries no
+    Asserted through the failure reason text: the failure result carries no
     `error_type` (the kind lives only in `_reject`'s internal `ToolCallResult`).
     """
 
@@ -323,13 +326,13 @@ class TestPrepareToolCallsDuplicateId:
 
         assert prepared == []
         assert len(failures) == 2
-        for tc_id, name, args, text, is_error, llm_text in failures:
-            assert tc_id == "call_dup"
-            assert is_error is True
-            assert text == (
+        for failure in failures:
+            assert failure.tc_id == "call_dup"
+            assert failure.is_error is True
+            assert failure.full_text == (
                 "duplicate tool call id 'call_dup' appears 2 times in this round"
             )
-            assert text == llm_text
+            assert failure.full_text == failure.llm_text
 
     def test_duplicate_pair_rejected_unique_call_survives(self) -> None:
         ctx = _make_ctx()
@@ -343,8 +346,8 @@ class TestPrepareToolCallsDuplicateId:
         prepared, failures = prepare_tool_calls(ctx, calls)
 
         assert [p.call_id for p in prepared] == ["call_a"]
-        assert [f[0] for f in failures] == ["call_dup", "call_dup"]
-        assert all("appears 2 times in this round" in f[3] for f in failures)
+        assert [f.tc_id for f in failures] == ["call_dup", "call_dup"]
+        assert all("appears 2 times in this round" in f.full_text for f in failures)
 
     def test_occurrence_rejected_for_other_reason_is_not_flagged_as_duplicate(
         self,
@@ -371,7 +374,7 @@ class TestPrepareToolCallsDuplicateId:
 
         assert [p.call_id for p in prepared] == ["call_dup"]
         assert len(failures) == 1
-        assert "unregistered tool" in failures[0][3]
+        assert "unregistered tool" in failures[0].full_text
 
 
 class TestPrepareToolCallsLogicalIdentity:
@@ -431,28 +434,28 @@ class TestPrepareToolCallsLogicalIdentity:
             self._ctx(), [_tc("read_text_file", "{}", call_id="call 1")]
         )
         assert prepared == []
-        assert "whitespace or control characters" in failures[0][3]
+        assert "whitespace or control characters" in failures[0].full_text
 
     def test_control_character_in_id_rejected(self) -> None:
         prepared, failures = prepare_tool_calls(
             self._ctx(), [_tc("read_text_file", "{}", call_id="call\n1")]
         )
         assert prepared == []
-        assert "whitespace or control characters" in failures[0][3]
+        assert "whitespace or control characters" in failures[0].full_text
 
     def test_overlong_id_rejected(self) -> None:
         prepared, failures = prepare_tool_calls(
             self._ctx(), [_tc("read_text_file", "{}", call_id="x" * 300)]
         )
         assert prepared == []
-        assert "exceeds 256 characters" in failures[0][3]
+        assert "exceeds 256 characters" in failures[0].full_text
 
     def test_non_string_id_rejected(self) -> None:
         raw = _tc("read_text_file", "{}")
         raw["id"] = 123
         prepared, failures = prepare_tool_calls(self._ctx(), [raw])
         assert prepared == []
-        assert "must be a string" in failures[0][3]
+        assert "must be a string" in failures[0].full_text
 
     def test_fallback_id_is_valid_uuid7(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """CI runs 3.13 where uuid.uuid7 is absent; the fallback must still compose
@@ -543,7 +546,7 @@ class TestPrepareToolCallsExecutionMode:
         )
         assert prepared == []
         assert len(failures) == 1
-        text = failures[0][3]
+        text = failures[0].full_text
         assert "dry_run argument is of type str" in text
         assert "/a" not in text
 
@@ -664,11 +667,11 @@ class TestPrepareToolCallsReplayDirective:
         )
         assert prepared == []
         assert len(failures) == 1
-        assert failures[0][3].startswith(
+        assert failures[0].full_text.startswith(
             "2 replay directives match tool 'read_text_file'"
         )
-        assert first.original_call_id in failures[0][3]
-        assert second.original_call_id in failures[0][3]
+        assert first.original_call_id in failures[0].full_text
+        assert second.original_call_id in failures[0].full_text
         assert "kind=ambiguity" in caplog.text
         assert not first.consumed and not second.consumed
 

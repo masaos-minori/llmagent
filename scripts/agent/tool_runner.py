@@ -38,6 +38,7 @@ from agent.tool_exceptions import (
     IntentRecordUnavailableError,
     ToolExecutorUnavailableError,
 )
+from agent.tool_models import ToolExecutionResult
 from agent.tool_output import emit_tool_call, emit_tool_result
 from agent.tool_policy import (
     PolicyViolationError,
@@ -126,14 +127,14 @@ async def _recorded_call(
     ctx: AgentContext,
     pc: PreparedToolCall,
     guard: ToolLoopGuard,
-    collected: dict[str, tuple],
+    collected: dict[str, ToolExecutionResult],
     dispatched: set[str],
-) -> tuple[str, str, dict, str, bool, str]:
+) -> ToolExecutionResult:
     """Execute one call and record its result in *collected* the moment it exists.
 
-    A call that raises during execution is converted into the same six-field
-    error row the preparation phase produces
-    (scripts/agent/tool_preparation.py::_reject(), the _PrepFailure shape), so a
+    A call that raises during execution is converted into the same
+    `ToolExecutionResult` error row the preparation phase produces
+    (scripts/agent/tool_preparation.py::_reject()), so a
     sibling in the same group still completes and the round stays total
     (plans/done/20261023-004538_plan.md).
     mcpdl001 fail-closed denials (IntentRecordUnavailableError,
@@ -174,7 +175,14 @@ async def _recorded_call(
         llm_text = _truncate_for_llm(
             failure_text, ctx.cfg.tool.tool_result_max_llm_chars
         )
-        error_row = (pc.call_id, pc.name, pc.args, failure_text, True, llm_text)
+        error_row = ToolExecutionResult(
+            tc_id=pc.call_id,
+            name=pc.name,
+            args=pc.args,
+            full_text=failure_text,
+            is_error=True,
+            llm_text=llm_text,
+        )
         collected[pc.call_id] = error_row
         dispatched.discard(pc.call_id)
         try:
@@ -193,7 +201,7 @@ async def _run_group_calls(
     serialize: bool,
     ctx: AgentContext,
     guard: ToolLoopGuard,
-    collected: dict[str, tuple],
+    collected: dict[str, ToolExecutionResult],
     dispatched: set[str],
 ) -> None:
     """Execute one group of tool calls, sequentially when serialize=True, gathered otherwise.
@@ -374,7 +382,7 @@ async def execute_one_tool_call(
     guard: ToolLoopGuard,
     *,
     state_key: str | None = None,
-) -> tuple[str, str, dict, str, bool, str]:
+) -> ToolExecutionResult:
     """Execute and truncate one already-prepared tool call.
 
     A non-error result is recorded on *guard* when produced, before
@@ -389,7 +397,8 @@ async def execute_one_tool_call(
     row at `dispatched` for classify_stale_pending — never finalized here
     (AC-6).
 
-    Returns (tc_id, name, args, full_text, is_error, llm_text).
+    Returns a `ToolExecutionResult` (tc_id, name, args, full_text, is_error,
+    llm_text).
     Raises ToolExecutorUnavailableError when ctx.services_required.tools is None.
     Argument parsing and validation already happened in prepare_tool_calls().
     """
@@ -440,12 +449,19 @@ async def execute_one_tool_call(
 
     llm_text = _truncate_for_llm(text, ctx.cfg.tool.tool_result_max_llm_chars)
 
-    return pc.call_id, name, args, text, is_error, llm_text
+    return ToolExecutionResult(
+        tc_id=pc.call_id,
+        name=name,
+        args=args,
+        full_text=text,
+        is_error=is_error,
+        llm_text=llm_text,
+    )
 
 
 async def _collect_tool_result_msgs(
     ctx: AgentContext,
-    results: list[tuple[str, str, dict, str, bool, str]],
+    results: list[ToolExecutionResult],
     turn: int,
     out_failed_keys: set[str] | None,
 ) -> list[tuple[str, str | None, list[dict] | None, str | None]]:
@@ -456,7 +472,13 @@ async def _collect_tool_result_msgs(
     """
     tool_msgs: list[tuple[str, str | None, list[dict] | None, str | None]] = []
     turn_chars = 0
-    for tc_id, name, args, text, is_error, llm_text in results:
+    for result in results:
+        tc_id = result.tc_id
+        name = result.name
+        args = result.args
+        text = result.full_text
+        is_error = result.is_error
+        llm_text = result.llm_text
         _update_stats_for_result(ctx, name, args, is_error, out_failed_keys)
         masked = mask_args(args, ctx.cfg.tool.masked_fields)
         _log_and_emit_tool_call(turn + 1, name, masked)
@@ -537,7 +559,7 @@ async def _run_plan_batches(
     plan: ExecutionPlan,
     pc_by_id: dict[str, PreparedToolCall],
     guard: ToolLoopGuard,
-    collected: dict[str, tuple],
+    collected: dict[str, ToolExecutionResult],
     dispatched: set[str],
 ) -> None:
     """Run every batch of the plan; results land in ``collected``.
@@ -571,7 +593,7 @@ async def _execute_with_dag(
     ctx: AgentContext,
     approved_calls: list[PreparedToolCall],
     guard: ToolLoopGuard,
-    collected: dict[str, tuple],
+    collected: dict[str, ToolExecutionResult],
     force_serial: bool = False,
     dispatched: set[str] | None = None,
 ) -> None:

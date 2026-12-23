@@ -275,7 +275,7 @@ class TestDenialAuditEndToEnd:
             ),
             caplog.at_level(logging.WARNING, logger="agent.repository_gateway"),
         ):
-            _tc_id, _name, _args, _text, is_error, _llm = await execute_one_tool_call(
+            result = await execute_one_tool_call(
                 ctx,
                 PreparedToolCall(
                     call_id="call_write_file",
@@ -296,7 +296,7 @@ class TestDenialAuditEndToEnd:
                 guard,
             )
 
-        assert is_error is True
+        assert result.is_error is True
         assert executor.execute.await_count == 0
         assert len(ctx.audit.events) == 1
         record = dataclasses.asdict(ctx.audit.events[0])
@@ -332,7 +332,7 @@ class TestDenialAuditEndToEnd:
                 side_effect=PolicyViolationError("deny", "blocked"),
             ),
         ):
-            _tc_id, _name, _args, _text, is_error, _llm = await execute_one_tool_call(
+            result = await execute_one_tool_call(
                 ctx,
                 PreparedToolCall(
                     call_id="call_write_file",
@@ -353,7 +353,7 @@ class TestDenialAuditEndToEnd:
                 guard,
             )
 
-        assert is_error is True
+        assert result.is_error is True
         assert not ctx.audit.events
 
     @pytest.mark.asyncio
@@ -370,7 +370,7 @@ class TestDenialAuditEndToEnd:
             "agent.repository_gateway.classify_operation_type",
             return_value=OperationType.WRITE,
         ):
-            _tc_id, _name, _args, _text, is_error, _llm = await execute_one_tool_call(
+            result = await execute_one_tool_call(
                 ctx,
                 PreparedToolCall(
                     call_id="call_write_file",
@@ -384,7 +384,7 @@ class TestDenialAuditEndToEnd:
                 guard,
             )
 
-        assert is_error is True
+        assert result.is_error is True
         assert executor.execute.await_count == 0
         assert len(ctx.audit.events) == 1
         record = dataclasses.asdict(ctx.audit.events[0])
