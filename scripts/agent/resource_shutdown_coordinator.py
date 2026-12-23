@@ -546,16 +546,6 @@ class ResourceShutdownCoordinator:
                     reasons.append(f"http_termination: {server_key} ({outcome})")
                     outcomes.append(outcome)
 
-        # Plain-REPL session intent store (factory-wired, mcpdl001 REQ-007):
-        # closed with the other services, after turn processing settled.
-        if svc.session_intent_close is not None:
-            try:
-                svc.session_intent_close()
-            except Exception as e:  # noqa: BLE001 — shutdown path must record and continue past any store-close failure, not propagate
-                logger.error("session intent store close failed: %s", e)
-                reasons.append(_reason("intent_store_close", e))
-                other_failures += 1
-
         if reasons:
             return _StepResult(
                 termination_step_outcome(outcomes, other_failures=other_failures),

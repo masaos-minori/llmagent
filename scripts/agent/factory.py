@@ -39,7 +39,6 @@ from agent.lifecycle_router import _ServerLifecycleRouter
 from agent.repository_gateway import RepositoryGateway
 from agent.services.config_pending_state import PendingConfigState
 from agent.services.maintenance_jobs import MaintenanceJobRegistry
-from agent.workflow.state_store import StateStore
 
 if TYPE_CHECKING:
     from agent.memory.services import MemoryServices
@@ -206,8 +205,6 @@ def build_agent_context(
         memory=memory,
     )
 
-    _wire_plain_repl_intent_store(ctx)
-
 
 def _resolve_branch_for_memory() -> str:
     """Resolve the git branch for the memory layer; "" (global scope) on any failure.
@@ -300,28 +297,3 @@ def _build_memory_services(
         retriever=retriever,
         embedding_client=embed_client,
     )
-
-
-def _wire_plain_repl_intent_store(ctx: AgentContext) -> None:
-    """Wire a session-scoped tool_call_state recorder for plain-REPL sessions.
-
-    mcpdl001 REQ-007 (AC-5): tool_runner fails closed on side-effecting calls
-    whose intent row cannot be written; without this wiring every plain-REPL
-    interactive write would be denied. The pseudo task id is session-scoped
-    (Plan UNK-02 default naming; the DB session row id is not yet assigned at
-    factory time). Idempotent: only sets the recorder while it is still None.
-    workflow_engine_adapter._activate_workflow overwrites both fields when a
-    workflow task activates, so workflow sessions are unaffected.
-
-    The store instance is kept alive through its close hook on ctx.services so
-    ResourceShutdownCoordinator closes it with the other AppServices resources
-    on shutdown. Construction failures propagate — fail-closed at execution
-    time via tool_runner, not swallowed here.
-    """
-    if ctx.services is None or ctx.workflow.tool_call_recorder is not None:
-        return
-    store = StateStore(db_config=ctx.cfg.db)
-    ctx.services.session_intent_close = store.close
-    ctx.workflow.tool_call_recorder = store
-    if ctx.workflow.current_task_id is None:
-        ctx.workflow.current_task_id = f"repl-session-{uuid.uuid4()}"

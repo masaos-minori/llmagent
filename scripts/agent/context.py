@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
@@ -409,10 +408,6 @@ class AppServices:
         # Optional by design: None when use_memory_layer is false; outside the
         # required-services invariant loop above.
         self.memory: MemoryServices | None = memory
-        # Plain-REPL session intent-store close hook (mcpdl001 REQ-007), set by
-        # factory._wire_plain_repl_intent_store; closed by
-        # ResourceShutdownCoordinator with the other AppServices resources.
-        self.session_intent_close: Callable[[], None] | None = None
 
 
 # ---------------------------------------------------------------------------

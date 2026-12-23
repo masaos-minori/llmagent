@@ -113,8 +113,8 @@ Path B (five files; `AppServices` loses an attribute). Caller search at plan tim
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove wiring | In Progress | — | — |  |
-| 2 | Tests, gates, deploy hand-off | Pending | — | — | |
+| 1 | Remove wiring | Completed | — | 20261223-153404 |  |
+| 2 | Tests, gates, deploy hand-off | Completed | — | 20261223-153404 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -124,9 +124,9 @@ Path B (five files; `AppServices` loses an attribute). Caller search at plan tim
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-151619_01_scripts_agent_factory.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-151619_02_scripts_agent_context.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-151619_03_scripts_agent_resource_shutdown_coordinator.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261223-151619_01_scripts_agent_factory.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-151619_02_scripts_agent_context.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-151619_03_scripts_agent_resource_shutdown_coordinator.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
