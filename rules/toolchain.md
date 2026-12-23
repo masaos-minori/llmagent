@@ -116,10 +116,10 @@ Address high/medium severity findings before proceeding.
 ### 6. Tests (pytest)
 
 ```bash
-uv run pytest tests/<package>/test_<affected_module>.py -v    # targeted (tests mirror scripts/; see skills/python-test-and-fix/workflow.md Test structure)
+uv run pytest tests/<package>/test_<affected_module>.py -q    # targeted (tests mirror scripts/; see skills/python-test-and-fix/workflow.md Test structure)
 uv run python tools/select_cycle_tests.py            # cycle scope decision: delegates the chosen pytest run (--base, --max-age-hours, --dry-run)
 uv run pytest tests/ -n logical -m "not integration and not production_paths_allowed and not repo_scan"  # full suite (parallel); see the repo_scan note below
-uv run pytest tests/mcp_servers/mdq/test_mdq_rag_boundary.py -v     # boundary enforcement (MDQ/RAG cross-DB and agent-layer direct access)
+uv run pytest tests/mcp_servers/mdq/test_mdq_rag_boundary.py -q     # boundary enforcement (MDQ/RAG cross-DB and agent-layer direct access)
 uv run pytest -m characterization tests/ -q          # characterization suite only (see the taxonomy note below)
 uv run pytest -m contract tests/ -q                  # contract suite only (see the taxonomy note below)
 uv run python tools/check_test_taxonomy.py           # test-taxonomy gate: marker, citation, baseline

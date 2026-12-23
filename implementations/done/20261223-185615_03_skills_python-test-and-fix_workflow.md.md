@@ -52,10 +52,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-190713 | 20261223-190713 | Verified: tests/tools 3846 passed with progress-line output; summarize_pytest_failures and compare_test_baseline read a failing run; gates pass. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-190713 | 20261223-190713 | Verified: tests/tools 3846 passed with progress-line output; summarize_pytest_failures and compare_test_baseline read a failing run; gates pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-190713 | 20261223-190713 | Verified: tests/tools 3846 passed with progress-line output; summarize_pytest_failures and compare_test_baseline read a failing run; gates pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-190713 | 20261223-190713 | Verified: tests/tools 3846 passed with progress-line output; summarize_pytest_failures and compare_test_baseline read a failing run; gates pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

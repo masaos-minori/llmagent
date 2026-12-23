@@ -100,8 +100,8 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change `addopts` | Pending | — | — | |
-| 2 | Update the commands and the comment | Pending | — | — | |
+| 1 | Change `addopts` | Completed | — | 20261223-190713 |  |
+| 2 | Update the commands and the comment | Completed | — | 20261223-190713 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -111,11 +111,11 @@ Coverage baseline: N/A: no scripts/ Python target.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-185615_01_pyproject.toml.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-185615_02_rules_toolchain.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-185615_03_skills_python-test-and-fix_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-185615_04_skills_test-audit_workflow.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-185615_05_tools_check_ci_results.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-185615_01_pyproject.toml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-185615_02_rules_toolchain.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-185615_03_skills_python-test-and-fix_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-185615_04_skills_test-audit_workflow.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-185615_05_tools_check_ci_results.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

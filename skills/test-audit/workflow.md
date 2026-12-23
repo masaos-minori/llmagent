@@ -114,7 +114,7 @@ Do not enable `--reruns` (`pytest-rerunfailures`) here: a failure that passes on
 would be reported as a pass and hide the flakiness Step 4 must classify.
 
 Run pytest serially (CI itself runs `-n logical --cov`, see `.github/workflows/ci.yml`; the serial
-form is `uv run coverage run -m pytest -v tests/`, which also collects coverage): one process,
+form is `uv run coverage run -m pytest tests/`, which also collects coverage): one process,
 no `-n`. Do not add `-n` (`pytest-xdist`) in Step 3 or Step 4; it changes test ordering
 relative to the `--randomly-seed` recorded here.
 

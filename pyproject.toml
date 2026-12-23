@@ -148,7 +148,7 @@ follow_imports = "skip"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-v --tb=short"
+addopts = "--tb=short"
 asyncio_mode = "auto"
 markers = [
     "integration: integration tests that start real subprocesses (deselect with -m 'not integration')",

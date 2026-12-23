@@ -1,5 +1,5 @@
 ## Goal
-Implement REQ-001, REQ-003 of the Plan for this file.
+Implement REQ-003 of the Plan for this file.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -16,16 +16,16 @@ N/A: the Plan's Design records the choice.
 
 ## Implementation
 ### Target file
-`pyproject.toml`
+`tools/check_ci_results.py`
 
 ### Procedure
-Set the pytest `addopts` value to the short traceback option only.
+Update the comment above `_FAILED_RE` that names the old option value.
 
 ### Method
 Edit in place, smallest change.
 
 ### Details
-See the Plan's Requirements and Acceptance Criteria for REQ-001, REQ-003.
+See the Plan's Requirements and Acceptance Criteria for REQ-003.
 
 ## Compatibility considerations
 N/A: no public interface or persisted data changes.
@@ -40,7 +40,7 @@ N/A: revert the commit.
 - `uv run pytest tests/tools -n logical`
 
 ## Completion criteria
-- The validation command passes and the Plan's criteria for REQ-001, REQ-003 hold.
+- The validation command passes and the Plan's criteria for REQ-003 hold.
 
 ## Out of Scope
 - The Plan's Out-of-Scope items.
@@ -52,10 +52,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-190713 | 20261223-190713 | Verified: tests/tools 3846 passed with progress-line output; summarize_pytest_failures and compare_test_baseline read a failing run; gates pass. |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-190713 | 20261223-190713 | Verified: tests/tools 3846 passed with progress-line output; summarize_pytest_failures and compare_test_baseline read a failing run; gates pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-190713 | 20261223-190713 | Verified: tests/tools 3846 passed with progress-line output; summarize_pytest_failures and compare_test_baseline read a failing run; gates pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261223-190713 | 20261223-190713 | Verified: tests/tools 3846 passed with progress-line output; summarize_pytest_failures and compare_test_baseline read a failing run; gates pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +69,10 @@ N/A: revert the commit.
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: REQ-001, REQ-003
+- **Requirement ID**: REQ-003
 - **Source issue**: issues/20261223-174402_wfeff003_pytest-addopts-verbose.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-183009_wfeff003_pytest-addopts-verbose.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-185615
-- **Related target files**: `pyproject.toml`
+- **Related target files**: `tools/check_ci_results.py`

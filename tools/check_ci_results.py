@@ -51,7 +51,7 @@ from tools.compare_test_baseline import DEFAULT_BASELINE, BaselineError, load_ba
 _ALLOWED_VECTORS: tuple[tuple[str, str], ...] = (("run", "list"), ("run", "view"))
 _RUN_LIST_FIELDS = "databaseId,conclusion,status,createdAt,headSha,workflowName"
 # pytest's `short test summary info` line: `FAILED <nodeid> - <message>`
-# (pyproject addopts `-v --tb=short` keeps this block present and stable).
+# (`--tb=short` in the pyproject addopts keeps this block present and stable).
 _FAILED_RE = re.compile(r"^FAILED (\S+)(?: - .*)?$")
 # Per-commit mode summary lines: `FAILED|ERROR <nodeid> - <message>`.
 _SUMMARY_RE = re.compile(r"^(FAILED|ERROR) (\S+)(?: - (.*))?$")

@@ -133,10 +133,10 @@ If the failure is intermittent, run these in order (with the mirrored test path,
 clear answer. Do not use `pytest-xdist` here (it changes ordering and hides the cause):
 
 ```bash
-uv run pytest <test path> -m "not integration and not production_paths_allowed" --randomly-seed=1234 -v
-uv run pytest <test path> -m "not integration and not production_paths_allowed" --randomly-seed=0 -v
-uv run pytest <test path> -m "not integration and not production_paths_allowed" --randomly-seed=4321 -v
-uv run pytest <test path> -m "not integration and not production_paths_allowed" -p no:randomly -v      # fixed (collection) order
+uv run pytest <test path> -m "not integration and not production_paths_allowed" --randomly-seed=1234 -q
+uv run pytest <test path> -m "not integration and not production_paths_allowed" --randomly-seed=0 -q
+uv run pytest <test path> -m "not integration and not production_paths_allowed" --randomly-seed=4321 -q
+uv run pytest <test path> -m "not integration and not production_paths_allowed" -p no:randomly -q      # fixed (collection) order
 ```
 
 Each seed fixes one order: a failure for some seeds only is an ordering dependency; a
@@ -153,7 +153,7 @@ failing test's package directory — and widen to `tests/` only if the order tha
 packages):
 
 ```bash
-uv run pytest <package dir> -m "not integration and not production_paths_allowed" --randomly-seed=last -v   # replay last failing order
+uv run pytest <package dir> -m "not integration and not production_paths_allowed" --randomly-seed=last -q   # replay last failing order
 uv run pytest <package dir> -m "not integration and not production_paths_allowed" -p no:randomly            # disable to see if it disappears
 ```
 
