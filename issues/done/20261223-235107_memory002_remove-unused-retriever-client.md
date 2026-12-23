@@ -1,41 +1,41 @@
-# Remove the unused disabled_code tool filter
+# Remove the write-only retriever embedding client
 
 ## Priority
 Low
 
 ## Summary
-The `disabled_code` query filter of `/v1/tools` has no caller outside tests.
+`HybridRetriever.embed_client` is assigned and never read.
 
 ## Background
-- `rg -n disabled_code scripts/agent scripts/shared config deploy` finds no client use.
+- `rg -n 'retriever\.embed_client|\.embed_client\b' scripts tests` finds only the assignment.
 
 ## Problem
-Unused API parameter in every server.
+Dead constructor parameter.
 
 ## Reason for Change
 The owner asked to remove unused and backward-compatibility-only code and to keep the documentation in step.
 
 ## Implementation Intent
-Delete the parameter and filter; keep `include_disabled`.
+Remove the parameter, attribute, and factory argument.
 
 ## Target Files or Areas
-- `scripts/mcp_servers/`
+- `scripts/agent/memory/retriever.py`
+- `scripts/agent/factory.py`
 
 ## Required Changes
-- Remove the parameter from the response builder and all handlers.
-- Update the endpoint tests and documents.
+- Remove them, and the `EmbeddingClient` import that `retriever.py` then no longer needs.
 
 ## Constraints
 - Keep observable behavior other than what Required Changes names.
 
 ## Acceptance Criteria
-- No `disabled_code` query parameter remains.
+- No reference remains.
 
 ## Testing Expectations
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Update `docs/22_mcp/`.
+None: the generated memory reference lists `HybridRetriever` without its constructor signature.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
@@ -55,5 +55,5 @@ Re-verify every unused claim with a repository-wide search, including mock patch
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
-- **Generated at**: 20261223-235343
-- **Related target files**: `scripts/mcp_servers/`
+- **Generated at**: 20261223-235107
+- **Related target files**: `scripts/agent/memory/retriever.py`, `scripts/agent/factory.py`

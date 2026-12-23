@@ -24,8 +24,8 @@ Return the mapped rows directly and delete the filter. Keep the safety property 
 - `scripts/agent/workflow/workflow_engine.py`
 
 ## Required Changes
-- Delete the three symbols and fix the docstrings.
-- Replace the helper tests with a query-level test.
+- Delete the three symbols and fix the docstrings in `tool_call_state_ops.py`, `mcp_call_recovery.py`, and `workflow_engine.py`.
+- Remove the two helper-only tests; keep the existing query-level tests in `test_workflow_state_store.py`, which already assert that an `outcome_unknown` row yields no directive.
 
 ## Constraints
 - Keep observable behavior other than what Required Changes names.

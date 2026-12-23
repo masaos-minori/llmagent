@@ -31,7 +31,10 @@ Merge each into its importer. The owner's 2026-12-23 instruction to merge small 
 
 ## Required Changes
 - Merge and delete the four modules.
-- Retarget test imports and update the ADR inventory, including the stale rows.
+- Point the shell tool source in `tools/_contract_manifests.py` at `shell_server.py`.
+- Keep `shell_server.py` inside the static `inputSchema` scan of `tests/mcp_servers/test_input_schema_source.py`.
+- Retarget test imports, drop the two docstring baseline rows, and update the ADR inventory.
+- Amend the rule in `mcp_07` that tool lists live in `*_tools.py` modules.
 
 ## Constraints
 - If a merge would create an import cycle or breach the module size limit, skip it and record why.
@@ -43,7 +46,7 @@ Merge each into its importer. The owner's 2026-12-23 instruction to merge small 
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Update `docs/22_mcp/`, ADR-019, and generated references.
+Update `mcp_07`, `mcp_04_04`, and ADR-019. The generated tool matrix scans whole server directories and is unaffected.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.

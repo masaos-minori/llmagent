@@ -46,7 +46,7 @@ Update `docs/22_mcp/mcp_02_*`.
 N/A: none
 
 ## Unresolved Questions
-N/A: none
+Verification 2026-12-24: not recommended, no Plan. The gate rule already lives once in `enforce_posture_gate`; each wrapper is a one-line binding of the module's posture, logger, and label. A base-class replacement still needs each server to supply those three values, and it replaces the fail-closed rule for a module without a gate across a dozen test files, for no behavior or size gain worth that risk.
 
 ## AI Implementation Instruction
 Re-verify every unused claim with a repository-wide search, including mock patch strings, before removing anything. Make the smallest change.

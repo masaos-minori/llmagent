@@ -1,48 +1,47 @@
-# Remove unused startup-flow extension points
+# Read the session vector mode directly
 
 ## Priority
 Low
 
 ## Summary
-The startup flow defines hooks and stages that no server uses.
+Fallbacks treat a missing `session_vector_enabled` as enabled to suit test doubles.
 
 ## Background
-- Server modules pass only `declared_tools` and `server_checks`; three stages are never executed and `StageOutcome` is local.
+- `DbConfig` declares the field and `SQLiteHelper` has the property; `_vector_enabled` and `getattr` calls keep the pre-mode behavior for doubles.
 
 ## Problem
-Unused surface in the security startup flow.
+A compatibility fallback in production code.
 
 ## Reason for Change
 The owner asked to remove unused and backward-compatibility-only code and to keep the documentation in step.
 
 ## Implementation Intent
-Keep the common checks and `server_checks`; drop the rest.
+Read the attribute directly. No test double needs a change: `DbConfig` declares the field, and the connection doubles in the write tests are `MagicMock` objects.
 
 ## Target Files or Areas
-- `scripts/shared/security/startup_flow.py`
+- `scripts/agent/memory/retriever.py`
+- `scripts/agent/memory/write_ops.py`
 
 ## Required Changes
-- Remove the unused hooks, the unused parameter, stages, and result type.
-- Keep the posture policy version field.
-- Update the stage-order test.
+- Replace the fallbacks and delete the helper.
 
 ## Constraints
 - Keep observable behavior other than what Required Changes names.
 
 ## Acceptance Criteria
-- Gate outcomes are unchanged for every server.
+- No `getattr` fallback for the mode remains.
 
 ## Testing Expectations
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-None found.
+None.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
 
 ## Dependencies
-N/A: none
+Shares files with memory002 and memory003.
 
 ## Unresolved Questions
 N/A: none
@@ -56,5 +55,5 @@ Re-verify every unused claim with a repository-wide search, including mock patch
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
-- **Generated at**: 20261223-235342
-- **Related target files**: `scripts/shared/security/startup_flow.py`
+- **Generated at**: 20261223-235110
+- **Related target files**: `scripts/agent/memory/retriever.py`, `scripts/agent/memory/write_ops.py`

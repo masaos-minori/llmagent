@@ -1,41 +1,43 @@
-# Remove the write-only retriever embedding client
+# Remove snippet rejection state that cannot occur
 
 ## Priority
 Low
 
 ## Summary
-`HybridRetriever.embed_client` is assigned and never read.
+`FilteredSnippet` allows a missing text and a reason that are never produced.
 
 ## Background
-- `rg -n 'retriever\.embed_client|\.embed_client\b' scripts tests` finds only the assignment.
+- The only constructor always passes a string and no reason; no memory code reads the reason.
 
 ## Problem
-Dead constructor parameter.
+Callers carry branches for an impossible state.
 
 ## Reason for Change
 The owner asked to remove unused and backward-compatibility-only code and to keep the documentation in step.
 
 ## Implementation Intent
-Remove the parameter, attribute, and factory argument.
+Make the text required, drop the reason and the two None branches.
 
 ## Target Files or Areas
-- `scripts/agent/memory/retriever.py`
-- `scripts/agent/factory.py`
+- `scripts/agent/memory/snippet_filter.py`
+- `scripts/agent/memory/extract.py`
+- `scripts/agent/memory/injection.py`
 
 ## Required Changes
-- Remove them and regenerate the memory reference.
+- Tighten the type, remove `reason` and the two None branches.
+- Correct the `filter_pii` docstring and the extraction docstring that mention rejected or refused snippets.
 
 ## Constraints
 - Keep observable behavior other than what Required Changes names.
 
 ## Acceptance Criteria
-- No reference remains.
+- mypy passes and no `reason` field remains.
 
 ## Testing Expectations
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Generated reference.
+None: the generated memory reference shows only class and function names that do not change.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
@@ -55,5 +57,5 @@ Re-verify every unused claim with a repository-wide search, including mock patch
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
-- **Generated at**: 20261223-235107
-- **Related target files**: `scripts/agent/memory/retriever.py`, `scripts/agent/factory.py`
+- **Generated at**: 20261223-235109
+- **Related target files**: `scripts/agent/memory/snippet_filter.py`, `scripts/agent/memory/extract.py`, `scripts/agent/memory/injection.py`

@@ -29,7 +29,8 @@ Drop the re-exports, move the count query into `task_ops`, and correct the comme
 
 ## Required Changes
 - Remove the re-exports and the wrapper.
-- Fix the comment and add the two deploy launch paths to the ADR note.
+- Add `get_execute_attempt_count` to `task_ops`, then refresh the agent API manifest and generated reference.
+- Fix the comment, and record in ADR-019 that `deploy/start_agent.sh` and `deploy/setup_services.sh` also launch `agent.workflow.validate`.
 
 ## Constraints
 - `workflow/validate.py` stays: it is a `python -m` entry point used by deploy scripts.
@@ -41,7 +42,7 @@ Drop the re-exports, move the count query into `task_ops`, and correct the comme
 - Targeted tests of the changed modules, the full suite, ruff, mypy, and lint-imports.
 
 ## Documentation Impact
-Regenerate the reference.
+ADR-019 note and the regenerated subpackage reference.
 
 ## Out of Scope
 - Behavior changes not named in Required Changes.
