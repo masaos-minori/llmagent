@@ -1,9 +1,9 @@
 ## Goal
-- Modify the generated block by regenerating it.
+- Delete the module.
 
 ## Scope
 **Release unit**: models-merge
-- One file: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`.
+- One file: `scripts/agent/commands/models.py`.
 
 ## Assumptions
 - The cmdref002 Plan lands first, so the moved class has no `rag_db_configured` field.
@@ -22,14 +22,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
+`scripts/agent/commands/models.py`
 ### Procedure
-- Run `tools/generate_reference_table.py --manifests` for `registry/manifests/agent_api.yaml` and `docs/23_agent/agent_14_reference-api-subpackages-generated.md` (REQ-002).
+- Delete `scripts/agent/commands/models.py` (REQ-001).
 ### Method
-- It lists symbols under the removed path.
+- Its only content moves.
 ### Details
-- It lists symbols under the removed path.
-- `REQ-002`: The manifest and the generated reference table are regenerated, not hand-edited, and the docstring baseline row is removed.
+- Its only content moves.
+- `REQ-001`: `StatsViewModel` is defined in `cmd_config_stats.py` with unchanged fields and defaults, and `models.py` no longer exists.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -41,10 +41,16 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `uv run python tools/run_validation_gates.py` passes.
+- `uv run pytest tests/agent/commands`
+- `uv run python tools/generate_reference_table.py --check`
+- `uv run python tools/check_module_size.py`
+- `uv run ruff check scripts/ tests/`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`
+- `PYTHONPATH=scripts uv run lint-imports`
+- `rules/toolchain.md` section 7
+- `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-2` (REQ-002): `tools/generate_reference_table.py --check` reports no drift and `tools/check_docstrings.py` passes.
+- `AC-1` (REQ-001): `rg -n "commands\.models" scripts tests tools` prints nothing and `StatsViewModel` is defined in `cmd_config_stats.py`.
 
 ## Out of Scope
 - Changing fields or behavior, other ADR-019 candidates, and editing the dated ADR-019 inventory (ADR-019 records each merge by its own plan and procedure).
@@ -54,8 +60,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-153445 | 20261223-153445 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-153445 | 20261223-153445 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-153445 | 20261223-153445 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -69,10 +76,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-002`
+- **Requirement ID**: `REQ-001`
 - **Source issue**: issues/20261223-003827_cmdref007_merge-commands-models-module.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-025344_cmdref007_merge-commands-models-module.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-151656
-- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`
+- **Related target files**: `scripts/agent/commands/models.py`

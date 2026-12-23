@@ -1,9 +1,9 @@
 ## Goal
-- Modify the manifest by regenerating it.
+- Modify the generated block by regenerating it.
 
 ## Scope
 **Release unit**: models-merge
-- One file: `registry/manifests/agent_api.yaml`.
+- One file: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`.
 
 ## Assumptions
 - The cmdref002 Plan lands first, so the moved class has no `rag_db_configured` field.
@@ -22,7 +22,7 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`registry/manifests/agent_api.yaml`
+`docs/23_agent/agent_14_reference-api-subpackages-generated.md`
 ### Procedure
 - Run `tools/generate_reference_table.py --manifests` for `registry/manifests/agent_api.yaml` and `docs/23_agent/agent_14_reference-api-subpackages-generated.md` (REQ-002).
 ### Method
@@ -54,8 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-153445 | 20261223-153445 | Implemented; validation gates and tests passed |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-153445 | 20261223-153445 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,4 +75,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-025344_cmdref007_merge-commands-models-module.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-151656
-- **Related target files**: `registry/manifests/agent_api.yaml`
+- **Related target files**: `docs/23_agent/agent_14_reference-api-subpackages-generated.md`

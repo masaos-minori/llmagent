@@ -38,6 +38,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 
 | File | Class/Function | Signature | Summary |
 |---|---|---|---|
+| `scripts/agent/commands/cmd_config_stats.py` | `StatsViewModel` | `class StatsViewModel` | Aggregated statistics from an active agent session. |
 | `scripts/agent/commands/cmd_mcp.py` | `llm_visible_tool_count` | `def llm_visible_tool_count(diag_rows) -> int` | Return how many diagnostics rows are visible to the LLM (a truthy ``enabled_for_llm``). |
 | `scripts/agent/commands/command_defs.py` | `ArgSpec` | `class ArgSpec` | One argument of a command or subcommand. |
 |  | `format_usage` | `def format_usage(command, subcommand, args) -> str` | Return the usage line, e.g. "/session list [n]". |
@@ -50,7 +51,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `UnknownSubcommandError` | `class UnknownSubcommandError` | Raised when a slash-command subcommand name is not recognized. |
 | `scripts/agent/commands/maintenance_job_runner.py` | `MaintenanceJobRunner` | `class MaintenanceJobRunner` | Register, approve, run, and report one maintenance job. |
 | `scripts/agent/commands/mixin_base.py` | `MixinBase` | `class MixinBase` | Shared annotation base for CommandRegistry mixins. |
-| `scripts/agent/commands/models.py` | `StatsViewModel` | `class StatsViewModel` | Aggregated statistics from an active agent session. |
 | `scripts/agent/commands/registry.py` | `CommandRegistry` | `class CommandRegistry` | Slash-command dispatcher for AgentREPL. |
 | `scripts/agent/commands/session_title.py` | `SessionTitleGen` | `class SessionTitleGen` | Handles session title generation (LLM-based with fallback). |
 | `scripts/agent/commands/token_display.py` | `TokenDisplay` | `class TokenDisplay` | Provides token count display methods. |

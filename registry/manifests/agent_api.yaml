@@ -50,6 +50,11 @@ entries:
   signature: class CLIView
   summary: 'Manages terminal output: readline history, tab completion, and progress
     status line.'
+- file: scripts/agent/commands/cmd_config_stats.py
+  kind: class
+  name: StatsViewModel
+  signature: class StatsViewModel
+  summary: Aggregated statistics from an active agent session.
 - file: scripts/agent/commands/cmd_mcp.py
   kind: function
   name: llm_visible_tool_count
@@ -111,11 +116,6 @@ entries:
   name: MixinBase
   signature: class MixinBase
   summary: Shared annotation base for CommandRegistry mixins.
-- file: scripts/agent/commands/models.py
-  kind: class
-  name: StatsViewModel
-  signature: class StatsViewModel
-  summary: Aggregated statistics from an active agent session.
 - file: scripts/agent/commands/registry.py
   kind: class
   name: CommandRegistry

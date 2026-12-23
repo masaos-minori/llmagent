@@ -1,9 +1,9 @@
 ## Goal
-- Modify: remove the row of the deleted module.
+- Modify the manifest by regenerating it.
 
 ## Scope
 **Release unit**: models-merge
-- One file: `tools/check_docstrings_baseline.txt`.
+- One file: `registry/manifests/agent_api.yaml`.
 
 ## Assumptions
 - The cmdref002 Plan lands first, so the moved class has no `rag_db_configured` field.
@@ -22,13 +22,13 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`tools/check_docstrings_baseline.txt`
+`registry/manifests/agent_api.yaml`
 ### Procedure
-- Remove the row from `tools/check_docstrings_baseline.txt` (REQ-002).
+- Run `tools/generate_reference_table.py --manifests` for `registry/manifests/agent_api.yaml` and `docs/23_agent/agent_14_reference-api-subpackages-generated.md` (REQ-002).
 ### Method
-- A row for a missing file is stale.
+- It lists symbols under the removed path.
 ### Details
-- A row for a missing file is stale.
+- It lists symbols under the removed path.
 - `REQ-002`: The manifest and the generated reference table are regenerated, not hand-edited, and the docstring baseline row is removed.
 
 ## Compatibility considerations
@@ -41,13 +41,7 @@ N/A: no new input or privilege
 N/A: revert the commit
 
 ## Validation plan
-- `uv run pytest tests/agent/commands`
-- `uv run python tools/generate_reference_table.py --check`
-- `uv run python tools/check_module_size.py`
-- `uv run ruff check scripts/ tests/`; `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`
-- `PYTHONPATH=scripts uv run lint-imports`
-- `rules/toolchain.md` section 7
-- `uv run python tools/run_validation_gates.py`
+- `uv run python tools/run_validation_gates.py` passes.
 
 ## Completion criteria
 - `AC-2` (REQ-002): `tools/generate_reference_table.py --check` reports no drift and `tools/check_docstrings.py` passes.
@@ -60,9 +54,8 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-153445 | 20261223-153445 | Implemented; validation gates and tests passed |
+| 2 | Run the documentation checkers (`uv run python tools/run_validation_gates.py`) | Completed | 20261223-153445 | 20261223-153445 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -82,4 +75,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-025344_cmdref007_merge-commands-models-module.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-151656
-- **Related target files**: `tools/check_docstrings_baseline.txt`
+- **Related target files**: `registry/manifests/agent_api.yaml`

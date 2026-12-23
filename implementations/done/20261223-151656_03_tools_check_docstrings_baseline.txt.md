@@ -1,9 +1,9 @@
 ## Goal
-- Delete the module.
+- Modify: remove the row of the deleted module.
 
 ## Scope
 **Release unit**: models-merge
-- One file: `scripts/agent/commands/models.py`.
+- One file: `tools/check_docstrings_baseline.txt`.
 
 ## Assumptions
 - The cmdref002 Plan lands first, so the moved class has no `rag_db_configured` field.
@@ -22,14 +22,14 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/agent/commands/models.py`
+`tools/check_docstrings_baseline.txt`
 ### Procedure
-- Delete `scripts/agent/commands/models.py` (REQ-001).
+- Remove the row from `tools/check_docstrings_baseline.txt` (REQ-002).
 ### Method
-- Its only content moves.
+- A row for a missing file is stale.
 ### Details
-- Its only content moves.
-- `REQ-001`: `StatsViewModel` is defined in `cmd_config_stats.py` with unchanged fields and defaults, and `models.py` no longer exists.
+- A row for a missing file is stale.
+- `REQ-002`: The manifest and the generated reference table are regenerated, not hand-edited, and the docstring baseline row is removed.
 
 ## Compatibility considerations
 N/A: no public interface change
@@ -50,7 +50,7 @@ N/A: revert the commit
 - `uv run python tools/run_validation_gates.py`
 
 ## Completion criteria
-- `AC-1` (REQ-001): `rg -n "commands\.models" scripts tests tools` prints nothing and `StatsViewModel` is defined in `cmd_config_stats.py`.
+- `AC-2` (REQ-002): `tools/generate_reference_table.py --check` reports no drift and `tools/check_docstrings.py` passes.
 
 ## Out of Scope
 - Changing fields or behavior, other ADR-019 candidates, and editing the dated ADR-019 inventory (ADR-019 records each merge by its own plan and procedure).
@@ -60,9 +60,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-153445 | 20261223-153445 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-153445 | 20261223-153445 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-153445 | 20261223-153445 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -76,10 +76,10 @@ N/A: revert the commit
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
-- **Requirement ID**: `REQ-001`
+- **Requirement ID**: `REQ-002`
 - **Source issue**: issues/20261223-003827_cmdref007_merge-commands-models-module.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: plans/20261223-025344_cmdref007_merge-commands-models-module.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-151656
-- **Related target files**: `scripts/agent/commands/models.py`
+- **Related target files**: `tools/check_docstrings_baseline.txt`

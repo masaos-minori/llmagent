@@ -118,8 +118,8 @@ Consumer scan (`rg`, checked in Step 3): the importer (target row), the manifest
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move StatsViewModel | In Progress | — | — |  |
-| 2 | Regenerate and verify | Pending | — | — | |
+| 1 | Move StatsViewModel | Completed | — | 20261223-153445 |  |
+| 2 | Regenerate and verify | Completed | — | 20261223-153445 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -129,11 +129,11 @@ Consumer scan (`rg`, checked in Step 3): the importer (target row), the manifest
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261223-151656_01_scripts_agent_commands_cmd_config_stats.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261223-151656_02_scripts_agent_commands_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-151656_03_tools_check_docstrings_baseline.txt.md | 1 | Procedure | Pending | — | — |
-| implementations/20261223-151656_04_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261223-151656_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261223-151656_01_scripts_agent_commands_cmd_config_stats.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261223-151656_02_scripts_agent_commands_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-151656_03_tools_check_docstrings_baseline.txt.md | 1 | Procedure | Completed | — | — |
+| implementations/20261223-151656_04_registry_manifests_agent_api.yaml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261223-151656_05_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

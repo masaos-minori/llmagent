@@ -13,10 +13,10 @@ Import from here:  from agent.commands.cmd_config_stats import _ConfigStatsMixin
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from agent.commands.mixin_base import MixinBase
-from agent.commands.models import StatsViewModel
 from agent.memory.services import MemoryCounters
 from agent.services.context_view import _int_safe, format_repository_context_status
 
@@ -24,6 +24,29 @@ if TYPE_CHECKING:
     from agent.context import AgentContext
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class StatsViewModel:
+    """Aggregated statistics from an active agent session."""
+
+    session_id: str
+    turns: int
+    tool_calls: int
+    tool_errors: int
+    llm_reconnects: int
+    llm_heartbeat_timeouts: int
+    llm_partial_completions: int
+    llm_parse_errors: int
+    compress_count: int
+    fallback_truncate_count: int
+    memory_mode: str | None = None
+    memory_circuit_open: bool = False
+    memory_fts_fallback_count: int = 0
+    memory_embed_skip_count: int = 0
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    debug_mode: bool = False
 
 
 def _memory_counters(ctx: AgentContext) -> MemoryCounters | None:

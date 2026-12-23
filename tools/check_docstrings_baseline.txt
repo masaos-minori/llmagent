@@ -14,7 +14,6 @@ agent/commands/command_defs.py	empty description
 agent/commands/command_defs_list.py	empty description
 agent/commands/exceptions.py	missing separator
 agent/commands/mixin_base.py	missing separator
-agent/commands/models.py	missing separator
 agent/commands/registry.py	empty description
 agent/commands/utils.py	missing separator
 agent/config_builders.py	missing separator
