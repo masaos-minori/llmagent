@@ -1,8 +1,8 @@
 """
 tests/test_tool_approval_preflight.py
-Unit tests for check_approval() flows, audit logging, tool execution, and approval checks.
+Unit tests for _decide_approval() flows, audit logging, tool execution, and approval checks.
 
-Covers check_approval(), _audit_approval(), _audit_tool_exec(),
+Covers _decide_approval(), _audit_approval(), _audit_tool_exec(),
 execute_one_tool_call(), and run_approval_checks().
 """
 
@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from agent.config_builders import build_agent_config
 from agent.config_dataclasses import AgentConfig, ToolConfig
-from agent.tool_approval import _GRANT_TTL_SECONDS, check_approval, run_approval_checks
+from agent.tool_approval import _GRANT_TTL_SECONDS, run_approval_checks
 from agent.tool_audit import audit_approval as _audit_approval
 from agent.tool_audit import audit_tool_exec as _audit_tool_exec
 from agent.tool_enums import ApprovalDecisionType
@@ -53,6 +53,7 @@ from shared.http_transport import _validate_reported_code
 from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolCallResult, ToolExecutionContext
 
+from tests.agent._approval_decision import approval_allows
 from tests.agent._config_test_defaults import (
     ALL_TOOL_NAMES,
     PERMISSIVE_ALLOWED_ROOT,
@@ -118,7 +119,7 @@ def _make_ctx(cfg: AgentConfig | None = None) -> MagicMock:
     return ctx
 
 
-# ── check_approval() ─────────────────────────────────────────────────────────
+# ── _decide_approval() ─────────────────────────────────────────────────────────
 
 
 class TestCheckApproval:
@@ -126,7 +127,7 @@ class TestCheckApproval:
     async def test_none_risk_auto_approved(self) -> None:
         ctx = _make_ctx()
         with patch("builtins.input") as mock_input:
-            result = await check_approval(ctx, "list_directory", {"path": "/tmp"})
+            result = await approval_allows(ctx, "list_directory", {"path": "/tmp"})
         assert result is True
         mock_input.assert_not_called()
 
@@ -145,7 +146,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
-            result = await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+            result = await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
         assert result is True
 
     @pytest.mark.asyncio
@@ -163,7 +164,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="n")
         ):
-            result = await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+            result = await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
         assert result is False
 
     @pytest.mark.asyncio
@@ -181,7 +182,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="yes")
         ):
-            result = await check_approval(ctx, "shell_run", {"command": "rm /tmp/x"})
+            result = await approval_allows(ctx, "shell_run", {"command": "rm /tmp/x"})
         assert result is True
 
     @pytest.mark.asyncio
@@ -200,7 +201,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
-            result = await check_approval(ctx, "shell_run", {"command": "rm /tmp/x"})
+            result = await approval_allows(ctx, "shell_run", {"command": "rm /tmp/x"})
         assert result is False
 
     @pytest.mark.asyncio
@@ -219,7 +220,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
-            await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+            await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
         assert len(audit.events) == 1
         logged = dataclasses.asdict(audit.events[0])
         assert logged["event_type"] == "tool_approval"
@@ -241,7 +242,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="n")
         ):
-            await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+            await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
         logged = dataclasses.asdict(audit.events[0])
         assert logged["details_json"]["decision"] == "denied"
 
@@ -250,7 +251,7 @@ class TestCheckApproval:
         ctx = _make_ctx()
         audit = attach_audit(ctx)
         with patch("builtins.input"):
-            await check_approval(ctx, "list_directory", {})
+            await approval_allows(ctx, "list_directory", {})
         logged = dataclasses.asdict(audit.events[0])
         assert logged["details_json"]["decision"] == "auto"
 
@@ -274,7 +275,7 @@ class TestCheckApproval:
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
             with pytest.raises(AuditUnavailableError):
-                await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+                await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
 
     @pytest.mark.asyncio
     async def test_medium_risk_input_with_whitespace_approved(self) -> None:
@@ -282,7 +283,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value=" y ")
         ):
-            result = await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+            result = await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
         assert result is True
 
     @pytest.mark.asyncio
@@ -300,7 +301,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="")
         ):
-            result = await check_approval(ctx, "shell_run", {"command": "rm /tmp/x"})
+            result = await approval_allows(ctx, "shell_run", {"command": "rm /tmp/x"})
         assert result is False
 
     @pytest.mark.asyncio
@@ -318,7 +319,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value=" yes ")
         ):
-            result = await check_approval(ctx, "shell_run", {"command": "rm /tmp/x"})
+            result = await approval_allows(ctx, "shell_run", {"command": "rm /tmp/x"})
         assert result is True
 
     @pytest.mark.asyncio
@@ -339,7 +340,7 @@ class TestCheckApproval:
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
             with pytest.raises(RuntimeError, match="audit error"):
-                await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+                await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
 
     @pytest.mark.asyncio
     async def test_medium_risk_uppercase_y_approved(self) -> None:
@@ -356,7 +357,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="Y")
         ):
-            result = await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+            result = await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
         assert result is True
 
     @pytest.mark.asyncio
@@ -374,7 +375,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="YES")
         ):
-            result = await check_approval(ctx, "shell_run", {"command": "rm /tmp/x"})
+            result = await approval_allows(ctx, "shell_run", {"command": "rm /tmp/x"})
         assert result is True
 
     @pytest.mark.asyncio
@@ -383,7 +384,7 @@ class TestCheckApproval:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="yes")
         ):
-            result = await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+            result = await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
         assert result is False
 
 
@@ -535,7 +536,7 @@ class TestAuditApproval:
         assert json.loads(event["details_json"]["resource_scope"])["repo"] == "r"
 
 
-# ── check_approval() dry_run flow ─────────────────────────────────────────────
+# ── _decide_approval() dry_run flow ─────────────────────────────────────────────
 
 
 class TestCheckApprovalDryRun:
@@ -561,7 +562,7 @@ class TestCheckApprovalDryRun:
                 "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
             ),
         ):
-            result = await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+            result = await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
 
         assert result is True
         combined = " ".join(printed)
@@ -590,7 +591,7 @@ class TestCheckApprovalDryRun:
                 "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
             ),
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, "delete_directory", {"path": "/tmp/newdir"}
             )
 
@@ -609,7 +610,7 @@ class TestCheckApprovalDryRun:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, "rag_delete_document", {"doc_id": "doc-1"}
             )
 
@@ -658,7 +659,7 @@ class TestCheckApprovalDryRun:
                 "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
             ),
         ):
-            result = await check_approval(ctx, "git_pull", args)
+            result = await approval_allows(ctx, "git_pull", args)
 
         assert result is True
         # The declaration is read through the registry, so this is the capability as shipped.
@@ -693,7 +694,7 @@ class TestCheckApprovalDryRun:
                 "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
             ),
         ):
-            result = await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+            result = await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
 
         assert result is True  # approval still proceeds
 
@@ -719,7 +720,7 @@ class TestCheckApprovalDryRun:
                 "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
             ),
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, "delete_directory", {"path": "/tmp/newdir"}
             )
 
@@ -754,7 +755,7 @@ class TestCheckApprovalDryRun:
             ),
         ):
             assert (
-                await check_approval(ctx, "delete_directory", {"path": "/tmp/newdir"})
+                await approval_allows(ctx, "delete_directory", {"path": "/tmp/newdir"})
                 is True
             )
 
@@ -796,7 +797,7 @@ class TestCheckApprovalDryRun:
             # A non-high-risk branch keeps the tier base at medium, so the "y" answer
             # is accepted; `main` would escalate to HIGH and require the full word "yes"
             # (plan 20261126-073010, REQ-001 branch-key declaration).
-            result = await check_approval(
+            result = await approval_allows(
                 ctx,
                 "github_push_files",
                 {"owner": "octocat", "repo": "hello-world", "branch": "feature/x"},
@@ -821,7 +822,7 @@ class TestCheckApprovalDryRun:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
-            await check_approval(
+            await approval_allows(
                 ctx,
                 "github_get_issue",
                 {"owner": "octocat", "repo": "hello-world", "issue_number": "1"},
@@ -833,7 +834,7 @@ class TestCheckApprovalDryRun:
     async def test_dry_run_performs_no_downstream_mutation(self) -> None:
         """A pre-approval dry_run=True invocation must not mutate downstream.
 
-        Locks the no-op contract end-to-end through check_approval: the fake
+        Locks the no-op contract end-to-end through _decide_approval: the fake
         executor records any call that would mutate, and asserts none occurs
         when dry_run=True.
         """
@@ -865,7 +866,7 @@ class TestCheckApprovalDryRun:
                 "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
             ),
         ):
-            result = await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
+            result = await approval_allows(ctx, "delete_file", {"path": "/tmp/f.txt"})
 
         assert result is True
         ctx.services_required.tools.execute.assert_awaited_once()
@@ -1005,7 +1006,7 @@ class TestCheckApprovalShellRunPreviewDenial:
                 "agent.tool_approval._approval_read", new=AsyncMock(return_value="yes")
             ),
         ):
-            decision = await check_approval(
+            decision = await approval_allows(
                 ctx, "shell_run", {"argv": list(req.argv), "cwd": req.cwd}
             )
 
@@ -1042,7 +1043,7 @@ class TestCheckApprovalShellRunPreviewDenial:
                 "agent.tool_approval._approval_read", new=AsyncMock(return_value="yes")
             ),
         ):
-            decision = await check_approval(
+            decision = await approval_allows(
                 ctx, "shell_run", {"argv": list(req.argv), "cwd": req.cwd}
             )
 
@@ -1361,24 +1362,6 @@ class TestRunApprovalChecks:
         assert is_plan_mode_blocked(cfg, "read_text_file", reg) is False
 
     @pytest.mark.asyncio
-    async def test_gateway_bypass_gap_resolved(self) -> None:
-        """Verify the gateway-bypass gap is resolved via documentation.
-
-        When ctx.services_required.gateway is None, no tools are available
-        for execution. The fallback to ctx.services_required.tools.execute()
-        is a no-op because tools.execute() will raise an error if no tools
-        are registered. This is intentional — it prevents unauthorized tool
-        access while allowing the system to handle edge cases gracefully.
-        """
-        ctx = _make_ctx()
-        ctx.gateway = None
-        with patch.object(
-            ctx.services_required.tools, "execute", side_effect=RuntimeError("no tools")
-        ):
-            with pytest.raises(RuntimeError, match="no tools"):
-                await ctx.services_required.tools.execute("write_tool", {})
-
-    @pytest.mark.asyncio
     async def test_approval_flow_preflight_gate_fires(self) -> None:
         """Preflight gate should fire during approval flow."""
         cfg = _make_cfg(
@@ -1420,23 +1403,6 @@ class TestRunApprovalChecks:
                 {"owner": "owner", "repo": "unauthorized-repo"},
                 _make_reg(),
             )
-
-    def test_t04_gateway_bypass_gap_resolved(self):
-        """T-04: Gateway-bypass path in tool_runner.py is either fixed or documented as safe.
-
-        When gateway is None, the preflight check must fire for non-READ operations
-        to prevent unauthorized execution. This test verifies the policy layer
-        correctly denies unauthorized operations even without a gateway.
-        """
-        # Non-READ operation without gateway should be denied by preflight
-        cfg = _make_cfg(allowed_tools=["read_text_file"])
-        with pytest.raises(PolicyViolationError) as exc_info:
-            check_preflight(cfg, "write_file", {}, _make_reg())
-        assert exc_info.value.audit_decision == "denied_allowed_tools"
-
-        # READ operation should still pass (per REQ-09 exemption)
-        cfg = _make_cfg(allowed_tools=["read_text_file"])
-        check_preflight(cfg, "read_text_file", {"path": "/tmp/f"}, _make_reg())
 
     def test_t06_read_remains_exempt(self):
         """T-06: READ operations remain preflight-exempt."""
@@ -1491,7 +1457,7 @@ class TestRunApprovalChecks:
 
 
 class TestApprovalPreflightDeclaredPathKeys:
-    """REQ-003 (pathkeys001): check_approval threads the runtime registry into
+    """REQ-003 (pathkeys001): _decide_approval threads the runtime registry into
     check_preflight so declared resource_scope_keys and list elements are checked
     at the middleware call site. The registry is seeded from the producers'
     declarations (read_multiple_files scopes on "paths")."""
@@ -1504,7 +1470,7 @@ class TestApprovalPreflightDeclaredPathKeys:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, "read_multiple_files", {"paths": ["/tmp/in", "/etc/shadow"]}
             )
         assert result is False
@@ -1526,7 +1492,7 @@ class TestApprovalPreflightDeclaredPathKeys:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, "read_multiple_files", {"paths": ["/tmp/a", "/tmp/b"]}
             )
         assert result is True

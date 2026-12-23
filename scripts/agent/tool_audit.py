@@ -22,7 +22,6 @@ there is counted and reported, never a denial.
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import logging
 import time
@@ -218,20 +217,6 @@ def append_executor() -> ThreadPoolExecutor:
     inside the worker itself.
     """
     return _APPEND_EXECUTOR
-
-
-async def append_event_async(
-    ctx: AgentContext, event: AuditEvent, *, mandatory: bool = True
-) -> None:
-    """Append one event on the dedicated single-worker executor (flowrev001).
-
-    Call sites that are already awaitable use this entry so arrival order at the Writer follows
-    submission order. The blocking exchange itself runs on the executor worker, never on the
-    event loop, and the typed failures surface at the awaiting call site.
-    """
-    await asyncio.get_running_loop().run_in_executor(
-        _APPEND_EXECUTOR, _append_core, ctx, event, mandatory
-    )
 
 
 def _append_core(ctx: AgentContext, event: AuditEvent, mandatory: bool) -> None:

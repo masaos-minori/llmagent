@@ -45,6 +45,7 @@ from tests.agent._config_test_defaults import (
     PERMISSIVE_ALLOWED_ROOT,
     SHIPPED_DB_PATH_KEYS,
 )
+from tests.agent._gateway_stub import forwarding_gateway
 from tests.conftest import attach_audit
 
 _CALL_ID_A = "018f0000-0000-7000-8000-000000000011"
@@ -202,7 +203,7 @@ def _make_ctx(
     ctx.workflow.current_task_id = _TASK_ID
     ctx.session.session_id = _SESSION_ID
     ctx.audit = attach_audit(ctx)
-    ctx.services_required.gateway = None
+    ctx.services_required.gateway = forwarding_gateway(ctx)
     ctx.services_required.runtime_tools = resolved_registry
     ctx.services_required.tools = ex
     ctx.diagnostics = DiagnosticStore(

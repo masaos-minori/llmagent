@@ -52,7 +52,7 @@ def repo() -> Generator[SessionMessageRepository]:
     fake = _FakeSQLiteHelper(conn)
 
     with patch("agent.session_message_repo.SQLiteHelper", return_value=fake):
-        yield SessionMessageRepository(session_id=1, db_config=MIN_DB_CONFIG)
+        yield SessionMessageRepository(db_config=MIN_DB_CONFIG)
 
 
 @pytest.fixture
@@ -70,9 +70,7 @@ def session_and_conn() -> Generator[tuple[AgentSession, sqlite3.Connection]]:
     ):
         s = AgentSession(db_config=MIN_DB_CONFIG)
         s.session_id = 1
-        s._message_repo = SessionMessageRepository(
-            session_id=1, db_config=MIN_DB_CONFIG
-        )
+        s._message_repo = SessionMessageRepository(db_config=MIN_DB_CONFIG)
         yield s, conn
 
 
@@ -104,7 +102,7 @@ def test_reload_after_compression_restores_compressed_history(
 ) -> None:
     """After replace_messages(), fetch_messages() must return only the summary."""
     for msg in _make_history(5):
-        repo.save(msg["role"], msg["content"])
+        repo.save(1, msg["role"], msg["content"])
 
     summary_msg: LLMMessage = {"role": "assistant", "content": "[SUMMARY] compressed"}
     repo.replace_messages(1, [summary_msg])
@@ -119,7 +117,7 @@ def test_reload_after_compression_no_original_rows_remain(
 ) -> None:
     """replace_messages() must remove ALL prior rows for the session."""
     for msg in _make_history(3):
-        repo.save(msg["role"], msg["content"])
+        repo.save(1, msg["role"], msg["content"])
 
     repo.replace_messages(1, [{"role": "assistant", "content": "[SUMMARY]"}])
 
@@ -131,7 +129,7 @@ def test_replace_messages_preserves_role_sequence(
     repo: SessionMessageRepository,
 ) -> None:
     for msg in _make_history(2):
-        repo.save(msg["role"], msg["content"])
+        repo.save(1, msg["role"], msg["content"])
     compressed: list[LLMMessage] = [
         {"role": "user", "content": "summarized user context"},
         {"role": "assistant", "content": "[SUMMARY]"},
@@ -236,7 +234,7 @@ async def test_fallback_truncation_result_flags() -> None:
 def test_compress_result_count_matches_replace(repo: SessionMessageRepository) -> None:
     """Number of messages passed to replace_messages() must match fetch_messages() output."""
     for msg in _make_history(4):
-        repo.save(msg["role"], msg["content"])
+        repo.save(1, msg["role"], msg["content"])
 
     compressed_messages: list[LLMMessage] = [
         {"role": "assistant", "content": "[SUMMARY of 8 messages]"}
@@ -261,7 +259,10 @@ class _TurnBoundaryStub:
         self._session = session
 
     async def replace_messages(self, messages: list[LLMMessage]) -> int | None:
-        return self._session.replace_messages(messages)
+        assert self._session.session_id is not None
+        return self._session.replace_session_messages(
+            self._session.session_id, messages
+        )
 
 
 def _compression_ctx(
@@ -768,7 +769,7 @@ async def test_compress_persist_restore_keeps_summary_drops_ephemeral(
     assert result.is_fallback is False
 
     # Persist through the synchronous session write (scripts/agent/session.py).
-    session.replace_messages(compressed)
+    session.replace_session_messages(1, compressed)
     loaded = _msgs(session.fetch_messages(1))
     # AC-5: no ephemeral row may be stored.
     assert not any(m.get("_memory_injected") or "_ephemeral" in m for m in loaded)

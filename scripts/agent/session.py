@@ -24,9 +24,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-SESSION_TITLE_DISPLAY_MAX_CHARS = 32
-
-
 class AgentSession:
     """Manages REPL session and message persistence in SQLite.
 
@@ -36,26 +33,9 @@ class AgentSession:
     delegation. Imported by REPLAgent to decouple persistence from REPL logic.
     """
 
-    _repo: SessionMessageRepository | None = None
-    _session_id: int | None = None  # current session DB row ID
-    _generation: int = 0
-    _degraded_generation: int | None = None
-
-    @property
-    def _message_repo(self) -> SessionMessageRepository:
-        """Return the cached message repo, rebuilding it when its bound session_id
-        no longer matches the current session_id (e.g. after a session restore)."""
-        if self._repo is None or self._repo.session_id != self.session_id:
-            self._repo = SessionMessageRepository(
-                self.session_id,
-                strict_mode=self._strict_mode,
-                db_config=self._db_config,
-            )
-        return self._repo
-
-    @_message_repo.setter
-    def _message_repo(self, value: SessionMessageRepository) -> None:
-        self._repo = value
+    _session_id: int | None  # current session DB row ID
+    _generation: int
+    _degraded_generation: int | None
 
     @property
     def session_id(self) -> int | None:
@@ -104,14 +84,6 @@ class AgentSession:
         compensation failure)."""
         self._degraded_generation = self._generation
 
-    def clear_degraded(self) -> None:
-        """Clearing seam defined by UNK-01's resolution: resets the flag only.
-
-        The clearing criteria (command or health check) are deferred to the
-        follow-up work item; no caller exists yet.
-        """
-        self._degraded_generation = None
-
     def memory_finalized_marker(self, session_id: int) -> int:
         """Return the high-water ``message_id`` boundary finalized for ``session_id``.
 
@@ -155,18 +127,18 @@ class AgentSession:
     def __init__(
         self,
         *,
-        strict_mode: bool = False,
         db_config: DbConfig,
     ) -> None:
-        """Initialize the session manager with optional strict mode and message repository."""
+        """Initialize the session manager."""
         self._db_config = db_config
         self._session_id = None
         self._generation = 0
-        self._strict_mode = strict_mode
+        self._degraded_generation = None
         self._title_pending_ids: set[int | None] = set()
         # session_id -> high-water message_id finalized for that session.
         self._memory_finalized: dict[int, int] = {}
         self._store_repo = SessionStoreRepository(db_config=db_config)
+        self._message_repo = SessionMessageRepository(db_config=db_config)
 
     # ── SessionMessageRepository delegation ──────────────────────────────────
 
@@ -181,14 +153,16 @@ class AgentSession:
 
         Returns the number of rows actually inserted by the repo.
         """
-        return self._message_repo.save(role, content, tool_calls, tool_call_id)
+        return self._message_repo.save(
+            self.session_id, role, content, tool_calls, tool_call_id
+        )
 
     def save_phase_grouped(
         self,
         messages: list[tuple[str, str | None, list[dict] | None, str | None]],
     ) -> int:
         """Delegate to the message repo: persist one phase group in a transaction."""
-        return self._message_repo.save_phase_grouped(messages)
+        return self._message_repo.save_phase_grouped(self.session_id, messages)
 
     def get_valid_roles(self) -> frozenset[str]:
         """Delegate to the message repo: return the active valid roles set."""
@@ -219,34 +193,10 @@ class AgentSession:
     ) -> int | None:
         """Delegate to the message repo: replace a session's messages by session id.
 
-        Unlike :meth:`replace_messages` this takes no current-session guard, so the
-        turn-persistence boundary can rewrite the session it was given.
+        Takes no current-session guard, so the turn-persistence boundary can
+        rewrite the session it was given.
         """
         return self._message_repo.replace_messages(session_id, messages)
-
-    def replace_messages(self, messages: list[LLMMessage]) -> int | None:
-        """Persist compressed history snapshot back to DB.
-
-        Skips silently if session_id is None (before session.start()).
-        Returns the persisted /undo compression boundary (int) on success,
-        or None when nothing was persisted.
-        """
-        if self.session_id is None:
-            logger.warning(
-                "replace_messages called before session.start(); skipping persist"
-            )
-            return None
-        return self._message_repo.replace_messages(self.session_id, messages)
-
-    @property
-    def skipped_no_session_count(self) -> int:
-        """Number of save calls skipped due to missing session_id."""
-        return self._message_repo.stat_skipped_no_session
-
-    @property
-    def skipped_invalid_role_count(self) -> int:
-        """Number of save calls skipped due to invalid role."""
-        return self._message_repo.stat_skipped_invalid_role
 
     def fetch_messages(self, session_id: int) -> tuple[list[LLMMessage], bool, int]:
         """Fetch messages for a session from DB.
@@ -297,13 +247,10 @@ class AgentSession:
         """Create a new session record via the store owner and store its ID.
 
         Raises the store owner's schema-missing error when the sessions table
-        is absent, then rebinds the message repository to the new session id.
+        is absent.
         """
         self.session_id = self._store_repo.create_session()
         logger.info("Session started: id=%s", self.session_id)
-        self._message_repo = SessionMessageRepository(
-            self.session_id, strict_mode=self._strict_mode, db_config=self._db_config
-        )
 
     def is_title_pending(self, session_id: int | None = None) -> bool:
         """Return True if title generation is in progress for a session.
@@ -325,7 +272,7 @@ class AgentSession:
             self._title_pending_ids.discard(key)
 
     def set_title(self, title: str, *, target: SessionTarget | None = None) -> bool:
-        """Set a session title (the store owner truncates it at its storage cap).
+        """Set a session title (the store owner truncates it at its length cap).
 
         With no ``target`` the current session is written. With a ``target`` the
         write happens only while the target still names the live session and

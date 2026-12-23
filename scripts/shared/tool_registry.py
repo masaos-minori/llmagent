@@ -31,11 +31,8 @@ Config `tool_names` is NOT a routing input; it is drift validation metadata only
 Drift detection:
   Canonical validation module: `shared.tool_routing_validation`.
   - validate_routing_against_live(): validates live /v1/tools responses against registry
-  - an empty return from the retained functions does not distinguish "nothing
+  - an empty return from that function does not distinguish "nothing
     found" from "nothing compared".
-  - the `verify_*` typed entry points in `shared.tool_routing_validation` are
-    the outcome-bearing surface: they report `skipped` with a named reason when
-    a check could not run.
 """
 
 from __future__ import annotations
@@ -118,38 +115,6 @@ class ToolRegistry:
     def get_all_tool_names(self) -> frozenset[str]:
         """Return all registered tool names."""
         return frozenset(self._tools.keys())
-
-    def get_servers(self) -> list[str]:
-        """Return all server keys in the registry."""
-        return sorted(self._by_server.keys())
-
-    def validate_tool_names_match(
-        self,
-        server_key: str,
-        config_tool_names: list[str],
-    ) -> list[str]:
-        """Validate config tool_names against registry. Returns list of mismatches.
-
-        A registry tool in `CONFIG_GATED_TOOLS` may be absent from config (the server
-        withholds it until its config prerequisite is met), so its absence is not drift.
-        """
-        registry_tools = set(self.get_tool_names(server_key))
-        config_set = set(config_tool_names)
-
-        mismatches: list[str] = []
-        mismatches.extend(
-            _diff_messages(config_set, registry_tools, server_key, "config", "registry")
-        )
-        mismatches.extend(
-            _diff_messages(
-                registry_tools - CONFIG_GATED_TOOLS,
-                config_set,
-                server_key,
-                "registry",
-                "config",
-            )
-        )
-        return mismatches
 
     def validate_live_tools_match(
         self,

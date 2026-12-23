@@ -2,7 +2,7 @@
 tests/test_tool_approval_repos.py
 Unit tests for GitHub repo allowlist pre-flight and gitops guards.
 
-Covers check_approval() GitHub write tool gating via allowed_repos and gitops_push_blocked.
+Covers _decide_approval() GitHub write tool gating via allowed_repos and gitops_push_blocked.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from agent.config_builders import build_agent_config
 from agent.config_dataclasses import AgentConfig
-from agent.tool_approval import check_approval
 from shared.runtime_tool import AgentSafetyTier
 from shared.runtime_tool_registry import RuntimeTool, RuntimeToolRegistry
 from shared.tool_metadata import (
@@ -25,6 +24,7 @@ from shared.tool_metadata import (
 )
 from shared.transport_dto import ToolCallResult
 
+from tests.agent._approval_decision import approval_allows
 from tests.agent._config_test_defaults import (
     ALL_TOOL_NAMES,
     PERMISSIVE_ALLOWED_ROOT,
@@ -187,7 +187,7 @@ class TestMakeCtxDefaults:
         assert not ctx.audit.writer.is_available()
 
 
-# ── check_approval(): GitHub repo allowlist pre-flight ───────────────────────
+# ── _decide_approval(): GitHub repo allowlist pre-flight ───────────────────────
 
 
 class TestCheckApprovalGitHubAllowlist:
@@ -197,7 +197,7 @@ class TestCheckApprovalGitHubAllowlist:
         ctx = _make_ctx(cfg=cfg)
         audit = attach_audit(ctx)
 
-        result = await check_approval(
+        result = await approval_allows(
             ctx, "github_push_files", {"owner": "org", "repo": "repo"}
         )
 
@@ -215,7 +215,7 @@ class TestCheckApprovalGitHubAllowlist:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, "github_push_files", {"owner": "org", "repo": "repo"}
             )
 
@@ -231,7 +231,7 @@ class TestGitopsGuards:
         """gitops_push_blocked=True denies GitHub write tools immediately."""
         cfg = _make_cfg(gitops_push_blocked=True)
         ctx = _make_ctx(cfg)
-        result = await check_approval(ctx, "github_push_files", {})
+        result = await approval_allows(ctx, "github_push_files", {})
         assert result is False
 
     @pytest.mark.asyncio
@@ -245,7 +245,7 @@ class TestGitopsGuards:
         with patch(
             "agent.tool_approval._prompt_user_approval", AsyncMock(return_value=True)
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, "github_push_files", {"owner": "myorg", "repo": "allowed-repo"}
             )
         assert result is True
@@ -255,7 +255,7 @@ class TestGitopsGuards:
         """gitops_push_blocked only affects GitHub write tools."""
         cfg = _make_cfg(gitops_push_blocked=True)
         ctx = _make_ctx(cfg)
-        result = await check_approval(ctx, "read_text_file", {"path": "/tmp/f"})
+        result = await approval_allows(ctx, "read_text_file", {"path": "/tmp/f"})
         assert result is True
 
     @pytest.mark.asyncio
@@ -275,7 +275,7 @@ class TestGitopsGuards:
         """gitops_push_blocked=True denies every repo/PR-mutating GitHub tool."""
         cfg = _make_cfg(gitops_push_blocked=True)
         ctx = _make_ctx(cfg)
-        result = await check_approval(ctx, tool_name, {})
+        result = await approval_allows(ctx, tool_name, {})
         assert result is False
 
     @pytest.mark.asyncio
@@ -291,7 +291,7 @@ class TestGitopsGuards:
         with patch(
             "agent.tool_approval._prompt_user_approval", AsyncMock(return_value=True)
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, tool_name, {"owner": "any", "repo": "issue"}
             )
         assert result is True
@@ -301,7 +301,7 @@ class TestGitopsGuards:
         """approval_github_allowed_repos non-empty: unlisted owner/repo is denied."""
         cfg = _make_cfg(approval_github_allowed_repos=["myorg/allowed-repo"])
         ctx = _make_ctx(cfg)
-        result = await check_approval(
+        result = await approval_allows(
             ctx, "github_push_files", {"owner": "myorg", "repo": "other-repo"}
         )
         assert result is False
@@ -314,7 +314,7 @@ class TestGitopsGuards:
         with patch(
             "agent.tool_approval._prompt_user_approval", AsyncMock(return_value=True)
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, "github_push_files", {"owner": "myorg", "repo": "allowed-repo"}
             )
         assert result is True
@@ -324,7 +324,7 @@ class TestGitopsGuards:
         """Empty allowed_repos list is fail-closed: all GitHub write tools are denied."""
         cfg = _make_cfg(approval_github_allowed_repos=[])
         ctx = _make_ctx(cfg)
-        result = await check_approval(
+        result = await approval_allows(
             ctx, "github_push_files", {"owner": "any", "repo": "repo"}
         )
         assert result is False

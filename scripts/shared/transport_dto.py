@@ -137,11 +137,3 @@ class ToolCallResult:
             dedup_state=dedup_state,
             write_outcome=write_outcome,
         )
-
-
-@dataclass(frozen=True)
-class TransportErrorInfo:
-    """Structured error info for LLM/tool transport failures (audit logs)."""
-
-    summary: str
-    detail: str  # JSON-encoded dict for audit log

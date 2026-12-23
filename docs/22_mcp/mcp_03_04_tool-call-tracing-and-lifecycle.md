@@ -26,7 +26,6 @@ related:
 
 4. Agent:
    Transport error handler records the error for "file_read"
-   → stat_transport_errors["file_read"] += 1
    → McpServerHealthRegistry.record_failure("file_read") → state: HEALTHY → DEGRADED
 
 5. ToolCallResult:
@@ -53,8 +52,6 @@ related:
 | `error_type` | `"tool"` | `"transport"` |
 | `request_id` | Set (server responded) | `""` (no response received) |
 | `McpServerHealthRegistry` | `record_success()` (server responded) | `record_failure()` (unable to reach server) |
-| `stat_tool_errors` | Incremented | No change |
-| `stat_transport_errors` | No change | Incremented |
 
 A tool error means the server processed the request but returned an error. A transport error means the agent never received a response from the server. The stored record shape and its correlation fields are defined in [mcp_02_03](mcp_02_03_audit-logging-and-errors.md).
 

@@ -56,6 +56,7 @@ from tests.agent._config_test_defaults import (
     PERMISSIVE_ALLOWED_ROOT,
     SHIPPED_DB_PATH_KEYS,
 )
+from tests.agent._gateway_stub import forwarding_gateway
 from tests.agent._producer_registry import make_producer_registry
 from tests.conftest import attach_audit
 
@@ -149,6 +150,10 @@ def _default_runtime_tools() -> MagicMock:
     return registry
 
 
+def _real_gateway(ctx: MagicMock) -> RepositoryGateway:
+    return RepositoryGateway(executor=ctx.services_required.tools, cfg=ctx.cfg)
+
+
 def _make_ctx(cfg: AgentConfig | None = None) -> MagicMock:
     ctx = MagicMock()
     ctx.cfg = cfg or _cfg()
@@ -157,7 +162,7 @@ def _make_ctx(cfg: AgentConfig | None = None) -> MagicMock:
     # logger is None, so the generic fixture carries a mock; audit-sensitive
     # tests override this attribute explicitly.
     ctx.audit = attach_audit(ctx)
-    ctx.services_required.gateway = None
+    ctx.services_required.gateway = forwarding_gateway(ctx)
     ctx.services_required.runtime_tools = _default_runtime_tools()
     ctx.services_required.tools = MagicMock()
     ctx.services_required.tools.execute = AsyncMock(
@@ -304,7 +309,6 @@ class TestRegressionNoLegacyMetadata:
         reappear in tool_runner.py — scheduling metadata now flows entirely
         through RuntimeToolRegistry.tool_spec_for_call().
         """
-        from pathlib import Path
 
         source = Path("scripts/agent/tool_runner.py").read_text()
         assert "_build_tool_meta" not in source
@@ -316,7 +320,6 @@ class TestRegressionNoLegacyMetadata:
         — argument validation now happens exactly once, fail-closed, in
         agent.tool_preparation.prepare_tool_calls(), before approval.
         """
-        from pathlib import Path
 
         source = Path("scripts/agent/tool_runner.py").read_text()
         assert "_validate_tool_args" not in source
@@ -652,20 +655,6 @@ class TestExecuteOneToolCallRecordsOnGuard:
         return ctx
 
     @pytest.mark.asyncio
-    async def test_gateway_bypass_path_records_the_result(self) -> None:
-        ctx = self._ctx()
-        ctx.services_required.tools.execute = AsyncMock(
-            return_value=ToolCallResult(
-                output="", is_error=False, request_id="r", server_key=""
-            )
-        )
-        guard = ToolLoopGuard(ctx)
-
-        await execute_one_tool_call(ctx, _pc("read_text_file", {}), guard=guard)
-
-        assert guard._empty_result_counts == {"read_text_file": 1}
-
-    @pytest.mark.asyncio
     async def test_gateway_path_records_the_result(self) -> None:
         ctx = self._ctx()
         ctx.services_required.gateway = MagicMock()
@@ -903,14 +892,15 @@ class TestBatchFailureTotality:
         assert "ToolExecutorUnavailableError" in text
 
     @pytest.mark.asyncio
-    async def test_policy_violation_yields_error_row_not_raise(self) -> None:
+    async def test_policy_violation_yields_denied_row_not_raise(self) -> None:
         ctx = _make_ctx()
+        ctx.services_required.gateway = _real_gateway(ctx)
         calls = _declared("shell_run")
 
         with (
             _approve_all(),
             patch(
-                "agent.tool_runner.check_preflight",
+                "agent.repository_gateway.check_preflight",
                 side_effect=PolicyViolationError("denied", "denied by policy"),
             ),
         ):
@@ -920,8 +910,7 @@ class TestBatchFailureTotality:
 
         self._assert_paired(ctx, [calls[0]["id"]])
         text = _saved_text(ctx, calls[0]["id"])
-        assert "Tool execution failed" in text
-        assert "PolicyViolationError" in text
+        assert "Policy blocked: denied by policy" in text
 
     @pytest.mark.asyncio
     async def test_resolver_value_error_yields_error_row_not_raise(self) -> None:
@@ -1529,8 +1518,8 @@ class TestExecuteAllToolCalls:
         ctx.boundary.save_phase_grouped.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_all_calls_execute_without_gateway(self) -> None:
-        """Without gateway, all tool calls execute directly (no batch approval denial)."""
+    async def test_all_calls_execute_through_gateway(self) -> None:
+        """All approved tool calls execute (no batch approval denial)."""
         cfg = _cfg()
         ctx = _make_ctx(cfg)
         ctx.audit = attach_audit(ctx)
@@ -1570,8 +1559,8 @@ class TestExecuteAllToolCalls:
         ctx.boundary.save_phase_grouped.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_write_tool_requires_approval_without_gateway(self) -> None:
-        """Write tool without gateway should require approval before execution."""
+    async def test_write_tool_requires_approval_before_execution(self) -> None:
+        """Write tool should require approval before execution."""
         cfg = _cfg()
         ctx = _make_ctx(cfg)
         ctx.audit = attach_audit(ctx)
@@ -1716,7 +1705,7 @@ class TestExecuteAllToolCalls:
             "id": "call_write",
             "function": {"name": "write_file", "arguments": "{}"},
         }
-        # Without gateway, approval still runs and denies
+        # Approval runs and denies
         with patch(
             "agent.tool_approval.run_approval_checks",
             new_callable=AsyncMock,
@@ -2211,23 +2200,7 @@ class TestExecuteStandardSerialization:
         ]
 
 
-class TestGatewayBypassGapResolution:
-    @pytest.mark.asyncio
-    async def test_gateway_bypass_gap_documented_as_safe(self) -> None:
-        """Verify the gateway-bypass gap is documented as safe per Option B.
-
-        The investigation confirmed:
-        1. No production code path ever produces gateway=None after initialization
-           (factory.py creates RepositoryGateway unconditionally).
-        2. The approval gate independently enforces check_preflight.
-        3. Read-only tools already bypass the gateway in the normal path too.
-
-        This test verifies the comment documenting this safety justification exists.
-        """
-        source = Path("scripts/agent/tool_runner.py").read_text()
-        assert "Gateway-bypass safety justification:" in source
-        assert "factory.py creates RepositoryGateway unconditionally" in source
-
+class TestExecuteThroughGateway:
     @pytest.mark.asyncio
     async def test_execute_via_gateway_when_present(self) -> None:
         """When gateway is present, execute goes through it."""
@@ -2255,29 +2228,11 @@ class TestGatewayBypassGapResolution:
         )
         assert result.tc_id == "call_r"
 
-    @pytest.mark.asyncio
-    async def test_execute_via_tools_when_gateway_none(self) -> None:
-        """When gateway is None, execute falls back to direct tools.execute()."""
-        cfg = _cfg()
-        ctx = _make_ctx(cfg)
-        ctx.services_required.gateway = None
-        ctx.services_required.tools.execute = AsyncMock(
-            return_value=ToolCallResult(
-                output="result", is_error=False, request_id="req-1", server_key=""
-            )
-        )
-
-        pc = _pc("read_text_file", args={}, call_id="call_r")
-        result = await execute_one_tool_call(ctx, pc, guard=ToolLoopGuard(ctx))
-
-        ctx.services_required.tools.execute.assert_called_once()
-        assert result.tc_id == "call_r"
-
 
 # ── Characterization tests for the paths the suite left uncovered ─────────────
 #
 # These lock behavior the refactor of scripts/agent/tool_runner.py must preserve:
-# the fail-closed executor guard, the gateway-bypass preflight denial, the
+# the fail-closed executor guard, the gateway policy denial, the
 # transport-failure diagnostics write, the failed-call hash key, the long-result
 # display substitution, the DAG bucket debug lines, and the stats snapshot copy.
 
@@ -2299,28 +2254,29 @@ class TestExecutorUnavailableGuard:
             )
 
 
-class TestGatewayBypassPreflightDenial:
+class TestGatewayPolicyDenial:
     @pytest.mark.asyncio
-    async def test_policy_violation_is_logged_and_reraised(
+    async def test_policy_violation_is_logged_and_returned_as_denied(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        """A non-READ call on the gateway-bypass path never reaches tools.execute()."""
+        """A policy-violating non-READ call never reaches the executor."""
         ctx = _make_ctx()
-        ctx.services_required.gateway = None
+        ctx.services_required.gateway = _real_gateway(ctx)
         pc = _pc("shell_run", {"command": "ls"}, call_id="call_s")
 
         with (
-            caplog.at_level(logging.WARNING, logger="agent.tool_runner"),
+            caplog.at_level(logging.WARNING, logger="agent.repository_gateway"),
             patch(
-                "agent.tool_runner.check_preflight",
+                "agent.repository_gateway.check_preflight",
                 side_effect=PolicyViolationError("denied", "denied by policy"),
             ),
         ):
-            with pytest.raises(PolicyViolationError, match="denied by policy"):
-                await execute_one_tool_call(ctx, pc, guard=ToolLoopGuard(ctx))
+            result = await execute_one_tool_call(ctx, pc, guard=ToolLoopGuard(ctx))
 
+        assert result.is_error is True
+        assert "Policy blocked: denied by policy" in result.full_text
         assert any(
-            "tool_runner.policy_denied tool='shell_run' reason=denied by policy"
+            "gateway.policy_denied tool='shell_run' reason=denied by policy"
             in r.message
             for r in caplog.records
         )
@@ -2331,7 +2287,6 @@ class TestTransportFailureDiagnostics:
     @pytest.mark.asyncio
     async def test_transport_error_is_saved_to_diagnostics(self) -> None:
         ctx = _make_ctx()
-        ctx.services_required.gateway = None
         ctx.session.session_id = "sess-1"
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
@@ -2363,7 +2318,6 @@ class TestTransportFailureDiagnostics:
     @pytest.mark.asyncio
     async def test_tool_level_error_does_not_write_transport_diagnostics(self) -> None:
         ctx = _make_ctx()
-        ctx.services_required.gateway = None
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
                 output="bad args",
@@ -2389,7 +2343,6 @@ class TestRunnerDedupStateAudit:
     @staticmethod
     async def _payload(result: ToolCallResult) -> dict:
         ctx = _make_ctx()
-        ctx.services_required.gateway = None
         ctx.services_required.tools.execute = AsyncMock(return_value=result)
         pc = _pc("read_text_file", {}, call_id="call_d")
         await execute_one_tool_call(ctx, pc, guard=ToolLoopGuard(ctx))
@@ -3359,28 +3312,15 @@ class TestIntentGateBeforeDispatch:
 
 class TestGrantEnforcementAtExecution:
     """mcpdl001 REQ-006/AC-4: a non-READ call without its ApprovalGrant never
-    reaches an executor, gatewayed or bypassed."""
-
-    @pytest.mark.asyncio
-    async def test_ungranted_write_denied_at_bypass(self) -> None:
-        recorder = FakeRecorder()
-        ctx = _state_ctx(recorder)
-        pc = _pc("write_file", {"path": "/tmp/w"}, call_id="cw", grant=False)
-        collected: dict[str, ToolExecutionResult] = {}
-        await _execute_with_dag(
-            ctx, [pc], guard=ToolLoopGuard(ctx), collected=collected
-        )
-        assert collected[pc.call_id].is_error is True
-        assert "Grant denied" in collected[pc.call_id].full_text
-        ctx.services_required.tools.execute.assert_not_called()
-        assert [f[5] for f in recorder.finalizes()][-1] == "failed"
+    reaches an executor."""
 
     @pytest.mark.asyncio
     async def test_ungranted_write_denied_at_gateway(self) -> None:
         executor = AsyncMock()
         executor.execute = AsyncMock(return_value=_ok())
         gateway = RepositoryGateway(executor=executor, cfg=_cfg())
-        ctx = _state_ctx(FakeRecorder())
+        recorder = FakeRecorder()
+        ctx = _state_ctx(recorder)
         ctx.services_required.gateway = gateway
         pc = _pc("shell_run", {"command": "ls"}, call_id="cs", grant=False)
         collected: dict[str, ToolExecutionResult] = {}
@@ -3390,6 +3330,7 @@ class TestGrantEnforcementAtExecution:
         assert collected[pc.call_id].is_error is True
         assert "Grant denied" in collected[pc.call_id].full_text
         executor.execute.assert_not_called()
+        assert [f[5] for f in recorder.finalizes()][-1] == "failed"
 
 
 class TestGatewayAuditRecordCount:
@@ -3495,8 +3436,8 @@ class TestAttemptSideEffectFlag:
     async def test_unclassified_tool_sets_flag(self) -> None:
         """UNKNOWN (registry raises KeyError) counts as a side effect (conservative):
         the flag is set before the call is attempted, and the call is then denied
-        by the fail-closed root-jail check (REQ-007: an unregistered tool's declared
-        scope cannot be verified, so the gateway-less fallback denies it)."""
+        by the gateway's fail-closed root-jail check (REQ-007: an unregistered
+        tool's declared scope cannot be verified)."""
         # `mystery_tool` is not a registered tool, so it must be allowed explicitly
         # to reach the registry-lookup path instead of the allowed_tools preflight.
         ctx = self._ctx_with_real_turn(
@@ -3505,31 +3446,18 @@ class TestAttemptSideEffectFlag:
         registry = MagicMock()
         registry.get = MagicMock(side_effect=KeyError("mystery_tool"))
         ctx.services_required.runtime_tools = registry
+        ctx.services_required.gateway = _real_gateway(ctx)
 
-        with pytest.raises(PolicyViolationError) as exc_info:
-            await execute_one_tool_call(
-                ctx,
-                _pc("mystery_tool", {}, call_id="call_m"),
-                guard=ToolLoopGuard(ctx),
-            )
+        result = await execute_one_tool_call(
+            ctx,
+            _pc("mystery_tool", {}, call_id="call_m"),
+            guard=ToolLoopGuard(ctx),
+        )
 
-        assert exc_info.value.audit_decision == "denied_root_jail"
+        assert result.is_error is True
+        assert "Policy blocked" in result.full_text
         assert ctx.turn.attempt_side_effect is True
         ctx.services_required.tools.execute.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_no_gateway_branch_sets_flag_and_runs_preflight(self) -> None:
-        """The gateway-bypass path sets the flag and still reaches check_preflight."""
-        ctx = self._ctx_with_real_turn()
-        with patch("agent.tool_runner.check_preflight") as preflight:
-            await execute_one_tool_call(
-                ctx,
-                _pc("shell_run", {"command": "ls"}, call_id="call_s"),
-                guard=ToolLoopGuard(ctx),
-            )
-        preflight.assert_called_once()
-        assert ctx.turn.attempt_side_effect is True
-        ctx.services_required.tools.execute.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_flag_set_before_gateway_exception(self) -> None:
@@ -3851,8 +3779,8 @@ class TestDiagnosticWritesOffEventLoop:
         assert isinstance(kwargs["elapsed_ms"], float)
 
 
-class TestFallbackPreflightDeclaredPathKeys:
-    """REQ-003 (pathkeys001): the gateway-less fallback preflight in
+class TestGatewayPreflightDeclaredPathKeys:
+    """REQ-003 (pathkeys001): the gateway preflight reached from
     execute_one_tool_call threads the runtime registry, so declared
     resource_scope_keys and list elements are checked."""
 
@@ -3873,24 +3801,25 @@ class TestFallbackPreflightDeclaredPathKeys:
 
         registry.get = MagicMock(side_effect=_get)
         ctx.services_required.runtime_tools = registry
+        ctx.services_required.gateway = _real_gateway(ctx)
         return ctx
 
     @pytest.mark.asyncio
-    async def test_list_element_outside_allowed_root_raises(self) -> None:
-        """Declared key `paths` list element outside allowed_root raises the denial."""
+    async def test_list_element_outside_allowed_root_is_denied(self) -> None:
+        """Declared key `paths` list element outside allowed_root is denied."""
         ctx = self._ctx_with_declared_paths()
-        with pytest.raises(PolicyViolationError) as exc_info:
-            await execute_one_tool_call(
-                ctx,
-                _pc("write_file", {"paths": ["/tmp/a", "/etc/shadow"]}),
-                guard=ToolLoopGuard(ctx),
-            )
-        assert exc_info.value.audit_decision == "denied_root_jail"
+        result = await execute_one_tool_call(
+            ctx,
+            _pc("write_file", {"paths": ["/tmp/a", "/etc/shadow"]}),
+            guard=ToolLoopGuard(ctx),
+        )
+        assert result.is_error is True
+        assert "Policy blocked" in result.full_text
         ctx.services_required.tools.execute.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_all_elements_inside_root_executes(self) -> None:
-        """All elements inside allowed_root pass the fallback gate and execute."""
+        """All elements inside allowed_root pass the gateway preflight and execute."""
         ctx = self._ctx_with_declared_paths()
         result = await execute_one_tool_call(
             ctx,

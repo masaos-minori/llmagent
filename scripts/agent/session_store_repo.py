@@ -4,7 +4,7 @@
 Sessions-table lifecycle owner — holds the create, set-title, list, and delete
 statements moved verbatim from ``AgentSession.start()``, ``set_title()``,
 ``list_sessions()``, ``delete_session()``, plus the two names those statements
-exist for: :class:`SchemaMissingError` and ``SESSION_TITLE_STORAGE_MAX_CHARS``.
+exist for: :class:`SchemaMissingError` and ``SESSION_TITLE_MAX_CHARS``.
 The ``AgentSession`` facade keeps session-identity state and delegates every
 statement here. The ``/undo``-boundary ``sessions`` statements stay in
 ``SessionMessageRepository`` (interleaved single-transaction writes). The
@@ -12,8 +12,6 @@ module imports nothing from ``agent.session`` (cycle rule).
 """
 
 from __future__ import annotations
-
-import sqlite3
 
 from db.config import DbConfig
 from db.helper import SQLiteHelper
@@ -23,15 +21,14 @@ class SchemaMissingError(RuntimeError):
     """Raised when required SQLite schema tables are missing."""
 
 
-SESSION_TITLE_STORAGE_MAX_CHARS = 32
+SESSION_TITLE_MAX_CHARS = 32
 
 
 class SessionStoreRepository:
     """Repository for sessions-table lifecycle statements.
 
     Stateless with respect to session identity: methods take ``session_id``
-    explicitly or return a freshly created row id, so no repo-rebinding
-    contract (the message repo's sess001 rule) applies here.
+    explicitly or return a freshly created row id.
     """
 
     def __init__(self, *, db_config: DbConfig) -> None:
@@ -53,41 +50,22 @@ class SessionStoreRepository:
     def create_session(self) -> int:
         """Create a session row and return its freshly created row id.
 
-        Moved verbatim from ``AgentSession.start()``: the ``sqlite_master``
-        pre-flight, the ``except SchemaMissingError: raise`` guard, and the
-        ``SQLITE_ERROR`` extended-code fallback (sess002) that maps the
-        code/name/message trio to :class:`SchemaMissingError`. Unrelated
-        ``sqlite3.OperationalError`` instances propagate unchanged. Raises
-        ``RuntimeError`` if the INSERT produces no row id (the store's
+        Raises :class:`SchemaMissingError` when the ``sessions`` table is absent;
+        any ``sqlite3.OperationalError`` from the insert propagates unchanged.
+        Raises ``RuntimeError`` if the INSERT produces no row id (the store's
         ``-> int`` contract).
         """
         with self._open(write_mode=True) as db:
-            try:
-                # Pre-flight check: verify required table exists before attempting INSERT
-                cursor = db.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-                    ("sessions",),
+            # Pre-flight check: verify required table exists before attempting INSERT
+            cursor = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                ("sessions",),
+            )
+            if cursor.fetchone() is None:
+                raise SchemaMissingError(
+                    "Session schema missing. Run: bash deploy/init_db.sh to initialize the database."
                 )
-                if cursor.fetchone() is None:
-                    raise SchemaMissingError(
-                        "Session schema missing. Run: bash deploy/init_db.sh to initialize the database."
-                    )
-                cur = db.execute("INSERT INTO sessions (title) VALUES (NULL)")
-            except SchemaMissingError:
-                raise
-            except sqlite3.OperationalError as e:
-                # Fallback: check the real extended result code / name for SQLITE_ERROR (1)
-                err_code = getattr(e, "sqlite_errorcode", None)
-                err_name = getattr(e, "sqlite_errorname", "")
-                if (
-                    err_code == 1
-                    or err_name == "SQLITE_ERROR"
-                    or "no such table: sessions" in str(e)
-                ):
-                    raise SchemaMissingError(
-                        "Session schema missing. Run: bash deploy/init_db.sh to initialize the database."
-                    ) from e
-                raise
+            cur = db.execute("INSERT INTO sessions (title) VALUES (NULL)")
             new_id = cur.lastrowid
             if new_id is None:
                 raise RuntimeError("create_session: INSERT did not produce a lastrowid")
@@ -95,7 +73,7 @@ class SessionStoreRepository:
         return new_id
 
     def set_title(self, session_id: int, title: str) -> None:
-        """Persist a session title, truncated to ``SESSION_TITLE_STORAGE_MAX_CHARS``.
+        """Persist a session title, truncated to ``SESSION_TITLE_MAX_CHARS``.
 
         The truncation rule lives with the statement it feeds (Plan design
         decision 3); identity checks (target staleness, title-pending) stay on
@@ -104,7 +82,7 @@ class SessionStoreRepository:
         with self._open(write_mode=True) as db:
             db.execute(
                 "UPDATE sessions SET title = ? WHERE session_id = ?",
-                (title[:SESSION_TITLE_STORAGE_MAX_CHARS], session_id),
+                (title[:SESSION_TITLE_MAX_CHARS], session_id),
             )
             db.commit()
 

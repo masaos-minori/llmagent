@@ -121,9 +121,9 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete code | In Progress | — | — |  |
-| 2 | Update tests | In Progress | — | — |  |
-| 3 | Update documents | In Progress | — | — |  |
+| 1 | Delete code | Completed | — | 20261224-013712 |  |
+| 2 | Update tests | Completed | — | 20261224-013712 |  |
+| 3 | Update documents | Completed | — | 20261224-013712 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -133,17 +133,17 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003704_01_scripts_shared_tool_transport_invoker.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003704_04_tests_shared_test_tool_executor_routing.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003704_05_tests_shared_test_tool_executor_order.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003704_06_tests_integration_test_agent_mcp_integration.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003704_07_tests_integration_test_robustness_chaos.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003704_08_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003704_09_docs_22_mcp_mcp_03_03_transport-and-health.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003704_10_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003704_11_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003704_12_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003704_13_docs_40_shared_shared_03_03_runtime_and_execution-llm-and-mcp-clients.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-003704_01_scripts_shared_tool_transport_invoker.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003704_04_tests_shared_test_tool_executor_routing.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003704_05_tests_shared_test_tool_executor_order.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003704_06_tests_integration_test_agent_mcp_integration.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003704_07_tests_integration_test_robustness_chaos.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003704_08_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003704_09_docs_22_mcp_mcp_03_03_transport-and-health.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003704_10_docs_22_mcp_mcp_03_04_tool-call-tracing-and-lifecycle.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003704_11_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003704_12_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003704_13_docs_40_shared_shared_03_03_runtime_and_execution-llm-and-mcp-clients.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

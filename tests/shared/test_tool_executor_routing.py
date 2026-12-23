@@ -1184,8 +1184,6 @@ class TestErrorClassTaxonomy:
             result.availability_hint.circuit_state == McpServerHealthState.UNAVAILABLE
         )
         assert registry.get_state("file_read") == McpServerHealthState.UNAVAILABLE
-        assert "file_read" not in ex.stat_transport_errors
-        assert "file_read" not in ex.stat_tool_errors
 
     @pytest.mark.asyncio
     async def test_half_open_busy_rejection_shape(self) -> None:
@@ -1297,4 +1295,3 @@ class TestErrorClassTaxonomy:
         assert result.dispatch_stage == ""
         assert registry.get_state("file_read") == McpServerHealthState.HEALTHY
         assert result.availability_hint is None
-        assert "file_read" not in ex.stat_transport_errors

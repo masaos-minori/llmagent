@@ -138,6 +138,7 @@ class TestAppServicesValidation:
                 hist_mgr=object(),
                 audit_client=object(),
                 job_registry=object(),
+                gateway=object(),
             )
 
     def test_rejects_none_llm_service(self) -> None:
@@ -151,6 +152,7 @@ class TestAppServicesValidation:
                 hist_mgr=object(),
                 audit_client=object(),
                 job_registry=object(),
+                gateway=object(),
             )
 
     def test_rejects_none_tools_service(self) -> None:
@@ -164,6 +166,7 @@ class TestAppServicesValidation:
                 hist_mgr=object(),
                 audit_client=object(),
                 job_registry=object(),
+                gateway=object(),
             )
 
     def test_rejects_none_lifecycle_service(self) -> None:
@@ -177,6 +180,7 @@ class TestAppServicesValidation:
                 hist_mgr=object(),
                 audit_client=object(),
                 job_registry=object(),
+                gateway=object(),
             )
 
     def test_rejects_none_hist_mgr_service(self) -> None:
@@ -190,6 +194,7 @@ class TestAppServicesValidation:
                 hist_mgr=None,
                 audit_client=object(),
                 job_registry=object(),
+                gateway=object(),
             )
 
     def test_rejects_none_audit_client_service(self) -> None:
@@ -205,6 +210,7 @@ class TestAppServicesValidation:
                 hist_mgr=object(),
                 audit_client=None,
                 job_registry=object(),
+                gateway=object(),
             )
 
     def test_rejects_none_job_registry_service(self) -> None:
@@ -220,6 +226,21 @@ class TestAppServicesValidation:
                 hist_mgr=object(),
                 audit_client=object(),
                 job_registry=None,
+                gateway=object(),
+            )
+
+    def test_rejects_none_gateway_service(self) -> None:
+        """RuntimeError raised when the gateway is None."""
+        with pytest.raises(RuntimeError, match="required service 'gateway' is None"):
+            AppServices(
+                http=object(),
+                llm=object(),
+                tools=object(),
+                lifecycle=object(),
+                hist_mgr=object(),
+                audit_client=object(),
+                job_registry=object(),
+                gateway=None,
             )
 
     def test_carries_the_registry_instance_unchanged(self) -> None:
@@ -233,6 +254,7 @@ class TestAppServicesValidation:
             hist_mgr=object(),
             audit_client=object(),
             job_registry=registry,
+            gateway=object(),
         )
         assert svc.job_registry is registry
 

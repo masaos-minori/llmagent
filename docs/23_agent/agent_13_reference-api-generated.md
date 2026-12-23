@@ -181,7 +181,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `get_stdin_reader` | `def get_stdin_reader() -> StdinReader` | Return the process-shared reader, creating it on first use. |
 |  | `reset_stdin_reader` | `def reset_stdin_reader() -> None` | Drop the shared instance so the next get_stdin_reader() builds a fresh reader. |
 | `scripts/agent/tool_approval.py` | `PreviewResult` | `class PreviewResult` | An approval preview with its provenance. |
-|  | `check_approval` | `async def check_approval(ctx, tool_name, args, idempotency_key) -> bool` | Return True when the tool call may proceed. |
 |  | `run_approval_checks` | `async def run_approval_checks(ctx, prepared_calls) -> tuple[list[PreparedToolCall], list[str]]` | Run plan-mode block and interactive approval for each prepared tool call. |
 | `scripts/agent/tool_arg_validator.py` | `ValidationResult` | `class ValidationResult` | Result of validating tool call arguments against an MCP input schema. |
 |  | `validate_tool_arguments` | `def validate_tool_arguments(tool_name, args, input_schema, allow_extra_fields) -> ValidationResult` | Validate tool call arguments against the MCP tool's input schema. |
@@ -195,7 +194,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `context_fields` | `def context_fields(ctx) -> dict[str, str]` | The context fields every Agent event carries; `task_id` is the workflow task. |
 |  | `build_event` | `def build_event(ctx, event_type, outcome, details, *, tool_name, error_code, request_id, idempotency_key, args, write_outcome, source, context) -> AuditEvent` | Build the contract event from the fields this writer owns; the client stamps identity. |
 |  | `append_executor` | `def append_executor() -> ThreadPoolExecutor` | The dedicated append worker, for turn-path call sites in other Agent modules. |
-|  | `append_event_async` | `async def append_event_async(ctx, event, *, mandatory) -> None` | Append one event on the dedicated single-worker executor (flowrev001). |
 |  | `append_event` | `def append_event(ctx, event, *, mandatory) -> None` | Append one event through the client resolved from the service slot (Plan row 8). |
 |  | `audit_approval` | `def audit_approval(ctx, tool_name, risk, args, decision, idempotency_key, *, request_id, preview_source, fallback_reason) -> None` | Append a tool_approval event through the client. |
 |  | `audit_workflow_start` | `def audit_workflow_start(ctx, task_id, workflow_version, workflow_id, session_id) -> None` | Append a workflow_start event through the client. |

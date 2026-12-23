@@ -441,6 +441,24 @@ class TestLoadSessionViaTransitionService:
         assert "Session 9 not found." in capsys.readouterr().out
 
     @pytest.mark.asyncio
+    async def test_empty_session_is_reported_as_no_data(
+        self, capsys: pytest.CaptureFixture
+    ) -> None:
+        from agent.services.exceptions import SessionNoMessagesError
+
+        cmd = _make_cmd()
+        service = self._service(
+            side_effect=SessionNoMessagesError("Session 9 has no messages.")
+        )
+        with patch(
+            "agent.services.session_transition.SessionTransitionService.for_context",
+            return_value=service,
+        ):
+            await cmd._load_session(9)
+
+        assert "Session 9 has no messages." in capsys.readouterr().out
+
+    @pytest.mark.asyncio
     async def test_active_turn_refusal_is_reported_with_its_reason(
         self, capsys: pytest.CaptureFixture
     ) -> None:
@@ -509,27 +527,6 @@ class TestSessionListPendingPerSession:
         assert "(generating...)" in lines[2]
         assert "Current" in lines[1]
         assert "(generating...)" not in lines[1]
-
-    @pytest.mark.asyncio
-    async def test_long_titles_are_truncated_at_the_display_limit(
-        self, capsys: pytest.CaptureFixture
-    ) -> None:
-        sessions = [
-            SessionRow(
-                session_id=1,
-                title="X" * 40,
-                created_at="t",
-                is_current=False,
-                message_count=0,
-            )
-        ]
-        cmd = _make_cmd(sessions=sessions)
-
-        await cmd._cmd_session("list")
-
-        out = capsys.readouterr().out
-        assert "X" * 29 + "..." in out
-        assert "X" * 30 not in out
 
 
 class TestCmdSessionRename:

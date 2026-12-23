@@ -56,8 +56,7 @@ Every non-READ execution path must pass `check_preflight()` before a tool is exe
 ### Enforcement Points
 
 - `RepositoryGateway.execute()` (`scripts/agent/repository_gateway.py`): the primary gate for write/delete/API-write operations.
-- `check_approval()` in `scripts/agent/tool_approval.py`: runs preflight before the approval decision.
-- `execute_one_tool_call()` in `scripts/agent/tool_runner.py`: when no gateway is configured (not expected in production, where `RepositoryGateway` is created unconditionally), non-READ operations still run `check_preflight()` before `tools.execute()`.
+- `run_approval_checks()` in `scripts/agent/tool_approval.py` (through `_decide_approval()`): runs preflight before the approval decision.
 
 ### Exempt Paths
 

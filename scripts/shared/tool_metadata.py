@@ -19,9 +19,7 @@ both producers and Agent consumers read these values.
 
 Boundary: the capability set holds only the values the approval preflight needs now;
 preview-display values stay with the preview work item (UNK-02), and the call-state
-contract stays with the MCP two-layer defense issues (REQ-010). A verification outcome
-(check status and reason) is not a declarable field value: it lives in
-``shared/tool_routing_validation.py`` and is never added to these sets.
+contract stays with the MCP two-layer defense issues (REQ-010).
 """
 
 from __future__ import annotations

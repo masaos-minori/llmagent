@@ -144,7 +144,6 @@ class TestClearConversation:
         await clear_conversation(ctx)
         await clear_conversation(ctx, new_session=True)
         ctx.session.delete_session.assert_not_called()
-        ctx.session.replace_messages.assert_not_called()
         ctx.session.save.assert_not_called()
         ctx.services_required.memory.assert_not_called()
 

@@ -3,8 +3,7 @@ tests/agent/test_session_store_repo.py
 Direct unit tests for SessionStoreRepository.
 
 Owner-level pinning of the four sessions-table statements moved from
-AgentSession (sessrev003), including the sess002 SQLITE_ERROR extended-code
-fallback, written against the shared sessrev013 fixture module.
+AgentSession (sessrev003), written against the shared sessrev013 fixture module.
 
 Requirement source:
 `issues/done/20261214-111827_sessrev003_extract-sessions-table-sql.md` (REQ-005).
@@ -18,7 +17,7 @@ from unittest.mock import patch
 
 import pytest
 from agent.session_store_repo import (
-    SESSION_TITLE_STORAGE_MAX_CHARS,
+    SESSION_TITLE_MAX_CHARS,
     SchemaMissingError,
     SessionStoreRepository,
 )
@@ -40,7 +39,7 @@ class _NoInitFakeSQLiteHelper(FakeSQLiteHelper):
 
 class _VanishedTableFakeSQLiteHelper(FakeSQLiteHelper):
     """Preflight sees the sessions table, then the INSERT hits the real
-    ``no such table`` failure the sess002 fallback maps (pre-flight race)."""
+    ``no such table`` failure (pre-flight race)."""
 
     def execute(self, sql: str, params: tuple | dict = ()) -> sqlite3.Cursor:
         if "sqlite_master" in sql:
@@ -94,11 +93,11 @@ class TestCreateSession:
                 repo.create_session()
         assert conn.execute("SELECT COUNT(*) FROM sqlite_master").fetchone()[0] == 0
 
-    def test_maps_sqlite_error_to_schema_missing_error(self) -> None:
+    def test_insert_error_with_sqlite_error_code_propagates(self) -> None:
         conn = sqlite3.connect(":memory:")
         with _patch_store(_VanishedTableFakeSQLiteHelper, conn):
             repo = SessionStoreRepository(db_config=MIN_DB_CONFIG)
-            with pytest.raises(SchemaMissingError, match="Session schema missing"):
+            with pytest.raises(sqlite3.OperationalError, match="no such table"):
                 repo.create_session()
 
     def test_propagates_unrelated_operational_error(self) -> None:
@@ -113,12 +112,12 @@ class TestSetTitle:
     def test_truncates_at_storage_cap(self, store) -> None:
         repo, conn = store
         session_id = repo.create_session()
-        repo.set_title(session_id, "a" * (SESSION_TITLE_STORAGE_MAX_CHARS + 1))
+        repo.set_title(session_id, "a" * (SESSION_TITLE_MAX_CHARS + 1))
         stored = conn.execute(
             "SELECT title FROM sessions WHERE session_id = ?", (session_id,)
         ).fetchone()[0]
-        assert stored == "a" * SESSION_TITLE_STORAGE_MAX_CHARS
-        assert len(stored) == SESSION_TITLE_STORAGE_MAX_CHARS
+        assert stored == "a" * SESSION_TITLE_MAX_CHARS
+        assert len(stored) == SESSION_TITLE_MAX_CHARS
 
 
 class TestListSessions:

@@ -19,7 +19,7 @@ import httpx
 import pytest
 import respx
 from shared.mcp_config import StartupMode, TransportType
-from shared.mcp_health import McpServerHealthRegistry
+from shared.mcp_health import McpServerHealthRegistry, McpServerHealthState
 from shared.transport_dto import ToolExecutionContext
 
 # ── Shared helpers ────────────────────────────────────────────────────────────
@@ -180,7 +180,7 @@ class TestErrorInjectionChaos:
 
     @pytest.mark.asyncio
     async def test_3b1_transport_error_at_specific_round(self, http_retry_delays):
-        """Inject transport error → stat_transport_errors incremented."""
+        """Inject transport error → server health degrades."""
         from shared.mcp_config import McpServerConfig
         from shared.tool_executor import ToolExecutor
 
@@ -196,10 +196,11 @@ class TestErrorInjectionChaos:
         ) as mock:
             mock.post("/v1/call_tool").respond(504)
             async with httpx.AsyncClient() as http:
+                registry = McpServerHealthRegistry()
                 executor = ToolExecutor(
                     http=http,
                     server_configs={"chaos_b1": cfg},
-                    health_registry=McpServerHealthRegistry(),
+                    health_registry=registry,
                 )
                 _pin_resolver(executor, "chaos_b1")
                 result = await executor.execute(
@@ -207,7 +208,7 @@ class TestErrorInjectionChaos:
                 )
 
         assert result.is_error
-        assert executor.stat_transport_errors.get("chaos_b1", 0) == 1
+        assert registry.get_state("chaos_b1") == McpServerHealthState.DEGRADED
 
     @pytest.mark.asyncio
     async def test_3b2_multiple_error_types_in_same_turn(self, http_retry_delays):

@@ -35,8 +35,6 @@ def _make_executor() -> tuple[ToolExecutor, dict[str, MagicMock]]:
     executor._semaphores = None
     executor._concurrency_limits = {}
     executor._server_configs = {}
-    executor.stat_tool_errors = {}
-    executor.stat_transport_errors = {}
 
     return executor, {
         "resolver": mock_resolver,

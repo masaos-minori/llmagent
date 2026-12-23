@@ -66,9 +66,7 @@ Parallel/serial determination is owned by the DAG scheduler and reads `PreparedT
 
 ### Safety Tier Verification
 
-- `check_tool_safety_tiers()`: reports reference-seed tools with no entry in the live `RuntimeToolRegistry` — a seed tool whose producer declared no tier is reported as drift. Findings only; no startup caller (used by `verify_tool_safety_tiers()`). Startup covers safety tiers and routing drift at tool discovery: schema-2.0 entry validation rejects an undeclared `agent_safety_tier`, and live routing drift is FATAL.
-- `check_unknown_tool_safety_tiers()`: the mirror check over the live registry — entries present there but absent from the reference seed. Findings only; no production caller, used only by `tests/shared/test_tool_safety_tiers.py`.
-- Both functions return an empty list when no runtime registry is available. No caller may use their results to classify a tool.
+Tool discovery validation enforces declared tiers: schema-2.0 entry validation rejects an undeclared `agent_safety_tier`, and live routing drift is FATAL. `tests/shared/test_tool_safety_tiers.py` compares the producer declarations with the reference seed registry in both directions. No caller may use that comparison to classify a tool.
 
 ### ToolSpec
 

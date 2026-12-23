@@ -375,7 +375,7 @@ def repo() -> Generator[SessionMessageRepository]:
     fake = FakeSQLiteHelper(conn)
 
     with patch("agent.session_message_repo.SQLiteHelper", return_value=fake):
-        yield SessionMessageRepository(session_id=1, db_config=MIN_DB_CONFIG)
+        yield SessionMessageRepository(db_config=MIN_DB_CONFIG)
 
 
 class TestPersistenceFilterEnforcement:

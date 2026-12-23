@@ -29,6 +29,7 @@ from agent.tool_policy import (
 )
 from shared.runtime_tool_registry import RuntimeToolRegistry
 
+from tests.agent._gateway_stub import forwarding_gateway
 from tests.agent.test_tool_policy import _runtime_tool, _stub_registry, _write_registry
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -432,7 +433,7 @@ def _make_ctx_for_dag(
     ctx.conv.history = []
     ctx.conv.extend_messages = AsyncMock()
     ctx.services = MagicMock()
-    ctx.services_required.gateway = None
+    ctx.services_required.gateway = forwarding_gateway(ctx)
     ctx.services_required.runtime_tools = _runtime_tools_for_dag(is_write_by_name or {})
     ctx.session = MagicMock()
     # Tool-result persist routes through the turn's atomic boundary (SEQ-08);

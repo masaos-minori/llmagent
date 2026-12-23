@@ -114,9 +114,9 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete members | In Progress | — | — |  |
-| 2 | Update tests | In Progress | — | — |  |
-| 3 | Update documents | In Progress | — | — |  |
+| 1 | Delete members | Completed | — | 20261224-013634 |  |
+| 2 | Update tests | Completed | — | 20261224-013634 |  |
+| 3 | Update documents | Completed | — | 20261224-013634 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -126,13 +126,13 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003650_01_scripts_shared_tool_routing_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003650_02_scripts_shared_tool_registry.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003650_03_scripts_shared_tool_metadata.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003650_06_docs_22_mcp_mcp_03_02_tool-registry.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003650_07_docs_22_mcp_mcp_05_03_fail-open-fail-closed-and-risk-tiers.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003650_08_docs_40_shared_shared_02_02_types_and_protocols-tool-and-execution-dto.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003650_09_docs_40_shared_shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-003650_01_scripts_shared_tool_routing_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003650_02_scripts_shared_tool_registry.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003650_03_scripts_shared_tool_metadata.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003650_06_docs_22_mcp_mcp_03_02_tool-registry.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003650_07_docs_22_mcp_mcp_05_03_fail-open-fail-closed-and-risk-tiers.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003650_08_docs_40_shared_shared_02_02_types_and_protocols-tool-and-execution-dto.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003650_09_docs_40_shared_shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

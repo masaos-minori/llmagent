@@ -19,12 +19,10 @@ from agent.output_port import OutputPort
 from agent.services.exceptions import SessionTitleGenerationError
 from agent.services.models import SessionTarget
 from agent.services.session_title import SessionTitleService
-from agent.session import SESSION_TITLE_DISPLAY_MAX_CHARS
+from agent.session_store_repo import SESSION_TITLE_MAX_CHARS
 from agent.tool_audit import append_event, build_event
 
 logger = logging.getLogger(__name__)
-
-SESSION_TITLE_TRUNCATE_AT = SESSION_TITLE_DISPLAY_MAX_CHARS - 3
 
 # The failure code for the audited path, taken from the closed vocabulary instead of the
 # exception name (`error_type` -> `error_code`, docs/41_db/db_10_audit_store.md Normalization
@@ -47,8 +45,8 @@ class SessionTitleGen:
         clean_input = first_input.strip() if first_input else ""
         if not clean_input:
             return "(New Session)"
-        if len(clean_input) > SESSION_TITLE_DISPLAY_MAX_CHARS:
-            return clean_input[:SESSION_TITLE_TRUNCATE_AT] + "..."
+        if len(clean_input) > SESSION_TITLE_MAX_CHARS:
+            return clean_input[: SESSION_TITLE_MAX_CHARS - 3] + "..."
         return clean_input
 
     def _emit_fallback_audit(self, target: SessionTarget, error_code: str) -> None:

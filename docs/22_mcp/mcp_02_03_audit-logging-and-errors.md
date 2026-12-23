@@ -148,7 +148,7 @@ HTTP transport errors (4xx/5xx) are caught by `HttpTransport.call()`, which rais
 ### McpServerHealthRegistry Updates
 
 - **Transport Failure** (after all retries exhausted): `McpServerHealthRegistry.record_failure(server_key)` — Increments failure count; may transition the server to DEGRADED/UNAVAILABLE.
-- **Transport Success** (including tool-level errors from the server): `McpServerHealthRegistry.record_success(server_key)` — Resets failure count to 0. Tool-level errors are tracked separately via `stat_tool_errors`.
+- **Transport Success** (including tool-level errors from the server): `McpServerHealthRegistry.record_success(server_key)` — Resets failure count to 0.
 - **Rejected by preflight health check**: `record_failure()` is not called — because the attempt itself was not made.
 - **Retry Behavior**: Only the final result is recorded in McpServerHealthRegistry (Success, or TransportError after all retries exhausted). Intermediate retry attempts are not counted.
 

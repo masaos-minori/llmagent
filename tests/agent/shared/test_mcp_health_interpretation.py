@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from agent.shared.health_models import (
     HealthInterpretation,
-    extract_health_reason,
     interpret_health_body,
     summarize_dependencies,
     summarize_details,
@@ -124,69 +123,6 @@ class TestInterpretHealthBody:
         result = interpret_health_body(body)
         assert result.operator_action_required is False
         assert result.restart_recommended is False
-
-
-class TestExtractHealthReason:
-    """Tests for extract_health_reason()."""
-
-    def test_priority_1_reason_field(self) -> None:
-        body: dict[str, object] = {"reason": "database down"}
-        assert extract_health_reason(body) == "database down"
-
-    def test_priority_2_message_field_when_reason_absent(self) -> None:
-        body: dict[str, object] = {"message": "service degraded"}
-        assert extract_health_reason(body) == "service degraded"
-
-    def test_priority_3_dependencies_when_no_reason_or_message(self) -> None:
-        body: dict[str, object] = {
-            "dependencies": [{"name": "db", "status": "down", "required": True}],
-        }
-        reason = extract_health_reason(body)
-        assert reason is not None and "Dependency failure" in reason
-
-    def test_priority_3_dict_dependency_keeps_the_status_text(self) -> None:
-        """T-04: the dict shape producers emit keeps the status text in the reason."""
-        body: dict[str, object] = {"dependencies": {"github_token": "not_set"}}
-        assert (
-            extract_health_reason(body) == "Dependency failure: github_token: not_set"
-        )
-
-    def test_priority_4_details_when_deps_and_reason_absent(self) -> None:
-        body: dict[str, object] = {
-            "details": [{"component": "cache", "status": "slow"}],
-        }
-        reason = extract_health_reason(body)
-        assert reason is not None and "Issue:" in reason
-
-    def test_priority_5_operator_action_required(self) -> None:
-        body: dict[str, object] = {"operator_action_required": True}
-        assert extract_health_reason(body) == "Operator action required"
-
-    def test_priority_6_restart_recommended(self) -> None:
-        body: dict[str, object] = {"restart_recommended": True}
-        assert extract_health_reason(body) == "Restart recommended"
-
-    def test_no_reason_when_everything_absent(self) -> None:
-        body: dict[str, object] = {}
-        assert extract_health_reason(body) is None
-
-    def test_reason_overrides_message(self) -> None:
-        body: dict[str, object] = {
-            "reason": "explicit reason",
-            "message": "fallback message",
-        }
-        assert extract_health_reason(body) == "explicit reason"
-
-    def test_dependencies_override_details(self) -> None:
-        body: dict[str, object] = {
-            "dependencies": [{"name": "db", "status": "down"}],
-            "details": [{"component": "cache", "status": "slow"}],
-        }
-        reason = extract_health_reason(body)
-        assert reason is not None and "Dependency failure" in reason
-
-    def test_none_body_returns_none(self) -> None:
-        assert extract_health_reason(None) is None  # type: ignore[arg-type]
 
 
 class TestSummarizeDependencies:

@@ -256,7 +256,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `StartupValidationResult` | `class StartupValidationResult` | Aggregated startup validation results across all checks. |
 |  | `HealthInterpretation` | `class HealthInterpretation` | Structured interpretation of a raw /health response body dict. |
 |  | `interpret_health_body` | `def interpret_health_body(body) -> HealthInterpretation` | Interpret a raw /health JSON body into structured fields. |
-|  | `extract_health_reason` | `def extract_health_reason(body) -> str \| None` | Extract a human-readable reason string from a /health body. |
 |  | `summarize_dependencies` | `def summarize_dependencies(deps) -> list[str]` | Summarise dependency statuses, returning only failed required ones. |
 |  | `summarize_details` | `def summarize_details(details) -> list[str]` | Summarise detail entries, truncating large payloads. |
 | `scripts/agent/shared/models.py` | `ApprovalGrant` | `class ApprovalGrant` | Proof that the approval gate authorized one specific prepared call. |

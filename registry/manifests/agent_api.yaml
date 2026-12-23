@@ -1800,11 +1800,6 @@ entries:
   summary: Interpret a raw /health JSON body into structured fields.
 - file: scripts/agent/shared/health_models.py
   kind: function
-  name: extract_health_reason
-  signature: def extract_health_reason(body) -> str | None
-  summary: Extract a human-readable reason string from a /health body.
-- file: scripts/agent/shared/health_models.py
-  kind: function
   name: summarize_dependencies
   signature: def summarize_dependencies(deps) -> list[str]
   summary: Summarise dependency statuses, returning only failed required ones.
@@ -1919,11 +1914,6 @@ entries:
   summary: An approval preview with its provenance.
 - file: scripts/agent/tool_approval.py
   kind: async function
-  name: check_approval
-  signature: async def check_approval(ctx, tool_name, args, idempotency_key) -> bool
-  summary: Return True when the tool call may proceed.
-- file: scripts/agent/tool_approval.py
-  kind: async function
   name: run_approval_checks
   signature: async def run_approval_checks(ctx, prepared_calls) -> tuple[list[PreparedToolCall],
     list[str]]
@@ -1996,11 +1986,6 @@ entries:
   name: append_executor
   signature: def append_executor() -> ThreadPoolExecutor
   summary: The dedicated append worker, for turn-path call sites in other Agent modules.
-- file: scripts/agent/tool_audit.py
-  kind: async function
-  name: append_event_async
-  signature: async def append_event_async(ctx, event, *, mandatory) -> None
-  summary: Append one event on the dedicated single-worker executor (flowrev001).
 - file: scripts/agent/tool_audit.py
   kind: function
   name: append_event

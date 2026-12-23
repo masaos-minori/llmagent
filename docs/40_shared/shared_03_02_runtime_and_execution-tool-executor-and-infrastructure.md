@@ -70,7 +70,7 @@ Resolves `tool_name` → `server_key` using `RuntimeToolRegistry` as sole author
 
 ### Validation functions (`shared/tool_routing_validation.py`)
 
-`validate_routing_against_live`/`all` return an empty dictionary if no drift is detected. The two safety-tier checks in this module compare the reference seed registry with the live `RuntimeToolRegistry` and return drift findings; they return empty lists when no runtime registry is available, and neither is a gate on a configuration map.
+`validate_routing_against_live`/`all` return an empty dictionary if no drift is detected.
 
 ## 4b. `LifecycleProtocol` (`shared/tool_lifecycle.py`)
 

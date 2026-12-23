@@ -100,7 +100,7 @@ async def _boundary(
     session: AgentSession, conv: ConversationState, marker: int
 ) -> TurnPersistence:
     snapshot = await conv.snapshot_messages()
-    repo = SessionMessageRepository(session.session_id, db_config=MIN_DB_CONFIG)
+    repo = SessionMessageRepository(db_config=MIN_DB_CONFIG)
     session._message_repo = repo
     return TurnPersistence(session, conv, marker, snapshot)
 
@@ -588,9 +588,11 @@ class TestOffloadedWrites:
         real = SessionMessageRepository.save_phase_grouped
         seen: list[int] = []
 
-        def _spy(self: SessionMessageRepository, messages: list) -> int:
+        def _spy(
+            self: SessionMessageRepository, session_id: int, messages: list
+        ) -> int:
             seen.append(threading.get_ident())
-            return real(self, messages)
+            return real(self, session_id, messages)
 
         session = AgentSession(db_config=MIN_DB_CONFIG)
         session.session_id = 1

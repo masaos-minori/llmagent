@@ -105,8 +105,9 @@ class TestToolTransportInvoker:
         assert registry.record_success.call_count == 1
 
     @pytest.mark.asyncio
-    async def test_tool_error_increments_stat_tool_errors(self) -> None:
-        invoker = _make_invoker()
+    async def test_tool_error_records_health_success(self) -> None:
+        registry = McpServerHealthRegistry()
+        invoker = _make_invoker(health_registry=registry)
 
         mock_transport = AsyncMock()
         mock_transport.call = AsyncMock(
@@ -122,11 +123,12 @@ class TestToolTransportInvoker:
 
         await invoker.invoke("srv", "some_tool", {})
 
-        assert invoker.stat_tool_errors.get("srv", 0) == 1
+        assert registry.get_state("srv") == McpServerHealthState.HEALTHY
 
     @pytest.mark.asyncio
-    async def test_transport_error_increments_stat_transport_errors(self) -> None:
-        invoker = _make_invoker()
+    async def test_transport_error_degrades_health(self) -> None:
+        registry = McpServerHealthRegistry()
+        invoker = _make_invoker(health_registry=registry)
 
         mock_transport = AsyncMock()
         mock_transport.call = AsyncMock(side_effect=TransportError("failed"))
@@ -134,7 +136,7 @@ class TestToolTransportInvoker:
 
         await invoker.invoke("srv", "some_tool", {})
 
-        assert invoker.stat_transport_errors.get("srv", 0) == 1
+        assert registry.get_state("srv") == McpServerHealthState.DEGRADED
 
     @pytest.mark.asyncio
     async def test_transport_error_records_health_failure(self) -> None:
@@ -260,7 +262,8 @@ class TestInvokeCharacterizationPin:
     @pytest.mark.asyncio
     async def test_invoke_transport_error_returns_error_result(self) -> None:
         """A transport error through the real gate chain returns an error ToolCallResult."""
-        invoker = _make_invoker()
+        registry = McpServerHealthRegistry()
+        invoker = _make_invoker(health_registry=registry)
         lifecycle = AsyncMock()
         invoker.set_lifecycle(lifecycle)
         mock_transport = AsyncMock()
@@ -272,7 +275,7 @@ class TestInvokeCharacterizationPin:
         assert result.is_error is True
         assert result.error_type == "transport"
         assert result.server_key == "srv"
-        assert invoker.stat_transport_errors.get("srv", 0) == 1
+        assert registry.get_state("srv") == McpServerHealthState.DEGRADED
 
 
 class TestHalfOpenSingleTrialGate:
@@ -660,8 +663,6 @@ class TestToolLevelHealthCascade:
             await invoker.invoke("srv", "some_tool", {})
 
         assert registry.get_state("srv") == McpServerHealthState.HEALTHY
-        assert invoker.stat_tool_errors.get("srv", 0) == 3
-        assert invoker.stat_transport_errors.get("srv", 0) == 0
         assert mock_transport.call.await_count == 4
 
     @pytest.mark.asyncio
@@ -676,7 +677,6 @@ class TestToolLevelHealthCascade:
         result = await invoker.invoke("srv", "some_tool", {})
 
         assert registry.get_state("srv") != McpServerHealthState.HEALTHY
-        assert invoker.stat_transport_errors.get("srv", 0) == 1
         assert result.error_type == "transport"
 
 
@@ -896,8 +896,6 @@ class TestCancellationReleasesTrial:
 
         assert registry.trial_in_flight("srv") is False
         assert registry.get_state("srv") is not McpServerHealthState.UNAVAILABLE
-        assert "srv" not in invoker.stat_transport_errors
-        assert "srv" not in invoker.stat_tool_errors
 
         # The next call is admitted as the new trial and dispatches.
         async def _ok_call(
@@ -912,8 +910,6 @@ class TestCancellationReleasesTrial:
         result = await invoker.invoke("srv", "tool", {})
         assert result.is_error is False
         assert len(call_log) == 2
-        assert "srv" not in invoker.stat_transport_errors
-        assert "srv" not in invoker.stat_tool_errors
 
 
 class TestConcurrentHalfOpenWindow:

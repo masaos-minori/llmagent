@@ -84,11 +84,6 @@ class _SessionMixin(MixinBase):
 
     def _session_list(self, limit_arg: str) -> None:
         """List sessions table; limit_arg is the raw CLI positional (digit string or empty)."""
-        from agent.commands.session_title import (  # lazy import
-            SESSION_TITLE_DISPLAY_MAX_CHARS,
-            SESSION_TITLE_TRUNCATE_AT,
-        )
-
         limit = parse_int_arg(
             limit_arg,
             usage=_session_usage("list"),
@@ -105,11 +100,7 @@ class _SessionMixin(MixinBase):
             if self._ctx.session.is_title_pending(sr.session_id):
                 title_display = "(generating...)"
             elif sr.title:
-                title_display = (
-                    sr.title[:SESSION_TITLE_TRUNCATE_AT] + "..."
-                    if len(sr.title) > SESSION_TITLE_DISPLAY_MAX_CHARS
-                    else sr.title
-                )
+                title_display = sr.title
             else:
                 title_display = "(no title)"
             table_rows.append(
@@ -245,14 +236,14 @@ class _SessionMixin(MixinBase):
             if not title:
                 raise CommandValidationError(_session_usage("rename"))
             from agent.session_store_repo import (
-                SESSION_TITLE_STORAGE_MAX_CHARS,
+                SESSION_TITLE_MAX_CHARS,
             )  # lazy import
 
             persisted = self._ctx.session.set_title(title)
             if not persisted:
                 raise CommandValidationError(_session_usage("rename"))
             self._out.write_success(
-                f"Session renamed: {title[:SESSION_TITLE_STORAGE_MAX_CHARS]!r}"
+                f"Session renamed: {title[:SESSION_TITLE_MAX_CHARS]!r}"
             )
             return
 
@@ -388,6 +379,7 @@ class _SessionMixin(MixinBase):
     async def _load_session(self, session_id: int) -> None:
         """Switch to a stored session through the atomic transition service."""
         from agent.services.exceptions import (  # lazy import
+            SessionNoMessagesError,
             SessionNotFoundError,
         )
         from agent.services.session_transition import (  # lazy import
@@ -399,7 +391,7 @@ class _SessionMixin(MixinBase):
             result = await SessionTransitionService.for_context(
                 self._ctx, view=self._out
             ).load(session_id)
-        except SessionNotFoundError as e:
+        except (SessionNotFoundError, SessionNoMessagesError) as e:
             self._out.write_no_data(str(e))
         except SessionTransitionRefusedError as e:
             self._out.write_validation_error(str(e))

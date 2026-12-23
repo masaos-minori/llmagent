@@ -124,9 +124,9 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Require the gateway | In Progress | — | — |  |
-| 2 | Move tests | In Progress | — | — |  |
-| 3 | Update document | In Progress | — | — |  |
+| 1 | Require the gateway | Completed | — | 20261224-013525 |  |
+| 2 | Move tests | Completed | — | 20261224-013525 |  |
+| 3 | Update document | Completed | — | 20261224-013525 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -136,15 +136,15 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003609_01_scripts_agent_tool_runner.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003609_02_scripts_agent_context.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003609_03_tests_agent__gateway_stub.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003609_06_tests_agent_test_dedup_audit_correlation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003609_07_tests_agent_test_agent_repl_tool_exec.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003609_08_tests_integration_test_rag_turn_integration.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003609_09_tests_agent_test_tool_approval_preflight.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003609_10_tests_agent_test_tool_policy.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003609_11_docs_23_agent_agent_02_runtime-architecture.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-003609_01_scripts_agent_tool_runner.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003609_02_scripts_agent_context.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003609_03_tests_agent__gateway_stub.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003609_06_tests_agent_test_dedup_audit_correlation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003609_07_tests_agent_test_agent_repl_tool_exec.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003609_08_tests_integration_test_rag_turn_integration.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003609_09_tests_agent_test_tool_approval_preflight.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003609_10_tests_agent_test_tool_policy.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003609_11_docs_23_agent_agent_02_runtime-architecture.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

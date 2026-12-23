@@ -420,7 +420,7 @@ class TestToolExecutorErrorClassification:
         assert registry.get_state("file_read") == McpServerHealthState.HEALTHY
 
     @pytest.mark.asyncio
-    async def test_http_200_tool_error_increments_stat_tool_errors(self) -> None:
+    async def test_http_200_tool_error_records_health_success(self) -> None:
         registry = McpServerHealthRegistry(failure_threshold=3)
         ex = _make_executor(health_registry=registry)
         mock_transport = AsyncMock()
@@ -439,7 +439,6 @@ class TestToolExecutorErrorClassification:
 
         assert result.is_error is True
         assert result.error_type == "tool"
-        assert ex.stat_tool_errors.get("file_read", 0) == 1
         assert registry.get_state("file_read") == McpServerHealthState.HEALTHY
 
     @pytest.mark.asyncio
@@ -454,7 +453,6 @@ class TestToolExecutorErrorClassification:
 
         assert result.is_error is True
         assert result.error_type == "transport"
-        assert ex.stat_transport_errors.get("file_read", 0) == 1
         assert registry.get_state("file_read") == McpServerHealthState.DEGRADED
 
     @pytest.mark.asyncio
@@ -481,7 +479,7 @@ class TestToolExecutorErrorClassification:
             result = await ex._raw_execute("read_text_file", {}, _ctx("read_text_file"))
 
         assert result.error_type == "transport"
-        assert ex.stat_transport_errors.get("file_read", 0) == 1
+        assert registry.get_state("file_read") == McpServerHealthState.DEGRADED
         assert "Retry exhausted" in result.output
 
     @pytest.mark.asyncio
@@ -504,7 +502,6 @@ class TestToolExecutorErrorClassification:
         result = await ex._raw_execute("read_text_file", {}, _ctx("read_text_file"))
 
         assert result.error_type == "transport"
-        assert ex.stat_transport_errors.get("file_read", 0) == 1
         assert registry.get_state("file_read") == McpServerHealthState.DEGRADED
 
     @pytest.mark.asyncio
@@ -536,7 +533,7 @@ class TestToolExecutorErrorClassification:
         result = await ex._raw_execute("read_text_file", {}, _ctx("read_text_file"))
 
         assert result.error_type == "transport"
-        assert ex.stat_transport_errors.get("file_read", 0) == 1
+        assert registry.get_state("file_read") == McpServerHealthState.DEGRADED
 
     @pytest.mark.asyncio
     async def test_malformed_response_fails_after_single_post(self) -> None:

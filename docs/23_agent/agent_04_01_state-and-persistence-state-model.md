@@ -33,7 +33,7 @@ Documents the relationship between session persistence and conversation history 
 
 `AgentSession` manages the session and message tables in `session.sqlite`. A session row is created at REPL start, each turn's messages are appended, `/session load <id>` reconstructs `ctx.conv.history` from stored messages, and `/session delete <id>` removes the session together with its messages (cascade). `/session load` keeps the conversation summary of a compressed session: one canonical summary row, recognized by a shared constant, is restored after the current prompt, while every other persisted system row is still dropped.
 
-`session_id` is mutable on restore: `/session load` reassigns the live session's `session_id` as part of its transition commit, and the message repository rebuilds to the new id on next use, so post-restore turns are attributed to the restored session. Skipped-save counters belong to the live repository instance.
+`session_id` is mutable on restore: `/session load` reassigns the live session's `session_id` as part of its transition commit, and every message write takes the current session id, so post-restore turns are attributed to the restored session.
 
 #### Session generation and target
 
@@ -45,9 +45,9 @@ A session transition (`/session load` and `/clear new`, see [agent_07_07](agent_
 
 ### Message Saving Rules
 
-`save(role, content)` only saves valid roles: `user`, `assistant`, `tool`, `system`. Invalid roles or missing `session_id` are logged as warnings and counted. If `strict_mode=True`, both conditions raise a `RuntimeError` instead of skipping.
+`save(role, content)` only saves valid roles: `user`, `assistant`, `tool`, `system`. Invalid roles or missing `session_id` are skipped with a logged warning.
 
-`replace_messages(messages)` writes a snapshot of compressed history back to the DB.
+`replace_session_messages(session_id, messages)` writes a snapshot of compressed history back to the DB.
 
 ### Turn Persistence Boundary
 

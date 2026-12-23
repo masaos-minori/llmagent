@@ -154,31 +154,21 @@ execution identity that cannot be applied. The check ids and the failure results
 startup-validation table of [mcp_05_03](./mcp_05_03_fail-open-fail-closed-and-risk-tiers.md);
 shell-mcp has no fail-open exception in that table.
 
-## Display Reason And Its Priority Order
+## Display Reason
 
-The display reason is a derived string, and it is free text outside the closed reason-code
-vocabulary. It is what the operator sees; it authorizes no action by itself.
+The display reason (`health_reason`) is what the operator sees; it authorizes no action by itself.
+`_display_reason()` (`scripts/agent/services/mcp_status.py`) derives it from the `/health` body:
 
-Priority for deriving `health_reason` (`extract_health_reason()` in
-`scripts/agent/shared/health_models.py`), against an empty body: no match returns `None`.
-
-| Priority | Condition | Result |
-|---|---|---|
-| 1 | `reason` present | Its value as text |
-| 2 | No `reason`, `message` present | Its value as text |
-| 3 | No `reason` or `message`, and a dependency entry is not `ok` | `"Dependency failure: "` plus the dependency summaries, joined |
-| 4 | No `reason`, `message`, or dependency summary, and a detail entry exists | `"Issue: "` plus the detail summaries, joined |
-| 5 | Nothing above, and `operator_action_required` is set | `"Operator action required"` |
-| 6 | Nothing above, and `restart_recommended` is set | `"Restart recommended"` |
-| — | Nothing matches | `None` |
+- The body is parsed by `parse_health_body()` and the readiness derivation
+  (`readiness_from_report()`) is applied; the value is the first readiness reason code.
+- The value is empty when the parser refuses the body, or when the derivation yields no code.
 
 Consumer responsibilities:
 
-- Read priorities 3 and 4 as assembled summaries, not as single-entry values. The dependency
-  summary covers every entry whose status is not `ok`; the detail summary covers every detail
-  entry, and both are truncated at the summarizer's length limits.
-- Do not read the display reason as a stored field. The `/health` body reason is used for display
-  only, and `record_failure()` takes no reason argument.
+- Read the value as a single reason code of the closed vocabulary, not as a composed string. The
+  derivation can list several codes; the row shows only the first in name order.
+- Do not read the display reason as a stored field, and note that `record_failure()` takes no reason
+  argument.
 
 ### The Two Sources Of `restart_recommended`
 
@@ -269,11 +259,6 @@ In an MCP server, errors are divided into two categories:
 Transport errors affect the MCP server's health state (`McpServerHealthRegistry`). Tool errors do
 not — the server is operating normally, but a specific tool call failed.
 
-Per-server tool and transport error counters are kept in memory by `ToolTransportInvoker`
-(inherited by `ToolExecutor`) and drive no automatic warning or threshold. The similarly named
-`AgentContext.stats.stat_tool_errors` is a separate agent-session aggregate for `/stats`, so the
-two counters are not the same measurement.
-
 ## Audit Boundary And Query Delegation
 
 Audit records are appended to the `audit.sqlite` store through the audit client
@@ -327,11 +312,6 @@ section; scheduling content belongs to the serialization reference.
 
 Proven by tests:
 
-- Priority table: `tests/agent/shared/test_mcp_health_interpretation.py`
-  (`test_priority_3_dependencies_when_no_reason_or_message`,
-  `test_priority_4_details_when_deps_and_reason_absent`,
-  `test_priority_5_operator_action_required`,
-  `test_priority_6_restart_recommended`, `test_no_reason_when_everything_absent`).
 - MDQ readiness: `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`
   (`test_details_names_the_readiness_condition`,
   `test_definition_refusal_names_the_failed_condition`,

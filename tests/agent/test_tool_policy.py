@@ -610,14 +610,8 @@ class TestCheckPreflight:
         except PolicyViolationError:
             pytest.fail("READ with allowed_tools should pass")
 
-    def test_t04_gateway_bypass_gap_resolved(self) -> None:
-        """T-04: Gateway-bypass path in tool_runner.py is resolved.
-
-        When gateway is None, the preflight check must fire for non-READ operations
-        to prevent unauthorized execution. This test verifies the policy layer
-        correctly denies unauthorized operations even without a gateway.
-        """
-        # Non-READ operation without gateway should be denied by preflight
+    def test_t04_write_outside_allowed_tools_is_denied(self) -> None:
+        """T-04: check_preflight denies a non-READ operation outside allowed_tools."""
         cfg = _cfg(allowed_tools=["read_text_file"])
         with pytest.raises(PolicyViolationError) as exc_info:
             check_preflight(cfg, "write_file", {})

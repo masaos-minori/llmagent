@@ -97,7 +97,7 @@ Reachability under the shipped declarations (64 declared tiers: 39 `READ_ONLY`, 
 
 Plan mode blocks a call unless the tool's declared tier is `READ_ONLY`; a tool absent from the registry, and a call without a registry, is blocked (fail closed). `cfg.tool.plan_blocked_tools` is an explicit operational extension that names tools blocked regardless of their tier.
 
-A tool with no declared tier cannot enter the registry: the strict builder rejects an undeclared tier (`scripts/shared/runtime_tool.py`), and a tool absent from the registry is classified `high` at call time (`tests/agent/test_tool_approval_risk.py::test_truly_unknown_tool_returns_high_risk_fail_safe`). `check_tool_safety_tiers()` and `check_unknown_tool_safety_tiers()` in `scripts/shared/tool_routing_validation.py` compare the reference seed registry with the live registry and return drift findings only — no caller may use them to classify a tool (`tests/shared/test_tool_safety_tiers.py`).
+A tool with no declared tier cannot enter the registry: the strict builder rejects an undeclared tier (`scripts/shared/runtime_tool.py`), and a tool absent from the registry is classified `high` at call time (`tests/agent/test_tool_approval_risk.py::test_truly_unknown_tool_returns_high_risk_fail_safe`). A coverage test compares the producer declarations with the reference seed registry in both directions (`tests/shared/test_tool_safety_tiers.py`); no caller may use the seed to classify a tool.
 
 ---
 

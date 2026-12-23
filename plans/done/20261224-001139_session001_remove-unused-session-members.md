@@ -118,8 +118,8 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove members | In Progress | — | — |  |
-| 2 | Update tests and docs | In Progress | — | — |  |
+| 1 | Remove members | Completed | — | 20261224-013300 |  |
+| 2 | Update tests and docs | Completed | — | 20261224-013300 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -129,15 +129,15 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003442_01_scripts_agent_session.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003442_02_scripts_agent_session_message_repo.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003442_03_scripts_agent_turn_persistence.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003442_06_tests_agent_test_session_restore.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003442_07_tests_agent_test_history_compression_consistency.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003442_08_tests_agent_services_test_conversation_service.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003442_09_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003442_10_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003442_11_docs_23_agent_agent_12_reference-api.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-003442_01_scripts_agent_session.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003442_02_scripts_agent_session_message_repo.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003442_03_scripts_agent_turn_persistence.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003442_06_tests_agent_test_session_restore.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003442_07_tests_agent_test_history_compression_consistency.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003442_08_tests_agent_services_test_conversation_service.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003442_09_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003442_10_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003442_11_docs_23_agent_agent_12_reference-api.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

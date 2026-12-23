@@ -122,9 +122,9 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move tests | In Progress | — | — |  |
-| 2 | Delete wrappers | In Progress | — | — |  |
-| 3 | Update documents | In Progress | — | — |  |
+| 1 | Move tests | Completed | — | 20261224-013844 |  |
+| 2 | Delete wrappers | Completed | — | 20261224-013844 |  |
+| 3 | Update documents | Completed | — | 20261224-013844 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -134,17 +134,17 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003623_01_scripts_agent_tool_approval.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003623_02_scripts_agent_tool_audit.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003623_03_tests_agent__approval_decision.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003623_05_tests_agent_test_tool_approval_paths.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003623_06_tests_agent_test_tool_approval_repos.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003623_07_tests_agent_test_tool_approval_request_binding.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003623_09_tests_integration_test_audit_emission_migration.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003623_10_docs_23_agent_agent_02_runtime-architecture.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003623_11_docs_23_agent_agent_06_02_tool-execution-and-approval-approval.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003623_12_registry_manifests_agent_api.yaml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003623_13_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-003623_01_scripts_agent_tool_approval.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003623_02_scripts_agent_tool_audit.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003623_03_tests_agent__approval_decision.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003623_05_tests_agent_test_tool_approval_paths.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003623_06_tests_agent_test_tool_approval_repos.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003623_07_tests_agent_test_tool_approval_request_binding.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003623_09_tests_integration_test_audit_emission_migration.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003623_10_docs_23_agent_agent_02_runtime-architecture.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003623_11_docs_23_agent_agent_06_02_tool-execution-and-approval-approval.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003623_12_registry_manifests_agent_api.yaml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003623_13_docs_23_agent_agent_13_reference-api-generated.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

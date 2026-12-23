@@ -674,8 +674,6 @@ class TestRestorePersistenceRealDB:
         assert by_session[original_sid] == ["in original session"]
         assert by_session[200] == ["seeded turn", "turn in restored session"]
         # AC-002: no skipped saves, invalid roles, or persistence warnings.
-        assert s.skipped_no_session_count == 0
-        assert s.skipped_invalid_role_count == 0
         assert not [
             r
             for r in caplog.records

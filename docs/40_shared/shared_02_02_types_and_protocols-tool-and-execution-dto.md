@@ -21,11 +21,9 @@ related:
 
 ---
 
-## 6a. `ToolCallResult` / `TransportErrorInfo` (`shared/transport_dto.py`)
+## 6a. `ToolCallResult` (`shared/transport_dto.py`)
 
 `ToolCallResult` is the standard result contract for all tool executions (transport) — includes output/error metadata, transport information, and audit info. The `source` field is `"mcp"` for MCP calls and empty on error paths. The `dedup_state` field carries the dispatcher dedup branch reported by the server and is `""` when no branch applies; it stays an opaque `str` here because `shared` is an import-linter leaf and holds no dedup vocabulary. The optional typed `write_outcome` field carries the closed-vocabulary write outcome and is `""` when no outcome was classified (vocabulary and meanings: [mcp_02_03](../22_mcp/mcp_02_03_audit-logging-and-errors.md#write-outcomes)); `from_transport()` accepts the field and rejects values outside the vocabulary at the parser boundary.
-
-`TransportErrorInfo` is used as structured error information for audit logs.
 
 ---
 
@@ -60,9 +58,7 @@ An in-memory registry holding `{name: RuntimeTool}`. `resolve()` returns `None` 
 Immutable tool definition — each tool belongs to exactly one MCP server.
 
 **Boundary Conditions:** `name` and `server_key` are the fields validation reads
-(`shared/tool_routing_validation.py`). The typed `verify_*` entry points in that
-module are the outcome-bearing surface: they carry the passed, skipped, or failed
-state of each drift check. The authoritative tool schema for LLMs is the
+(`shared/tool_routing_validation.py`). The authoritative tool schema for LLMs is the
 `TOOL_LIST` from each server's own `tools.py`, not from this `ToolRegistry`.
 
 `ToolRegistry` handles static tool ownership only; it is not a runtime route resolver. Live `/v1/tools` responses are used solely for startup drift validation, not for runtime routing decisions.

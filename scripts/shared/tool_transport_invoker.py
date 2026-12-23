@@ -70,8 +70,6 @@ class ToolTransportInvoker:
         ``int``, including ``bool`` and ``float``, is refused at construction."""
         self._lifecycle = lifecycle
         self._health_registry = health_registry
-        self.stat_tool_errors: dict[str, int] = {}
-        self.stat_transport_errors: dict[str, int] = {}
         self._concurrency_limits: dict[str, int] = dict(concurrency_limits or {})
         self._validate_concurrency_limits()
         self._semaphores: dict[str, asyncio.Semaphore] | None = None
@@ -103,17 +101,6 @@ class ToolTransportInvoker:
         """Propagate the current session ID to all transports."""
         for transport in self._transports.values():
             transport.set_session_id(session_id)
-
-    def get_error_counters(self) -> dict[str, dict[str, int]]:
-        """Return per-server transport and tool error counts."""
-        all_keys = set(self.stat_transport_errors) | set(self.stat_tool_errors)
-        return {
-            k: {
-                "transport": self.stat_transport_errors.get(k, 0),
-                "tool": self.stat_tool_errors.get(k, 0),
-            }
-            for k in all_keys
-        }
 
     def _validate_concurrency_limits(self) -> None:
         """Refuse a non-``int`` concurrency limit value at construction.
@@ -263,16 +250,9 @@ class ToolTransportInvoker:
         )
         return None, owns_trial
 
-    @staticmethod
-    def _increment_counter(counter: dict[str, int], key: str) -> None:
-        """Increment the count for a key in a get-or-default error counter dict."""
-        counter[key] = counter.get(key, 0) + 1
-
-    def _record_success(self, server_key: str, result: ToolCallResult) -> None:
-        """Record a successful call for health tracking; increment tool error counter on tool errors."""
+    def _record_success(self, server_key: str) -> None:
+        """Record a completed exchange (tool errors included) as a health success."""
         self._health_registry.record_success(server_key)
-        if result.is_error and result.error_type == "tool":
-            self._increment_counter(self.stat_tool_errors, server_key)
 
     def _record_transport_error(
         self,
@@ -287,7 +267,6 @@ class ToolTransportInvoker:
         result is the signal the agent-side intent writer uses to leave the row
         at a dispatch-stage state (never replayed, AC-6).
         """
-        self._increment_counter(self.stat_transport_errors, server_key)
         state = self._health_registry.record_failure(server_key)
         logger.warning(
             "transport failure for %r: %s (state=%s)", server_key, e, state.value
@@ -335,7 +314,7 @@ class ToolTransportInvoker:
             result = await self._execute_with_semaphore(
                 transport, tool_name, args, sem, context
             )
-            self._record_success(server_key, result)
+            self._record_success(server_key)
             return result
         except TransportError as e:
             return self._record_transport_error(server_key, e, context)

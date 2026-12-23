@@ -29,8 +29,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from agent.tool_audit import _append_core, append_executor
 from agent.tool_audit import append_event as agent_append_event
-from agent.tool_audit import append_event_async
 from agent.tool_audit import build_event as agent_build_event
 from audit_store import events as contract
 from audit_store.client import ACTOR_TYPE, AuditClient
@@ -258,8 +258,14 @@ class TestCrossLayerEmission:
         ]
 
         async def run() -> None:
+            loop = asyncio.get_running_loop()
             await asyncio.gather(
-                *(append_event_async(ctx, event, mandatory=True) for event in events)
+                *(
+                    loop.run_in_executor(
+                        append_executor(), _append_core, ctx, event, True
+                    )
+                    for event in events
+                )
             )
 
         asyncio.run(run())

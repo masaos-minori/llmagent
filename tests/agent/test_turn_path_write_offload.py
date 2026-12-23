@@ -22,7 +22,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from agent.tool_audit import append_event, append_event_async
+from agent.tool_audit import _append_core, append_event, append_executor
 from agent.tool_exceptions import IntentRecordUnavailableError
 from agent.tool_result_audit import record_tool_intent, record_transport_failure
 from agent.tool_state_rows import _commit_intent
@@ -174,9 +174,12 @@ def test_gathered_group_appends_arrive_in_submission_order() -> None:
     ctx = _fake_ctx(client)
 
     async def run() -> None:
+        loop = asyncio.get_running_loop()
         await asyncio.gather(
             *(
-                append_event_async(ctx, _event(index), mandatory=True)
+                loop.run_in_executor(
+                    append_executor(), _append_core, ctx, _event(index), True
+                )
                 for index in range(5)
             )
         )
@@ -229,18 +232,12 @@ def test_store_calls_run_on_the_single_store_worker_serialized(
 
 
 def test_audit_failure_surfaces_at_the_awaited_call_site() -> None:
-    """AC-4d (REQ-004): the typed refusal still surfaces, on both entries."""
+    """AC-4d (REQ-004): the typed refusal still surfaces at the call site."""
     refusal = AuditUnavailableError("client unavailable")
     ctx = _fake_ctx(_RecordingClient(failure=refusal))
 
     with pytest.raises(AuditUnavailableError):
         append_event(ctx, _event(0), mandatory=True)
-
-    async def run() -> None:
-        with pytest.raises(AuditUnavailableError):
-            await append_event_async(ctx, _event(1), mandatory=True)
-
-    asyncio.run(run())
 
 
 def test_intent_refusal_surfaces_through_the_offloaded_gate() -> None:

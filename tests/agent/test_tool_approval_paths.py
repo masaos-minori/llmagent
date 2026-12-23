@@ -1,6 +1,6 @@
 """
 tests/test_tool_approval_paths.py
-Unit tests for the allowed_root pre-flight check in check_approval().
+Unit tests for the allowed_root pre-flight check in _decide_approval().
 
 Covers path-based root jail detection before risk classification.
 """
@@ -16,7 +16,6 @@ from agent.config_builders import build_agent_config
 from agent.config_dataclasses import AgentConfig
 from agent.tool_approval import (
     _GRANT_TTL_SECONDS,
-    check_approval,
     run_approval_checks,
 )
 from agent.tool_enums import ApprovalDecisionType
@@ -33,6 +32,7 @@ from shared.tool_metadata import (
 from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolCallResult, ToolExecutionContext
 
+from tests.agent._approval_decision import approval_allows
 from tests.agent._config_test_defaults import (
     ALL_TOOL_NAMES,
     PERMISSIVE_ALLOWED_ROOT,
@@ -139,7 +139,7 @@ def _make_ctx(cfg: AgentConfig | None = None) -> MagicMock:
     return ctx
 
 
-# ── check_approval(): ALLOWED_ROOT pre-flight ─────────────────────────────────
+# ── _decide_approval(): ALLOWED_ROOT pre-flight ─────────────────────────────────
 
 
 class TestCheckApprovalAllowedRoot:
@@ -161,7 +161,7 @@ class TestCheckApprovalAllowedRoot:
             )
         )
 
-        result = await check_approval(ctx, "write_file", {"path": "/etc/passwd"})
+        result = await approval_allows(ctx, "write_file", {"path": "/etc/passwd"})
 
         assert result is False
         logged = dataclasses.asdict(audit.events[0])
@@ -187,7 +187,7 @@ class TestCheckApprovalAllowedRoot:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, "write_file", {"path": f"{root}/file.txt"}
             )
 
@@ -206,7 +206,7 @@ class TestCheckApprovalAllowedRoot:
         ctx = _make_ctx(cfg=cfg)
         audit = attach_audit(ctx)
 
-        result = await check_approval(ctx, "write_file", {"path": outside})
+        result = await approval_allows(ctx, "write_file", {"path": outside})
 
         assert result is False
         logged = dataclasses.asdict(audit.events[0])
@@ -253,7 +253,7 @@ class TestProtectedPathEscalation:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="yes")
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, tool, {"path": self.IN_JAIL_PROTECTED_PATH}
             )
         assert result is True
@@ -274,7 +274,7 @@ class TestProtectedPathEscalation:
         ctx = self._ctx_with_audit(_make_ctx(cfg=self._escalation_cfg()))
         read = AsyncMock(return_value="yes")
         with patch("agent.tool_approval._approval_read", new=read):
-            result = await check_approval(ctx, tool, args)
+            result = await approval_allows(ctx, tool, args)
         assert result is True
         read.assert_not_awaited()
         logged = dataclasses.asdict(ctx.audit.events[0])
@@ -293,7 +293,7 @@ class TestProtectedPathEscalation:
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
-            result = await check_approval(
+            result = await approval_allows(
                 ctx, tool, {"path": self.IN_JAIL_PROTECTED_PATH}
             )
         assert result is True
@@ -309,7 +309,9 @@ class TestProtectedPathEscalation:
         ctx = self._ctx_with_audit(_make_ctx(cfg=self._escalation_cfg()))
         read = AsyncMock(return_value="y")
         with patch("agent.tool_approval._approval_read", new=read):
-            result = await check_approval(ctx, "delete_file", {"path": "/etc/cron.d/x"})
+            result = await approval_allows(
+                ctx, "delete_file", {"path": "/etc/cron.d/x"}
+            )
         assert result is False
         read.assert_not_awaited()
         logged = dataclasses.asdict(ctx.audit.events[0])

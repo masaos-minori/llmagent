@@ -117,8 +117,8 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Pass session id | In Progress | — | — |  |
-| 2 | Update tests and docs | In Progress | — | — |  |
+| 1 | Pass session id | Completed | — | 20261224-013347 |  |
+| 2 | Update tests and docs | Completed | — | 20261224-013347 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -128,16 +128,16 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003504_01_scripts_agent_session.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003504_02_scripts_agent_session_message_repo.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003504_04_tests_agent_test_turn_persistence.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003504_05_tests_agent_test_orchestrator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003504_06_tests_agent_test_llm_turn_runner.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003504_07_tests_agent_test_tool_round_completion.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003504_08_tests_agent_test_ephemeral_filtering_security.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003504_09_tests_agent_test_history_compression_consistency.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003504_10_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003504_11_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-003504_01_scripts_agent_session.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003504_02_scripts_agent_session_message_repo.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003504_04_tests_agent_test_turn_persistence.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003504_05_tests_agent_test_orchestrator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003504_06_tests_agent_test_llm_turn_runner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003504_07_tests_agent_test_tool_round_completion.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003504_08_tests_agent_test_ephemeral_filtering_security.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003504_09_tests_agent_test_history_compression_consistency.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003504_10_docs_23_agent_agent_04_01_state-and-persistence-state-model.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003504_11_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

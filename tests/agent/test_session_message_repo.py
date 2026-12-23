@@ -58,12 +58,12 @@ def repo() -> Generator[SessionMessageRepository]:
         return _FakeSQLiteHelper(conn)
 
     with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-        yield SessionMessageRepository(session_id=1, db_config=MIN_DB_CONFIG)
+        yield SessionMessageRepository(db_config=MIN_DB_CONFIG)
 
 
 class TestSave:
     def test_saves_user_message(self, repo: SessionMessageRepository) -> None:
-        repo.save("user", "Hello")
+        repo.save(1, "user", "Hello")
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None  # non-empty list
         assert len(msgs) == 1
@@ -73,29 +73,33 @@ class TestSave:
     def test_saves_assistant_with_tool_calls(
         self, repo: SessionMessageRepository
     ) -> None:
-        repo.save("assistant", "", tool_calls=[{"id": "call_1", "type": "function"}])
+        repo.save(1, "assistant", "", tool_calls=[{"id": "call_1", "type": "function"}])
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None  # non-empty list
         assert len(msgs) == 1
         assert msgs[0]["tool_calls"] == [{"id": "call_1", "type": "function"}]
 
     def test_saves_tool_with_tool_call_id(self, repo: SessionMessageRepository) -> None:
-        repo.save("tool", "result", tool_call_id="call_1")
+        repo.save(1, "tool", "result", tool_call_id="call_1")
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None  # non-empty list
         assert msgs[0]["role"] == "tool"
         assert msgs[0]["tool_call_id"] == "call_1"
 
-    def test_noop_when_session_id_none(self) -> None:
-        r = SessionMessageRepository(session_id=None, db_config=MIN_DB_CONFIG)
+    def test_noop_when_session_id_none(self, caplog: pytest.LogCaptureFixture) -> None:
+        r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
         with patch("agent.session_message_repo.SQLiteHelper") as mock_helper:
-            r.save("user", "should not save")
+            r.save(None, "user", "should not save")
             mock_helper.assert_not_called()
+        assert "Persistence skipped: no session_id" in caplog.text
 
-    def test_skips_invalid_role(self, repo: SessionMessageRepository) -> None:
-        repo.save("invalid_role", "data")
+    def test_skips_invalid_role(
+        self, repo: SessionMessageRepository, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        repo.save(1, "invalid_role", "data")
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs == []
+        assert "Invalid role 'invalid_role'" in caplog.text
 
     def test_handles_db_exception_gracefully(
         self, repo: SessionMessageRepository
@@ -105,7 +109,7 @@ class TestSave:
                 "DB fail"
             )
             with pytest.raises(sqlite3.OperationalError):
-                repo.save("user", "data")
+                repo.save(1, "user", "data")
 
 
 class TestSavePhaseGroupedRows:
@@ -115,7 +119,7 @@ class TestSavePhaseGroupedRows:
             ("assistant", "Hi", None, None),
             ("tool", "data", None, "call_1"),
         ]
-        repo.save_phase_grouped(messages)
+        repo.save_phase_grouped(1, messages)
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None  # non-empty list
         assert len(msgs) == 3
@@ -125,27 +129,28 @@ class TestSavePhaseGroupedRows:
             ("user", "valid", None, None),
             ("bad_role", "invalid", None, None),
         ]
-        repo.save_phase_grouped(messages)
+        repo.save_phase_grouped(1, messages)
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None  # non-empty list
         assert len(msgs) == 1
         assert msgs[0]["content"] == "valid"
 
     def test_noop_when_session_id_none(self) -> None:
-        r = SessionMessageRepository(session_id=None, db_config=MIN_DB_CONFIG)
+        r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
         with patch("agent.session_message_repo.SQLiteHelper") as mock_helper:
-            r.save_phase_grouped([("user", "x", None, None)])
+            r.save_phase_grouped(None, [("user", "x", None, None)])
             mock_helper.assert_not_called()
 
     def test_noop_when_empty_list(self, repo: SessionMessageRepository) -> None:
-        repo.save_phase_grouped([])
+        repo.save_phase_grouped(1, [])
         assert _msgs(repo.fetch_messages(1)) == []
 
     def test_serializes_tool_calls(self, repo: SessionMessageRepository) -> None:
         repo.save_phase_grouped(
+            1,
             [
                 ("assistant", "", [{"id": "c1"}], None),
-            ]
+            ],
         )
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None  # non-empty list
@@ -160,67 +165,13 @@ class TestSavePhaseGroupedRows:
                 "DB fail"
             )
             with pytest.raises(sqlite3.OperationalError):
-                repo.save_phase_grouped(messages)
+                repo.save_phase_grouped(1, messages)
 
     def test_all_invalid_roles_returns_early(
         self, repo: SessionMessageRepository
     ) -> None:
-        repo.save_phase_grouped([("bad", "x", None, None)])
+        repo.save_phase_grouped(1, [("bad", "x", None, None)])
         assert _msgs(repo.fetch_messages(1)) == []
-
-
-@pytest.fixture
-def strict_repo() -> Generator[SessionMessageRepository]:
-    conn = sqlite3.connect(":memory:")
-    conn.executescript(_SCHEMA_SQL)
-    conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
-    conn.commit()
-
-    def _make(target: str = "rag", db_config=None) -> _FakeSQLiteHelper:
-        return _FakeSQLiteHelper(conn)
-
-    with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-        yield SessionMessageRepository(
-            session_id=1, strict_mode=True, db_config=MIN_DB_CONFIG
-        )
-
-
-class TestCountersAndStrictMode:
-    def test_save_increments_no_session_counter(self) -> None:
-        r = SessionMessageRepository(session_id=None, db_config=MIN_DB_CONFIG)
-        r.save("user", "hello")
-        assert r.stat_skipped_no_session == 1
-
-    def test_save_increments_invalid_role_counter(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        repo.save("bad_role", "x")
-        assert repo.stat_skipped_invalid_role == 1
-
-    def test_save_phase_grouped_increments_invalid_role_counter(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        repo.save_phase_grouped([("bad", "x", None, None)])
-        assert repo.stat_skipped_invalid_role == 1
-
-    def test_strict_mode_save_raises_on_no_session(self) -> None:
-        r = SessionMessageRepository(
-            session_id=None, strict_mode=True, db_config=MIN_DB_CONFIG
-        )
-        with pytest.raises(RuntimeError, match="no session_id"):
-            r.save("user", "hello")
-
-    def test_strict_mode_save_raises_on_invalid_role(
-        self, strict_repo: SessionMessageRepository
-    ) -> None:
-        with pytest.raises(RuntimeError, match="invalid role"):
-            strict_repo.save("bad_role", "x")
-
-    def test_non_strict_mode_does_not_raise(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        repo.save("invalid_role", "x")  # must not raise
-        assert repo.stat_skipped_invalid_role == 1
 
 
 class TestFetchMessages:
@@ -233,8 +184,8 @@ class TestFetchMessages:
         assert floor == 0
 
     def test_returns_messages_in_order(self, repo: SessionMessageRepository) -> None:
-        repo.save("user", "first")
-        repo.save("assistant", "second")
+        repo.save(1, "user", "first")
+        repo.save(1, "assistant", "second")
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None  # non-empty list
         assert msgs[0]["content"] == "first"
@@ -259,7 +210,7 @@ class TestFetchMessages:
             return _FakeSQLiteHelper(conn)
 
         with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            r = SessionMessageRepository(session_id=1, db_config=MIN_DB_CONFIG)
+            r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
             msgs = _msgs(r.fetch_messages(1))
         logging.disable(logging.NOTSET)
         assert msgs is not None  # non-empty list
@@ -268,8 +219,8 @@ class TestFetchMessages:
     def test_invalid_role_skipped_in_fetch(
         self, repo: SessionMessageRepository
     ) -> None:
-        repo.save("user", "hello")
-        repo.save("assistant", "world")
+        repo.save(1, "user", "hello")
+        repo.save(1, "assistant", "world")
         msgs = _msgs(repo.fetch_messages(1))
         assert len(msgs) == 2
         assert msgs[0]["role"] == "user"
@@ -289,7 +240,9 @@ class TestNoneContentNormalization:
         self, repo: SessionMessageRepository
     ) -> None:
         """assistant message with content=None is saved and restored as empty string."""
-        repo.save("assistant", None, tool_calls=[{"id": "call_1", "type": "function"}])
+        repo.save(
+            1, "assistant", None, tool_calls=[{"id": "call_1", "type": "function"}]
+        )
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 1
@@ -300,7 +253,7 @@ class TestNoneContentNormalization:
         self, repo: SessionMessageRepository
     ) -> None:
         """assistant message with content=None and no tool_calls is saved as empty string."""
-        repo.save("assistant", None)
+        repo.save(1, "assistant", None)
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 1
@@ -315,7 +268,7 @@ class TestNoneContentNormalization:
             ("assistant", None, [{"id": "call_1"}], None),
             ("tool", "result", None, "call_1"),
         ]
-        repo.save_phase_grouped(messages)
+        repo.save_phase_grouped(1, messages)
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 3
@@ -331,7 +284,7 @@ class TestNoneContentNormalization:
             ("assistant", None, [{"id": "call_1"}], None),
             ("assistant", None, [{"id": "call_2"}], None),
         ]
-        repo.save_phase_grouped(messages)
+        repo.save_phase_grouped(1, messages)
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 2
@@ -342,7 +295,7 @@ class TestNoneContentNormalization:
         self, repo: SessionMessageRepository
     ) -> None:
         """Empty string content is preserved as-is (not changed to None)."""
-        repo.save("assistant", "")
+        repo.save(1, "assistant", "")
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 1
@@ -352,7 +305,7 @@ class TestNoneContentNormalization:
         self, repo: SessionMessageRepository
     ) -> None:
         """Normal string content is preserved unchanged."""
-        repo.save("assistant", "Hello world")
+        repo.save(1, "assistant", "Hello world")
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 1
@@ -367,7 +320,7 @@ class TestNoneContentNormalization:
             ("assistant", "response", None, None),
             ("user", "Follow-up", None, None),
         ]
-        repo.save_phase_grouped(messages)
+        repo.save_phase_grouped(1, messages)
         msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 3
@@ -375,26 +328,26 @@ class TestNoneContentNormalization:
         assert msgs[1]["content"] == "response"
         assert msgs[2]["content"] == "Follow-up"
 
-    def test_strict_mode_save_with_none_content_does_not_raise(
-        self, strict_repo: SessionMessageRepository
+    def test_save_with_none_content_is_normalized(
+        self, repo: SessionMessageRepository
     ) -> None:
-        """None content does not raise in strict mode; it is normalized to empty string."""
-        strict_repo.save("assistant", None, tool_calls=[{"id": "call_1"}])
-        msgs = _msgs(strict_repo.fetch_messages(1))
+        """None content is normalized to empty string."""
+        repo.save(1, "assistant", None, tool_calls=[{"id": "call_1"}])
+        msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 1
         assert msgs[0]["content"] == ""
 
-    def test_strict_mode_save_phase_grouped_with_none_content(
-        self, strict_repo: SessionMessageRepository
+    def test_save_phase_grouped_with_none_content(
+        self, repo: SessionMessageRepository
     ) -> None:
-        """None content in save_phase_grouped does not raise in strict mode."""
+        """None content in save_phase_grouped is normalized to empty string."""
         messages = [
             ("assistant", None, [{"id": "call_1"}], None),
             ("user", "Hello", None, None),
         ]
-        strict_repo.save_phase_grouped(messages)
-        msgs = _msgs(strict_repo.fetch_messages(1))
+        repo.save_phase_grouped(1, messages)
+        msgs = _msgs(repo.fetch_messages(1))
         assert msgs is not None
         assert len(msgs) == 2
         assert msgs[0]["content"] == ""
@@ -407,7 +360,7 @@ class TestReplaceMessages:
     def test_replace_messages_clears_existing_rows(
         self, repo: SessionMessageRepository
     ) -> None:
-        repo.save("user", "old")
+        repo.save(1, "user", "old")
         assert len(_msgs(repo.fetch_messages(1))) == 1
         repo.replace_messages(1, [{"role": "assistant", "content": "new"}])
         msgs = _msgs(repo.fetch_messages(1))
@@ -436,24 +389,6 @@ class TestReplaceMessages:
         assert msgs[0]["role"] == "system"
         assert "[Conversation summary]" in msgs[0]["content"]
 
-    def test_replace_messages_no_session_id_skips(self) -> None:
-        import sqlite3
-        from unittest.mock import patch
-
-        conn = sqlite3.connect(":memory:")
-        conn.executescript(_SCHEMA_SQL)
-        conn.commit()
-
-        def _make(target: str = "session", db_config=None) -> _FakeSQLiteHelper:
-            return _FakeSQLiteHelper(conn)
-
-        from agent.session import AgentSession
-
-        with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            with patch("agent.session_store_repo.SQLiteHelper", side_effect=_make):
-                agent_session = AgentSession(db_config=MIN_DB_CONFIG)
-                agent_session.replace_messages([{"role": "user", "content": "test"}])
-
     def test_replace_messages_with_tool_calls(
         self, repo: SessionMessageRepository
     ) -> None:
@@ -474,7 +409,7 @@ class TestReplaceMessages:
         self, repo: SessionMessageRepository
     ) -> None:
         """replace_messages() with empty list does nothing."""
-        repo.save("user", "existing")
+        repo.save(1, "user", "existing")
         assert len(_msgs(repo.fetch_messages(1))) == 1
         repo.replace_messages(1, [])
         assert len(_msgs(repo.fetch_messages(1))) == 1
@@ -483,9 +418,9 @@ class TestReplaceMessages:
         self, repo: SessionMessageRepository
     ) -> None:
         """replace_messages() fully replaces all messages — old rows are gone."""
-        repo.save("user", "old1")
-        repo.save("assistant", "old2")
-        repo.save("tool", "old3", tool_call_id="call_1")
+        repo.save(1, "user", "old1")
+        repo.save(1, "assistant", "old2")
+        repo.save(1, "tool", "old3", tool_call_id="call_1")
         assert len(_msgs(repo.fetch_messages(1))) == 3
         new_msgs = [
             {"role": "system", "content": "[Conversation summary]"},
@@ -510,7 +445,7 @@ class TestReplaceMessages:
             return _FakeSQLiteHelper(conn)
 
         with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            r = SessionMessageRepository(session_id=1, db_config=MIN_DB_CONFIG)
+            r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
             r.replace_messages(
                 1,
                 [
@@ -574,7 +509,7 @@ class TestReplaceMessages:
             return _FakeSQLiteHelper(conn)
 
         with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            r = SessionMessageRepository(session_id=1, db_config=MIN_DB_CONFIG)
+            r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
             result = r.replace_messages(
                 1,
                 [
@@ -606,7 +541,7 @@ class TestReplaceMessages:
             return _FakeSQLiteHelper(conn)
 
         with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            r = SessionMessageRepository(session_id=1, db_config=MIN_DB_CONFIG)
+            r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
             r.replace_messages(1, [{"role": "user", "content": "u"}])
             messages, found, floor = r.fetch_messages(1)
             assert found is True
@@ -626,7 +561,7 @@ class TestReplaceMessages:
             return _FakeSQLiteHelper(conn)
 
         with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            r = SessionMessageRepository(session_id=1, db_config=MIN_DB_CONFIG)
+            r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
             messages, found, floor = r.fetch_messages(1)
             assert found is True
             assert floor == 0
@@ -654,7 +589,7 @@ class TestFetchMessagesConnectionLifecycle:
 
         with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
             messages, found, floor = SessionMessageRepository(
-                session_id=1, db_config=MIN_DB_CONFIG
+                db_config=MIN_DB_CONFIG
             ).fetch_messages(1)
         assert found is True
         assert floor == 0
@@ -667,36 +602,15 @@ class TestFetchMessagesConnectionLifecycle:
             return _ClosingFakeSQLiteHelper(conn)
 
         with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
-            result = SessionMessageRepository(
-                session_id=1, db_config=MIN_DB_CONFIG
-            ).fetch_messages(999)
+            result = SessionMessageRepository(db_config=MIN_DB_CONFIG).fetch_messages(
+                999
+            )
         assert result == ([], False, 0)
 
 
-class TestCustomRoles:
-    def test_custom_roles_injection(self) -> None:
-        custom = frozenset({"custom_role"})
-        repo = SessionMessageRepository(
-            session_id=1, strict_mode=True, roles_source=custom, db_config=MIN_DB_CONFIG
-        )
-        assert repo.get_valid_roles() == custom
-        with pytest.raises(RuntimeError):
-            repo.save("invalid_role", "content")
-
-    def test_default_roles_fallback(self, repo: SessionMessageRepository) -> None:
+class TestValidRoles:
+    def test_default_roles(self, repo: SessionMessageRepository) -> None:
         assert repo.get_valid_roles() == _DEFAULT_VALID_ROLES
-        repo.save("user", "content")
-
-    def test_strict_mode_with_custom_roles(self) -> None:
-        custom = frozenset({"custom_role"})
-        repo = SessionMessageRepository(
-            session_id=1,
-            strict_mode=True,
-            roles_source=custom,
-            db_config=MIN_DB_CONFIG,
-        )
-        with pytest.raises(RuntimeError, match="Cannot save message"):
-            repo.save("invalid_role", "content")
 
 
 @pytest.fixture
@@ -718,7 +632,7 @@ def grouped_repo() -> Generator[
 
     with patch("agent.session_message_repo.SQLiteHelper", side_effect=_make):
         yield (
-            SessionMessageRepository(session_id=1, db_config=MIN_DB_CONFIG),
+            SessionMessageRepository(db_config=MIN_DB_CONFIG),
             conn,
             state,
         )
@@ -727,11 +641,12 @@ def grouped_repo() -> Generator[
 class TestTurnStartMarker:
     def test_returns_max_message_id(self, repo: SessionMessageRepository) -> None:
         repo.save_phase_grouped(
+            1,
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
                 ("tool", "c", None, "x"),
-            ]
+            ],
         )
         assert repo.turn_start_marker(1) == 3
 
@@ -751,12 +666,13 @@ class TestDeleteMessagesFrom:
         self, repo: SessionMessageRepository
     ) -> None:
         repo.save_phase_grouped(
+            1,
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
                 ("tool", "c", None, "x"),
                 ("user", "d", None, None),
-            ]
+            ],
         )
         deleted = repo.delete_messages_from(1, 2)
         assert deleted == 2  # rows 3 and 4 removed (strictly after marker 2)
@@ -769,7 +685,7 @@ class TestDeleteMessagesFrom:
         # Rows 1 and 2 exist; marker=2 is the last prior row. ``> 2`` deletes
         # nothing, so neither prior row is removed (AC-002 off-by-one guard).
         repo.save_phase_grouped(
-            [("user", "a", None, None), ("assistant", "b", None, None)]
+            1, [("user", "a", None, None), ("assistant", "b", None, None)]
         )
         deleted = repo.delete_messages_from(1, 2)
         assert deleted == 0
@@ -789,11 +705,12 @@ class TestCaptureAndRestoreImage:
     ) -> None:
         repo, conn, _state = grouped_repo
         repo.save_phase_grouped(
+            1,
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
                 ("tool", "c", None, "x"),
-            ]
+            ],
         )
         rows, _floor = repo.capture_session_image(1)
         stored = conn.execute(
@@ -808,11 +725,12 @@ class TestCaptureAndRestoreImage:
     ) -> None:
         repo, conn, _state = grouped_repo
         repo.save_phase_grouped(
+            1,
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
                 ("tool", "c", None, "x"),
-            ]
+            ],
         )
         conn.execute(
             "UPDATE sessions SET undo_floor_message_id = 3 WHERE session_id = 1"
@@ -827,7 +745,7 @@ class TestCaptureAndRestoreImage:
         # Malformed state via the fixture's raw connection (FK pragma off):
         # message rows exist but the parent sessions row is deleted.
         repo, conn, _state = grouped_repo
-        repo.save_phase_grouped([("user", "a", None, None)])
+        repo.save_phase_grouped(1, [("user", "a", None, None)])
         conn.execute("DELETE FROM sessions WHERE session_id = 1")
         conn.commit()
 
@@ -848,6 +766,7 @@ class TestCaptureAndRestoreImage:
     ) -> None:
         repo, conn, _state = grouped_repo
         repo.save_phase_grouped(
+            1,
             [
                 ("user", "m1", None, None),
                 ("assistant", "m2", None, None),
@@ -855,7 +774,7 @@ class TestCaptureAndRestoreImage:
                 ("assistant", "m4", None, None),
                 ("user", "m5", None, None),
                 ("assistant", "m6", None, None),
-            ]
+            ],
         )
         image = repo.capture_session_image(1)
         # Simulate a compression rewrite: all rows cleared, new summary above
@@ -894,11 +813,12 @@ class TestCaptureAndRestoreImage:
     ) -> None:
         repo, conn, _state = grouped_repo
         repo.save_phase_grouped(
+            1,
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
                 ("tool", "c", None, "x"),
-            ]
+            ],
         )
         image = repo.capture_session_image(1)
         original_created_at = image[0][0][5]
@@ -923,11 +843,12 @@ class TestCaptureAndRestoreImage:
     ) -> None:
         repo, conn, state = grouped_repo
         repo.save_phase_grouped(
+            1,
             [
                 ("user", "a", None, None),
                 ("assistant", "b", None, None),
                 ("tool", "c", None, "x"),
-            ]
+            ],
         )
         image = repo.capture_session_image(1)
         state["fail_next"] = 1
@@ -948,40 +869,41 @@ class TestCaptureAndRestoreImage:
 class TestSavePhaseGrouped:
     def test_writes_all_rows_in_one_call(self, repo: SessionMessageRepository) -> None:
         repo.save_phase_grouped(
+            1,
             [
                 ("assistant", "a", None, None),
                 ("tool", "t", None, "x"),
                 ("tool", "u", None, "y"),
-            ]
+            ],
         )
         msgs = _msgs(repo.fetch_messages(1))
         assert [m["role"] for m in msgs] == ["assistant", "tool", "tool"]
 
     def test_skips_invalid_roles(self, repo: SessionMessageRepository) -> None:
         repo.save_phase_grouped(
-            [("assistant", "a", None, None), ("bogus", "b", None, None)]
+            1, [("assistant", "a", None, None), ("bogus", "b", None, None)]
         )
         assert len(_msgs(repo.fetch_messages(1))) == 1
 
     def test_noop_when_session_id_none(self) -> None:
-        r = SessionMessageRepository(session_id=None, db_config=MIN_DB_CONFIG)
+        r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
         with patch("agent.session_message_repo.SQLiteHelper") as mock:
-            r.save_phase_grouped([("assistant", "a", None, None)])
+            r.save_phase_grouped(None, [("assistant", "a", None, None)])
             mock.assert_not_called()
 
     def test_all_invalid_roles_returns_without_write(self, repo) -> None:
         """Every role invalid → no rows after filtering → no DB connection opened."""
         with patch("agent.session_message_repo.SQLiteHelper") as mock:
-            repo.save_phase_grouped([("bogus", "b", None, None)])
+            repo.save_phase_grouped(1, [("bogus", "b", None, None)])
             mock.assert_not_called()
 
     def test_atomic_on_failure_leaves_prior_rows_untouched(self, grouped_repo) -> None:
         repo, conn, state = grouped_repo
-        repo.save("user", "prior")  # message_id 1, committed before the round
+        repo.save(1, "user", "prior")  # message_id 1, committed before the round
         state["fail_next"] = 1
         with pytest.raises(sqlite3.Error):
             repo.save_phase_grouped(
-                [("assistant", "a", None, None), ("tool", "t", None, "x")]
+                1, [("assistant", "a", None, None), ("tool", "t", None, "x")]
             )
         # All-or-none (AC-005): the failed round writes nothing; the prior row
         # (id 1) is untouched.
@@ -994,22 +916,21 @@ class TestSavePhaseGrouped:
         repo, _conn, state = grouped_repo
         state["fail_next"] = 1
         with pytest.raises(sqlite3.Error):
-            repo.save_phase_grouped([("assistant", "a", None, None)])
+            repo.save_phase_grouped(1, [("assistant", "a", None, None)])
 
 
 class TestSavePhaseGroupedAccounting:
-    """REQ-006: save_phase_grouped() accounts for skipped invalid-role rows."""
+    """REQ-006: save_phase_grouped() reports skipped invalid-role rows."""
 
-    def test_save_phase_grouped_counts_and_logs_invalid_role(
+    def test_save_phase_grouped_logs_invalid_role(
         self, repo: SessionMessageRepository, caplog: pytest.LogCaptureFixture
     ) -> None:
-        # Group with one invalid role: counter 1, one aggregate warning naming
+        # Group with one invalid role: one aggregate warning naming
         # the invalid count, returned count 1, exactly one written row.
         count = repo.save_phase_grouped(
-            [("tool", "t", None, "x"), ("bogus", "b", None, None)]
+            1, [("tool", "t", None, "x"), ("bogus", "b", None, None)]
         )
         assert count == 1
-        assert repo.stat_skipped_invalid_role == 1
         assert [m["role"] for m in _msgs(repo.fetch_messages(1))] == ["tool"]
         records = [r for r in caplog.records if r.name == "agent.session_message_repo"]
         assert len(records) == 1
@@ -1024,26 +945,27 @@ class TestInsertedRowCounts:
     def test_save_returns_one_for_inserted_row(
         self, repo: SessionMessageRepository
     ) -> None:
-        assert repo.save("user", "x") == 1
+        assert repo.save(1, "user", "x") == 1
 
     def test_save_returns_zero_for_skipped_invalid_role(
         self, repo: SessionMessageRepository
     ) -> None:
-        assert repo.save("bad_role", "x") == 0
+        assert repo.save(1, "bad_role", "x") == 0
 
     def test_save_returns_zero_for_skipped_no_session(self) -> None:
-        r = SessionMessageRepository(session_id=None, db_config=MIN_DB_CONFIG)
-        assert r.save("user", "hello") == 0
+        r = SessionMessageRepository(db_config=MIN_DB_CONFIG)
+        assert r.save(None, "user", "hello") == 0
 
     def test_save_phase_grouped_returns_inserted_count_with_skipped_rows(
         self, repo: SessionMessageRepository
     ) -> None:
         count = repo.save_phase_grouped(
+            1,
             [
                 ("assistant", "a", None, None),
                 ("bogus", "b", None, None),
                 ("tool", "t", None, "x"),
-            ]
+            ],
         )
         # 2 of 3 input rows inserted; the skipped row is visible to the caller.
         assert count == 2
@@ -1051,19 +973,19 @@ class TestInsertedRowCounts:
     def test_save_phase_grouped_empty_input_returns_zero(
         self, repo: SessionMessageRepository
     ) -> None:
-        assert repo.save_phase_grouped([]) == 0
+        assert repo.save_phase_grouped(1, []) == 0
 
     def test_save_phase_grouped_all_invalid_returns_zero(
         self, repo: SessionMessageRepository
     ) -> None:
-        assert repo.save_phase_grouped([("bogus", "b", None, None)]) == 0
+        assert repo.save_phase_grouped(1, [("bogus", "b", None, None)]) == 0
 
     def test_save_phase_grouped_returns_written_count(
         self, repo: SessionMessageRepository
     ) -> None:
         assert (
             repo.save_phase_grouped(
-                [("assistant", "a", None, None), ("tool", "t", None, "x")]
+                1, [("assistant", "a", None, None), ("tool", "t", None, "x")]
             )
             == 2
         )
@@ -1073,25 +995,16 @@ class TestInsertedRowCounts:
     ) -> None:
         # Non-empty group, zero rows written (all invalid): distinguishable
         # from a committed write (AC-1).
-        assert repo.save_phase_grouped([("bogus", "b", None, None)]) == 0
+        assert repo.save_phase_grouped(1, [("bogus", "b", None, None)]) == 0
 
 
-class TestStrictModeReplaceMessages:
-    """REQ-001: replace_messages rejects invalid roles under strict mode
-    (decision D2); the non-strict skip-and-warn contract stays."""
-
-    def test_strict_mode_rejects_invalid_role(
-        self, strict_repo: SessionMessageRepository
+class TestReplaceMessagesInvalidRole:
+    def test_invalid_role_is_skipped_with_warning(
+        self, repo: SessionMessageRepository, caplog: pytest.LogCaptureFixture
     ) -> None:
-        with pytest.raises(RuntimeError, match="invalid role"):
-            strict_repo.replace_messages(1, [{"role": "bogus", "content": "x"}])
-
-    def test_non_strict_skip_and_warn_stays(
-        self, repo: SessionMessageRepository
-    ) -> None:
-        # Pinned contract (line 655 test): non-empty input with only skipped
-        # rows still reports None; strict mode is not flipped globally.
+        # Non-empty input with only skipped rows still reports None.
         assert repo.replace_messages(1, [{"role": "bogus", "content": "x"}]) is None
+        assert "skipping invalid role 'bogus'" in caplog.text
 
 
 class TestFetchMessagesAfter:
@@ -1101,9 +1014,9 @@ class TestFetchMessagesAfter:
     def test_returns_rows_strictly_above_the_marker(
         self, repo: SessionMessageRepository
     ) -> None:
-        repo.save("user", "first")  # message_id 1
-        repo.save("assistant", "second")  # message_id 2
-        repo.save("user", "third")  # message_id 3
+        repo.save(1, "user", "first")  # message_id 1
+        repo.save(1, "assistant", "second")  # message_id 2
+        repo.save(1, "user", "third")  # message_id 3
 
         messages, high_water = repo.fetch_messages_after(1, 2)
 
@@ -1113,8 +1026,8 @@ class TestFetchMessagesAfter:
     def test_returns_tuple_with_id_ordered_rows_and_high_water(
         self, repo: SessionMessageRepository
     ) -> None:
-        repo.save("user", "one")
-        repo.save("assistant", "two")
+        repo.save(1, "user", "one")
+        repo.save(1, "assistant", "two")
 
         messages, high_water = repo.fetch_messages_after(1, 0)
 
@@ -1124,7 +1037,7 @@ class TestFetchMessagesAfter:
     def test_empty_suffix_reports_zero_marker(
         self, repo: SessionMessageRepository
     ) -> None:
-        repo.save("user", "only")
+        repo.save(1, "user", "only")
 
         messages, high_water = repo.fetch_messages_after(1, 1)
 
@@ -1136,8 +1049,8 @@ class TestFetchMessagesAfter:
     ) -> None:
         # Compression persistence pattern (TestStrictModeReplaceMessages):
         # replace_messages deletes the rows and re-inserts them with higher ids.
-        repo.save("user", "kept")  # message_id 1
-        repo.save("assistant", "turn")  # message_id 2
+        repo.save(1, "user", "kept")  # message_id 1
+        repo.save(1, "assistant", "turn")  # message_id 2
         marker = 1
 
         repo.replace_messages(1, [{"role": "assistant", "content": "compressed"}])

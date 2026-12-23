@@ -14,7 +14,6 @@ import respx
 from shared.llm_client import LLMClient
 from shared.llm_exceptions import LLMTransportError
 from shared.sse_parser import RobustSSEParser, _anext_or_done
-from shared.transport_dto import TransportErrorInfo
 
 from tests.agent._config_test_defaults import SHIPPED_DB_PATH_KEYS
 
@@ -642,63 +641,6 @@ class TestAgentConfigSseValidation:
 
     def test_zero_sse_reconnect_max_is_valid(self) -> None:
         self._build(sse_reconnect_max=0)
-
-
-# ── format_transport_error ────────────────────────────────────────────────────
-
-
-class TestFormatTransportError:
-    def _call(
-        self,
-        source: str = "llm",
-        phase: str = "pre_stream",
-        kind: str = "HTTP_STATUS_FATAL",
-        url: str = "http://llm/v1/chat",
-        status_code: int | None = 500,
-        retryable: bool = False,
-        partial: bool = False,
-    ) -> TransportErrorInfo:
-        from shared.tool_executor_helpers import format_transport_error
-
-        return format_transport_error(
-            source=source,
-            phase=phase,
-            kind=kind,
-            url=url,
-            status_code=status_code,
-            retryable=retryable,
-            partial=partial,
-        )
-
-    def test_returns_summary_and_detail(self) -> None:
-        result = self._call()
-        assert result.summary
-        assert result.detail
-
-    def test_summary_contains_source_and_kind(self) -> None:
-        result = self._call(source="llm", kind="HTTP_STATUS_FATAL")
-        assert "LLM" in result.summary
-        assert "HTTP_STATUS_FATAL" in result.summary
-
-    def test_detail_is_valid_json(self) -> None:
-        import orjson
-
-        result = self._call()
-        data = orjson.loads(result.detail)
-        assert data["source"] == "llm"
-        assert data["kind"] == "HTTP_STATUS_FATAL"
-        assert data["retryable"] is False
-
-    def test_tool_source(self) -> None:
-        result = self._call(source="tool", kind="CONNECT_ERROR", phase="tool_http")
-        assert "TOOL" in result.summary
-
-    def test_partial_flag_in_detail(self) -> None:
-        import orjson
-
-        result = self._call(partial=True)
-        data = orjson.loads(result.detail)
-        assert data["partial"] is True
 
 
 # ── Test helpers ──────────────────────────────────────────────────────────────

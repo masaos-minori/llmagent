@@ -3,11 +3,6 @@
 
 Session and message persistence repository.
 
-Skipped-row account: ``stat_skipped_invalid_role`` counts invalid-role skips
-only, for every entry point. The ephemeral filter (``is_ephemeral_message``)
-of ``replace_messages()`` runs before role validation and is uncounted, so a
-row carrying both an invalid role and ``_ephemeral`` is silently skipped
-rather than counted (its skip outcome is unchanged: still not written).
 """
 
 import logging
@@ -61,29 +56,9 @@ def _tool_calls_json(tool_calls: object | None) -> str | None:
 class SessionMessageRepository:
     """Repository for session message operations."""
 
-    def __init__(
-        self,
-        session_id: int | None = None,
-        *,
-        strict_mode: bool = False,
-        roles_source: frozenset[str] | None = None,
-        db_config: DbConfig,
-    ) -> None:
-        """Initialize the session message repository with session ID and strict mode flag.
-
-        Args:
-            session_id: The session identifier for message persistence.
-            strict_mode: When True, raises RuntimeError on invalid operations instead of skipping.
-            roles_source: Optional custom set of valid roles; falls back to default if None.
-        """
+    def __init__(self, *, db_config: DbConfig) -> None:
+        """Initialize the repository with the DB configuration for every connection."""
         self._db_config = db_config
-        self.session_id = session_id
-        self.strict_mode = strict_mode
-        self._valid_roles = (
-            roles_source if roles_source is not None else _DEFAULT_VALID_ROLES
-        )
-        self.stat_skipped_no_session: int = 0
-        self.stat_skipped_invalid_role: int = 0
 
     def _build_message_rows(
         self,
@@ -93,18 +68,14 @@ class SessionMessageRepository:
         """Build the insert rows for one batch of message entries.
 
         The single row-building step of the four public entry points: it
-        validates each role against ``self._valid_roles``, normalizes
+        validates each role against ``_DEFAULT_VALID_ROLES``, normalizes
         ``content`` (``None`` is stored as ``""``), serializes ``tool_calls``
         via :func:`_tool_calls_json`, and returns ``(rows, invalid_roles)``.
         Invalid-role entries are excluded from ``rows`` and reported in
-        ``invalid_roles`` in input order; deciding whether a skip raises,
-        counts, or warns stays with each entry point.
+        ``invalid_roles`` in input order; warning on a skip stays with each
+        entry point.
 
-        Rules stated once here (REQ-004, REQ-005):
-        - ``stat_skipped_invalid_role`` counts invalid-role skips only;
-          entry-point filters that run before this helper are uncounted (the
-          consequence for the ``replace_messages()`` overlap rows is stated in
-          the module docstring).
+        Rule stated once here (REQ-005):
         - The default-role rule is confined to ``replace_messages()``: only
           that dict-shaped entry point defaults a missing role to
           ``"user"`` (defensive - ``LLMMessage`` always requires ``role``);
@@ -114,7 +85,7 @@ class SessionMessageRepository:
         rows: list[MessageRow] = []
         invalid_roles: list[str] = []
         for role, content, tool_calls, tool_call_id in entries:
-            if role not in self._valid_roles:
+            if role not in _DEFAULT_VALID_ROLES:
                 invalid_roles.append(role)
                 continue
             rows.append(
@@ -130,33 +101,26 @@ class SessionMessageRepository:
 
     def save(
         self,
+        session_id: int | None,
         role: str,
         content: str | None,
         tool_calls: list[dict] | None = None,
         tool_call_id: str | None = None,
     ) -> int:
-        """Persist a single message to DB under the current session.
+        """Persist a single message to DB under ``session_id``.
 
         Normalizes ``content`` before insert: ``None`` is stored as ``""``.
         Returns the number of rows actually inserted (0 when a guard path
         skipped the write, so a skipped row is visible to the caller).
         """
-        if self.session_id is None:
-            self.stat_skipped_no_session += 1
+        if session_id is None:
             logger.warning("Persistence skipped: no session_id (role=%r)", role)
-            if self.strict_mode:
-                raise RuntimeError("Cannot save message: no session_id (strict mode)")
             return 0
         rows, invalid_roles = self._build_message_rows(
-            self.session_id, [(role, content, tool_calls, tool_call_id)]
+            session_id, [(role, content, tool_calls, tool_call_id)]
         )
         if invalid_roles:
-            self.stat_skipped_invalid_role += 1
             logger.warning("Invalid role %r; message not saved", role)
-            if self.strict_mode:
-                raise RuntimeError(
-                    f"Cannot save message with invalid role {role!r} (strict mode)"
-                )
             return 0
         with SQLiteHelper("session", db_config=self._db_config).open(
             write_mode=True
@@ -174,12 +138,11 @@ class SessionMessageRepository:
         Used after history compression to persist the compressed snapshot.
         Runs in a single transaction: DELETE + executemany INSERT + UPDATE the
         /undo boundary. Returns the persisted boundary (MAX message_id), or None
-        when nothing was persisted. Under strict mode an invalid role raises
-        instead of being skipped; the non-strict skip-and-warn contract stays.
+        when nothing was persisted. Invalid roles are skipped with a warning.
         """
         if not messages:
             return None
-        # Ephemeral/memory-injected filter first, uncounted (REQ-004): this is
+        # Ephemeral/memory-injected filter first, silent (REQ-004): this is
         # the entry point's own rule and stays out of the shared helper.
         entries = [
             (
@@ -193,11 +156,6 @@ class SessionMessageRepository:
         ]
         rows, invalid_roles = self._build_message_rows(session_id, entries)
         for role in invalid_roles:
-            if self.strict_mode:
-                raise RuntimeError(
-                    f"Cannot replace messages with invalid role {role!r} (strict mode)"
-                )
-            self.stat_skipped_invalid_role += 1
             logger.warning("replace_messages: skipping invalid role %r", role)
         if not rows:
             # Nothing to persist: clear nothing and report None, matching
@@ -394,6 +352,7 @@ class SessionMessageRepository:
 
     def save_phase_grouped(
         self,
+        session_id: int | None,
         messages: list[tuple[str, str | None, list[dict] | None, str | None]],
     ) -> int:
         """Persist a phase-group of messages in one BEGIN IMMEDIATE transaction.
@@ -401,20 +360,18 @@ class SessionMessageRepository:
         This runs the
         whole group in a single ``begin_immediate`` transaction on a single
         connection, so a single injected failure leaves either all or none of
-        the round's rows (AC-005). Invalid roles are skipped, counted in
-        ``stat_skipped_invalid_role``, and reported with one aggregate warning
-        before the connection opens. The
+        the round's rows (AC-005). Invalid roles are skipped and reported with one
+        aggregate warning before the connection opens. The
         ``begin_immediate`` block rolls back on failure and re-raises
         ``sqlite3.Error``; the boundary wraps it into
         ``ConversationPersistenceError`` and compensates.
         Returns the number of rows written in the transaction, so a zero-row
         write from a non-empty group is distinguishable from a committed write.
         """
-        if self.session_id is None or not messages:
+        if session_id is None or not messages:
             return 0
-        rows, invalid_roles = self._build_message_rows(self.session_id, messages)
+        rows, invalid_roles = self._build_message_rows(session_id, messages)
         if invalid_roles:
-            self.stat_skipped_invalid_role += len(invalid_roles)
             logger.warning(
                 "Persistence skipped: %d messages had invalid roles",
                 len(invalid_roles),
@@ -431,7 +388,7 @@ class SessionMessageRepository:
 
     def get_valid_roles(self) -> frozenset[str]:
         """Return the currently active valid roles set."""
-        return self._valid_roles
+        return _DEFAULT_VALID_ROLES
 
     def count_messages_up_to(self, session_id: int, message_id: int) -> int:
         """Count messages for a session whose ``message_id`` is <= ``message_id``.

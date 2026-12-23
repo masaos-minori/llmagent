@@ -348,7 +348,7 @@ class AppServices:
     All required services are non-None.
     job_registry is the single MaintenanceJobRegistry instance the command
     mixins reach, so the one-writer-per-store guard is process-global.
-    gateway is None until factory.py constructs and injects RepositoryGateway.
+    gateway is the only tool execution path; factory.py injects RepositoryGateway.
     pending_config is never None: factory.py passes the process-wide instance, and
     a container built without one gets its own, so a pending record is always
     readable (REQ-009).
@@ -369,8 +369,8 @@ class AppServices:
         hist_mgr: HistoryManager,
         audit_client: AuditClient,
         job_registry: MaintenanceJobRegistry,
+        gateway: RepositoryGateway,
         health_registry: McpServerHealthRegistry | None = None,
-        gateway: RepositoryGateway | None = None,
         runtime_tools: RuntimeToolRegistry | None = None,
         pending_config: PendingConfigState | None = None,
         repository_context: RepositoryContextSnapshot | None = None,
@@ -386,6 +386,7 @@ class AppServices:
             ("hist_mgr", hist_mgr),
             ("audit_client", audit_client),
             ("job_registry", job_registry),
+            ("gateway", gateway),
         ]:
             if _value is None:
                 raise RuntimeError(f"AppServices: required service '{_name}' is None")
@@ -397,7 +398,7 @@ class AppServices:
         self.audit_client = audit_client
         self.job_registry = job_registry
         self.health_registry = health_registry
-        self.gateway: RepositoryGateway | None = gateway
+        self.gateway: RepositoryGateway = gateway
         self.runtime_tools: RuntimeToolRegistry | None = runtime_tools
         self.pending_config: PendingConfigState = pending_config or PendingConfigState()
         # Optional by design (Decision D1): None until row 26's first-use build

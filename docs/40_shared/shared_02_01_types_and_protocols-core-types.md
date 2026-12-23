@@ -29,7 +29,7 @@ Defines all common types, protocols, DTOs, and constants used across the `agent/
 Common types are grouped by who consumes them:
 
 - Cross-layer message and search types: `LLMMessage`, `RagConfig`, and the hit types (`shared/types.py`); `LLMUsage`/`LLMResponse` (`shared/llm_types.py`).
-- Agent action and tool metadata: `ToolSpec`, `ToolCallResult`/`TransportErrorInfo`, `ToolDefinition`.
+- Agent action and tool metadata: `ToolSpec`, `ToolCallResult`, `ToolDefinition`.
 - MCP-server-only types: `CallToolRequest`/`CallToolResponse` live in `mcp_servers/models.py`, not in `shared/`.
 - `DbConfig` lives in `db/config.py`, not in `shared/`.
 

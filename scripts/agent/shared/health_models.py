@@ -228,53 +228,6 @@ def interpret_health_body(body: dict[str, object]) -> HealthInterpretation:
     )
 
 
-def extract_health_reason(body: dict[str, object]) -> str | None:
-    """Extract a human-readable reason string from a /health body.
-
-    Priority order:
-      1. ``reason`` field
-      2. ``message`` field
-      3. dependencies summary (first failed required dependency)
-      4. details summary (first non-ok component)
-      5. ``operator_action_required`` flag
-      6. ``restart_recommended`` flag
-    """
-    if not body:
-        return None
-
-    # Priority 1: reason
-    reason = body.get("reason")
-    if reason:
-        return str(reason)
-
-    # Priority 2: message
-    msg = body.get("message")
-    if msg:
-        return str(msg)
-
-    # Priority 3: dependencies
-    deps_raw = _dependency_entries(body.get("dependencies"))
-    dep_summaries = summarize_dependencies(deps_raw)
-    if dep_summaries:
-        return "Dependency failure: " + "; ".join(dep_summaries)
-
-    # Priority 4: details
-    details_raw = cast(list[dict[str, object]], body.get("details") or [])
-    detail_summaries = summarize_details(details_raw)
-    if detail_summaries:
-        return "Issue: " + "; ".join(detail_summaries)
-
-    # Priority 5: operator_action_required
-    if body.get("operator_action_required"):
-        return "Operator action required"
-
-    # Priority 6: restart_recommended
-    if body.get("restart_recommended"):
-        return "Restart recommended"
-
-    return None
-
-
 def summarize_dependencies(deps: list[dict[str, object] | str]) -> list[str]:
     """Summarise dependency statuses, returning only failed required ones."""
     summaries: list[str] = []

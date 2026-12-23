@@ -15,7 +15,7 @@ tool round's assistant + tool-result messages) is persisted in a single
 :meth:`SessionMessageRepository.save_phase_grouped`. The boundary delegates its
 writes to the repository so every turn write flows through one object; no
 turn-path component, and no ``/compact`` command path, may call
-``ctx.session.save*`` or the session's ``replace_messages`` directly (AC-001).
+``ctx.session.save*`` or ``replace_session_messages`` directly (AC-001).
 The command reaches the boundary through ``AgentSession.turn_boundary`` and
 :func:`commit_compressed_history`.
 

@@ -893,9 +893,7 @@ class TestRunRoundAtomicity:
         ):
             session = AgentSession(db_config=MIN_DB_CONFIG)
             session.session_id = 1
-            session._message_repo = SessionMessageRepository(
-                session_id=1, db_config=MIN_DB_CONFIG
-            )
+            session._message_repo = SessionMessageRepository(db_config=MIN_DB_CONFIG)
 
             # Pre-turn user row (id 1); the boundary marker is captured after it.
             user_msg: LLMMessage = {"role": "user", "content": "q"}
@@ -931,6 +929,7 @@ class TestRunRoundAtomicity:
             calls = {"n": 0}
 
             def _counting_save(
+                session_id: int | None,
                 role: str,
                 content: str,
                 tool_calls: list[dict] | None = None,
@@ -942,7 +941,7 @@ class TestRunRoundAtomicity:
                 calls["n"] += 1
                 if calls["n"] >= 2:
                     raise sqlite3.OperationalError("injected disk failure")
-                return real_save(role, content, tool_calls, tool_call_id)
+                return real_save(session_id, role, content, tool_calls, tool_call_id)
 
             with (
                 patch.object(

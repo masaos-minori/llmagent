@@ -316,20 +316,6 @@ async def _decide_approval(
     return decision
 
 
-async def check_approval(
-    ctx: AgentContext,
-    tool_name: str,
-    args: dict[str, Any],
-    idempotency_key: str = "",
-) -> bool:
-    """Return True when the tool call may proceed.
-
-    Bool wrapper over _decide_approval: the decision enum is never returned to
-    callers because DENIED would be truthy; None is the denial marker there.
-    """
-    return await _decide_approval(ctx, tool_name, args, idempotency_key) is not None
-
-
 def _issue_grant(
     pc: PreparedToolCall,
     decision: ApprovalDecisionType,

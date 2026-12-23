@@ -5,36 +5,6 @@ import hashlib
 from typing import Any
 
 from shared.json_utils import dumps as _json_dumps
-from shared.transport_dto import TransportErrorInfo
-
-
-def format_transport_error(
-    *,
-    source: str,
-    phase: str,
-    kind: str,
-    url: str,
-    status_code: int | None,
-    retryable: bool,
-    partial: bool,
-) -> TransportErrorInfo:
-    """Return TransportErrorInfo for LLM/tool transport failures; summary is one-line user-facing; detail is JSON for audit logs."""
-    detail = _json_dumps(
-        {
-            "source": source,
-            "phase": phase,
-            "kind": kind,
-            "status_code": status_code,
-            "url": url,
-            "retryable": retryable,
-            "partial": partial,
-        },
-    )
-    summary = (
-        f"[{source.upper()} {kind}] {phase} failure "
-        f"(status_code={status_code}, retryable={retryable}, partial={partial})"
-    )
-    return TransportErrorInfo(summary=summary, detail=detail)
 
 
 def tool_hash_key(name: str, args: dict[str, Any]) -> str:

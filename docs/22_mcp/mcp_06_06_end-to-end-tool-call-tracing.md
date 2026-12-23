@@ -100,12 +100,6 @@ Example line (synthetic values) — a replayed completed-hit served from the dur
 {"event_type":"tool_exec","tool_name":"write_file","error_code":"","request_id":"req-000000000000","idempotency_key_hash":"7f3a9c1e8b52d604","details_json":"{\"dedup_state\":\"duplicate_hit\",\"execution_snapshot_json\":\"{\\\"config_hash\\\":\\\"…\\\",\\\"deployed_rev\\\":\\\"…\\\",\\\"git_sha\\\":\\\"…\\\",\\\"schema_versions\\\":{…}}\"}","occurred_at":1761900000.0}
 ```
 
-## Per-Server Error Counters
-
-`ToolExecutor` maintains per-server error counters, which can be inspected via `ToolExecutor.get_error_counters()`:
-
-Counts are split into `transport` and `tool` per server. These counters are kept in memory only (not persisted) and are reset upon agent restart.
-
 ## Detecting Repeated Failures
 
 If a tool fails repeatedly within a sliding window, a warning is logged (threshold and window are defined in code):

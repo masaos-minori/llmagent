@@ -4120,7 +4120,7 @@ class TestTurnPersistenceBoundaryWiring:
             # values are not read; the typed config is only the constructor contract.
             session = AgentSession(db_config=MIN_DB_CONFIG)
             session.session_id = 1
-            session._message_repo = SessionMessageRepository(1, db_config=MIN_DB_CONFIG)
+            session._message_repo = SessionMessageRepository(db_config=MIN_DB_CONFIG)
 
             conv = ConversationState()
             conv.history = [{"role": "user", "content": "prior-1"}]

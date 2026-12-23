@@ -42,7 +42,7 @@ def _make_invoker(
 
 class TestInvokeAndRecordMerge:
     @pytest.mark.asyncio
-    async def test_invoke_success_records_once_with_result(self) -> None:
+    async def test_invoke_success_records_once(self) -> None:
         invoker = _make_invoker()
         expected = ToolCallResult(
             output="ok",
@@ -59,8 +59,7 @@ class TestInvokeAndRecordMerge:
         result = await invoker.invoke("srv", "some_tool", {})
 
         assert result is expected
-        invoker._record_success.assert_called_once_with("srv", expected)
-        assert invoker._record_success.call_args == call("srv", expected)
+        invoker._record_success.assert_called_once_with("srv")
 
     @pytest.mark.asyncio
     async def test_invoke_transport_error_records_once_and_returns_its_result(

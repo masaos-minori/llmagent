@@ -5,7 +5,6 @@ This file contains tests for:
 """
 
 from shared.tool_executor_helpers import (
-    format_transport_error,
     tool_hash_key,
 )
 
@@ -37,50 +36,6 @@ def test_tool_hash_key_hash_format() -> None:
     # Should be a valid hex string (32 characters for MD5)
     assert len(key) == 32
     assert all(c in "0123456789abcdef" for c in key)
-
-
-def test_format_transport_error_summary_includes_all_fields() -> None:
-    """Test that TransportErrorInfo.summary includes status_code and partial fields."""
-    info = format_transport_error(
-        source="mcp",
-        phase="call_tool",
-        kind="http_error",
-        url="http://x",
-        status_code=503,
-        retryable=True,
-        partial=False,
-    )
-    assert "MCP" in info.summary
-    assert "http_error" in info.summary
-    assert "call_tool" in info.summary
-    assert "503" in info.summary
-    assert "retryable=True" in info.summary
-    assert "partial=False" in info.summary
-
-
-def test_format_transport_error_detail_is_valid_json() -> None:
-    """Test that TransportErrorInfo.detail is valid JSON with all expected fields."""
-    import json
-
-    info = format_transport_error(
-        source="mcp",
-        phase="call_tool",
-        kind="timeout",
-        url="http://x",
-        status_code=None,
-        retryable=False,
-        partial=True,
-    )
-    parsed = json.loads(info.detail)
-    assert parsed == {
-        "source": "mcp",
-        "phase": "call_tool",
-        "kind": "timeout",
-        "status_code": None,
-        "url": "http://x",
-        "retryable": False,
-        "partial": True,
-    }
 
 
 def test_tool_hash_key_with_complex_args() -> None:

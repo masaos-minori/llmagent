@@ -25,7 +25,6 @@ from shared.json_utils import (
     dumps as _json_dumps,
 )
 from shared.store_offload import run_store_call
-from shared.tool_executor import ToolExecutor
 from shared.tool_executor_helpers import tool_hash_key
 from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolCallResult
@@ -36,11 +35,7 @@ from agent.tool_enums import ToolCallStopReason
 from agent.tool_exceptions import ToolExecutorUnavailableError
 from agent.tool_models import ToolExecutionResult
 from agent.tool_output import emit_tool_call, emit_tool_result
-from agent.tool_policy import (
-    PolicyViolationError,
-    check_preflight,
-    is_side_effecting,
-)
+from agent.tool_policy import is_side_effecting
 from agent.tool_preparation import PreparedToolCall, prepare_tool_calls
 from agent.tool_result_audit import (
     TOOL_RESULT_MAX_CHARS,
@@ -176,44 +171,17 @@ async def _run_group_calls(
     )
 
 
-def _grant_denied_result(name: str) -> ToolCallResult:
-    """Deny shape for a side-effecting call that reaches execution ungranted.
-
-    Same error_type as the gateway's grant denial so audit and retry
-    classification treat both denials identically (mcpdl001 REQ-006).
-    """
-    return ToolCallResult(
-        output=f"Grant denied: no approval grant (tool={name})",
-        is_error=True,
-        request_id="",
-        server_key="",
-        error_type="denied",
-    )
-
-
 async def _execute_prepared_call(
     ctx: AgentContext,
-    tools: ToolExecutor,
     pc: PreparedToolCall,
 ) -> ToolCallResult:
-    """Execute one prepared call through the gateway, or through *tools* when it is absent.
+    """Execute one prepared call through the gateway.
 
-    Gateway-bypass safety justification: with gateway=None the call runs
-    through *tools*; policy is not lost — every non-READ operation first needs
-    the ApprovalGrant its upstream approval issued (mcpdl001 REQ-006), a
-    non-READ call without a grant or logical call id is denied before the
-    check_preflight fallback, and a tool name absent from the
-    RuntimeToolRegistry yields a `routing` ToolCallResult from
-    ToolExecutor.execute() and cannot execute. NOTE: in
-    production, factory.py creates RepositoryGateway unconditionally during
-    AppServices construction, so this branch should never execute.
-
-    A preview call is not recorded as an attempted side effect (REQ-009): the
-    per-attempt flag is left unset for it, while the grant check still runs.
+    The gateway owns grant verification and the policy check for every non-READ
+    call. A preview call is not recorded as an attempted side effect (REQ-009):
+    the per-attempt flag is left unset for it.
     """
     name = pc.name
-    args = pc.args
-    gateway = ctx.services_required.gateway
     # Classify once before execution: non-READ (incl. UNKNOWN) sets the
     # per-attempt side-effect flag before running, so a failed side-effect
     # call also blocks retry (the adapter records attempts, not successes).
@@ -222,22 +190,9 @@ async def _execute_prepared_call(
         # retry is set only for a call that actually ran for real.
         if pc.context.execution_mode != "preview":
             ctx.turn.attempt_side_effect = True
-        if pc.grant is None:
-            # AC-3/AC-4: an ungranted or id-less side-effecting call never
-            # reaches any executor, gatewayed or not.
-            logger.warning("tool_runner.grant_denied tool=%r", name)
-            return _grant_denied_result(name)
-    if gateway is not None:
-        return await gateway.execute(
-            ctx, name, args, grant=pc.grant, context=pc.context
-        )
-    # Preflight check when gateway is None for non-READ operations
-    try:
-        check_preflight(ctx.cfg, name, args, ctx.services_required.runtime_tools)
-    except PolicyViolationError as exc:
-        logger.warning("tool_runner.policy_denied tool=%r reason=%s", name, exc)
-        raise  # Re-raise to prevent unauthorized execution
-    return await tools.execute(name, args, context=pc.context)
+    return await ctx.services_required.gateway.execute(
+        ctx, name, pc.args, grant=pc.grant, context=pc.context
+    )
 
 
 def _truncate_for_llm(text: str, limit: int) -> str:
@@ -281,7 +236,7 @@ async def execute_one_tool_call(
     name = pc.name
     args = pc.args
 
-    result = await _execute_prepared_call(ctx, tools, pc)
+    result = await _execute_prepared_call(ctx, pc)
     text, is_error = result.output, result.is_error
     # `response_received` is entered before the completion record so that a completion-commit
     # failure is classified by the state the call reached (REQ-005): response_received yields the

@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 _TITLE_PROMPT = "Summarise the following user message in one short phrase (8 words max, no punctuation at the end): {text}"
 
 # Bounds the first_input text substituted into the prompt: what the LLM sees.
-# Independent of the three SESSION_TITLE_ length constants; a code constant,
+# Independent of the stored title length limit; a code constant,
 # not configuration.
 _TITLE_PROMPT_INPUT_MAX_CHARS = 200
 

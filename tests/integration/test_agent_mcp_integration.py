@@ -16,7 +16,7 @@ import httpx
 import pytest
 import respx
 from shared.mcp_config import McpServerConfig, TransportType
-from shared.mcp_health import McpServerHealthRegistry
+from shared.mcp_health import McpServerHealthRegistry, McpServerHealthState
 from shared.tool_executor import ToolExecutor
 from shared.transport_dto import ToolExecutionContext
 
@@ -76,15 +76,16 @@ async def test_a01_http_tool_call_succeeds():
 
 @pytest.mark.asyncio
 async def test_a02_http_504_returns_transport_error(http_retry_delays):
+    registry = McpServerHealthRegistry()
     with respx.mock(base_url=_TEST_URL, assert_all_called=False) as mock:
         mock.post("/v1/call_tool").respond(504)
         async with httpx.AsyncClient() as http:
-            executor = _make_http_executor(http)
+            executor = _make_http_executor(http, registry)
             result = await executor.execute(_HTTP_TOOL, {}, context=_ctx())
 
     assert result.is_error
     assert result.error_type == "transport"
-    assert executor.stat_transport_errors.get(_HTTP_KEY, 0) == 1
+    assert registry.get_state(_HTTP_KEY) == McpServerHealthState.DEGRADED
 
 
 # ── TC-A03: HTTP timeout → TransportError, no retry ─────────────────────────
@@ -116,35 +117,36 @@ async def test_a04_http_503_retry_then_success(http_retry_delays):
             return httpx.Response(503)
         return httpx.Response(200, json={"result": "recovered", "is_error": False})
 
+    registry = McpServerHealthRegistry()
     with respx.mock(base_url=_TEST_URL, assert_all_called=False) as mock:
         mock.post("/v1/call_tool").mock(side_effect=_side_effect)
         async with httpx.AsyncClient() as http:
-            executor = _make_http_executor(http)
+            executor = _make_http_executor(http, registry)
             result = await executor.execute(_HTTP_TOOL, {}, context=_ctx())
 
     assert not result.is_error
     assert result.output == "recovered"
-    assert executor.stat_transport_errors.get(_HTTP_KEY, 0) == 0
+    assert registry.get_state(_HTTP_KEY) == McpServerHealthState.HEALTHY
     assert http_retry_delays == [1, 2]  # backoff before the second and third attempt
 
 
-# ── TC-A05: HTTP tool error (is_error=True) → stat_tool_errors incremented ──
+# ── TC-A05: HTTP tool error (is_error=True) → health success ──
 
 
 @pytest.mark.asyncio
-async def test_a05_http_tool_error_increments_stat():
+async def test_a05_http_tool_error_keeps_server_healthy():
+    registry = McpServerHealthRegistry()
     with respx.mock(base_url=_TEST_URL) as mock:
         mock.post("/v1/call_tool").respond(
             200, json={"result": "file not found", "is_error": True}
         )
         async with httpx.AsyncClient() as http:
-            executor = _make_http_executor(http)
+            executor = _make_http_executor(http, registry)
             result = await executor.execute(_HTTP_TOOL, {}, context=_ctx())
 
     assert result.is_error
     assert result.error_type == "tool"
-    assert executor.stat_tool_errors.get(_HTTP_KEY, 0) == 1
-    assert executor.stat_transport_errors.get(_HTTP_KEY, 0) == 0
+    assert registry.get_state(_HTTP_KEY) == McpServerHealthState.HEALTHY
 
 
 # ── TC-A10: Health check fails → call rejected without transport call ─────────
@@ -245,18 +247,18 @@ async def test_a14_http_502_retry_then_transport_error(http_retry_delays):
 
 @pytest.mark.asyncio
 async def test_a15_http_400_non_retryable():
+    registry = McpServerHealthRegistry()
     with respx.mock(base_url=_TEST_URL, assert_all_called=False) as mock:
         mock.post("/v1/call_tool").respond(400)
         async with httpx.AsyncClient() as http:
-            executor = _make_http_executor(http)
+            executor = _make_http_executor(http, registry)
             result = await executor.execute(_HTTP_TOOL, {}, context=_ctx())
 
     assert result.is_error
     # 400 is tool-level (REQ-001): tool error result, not a transport failure.
     assert result.error_type == "tool"
     # 400 is not in the retryable set — no retry occurs
-    assert executor.stat_transport_errors.get(_HTTP_KEY, 0) == 0
-    assert executor.stat_tool_errors.get(_HTTP_KEY, 0) == 1
+    assert registry.get_state(_HTTP_KEY) == McpServerHealthState.HEALTHY
 
 
 # ── TC-A16: HTTP 500 → immediate TransportError (non-retryable) ──────────────
@@ -264,16 +266,17 @@ async def test_a15_http_400_non_retryable():
 
 @pytest.mark.asyncio
 async def test_a16_http_500_non_retryable():
+    registry = McpServerHealthRegistry()
     with respx.mock(base_url=_TEST_URL, assert_all_called=False) as mock:
         mock.post("/v1/call_tool").respond(500)
         async with httpx.AsyncClient() as http:
-            executor = _make_http_executor(http)
+            executor = _make_http_executor(http, registry)
             result = await executor.execute(_HTTP_TOOL, {}, context=_ctx())
 
     assert result.is_error
     assert result.error_type == "transport"
     # 500 is not in the retryable set — no retry occurs
-    assert executor.stat_transport_errors.get(_HTTP_KEY, 0) == 1
+    assert registry.get_state(_HTTP_KEY) == McpServerHealthState.DEGRADED
 
 
 # ── TC-A17: HTTP 503 → retry → success on 2nd attempt ────────────────────────

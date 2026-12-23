@@ -24,9 +24,9 @@ from agent.repl_input_controller import (
     ReplInputController,
 )
 from agent.stdin_reader import StdinReader
-from agent.tool_approval import check_approval
 from shared.transport_dto import ToolCallResult
 
+from tests.agent._approval_decision import approval_allows
 from tests.agent.test_tool_approval_preflight import _make_cfg, _make_ctx
 from tests.conftest import AuditClientFixture, attach_audit
 
@@ -93,8 +93,8 @@ class TestNoAnswerCrossover:
         audit = _audit(ctx)
         ctl = _controller(_Script(["y", "n"]))
         with patch(_PATCH_CONTROLLER, return_value=ctl):
-            first = await check_approval(ctx, "delete_file", _ARGS, "call-1")
-            second = await check_approval(ctx, "delete_file", _ARGS, "call-2")
+            first = await approval_allows(ctx, "delete_file", _ARGS, "call-1")
+            second = await approval_allows(ctx, "delete_file", _ARGS, "call-2")
         assert (first, second) == (True, False)
         events = _events(audit)
         assert [e["details_json"]["decision"] for e in events] == ["approved", "denied"]
@@ -114,12 +114,12 @@ class TestNoAnswerCrossover:
             )
             assert timed.outcome is InputOutcome.TIMED_OUT
             # The abandoned read still blocks: the approval is refused, not answered.
-            refused = await check_approval(ctx, "delete_file", _ARGS, "call-1")
+            refused = await approval_allows(ctx, "delete_file", _ARGS, "call-1")
             assert refused is False
             script.release.set()
             await asyncio.sleep(0.1)
             # The stale line was consumed and dropped; the next approval reads afresh.
-            answered = await check_approval(ctx, "delete_file", _ARGS, "call-2")
+            answered = await approval_allows(ctx, "delete_file", _ARGS, "call-2")
         assert answered is False  # the fresh answer is "n", not the stale "y"
 
     @pytest.mark.asyncio
@@ -135,14 +135,14 @@ class TestNoAnswerCrossover:
     async def test_non_completed_outcome_denies(self, outcome: InputOutcome) -> None:
         ctx = _ctx()
         with patch(_PATCH_CONTROLLER, return_value=_stub_controller(outcome, "y")):
-            assert await check_approval(ctx, "delete_file", _ARGS) is False
+            assert await approval_allows(ctx, "delete_file", _ARGS) is False
 
     @pytest.mark.asyncio
     async def test_request_is_destructive_and_bound_to_the_call_id(self) -> None:
         ctx = _ctx()
         ctl = _stub_controller(InputOutcome.COMPLETED, "y")
         with patch(_PATCH_CONTROLLER, return_value=ctl):
-            await check_approval(ctx, "delete_file", _ARGS, "call-42")
+            await approval_allows(ctx, "delete_file", _ARGS, "call-42")
         request = ctl.submit.await_args.args[0]
         assert request.prompt_kind is PromptKind.TOOL_APPROVAL
         assert request.operation_id == "call-42"
@@ -161,7 +161,7 @@ class TestPreviewFailClosed:
         audit = _audit(ctx)
         ctl = _stub_controller(InputOutcome.COMPLETED, "yes")
         with patch(_PATCH_CONTROLLER, return_value=ctl):
-            assert await check_approval(ctx, "delete_file", _ARGS) is False
+            assert await approval_allows(ctx, "delete_file", _ARGS) is False
         ctl.submit.assert_not_awaited()
         event = _events(audit)[0]
         assert event["details_json"]["decision"] == "denied_dry_run_error"
@@ -173,7 +173,7 @@ class TestPreviewFailClosed:
         audit = _audit(ctx)
         ctl = _stub_controller(InputOutcome.COMPLETED, "yes")
         with patch(_PATCH_CONTROLLER, return_value=ctl):
-            assert await check_approval(ctx, "delete_file", _ARGS) is False
+            assert await approval_allows(ctx, "delete_file", _ARGS) is False
         ctl.submit.assert_not_awaited()
         event = _events(audit)[0]
         assert event["details_json"]["decision"] == "denied_preview_failed"
@@ -187,7 +187,7 @@ class TestPreviewFailClosed:
         audit = _audit(ctx)
         ctl = _stub_controller(InputOutcome.COMPLETED, "y")
         with patch(_PATCH_CONTROLLER, return_value=ctl):
-            assert await check_approval(ctx, "delete_file", _ARGS) is True
+            assert await approval_allows(ctx, "delete_file", _ARGS) is True
         event = _events(audit)[0]
         assert event["details_json"]["preview_source"] == "static"
         assert event["details_json"]["fallback_reason"] == "dry_run_failed"
@@ -200,7 +200,7 @@ class TestPreviewFailClosed:
         audit = _audit(ctx)
         ctl = _stub_controller(InputOutcome.COMPLETED, "y")
         with patch(_PATCH_CONTROLLER, return_value=ctl):
-            assert await check_approval(ctx, "delete_file", _ARGS) is False
+            assert await approval_allows(ctx, "delete_file", _ARGS) is False
         ctl.submit.assert_not_awaited()
         assert _events(audit)[0]["details_json"]["decision"] == "denied_preview_failed"
 
@@ -214,7 +214,7 @@ class TestPreviewRedaction:
         with patch(
             _PATCH_CONTROLLER, return_value=_stub_controller(InputOutcome.COMPLETED)
         ):
-            await check_approval(ctx, "delete_file", _ARGS)
+            await approval_allows(ctx, "delete_file", _ARGS)
         shown = capsys.readouterr().out
         assert "abcdef123456" not in shown
         assert "***MASKED***" in shown
@@ -232,7 +232,7 @@ class TestPreviewRedaction:
         with patch(
             _PATCH_CONTROLLER, return_value=_stub_controller(InputOutcome.COMPLETED)
         ):
-            await check_approval(ctx, "write_file", args)
+            await approval_allows(ctx, "write_file", args)
         shown = capsys.readouterr().out
         assert "supers" not in shown
         assert "password=s" not in shown
@@ -253,7 +253,7 @@ class TestPreviewRedaction:
         with patch(
             _PATCH_CONTROLLER, return_value=_stub_controller(InputOutcome.COMPLETED)
         ):
-            await check_approval(ctx, "delete_file", _ARGS)
+            await approval_allows(ctx, "delete_file", _ARGS)
         shown = capsys.readouterr().out
         assert "abc123xyz" not in shown
         assert "/etc/secret/path" not in shown
@@ -262,7 +262,7 @@ class TestPreviewRedaction:
         with patch(
             _PATCH_CONTROLLER, return_value=_stub_controller(InputOutcome.COMPLETED)
         ):
-            await check_approval(ctx, "delete_file", _ARGS)
+            await approval_allows(ctx, "delete_file", _ARGS)
         shown = capsys.readouterr().out
         assert "zzz999" not in shown
         assert "secret detail" not in shown
@@ -276,7 +276,7 @@ class TestPreviewRedaction:
         with patch(
             _PATCH_CONTROLLER, return_value=_stub_controller(InputOutcome.COMPLETED)
         ):
-            await check_approval(ctx, "write_file", args)
+            await approval_allows(ctx, "write_file", args)
         assert "PLAINVALUE12345" not in capsys.readouterr().out
 
 
@@ -291,7 +291,7 @@ class TestAuditProvenance:
             _PATCH_CONTROLLER,
             return_value=_stub_controller(InputOutcome.COMPLETED, "y"),
         ):
-            await check_approval(ctx, "delete_file", _ARGS, "call-7")
+            await approval_allows(ctx, "delete_file", _ARGS, "call-7")
         event = _events(audit)[0]
         assert event["details_json"]["decision"] == "approved"
         assert event["idempotency_key_hash"] == hashlib.sha256(b"call-7").hexdigest()

@@ -45,6 +45,7 @@ from shared.tool_executor import ToolExecutor
 from shared.tool_spec import ToolSpec
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG, MIN_MAINTENANCE_CONFIG
+from tests.agent._gateway_stub import forwarding_gateway
 from tests.conftest import attach_audit
 
 _TEST_URL = "http://127.0.0.1:19100"
@@ -140,7 +141,7 @@ def _make_turn_ctx(
     ctx.services_required.llm = AsyncMock()
     ctx.services_required.llm.stream = AsyncMock()
     ctx.services_required.tools = tool_executor
-    ctx.services_required.gateway = None
+    ctx.services_required.gateway = forwarding_gateway(ctx)
     ctx.services_required.audit_client = None
     ctx.services_required.runtime_tools = _default_runtime_tools()
     # The approval gate appends through the client, so the slot must hold a fixture.

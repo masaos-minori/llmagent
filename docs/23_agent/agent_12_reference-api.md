@@ -181,12 +181,10 @@ Full details: [agent_07_02_cli-and-commands-cliview.md](agent_07_02_cli-and-comm
 - **Role:** Persistence of sessions and messages to SQLite (RAG document operations are performed by rag-pipeline-mcp).
 - **Primary API:** `start()`, `save(role, content)`, `fetch_messages(session_id)`
 - **Ownership:** Diagnostic writes are owned by the context's `DiagnosticStore`; the facade persists messages only.
-- **Skip Counters:** `skipped_no_session_count`, `skipped_invalid_role_count` (read-only properties per session)
-- **Strict Mode:** `AgentSession(strict_mode=True)` raises a `RuntimeError` on the first skipped save instead of warning.
 - **Caller:** `Orchestrator`, `CommandRegistry` (`/session` command)
 - **Callee:** `SQLiteHelper`
 - **Configuration:** DB path is retrieved from `config/agent.toml`
-- **On Failure:** Fatal failures result in `sqlite3.Error`. If `session_id=None`, a warning is logged and the counter is incremented.
+- **On Failure:** Fatal failures result in `sqlite3.Error`. If `session_id=None`, the save is skipped with a logged warning.
 
 Full details: [agent_09_01_data-layer-session-db.md](agent_09_01_data-layer-session-db.md)
 

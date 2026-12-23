@@ -18,8 +18,8 @@ from unittest.mock import patch
 import pytest
 from agent.context import ConversationState
 from agent.services.models import SessionTarget
-from agent.session import SESSION_TITLE_DISPLAY_MAX_CHARS, AgentSession
-from agent.session_store_repo import SESSION_TITLE_STORAGE_MAX_CHARS, SchemaMissingError
+from agent.session import AgentSession
+from agent.session_store_repo import SchemaMissingError
 from agent.turn_persistence import TurnPersistence
 from db.schema_sql import build_session_schema_sql
 
@@ -132,16 +132,6 @@ class TestDegradedAcrossTransitions:
 
         assert session.is_degraded
 
-    def test_clear_degraded_resets_the_current_session(
-        self, session: AgentSession
-    ) -> None:
-        session.start()
-        session.mark_degraded()
-
-        session.clear_degraded()
-
-        assert not session.is_degraded
-
 
 class TestGenerationAndTarget:
     def test_generation_starts_at_zero(self, session: AgentSession) -> None:
@@ -206,8 +196,8 @@ class TestGenerationAndTarget:
 # ── save() ────────────────────────────────────────────────────────────────────
 
 
-class TestStartSchemaMissingFallback:
-    """Regression coverage for start()'s OperationalError fallback."""
+class TestStartSchemaMissing:
+    """start() reports a missing table and passes other errors through."""
 
     @staticmethod
     def _real_no_such_table_error() -> sqlite3.OperationalError:
@@ -236,20 +226,20 @@ class TestStartSchemaMissingFallback:
         def _make(
             name: str = "session",
             db_config=None,
-        ) -> TestStartSchemaMissingFallback._ExplodingHelper:
-            helper = TestStartSchemaMissingFallback._ExplodingHelper(conn)
+        ) -> TestStartSchemaMissing._ExplodingHelper:
+            helper = TestStartSchemaMissing._ExplodingHelper(conn)
             helper.injected = error
             return helper
 
         return _make
 
-    def test_fallback_converts_schema_error_after_preflight(self) -> None:
+    def test_insert_error_after_preflight_propagates(self) -> None:
         with patch(
             "agent.session_store_repo.SQLiteHelper",
             side_effect=self._make_exploding(self._real_no_such_table_error()),
         ):
             s = AgentSession(db_config=MIN_DB_CONFIG)
-            with pytest.raises(SchemaMissingError, match="Session schema missing"):
+            with pytest.raises(sqlite3.OperationalError, match="no such table"):
                 s.start()
 
     def test_non_schema_operational_error_propagates(self) -> None:
@@ -316,18 +306,21 @@ class TestSave:
         assert msgs[0]["role"] == "tool"
         assert msgs[0].get("tool_call_id") == "tc1"
 
-    def test_no_op_when_session_id_none(self, session: AgentSession) -> None:
+    def test_no_op_when_session_id_none(
+        self, session: AgentSession, caplog: pytest.LogCaptureFixture
+    ) -> None:
         # No start() called — session_id is None
-        session.save("user", "orphan")
-        # No error; nothing written (session_id is None → early return)
-        assert session.skipped_no_session_count == 1
+        assert session.save("user", "orphan") == 0
+        assert "Persistence skipped: no session_id" in caplog.text
 
-    def test_invalid_role_is_skipped(self, session: AgentSession) -> None:
+    def test_invalid_role_is_skipped(
+        self, session: AgentSession, caplog: pytest.LogCaptureFixture
+    ) -> None:
         session.start()
         session.save("invalid_role", "content")
         msgs = _msgs(session.fetch_messages(session.session_id))  # type: ignore[arg-type]  # session_id narrowed by start() but typed int | None
         assert msgs is None or len(msgs) == 0
-        assert session.skipped_invalid_role_count == 1
+        assert "Invalid role 'invalid_role'" in caplog.text
 
 
 # ── save_phase_grouped() ──────────────────────────────────────────────────────
@@ -502,10 +495,6 @@ class TestSetTitle:
         session.set_title("Stale", target=target)
         assert not session.is_title_pending(old_id)
         assert session.is_title_pending()
-
-    def test_storage_and_display_limits_are_separate_names(self) -> None:
-        assert SESSION_TITLE_STORAGE_MAX_CHARS == 32
-        assert SESSION_TITLE_DISPLAY_MAX_CHARS == 32
 
 
 class TestMemoryFinalizedMarker:
@@ -716,18 +705,6 @@ class TestUndoLastTurn:
         session.start()
         deleted = session.undo_last_turn()
         assert deleted == []
-
-
-class TestReplaceMessages:
-    def test_returns_none_before_start(self) -> None:
-        session = AgentSession(db_config=MIN_DB_CONFIG)
-        assert session.replace_messages([{"role": "user", "content": "x"}]) is None
-
-    def test_returns_boundary_after_rewrite(self, session: AgentSession) -> None:
-        session.start()
-        boundary = session.replace_messages([{"role": "user", "content": "hi"}])
-        assert isinstance(boundary, int)
-        assert boundary >= 1
 
 
 class TestUndoLastTurnBoundary:
