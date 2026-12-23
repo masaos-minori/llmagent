@@ -70,8 +70,8 @@ def _seed_attempt(
     *,
     started_at: str,
     status: str = "running",
-    owner_id: str | None = None,
-    lease_expires_at: str | None = None,
+    owner_id: str,
+    lease_expires_at: str,
 ) -> None:
     """Insert one attempt row via a real task (attempts has a task FK)."""
     conn = sqlite3.connect(str(db_path))
@@ -519,8 +519,8 @@ def _seed_running_attempt_on(
     attempt_id: str,
     *,
     started_at: str,
-    owner_id: str | None = None,
-    lease_expires_at: str | None = None,
+    owner_id: str,
+    lease_expires_at: str,
 ) -> None:
     """Attach a running attempt to an existing task row (multi-attempt cases)."""
     conn = sqlite3.connect(str(db_path))

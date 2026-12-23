@@ -442,8 +442,8 @@ class TestRecoverStaleAttempts:
         stage_id,
         status,
         started_at,
-        owner_id=None,
-        lease_expires_at=None,
+        owner_id,
+        lease_expires_at,
     ):
         """Helper to insert a task and its attempt together."""
         store._db.execute(
@@ -844,8 +844,7 @@ class TestStaleRecoveryConcurrency:
         from agent.workflow.state_store import StateStore
         from db.config import DbConfig
 
-        # Setup: create an expired-lease attempt (adrrev005 REQ-004 removed the
-        # lease-less legacy age rule: only a stamped, expired lease is recoverable).
+        # Setup: create an expired-lease attempt, the only kind recovery takes.
         old_ts = _iso(7200)
         expired_lease = _iso(60)
 
@@ -1466,14 +1465,10 @@ class TestToolCallStateOps:
         assert all(d.state not in NO_AUTO_RETRY_OUTCOMES for d in directives)
 
     def test_no_auto_retry_gate_is_read_from_the_shared_constant(self, store) -> None:
-        """Plan `auditsql004` REQ-004: the no-auto-retry skip is enforced through the
-        shared constant, not a restated literal. Only the member this vocabulary can
-        store is enforceable here; `applied_audit_failed` has no state representation
-        and stays gated on `NC-004` (open, owned by Plan `auditsql005`). The SQL clause alone
-        already excludes an `outcome_unknown` row from the listing, so the constructed-row
-        test below is the one that exercises the filter itself."""
+        """Plan `auditsql004` REQ-004: a row in the representable no-auto-retry outcome
+        state is never listed. `applied_audit_failed` has no state representation and
+        stays gated on `NC-004` (open, owned by Plan `auditsql005`)."""
         representable = NO_AUTO_RETRY_OUTCOMES & TOOL_CALL_STATES
-        assert tool_call_state_ops._NO_AUTO_RETRY_STATES == representable
         task = create_task(store._db, "sess1", 1, "1.0.0", "wf-test")
         state = sorted(representable)[0]
         store.record_tool_call(
@@ -1484,36 +1479,7 @@ class TestToolCallStateOps:
             _canonical_args_hash({"path": "/a"}),
         )
         store.finalize_tool_call("gated", state)
-        assert tool_call_state_ops._is_no_auto_retry(state)
         assert (
             tool_call_state_ops.reconstruct_replay_directives(store._db, task.task_id)
             == []
         )
-
-    def test_filter_drops_a_constructed_no_auto_retry_row(self) -> None:
-        """REQ-003: the surviving filter is pinned by a reachable input the SQL cannot
-        produce. An `outcome_unknown` row never satisfies the `interrupted` clause, so the
-        only way to hand the filter such a row is to construct it and call the pure seam."""
-        unknown = tool_call_state_ops.ToolCallState(
-            idempotency_key="u1",
-            task_id="t1",
-            tool="filesystem__write_file",
-            state="outcome_unknown",
-            retry_class="retryable",
-            args_hash="hash-1",
-            created_at=1.0,
-            updated_at=1.0,
-        )
-        interrupted = tool_call_state_ops.ToolCallState(
-            idempotency_key="i1",
-            task_id="t1",
-            tool="filesystem__write_file",
-            state="interrupted",
-            retry_class="retryable",
-            args_hash="hash-2",
-            created_at=2.0,
-            updated_at=2.0,
-        )
-        assert tool_call_state_ops._without_no_auto_retry([unknown, interrupted]) == [
-            interrupted
-        ]

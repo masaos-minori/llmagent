@@ -391,6 +391,12 @@ class TestScore:
             _BASE_SCORE + 0.15
         )
 
+    def test_unresolved_failure_is_boosted_for_a_japanese_failure_query(self) -> None:
+        hit = _make_hit("id")
+        assert _score(0.0, hit, "", 7.0, "", "ビルドが失敗した理由") == pytest.approx(
+            _BASE_SCORE + 0.15
+        )
+
     def test_unresolved_failure_is_not_boosted_for_an_unrelated_query(self) -> None:
         hit = _make_hit("id")
         assert _score(0.0, hit, "", 7.0, "", "what is the weather") == pytest.approx(

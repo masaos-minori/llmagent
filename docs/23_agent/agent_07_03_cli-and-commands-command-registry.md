@@ -56,7 +56,7 @@ Index of the built-in slash commands defined in `_COMMANDS`; `/exit` is addition
 | `/clear` | Reset conversation history, optionally starting a new session |
 | `/history` | Show the content of recent user/assistant messages |
 | `/jobs` | Show the maintenance job records and request cancellation of one |
-| `/debug` | Toggle debug mode / log level; `/debug verbose` also reports the aggregate Repository Context counters (candidates, selected, exclusion reasons) once a snapshot exists |
+| `/debug` | Log level control; `/debug verbose` also reports the aggregate Repository Context counters (candidates, selected, exclusion reasons) once a snapshot exists |
 
 ### Adding New Commands
 

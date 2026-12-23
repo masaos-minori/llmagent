@@ -21,7 +21,7 @@ def _make_mixin():
     from agent.commands.cmd_debug import _DebugMixin
 
     ctx = SimpleNamespace(
-        conv=SimpleNamespace(debug_mode=False),
+        conv=SimpleNamespace(),
         # The verbose block reads the read-only accessor, so the fixture carries the
         # value; None keeps the block skipped in the existing cases.
         repository_context=None,
@@ -69,13 +69,6 @@ class TestDebugUnknownSubcommand:
         assert "Unknown subcommand 'foo'" in str(excinfo.value)
         assert msgs == []
 
-    def test_debug_audit_does_not_toggle(self) -> None:
-        """/debug audit does not toggle debug mode."""
-        mixin, _ = _make_mixin()
-        with pytest.raises(UnknownSubcommandError):
-            mixin._cmd_debug("audit")
-        assert mixin._ctx.conv.debug_mode is False, "debug_mode should remain False"
-
     def test_debug_audit_does_not_read_log(self) -> None:
         """/debug audit does not attempt to read the audit log."""
         mixin, _ = _make_mixin()
@@ -94,18 +87,11 @@ class TestDebugUnknownSubcommand:
 
 
 class TestDebugValidSubcommands:
-    def test_debug_toggles_mode(self) -> None:
-        """/debug without args toggles debug mode."""
+    def test_debug_without_args_prints_usage(self) -> None:
+        """/debug without args writes the usage line."""
         mixin, msgs = _make_mixin()
         mixin._cmd_debug("")
-        assert mixin._ctx.conv.debug_mode is True, "debug_mode should be toggled ON"
-
-    def test_debug_toggle_off(self) -> None:
-        """Second /debug toggle turns debug mode OFF."""
-        mixin, msgs = _make_mixin()
-        mixin._cmd_debug("")
-        mixin._cmd_debug("")
-        assert mixin._ctx.conv.debug_mode is False, "debug_mode should be toggled OFF"
+        assert msgs == ["Usage: /debug verbose | normal"]
 
     def test_debug_verbose_enables_the_agent_handlers(
         self, handler_pair: tuple[MagicMock, MagicMock]

@@ -105,7 +105,7 @@ _COMMANDS: list[CommandDef] = [
         is_async=True,
         handler="_cmd_session",
         help="list [n] | load <id> | rename <title> | delete <id>"
-        " | export markdown|md|json [file] | stats|health|checkpoint|vacuum|purge|recover|retention|rag-consistency|rag-rebuild-fts|rag-prune-vec",
+        " | export markdown|md|json [--output <file>] | stats|health|checkpoint|vacuum|purge|recover|retention|rag-consistency|rag-rebuild-fts|rag-prune-vec",
         subcommands=[
             SubcommandSpec("list", "List sessions", (ArgSpec("n", default="20"),)),
             SubcommandSpec("load", "Resume a session", (ArgSpec("id", required=True),)),
@@ -120,7 +120,6 @@ _COMMANDS: list[CommandDef] = [
                 "Export the in-memory history",
                 (
                     ArgSpec("markdown|md|json", default="markdown"),
-                    ArgSpec("file"),
                     ArgSpec("--output <file>"),
                 ),
             ),
@@ -184,7 +183,7 @@ _COMMANDS: list[CommandDef] = [
         prefix=True,
         is_async=False,
         handler="_cmd_debug",
-        help="[verbose|normal]  Toggle debug mode; subcommands: verbose/normal=log level",
+        help="[verbose|normal]  Set the log level: verbose=DEBUG, normal=restore",
         subcommands=[
             SubcommandSpec("verbose", "Debug loggers at DEBUG level"),
             SubcommandSpec("normal", "Debug loggers at INFO level"),

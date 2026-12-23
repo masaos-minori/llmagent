@@ -241,7 +241,6 @@ def _build_memory_services(
         fts_limit=memory_cfg.memory_fts_limit,
         rrf_k=memory_cfg.memory_rrf_k,
         recency_days=memory_cfg.memory_recency_days,
-        embed_client=embed_client,
         db_config=ctx.cfg.db,
     )
     store = MemoryStore(embed_dim=get_embedding_dims(), db_config=ctx.cfg.db)

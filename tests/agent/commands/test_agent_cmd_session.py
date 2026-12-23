@@ -2029,11 +2029,12 @@ class TestCmdSessionExport:
             with patch("agent.commands.cmd_session.render_export") as mock_render:
                 mock_render.return_value = "# Hello\n"
                 with patch("agent.commands.cmd_session.write_export") as mock_write:
-                    await cmd._cmd_session("export md /tmp/test_export.md")
+                    await cmd._cmd_session("export md --output /tmp/test_export.md")
                     mock_render.assert_called_once()
                     mock_write.assert_called_once()
                     call_args = mock_write.call_args
                     assert call_args[0][1] == "/tmp/test_export.md"
+                    assert call_args.kwargs["out"] is cmd._out
         finally:
             if tmpfile.exists():
                 tmpfile.unlink()

@@ -34,7 +34,6 @@ def _make_ctx() -> MagicMock:
     # Real RuntimeStats: the reset now delegates to reset_session(), which a
     # MagicMock attribute would silently no-op.
     ctx.stats = RuntimeStats(stat_turns=3, stat_tool_calls=5, stat_tool_errors=1)
-    ctx.conv.debug_mode = False
     ctx.conv.plan_mode = False
     ctx.conv.system_prompt_name = "default"
     ctx.conv.system_prompt_content = "You are helpful."

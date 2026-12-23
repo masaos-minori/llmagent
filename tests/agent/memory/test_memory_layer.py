@@ -995,8 +995,6 @@ class TestMemoryCounters:
         embed.get_status.return_value = EmbeddingClientStatus(
             enabled=enabled,
             circuit_open=circuit_open,
-            fail_count=0,
-            resets_in_sec=None,
         )
         retriever = MagicMock(spec=HybridRetriever)
         retriever.fts_fallback_count = 0
@@ -1071,18 +1069,6 @@ class TestCapacityAdmissionAtTheMemoryWritePath:
         connection.execute.assert_not_called()
         helper.open.assert_not_called()
         assert "refused" in caplog.text
-
-    def test_refusal_applies_to_the_caller_supplied_connection(self) -> None:
-        """Passing `db` cannot bypass the guard (REQ-005)."""
-        connection = MagicMock()
-        with pytest.raises(MemoryStorageError, match="critical"):
-            write_ops.save_event(
-                _make_event(),
-                db=connection,
-                capacity=self._critical(),
-                db_config=MIN_DB_CONFIG,
-            )
-        connection.execute.assert_not_called()
 
     def test_write_runs_when_the_level_is_not_critical(self) -> None:
         helper, connection = self._fake_helper()

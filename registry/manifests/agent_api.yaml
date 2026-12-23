@@ -55,11 +55,6 @@ entries:
   name: StatsViewModel
   signature: class StatsViewModel
   summary: Aggregated statistics from an active agent session.
-- file: scripts/agent/commands/cmd_context.py
-  kind: class
-  name: TokenDisplay
-  signature: class TokenDisplay
-  summary: Provides token count display methods.
 - file: scripts/agent/commands/cmd_mcp.py
   kind: function
   name: llm_visible_tool_count
@@ -2465,6 +2460,11 @@ entries:
   name: get_workflow_count
   signature: def get_workflow_count(db, session_id) -> int
   summary: Return the number of distinct workflows for a session.
+- file: scripts/agent/workflow/task_ops.py
+  kind: function
+  name: get_execute_attempt_count
+  signature: def get_execute_attempt_count(db, session_id) -> int
+  summary: Return the number of execute-stage attempts for tasks in a session.
 - file: scripts/agent/workflow/tool_call_state_ops.py
   kind: class
   name: ToolCallState

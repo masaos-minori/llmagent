@@ -82,7 +82,7 @@ def test_parse_int_arg_returns_none_only_when_default_is_none() -> None:
         parse_int_arg("abc", usage="/history [n]", default=5)
 
 
-USAGE = "/session export [markdown|md|json] [file] [--output <file>]"
+USAGE = "/session export [markdown|md|json] [--output <file>]"
 
 
 @pytest.mark.parametrize(
@@ -93,19 +93,21 @@ USAGE = "/session export [markdown|md|json] [file] [--output <file>]"
         ("md", ("md", None)),
         ("markdown", ("md", None)),
         ("json", ("json", None)),
-        # positional filename after the format stays accepted
-        ("md out.md", ("md", "out.md")),
-        # shlex keeps a quoted filename with spaces as one token
-        ("json 'my file.md'", ("json", "my file.md")),
+        # a positional filename is rejected
+        ("md out.md", _Raises(f"{USAGE}: name the output file with --output")),
+        ("json 'my file.md'", _Raises(f"{USAGE}: name the output file with --output")),
         ("md --output out.md", ("md", "out.md")),
         ("--output out.json", ("md", "out.json")),
         ("json --output 'my file.json'", ("json", "my file.json")),
         # the format slot must be a known format: a bare filename is a usage error
         ("out.md", _Raises(f"{USAGE}: unknown format 'out.md'")),
         ("yaml", _Raises(f"{USAGE}: unknown format 'yaml'")),
+        ("md a.md b.md", _Raises(f"{USAGE}: name the output file with --output")),
+        (
+            "md --output a.md b.md",
+            _Raises(f"{USAGE}: name the output file with --output"),
+        ),
         # more than one output file is a usage error
-        ("md a.md b.md", _Raises(f"{USAGE}: more than one output file")),
-        ("md --output a.md b.md", _Raises(f"{USAGE}: more than one output file")),
         (
             "md --output a.md --output b.md",
             _Raises(f"{USAGE}: more than one output file"),

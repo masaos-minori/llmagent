@@ -47,7 +47,6 @@ def _make_ctx(**overrides: Any) -> MagicMock:
     ctx.stats.stat_tool_errors = 2
     ctx.stats.stat_input_tokens = 1000
     ctx.stats.stat_output_tokens = 500
-    ctx.conv.debug_mode = False
     ctx.conv.plan_mode = False
     ctx.conv.history = []
     ctx.session.session_id = "test-session"
@@ -519,7 +518,7 @@ class TestCmdReload:
         assert "must be" in out
         assert "12000" not in out  # the rule names the type, never the value
 
-    def test_reload_shows_source_files(self, capsys: Any) -> None:
+    def test_reload_reports_all_changes_applied(self, capsys: Any) -> None:
         from unittest.mock import patch
 
         from agent.services.config_reload import ConfigReloadOutcome
@@ -617,29 +616,6 @@ class TestCmdReload:
         out = capsys.readouterr().out
         assert "[RESTART] - mcp_servers/svc.auth_token" in out
         assert "[DEFER]" not in out
-
-    def test_reload_shows_skipped_items(self, capsys: Any) -> None:
-        from unittest.mock import patch
-
-        from agent.services.config_reload import ConfigReloadOutcome
-
-        ctx = _make_ctx()
-        ctx.conv.history = []
-        cmd = _FakeCmd(ctx)
-        outcome = ConfigReloadOutcome(
-            applied=["llm"], needs_restart=[], skipped=["debug"]
-        )
-        with (
-            patch("shared.config_loader.ConfigLoader.load_all", return_value={}),
-            patch(
-                "agent.services.config_reload.ConfigReloadService.apply_config_dict",
-                return_value=outcome,
-            ),
-        ):
-            cmd._cmd_reload()
-        out = capsys.readouterr().out
-        assert "Skipped: [1 items]" in out
-        assert "  [SKIP] - debug" in out
 
     def test_reload_shows_startup_only_items(self, capsys: Any) -> None:
         """The startup-only change is reported as pending, not as an ignored list.

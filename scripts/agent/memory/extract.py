@@ -212,7 +212,6 @@ def _make_event(
     entities: list[str],
     session_id: int | None,
     turn_id: str | None,
-    tool_call_id: str | None,
     repo: str,
     branch: str,
 ) -> EpisodicEvent:
@@ -237,7 +236,6 @@ def _make_event(
         branch=branch,
         session_id=session_id,
         turn_id=turn_id,
-        tool_call_id=tool_call_id,
         summary=_make_summary(content),
         entities=entities,
         importance=importance,
@@ -254,7 +252,6 @@ def _try_extract_from_message(
     policy: ExtractionPolicy,
     session_id: int | None,
     turn_id: str | None,
-    tool_call_id: str | None,
     repo: str,
     branch: str,
     max_content_chars: int,
@@ -262,7 +259,7 @@ def _try_extract_from_message(
 ) -> list[EpisodicEvent]:
     """Extract canonical events from one message; return an empty list when unqualified.
 
-    Tool output, code-only content, log blocks, and refused snippets are not stored. The
+    Tool output, code-only content, and log blocks are not stored. The
     assistant message is read as a turn answer only when the neighboring message is a user
     message.
     """
@@ -278,8 +275,6 @@ def _try_extract_from_message(
     if _is_excluded_content(content):
         return []
     filtered = filter_pii(content)
-    if filtered.text is None:
-        return []
     entities = _redacted_entities(content)
     events: list[EpisodicEvent] = []
     for event_type in _classify_event_type(filtered.text):
@@ -293,7 +288,6 @@ def _try_extract_from_message(
                     entities=entities,
                     session_id=session_id,
                     turn_id=turn_id,
-                    tool_call_id=tool_call_id,
                     repo=repo,
                     branch=branch,
                 )
@@ -309,7 +303,6 @@ def extract_memories(
     branch: str = "",
     max_content_chars: int = CONTENT_MAX_CHARS,
     policy: ExtractionPolicy | None = None,
-    tool_call_id: str | None = None,
 ) -> list[EpisodicEvent]:
     """Extract canonical episodic events from a conversation history list.
 
@@ -340,7 +333,6 @@ def extract_memories(
                 policy=_policy,
                 session_id=session_id,
                 turn_id=turn_id,
-                tool_call_id=tool_call_id,
                 repo=repo,
                 branch=branch,
                 max_content_chars=max_content_chars,

@@ -574,9 +574,9 @@ class TestMcpServerChangeClassification:
         assert "mcp_servers/other (new server)" in outcome.needs_restart
         assert "mcp_servers/svc" not in outcome.needs_restart
 
-    # --- no duplicate skip/restart classification (M-2) ---
+    # --- single classification of definition changes (M-2) ---
 
-    def test_no_item_classified_as_both_skipped_and_needs_restart(self) -> None:
+    def test_definition_change_is_classified_once(self) -> None:
         ctx, old_srv = self._make_ctx()
         live = agent_config_payload(ctx.cfg)["mcp_servers"]
         records = self._run(
@@ -587,8 +587,8 @@ class TestMcpServerChangeClassification:
             },
         )
 
-        # A definition change is never also a skipped field: the classifier names
-        # the changed server fields, and nothing else reports them.
+        # The classifier names the changed server fields, and nothing else reports
+        # them.
         paths = self._paths(records)
         assert "mcp_servers/extra" in paths
         assert paths.count("mcp_servers/extra") == 1

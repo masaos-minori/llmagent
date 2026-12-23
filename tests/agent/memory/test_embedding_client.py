@@ -981,7 +981,7 @@ class TestLocalOnly:
             local_only=True,
         )
         client = EmbeddingClient(cfg, enabled=True)
-        assert client.get_status().local_only is True
+        assert client._config.local_only is True
 
     def test_local_only_true_with_127_url_ok(self) -> None:
         cfg = EmbeddingClientConfig(
@@ -989,7 +989,7 @@ class TestLocalOnly:
             local_only=True,
         )
         client = EmbeddingClient(cfg, enabled=True)
-        assert client.get_status().local_only is True
+        assert client._config.local_only is True
 
     def test_local_only_false_with_any_url_ok(self) -> None:
         cfg = EmbeddingClientConfig(
@@ -997,13 +997,4 @@ class TestLocalOnly:
             local_only=False,
         )
         client = EmbeddingClient(cfg, enabled=True)
-        assert client.get_status().local_only is False
-
-    def test_local_only_reflected_in_status(self) -> None:
-        cfg = EmbeddingClientConfig(
-            embed_url="http://localhost:8080/embed",
-            local_only=True,
-        )
-        client = EmbeddingClient(cfg, enabled=True)
-        status = client.get_status()
-        assert status.local_only is True
+        assert client._config.local_only is False

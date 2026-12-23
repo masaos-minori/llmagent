@@ -343,6 +343,19 @@ zero recorded in the Dead-code flags table, and `agent/tool_call_identity.py` ha
 (`agent.tool_runner`, `agent.tool_state_rows`), not the one recorded in the rejected table and in
 Exceptions. The recorded tables and decisions are unchanged.
 
+Status of the candidate rows above, 2026-12-24 (the rows are left as recorded):
+
+- Merged, the file no longer exists: `agent/commands/models.py`,
+  `agent/commands/token_display.py`, `agent/mdq_rag_classifier.py`,
+  `agent/services/routing_drift.py`, and `mcp_servers/cicd/cicd_service_init.py`.
+- Rejected: `agent/commands/cmd_tooling.py` is not merged, decided 2026-12-23 (`cmdref008`).
+  Merging into `registry.py` would put a command handler into the dispatcher, and merging
+  into `cmd_debug.py` would hide the `/plan` tool restriction in a debugging module. The
+  decision was adopted under the owner's standing instruction to proceed with the
+  recommended option; it is not an individually given approval.
+- Re-verified with `tools/scan_import_graph.py` at HEAD `fa7d79ea1`:
+  `agent.commands.mixin_base` has fan-in 7.
+
 ### Rejected as candidates (graph count exceeds one production importer)
 
 | Module | Prod importers | Reason |
@@ -370,6 +383,10 @@ entry-point annotation, not a deletion candidate.
 Re-verified 2026-12-23 at HEAD `6b4b5bff9`: `agent/error_injection_service.py` has no
 remaining reference in the repository; the module and its unit test were deleted, resolving
 its Dead-code flags row by deletion. The recorded table and decision item 3 are unchanged.
+
+Re-verified 2026-12-24 with `rg` over `deploy/`: besides `deploy/deploy.sh`,
+`deploy/start_agent.sh` and `deploy/setup_services.sh` also launch
+`python -m agent.workflow.validate`.
 
 ### Exemption sets
 

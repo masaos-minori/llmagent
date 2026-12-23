@@ -96,7 +96,7 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Code, tests, and generated data | In Progress | — | — |  |
+| 1 | Code, tests, and generated data | Completed | — | 20261224-015509 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -106,9 +106,9 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-004020_01_scripts_agent_workflow_tool_call_state_ops.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004020_02_scripts_agent_mcp_call_recovery.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-004020_03_scripts_agent_workflow_workflow_engine.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261224-004020_01_scripts_agent_workflow_tool_call_state_ops.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004020_02_scripts_agent_mcp_call_recovery.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-004020_03_scripts_agent_workflow_workflow_engine.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

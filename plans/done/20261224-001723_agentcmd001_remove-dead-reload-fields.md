@@ -100,8 +100,8 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete | In Progress | — | — |  |
-| 2 | Document | In Progress | — | — |  |
+| 1 | Delete | Completed | — | 20261224-015125 |  |
+| 2 | Document | Completed | — | 20261224-015125 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -111,11 +111,11 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003732_01_scripts_agent_services_config_reload.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003732_02_scripts_agent_commands_cmd_config.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003732_03_tests_agent_commands_test_agent_cmd_config.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003732_05_docs_23_agent_agent_07_06_cli-and-commands-hot-reload.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003732_06_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-003732_01_scripts_agent_services_config_reload.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003732_02_scripts_agent_commands_cmd_config.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003732_03_tests_agent_commands_test_agent_cmd_config.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003732_05_docs_23_agent_agent_07_06_cli-and-commands-hot-reload.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003732_06_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

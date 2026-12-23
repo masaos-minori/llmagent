@@ -77,16 +77,9 @@ class ConfigReloadOutcome:
 
     applied: list[str] = field(default_factory=list)
     needs_restart: list[str] = field(default_factory=list)
-    skipped: list[str] = field(default_factory=list)
-    """Fields intentionally ignored by /reload for reasons other than restart-
-
-    required (e.g. unrecognized keys). MCP server definition changes are never
-    reported here — see needs_restart instead."""
-    source_files: list[str] = field(default_factory=list)
     startup_only: list[str] = field(default_factory=list)
     """Fields present in the reload payload and differing from the running
-    value but requiring a restart to take effect. Distinct from `skipped`,
-    which ignores fields for reasons unrelated to restart requirement, and
+    value but requiring a restart to take effect. Distinct from
     `needs_restart`, which is reserved exclusively for MCP server definition
     changes."""
     always_live: list[str] = field(default_factory=list)
@@ -255,7 +248,7 @@ class ConfigReloadService:
         the candidate is always a complete configuration and a payload that names
         one field changes only that field (REQ-002).
 
-        The outcome report shape (applied, needs_restart, skipped,
+        The outcome report shape (applied, needs_restart,
         startup_only, always_live) is unchanged; ``stage`` is new.
 
         Raises:

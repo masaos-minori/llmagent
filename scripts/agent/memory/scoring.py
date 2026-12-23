@@ -27,7 +27,7 @@ _SECS_PER_DAY = 86_400.0
 # extraction row records for its evidence groups.
 _QUERY_INTENT_PATTERN = re.compile(
     r"\b(?:failure|failed|error|bug|broke|traceback|resolution|resolved|fix|fixed|workaround)\b"
-    r"|失败|不具合|エラー|解決|修正",
+    r"|失敗|不具合|エラー|解決|修正",
     re.IGNORECASE,
 )
 

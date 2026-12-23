@@ -94,8 +94,8 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Fold | In Progress | — | — |  |
-| 2 | Regenerate | In Progress | — | — |  |
+| 1 | Fold | Completed | — | 20261224-015315 |  |
+| 2 | Regenerate | Completed | — | 20261224-015315 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -105,9 +105,9 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003813_01_scripts_agent_commands_cmd_context.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003813_02_registry_manifests_agent_api.yaml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003813_03_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261224-003813_01_scripts_agent_commands_cmd_context.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003813_02_registry_manifests_agent_api.yaml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003813_03_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

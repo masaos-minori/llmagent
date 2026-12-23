@@ -59,7 +59,7 @@ class MemoryInjectionService:
         The size rule bounds the content, not the label that frames it.
         """
         filtered = filter_pii(text)
-        text = filtered.text if filtered.text is not None else text
+        text = filtered.text
         truncated = truncate_snippet(text, self._policy.max_snippet_length)
         if filtered.was_filtered:
             logger.warning(

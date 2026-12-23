@@ -85,14 +85,10 @@ class _ConfigMixin(
         )
 
         try:
-            from shared.config_loader import (
-                _BASE_CONFIG_FILES,
-                ConfigLoader,
-            )
+            from shared.config_loader import ConfigLoader
 
             new_cfg = ConfigLoader().load_all()
             result = ConfigReloadService(self._ctx).apply_config_dict(new_cfg)
-            result.source_files = list(_BASE_CONFIG_FILES)
 
             self._out.write(f"Reload stage: {result.stage}")
             self._out.write(_reload_summary_line(result))
@@ -105,8 +101,6 @@ class _ConfigMixin(
                 )
             if result.applied:
                 self._write_item_list(result.applied, "Applied (runtime)", "OK")
-            if result.skipped:
-                self._write_item_list(result.skipped, "Skipped", "SKIP")
             if result.always_live:
                 self._write_item_list(
                     result.always_live, "LIVE (always effective)", "LIVE"

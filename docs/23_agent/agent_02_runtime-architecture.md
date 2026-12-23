@@ -101,7 +101,7 @@ Describes runtime extension points, lifecycle phases, and shutdown policies, cla
 
 ##### AgentContext (`agent/context.py`)
 
-The hub for shared mutable state and component references. All services are injected via `factory.build_agent_context()`. State is grouped by lifetime: session-scoped conversation state (`ctx.conv`, including history, plan mode and debug mode), per-turn state (`ctx.turn`, whose turn ID is `None` between turns), cumulative runtime statistics (`ctx.stats`), transient workflow state (`ctx.workflow`), hot-reloadable configuration (`ctx.cfg`), the session handle (`ctx.session`), and the injected service instances (`ctx.services`). Persistence and scope semantics of this state: [agent_04_01](agent_04_01_state-and-persistence-state-model.md) and [agent_04_02](agent_04_02_state-and-persistence-history-compression.md); field definitions: `scripts/agent/context.py`.
+The hub for shared mutable state and component references. All services are injected via `factory.build_agent_context()`. State is grouped by lifetime: session-scoped conversation state (`ctx.conv`, including history and plan mode), per-turn state (`ctx.turn`, whose turn ID is `None` between turns), cumulative runtime statistics (`ctx.stats`), transient workflow state (`ctx.workflow`), hot-reloadable configuration (`ctx.cfg`), the session handle (`ctx.session`), and the injected service instances (`ctx.services`). Persistence and scope semantics of this state: [agent_04_01](agent_04_01_state-and-persistence-state-model.md) and [agent_04_02](agent_04_02_state-and-persistence-history-compression.md); field definitions: `scripts/agent/context.py`.
 
 ##### LLMClient (`shared/llm_client.py`)
 

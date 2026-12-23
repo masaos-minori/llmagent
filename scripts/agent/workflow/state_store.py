@@ -32,8 +32,8 @@ from agent.workflow.models import (
 )
 from agent.workflow.recovery_ops import RecoveryReport
 from agent.workflow.task_ops import (
-    _scalar_count,
     create_task,
+    get_execute_attempt_count,
     get_task_by_id,
     get_task_count,
     get_workflow_count,
@@ -252,14 +252,6 @@ class StateStore:
 
     # ── Diagnostic Queries ───────────────────────────────────────────────
 
-    def _scalar_count(self, sql: str, params: tuple[object, ...]) -> int:
-        """Run a `COUNT(*) as cnt`-style query and return the scalar result.
-
-        Delegates to the canonical ``task_ops._scalar_count`` so the workflow
-        persistence scalar-count logic has a single definition.
-        """
-        return _scalar_count(self._db, sql, params)
-
     def get_task_count(self, session_id: str) -> int:
         """Return the number of tasks associated with a session."""
         with self._op_lock:
@@ -275,15 +267,10 @@ class StateStore:
 
         Returns:
             Non-negative integer. Always returns a valid int even if no matching
-            rows exist (defaults to 0 via _scalar_count). Never returns None.
+            rows exist (defaults to 0). Never returns None.
         """
         with self._op_lock:
-            return self._scalar_count(
-                "SELECT COUNT(*) as cnt FROM attempts"
-                " WHERE task_id IN (SELECT task_id FROM tasks WHERE session_id=?)"
-                " AND stage_id='execute'",
-                (session_id,),
-            )
+            return get_execute_attempt_count(self._db, session_id)
 
     def get_artifact_uris(self, session_id: str) -> list[str]:
         """Return artifact URIs for tasks in a session."""
@@ -302,11 +289,7 @@ class StateStore:
 
         Always operates on the store's own connection; callers pass no arguments.
 
-        An attempt is stale when its ``lease_expires_at`` is in the past. The
-        lease-less legacy age rule was removed (adrrev005): the sole
-        attempts writer always stamps a lease, so a lease-less row has no
-        expiry evidence and stays live, and legacy databases that carry such
-        rows are refused earlier by the workflow fingerprint gate. A live lease
+        An attempt is stale when its ``lease_expires_at`` is in the past. A live lease
         is never recovered, including by another process (AC-4). This
         method is called once during process initialization before any turn
         processing begins.

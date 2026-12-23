@@ -28,7 +28,8 @@ ATTEMPT_STATUSES = frozenset({"running", "completed", "failed"})
 # expire to `interrupted` (replayable); rows that reached a dispatch-stage state
 # (`dispatch_starting`, `dispatched`, `response_received`) expire to
 # `outcome_unknown` — terminal and never replayed (AC-6).
-# `reconciliation_required` is vocabulary-only until a writer exists.
+# `reconciliation_required` is written by `retire_replay_directives`
+# (`tool_call_state_ops`) for an offered replay that was not consumed.
 # A refused dispatch ends in the existing terminal state `failed`; no member is added
 # (Plan `auditsql004`, `UNK-03` closed 2026-12-04).
 TOOL_CALL_STATES = frozenset(
@@ -79,8 +80,7 @@ class AttemptRecord:
     """Database record for a single stage attempt within a task.
 
     Represents the full attempts row. ``owner_id`` and ``lease_expires_at`` are
-    required and always populated for a running attempt (the lease-less form no
-    longer exists).
+    required and always populated for a running attempt.
     """
 
     attempt_id: str

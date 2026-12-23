@@ -123,9 +123,9 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete flag | In Progress | — | — |  |
-| 2 | Update tests | In Progress | — | — |  |
-| 3 | Document | In Progress | — | — |  |
+| 1 | Delete flag | Completed | — | 20261224-015152 |  |
+| 2 | Update tests | Completed | — | 20261224-015152 |  |
+| 3 | Document | Completed | — | 20261224-015152 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -135,16 +135,16 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003745_01_scripts_agent_context.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003745_02_scripts_agent_commands_cmd_debug.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003745_03_scripts_agent_commands_cmd_config_stats.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003745_04_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003745_05_tests_agent_commands_test_cmd_debug.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003745_09_tests_agent_commands_test_agent_cmd_context.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003745_10_docs_23_agent_agent_07_09_cli-and-commands-slash-commands-workflow-debug.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003745_11_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003745_12_docs_23_agent_agent_07_03_cli-and-commands-command-registry.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261224-003745_13_docs_23_agent_agent_02_runtime-architecture.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-003745_01_scripts_agent_context.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003745_02_scripts_agent_commands_cmd_debug.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003745_03_scripts_agent_commands_cmd_config_stats.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003745_04_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003745_05_tests_agent_commands_test_cmd_debug.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003745_09_tests_agent_commands_test_agent_cmd_context.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003745_10_docs_23_agent_agent_07_09_cli-and-commands-slash-commands-workflow-debug.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003745_11_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003745_12_docs_23_agent_agent_07_03_cli-and-commands-command-registry.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261224-003745_13_docs_23_agent_agent_02_runtime-architecture.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

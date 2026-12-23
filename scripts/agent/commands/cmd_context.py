@@ -49,8 +49,8 @@ def _token_source_label(token_is_exact: bool, tokenize_configured: bool) -> str:
     return "category-aware estimate"
 
 
-class TokenDisplay(MixinBase):
-    """Provides token count display methods."""
+class _ContextMixin(MixinBase):
+    """Context, history, and database slash-command handlers."""
 
     def _print_token_line(self, state: ContextStateView) -> None:
         """Print token count / estimate with source label and optional limit info."""
@@ -70,10 +70,6 @@ class TokenDisplay(MixinBase):
                 ("Token limit     ", token_limit_str),
             ]
         )
-
-
-class _ContextMixin(TokenDisplay, MixinBase):
-    """Context, history, and database slash-command handlers."""
 
     def _cmd_context(self) -> None:
         """Print runtime conversation context state."""

@@ -31,9 +31,8 @@ PII_PATTERNS: dict[str, str] = {
 class FilteredSnippet:
     """Result of PII filtering on a snippet."""
 
-    text: str | None  # None means snippet should be rejected entirely
+    text: str
     was_filtered: bool
-    reason: str = ""
 
 
 @dataclass(frozen=True)
@@ -49,8 +48,8 @@ def filter_pii(text: str) -> FilteredSnippet:
     """Redact PII from *text* using regex-based patterns.
 
     Returns ``FilteredSnippet`` with ``was_filtered=True`` when any pattern matched.
-    The text is never set to ``None`` by this function because partial redaction
-    preserves useful context while protecting sensitive data.
+    Redaction is partial, which preserves useful context while protecting sensitive
+    data.
     """
     filtered_text = text
     was_filtered = False

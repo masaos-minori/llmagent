@@ -68,7 +68,7 @@ entries:
   kind: function
   name: extract_memories
   signature: def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars,
-    policy, tool_call_id) -> list[EpisodicEvent]
+    policy) -> list[EpisodicEvent]
   summary: Extract canonical episodic events from a conversation history list.
 - file: scripts/agent/memory/ingestion.py
   kind: class
@@ -199,19 +199,19 @@ entries:
 - file: scripts/agent/memory/write_ops.py
   kind: function
   name: save_event
-  signature: def save_event(event, embedding, embed_dim, *, db_config, db, capacity)
-    -> None
+  signature: def save_event(event, embedding, embed_dim, *, db_config, capacity) ->
+    None
   summary: Insert or replace one canonical event and sync its required FTS entry.
 - file: scripts/agent/memory/write_ops.py
   kind: function
   name: write_relation
   signature: def write_relation(source_event_id, target_event_id, relation_type, *,
-    db_config, db) -> None
+    db_config) -> None
   summary: Record one canonical relation between two events.
 - file: scripts/agent/memory/write_ops.py
   kind: function
   name: increment_recurrence
-  signature: def increment_recurrence(event_id, *, db_config, db) -> None
+  signature: def increment_recurrence(event_id, *, db_config) -> None
   summary: Increment the recurrence counter of one canonical event.
 generated_by: tools/generate_reference_table.py
 manifest: memory_api

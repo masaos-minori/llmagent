@@ -51,7 +51,7 @@ class AttemptEntry(TypedDict):
     stage_id: str
     started_at: str
     owner_id: str
-    lease_expires_at: str | None
+    lease_expires_at: str
     elapsed_sec: NotRequired[float]
 
 
@@ -64,10 +64,7 @@ class ClassifiedAttempt(AttemptEntry):
 def _classify_running_attempts(db: SQLiteHelper) -> list[ClassifiedAttempt]:
     """Classify every running attempt row as stale, live, or unparseable.
 
-    Staleness is decided from ``lease_expires_at`` when present (expired =
-    stale). Lease-less rows stay live: the lease-less legacy age rule was
-    removed (adrrev005) and the sole attempts writer always stamps a
-    lease. All comparisons use aware UTC datetimes via ``parse_iso_utc`` — no
+    Staleness is decided from ``lease_expires_at`` (expired = stale). All comparisons use aware UTC datetimes via ``parse_iso_utc`` — no
     host-local time anywhere (AC-2). Unparseable ``started_at`` or
     ``lease_expires_at`` values are logged with the attempt id and raw value
     and classified ``unparseable`` — the row is neither recovered nor silently
@@ -102,22 +99,17 @@ def _classify_running_attempts(db: SQLiteHelper) -> list[ClassifiedAttempt]:
             classified.append({**entry, "classification": "unparseable"})
             continue
         entry["elapsed_sec"] = (now_utc - started_dt).total_seconds()
-        if lease_expires_at is not None:
-            try:
-                lease_dt = parse_iso_utc(lease_expires_at)
-            except ValueError:
-                logger.warning(
-                    "unparseable workflow attempt timestamp: attempt_id=%s value=%s",
-                    attempt_id,
-                    lease_expires_at,
-                )
-                classified.append({**entry, "classification": "unparseable"})
-                continue
-            stale = lease_dt < now_utc
-        else:
-            # adrrev005 no lease means no expiry evidence; the row
-            # stays live instead of falling back to a legacy age threshold.
-            stale = False
+        try:
+            lease_dt = parse_iso_utc(lease_expires_at)
+        except ValueError:
+            logger.warning(
+                "unparseable workflow attempt timestamp: attempt_id=%s value=%s",
+                attempt_id,
+                lease_expires_at,
+            )
+            classified.append({**entry, "classification": "unparseable"})
+            continue
+        stale = lease_dt < now_utc
         classified.append({**entry, "classification": "stale" if stale else "live"})
     return classified
 

@@ -171,3 +171,14 @@ def get_workflow_count(db: SQLiteHelper, session_id: str) -> int:
         " FROM tasks WHERE session_id=? AND workflow_id IS NOT NULL",
         (session_id,),
     )
+
+
+def get_execute_attempt_count(db: SQLiteHelper, session_id: str) -> int:
+    """Return the number of execute-stage attempts for tasks in a session."""
+    return _scalar_count(
+        db,
+        "SELECT COUNT(*) as cnt FROM attempts"
+        " WHERE task_id IN (SELECT task_id FROM tasks WHERE session_id=?)"
+        " AND stage_id='execute'",
+        (session_id,),
+    )

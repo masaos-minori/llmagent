@@ -12,7 +12,7 @@ the control read is keyed by `row.idempotency_key`, the logical call id the inte
 carries, so a recovery after a Writer outage reads the same operation instead of creating a
 second intent for it; and the no-auto-retry outcome is never routed to replay. This module
 records nothing and decides no replay, so the outcome rule is enforced by the caller's gate
-(`agent.workflow.tool_call_state_ops._is_no_auto_retry`), where `outcome_unknown` is the only
+(`agent.workflow.tool_call_state_ops.reconstruct_replay_directives`), where `outcome_unknown` is the only
 member of `NO_AUTO_RETRY_OUTCOMES` this path can represent: `applied_audit_failed` has no
 state member (UNK-04, closed 2026-12-04), and skipping a commit for an already-acknowledged
 intent would need the audit read interface, `NC-004` (open, owned by Plan `auditsql005`), so

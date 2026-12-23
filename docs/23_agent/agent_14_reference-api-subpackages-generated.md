@@ -39,7 +39,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | File | Class/Function | Signature | Summary |
 |---|---|---|---|
 | `scripts/agent/commands/cmd_config_stats.py` | `StatsViewModel` | `class StatsViewModel` | Aggregated statistics from an active agent session. |
-| `scripts/agent/commands/cmd_context.py` | `TokenDisplay` | `class TokenDisplay` | Provides token count display methods. |
 | `scripts/agent/commands/cmd_mcp.py` | `llm_visible_tool_count` | `def llm_visible_tool_count(diag_rows) -> int` | Return how many diagnostics rows are visible to the LLM (a truthy ``enabled_for_llm``). |
 | `scripts/agent/commands/command_defs.py` | `ArgSpec` | `class ArgSpec` | One argument of a command or subcommand. |
 |  | `format_usage` | `def format_usage(command, subcommand, args) -> str` | Return the usage line, e.g. "/session list [n]". |
@@ -284,6 +283,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `get_task_by_id` | `def get_task_by_id(db, task_id) -> TaskRecord \| None` | Return the task record for the given task_id, or None if absent. |
 |  | `get_task_count` | `def get_task_count(db, session_id) -> int` | Return the number of tasks associated with a session. |
 |  | `get_workflow_count` | `def get_workflow_count(db, session_id) -> int` | Return the number of distinct workflows for a session. |
+|  | `get_execute_attempt_count` | `def get_execute_attempt_count(db, session_id) -> int` | Return the number of execute-stage attempts for tasks in a session. |
 | `scripts/agent/workflow/tool_call_state_ops.py` | `ToolCallState` | `class ToolCallState` | Database record for one tool-call lifecycle row. |
 |  | `CallStateResolver` | `class CallStateResolver` | The seam stale classification consults for an already-dispatched row. |
 |  | `record_tool_call` | `def record_tool_call(db, task_id, idempotency_key, tool, retry_class, args_hash) -> None` | Insert a tool-call row in state 'pending'. |

@@ -21,7 +21,6 @@ from db.config import DbConfig
 from db.helper import SQLiteHelper
 from shared.memory_defaults import MEMORY_FTS_LIMIT, MEMORY_RECENCY_DAYS
 
-from agent.memory.embedding_client import EmbeddingClient
 from agent.memory.mapper import _floats_to_blob, row_to_event
 from agent.memory.models import EpisodicHit
 from agent.memory.retrieval_helpers import RRF_K, build_fts_query, rrf_merge
@@ -256,7 +255,6 @@ class HybridRetriever:
         fts_limit: int = _FTS_CANDIDATE_LIMIT,
         rrf_k: int = RRF_K,
         recency_days: float = MEMORY_RECENCY_DAYS,
-        embed_client: EmbeddingClient | None = None,
         db_config: DbConfig,
     ) -> None:
         """Initialize hybrid retrieval with FTS and optional vector search backends."""
@@ -266,7 +264,6 @@ class HybridRetriever:
         )
         self._vec = VectorRetriever(db_config=self._db_config)
         self._rrf_k = rrf_k
-        self.embed_client: EmbeddingClient | None = embed_client
         self.last_retrieval_mode: str = "unknown"
         self.fts_fallback_count: int = 0
 
@@ -297,7 +294,7 @@ class HybridRetriever:
             self.fts_fallback_count += 1
             return fts_hits
 
-        if not getattr(self._db_config, "session_vector_enabled", True):
+        if not self._db_config.session_vector_enabled:
             logger.info("retrieval: fts_only (reason=vector_mode_disabled)")
             self.last_retrieval_mode = "fts_only"
             self.fts_fallback_count += 1
@@ -342,7 +339,7 @@ class HybridRetriever:
         Returns no neighbors when the vector mode is disabled or the vector capability is
         missing, as `search()` degrades; every other `OperationalError` propagates.
         """
-        if not getattr(self._db_config, "session_vector_enabled", True):
+        if not self._db_config.session_vector_enabled:
             return []
         try:
             return self._vec.knn_search(embedding, limit, branch, repo)

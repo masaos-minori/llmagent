@@ -64,7 +64,7 @@ class TestLocalOnlyRejectsNonLocalUrl:
             local_only=True,
         )
         client = EmbeddingClient(cfg, enabled=True)
-        assert client.get_status().local_only is True
+        assert client._config.local_only is True
 
     def test_127_url_allowed_when_local_only_true(self) -> None:
         """EmbeddingClient allows 127.0.0.1 URL when local_only=True."""
@@ -75,4 +75,4 @@ class TestLocalOnlyRejectsNonLocalUrl:
             local_only=True,
         )
         client = EmbeddingClient(cfg, enabled=True)
-        assert client.get_status().local_only is True
+        assert client._config.local_only is True

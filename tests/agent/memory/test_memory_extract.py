@@ -283,16 +283,6 @@ class TestExtractMemories:
             assert event.repository == "llmagent"
             assert event.branch == "master"
 
-    def test_passes_tool_call_provenance(self) -> None:
-        content = (
-            "The command failed with an exception before the report file was "
-            "written, and the worker exited on the same run."
-        )
-        history = _hist(("user", "What happened?"), ("assistant", content))
-        result = extract_memories(history, tool_call_id="call-7")
-        assert result
-        assert all(e.tool_call_id == "call-7" for e in result)
-
     def test_importance_in_range(self) -> None:
         content = (
             "The job failed with an exception, so the decision is to keep the "

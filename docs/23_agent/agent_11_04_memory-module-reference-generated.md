@@ -51,7 +51,7 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `MemoryStorageError` | `class MemoryStorageError` | Raised when a DB write operation fails. |
 |  | `InjectionValidationError` | `class InjectionValidationError` | Raised when injection inputs fail validation (e.g. empty query). |
 | `scripts/agent/memory/extract.py` | `ExtractionPolicy` | `class ExtractionPolicy` | Configurable thresholds for memory extraction. |
-|  | `extract_memories` | `def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars, policy, tool_call_id) -> list[EpisodicEvent]` | Extract canonical episodic events from a conversation history list. |
+|  | `extract_memories` | `def extract_memories(history, session_id, turn_id, repo, branch, max_content_chars, policy) -> list[EpisodicEvent]` | Extract canonical episodic events from a conversation history list. |
 | `scripts/agent/memory/ingestion.py` | `MemoryIngestionService` | `class MemoryIngestionService` | Extracts, deduplicates, and persists canonical events from session history. |
 | `scripts/agent/memory/injection.py` | `InjectionPolicy` | `class InjectionPolicy` | Controls how many canonical events are injected per turn. |
 |  | `MemoryInjectionService` | `class MemoryInjectionService` | Injects relevant memory snippets into the LLM context per lifecycle hook. |
@@ -77,7 +77,7 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `neutralize_snippet_text` | `def neutralize_snippet_text(text) -> str` | Return *text* as a single line that cannot forge the memory block header. |
 |  | `build_memory_block` | `def build_memory_block(snippets) -> str` | Return the memory block for *snippets*, or an empty string for none. |
 | `scripts/agent/memory/store.py` | `MemoryStore` | `class MemoryStore` | Canonical event read accessors on the store's connection. |
-| `scripts/agent/memory/write_ops.py` | `save_event` | `def save_event(event, embedding, embed_dim, *, db_config, db, capacity) -> None` | Insert or replace one canonical event and sync its required FTS entry. |
-|  | `write_relation` | `def write_relation(source_event_id, target_event_id, relation_type, *, db_config, db) -> None` | Record one canonical relation between two events. |
-|  | `increment_recurrence` | `def increment_recurrence(event_id, *, db_config, db) -> None` | Increment the recurrence counter of one canonical event. |
+| `scripts/agent/memory/write_ops.py` | `save_event` | `def save_event(event, embedding, embed_dim, *, db_config, capacity) -> None` | Insert or replace one canonical event and sync its required FTS entry. |
+|  | `write_relation` | `def write_relation(source_event_id, target_event_id, relation_type, *, db_config) -> None` | Record one canonical relation between two events. |
+|  | `increment_recurrence` | `def increment_recurrence(event_id, *, db_config) -> None` | Increment the recurrence counter of one canonical event. |
 <!-- END AUTO-GENERATED -->

@@ -19,7 +19,6 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from db.helper import SQLiteHelper
-from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 
 from agent.workflow.models import (
     TERMINAL_TASK_STATUSES,
@@ -133,16 +132,13 @@ def finalize_tool_call(db: SQLiteHelper, idempotency_key: str, state: str) -> No
 # wire replay safely as 'interrupted'; rows already dispatched get
 # 'outcome_unknown' because their server-side outcome is unknowable.
 #
-# The no-auto-retry rule is read from the shared vocabulary, not restated here
-# (rules/coding.md Shared Constants). The state row stores no outcome (UNK-04, closed
-# 2026-12-04), so the enforcement point is the state that already represents an outcome:
-# the intersection of NO_AUTO_RETRY_OUTCOMES with TOOL_CALL_STATES. Only `outcome_unknown`
-# is representable; `applied_audit_failed` has no state member and its enforcement waits
-# for the audit read interface, `NC-004` (open, owned by Plan `auditsql005`). No read path
-# is added here: the client stays append-only.
+# A no-auto-retry outcome is represented by the `outcome_unknown` state, which is never
+# replayed: replay directives are built from `interrupted` rows only. `applied_audit_failed`
+# has no state member and its enforcement waits for the audit read interface, `NC-004`
+# (open, owned by Plan `auditsql005`). No read path is added here: the client stays
+# append-only.
 _STALE_REPLAYABLE_STATES = ("pending", "dispatch_starting")
 _STALE_OUTCOME_UNKNOWN_STATES = ("dispatched", "response_received")
-_NO_AUTO_RETRY_STATES = NO_AUTO_RETRY_OUTCOMES & TOOL_CALL_STATES
 _STALE_SCAN_STATES = _STALE_REPLAYABLE_STATES + _STALE_OUTCOME_UNKNOWN_STATES
 # Rows of the given task, plus rows of every task sharing its non-empty session id. Turns
 # of one session run one at a time, and each turn creates its own task. Binds the current
@@ -162,25 +158,6 @@ _STALE_SCAN_SQL = (
     + ", ".join("?" for _ in TERMINAL_TASK_STATUSES)
     + "))))"
 )
-
-
-def _is_no_auto_retry(state: str) -> bool:
-    """True when a row in this state must never be replayed (REQ-004, AC-6).
-
-    This module owns the rule: membership is read from the shared vocabulary through the
-    intersection with this state vocabulary and is not restated here, and
-    `_without_no_auto_retry` is the only place it is applied to rows.
-    """
-    return state in _NO_AUTO_RETRY_STATES
-
-
-def _without_no_auto_retry(states: list[ToolCallState]) -> list[ToolCallState]:
-    """Return the rows whose state is not a no-auto-retry outcome (REQ-004).
-
-    Pure seam for the rule this module owns, so a row the SQL cannot produce — a state the
-    `interrupted` clause never matches — can still be handed to it.
-    """
-    return [s for s in states if not _is_no_auto_retry(s.state)]
 
 
 def _resolved_target(
@@ -304,11 +281,8 @@ def reconstruct_replay_directives(
     query cannot race its guarded UPDATE. It runs at turn entry after that call, so the
     rows it lists are the rows classification just transitioned.
 
-    This module owns the no-auto-replay rule (REQ-004): `_without_no_auto_retry` is the
-    only filter, and it reads the rule from the shared vocabulary through
-    `_is_no_auto_retry`, so a row whose state is a no-auto-retry outcome is never listed,
-    even if a future member makes it reachable here. The engine relies on this filter and
-    does not apply the rule again.
+    The `state='interrupted'` clause is the no-auto-replay rule (REQ-004): a row holding a
+    no-auto-retry outcome is in `outcome_unknown` and is never listed.
     """
     rows = db.fetchall(
         "SELECT * FROM tool_call_state"  # nosec B608 — only a module-constant clause is interpolated; the ids bind through placeholders
@@ -316,7 +290,7 @@ def reconstruct_replay_directives(
         " AND retry_class='retryable' ORDER BY created_at ASC",
         (task_id, task_id),
     )
-    return _without_no_auto_retry(list(map(_row_to_state, rows)))
+    return list(map(_row_to_state, rows))
 
 
 def retire_replay_directives(db: SQLiteHelper, call_ids: list[str]) -> int:

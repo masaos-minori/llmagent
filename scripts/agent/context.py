@@ -106,7 +106,6 @@ class ConversationState:
     _history_lock: asyncio.Lock | None = None
     history: list[LLMMessage] = field(default_factory=list)
     llm_url: str = ""
-    debug_mode: bool = False
     plan_mode: bool = False
     system_prompt_name: str = "default"
     # Canonical system prompt text; Orchestrator syncs history[0] from this each turn.

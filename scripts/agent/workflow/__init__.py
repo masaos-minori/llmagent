@@ -6,16 +6,11 @@ Public API (import from this package directly):
         WorkflowDef, StateStore, WorkflowEngine, WorkflowLoader,
         WorkflowHaltError, WorkflowLoadError, WorkflowTimeoutError,
         WorkflowStageFailure,
-        TaskRecord, AttemptRecord,
-        ArtifactRef, StageDefinition, RetryPolicy,
+        TaskRecord,
     )
 """
 
 from agent.workflow.models import (
-    ArtifactRef,
-    AttemptRecord,
-    RetryPolicy,
-    StageDefinition,
     TaskRecord,
     WorkflowDef,
 )
@@ -32,10 +27,6 @@ from agent.workflow.workflow_loader import (
 )
 
 __all__ = [
-    "ArtifactRef",
-    "AttemptRecord",
-    "RetryPolicy",
-    "StageDefinition",
     "StateStore",
     "TaskRecord",
     "WorkflowDef",

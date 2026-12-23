@@ -118,7 +118,6 @@ def save_event(
     embed_dim: int | None = None,
     *,
     db_config: DbConfig,
-    db: SQLiteHelper | None = None,
     capacity: RevalidationTracker | None = None,
 ) -> None:
     """Insert or replace one canonical event and sync its required FTS entry.
@@ -134,22 +133,10 @@ def save_event(
     memory store reports `critical`, before any connection is opened (REQ-005).
     """
     _refuse_if_critical("save_event", capacity)
-    if db is not None:
-        _insert_event(db, event, embedding, embed_dim)
-        return
     with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as own:
         with own.begin_immediate():
             _insert_event(own, event, embedding, embed_dim)
     logger.debug("write_ops.save_event event_id=%r", event.event_id)
-
-
-def _vector_enabled(db: SQLiteHelper) -> bool:
-    """Return whether the session database is in the vector-enabled schema mode.
-
-    A drop-in without the `session_vector_enabled` property (a test double) is treated
-    as vector-enabled, which is the behavior before the mode existed.
-    """
-    return bool(getattr(db, "session_vector_enabled", True))
 
 
 def _insert_event(
@@ -168,7 +155,7 @@ def _insert_event(
         (event.event_id, event.content, event.summary, dumps(event.entities)),
     )
     if embedding is not None:
-        if _vector_enabled(db):
+        if db.session_vector_enabled:
             db.execute(
                 _EPISODIC_VEC_INSERT_SQL,
                 (event.event_id, _floats_to_blob(embedding, embed_dim)),
@@ -199,7 +186,6 @@ def write_relation(
     relation_type: RelationType,
     *,
     db_config: DbConfig,
-    db: SQLiteHelper | None = None,
 ) -> None:
     """Record one canonical relation between two events.
 
@@ -209,14 +195,9 @@ def write_relation(
     """
     params = (source_event_id, target_event_id, relation_type.value, now_iso())
     try:
-        if db is not None:
-            db.execute(_RELATION_INSERT_SQL, params)
-        else:
-            with SQLiteHelper("session", db_config=db_config).open(
-                write_mode=True
-            ) as own:
-                with own.begin_immediate():
-                    own.execute(_RELATION_INSERT_SQL, params)
+        with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as db:
+            with db.begin_immediate():
+                db.execute(_RELATION_INSERT_SQL, params)
     except sqlite3.Error as exc:
         raise MemoryStorageError(
             f"relation write failed ({relation_type.value}): "
@@ -228,13 +209,9 @@ def increment_recurrence(
     event_id: str,
     *,
     db_config: DbConfig,
-    db: SQLiteHelper | None = None,
 ) -> None:
     """Increment the recurrence counter of one canonical event."""
     sql = "UPDATE episodic_events SET recurrence = recurrence + 1 WHERE event_id = ?"
-    if db is not None:
-        db.execute(sql, (event_id,))
-        return
     with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as own:
         with own.begin_immediate():
             own.execute(sql, (event_id,))

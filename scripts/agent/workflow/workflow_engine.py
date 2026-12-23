@@ -192,10 +192,10 @@ class WorkflowEngine:
         A row may come from an earlier task of the session; the directive carries the
         current task id, which is what preparation matches on.
 
-        The store owns the no-auto-replay rule (REQ-004): its filter reads the rule from the
-        shared vocabulary, so this method builds one directive per row the store lists and
-        does not apply the rule again. `retry_class` alone cannot authorize a replay here
-        (REQ-003). Only `outcome_unknown` is representable as a state; `applied_audit_failed`
+        The store owns the no-auto-replay rule (REQ-004): it lists `interrupted` rows only,
+        so this method builds one directive per row the store lists and does not apply the
+        rule again. `retry_class` alone cannot authorize a replay here (REQ-003). Only
+        `outcome_unknown` is representable as a state; `applied_audit_failed`
         has no state member and its enforcement waits for the audit read interface, `NC-004`
         (open, owned by Plan `auditsql005`). No read path is added.
         """

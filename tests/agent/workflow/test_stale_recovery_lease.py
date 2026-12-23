@@ -6,7 +6,7 @@ Lease-based stale-attempt recovery scenario matrix (wflease001, AC-2/AC-4/AC-5/A
 Companion to test_state_store.py (single-attempt unit coverage). This file covers
 the multi-attempt and multi-worker scenarios the plan's acceptance criteria name
 directly: live leases protected under wall-clock staleness, expired leases won by
-exactly one worker, the legacy no-lease fallback boundary, and the AC-7 fencing
+exactly one worker, and the AC-7 fencing
 gate deferred to the wfrecovery001 plan.
 """
 
@@ -26,8 +26,6 @@ from db.create_schema import create_workflow_schema
 # Mirrors the private constants in scripts/agent/workflow/workflow_engine.py.
 # Tests assert the documented behavior (live/expired thresholds, lease margin),
 # so silently changing a constant must fail here rather than pass vacuously.
-# adrrev005 REQ-004 removed the lease-less legacy age rule, so its constant
-# mirror is gone with it.
 _LEASE_MARGIN_SEC = 30  # workflow_engine._LEASE_MARGIN_SEC
 
 
@@ -78,8 +76,8 @@ def _seed_attempt(
     *,
     started_at: str,
     status: str = "running",
-    owner_id: str | None = None,
-    lease_expires_at: str | None = None,
+    owner_id: str,
+    lease_expires_at: str,
 ) -> None:
     """Insert one attempt row via a real task (attempts has a task FK)."""
     conn = sqlite3.connect(str(db_path))
@@ -124,7 +122,7 @@ class TestLiveLeaseIsProtected:
     def test_stale_by_age_but_lease_live_is_not_recovered(
         self, store, workflow_db: Path
     ) -> None:
-        """started_at is far past the legacy threshold, but the lease is in the
+        """started_at is more than an hour old, but the lease is in the
         future: a legitimately long-running attempt must keep status='running'.
         The old 3600s wall-clock rule always made such attempts recoverable."""
         _seed_attempt(
@@ -242,11 +240,7 @@ class TestConcurrentRecoverSingleWinner:
 
 
 class TestUnparseableLease:
-    """REQ-003/AC-3: a malformed lease timestamp is counted, never recovered.
-
-    adrrev005 REQ-004 removed the lease-less legacy age cases that used to sit
-    in this class: lease-less running attempts now stay live.
-    """
+    """REQ-003/AC-3: a malformed lease timestamp is counted, never recovered."""
 
     def test_unparseable_timestamp_is_reported_not_recovered(
         self, store, workflow_db: Path, caplog: pytest.LogCaptureFixture

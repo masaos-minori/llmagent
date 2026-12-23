@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """scripts/agent/commands/cmd_debug.py
 
-Debug-mode toggle mixin for CommandRegistry.
+Log-level mixin for CommandRegistry.
 
 Provides _DebugMixin with:
-  _cmd_debug  — /debug: toggle debug output, change log level
+  _cmd_debug  — /debug: change log level
 """
 
 import logging
@@ -25,7 +25,7 @@ _AGENT_PACKAGE_LOGGER = "agent"
 
 
 class _DebugMixin(MixinBase):
-    """Debug-mode slash-command handlers."""
+    """Log-level slash-command handlers."""
 
     def _report_log_level(self, label: str, info_msg: str) -> None:
         """Report the new level to the operator and log info_msg."""
@@ -33,7 +33,7 @@ class _DebugMixin(MixinBase):
         logger.info(info_msg)
 
     def _cmd_debug(self, args: str = "") -> None:
-        """Toggle RAG debug output, or change log level with '/debug verbose|normal'."""
+        """Change the log level with '/debug verbose|normal'; bare '/debug' prints usage."""
         ctx = self._ctx
         sub = args.strip().lower()
 
@@ -61,15 +61,8 @@ class _DebugMixin(MixinBase):
             self._report_log_level("INFO", "Log level restored to INFO")
             return
 
-        # No subcommand — toggle the debug flag: display-only state that no pipeline step
-        # reads and that /stats displays
         if not sub:
-            ctx.conv.debug_mode = not ctx.conv.debug_mode
-            state = "ON" if ctx.conv.debug_mode else "OFF"
-            logger.info("Debug mode toggled: %s", state)
-            self._out.write(
-                f"Debug mode: {state}  (use /debug verbose | normal for log level control)",
-            )
+            self._out.write("Usage: /debug verbose | normal")
         else:
             # Unknown subcommand — reject through the shared command error contract (REQ-004).
             raise UnknownSubcommandError(sub, ("verbose", "normal"))

@@ -151,10 +151,10 @@ class _SessionMixin(MixinBase):
     def _parse_export_args(self, args: str) -> tuple[str, str | None]:
         """Parse `/session export` arguments into `(fmt, outfile)` (REQ-002).
 
-        The first positional token must be a known format; a second positional token is the
-        output file, and `--output` is the canonical flag. Quoted filenames keep their spaces
-        because the tokens come from `shlex.split`. An unknown format, a filename without a
-        format, or more than one output file is a usage error.
+        The only positional token is the format; the output file is named with
+        `--output`. Quoted filenames keep their spaces because the tokens come from
+        `shlex.split`. An unknown format, a positional filename, or more than one
+        output file is a usage error.
         """
         usage = _session_usage("export")
         tokens = shlex.split(args.strip())
@@ -170,21 +170,17 @@ class _SessionMixin(MixinBase):
                     f"{usage}: unknown format {parsed.subcommand!r}"
                 )
 
+        if parsed.positional:
+            raise CommandValidationError(f"{usage}: name the output file with --output")
+
         if tokens.count("--output") > 1:
             raise CommandValidationError(f"{usage}: more than one output file")
 
         outfile: str | None = None
-        for token in parsed.positional:
-            if outfile is not None:
-                raise CommandValidationError(f"{usage}: more than one output file")
-            outfile = token
-
         flag = parsed.flags.get("output")
         if flag is not None:
             if flag is True:
                 raise CommandValidationError(f"{usage}: --output requires a filename")
-            if outfile is not None:
-                raise CommandValidationError(f"{usage}: more than one output file")
             outfile = str(flag)
 
         return fmt, outfile
@@ -192,12 +188,12 @@ class _SessionMixin(MixinBase):
     def _session_export(self, args: str) -> None:
         """Export the current conversation history to Markdown or JSON.
 
-        Usage: /session export [markdown|md|json] [filename]
+        Usage: /session export [markdown|md|json] [--output <file>]
         """
         ctx = self._ctx
         fmt, outfile = self._parse_export_args(args)
         content = render_export(ctx.conv.history, fmt)
-        write_export(content, outfile, len(ctx.conv.history))
+        write_export(content, outfile, len(ctx.conv.history), out=self._out)
 
     async def _session_purge(self, rest: str) -> None:
         """Run /session purge after validating the arguments, before a job exists.
@@ -216,7 +212,7 @@ class _SessionMixin(MixinBase):
 
     async def _cmd_session(self, args: str) -> None:
         """Handle /session list [n] | load <id> | rename <title> | delete <id>
-        | export markdown|md|json [file]
+        | export markdown|md|json [--output <file>]
         | stats|health|checkpoint|vacuum|purge|recover|retention|rag-consistency|rag-rebuild-fts|rag-prune-vec.
         """
         parsed = parse_command_args(args.strip().split())

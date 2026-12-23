@@ -77,7 +77,7 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
 
 ### Operational Impact of Changes
 
-Check the `[OK]` / `[RESTART]` / `[STARTUP-ONLY]` / `[SKIP]` / `[LIVE]` categories reported after `/reload`; their meaning is defined in [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md).
+Check the `[OK]` / `[RESTART]` / `[STARTUP-ONLY]` / `[LIVE]` categories reported after `/reload`; their meaning is defined in [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md).
 
 ### Security-Related Settings
 

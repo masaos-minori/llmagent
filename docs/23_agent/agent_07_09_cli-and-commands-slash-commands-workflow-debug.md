@@ -33,11 +33,11 @@ Documents the purpose and side effects of slash commands in the Debug and Compac
 
 ### Debug Category
 
-A group of commands related to debug mode and debug log verbosity.
+A group of commands related to debug log verbosity.
 
 | Command | Form | Effect |
 |---|---|---|
-| `/debug` | `/debug` | Toggles the debug flag and reports ON or OFF; the flag is display-only state that no pipeline step reads and that `/stats` displays |
+| `/debug` | `/debug` | Prints the usage line naming the `verbose` and `normal` subcommands; changes nothing |
 | `/debug` | `/debug verbose` | Writes the DEBUG records of the agent modules to the agent log, redacted, and also reports the Repository Context candidate, selected, and exclusion counts |
 | `/debug` | `/debug normal` | Stops writing the DEBUG records and restores the previous log level |
 
@@ -51,7 +51,7 @@ RAG search is not provided as a slash command — it is automatically called by 
 
 ## Responsibility Boundary
 
-- **Debug**: Debug mode and debug log verbosity
+- **Debug**: Debug log verbosity
 - **Compact**: History compression
 
 ## Known Limitations

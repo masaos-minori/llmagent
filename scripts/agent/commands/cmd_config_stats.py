@@ -46,7 +46,6 @@ class StatsViewModel:
     memory_embed_skip_count: int = 0
     input_tokens: int | None = None
     output_tokens: int | None = None
-    debug_mode: bool = False
 
 
 def _memory_counters(ctx: AgentContext) -> MemoryCounters | None:
@@ -103,7 +102,6 @@ class _ConfigStatsMixin(MixinBase):
             ),
             input_tokens=ctx.stats.stat_input_tokens,
             output_tokens=ctx.stats.stat_output_tokens,
-            debug_mode=ctx.conv.debug_mode,
         )
 
     def _cmd_stats(self) -> None:
@@ -149,7 +147,6 @@ class _ConfigStatsMixin(MixinBase):
         self._out.write(f"  Repo context  : {repo_status}")
         self._out.write(f"  Input tokens  : {_fmt_tokens(stats.input_tokens)}")
         self._out.write(f"  Output tokens : {_fmt_tokens(stats.output_tokens)}")
-        self._out.write(f"  Debug mode    : {'ON' if stats.debug_mode else 'OFF'}")
         self._out.write(
             "  Hint          : Run /session rag-consistency for index integrity status"
         )

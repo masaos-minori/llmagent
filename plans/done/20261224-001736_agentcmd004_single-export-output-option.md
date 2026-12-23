@@ -104,9 +104,9 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change command | In Progress | — | — |  |
-| 2 | Update tests | In Progress | — | — |  |
-| 3 | Document | In Progress | — | — |  |
+| 1 | Change command | Completed | — | 20261224-015254 |  |
+| 2 | Update tests | Completed | — | 20261224-015254 |  |
+| 3 | Document | Completed | — | 20261224-015254 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -116,10 +116,10 @@ Coverage baseline: measured on changed lines at implementation (diff-cover, 90%)
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261224-003759_01_scripts_agent_commands_cmd_session.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003759_02_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261224-003759_03_tests_agent_commands_test_command_arg_parsing.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261224-003759_05_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261224-003759_01_scripts_agent_commands_cmd_session.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003759_02_scripts_agent_commands_command_defs_list.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261224-003759_03_tests_agent_commands_test_command_arg_parsing.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261224-003759_05_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
