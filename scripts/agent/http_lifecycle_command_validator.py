@@ -89,20 +89,14 @@ class CommandValidator:
     ``http_lifecycle_launch_spec.build_child_env``, which builds it per server key.
     """
 
-    PROTECTED_ENV_VARS: frozenset[str] = frozenset(
-        {"PATH", "PYTHONPATH", "LD_LIBRARY_PATH", "HOME", "USER"}
-    )
-
     _DEFAULT_ALLOWED_BINARY_DIR: str = "/opt/llm/bin"
 
     def __init__(
         self,
         *,
         allowed_commands: frozenset[str] | None = None,
-        protected_env_vars: frozenset[str] | None = None,
     ) -> None:
         self._allowed_commands = allowed_commands or _DEFAULT_ALLOWED_COMMANDS
-        self._protected_env_vars = protected_env_vars or _DEFAULT_PROTECTED_ENV_VARS
         self._permissive = _permissive_mode()
 
     def validate(self, server_key: str, cmd_name: str) -> tuple[str, tuple[int, int]]:

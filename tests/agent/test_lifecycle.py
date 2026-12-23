@@ -205,16 +205,6 @@ class TestEnsureReadySubprocess:
 
 
 class TestStartHttpSubprocess:
-    @pytest.fixture(autouse=True)
-    def _patch_allowed_commands(self):
-        """Include uvicorn in allowed commands so tests using _http_subprocess_cfg pass."""
-        from agent.http_lifecycle import HttpServerLifecycleManager
-
-        original = HttpServerLifecycleManager._ALLOWED_COMMANDS
-        patched = frozenset(original | {"uvicorn"})
-        with patch.object(HttpServerLifecycleManager, "_ALLOWED_COMMANDS", patched):
-            yield
-
     @pytest.mark.asyncio
     async def test_starts_process_and_polls_health(self) -> None:
         cfg = _http_subprocess_cfg(url=_TEST_HTTP_URL)

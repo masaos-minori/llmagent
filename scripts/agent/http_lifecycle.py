@@ -74,10 +74,6 @@ class HttpServerLifecycleManager:
     start_new_session=True and terminated via os.killpg() to include child processes.
     """
 
-    _ALLOWED_COMMANDS: frozenset[str] = frozenset(
-        {"node", "npm", "npx", "uvx", "python", "pipx", "uvicorn", "uv"}
-    )
-
     def __init__(
         self,
         *,
@@ -89,9 +85,7 @@ class HttpServerLifecycleManager:
         subprocess_launcher: SubprocessLauncher | None = None,
     ) -> None:
         """Initialize HttpServerLifecycleManager with injected components."""
-        self._command_validator = command_validator or CommandValidator(
-            allowed_commands=type(self)._ALLOWED_COMMANDS
-        )
+        self._command_validator = command_validator or CommandValidator()
         self._stderr_log_manager = stderr_log_manager or StderrLogManager()
         self._process_terminator = process_terminator or ProcessTerminator()
         self._health_checker = health_checker or HealthChecker()
