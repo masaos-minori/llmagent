@@ -89,7 +89,7 @@ MUST NOT load `workflow-path-b.md` here — see Step 5, which loads it only once
 determines Path B.
 Load `rules/coding.md` at Step 5 only when a target row changes a file under `scripts/`,
 `tools/`, or `tests/`, and `rules/toolchain.md` section `### 7. Diff-scoped coverage (diff-cover)`
-(`view_md_sections.py`) at Step 5; a Plan whose rows are all documentation loads neither.
+(`view_md_sections.py`); a Plan whose rows are all documentation loads neither.
 
 Apply `rules/ai-execution.md` Context Reading for reuse-vs-reload of previously loaded
 shared files across cycles.
