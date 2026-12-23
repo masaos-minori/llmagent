@@ -2,6 +2,7 @@
 Unit tests for db_maintenance: purge_old_sessions, rotate_*_db, checkpoint_wal, vacuum_db.
 """
 
+import logging
 import os
 import sqlite3
 import threading
@@ -781,6 +782,40 @@ class TestPurgeCorruptArchives:
         assert result.data is not None
         assert result.data["age_deleted"] == 0
         assert result.data["count_deleted"] == 0
+
+    def test_age_then_count_apply_per_database(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Characterization: both rules, both databases, survivors, counts and logs."""
+        archives = {
+            stem: [
+                self._make_archive(tmp_path, stem, str(age), age_days=age)
+                for age in (100, 5, 3, 1)
+            ]
+            for stem in ("rag", "session")
+        }
+        with caplog.at_level(logging.INFO, logger="db.maintenance"):
+            result = purge_corrupt_archives(
+                CorruptArchiveRetentionConfig(max_files=2, max_age_days=30),
+                self._db_cfg,
+            )
+        assert result.data == {"age_deleted": 2, "count_deleted": 2}
+        for old, beyond, second, newest in archives.values():
+            assert not old.exists()
+            assert not beyond.exists()
+            assert second.exists()
+            assert newest.exists()
+        messages = [
+            r.getMessage() for r in caplog.records if r.name == "db.maintenance"
+        ]
+        assert (
+            messages
+            == [
+                "Retention: removed 1 corrupt archives older than 30 days",
+                "Retention: removed 1 corrupt archives beyond limit of 2",
+            ]
+            * 2
+        )
 
     def test_age_based_deletion(self, tmp_path: Path) -> None:
         old = self._make_archive(tmp_path, "rag", "1", age_days=100)

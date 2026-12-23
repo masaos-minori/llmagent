@@ -21,7 +21,6 @@ Typical maintenance schedule:
 import logging
 import sqlite3
 import threading
-import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
@@ -35,6 +34,7 @@ from db.config import (
 )
 from db.helper import SQLiteHelper
 from db.models import WalCheckpointCounts
+from db.retention import delete_beyond_limit, delete_by_age, retention_guard
 
 logger = logging.getLogger(__name__)
 
@@ -145,21 +145,10 @@ def _install_stop(db: SQLiteHelper, stop: threading.Event | None) -> None:
 # ── Config helpers ─────────────────────────────────────────────────────────────
 
 
-def _retention_guard(value: int, key: str) -> bool:
-    """Retention-limit guard shared by the delete helpers.
-
-    Returns True when the rule is disabled (``value == 0``); a negative value
-    raises a key-naming ValueError.
-    """
-    if value < 0:
-        raise ValueError(f"'{key}' must be >= 0, got {value}")
-    return value == 0
-
-
 def _non_negative_int(cfg: dict[str, Any], key: str, default: int) -> int:
     """Read an int config key via get_typed; negative values raise a key-naming ValueError."""
     value: int = get_typed(cfg, key, int, "an integer", default=default)
-    _retention_guard(value, key)
+    retention_guard(value, key)
     return value
 
 
@@ -358,7 +347,7 @@ def _delete_sessions_by_age(
 
     `max_age_days == 0` disables the rule; a negative value raises ValueError.
     """
-    if _retention_guard(max_age_days, "sqlite_retention_max_age_days"):
+    if retention_guard(max_age_days, "sqlite_retention_max_age_days"):
         return 0, False
     if keep_session_id is None:
         cur = db.execute(
@@ -402,7 +391,7 @@ def _delete_sessions_beyond_limit(
 
     `max_sessions == 0` disables the rule; a negative value raises ValueError.
     """
-    if _retention_guard(max_sessions, "sqlite_retention_max_sessions"):
+    if retention_guard(max_sessions, "sqlite_retention_max_sessions"):
         return 0, False
     rows = db.fetchall(
         "SELECT session_id FROM sessions ORDER BY created_at DESC, session_id DESC"
@@ -489,58 +478,6 @@ def purge_old_sessions(
         return _stopped_or_error("purge", mode, e, data=zeroed)
 
 
-def _delete_corrupt_archives_by_age(
-    archive_dir: Path, pattern: str, max_age_days: int
-) -> int:
-    """Delete archives matching pattern under archive_dir older than max_age_days;
-    returns count deleted (0 if disabled).
-
-    `max_age_days == 0` disables the rule; a negative value raises ValueError.
-    """
-    if _retention_guard(max_age_days, "sqlite_corrupt_archive_max_age_days"):
-        return 0
-    threshold = time.time() - max_age_days * 86400
-    deleted = 0
-    for path in archive_dir.glob(pattern):
-        if path.stat().st_mtime < threshold:
-            path.unlink()
-            deleted += 1
-    if deleted:
-        logger.info(
-            "Retention: removed %s corrupt archives older than %s days",
-            deleted,
-            max_age_days,
-        )
-    return deleted
-
-
-def _delete_corrupt_archives_beyond_limit(
-    archive_dir: Path, pattern: str, max_files: int
-) -> int:
-    """Delete archives matching pattern under archive_dir beyond the max_files
-    most-recent limit; returns count deleted.
-
-    `max_files == 0` disables the rule; a negative value raises ValueError.
-    """
-    if _retention_guard(max_files, "sqlite_corrupt_archive_max_files"):
-        return 0
-    paths = sorted(
-        archive_dir.glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True
-    )
-    if len(paths) <= max_files:
-        return 0
-    to_delete = paths[max_files:]
-    for path in to_delete:
-        path.unlink()
-    deleted = len(to_delete)
-    logger.info(
-        "Retention: removed %s corrupt archives beyond limit of %s",
-        deleted,
-        max_files,
-    )
-    return deleted
-
-
 def purge_corrupt_archives(
     cfg: CorruptArchiveRetentionConfig,
     db_cfg: DbConfig,
@@ -576,12 +513,33 @@ def purge_corrupt_archives(
             db_path = Path(raw_path)
             archive_dir = db_path.parent
             pattern = f"{db_path.stem}_corrupt_*{db_path.suffix}"
-            age_deleted += _delete_corrupt_archives_by_age(
-                archive_dir, pattern, cfg.max_age_days
+            deleted = delete_by_age(
+                list(archive_dir.glob(pattern)),
+                cfg.max_age_days,
+                "sqlite_corrupt_archive_max_age_days",
+                0,
+                Path.unlink,
             )
-            count_deleted += _delete_corrupt_archives_beyond_limit(
-                archive_dir, pattern, cfg.max_files
+            if deleted:
+                logger.info(
+                    "Retention: removed %s corrupt archives older than %s days",
+                    deleted,
+                    cfg.max_age_days,
+                )
+            age_deleted += deleted
+            deleted = delete_beyond_limit(
+                list(archive_dir.glob(pattern)),
+                cfg.max_files,
+                "sqlite_corrupt_archive_max_files",
+                Path.unlink,
             )
+            if deleted:
+                logger.info(
+                    "Retention: removed %s corrupt archives beyond limit of %s",
+                    deleted,
+                    cfg.max_files,
+                )
+            count_deleted += deleted
 
         return MaintenanceResult(
             success=True,

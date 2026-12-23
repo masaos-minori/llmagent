@@ -1,9 +1,9 @@
 ## Goal
-- Modify: remove the two general helpers and the `_retention_guard` import, and call `db.retention`.
+- Modify: remove `_retention_guard` and the two corrupt-archive helpers, import from `db.retention`, and call the general helpers with `min_keep=0` and `Path.unlink` in `purge_corrupt_archives`, logging there.
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
-- One file: `scripts/db/artifact_retention.py`.
+- One file: `scripts/db/maintenance.py`.
 
 ## Assumptions
 - `Path.unlink` is passed as the delete callable for corrupt archives; the artifact sweeps keep `_unlink_candidate` and `_rmtree_candidate`.
@@ -24,13 +24,13 @@ N/A: decided in the Plan
 
 ## Implementation
 ### Target file
-`scripts/db/artifact_retention.py`
+`scripts/db/maintenance.py`
 ### Procedure
-- Replace the helpers in `scripts/db/artifact_retention.py` (REQ-002, REQ-003).
+- Replace the corrupt-archive copies and the guard in `scripts/db/maintenance.py` (REQ-002, REQ-003).
 ### Method
-- Uses the shared rules.
+- Removes the copy and the guard definition.
 ### Details
-- Uses the shared rules.
+- Removes the copy and the guard definition.
 - `REQ-002`: `db/retention.py` is the only definition of the retention guard, the age rule and the count rule, and imports no other `db` module.
 - `REQ-003`: Disabled (`0`) behavior, negative-value `ValueError` with the same key name, deletion results, result counts and log lines are unchanged.
 
@@ -63,9 +63,9 @@ N/A: revert the commit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261223-164917 | 20261223-164917 | Implemented; validation gates and tests passed |
+| 2 | Add or update tests per Validation plan | Completed | 20261223-164917 | 20261223-164917 | Implemented; validation gates and tests passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261223-164917 | 20261223-164917 | Implemented; validation gates and tests passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -85,4 +85,4 @@ N/A: revert the commit
 - **Source plan**: plans/20261223-022556_dbref003_retention-delete-duplication.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261223-163206
-- **Related target files**: `scripts/db/artifact_retention.py`
+- **Related target files**: `scripts/db/maintenance.py`
