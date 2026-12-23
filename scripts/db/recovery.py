@@ -187,15 +187,6 @@ def verify_domain_identity(backup: Path, target: str) -> tuple[bool, str | None]
     return _verify_domain_identity(backup, target)
 
 
-def backup_is_usable(backup: Path, target: str) -> tuple[str | None, str]:
-    """Cross-module entry point for the pre-restore backup gate.
-
-    Thin delegation over :func:`_backup_is_usable`; returns ``(None, "")`` when
-    the backup may replace the target database.
-    """
-    return _backup_is_usable(backup, target)
-
-
 def _post_restore_failure(
     db_config: DbConfig, db_path: Path, target: str, dry_run: bool
 ) -> RecoveryResult | None:
